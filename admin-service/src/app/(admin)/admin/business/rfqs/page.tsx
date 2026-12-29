@@ -37,12 +37,12 @@ async function BusinessRFQsStats({ q }: { q: FilterQuery }) {
 
   const total = Object.values(byStatus).reduce((sum, n) => sum + n, 0)
   const tiles = [
-    { label: t('business.rfqs.total'), value: total },
-    { label: t('business.status.pending'), value: byStatus.pending || 0 },
-    { label: t('business.rfqs.inReview'), value: (byStatus.reviewed || 0) + (byStatus.negotiating || 0) },
-    { label: t('business.status.offer_accepted'), value: byStatus.offer_accepted || 0 },
-    { label: t('business.status.converted'), value: byStatus.converted || 0 },
-    { label: t('business.status.rejected'), value: byStatus.rejected || 0 },
+    { id: 'total', label: t('business.rfqs.total'), value: total },
+    { id: 'pending', label: t('business.status.pending'), value: byStatus.pending || 0 },
+    { id: 'in_review', label: t('business.rfqs.inReview'), value: (byStatus.reviewed || 0) + (byStatus.negotiating || 0) },
+    { id: 'offer_accepted', label: t('business.status.offer_accepted'), value: byStatus.offer_accepted || 0 },
+    { id: 'converted', label: t('business.status.converted'), value: byStatus.converted || 0 },
+    { id: 'rejected', label: t('business.status.rejected'), value: byStatus.rejected || 0 },
   ]
 
   return (
@@ -50,9 +50,9 @@ async function BusinessRFQsStats({ q }: { q: FilterQuery }) {
       at="xl"
       className="animate-fade-in"
       wide={
-        <WidgetArea area="business.rfqs.list.kpis" tour="businessRfqs.stats" className="grid grid-cols-2 auto-rows-fr gap-3 sm:grid-cols-3">
+        <WidgetArea area="business.rfqs.list.kpis" tour="businessRfqs.stats" className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:auto-rows-fr">
           {tiles.map((tile, i) => (
-            <Kpi key={tile.label} label={tile.label} value={formatNumber(tile.value)} highlight={i === 0} />
+            <Kpi key={tile.id} label={tile.label} value={formatNumber(tile.value)} highlight={i === 0} />
           ))}
         </WidgetArea>
       }
@@ -156,7 +156,7 @@ function StatsSkeleton() {
     <SplitRow
       at="xl"
       wide={
-        <div className="grid grid-cols-2 auto-rows-fr gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:auto-rows-fr">
           {labels.map(l => (
             <div key={l} className="flex flex-col gap-1 rounded-xl border border-border-default bg-surface-elevated p-3 sm:p-4">
               <p className="text-xs font-medium uppercase tracking-wide text-foreground-muted">{l}</p>

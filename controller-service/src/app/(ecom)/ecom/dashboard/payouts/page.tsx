@@ -2,7 +2,7 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import { TIME_ZONE } from '@jeffi/i18n'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import { requireIndia } from '@controller/lib/ecom/require-store'
-import { getOwnerBankWithRoute, listLinkedPayouts } from '@/lib/tenant-registry'
+import { getOwnerBankWithRoute, getPinnedBankWithRoute, listLinkedPayouts } from '@/lib/tenant-registry'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { Landmark } from 'lucide-react'
 import PageHeader from '../_components/PageHeader'
@@ -29,13 +29,18 @@ const STATUS: Record<string, { key: string; color: string; dot: string }> = {
 const STEPS = ['sale', 'split', 'bank'] as const
 
 export default async function PayoutsPage() {
-  const { owner, tenant } = await loadOwnerContext()
+  const { owner, tenant, tenants } = await loadOwnerContext()
   await requireIndia(tenant)
   const hasStore = (tenant.service_types ?? ['store']).includes('store')
+  // The selected store's bank: the row pinned to it (a merged customer's) first, else the owner's.
   const [bank, payouts] = await Promise.all([
-    getOwnerBankWithRoute(owner.id).catch(() => null),
+    getPinnedBankWithRoute(tenant.id)
+      .then(pinned => pinned ?? getOwnerBankWithRoute(owner.id))
+      .catch(() => null),
     listLinkedPayouts(tenant.id).catch(() => []),
   ])
+  // With more than one business the page says whose bank this is.
+  const store = tenants.length > 1 ? tenant.display_name || tenant.slug : null
   // Only the last four digits leave the server.
   const initial: BankState | null =
     bank && bank.accountNumber
@@ -78,7 +83,7 @@ export default async function PayoutsPage() {
             </MoneyHero>
           </WidgetArea>
         )}
-        <PayoutsClient initial={initial} hasStore={hasStore} />
+        <PayoutsClient initial={initial} hasStore={hasStore} tenant={tenant.slug} store={store} />
         <Card title={t('payouts.recent')}>
           {payouts.length === 0 ? (
             <EmptyState
@@ -119,7 +124,7 @@ export default async function PayoutsPage() {
             <ol className="grid gap-3 sm:grid-cols-3">
               {/* i18n-keys: controller.ecom.payouts.how.* */}
               {STEPS.map((step, i) => (
-                <Rise as="li" key={step} i={i * 3} listCard className="ecom-lift min-w-0 break-words rounded-2xl org-sand p-4">
+                <Rise as="li" key={step} i={i * 3} listCard className="min-w-0 break-words rounded-2xl max-md:rounded-xl org-sand p-4">
                   <span aria-hidden className="org-burgundy-bg flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold">{i + 1}</span>
                   <p className="mt-3 text-sm font-semibold text-foreground">{t(`payouts.how.${step}Title`)}</p>
                   <p className="mt-1 text-xs text-foreground-secondary">{t(`payouts.how.${step}`)}</p>

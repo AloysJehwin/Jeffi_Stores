@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { outreachGuard, firstIssue } from '@controller/lib/outreach/guard'
 import { createExecution, EXECUTION_STATUSES, ExecutionInputError, listExecutions, ROWS_MAX, type ExecutionStatus } from '@controller/lib/outreach/workflows/executions'
 import { failure, UUID } from '../workflows/_shared'
+import { DND_EVIDENCE } from '@controller/lib/outreach/dnd-checked'
 import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
@@ -35,9 +36,11 @@ const Body = z.object({
   schedule: z.object({ at: z.string().trim().max(40).nullish(), repeat: z.enum(['daily', 'weekly']).nullish() }).optional(),
   dry: z.boolean().optional(),
   draft: z.boolean().optional(),
+  dnd: z.array(z.object({ phone: z.string().trim().min(1).max(20), evidence: z.enum(DND_EVIDENCE) })).max(ROWS_MAX).optional(),
 })
 
-// POST { workflowId, mode: 'test' | 'production', dry?, draft?, source: { kind: 'rows', rows } | { kind: 'list', listId, mapping? }, schedule?: { at?, repeat? } }
+// POST { workflowId, mode: 'test' | 'production', dry?, draft?, source: { kind: 'rows', rows } | { kind: 'list', listId, mapping? }, schedule?: { at?, repeat? },
+//   dnd?: { phone, evidence: 'consent' | 'checked' }[] } (a person's tick for a typed number not yet cleared for an advertising call)
 // → 201 ExecutionRow (also under `execution`). A test takes 1 to 5 rows, `draft` runs the current draft; a list is production only.
 // 400 { error, missing?, rows?: { row, missing, problems, error? }[] }; 409 { error, issues } when the draft does not validate.
 // A test due now starts in the request; the rest start on the cron.

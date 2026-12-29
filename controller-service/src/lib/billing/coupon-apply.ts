@@ -4,6 +4,8 @@ import { controlPlanePool } from '@/lib/tenant-registry'
 import { benefitFor, holdBenefit, ownerCoupons, releaseBenefits, markBenefitsUsed, type FittingBenefit } from '@controller/lib/platform-coupons/claims'
 import type { CouponBenefit } from '@controller/lib/platform-coupons/types'
 import { platformPay } from '@controller/lib/region/intl-billing'
+import { storeTerms } from '@controller/lib/region/country-prices'
+import { couponsApply } from './currency'
 import { addMonths, type LineCoupon } from './coupon-math'
 import { addonWorthInr, firstCheckoutCoupons, isCouponAddon, planSlugOf, planWorthInr, workspaceOwner } from './coupons'
 import { extendEntitlements } from './entitlements'
@@ -102,7 +104,10 @@ async function pickBenefit(ownerId: string, pick: { claimId: string; index: numb
  */
 export async function takeAddonCoupon(tenantId: string, target: { kind: LineKind; ref: string }, pick?: { claimId: string; index: number }): Promise<boolean> {
   const ownerId = await workspaceOwner(tenantId)
-  if (!ownerId || !isCouponAddon(target.kind) || (await platformPay(tenantId)) === 'ask') return false
+  if (!ownerId || !isCouponAddon(target.kind)) return false
+  // Coupons count their worth in rupees: a store abroad billed in its own currency gets none for now.
+  const pay = await platformPay(tenantId)
+  if (pay === 'ask' || (pay === 'card' && !couponsApply((await storeTerms(tenantId)).currency))) return false
   const line = await getOpenLine(tenantId, target.kind, target.ref)
   if (line?.coupon) return false
   const price = line?.amountPaise || (await listPricePaise(target.kind, tenantId))
@@ -117,6 +122,7 @@ export async function takeAddonCoupon(tenantId: string, target: { kind: LineKind
 
 /** A store's first checkout not paid yet holds a coupon it doesn't: made again (the old link is given up). */
 async function refreshFirstCheckout(tenantId: string, ownerId: string, cur: BillingSubscription, lines: readonly BillingLine[]): Promise<number> {
+  if (!couponsApply(cur.currency)) return 0
   const mine = lines.filter(l => l.subscriptionId === cur.id && l.status === 'awaiting_payment').map(l => ({ kind: l.kind, ref: l.ref, amountPaise: l.amountPaise }))
   const c = await firstCheckoutCoupons({ tenantId, interval: cur.interval, lines: mine, replaces: cur.id })
   if (!c) return 0

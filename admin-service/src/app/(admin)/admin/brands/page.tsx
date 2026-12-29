@@ -3,7 +3,7 @@ import { useTranslations } from 'next-intl'
 import { getTranslations } from 'next-intl/server'
 import { getStoreFormatters } from '@/lib/i18n/store-formatters'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
-import { buildWhere, normalizeQuery, sortClause, type FilterQuery, type SortDef } from '@jeffi/list-filters'
+import { buildWhere, normalizeQuery, sortClause, withColumnSorts, type FilterQuery, type SortDef } from '@jeffi/list-filters'
 import { listKey } from '@/lib/admin/list-key'
 import { isListUrl, tabHref } from '@/lib/admin/filter-url'
 import { ChevronRight, Plus } from 'lucide-react'
@@ -32,11 +32,11 @@ const PAGE_SIZE = 25
 
 type SP = { [key: string]: string | undefined }
 
-const BRAND_SORT: SortDef = {
+const BRAND_SORT: SortDef = withColumnSorts({
   sorts: { name: 'b.name', slug: 'b.slug', website: 'b.website', status: '(NOT b.is_active)' },
   defaultSql: 'b.name ASC',
   tiebreak: 'b.id',
-}
+}, BRANDS_ENTITY)
 
 async function getFilteredBrands(q: FilterQuery, opts: { page?: number; limit?: number; sp?: SP } = {}) {
   const w = buildWhere(BRANDS_ENTITY, q)

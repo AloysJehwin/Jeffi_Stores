@@ -3,13 +3,14 @@ import { controlPlanePool } from '@/lib/tenant-registry'
 import { ROOT_DOMAIN } from '@/lib/tenant-registry/shared'
 import { sendBillingEmail } from '@/lib/shared/ecom-emails'
 import { mailFor } from '@/lib/email/recipient'
+import { formatMoney } from '@jeffi/i18n'
 
 // Owner emails about the workspace's subscription, in the owner's language. Lines are HTML.
 
 export type BillingNotice =
-  | { kind: 'payment_pending'; amountInr: number; payUrl: string | null }
+  | { kind: 'payment_pending'; amount: number; currency: string; payUrl: string | null }
   | { kind: 'halted'; graceUntil: string; store: boolean }
-  | { kind: 'trial_ending'; site: string; endsAt: string }
+  | { kind: 'trial_ending'; site: string; endsAt: string; /** A Showcase site's: the mail leads to its page. */ siteId?: string }
   | { kind: 'coupon_trial_ending'; addon: 'ad_free' | 'messaging_addon' | 'showcase_site' | 'showcase_multilingual'; code: string; endsAt: string }
   | { kind: 'trial_ended'; site: string }
   | { kind: 'site_paused'; site: string }
@@ -49,7 +50,8 @@ export async function notifyBilling(tenantId: string, n: BillingNotice): Promise
       return send({
         subject: m.t('paymentPending.subject'),
         title: m.t('paymentPending.title'),
-        lines: [m.t('paymentPending.line', { amount: inr(n.amountInr) })],
+        // In the bill's currency, in the owner's format; rupees as before.
+        lines: [m.t('paymentPending.line', { amount: n.currency === 'INR' ? inr(n.amount) : formatMoney(n.amount, { currency: n.currency, locale: m.locale }) })],
         cta: n.payUrl ? { href: n.payUrl, label: m.t('paymentPending.cta') } : billing,
       })
     case 'halted':
@@ -65,7 +67,7 @@ export async function notifyBilling(tenantId: string, n: BillingNotice): Promise
         subject: m.t('trialEnding.subject', { site: n.site, date: day(n.endsAt) }),
         title: m.t('trialEnding.title'),
         lines: [m.t.markup('trialEnding.line', { site: esc(n.site), date: day(n.endsAt), strong })],
-        cta: billing,
+        cta: n.siteId ? { href: `${CONSOLE}/showcase/${encodeURIComponent(n.siteId)}${q}`, label: m.t('trialEnding.cta') } : billing,
       })
     case 'coupon_trial_ending': {
       const addon = m.t(`addonNames.${n.addon}`)

@@ -48,6 +48,9 @@ export interface DriveFolder {
   fileCount?: number
 }
 
+/** Folders that never go to Google Drive: support chats, and what people sent to outreach. */
+export const staysOutOfGoogle = (systemKey: string | null | undefined): boolean => /^(support|outreach)(:|$)/.test(systemKey ?? '')
+
 export interface DriveShare {
   id: string
   adminId: string | null

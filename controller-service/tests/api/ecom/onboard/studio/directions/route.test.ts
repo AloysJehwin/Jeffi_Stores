@@ -49,6 +49,13 @@ describe('POST /api/ecom/onboard/studio/directions', () => {
     expect((await post({ action: 'generate' })).status).toBe(401)
   })
 
+  it('refuses a Showcase: it is designed from its ready-made designs', async () => {
+    m.session.mockResolvedValue({ ...base, product: 'showcase' })
+    const res = await post({ action: 'generate' })
+    expect(res.status).toBe(410)
+    expect((await res.json()).code).toBe('design_step')
+  })
+
   it('409s without a brief and when the design is locked; 400s for an unknown action', async () => {
     m.session.mockResolvedValue({ ...base, brief: null })
     expect((await post({ action: 'generate' })).status).toBe(409)

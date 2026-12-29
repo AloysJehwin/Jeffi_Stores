@@ -15,6 +15,9 @@ const h = vi.hoisted(() => ({
   refusal: vi.fn(),
   isTest: vi.fn(),
   snapshot: vi.fn(),
+  advertising: vi.fn(),
+  checkNumbers: vi.fn(),
+  clearTicked: vi.fn(),
 }))
 
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: h.query, connect: async () => ({ query: h.query, release: h.release }) }) }))
@@ -28,6 +31,10 @@ vi.mock('@controller/lib/outreach/workflows/runs', () => ({
 vi.mock('@controller/lib/outreach/workflows/recipient', () => ({ recipientRefusal: (...a: unknown[]) => h.refusal(...a), isTestNumber: (...a: unknown[]) => h.isTest(...a) }))
 vi.mock('@controller/lib/outreach/workflows/test-version', () => ({ snapshotDraftForTest: (...a: unknown[]) => h.snapshot(...a) }))
 vi.mock('@controller/lib/outreach/workflows/engine', () => ({ advanceRun: (...a: unknown[]) => h.advanceRun(...a) }))
+vi.mock('@controller/lib/outreach/workflows/dnd-gate', () => ({
+  hasAdvertisingCall: (...a: unknown[]) => h.advertising(...a),
+  checkStartNumbers: (...a: unknown[]) => h.checkNumbers(...a),
+}))
 vi.mock('@controller/lib/outreach/workflows/store', () => {
   class WorkflowError extends Error {
     constructor(message: string, public status = 400) {
@@ -75,6 +82,9 @@ beforeEach(() => {
   h.refusal.mockResolvedValue(null)
   h.isTest.mockResolvedValue(true)
   h.snapshot.mockResolvedValue({ versionId: 'v-snap', version: -1 })
+  h.advertising.mockResolvedValue(false)
+  h.clearTicked.mockResolvedValue(undefined)
+  h.checkNumbers.mockResolvedValue(h.clearTicked)
   h.startRun.mockImplementation(async () => ({ run: { id: 'r' } }))
   h.listRuns.mockResolvedValue([])
   h.cancelRun.mockResolvedValue(null)
@@ -244,6 +254,41 @@ describe('createExecution: rows and lists', () => {
     h.getList.mockResolvedValue({ id: 'L1', mapping: {} })
     await createExecution({ workflowId: 'w1', mode: 'production', source: { kind: 'list', listId: 'L1' } }, actor)
     expect(sqlCalls('INSERT INTO workflow_executions')[0][1][3]).toBe(JSON.stringify({ kind: 'list', listId: 'L1' }))
+  })
+})
+
+describe('createExecution: the DND rule of an advertising call', () => {
+  beforeEach(() => h.advertising.mockResolvedValue(true))
+  const insertAt = () => h.query.mock.invocationCallOrder[h.query.mock.calls.findIndex(c => String(c[0]).trimStart().startsWith('INSERT INTO workflow_executions'))]
+
+  it('a production start by hand checks every typed number with the ticks, and clears the ticked ones just before the insert', async () => {
+    const dnd = [{ phone: '9876543210', evidence: 'consent' as const }]
+    await createExecution({ workflowId: 'w1', mode: 'production', source: { kind: 'rows', rows: [row()] }, dnd }, actor)
+    expect(h.advertising).toHaveBeenCalledWith(graphOf())
+    expect(h.checkNumbers).toHaveBeenCalledWith([coerced()], 'phone', dnd, undefined, actor)
+    expect(h.clearTicked).toHaveBeenCalledTimes(1)
+    expect(h.clearTicked.mock.invocationCallOrder[0]).toBeLessThan(insertAt())
+  })
+
+  it('a number refused there stops the start with its row: nothing is made and nobody cleared', async () => {
+    const error = 'Not checked against the do-not-disturb list yet: tick that the shop agreed to a call or that you checked this number'
+    h.checkNumbers.mockRejectedValue(new ExecutionInputError(`Row 1: ${error}`, undefined, [{ row: 0, missing: [], problems: [], error }]))
+    const err = await createExecution({ workflowId: 'w1', mode: 'production', source: { kind: 'rows', rows: [row()] } }, actor).catch(e => e)
+    expect(err).toBeInstanceOf(ExecutionInputError)
+    expect(err.rows).toEqual([{ row: 0, missing: [], problems: [], error }])
+    expect(sqlCalls('INSERT INTO workflow_executions')).toHaveLength(0)
+    expect(h.clearTicked).not.toHaveBeenCalled()
+  })
+
+  it('a test, a list (nobody at the screen: the call ends it) and a workflow without an advertising call are not checked here', async () => {
+    await createExecution({ workflowId: 'w1', mode: 'test', dry: true, source: { kind: 'rows', rows: [row()] } }, actor)
+    h.getList.mockResolvedValue({ id: 'L1', mapping: {} })
+    await createExecution({ workflowId: 'w1', mode: 'production', source: { kind: 'list', listId: 'L1' } }, actor)
+    expect(h.checkNumbers).not.toHaveBeenCalled()
+    h.advertising.mockResolvedValue(false)
+    await createExecution({ workflowId: 'w1', mode: 'production', source: { kind: 'rows', rows: [row()] } }, actor)
+    expect(h.checkNumbers).not.toHaveBeenCalled()
+    expect(sqlCalls('INSERT INTO workflow_executions')).toHaveLength(3)
   })
 })
 
@@ -597,14 +642,14 @@ describe('deleteExecution', () => {
       if (s.startsWith('SELECT id FROM workflow_runs')) return { rows: [{ id: 'r1' }] }
       if (s.startsWith('SELECT e.*')) return { rows: [{ ...execRow, status: 'cancelled' }] }
       if (s.startsWith('SELECT id, workflow_id, parent_id FROM workflow_executions')) return { rows: [{ id: 'e1', workflow_id: 'w1', parent_id: 'root' }] }
-      if (s.startsWith('DELETE FROM workflow_runs')) return { rows: [], rowCount: 3 }
+      if (s.startsWith('WITH gone AS (DELETE FROM workflow_runs')) return { rows: [{ id: 'r1' }, { id: 'r2' }, { id: 'r3' }] }
       if (s.startsWith('DELETE FROM workflow_executions WHERE id <>')) return { rows: [], rowCount: 2 }
       if (s.startsWith('DELETE FROM workflow_executions WHERE id = $1')) return { rows: [], rowCount: 1 }
       return { rows: [] }
     })
     expect(await deleteExecution('e1', actor)).toEqual({ runs: 3, occurrences: 2 })
     expect(h.cancelRun).toHaveBeenCalledWith('r1', actor)
-    expect(sqlCalls('DELETE FROM workflow_runs')[0][1]).toEqual(['e1'])
+    expect(sqlCalls('WITH gone AS (DELETE FROM workflow_runs WHERE execution_id = $1')[0][1]).toEqual(['e1'])
     expect(sqlCalls('DELETE FROM workflow_executions WHERE id <>')[0][1]).toEqual(['e1', 'root'])
     expect(sqlCalls('DELETE FROM workflow_executions WHERE id = $1')[0][1]).toEqual(['e1'])
     expect(sqlCalls('COMMIT')).toHaveLength(1)

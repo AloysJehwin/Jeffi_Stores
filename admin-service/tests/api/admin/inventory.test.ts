@@ -40,9 +40,13 @@ vi.mock('@/lib/shared/db', () => ({
 
 vi.mock('@/lib/orders/inventory', () => ({
   getStockLedger: vi.fn(),
-  getStockValuation: vi.fn(),
   logStockMovement: vi.fn(),
   recomputeStockStatusForProduct: vi.fn(),
+}))
+vi.mock('@/lib/orders/stock-valuation', () => ({
+  getStockValuationPage: vi.fn(),
+  cachedValuationTotals: vi.fn(),
+  forgetValuationTotals: vi.fn(),
 }))
 
 vi.mock('@/lib/shared/admin-audit', () => ({
@@ -83,7 +87,8 @@ import { GET as poGET, POST as poPOST } from '@admin/app/api/(admin)/admin/inven
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryMany, queryOne, getClient, withTransaction } from '@/lib/shared/db'
-import { getStockLedger, getStockValuation } from '@/lib/orders/inventory'
+import { getStockLedger } from '@/lib/orders/inventory'
+import { getStockValuationPage } from '@/lib/orders/stock-valuation'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -137,13 +142,13 @@ describe('GET /api/admin/inventory/stock', () => {
   })
 
   it('returns valuation data when view=valuation', async () => {
-    vi.mocked(getStockValuation).mockResolvedValue({ rows: [], total: 0 } as any)
+    vi.mocked(getStockValuationPage).mockResolvedValue({ products: [], hasMore: false })
 
     const res = await stockGET(makeReq('http://localhost/api/admin/inventory/stock?view=valuation'))
     const json = await res.json()
 
     expect(res.status).toBe(200)
-    expect(getStockValuation).toHaveBeenCalled()
+    expect(getStockValuationPage).toHaveBeenCalled()
     expect(json).toHaveProperty('page', 1)
   })
 

@@ -96,7 +96,7 @@ export async function listAssignments(opts: { search?: string; filters?: FilterQ
   const [rows, total] = await Promise.all([
     queryMany<AssignmentRow>(
       `SELECT pw.id, pw.warehouse_id, wh.code AS warehouse_code, wh.name AS warehouse_name, pw.product_id, pw.variant_id,
-              p.name AS product_name, COALESCE(pv.sku, p.sku) AS sku, pv.variant_name, pw.is_primary, pw.stock_quantity
+              p.name AS product_name, COALESCE(pv.sku, p.sku) AS sku, pv.variant_name, pw.is_primary, pw.stock_quantity::float8 AS stock_quantity
          ${from} ORDER BY p.name, pv.variant_name NULLS FIRST, wh.name LIMIT ${pageSize} OFFSET ${offset}`,
       params
     ),

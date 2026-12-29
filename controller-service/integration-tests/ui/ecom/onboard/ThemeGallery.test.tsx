@@ -8,7 +8,7 @@ vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => async () => true
 vi.mock('@controller/app/(ecom)/ecom/onboard/_studio/api', async orig => ({ ...(await orig<any>()), studioGet: m.get, studioPost: m.post }))
 vi.mock('@controller/app/(ecom)/ecom/onboard/_studio/pay', async orig => ({ ...(await orig<any>()), payForDesign: m.pay }))
 
-import ThemeGallery from '@controller/app/(ecom)/ecom/onboard/_studio/ThemeGallery'
+import ThemeGallery, { fetchThemes } from '@controller/app/(ecom)/ecom/onboard/_studio/ThemeGallery'
 import { StudioError, type StudioView } from '@controller/app/(ecom)/ecom/onboard/_studio/api'
 
 const coupon = { claimId: 'c1', code: 'START50', usableUntil: null, benefits: [{ benefit: { kind: 'design', design: 'any', percentOff: 50 }, state: 'open' }] }
@@ -28,7 +28,7 @@ function Gallery({ first, ownPrice = true }: { first: StudioView; ownPrice?: boo
     setView(v)
     return v
   }
-  return <ThemeGallery name="Asha Silks" view={view} available={{ minimalist: { pages: 8, keys: [] } }} {...(ownPrice ? { onPrice } : {})} onView={setView} onApplied={m.applied} />
+  return <ThemeGallery name="Asha Silks" view={view} available={{ minimalist: { pages: 8, keys: [] } }} {...(ownPrice ? { onPrice } : {})} onView={setView} onApplied={m.applied} onRetry={() => {}} />
 }
 
 beforeEach(() => {
@@ -36,6 +36,36 @@ beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => new Response(JSON.stringify(init?.method === 'POST' ? { coupon } : { coupons: [], offer: null }))))
 })
 afterEach(() => vi.unstubAllGlobals())
+
+describe('ThemeGallery, when the themes cannot be read', () => {
+  it('says so in place of the styles, and reads them again on a press', () => {
+    const again = vi.fn()
+    render(<ThemeGallery name="Asha Silks" view={at(null)} available={null} onView={() => {}} onApplied={m.applied} onRetry={again} />)
+    expect(screen.getByRole('alert')).toHaveTextContent('The ready-made themes couldn’t be loaded.')
+    expect(screen.queryByRole('button', { name: /^Use for/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Check again' }))
+    expect(again).toHaveBeenCalledTimes(1)
+  })
+
+  it('only after three tries', async () => {
+    vi.useFakeTimers()
+    try {
+      const available = { minimalist: { pages: 8, keys: [] } }
+      const ask = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(new Response('{}', { status: 502 })).mockResolvedValueOnce(new Response(JSON.stringify({ available })))
+      vi.stubGlobal('fetch', ask)
+      const read = fetchThemes()
+      await vi.runAllTimersAsync()
+      expect(await read).toEqual(available)
+      ask.mockReset().mockResolvedValue(null)
+      const failed = fetchThemes()
+      await vi.runAllTimersAsync()
+      expect(await failed).toBeNull()
+      expect(ask).toHaveBeenCalledTimes(3)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
 
 describe('ThemeGallery, a theme still to be paid for', () => {
   it('takes a coupon under the price, and every theme then asks for what is left', async () => {

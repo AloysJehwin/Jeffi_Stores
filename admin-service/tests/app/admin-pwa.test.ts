@@ -19,6 +19,7 @@ import { GET as manifestGET, dynamic as manifestDynamic } from '@admin/app/(admi
 import { GET as swGET } from '@admin/app/(admin)/admin/sw.js/route'
 import { GET as iconGET } from '@admin/app/(admin)/admin/app-icon/[size]/route'
 import OfflinePage from '@admin/app/(admin)/admin/offline/page'
+import OpenPage from '@admin/app/(admin)/admin/open/page'
 import { iconLetter, adminShortName } from '@/lib/admin/pwa'
 
 const ctx = (size: string) => ({ params: Promise.resolve({ size }) })
@@ -41,6 +42,8 @@ describe('GET /app.webmanifest', () => {
     expect(m.name).toBe('Acme Hardware Admin')
     expect(m.short_name).toBe('Acme')
     expect(m).toMatchObject({ display: 'standalone', start_url: '/home?source=pwa', scope: '/', id: '/' })
+    // A link launched into the app comes to the window already open.
+    expect(m.launch_handler).toEqual({ client_mode: ['focus-existing', 'auto'] })
     expect(m.icons).toEqual([
       expect.objectContaining({ src: '/app-icon/192', sizes: '192x192', purpose: 'any' }),
       expect.objectContaining({ src: '/app-icon/512', sizes: '512x512', purpose: 'any' }),
@@ -117,5 +120,14 @@ describe('the offline page', () => {
     expect(screen.getByText('You’re offline. Reconnect to keep working.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy()
     cleanup()
+  })
+})
+
+describe('the hand-over page of links from mails', () => {
+  it('hands its one target on, and nothing for a repeated or missing one', async () => {
+    const page = (to?: string | string[]) => OpenPage({ searchParams: Promise.resolve(to === undefined ? {} : { to }) }) as Promise<{ props: { to: string | null } }>
+    expect((await page('/orders/o1')).props.to).toBe('/orders/o1')
+    expect((await page(['/a', '/b'])).props.to).toBeNull()
+    expect((await page()).props.to).toBeNull()
   })
 })

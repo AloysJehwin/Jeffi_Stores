@@ -1,5 +1,6 @@
 import type { PageDoc, ThemeTokens } from '@jeffi/site-blocks'
 import type { StockCredit } from '../ai/stock-credits'
+import type { ShowcaseWords, WordKey } from './words'
 
 // Showcase: a one-page site for a business (its work, proof, reviews and contacts), sold as its own service. One
 // row per site in the control plane (showcase_sites); the page is a studio page doc that showcase-service renders.
@@ -26,8 +27,19 @@ export interface ShowcaseBusiness {
   socials?: Partial<Record<SocialNetwork, string>>
   /** A map link for the address. */
   mapUrl?: string
+  /** Where mapUrl points, read from it (lib/showcase/map-link.ts); the page's map shows it. */
+  mapPin?: ShowcaseMapPin | null
   /** The language the site's words are written in, as a locale code ('hi', 'ta'); unset for English. It picks the script font. */
   language?: string
+}
+
+/** A map link's place: its coordinates, else the place as the link names it. */
+export interface ShowcaseMapPin {
+  /** The link it was read from: it counts only while the business's mapUrl is still this link. */
+  from: string
+  lat?: number
+  lng?: number
+  q?: string
 }
 
 export interface ShowcaseService {
@@ -54,6 +66,10 @@ export interface ShowcaseReview {
   rating?: number
   source?: string
   avatar?: string | null
+  /** When it was written, as the review says it ("2 months ago", "12 Mar 2024"). */
+  date?: string
+  /** Taken off the page by the owner: never shown, kept so it can come back (and so a lead's reviews are not put back). */
+  hidden?: boolean
 }
 
 export interface ShowcaseStat {
@@ -89,6 +105,18 @@ export interface ShowcaseContent {
   faqs: ShowcaseFaq[]
   /** BusinessPicture shows these after the work photos; never presented as the owner's work. */
   pictures?: ShowcasePagePicture[]
+  /** The page's words (words.ts): what a ready-made design's sections say, by key. */
+  words?: ShowcaseWords
+  /** The keys of the words the owner typed themselves: writing the words again keeps them. */
+  typed?: WordKey[]
+  /** Wishes no ready-made design could meet, kept for a custom design (newest last). */
+  wishes?: ShowcaseWish[]
+}
+
+export interface ShowcaseWish {
+  text: string
+  at: string
+  from: 'call' | 'portal'
 }
 
 export type ShowcaseStatus = 'draft' | 'live' | 'paused'
@@ -125,6 +153,8 @@ export interface ShowcaseView {
   content: ShowcaseContent
   /** Where the lead form posts; null in the preview, where forms are inert. */
   leadEndpoint: string | null
+  /** The site's country (its workspace's, ISO code): a site in Europe loads its map only on a click. */
+  country?: string | null
 }
 
 /** What the LeadForm part posts (JSON) to `leadEndpoint`. Name and one of phone or email are filled. */

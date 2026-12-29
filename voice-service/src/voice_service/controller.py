@@ -114,13 +114,17 @@ class ControllerClient:
         timeout_s: float = 20.0,
         background: bool = False,
         tool_call_id: str | None = None,
+        heard: str | None = None,
     ) -> ToolResult:
         # background: the controller answers "started" at once and posts the result to /calls/{id}/inject later.
+        # heard: the caller's latest words, which the transcript batches may not have brought it yet.
         body: dict[str, Any] = {"args": args}
         if background:
             body["background"] = True
             if tool_call_id:
                 body["toolCallId"] = tool_call_id
+        if heard is not None:
+            body["heard"] = heard
         r = await self._http.post(self._url(call_id, "tools", tool), headers=self._headers(call_id), json=body, timeout=timeout_s)
         if r.status_code >= 500:
             raise ControllerError(f"tool {tool} {r.status_code}")

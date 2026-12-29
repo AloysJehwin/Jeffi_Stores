@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 
-const h = vi.hoisted(() => ({ queryMany: vi.fn() }))
-vi.mock('@/lib/shared/db', () => ({ queryMany: h.queryMany }))
+const h = vi.hoisted(() => ({ queryMany: vi.fn(), tenant: null as null | { tenantId: string; slug: string } }))
+vi.mock('@/lib/shared/db', () => ({ queryMany: h.queryMany, resolveRequestTenant: async () => h.tenant }))
 
 import PhotoCredits from '@/components/visitor/site/PhotoCredits'
 import { cleanStockCredit, creditGroups, isStockImageUrl, pictureCredits, type StockCredit } from '@/lib/ai/stock-credits'
@@ -79,6 +79,38 @@ describe('storePhotoCredits', () => {
     expect(sql).toMatch(/site_pages/)
     expect(sql).toMatch(/product_images/)
     expect(params).toEqual(['stock_photo_credits'])
+  })
+
+  it('asks once for pages arriving together', async () => {
+    let answer!: (rows: unknown[]) => void
+    h.queryMany.mockReturnValue(new Promise(resolve => (answer = resolve)))
+    const pages = [storePhotoCredits('s3'), storePhotoCredits('s3')]
+    answer([{ credit: rao }])
+    expect(await Promise.all(pages)).toEqual([[rao], [rao]])
+    expect(h.queryMany).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows the last line while one query renews it in the store, after the TTL', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      h.queryMany.mockResolvedValue([{ credit: rao }])
+      expect(await storePhotoCredits('s4')).toEqual([rao])
+      vi.setSystemTime(Date.now() + 6 * 60_000)
+      h.tenant = { tenantId: 't4', slug: 's4' }
+      const { getCurrentTenant } = await import('@/lib/tenancy/tenant-context')
+      let askedAs: string | undefined
+      h.queryMany.mockImplementation(async () => ((askedAs = getCurrentTenant()?.tenantId), [{ credit: das }]))
+      expect(await storePhotoCredits('s4')).toEqual([rao])
+      await vi.waitFor(() => expect(h.queryMany).toHaveBeenCalledTimes(2))
+      expect(askedAs).toBe('t4')
+      await vi.waitFor(async () => expect(await storePhotoCredits('s4')).toEqual([das]))
+      vi.setSystemTime(Date.now() + 2 * 60 * 60_000)
+      h.queryMany.mockResolvedValue([])
+      expect(await storePhotoCredits('s4')).toEqual([])
+    } finally {
+      vi.useRealTimers()
+      h.tenant = null
+    }
   })
 
   it('is empty, and not asked again at once, when the query fails', async () => {

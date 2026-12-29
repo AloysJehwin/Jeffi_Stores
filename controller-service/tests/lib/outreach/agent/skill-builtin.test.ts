@@ -57,7 +57,7 @@ describe('builtin skills', () => {
     expect(s.meta.persona).toEqual(PERSONA_NAMES)
     expect(s.meta.scriptVersion).toBe(SCRIPT_VERSION)
     expect(s.meta.tools.voice).toEqual(['recordConsent', 'startPreview', 'addDetails', 'setAccountEmail', 'requestChange', 'publishSite', 'scheduleCallback', 'markOutcome', 'endCall', 'optOut', 'switchLanguage'])
-    expect(s.meta.tools.whatsapp).toEqual(['addDetails', 'setAccountEmail', 'requestChange', 'optOut'])
+    expect(s.meta.tools.whatsapp).toEqual(['addDetails', 'setAccountEmail', 'requestChange', 'usePicture', 'optOut'])
     expect(s.meta.tools.follow_up).toEqual([])
     expect(s.sections.follow_up).toBeUndefined()
     expect(s.preamble).toBe('')
@@ -155,7 +155,7 @@ describe('library agents', () => {
     for (const b of ALL_LIBRARY) {
       const s = validateSkill(b.content, { builtin: true }).skill!
       if (!s.meta.channels.includes('voice')) continue
-      expect(s.sections.voice).toContain('09:30 and 20:30')
+      expect(s.sections.voice).toContain('10:00 and 20:30')
       expect(s.meta.tools.voice.some(n => ['markOutcome', 'setOutcome', 'endCall'].includes(n))).toBe(true)
     }
   })

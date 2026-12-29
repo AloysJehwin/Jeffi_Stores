@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { BadgePercent, Gift, Loader2, X } from 'lucide-react'
 import { usePlatformMoney } from '@/hooks/usePlatformMoney'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import type { OwnerCoupon } from '@controller/lib/platform-coupons/types'
 import { useBenefitText, useCouponDay } from '../../_ui/CouponField'
 import { couponsChanged, linkTold, onCouponsChanged, readCouponOffer, takeCoupon, type CouponOffer } from '../../_ui/coupons'
@@ -12,9 +13,10 @@ import { errorCls, primaryBtn } from '../ui'
 import { studioGet, type DesignQuote, type StudioView } from './api'
 import { paysHere } from './pay'
 
-// The AI site generation at half price (free for owners promised it before payment moved into Your site), announced once
-// when the owner starts onboarding: a card that springs in at the corner with a burst of sparkles. Never blocks the page
-// (no overlay, no focus trap) and can be dismissed. On phones it stands in the page above the step, so it covers no button.
+// The AI site design at half price, paid for in Your site and built at once (free for owners promised it before payment
+// moved there), announced once when the owner starts onboarding: a card that springs in at the corner with a burst of
+// sparkles. Never blocks the page (no overlay, no focus trap) and can be dismissed. On phones it stands in the page above
+// the step, one sentence with the price and its ×, so it covers no button and leaves the step in view.
 // One card for all of it: with a coupon for the design it says what the owner really pays; without one it offers a coupon the
 // portal has for them, also to somebody who has seen the gift; else the gift.
 
@@ -55,6 +57,7 @@ export default function GiftCard({ seen, onSeen }: { seen: boolean; onSeen: () =
   const money = usePlatformMoney()
   const words = useBenefitText()
   const day = useCouponDay()
+  const phone = useIsMobile()
   const [open, setOpen] = useState(false)
   const [quote, setQuote] = useState<DesignQuote | null>(null)
   const [offer, setOffer] = useState<CouponOffer | null>(null)
@@ -63,6 +66,8 @@ export default function GiftCard({ seen, onSeen }: { seen: boolean; onSeen: () =
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const later = useRef<HTMLButtonElement>(null)
+  // On phones, where there is no "Got it", focus goes to the ×.
+  const close = useRef<HTMLButtonElement>(null)
   const reading = useRef<Promise<void> | null>(null)
   const cheaper = couponOn(quote)
 
@@ -125,7 +130,8 @@ export default function GiftCard({ seen, onSeen }: { seen: boolean; onSeen: () =
       // The new price first, so the card changes once.
       await reading.current
       setGot(r.coupon)
-      later.current?.focus()
+      const next = later.current ?? close.current
+      next?.focus()
     } else setError('reason' in r ? t(`coupons.refused.${r.reason}`) : t('coupons.failed'))
     setBusy(false)
   }
@@ -137,6 +143,8 @@ export default function GiftCard({ seen, onSeen }: { seen: boolean; onSeen: () =
   let heading = quote ? t('studio.gift.offerHeading') : t('studio.gift.heading')
   let title: string
   let body: ReactNode
+  // On phones the card is one sentence with the price.
+  let short: ReactNode
   if (cheaper && quote) {
     const line = quote[cheaper]
     const sums = { code: line.couponCode ?? '', price: inr(line.totalInr), list: inr(line.listInr), b, s }
@@ -147,10 +155,13 @@ export default function GiftCard({ seen, onSeen }: { seen: boolean; onSeen: () =
       title = line.totalInr ? t('studio.gift.themeFor', { price: sums.price }) : t('coupons.gives.design.theme.free')
       body = t.rich('studio.gift.themeCoupon', sums)
     }
+    short = line.totalInr ? t.rich(cheaper === 'ai' ? 'studio.gift.phoneHalf' : 'studio.gift.phoneTheme', sums) : title
   } else if (got) {
     heading = t('studio.gift.heading')
     title = t('coupons.link.taken', { code: got.code })
-    body = [...got.benefits.map(x => words(x.benefit)), ...(got.usableUntil ? [t('coupons.until', { date: day(got.usableUntil) })] : [])].join(' · ')
+    const gives = [...got.benefits.map(x => words(x.benefit)), ...(got.usableUntil ? [t('coupons.until', { date: day(got.usableUntil) })] : [])].join(' · ')
+    body = gives
+    short = `${title} · ${gives}`
   } else if (offer) {
     heading = t('studio.gift.heading')
     title = offer.benefits.map(words).join(' · ')
@@ -159,13 +170,17 @@ export default function GiftCard({ seen, onSeen }: { seen: boolean; onSeen: () =
         {t.rich('studio.gift.offerBody', { code: offer.code, b })} {offer.endsAt && t('studio.gift.takeBy', { date: day(offer.endsAt) })}
       </>
     )
+    short = title
   } else if (quote) {
     title = t('studio.gift.halfTitle')
     body = t.rich('studio.gift.halfBody', { list: inr(quote.ai.listInr), price: inr(quote.ai.priceInr), b, s })
+    short = t.rich('studio.gift.phoneHalf', { list: inr(quote.ai.listInr), price: inr(quote.ai.priceInr), b, s })
   } else {
     title = t('studio.gift.title')
     body = t.rich('studio.gift.body', { b })
+    short = t('studio.gift.phoneFree')
   }
+  const failure = offering && error && <p role="alert" className={`mt-1.5 break-words text-sm ${errorCls}`}>{error}</p>
 
   return (
     <AnimatePresence>
@@ -180,15 +195,32 @@ export default function GiftCard({ seen, onSeen }: { seen: boolean; onSeen: () =
           transition={reduce ? { duration: 0.2 } : { type: 'spring', stiffness: 260, damping: 18 }}
           className="fixed z-50 bottom-4 end-4 start-4 sm:start-auto sm:bottom-6 sm:end-6 sm:w-[22rem] pb-[env(safe-area-inset-bottom)] max-md:static max-md:mb-4 max-md:pb-0"
         >
-          <div className="relative overflow-visible rounded-3xl max-md:rounded-2xl border border-[var(--org-apricot)] bg-surface-elevated p-5 pe-11 max-md:p-4 max-md:pe-11 shadow-[0_18px_50px_-12px_rgb(42_16_22/0.35)]">
+          <div className={`relative overflow-visible rounded-3xl max-md:rounded-2xl border border-[var(--org-apricot)] bg-surface-elevated shadow-[0_18px_50px_-12px_rgb(42_16_22/0.35)] ${phone ? 'py-2.5 ps-4 pe-12' : 'p-5 pe-11'}`}>
             <button
+              ref={close}
               type="button"
               onClick={() => setOpen(false)}
               aria-label={t('studio.gift.dismiss')}
-              className="ecom-focus absolute end-1.5 top-1.5 inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground-muted ecom-hover hover:text-foreground sm:end-3 sm:top-3 md:h-8 md:w-8"
+              className={`ecom-focus hit-44 absolute inline-flex h-8 w-8 items-center justify-center rounded-full text-foreground-muted ecom-hover hover:text-foreground ${phone ? 'end-2 top-1/2 -translate-y-1/2' : 'end-3 top-3'}`}
             >
               <X className="h-4 w-4" />
             </button>
+            {phone ? (
+              <>
+                <p className="break-words text-sm text-foreground-secondary">
+                  {short}
+                  {offering && (
+                    <>
+                      {' '}
+                      <button type="button" onClick={() => void take()} disabled={busy} className="ecom-focus relative font-semibold text-foreground underline underline-offset-2 hit-44 disabled:opacity-50">
+                        {t('studio.gift.take')}
+                      </button>
+                    </>
+                  )}
+                </p>
+                {failure}
+              </>
+            ) : (
             <div className="flex items-start gap-4">
               <div className="relative shrink-0">
                 <motion.span
@@ -215,19 +247,20 @@ export default function GiftCard({ seen, onSeen }: { seen: boolean; onSeen: () =
                 <div className="org-brown text-[11px] font-bold uppercase tracking-[0.18em]">{heading}</div>
                 <p className="mt-1 break-words font-display text-lg font-black leading-snug text-foreground">{title}</p>
                 <p className="mt-1.5 break-words text-sm text-foreground-secondary">{body}</p>
-                {offering && error && <p role="alert" className={`mt-1.5 break-words text-sm ${errorCls}`}>{error}</p>}
+                {failure}
                 <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
                   {offering && (
                     <button type="button" onClick={() => void take()} disabled={busy} className={primaryBtn}>
                       {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />} {t('studio.gift.take')}
                     </button>
                   )}
-                  <button ref={later} type="button" onClick={() => setOpen(false)} className="ecom-focus text-sm font-semibold org-brown hover:underline max-md:relative max-md:hit-44">
+                  <button ref={later} type="button" onClick={() => setOpen(false)} className="ecom-focus text-sm font-semibold org-brown hover:underline">
                     {offering ? t('billing.notNow') : t('studio.gift.gotIt')}
                   </button>
                 </div>
               </div>
             </div>
+            )}
           </div>
         </motion.aside>
       )}

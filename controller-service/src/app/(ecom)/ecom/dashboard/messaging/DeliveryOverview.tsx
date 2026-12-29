@@ -6,12 +6,15 @@ import { CheckCheck, Clock, Send, TriangleAlert } from 'lucide-react'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { LookNote, useOwnCard } from '@controller/components/controller/own-card'
 import { StatTile } from '../_components/Card'
+import { Money } from '../_components/finance'
 import { CountUp, Stagger, StaggerItem } from '../../_ui/motion'
+import { cardCls } from '../_components/surface'
 
 type Row = { status: string; charged_inr: number }
 
-/** Usage figures for the page of the log on screen (null while it loads). The tiles stay mounted, so they count up. */
-export function MessagingStats({ rows, balance }: { rows: Row[] | null; balance: number }) {
+/** Usage figures for the page of the log on screen (null while it loads). The tiles stay mounted, so they count up. The
+ *  wallet reads as the Wallet page shows it (`wallet`), else in rupees. */
+export function MessagingStats({ rows, balance, wallet }: { rows: Row[] | null; balance: number; wallet?: { balance: number; currency: string } }) {
   const t = useTranslations('controller.ecom')
   const list = rows ?? []
   const stats = [
@@ -26,7 +29,7 @@ export function MessagingStats({ rows, balance }: { rows: Row[] | null; balance:
         <WidgetArea area="portal.messaging.kpis" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {stats.map(s => (
             <LiftStat key={s.key} label={s.label} accent={s.key === 'balance'}
-              value={<CountUp value={s.value} format={s.money ? 'inr' : 'number'} decimals={s.money ? 2 : 0} />} />
+              value={s.key === 'balance' ? <Money value={wallet?.balance ?? s.value} currency={wallet?.currency} /> : <CountUp value={s.value} format={s.money ? 'inr' : 'number'} decimals={s.money ? 2 : 0} />} />
           ))}
         </WidgetArea>
       </Stagger>
@@ -39,7 +42,7 @@ export function MessagingStats({ rows, balance }: { rows: Row[] | null; balance:
 function LiftStat({ label, value, accent, sub }: { label: string; value: ReactNode; accent?: boolean; sub?: ReactNode }) {
   return (
     <StaggerItem className="min-w-0">
-      <div className="ecom-lift h-full rounded-2xl [&>div]:h-full">
+      <div className="ecom-lift h-full rounded-2xl max-md:rounded-xl [&>div]:h-full">
         <StatTile label={label} accent={accent} sub={sub} value={value} />
       </div>
     </StaggerItem>
@@ -58,8 +61,8 @@ export function DeliveryTimeline({ rows }: { rows: Row[] | null }) {
   const t = useTranslations('controller.ecom')
   const { look, attrs } = useOwnCard()
   return (
-    <section {...attrs} className="rounded-2xl border border-border-default bg-surface-elevated p-5 max-md:p-4 sm:p-6">
-      <h2 className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">
+    <section {...attrs} data-card="" className={cardCls}>
+      <h2 className="text-base font-semibold text-foreground">
         {t('messaging.timeline.title')}
         <LookNote look={look} />
       </h2>

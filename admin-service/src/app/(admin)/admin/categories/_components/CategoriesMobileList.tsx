@@ -11,6 +11,7 @@ import { useAp } from '@/contexts/AdminHostContext'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
+import { DetailLines, type CardDetail } from '@/components/admin/kit/card-details'
 import CategoryMobileCardBody from './CategoryMobileCardBody'
 import CategoryMobileDetailBody from './CategoryMobileDetailBody'
 
@@ -43,6 +44,10 @@ interface Props {
   backUrl: string
   onToggleStatus: (category: Category) => void
   onDeleted: (id: string) => void
+  /** The columns the person shows (all, until they choose): a card leaves out the hidden ones. */
+  shown?: ReadonlySet<string>
+  /** The chosen columns a card doesn't show by itself, as lines under it. */
+  lacking?: CardDetail<Category>[]
 }
 
 export default function CategoriesMobileList({
@@ -58,6 +63,8 @@ export default function CategoriesMobileList({
   backUrl,
   onToggleStatus,
   onDeleted,
+  shown,
+  lacking = [],
 }: Props) {
   const ap = useAp()
   const router = useRouter()
@@ -128,7 +135,8 @@ export default function CategoriesMobileList({
         name={current.name}
         onTap={() => setSelected(current)}
       >
-        <CategoryMobileCardBody category={current} isSubcat={isSubcat} subCount={subCount} />
+        <CategoryMobileCardBody category={current} isSubcat={isSubcat} subCount={subCount} shown={shown} />
+        <DetailLines r={current} details={lacking} />
       </MobileListCard>
     )
   }

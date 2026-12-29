@@ -1,10 +1,12 @@
 'use client'
 
 import { useMemo, type ReactNode } from 'react'
-import { colorOf } from '@/lib/dashboards/format'
+import { useTranslations } from 'next-intl'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { SERIES_COLORS, colorOf } from '@/lib/dashboards/format'
 import { WIDGET_TYPES, isDimChart, type CatalogDimMeta, type WidgetConfig, type WidgetType } from '@/lib/dashboards/types'
 import { useWidgetResult, type WidgetContext } from '../query'
-import { useWidgetText } from '../stores'
+import { useCatalog, useWidgetText } from '../stores'
 import { useValueText } from '../value-text'
 
 // The ways to draw a card, each as a small picture made of the card's own numbers (a sample shape until they are here).
@@ -13,10 +15,16 @@ const W = 72
 const H = 40
 const SAMPLE_LINE = [3, 5, 4, 7, 6, 9, 8]
 const SAMPLE_PARTS = [9, 6, 4, 2]
+/** Kinds added with the second card kit; their names are in admin.adjust. */
+const NEWER = new Set<WidgetType>(['combo', 'multi', 'gauge', 'heat', 'map'])
 
 export function TypePictures({ cfg, ctx, dims, onPick }: { cfg: WidgetConfig; ctx: WidgetContext; dims: CatalogDimMeta[]; onPick: (type: WidgetType) => void }) {
+  // i18n-keys: admin.adjust.cardKit.types.*
   const { t } = useWidgetText()
+  const k = useTranslations('admin.adjust.cardKit')
   const valueText = useValueText()
+  // The map knows India's states; abroad the same answer reads as ranked bars.
+  const types = useStoreIsIndia() ? WIDGET_TYPES : WIDGET_TYPES.filter((type) => type !== 'map')
   const first = useMemo(() => cfg.series?.slice(0, 1), [cfg.series])
   const dim = cfg.dim ?? dims[0]?.id
   const base = { id: cfg.id, w: 1, h: 1, series: first, range: cfg.range, filters: cfg.filters } as const
@@ -27,22 +35,25 @@ export function TypePictures({ cfg, ctx, dims, onPick }: { cfg: WidgetConfig; ct
   const total = time && valueText(time.total, time.format, { short: true })
   const color = colorOf(cfg.color ?? cfg.series?.[0]?.color, 0)
   const goal = cfg.target && time?.total ? Math.min(1, Math.max(0, time.total / cfg.target)) : 0.6
+  const { catalog } = useCatalog()
+  // The heat map is the hours of a week: a value kept by the day has none.
+  const daily = !!catalog?.measures.find((m) => m.id === cfg.series?.[0]?.measure)?.daily
   return (
     <div role="group" aria-label={t('form.type')} className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-      {WIDGET_TYPES.map((type) => {
+      {types.map((type) => {
         const on = cfg.type === type
         return (
           <button
             key={type}
             type="button"
             aria-pressed={on}
-            // Slices and bars by group need a field to group by.
-            disabled={isDimChart(type) && !dim}
+            // Slices and bars by group need a field to group by, a map a place.
+            disabled={(isDimChart(type) && !dim) || (type === 'map' && !dims.some((d) => d.geo)) || (type === 'heat' && daily)}
             onClick={() => onPick(type)}
             className={`flex min-w-0 flex-col items-center gap-1.5 rounded-xl border p-2 text-xs disabled:opacity-40 ${on ? 'border-accent-500 bg-accent-500/5 font-medium text-foreground' : 'border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary'}`}
           >
             <Picture type={type} {...{ line, list, total, color, goal }} />
-            <span className="line-clamp-2 min-h-8 text-center leading-4">{t(`types.${type}`)}</span>
+            <span className="line-clamp-2 min-h-8 text-center leading-4">{NEWER.has(type) ? k(`types.${type}`) : t(`types.${type}`)}</span>
           </button>
         )
       })}
@@ -82,10 +93,35 @@ function Picture({ type, line, list, total, color, goal }: { type: WidgetType; l
       </>
     )
   }
-  if (type === 'bar') {
+  if (type === 'bar' || type === 'combo') {
     const bars = line.length > 14 ? line.slice(-14) : line
     const step = W / bars.length
-    return draw(bars.map((v, i) => <rect key={i} x={i * step + step * 0.15} y={H - 2 - Math.max(1, v * (H - 6))} width={step * 0.7} height={Math.max(1, v * (H - 6))} rx="1" fill={color} />))
+    const trend = bars.map((v, i) => `${(i * step + step / 2).toFixed(1)} ${(H - 4 - (0.35 + v * 0.5) * (H - 10)).toFixed(1)}`)
+    return draw(
+      <>
+        {bars.map((v, i) => <rect key={i} x={i * step + step * 0.15} y={H - 2 - Math.max(1, v * (H - 6))} width={step * 0.7} height={Math.max(1, v * (H - 6))} rx="1" fill={color} opacity={type === 'combo' ? 0.55 : 1} />)}
+        {type === 'combo' && <path d={`M${trend.join(' L')}`} fill="none" stroke={SERIES_COLORS[1]} strokeWidth="2" strokeLinejoin="round" />}
+      </>
+    )
+  }
+  if (type === 'multi') {
+    const half = (from: number) => line.map((v, i) => `${(from + (i / (line.length - 1)) * 30).toFixed(1)} ${(H / 2 - 2 - v * 12).toFixed(1)}`)
+    return draw([0, 36].flatMap((x) => [0, 1].map((row) => <path key={`${x}${row}`} d={`M${half(x).join(' L')}`} transform={`translate(0 ${row * 18})`} fill="none" stroke={color} strokeWidth="1.5" strokeLinejoin="round" />)))
+  }
+  if (type === 'gauge') {
+    return draw(
+      <>
+        <path d="M14 36 A22 22 0 0 1 58 36" fill="none" className="stroke-surface-secondary" strokeWidth="7" strokeLinecap="round" pathLength={100} />
+        <path d="M14 36 A22 22 0 0 1 58 36" fill="none" stroke={color} strokeWidth="7" strokeLinecap="round" pathLength={100} strokeDasharray={`${Math.round(goal * 100)} 100`} />
+      </>
+    )
+  }
+  if (type === 'heat') {
+    return draw(Array.from({ length: 28 }, (_, i) => <rect key={i} x={(i % 7) * 10.3} y={Math.floor(i / 7) * 10} width="9" height="8.5" rx="1.5" fill={color} opacity={0.15 + ((i * 7) % 10) / 12} />))
+  }
+  if (type === 'map') {
+    const cells = [[0, 2], [0, 3], [1, 1], [1, 2], [1, 3], [1, 4], [2, 0], [2, 1], [2, 2], [2, 3], [2, 4], [2, 5], [3, 1], [3, 2], [3, 3]]
+    return draw(cells.map(([r, c], i) => <rect key={i} x={12 + c * 8.5} y={r * 10} width="7.5" height="8.5" rx="1.5" fill={color} opacity={0.2 + ((i * 5) % 9) / 11} />))
   }
   if (type === 'hbar' || type === 'funnel') {
     // A funnel narrows towards its middle, ranked bars start at one edge.

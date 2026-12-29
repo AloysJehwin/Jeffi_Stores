@@ -271,4 +271,160 @@ describe.skipIf(!API_DB_ENABLED)('controller ecom billing API (real DB, owner se
     expect(new Date(body.deadline).getTime()).toBe(new Date(grace).getTime())
     expect(body.quote.lines).toEqual(expect.arrayContaining([expect.objectContaining({ kind: 'messaging_addon', amountPaise: 50000 })]))
   })
+
+  // ── a Showcase site taken off in its free days ────────────────────────────
+  it('a site taken off in its free days takes its languages along: after the trial nothing is left to charge, month after month', async () => {
+    ownerSidCookie = sid
+    const ws = crypto.randomUUID()
+    const siteId = crypto.randomUUID()
+    const wsSlug = `${slug}-site`
+    const mine = () => rz.created.filter(c => c.notes?.tenant_id === ws)
+    await cp.query(`INSERT INTO tenants (id, slug, display_name, status, service_types) VALUES ($1,$2,'API Test Showcase','active','{store}'::text[])`, [ws, wsSlug])
+    await cp.query(`INSERT INTO owner_tenants (owner_id, tenant_id) VALUES ($1,$2)`, [ownerId, ws])
+    await cp.query(
+      `INSERT INTO showcase_sites (id, tenant_id, owner_id, slug, status, page, published_at, trial_ends_at, paid_until)
+       VALUES ($1, $2, $3, $4, 'live', '{}'::jsonb, now(), now() + interval '3 days', now() + interval '3 days')`,
+      [siteId, ws, ownerId, `apitest-site-${siteId.slice(0, 8)}`]
+    )
+    const hosting = (await import('@controller/app/api/(ecom)/ecom/showcase/[siteId]/hosting/route')).POST as any
+    const post = async (body: unknown) =>
+      hosting(await apiRequest('POST', `http://localhost/api/ecom/showcase/${siteId}/hosting?tenant=${wsSlug}`, { body }), { params: Promise.resolve({ siteId }) })
+    try {
+      // Autopay with more languages in the free days: one checkout that charges from the trial end.
+      expect((await post({ action: 'autopay', languages: true })).status).toBe(402)
+      expect(mine()).toHaveLength(1)
+      const first = mine()[0]
+      expect(first.start_at).toBeGreaterThan(nowSec)
+      await webhookPOST(await signed('subscription.authenticated', { id: first.id, status: 'authenticated', notes: { tenant_id: ws } }, undefined, nowSec + 30))
+
+      // Taken off before the trial ends: nothing stays on the bill, so it is cancelled and nothing replaces it.
+      expect((await post({ action: 'renew_off' })).status).toBe(200)
+      expect(rz.cancelled.map(c => c.id)).toContain(first.id)
+      expect(mine()).toHaveLength(1)
+      expect((await cp.query(`SELECT kind, status, subscription_id FROM billing_lines WHERE tenant_id = $1 ORDER BY kind`, [ws])).rows).toEqual([
+        { kind: 'showcase_multilingual', status: 'trial', subscription_id: null },
+        { kind: 'showcase_site', status: 'trial', subscription_id: null },
+      ])
+
+      // Razorpay ends it; the trial runs out; the sweep runs at the trial end and on the next two monthly dates.
+      await webhookPOST(await signed('subscription.cancelled', { id: first.id, status: 'cancelled', notes: { tenant_id: ws } }, undefined, nowSec + 40))
+      await cp.query(`UPDATE billing_lines SET trial_ends_at = now() - interval '1 minute' WHERE tenant_id = $1`, [ws])
+      await cp.query(`UPDATE showcase_sites SET trial_ends_at = now() - interval '1 minute', paid_until = now() - interval '1 minute' WHERE id = $1`, [siteId])
+      const { runBillingSweep } = await import('@controller/lib/billing/sweep')
+      for (let run = 0; run < 3; run++) await runBillingSweep()
+      expect((await cp.query(`SELECT kind, status FROM billing_lines WHERE tenant_id = $1 ORDER BY kind`, [ws])).rows).toEqual([
+        { kind: 'showcase_multilingual', status: 'ended' },
+        { kind: 'showcase_site', status: 'ended' },
+      ])
+      expect((await cp.query(`SELECT status FROM billing_subscriptions WHERE tenant_id = $1`, [ws])).rows).toEqual([{ status: 'cancelled' }])
+      expect((await cp.query(`SELECT count(*)::int AS n FROM billing_charges WHERE tenant_id = $1`, [ws])).rows[0].n).toBe(0)
+      expect(mine()).toHaveLength(1)
+      expect((await cp.query(`SELECT status FROM showcase_sites WHERE id = $1`, [siteId])).rows[0].status).toBe('paused')
+    } finally {
+      for (const t of ['razorpay_subscription_index', 'billing_charges', 'billing_lines', 'billing_subscriptions', 'settlement_ledger']) {
+        await cp.query(`DELETE FROM ${t} WHERE tenant_id = $1`, [ws]).catch(() => {})
+      }
+      await cp.query(`DELETE FROM showcase_sites WHERE id = $1`, [siteId]).catch(() => {})
+      await cp.query(`DELETE FROM owner_tenants WHERE tenant_id = $1`, [ws]).catch(() => {})
+      await cp.query(`DELETE FROM tenants WHERE id = $1`, [ws]).catch(() => {})
+    }
+  })
+
+  it('languages taken out of a checkout nobody approved: it is dropped, and the next press asks the site’s price alone', async () => {
+    ownerSidCookie = sid
+    const ws = crypto.randomUUID()
+    const siteId = crypto.randomUUID()
+    const wsSlug = `${slug}-drop`
+    const mine = () => rz.created.filter(c => c.notes?.tenant_id === ws)
+    await cp.query(`INSERT INTO tenants (id, slug, display_name, status, service_types) VALUES ($1,$2,'API Test Showcase','active','{store}'::text[])`, [ws, wsSlug])
+    await cp.query(`INSERT INTO owner_tenants (owner_id, tenant_id) VALUES ($1,$2)`, [ownerId, ws])
+    await cp.query(
+      `INSERT INTO showcase_sites (id, tenant_id, owner_id, slug, status, page, published_at, trial_ends_at, paid_until)
+       VALUES ($1, $2, $3, $4, 'live', '{}'::jsonb, now(), now() + interval '3 days', now() + interval '3 days')`,
+      [siteId, ws, ownerId, `apitest-drop-${siteId.slice(0, 8)}`]
+    )
+    const params = { params: Promise.resolve({ siteId }) }
+    const hosting = (await import('@controller/app/api/(ecom)/ecom/showcase/[siteId]/hosting/route')).POST as any
+    const languages = (await import('@controller/app/api/(ecom)/ecom/showcase/[siteId]/multilingual/route')).POST as any
+    const post = async (route: any, path: string, body: unknown) =>
+      route(await apiRequest('POST', `http://localhost/api/ecom/showcase/${siteId}/${path}?tenant=${wsSlug}`, { body }), params)
+    const { showcaseConsoleState } = await import('@controller/lib/showcase/state')
+    const { getShowcaseById } = await import('@/lib/showcase/store')
+    const { nextStep } = await import('@controller/app/(ecom)/ecom/dashboard/showcase/next-step')
+    const state = async () => showcaseConsoleState((await getShowcaseById(siteId))!)
+    const amount = async (rzpId: string) => Number((await cp.query(`SELECT amount_paise FROM billing_subscriptions WHERE razorpay_subscription_id = $1`, [rzpId])).rows[0].amount_paise)
+    try {
+      // Autopay with more languages: one checkout for both, and the page says what it asks.
+      expect((await post(hosting, 'hosting', { action: 'autopay', languages: true })).status).toBe(402)
+      const first = mine()[0]
+      expect(await amount(first.id)).toBe(29900)
+      expect(await state()).toMatchObject({ priceInr: 200, monthlyInr: 299, checkoutUrl: `https://rzp.test/${first.id}` })
+
+      // The languages come out before it is approved: that checkout goes, the site waits for its payment again.
+      expect((await post(languages, 'multilingual', { action: 'remove' })).status).toBe(200)
+      expect(rz.cancelled).toContainEqual({ id: first.id, cancel_at_cycle_end: 0 })
+      expect((await cp.query(`SELECT status, is_current FROM billing_subscriptions WHERE razorpay_subscription_id = $1`, [first.id])).rows[0]).toEqual({ status: 'abandoned', is_current: false })
+      expect((await cp.query(`SELECT status, subscription_id FROM billing_lines WHERE tenant_id = $1 AND kind = 'showcase_site'`, [ws])).rows[0]).toEqual({ status: 'trial', subscription_id: null })
+      // In their free days they never charged: they end at once, and the switch is off.
+      expect((await cp.query(`SELECT status FROM billing_lines WHERE tenant_id = $1 AND kind = 'showcase_multilingual'`, [ws])).rows).toEqual([{ status: 'ended' }])
+      const { multilingualState } = await import('@controller/lib/ecom/multilingual-state')
+      expect((await multilingualState((await getShowcaseById(siteId))!)).lineStatus).toBeNull()
+      const after = await state()
+      expect(after).toMatchObject({ monthlyInr: 200, checkoutUrl: null })
+      expect(nextStep(after)).toBe('pay')
+
+      // The next press makes a new checkout for the site alone.
+      expect((await post(hosting, 'hosting', { action: 'autopay' })).status).toBe(402)
+      expect(mine()).toHaveLength(2)
+      expect(await amount(mine()[1].id)).toBe(20000)
+    } finally {
+      for (const t of ['razorpay_subscription_index', 'billing_charges', 'billing_lines', 'billing_subscriptions', 'settlement_ledger']) {
+        await cp.query(`DELETE FROM ${t} WHERE tenant_id = $1`, [ws]).catch(() => {})
+      }
+      await cp.query(`DELETE FROM showcase_sites WHERE id = $1`, [siteId]).catch(() => {})
+      await cp.query(`DELETE FROM owner_tenants WHERE tenant_id = $1`, [ws]).catch(() => {})
+      await cp.query(`DELETE FROM tenants WHERE id = $1`, [ws]).catch(() => {})
+    }
+  })
+
+  // ── the store offer on a Showcase site ────────────────────────────────────
+  it("offers a Showcase owner the store plans at the pricing page's prices, and an owner with a store none", async () => {
+    const owner = crypto.randomUUID()
+    const ws = crypto.randomUUID()
+    const plan = `apitest-offer-${owner.slice(0, 8)}`
+    // A plan whose fee is nothing, on a size the catalogue can price (as ecom-compute.test.ts seeds it).
+    await cp.query(
+      `INSERT INTO plans (slug, name, tier, monthly_price_inr, product, min_preset, default_preset, min_placement, advanced_compute, is_active)
+       VALUES ($1, 'Offer Test Plan', 4, 0, 'store', 'small', 'small', 'dedicated', true, true)`,
+      [plan]
+    )
+    const seeded = await cp.query(
+      `INSERT INTO compute_prices (code, kind, label, vcpu, memory_mib, usd_hourly, usd_gb_month, sellable, sort)
+       VALUES ('ec2:t4g.small', 'ec2', 't4g.small', 2, 2048, 0.0168, NULL, true, 10), ('ebs:gp3', 'ebs', 'gp3', NULL, NULL, NULL, 0.08, true, 90)
+       ON CONFLICT (code) DO NOTHING RETURNING code`
+    )
+    await cp.query(`INSERT INTO owners (id, email, name) VALUES ($1, $2, 'Showcase Owner')`, [owner, `apitest-offer-${owner.slice(0, 8)}@jeffi.test`])
+    await cp.query(`INSERT INTO tenants (id, slug, display_name, status, service_types) VALUES ($1, $2, 'API Test Showcase', 'active', '{showcase}'::text[])`, [ws, `${slug}-offer`])
+    await cp.query(`INSERT INTO owner_tenants (owner_id, tenant_id) VALUES ($1, $2)`, [owner, ws])
+    try {
+      const { clearCatalogCache } = await import('@controller/lib/compute/catalog')
+      const { storePlanPrices } = await import('@controller/lib/showcase/state')
+      const { planPricesFor } = await import('@controller/lib/region/plan-prices')
+      const { fromAmount } = await import('@controller/lib/region/plan-price-book')
+      // Both are kept for a minute, and an earlier test has read them without this plan and its sizes.
+      clearCatalogCache()
+      const book = await planPricesFor('IN', { fresh: true })
+      const offers = await storePlanPrices(owner, ws)
+      expect(offers).toEqual(book.plans.map(p => ({ slug: p.slug, name: p.name, price: fromAmount(p, 'monthly')!.total, currency: 'INR' })))
+      // Server and tax in it: never the fee alone, which here is nothing.
+      expect(offers!.find(o => o.slug === plan)!.price).toBeGreaterThan(0)
+      expect(await storePlanPrices(ownerId, tenantId)).toBeNull()
+    } finally {
+      await cp.query(`DELETE FROM owner_tenants WHERE owner_id = $1`, [owner]).catch(() => {})
+      await cp.query(`DELETE FROM tenants WHERE id = $1`, [ws]).catch(() => {})
+      await cp.query(`DELETE FROM owners WHERE id = $1`, [owner]).catch(() => {})
+      await cp.query(`DELETE FROM plans WHERE slug = $1`, [plan]).catch(() => {})
+      await cp.query(`DELETE FROM compute_prices WHERE code = ANY($1::text[])`, [seeded.rows.map((r: any) => r.code)]).catch(() => {})
+    }
+  })
 })

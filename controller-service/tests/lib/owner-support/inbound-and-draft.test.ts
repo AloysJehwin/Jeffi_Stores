@@ -96,6 +96,7 @@ describe('draftReply', () => {
     expect(req.messages[1].content).toContain('Owner: Store down')
     expect(req.messages[1].content).toContain('Internal note (Asha): Node rebooting')
     expect(req.messages[1].content).toContain('Store: Acme (acme)')
+    expect(req.messages[0].content).toContain('Write it in English, the language the owner writes in')
   })
 
   it('null for an unknown conversation or an empty answer; gateway errors propagate', async () => {

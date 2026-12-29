@@ -33,6 +33,10 @@ ALTER TABLE ONLY public.tenant_wallets ADD CONSTRAINT tenant_wallets_tenant_id_k
 ALTER TABLE ONLY public.wallet_ledger  ADD CONSTRAINT wallet_ledger_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.wallet_ledger  ADD CONSTRAINT wallet_ledger_entry_type_check
     CHECK (entry_type IN ('recharge','debit','adjustment'));
+ALTER TABLE ONLY public.tenant_wallets ADD CONSTRAINT tenant_wallets_shown_currency_check
+    CHECK ((shown_currency IS NULL AND per_inr IS NULL) OR (shown_currency ~ '^[A-Z]{3}$' AND per_inr > 0));
+ALTER TABLE ONLY public.wallet_ledger  ADD CONSTRAINT wallet_ledger_currency_check
+    CHECK ((currency IS NULL) = (amount_minor IS NULL) AND (currency IS NULL OR currency ~ '^[A-Z]{3}$'));
 
 ALTER TABLE ONLY public.provisioning_jobs     ADD CONSTRAINT provisioning_jobs_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.tenant_migration_runs ADD CONSTRAINT tenant_migration_runs_pkey PRIMARY KEY (id);
@@ -51,6 +55,7 @@ ALTER TABLE ONLY public.owners        ADD CONSTRAINT owners_pkey PRIMARY KEY (id
 ALTER TABLE ONLY public.owner_tenants ADD CONSTRAINT owner_tenants_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.owners        ADD CONSTRAINT owners_email_key UNIQUE (email);
 ALTER TABLE ONLY public.owner_tenants ADD CONSTRAINT owner_tenants_owner_tenant_key UNIQUE (owner_id, tenant_id);
+ALTER TABLE ONLY public.customer_merges ADD CONSTRAINT customer_merges_pkey PRIMARY KEY (id);
 
 ALTER TABLE ONLY public.tenant_bank_accounts ADD CONSTRAINT tenant_bank_accounts_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.tenant_custom_domains ADD CONSTRAINT tenant_custom_domains_pkey PRIMARY KEY (id);
@@ -258,6 +263,9 @@ ALTER TABLE ONLY public.billing_lines ADD CONSTRAINT billing_lines_amount_check 
 ALTER TABLE ONLY public.billing_charges ADD CONSTRAINT billing_charges_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.billing_charges ADD CONSTRAINT billing_charges_payment_key UNIQUE (razorpay_payment_id);
 ALTER TABLE ONLY public.billing_charges ADD CONSTRAINT billing_charges_amount_check CHECK (amount_paise >= 0 AND refunded_paise BETWEEN 0 AND amount_paise);
+ALTER TABLE ONLY public.billing_subscriptions ADD CONSTRAINT billing_subscriptions_currency_check CHECK (currency ~ '^[A-Z]{3}$' AND inr_rate > 0);
+ALTER TABLE ONLY public.billing_lines ADD CONSTRAINT billing_lines_currency_check CHECK (currency ~ '^[A-Z]{3}$');
+ALTER TABLE ONLY public.billing_charges ADD CONSTRAINT billing_charges_currency_check CHECK (currency ~ '^[A-Z]{3}$' AND inr_rate > 0);
 
 -- Ecom attribution and the offline conversions owed to Google Ads for it.
 ALTER TABLE ONLY public.owner_attribution ADD CONSTRAINT owner_attribution_pkey PRIMARY KEY (owner_id);
@@ -269,6 +277,9 @@ ALTER TABLE ONLY public.owner_conversion_uploads ADD CONSTRAINT owner_conversion
     CHECK (status IN ('pending','uploaded','failed'));
 
 -- Merchant referrals (tables/owner-referrals.sql).
+ALTER TABLE ONLY public.owner_sign_in_links ADD CONSTRAINT owner_sign_in_links_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.owner_sign_in_links ADD CONSTRAINT owner_sign_in_links_code_hash_key UNIQUE (code_hash);
+ALTER TABLE ONLY public.owner_sign_in_links ADD CONSTRAINT owner_sign_in_links_sends_check CHECK (sends >= 0);
 ALTER TABLE ONLY public.owner_referral_codes ADD CONSTRAINT owner_referral_codes_pkey PRIMARY KEY (owner_id);
 ALTER TABLE ONLY public.owner_referral_codes ADD CONSTRAINT owner_referral_codes_code_key UNIQUE (code);
 ALTER TABLE ONLY public.owner_referrals ADD CONSTRAINT owner_referrals_pkey PRIMARY KEY (referred_owner_id);
@@ -295,6 +306,19 @@ ALTER TABLE ONLY public.owner_support_messages ADD CONSTRAINT owner_support_mess
 ALTER TABLE ONLY public.owner_support_messages ADD CONSTRAINT owner_support_messages_channel_check CHECK (channel IN ('whatsapp','email','chat'));
 ALTER TABLE ONLY public.owner_support_messages ADD CONSTRAINT owner_support_messages_status_check CHECK (status IN ('received','sending','sent','failed','internal'));
 ALTER TABLE ONLY public.owner_support_canned_replies ADD CONSTRAINT owner_support_canned_replies_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.support_incidents ADD CONSTRAINT support_incidents_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.support_incidents ADD CONSTRAINT support_incidents_number_key UNIQUE (number);
+ALTER TABLE ONLY public.support_incidents ADD CONSTRAINT support_incidents_status_check CHECK (status IN ('new','investigating','fixing','fixed','closed'));
+ALTER TABLE ONLY public.support_incidents ADD CONSTRAINT support_incidents_severity_check CHECK (severity IN ('critical','major','minor'));
+ALTER TABLE ONLY public.support_incidents ADD CONSTRAINT support_incidents_area_check CHECK (area IN ('storefront','checkout','payments','orders','admin','messages','domains','billing','other'));
+ALTER TABLE ONLY public.support_incident_reports ADD CONSTRAINT support_incident_reports_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.support_incident_reports ADD CONSTRAINT support_incident_reports_conversation_key UNIQUE (incident_id, source, conversation_id);
+ALTER TABLE ONLY public.support_incident_reports ADD CONSTRAINT support_incident_reports_source_check CHECK (source IN ('owner','team'));
+ALTER TABLE ONLY public.support_incident_reports ADD CONSTRAINT support_incident_reports_channel_check CHECK (channel IN ('whatsapp','email','chat'));
+ALTER TABLE ONLY public.support_incident_reports ADD CONSTRAINT support_incident_reports_notify_state_check CHECK (notify_state IS NULL OR notify_state IN ('sending','sent','failed','refused'));
+ALTER TABLE ONLY public.support_incident_reports ADD CONSTRAINT support_incident_reports_media_check CHECK (jsonb_typeof(media) = 'array');
+ALTER TABLE ONLY public.support_incident_events ADD CONSTRAINT support_incident_events_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.support_incident_events ADD CONSTRAINT support_incident_events_kind_check CHECK (kind IN ('opened','status','severity','owner','edit','note','report','unreport','file','notify','owner_note'));
 ALTER TABLE ONLY public.platform_costs ADD CONSTRAINT platform_costs_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.platform_costs ADD CONSTRAINT platform_costs_source_check CHECK (source IN ('aws','azure','gcp','anthropic','twilio','razorpay','manual'));
 ALTER TABLE ONLY public.platform_costs ADD CONSTRAINT platform_costs_category_check CHECK (category IN ('ai','cloud','messaging','domains','fees','other','credits'));
@@ -370,6 +394,8 @@ ALTER TABLE ONLY public.tenant_ai_enrichment ADD CONSTRAINT tenant_ai_enrichment
 ALTER TABLE ONLY public.provider_registry_models ADD CONSTRAINT provider_registry_models_capabilities_check
     CHECK (capabilities <@ ARRAY['text','vision','image','video','stt','tts','embed']::text[] AND default_for <@ capabilities);
 
+ALTER TABLE ONLY public.store_previews ADD CONSTRAINT store_previews_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.store_previews ADD CONSTRAINT store_previews_token_key UNIQUE (token);
 ALTER TABLE ONLY public.platform_coupons ADD CONSTRAINT platform_coupons_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.platform_coupons ADD CONSTRAINT platform_coupons_code_key UNIQUE (code);
 ALTER TABLE ONLY public.platform_coupons ADD CONSTRAINT platform_coupons_status_check CHECK (status IN ('active','paused','ended'));
@@ -382,3 +408,7 @@ ALTER TABLE ONLY public.platform_coupon_claims ADD CONSTRAINT platform_coupon_cl
 ALTER TABLE ONLY public.platform_coupon_uses ADD CONSTRAINT platform_coupon_uses_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.platform_coupon_uses ADD CONSTRAINT platform_coupon_uses_kind_check CHECK (kind IN ('design','plan','addon','wallet_credit'));
 ALTER TABLE ONLY public.platform_coupon_uses ADD CONSTRAINT platform_coupon_uses_state_check CHECK (state IN ('held','used','released'));
+ALTER TABLE ONLY public.country_price_sets ADD CONSTRAINT country_price_sets_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.country_price_sets ADD CONSTRAINT country_price_sets_rounding_check CHECK (rounding IN ('whole','nine','cents'));
+ALTER TABLE ONLY public.country_price_sets ADD CONSTRAINT country_price_sets_values_check CHECK (fx_per_inr > 0 AND factor > 0);
+ALTER TABLE ONLY public.tenant_price_sets ADD CONSTRAINT tenant_price_sets_pkey PRIMARY KEY (tenant_id);

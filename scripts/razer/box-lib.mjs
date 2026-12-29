@@ -17,7 +17,8 @@ export const EDGE = 13000 // the test store's Traefik on the box
 export const ROOT_DOMAIN = 'jeffistores.in'
 export const SLUG = 'teststore'
 export const ABROAD = `${SLUG}-de` // the German store, up only while it is tested (sudo test-store abroad up)
-export const hostsOf = slug => ({ storefront: slug, admin: `admin-${slug}`, business: `${slug}.business`, controller: `controller-${SLUG}` })
+// portal: the shop owners' own site (ecom), which the controller app serves by its address alone.
+export const hostsOf = slug => ({ storefront: slug, admin: `admin-${slug}`, business: `${slug}.business`, controller: `controller-${SLUG}`, portal: `ecom.${SLUG}` })
 export const HOSTS = hostsOf(SLUG)
 export const MAILPIT = 'http://127.0.0.1:13025'
 export const OWNER = 'owner@example.com'

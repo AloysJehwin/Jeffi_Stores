@@ -11,6 +11,7 @@ type Ctx = { params: Promise<{ runId: string }> }
 const Body = z.object({ fromNodeId: z.string().min(1).max(64).optional(), version: z.enum(['original', 'latest']).optional() })
 
 // POST { fromNodeId?, version? } → 201 { run }: re-runs a finished run (from a node, on its original or the latest version); 422 when it could not start.
+// 409 { error, code: 'already_called' } when a re-run from the start would call them again: the run page then offers to go on from a step.
 export async function POST(req: NextRequest, { params }: Ctx) {
   const admin = await outreachGuard(req, 'write')
   if (admin instanceof NextResponse) return admin
@@ -23,6 +24,8 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     if ('run' in out) return NextResponse.json({ run: out.run }, { status: 201 })
     return NextResponse.json({ error: `Could not start the re-run: ${out.skipped}`, reason: out.skipped }, { status: 422 })
   } catch (e) {
+    const code = (e as { code?: unknown } | null)?.code
+    if (code === 'already_called' && e instanceof Error) return NextResponse.json({ error: e.message, code }, { status: 409 })
     return failure(e)
   }
 }

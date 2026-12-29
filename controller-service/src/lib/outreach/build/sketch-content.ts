@@ -1,23 +1,27 @@
 import { seedOf, stockPicture, pictureFor, type StockShape } from '@/lib/ai/stock'
-import { platformFunding, runPlatformFunded } from '@/lib/ai/billing'
+import { platformFunding } from '@/lib/ai/billing'
 import { getShowcaseById, updateShowcase, type ShowcaseSiteRow } from '@/lib/showcase/store'
-import type { ShowcaseContent, ShowcasePagePicture, ShowcaseService } from '@/lib/showcase/types'
+import { SHOWCASE_PAGE_KEY, type ShowcaseBusiness, type ShowcaseContent, type ShowcaseFaq, type ShowcasePagePicture, type ShowcaseService } from '@/lib/showcase/types'
+import { bareFaqs, starterFaqs } from '@/lib/showcase/starter'
 import { controlPlanePool } from '@/lib/tenant-registry'
+import { left, siteFunded } from '@controller/lib/showcase-builder/budget'
+import { recipeOf } from '@controller/lib/showcase-builder/design'
+import { firstDesign } from '@controller/lib/showcase-builder/pick'
 import { syncShowcaseStudio } from '@controller/lib/showcase-builder/studio'
-import { applyTheme } from '@controller/lib/site-studio/themes'
-import { buildRunning, getStudioSession } from '@controller/lib/site-studio/sessions'
+import { getStudioSession } from '@controller/lib/site-studio/sessions'
 import { outreachPool } from '../db'
 import { businessWith, siteLanguageCode, type InferredBrief, type StoredBrief } from './brief'
-import { factStatsOf, isFactStat, mergeStats, ownStatsIn, type BuildFacts } from './facts'
-import { pickTheme, wornTheme } from './sketch'
-import { clashes, categoryName, deriveProfession, kindText, photoQueries, sketchCopy, statLine } from './sketch-copy'
+import { factStatsOf, isFactStat, mergeStats, ownStatsIn, writeFactStats, writeReviews, type BuildFacts } from './facts'
+import { redraw } from './site-queue'
+import { wornTheme } from './sketch'
+import { clashes, categoryName, deriveProfession, photoQueries, sketchCopy, statLine } from './sketch-copy'
 
 // What makes the sketch look finished while the call goes on: clean copy, services and numbers from what the owner said
-// (sketch-copy.ts), and pictures nothing waits for. Each place is searched in the stock libraries, then gets a mood
+// (sketch-copy.ts), and pictures nothing waits for. Each place is searched in the stock libraries (two searches at a time), then gets a mood
 // picture made at draft quality, then a stock photo from another place's search; each is saved as it lands, so an open
-// preview shows it at once. Making is paid by the platform (wallet_ref 'platform:outreach'), at most AI_PICTURE_CAP per
-// site ever, counted on the contact first so restarts never make more. Call it only while the site is still the sketch:
-// its pictures are marked `sketch`, and the full build replaces them (starter.ts).
+// preview shows it at once, and the worn design is drawn again for them in its turn (site-queue.ts). Making draws on the site's one
+// budget (showcase-builder/budget.ts), at most AI_PICTURE_CAP per site ever, counted on the contact first so restarts
+// never make more. Call it only while the site is still the sketch: its pictures are marked `sketch`.
 
 /** One place's stock search with its copy to our bucket; a later one still counts while the place is empty. */
 export const STOCK_LIMIT_MS = 6000
@@ -26,12 +30,12 @@ const SLOTS: StockShape[] = ['hero', 'story', 'landscape', 'landscape']
 /** Also longer than a search goes without a save: its limits add up to 52 s. */
 const RETRY_AFTER_MS = 60_000
 const MAX_TRIES = 2
+/** One site's stock searches at once: the libraries refuse a burst (429), so a place waits for its turn. */
+export const STOCK_AT_ONCE = 2
 
 export const AI_PICTURE_CAP = 3
 /** Making a picture takes 10-40 s; they are made side by side. */
 export const AI_LIMIT_MS = 40_000
-/** Platform spend ceiling for one sketch's pictures (₹; a draft picture costs well under ₹2). */
-export const AI_BUDGET_INR = 15
 export const AI_FEATURE = 'outreach_sketch_image'
 /** Per slot (hero, story, gallery): what the mood picture shows and its size. */
 const AI_SLOTS = [
@@ -81,6 +85,23 @@ function leftHalf(content: ShowcaseContent): boolean {
   return at < Date.now() - RETRY_AFTER_MS && !!content.pictures?.every(p => p.sketch)
 }
 
+/** Runs each fn once fewer than `n` run; a finished one hands its turn on. */
+function turns(n: number) {
+  let running = 0
+  const queued: (() => void)[] = []
+  return async <T>(fn: () => Promise<T>): Promise<T> => {
+    if (running < n) running++
+    else await new Promise<void>(go => queued.push(go))
+    try {
+      return await fn()
+    } finally {
+      const next = queued.shift()
+      if (next) next()
+      else running--
+    }
+  }
+}
+
 /** Waits for `work`, but no longer than `ms`. */
 async function within(work: Promise<unknown>, ms: number): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -118,6 +139,7 @@ export function searchPictures(siteId: string, plan: string[][], ctx: { contactI
     if (photo) used.add(`${photo[1]}:${photo[2]}`)
   })
   const seed = seedOf(siteId)
+  const inTurn = turns(STOCK_AT_ONCE)
   // One save at a time, each over what the last one wrote. Once the list is another's, nothing more is saved or made.
   let prior: Stored = null
   let going = have.length > 0
@@ -148,16 +170,18 @@ export function searchPictures(siteId: string, plan: string[][], ctx: { contactI
 
   const find = (i: number, queries: string[]) =>
     within(
-      stockPicture({ queries, shape: SLOTS[i], seed, used, skipGallery: true, noPeople: true, onTopic: true })
+      inTurn(() => stockPicture({ queries, shape: SLOTS[i], seed, used, skipGallery: true, noPeople: true, onTopic: true }))
         .then(p => (p?.credit ? put(i, { image: p.url, ...(p.alt ? { alt: p.alt.slice(0, 120) } : {}), credit: p.credit, sketch: true }) : undefined))
         .catch(warn('photo not found')),
       STOCK_LIMIT_MS
     )
 
   const where = ctx.city ? `${ctx.city}, India` : 'India'
+  const funds = () => (platformFunding()?.remainingInr ?? 0) > 0
   const make = async (i: number) => {
     const slot = AI_SLOTS[i]
-    if (!slot || taken || !(await countMade(ctx.contactId))) return
+    // Counted only while the site's budget can pay for it.
+    if (!slot || taken || !funds() || !(await countMade(ctx.contactId))) return
     const picture = pictureFor({
       stock: null,
       ai: {
@@ -170,17 +194,18 @@ export function searchPictures(siteId: string, plan: string[][], ctx: { contactI
         ref: `outreach-sketch:${siteId}`,
         skipGallery: true,
       },
-      aiAllowed: () => (platformFunding()?.remainingInr ?? 0) > 0,
+      aiAllowed: funds,
     })
     await within(picture.then(p => (p ? put(i, { image: p.url, ai: true, sketch: true }) : undefined)).catch(warn('picture not made')), AI_LIMIT_MS)
   }
 
   const first = SLOTS.map((_, i) => (got[i] ? Promise.resolve() : find(i, plan[i] ?? plan[0])))
-  const rest = runPlatformFunded('outreach', AI_BUDGET_INR, () =>
+  const rest = onSiteBudget(siteId, () =>
     Promise.all(
       first.map(async (own, i) => {
         await own
         if (!got[i]) await make(i)
+        // Then the other places' words, in turn; a place still empty shows the design's shapes.
         if (!got[i] && !taken) await find(i, plan.flatMap((q, j) => (j === i ? [] : q)))
       })
     )
@@ -196,6 +221,12 @@ export function searchPictures(siteId: string, plan: string[][], ctx: { contactI
       taken = true
     },
   }
+}
+
+/** fn on what is left of the site's budget; with none left it runs unfunded, so the places take stock photos only. */
+async function onSiteBudget<T>(siteId: string, fn: () => Promise<T>): Promise<T> {
+  const site = await getShowcaseById(siteId).catch(() => null)
+  return site && (await left(site).catch(() => 0)) > 0 ? siteFunded(site, fn) : fn()
 }
 
 /** The searches of this process per site: the one under way, and how often the same thing was looked for. */
@@ -234,6 +265,8 @@ export function startPictures(site: ShowcaseSiteRow, brief: StoredBrief, contact
   const mine = { key, tries: tries + 1, at: Date.now(), now: now as PictureSearch | null }
   searches.set(site.id, mine)
   void now.done.finally(() => (mine.now = null))
+  // The page takes the pictures in the versions that show them: once the stock ones are in, again at the end.
+  void now.stock.then(() => redraw(site.id)).then(() => now.done).then(() => redraw(site.id))
   return now
 }
 
@@ -274,22 +307,22 @@ export async function fillSketch(site: ShowcaseSiteRow, brief: StoredBrief, cont
   const business = businessWith(site.business, brief, contact.category ?? null, inferred)
   if (JSON.stringify(business) !== JSON.stringify(site.business)) fresh = (await updateShowcase(site.id, { business })) ?? site
 
-  // No look named: the palette that suits the kind of business (a look they name is applied by updateSketch).
+  // The design worn is the one they saw through the link and stays; only a studio that never got one takes its first here.
   let session = await getStudioSession(fresh.ownerId, 'showcase', fresh.id)
-  let worn = session ? wornTheme(session.direction) : null
-  if (session && !brief.style && !buildRunning(session)) {
-    const want = pickTheme(null, contact.id, worn, kindText(contact.category, brief.whatTheyDo))
-    if (want !== worn && (await applyTheme(session, want, { replace: true })).ok) {
-      worn = want
-      session = (await getStudioSession(fresh.ownerId, 'showcase', fresh.id)) ?? session
-    }
+  if (session && !session.pages?.[SHOWCASE_PAGE_KEY]) {
+    const r = await firstDesign(fresh, { wish: brief.style }).catch(err => (console.warn(`[outreach-build] no design for ${fresh.id}: ${errText(err)}`), null))
+    if (r?.ok) session = r.session
   }
 
-  // Services only over empty or earlier suggested ones (never the owner's); numbers where the theme draws them, else as lines.
-  // Brutalist has no numbers section, so there they read as service lines; elsewhere the numbers band shows them.
-  const statsShown = !worn?.startsWith('brutalist.')
-  // What was noted on the call is English: on a site in another language the check's offerings stand for it.
-  const named = language && inferred.offerings?.length ? [] : copy.services
+  // Services only over empty or earlier suggested ones (never the owner's). The numbers show in a numbers section; only
+  // an older theme page without one (brutalist) reads them as service lines.
+  const recipe = recipeOf(session)
+  const worn = recipe ? null : session ? wornTheme(session.direction) : null
+  const statsShown = !!recipe || !worn?.startsWith('brutalist.')
+  // What was noted on the call is English: on a site in another language the check's offerings stand for it. The start
+  // form's services lead.
+  const said = language && inferred.offerings?.length ? [] : copy.services
+  const named = [...(facts.services ?? []), ...said.filter(t => !facts.services?.some(f => f.toLowerCase() === t.toLowerCase()))]
   const titles = [...named, ...(statsShown ? [] : copy.stats.map(statLine))].slice(0, 8)
   const have = fresh.content.services ?? []
   const services = servicesWith(titles, inferred, have)
@@ -298,14 +331,41 @@ export async function fillSketch(site: ShowcaseSiteRow, brief: StoredBrief, cont
   // Numbers the listing gave go once its facts are dropped (another business or trade was said): the sketch's own only.
   const stats = fresh.content.stats ?? []
   if ((copy.stats.length || stats.some(isFactStat)) && JSON.stringify(stats) !== JSON.stringify(copy.stats)) patch.stats = copy.stats
+  // Reviews pasted on the start form, on a site that has none yet (never over the owner's).
+  if (facts.reviews?.length && !fresh.content.reviews?.length) patch.reviews = facts.reviews
+  // The questions every business gets follow the ways to reach it; English, so off a site in another language.
+  const faqs = fresh.content.faqs ?? []
+  const want = language ? [] : starterFaqs(fresh.business)
+  if ((!faqs.length || bareFaqs(faqs)) && JSON.stringify(want) !== JSON.stringify(faqs)) patch.faqs = want
   if (Object.keys(patch).length) {
     await controlPlanePool().query(`UPDATE showcase_sites SET content = COALESCE(content, '{}'::jsonb) || $2::jsonb, updated_at = now() WHERE id = $1`, [fresh.id, JSON.stringify(patch)])
     fresh = (await getShowcaseById(fresh.id)) ?? fresh
   }
   if (session) await syncShowcaseStudio(session, fresh).catch(err => console.warn(`[outreach-build] sketch studio not synced for ${fresh.id}: ${errText(err)}`))
+  // Not waited for: a detail said as a change fills the sketch from inside that change's turn.
+  if (recipe) void redraw(fresh.id)
 
   // `photos: false` leaves them to the Find pictures step (findPhotos).
   if (opts.photos !== false) startPictures(fresh, brief, contact)
+}
+
+/**
+ * What the first link shows at once on a site not designed yet, without AI: the listing's numbers ("4.6★ on Google"),
+ * the reviews pasted on the start form and, on an English site, the questions every business gets. Each only where the
+ * site has none; quiet on any failure.
+ */
+export async function writeFirstLink(siteId: string, business: ShowcaseBusiness, facts: BuildFacts, city: string | null, language: string | null): Promise<void> {
+  await writeFactStats(siteId, factStatsOf(facts, city || business.city, language)).catch(() => {})
+  await writeReviews(siteId, facts.reviews).catch(() => {})
+  if (!language) await writeFaqs(siteId, starterFaqs(business)).catch(() => {})
+}
+
+async function writeFaqs(siteId: string, faqs: ShowcaseFaq[]): Promise<void> {
+  await controlPlanePool().query(
+    `UPDATE showcase_sites SET content = COALESCE(content, '{}'::jsonb) || jsonb_build_object('faqs', $2::jsonb), updated_at = now()
+     WHERE id = $1 AND (CASE WHEN jsonb_typeof(content->'faqs') = 'array' THEN jsonb_array_length(content->'faqs') ELSE 0 END) = 0`,
+    [siteId, JSON.stringify(faqs)]
+  )
 }
 
 /** The Find pictures step: waits for the stock photos only. `coming` is how many places are still being filled; those pictures land on the site by themselves. */

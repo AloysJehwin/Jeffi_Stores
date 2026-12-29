@@ -105,9 +105,13 @@ export default function DataSourceClient({ initialGsheet }: { initialGsheet?: Gs
     }
   }, [bump, showToast, syncing, t])
 
+  // The import tab has to be there first; leaving the page meanwhile opens nothing.
+  const picker = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(picker.current), [])
   const chooseFile = useCallback(() => {
     selectTab('import')
-    setTimeout(() => document.querySelector<HTMLInputElement>('#ds-upload')?.click(), 50)
+    clearTimeout(picker.current)
+    picker.current = setTimeout(() => document.querySelector<HTMLInputElement>('#ds-upload')?.click(), 50)
   }, [selectTab])
 
   const tabs: { id: Tab; label: string }[] = [

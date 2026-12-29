@@ -3,11 +3,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { FileBarChart, RefreshCw } from 'lucide-react'
+import { AlertCircle, FileBarChart, RefreshCw } from 'lucide-react'
+import ClosableNote from '@/components/ui/ClosableNote'
 import IconButton from '@/components/ui/IconButton'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
-import { Banner, RangePresets, TabActionsHost, TabActionsPortal, Tabs, api, lastDays } from '@/components/admin/channels/ui'
+import { RangePresets, TabActionsHost, TabActionsPortal, Tabs, api, lastDays } from '@/components/admin/channels/ui'
 import { ErrorState } from '@/components/admin/kit/states'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { ChangeHistory, ChannelAlerts, JobRuns } from '@/components/admin/channels/ChannelPanels'
@@ -80,9 +81,9 @@ export default function MerchantConsole({ connected }: { connected: boolean }) {
     return (
       <div className="space-y-4">
       <div data-tour="merchant.notConnected">
-      <Banner ok={false}>
+      <ClosableNote id="merchant-not-connected" tone="red" icon={<AlertCircle />} blocking>
         {t('merchant.console.notConnected')}
-      </Banner>
+      </ClosableNote>
       </div>
       {seesProducts && <ChannelProducts channel="gmc" tab="choice" />}
       </div>
@@ -133,7 +134,7 @@ function Body({ tab, data, range, onChanged }: { tab: MerchantTab; data: any; ra
   const t = useTranslations('admin.marketing')
   switch (tab) {
     case 'overview':
-      return <OverviewView d={data} />
+      return <OverviewView d={data} range={range} />
     case 'choice':
       return <ChannelProducts channel="gmc" tab="choice" />
     case 'products':

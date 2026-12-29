@@ -35,8 +35,8 @@ channel. Amazon, Flipkart, Myntra and AJIO keep routes and pages of their own; e
    - the three scope texts `admin.core.scopes.<camelId>Read|Write|OrdersWrite` (label, description).
 4. **Plans**: `('pro', '<id>:read')` … for `<id>:read`, `<id>:write`, `<id>_orders:write` in
    `controller-service/database/seeds/seed-plans.sql`, both lists, like Flipkart's.
-5. **Generated files**: the sync job is in `CRON_JOBS` by itself; `deploy/k8s/platform/cronjobs.yaml` and
-   `49-routes.yaml` are rendered from it (`deploy/k8s/gen-cronjobs.ts`, `gen-routes.ts`). The k8s tests fail until they
+5. **Generated files**: the sync job is in `CRON_JOBS` by itself; `deploy/cron-jobs.json`,
+   `deploy/k8s/platform/cronjobs.yaml` and `49-routes.yaml` are rendered from it (`deploy/k8s/gen-cronjobs.ts`, `gen-routes.ts`). The k8s tests fail until they
    are rendered again. The CLI manifest lists route files, so a new channel changes nothing there.
 6. **Copies outside the description**: document-service does not import store-core; add the channel to `NAMES` in
    `document-service/src/lib/marketplace-guard.ts` and the list in `document-service/src/lib/invoice-stock.ts`.

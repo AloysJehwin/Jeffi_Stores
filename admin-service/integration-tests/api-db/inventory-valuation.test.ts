@@ -56,7 +56,8 @@ describe.skipIf(!API_DB_ENABLED)('the stock valuation (real DB)', () => {
   const get = async (params: string) =>
     (await stock.GET(await apiRequest('GET', `http://localhost/api/admin/inventory/stock?${params}`))).json()
   const table = async (extra = '') => {
-    const { products, totalValue, totalValueInclGst } = await get(`view=valuation&limit=200&search=val-${tag}${extra}`)
+    const { products } = await get(`view=valuation&limit=200&search=val-${tag}${extra}`)
+    const { totalValue, totalValueInclGst } = await get(`view=valuation_totals&fresh=1&search=val-${tag}${extra}`)
     return { rows: Object.fromEntries(products.map((r: any) => [r.row_sku.replace(`val-${tag}-`, ''), Number(r.cost_price)])), totalValue, totalValueInclGst }
   }
   const exported = async () => {

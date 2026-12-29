@@ -117,7 +117,7 @@ export default function ProductsDemo() {
 
           {step === 'live' && (
             <div className="grid h-full grid-cols-1 place-items-center">
-              <div className="w-full max-w-xs overflow-hidden rounded-[2rem] org-sand">
+              <div className="w-full max-w-xs overflow-hidden rounded-3xl org-sand">
                 <div className="relative grid aspect-[16/10] place-items-center org-rose">
                   <Art kind="headphones" className="h-28 w-28" />
                   <span className="absolute end-3 top-3 grid h-10 w-10 place-items-center rounded-full bg-surface-elevated">

@@ -1,12 +1,13 @@
 import { socialUrl, whatsappDigits } from '@/lib/catalog/store-socials'
 import { cleanStockCredit, isStockImageUrl } from '@/lib/ai/stock-credits'
-import type { ShowcaseBusiness, ShowcaseContent, ShowcaseFaq, ShowcasePagePicture, ShowcaseReview, ShowcaseService, ShowcaseStat, ShowcaseWork, SocialNetwork } from './types'
+import type { ShowcaseBusiness, ShowcaseContent, ShowcaseFaq, ShowcaseMapPin, ShowcasePagePicture, ShowcaseReview, ShowcaseService, ShowcaseStat, ShowcaseWish, ShowcaseWork, SocialNetwork } from './types'
+import { cleanWords, type WordKey } from './words'
 
 // What an owner types into a Showcase (the signup's Details step, the dashboard editor), trimmed, capped and checked:
 // links and pictures must be https (pictures are the owner's uploads), socials become profile URLs, WhatsApp digits
 // with the country code. Pure, so the forms and the routes read the same rules.
 
-export const SHOWCASE_LIMITS = { services: 24, work: 30, reviews: 20, stats: 8, faqs: 20, pictures: 6 } as const
+export const SHOWCASE_LIMITS = { services: 24, work: 30, reviews: 20, stats: 8, faqs: 20, pictures: 6, wishes: 20 } as const
 /** A place BusinessPicture can name (its index). */
 export const isPictureIndex = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) < SHOWCASE_LIMITS.pictures
 export const SHOWCASE_SOCIALS: SocialNetwork[] = ['instagram', 'facebook', 'youtube', 'x', 'linkedin', 'pinterest']
@@ -25,6 +26,16 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
 /** A profile link from a handle or URL, or '' when it is neither. */
 export const showcaseSocialUrl = (network: SocialNetwork, input: unknown) => socialUrl(network, input) || ''
+
+/** A map pin only beside the link it was read from, with coordinates on the globe or a short place name. */
+export function cleanMapPin(input: unknown, link: string): ShowcaseMapPin | null {
+  const p = rec(input)
+  if (!link || p.from !== link) return null
+  const { lat, lng } = p
+  if (typeof lat === 'number' && typeof lng === 'number' && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) return { from: link, lat, lng }
+  const q = text(p.q, 200)
+  return q ? { from: link, q } : null
+}
 
 export function cleanBusiness(input: unknown): ShowcaseBusiness {
   const b = rec(input)
@@ -54,6 +65,7 @@ export function cleanBusiness(input: unknown): ShowcaseBusiness {
       hours: text(b.hours, 160),
       socials: Object.keys(socials).length ? socials : undefined,
       mapUrl: https(b.mapUrl),
+      mapPin: cleanMapPin(b.mapPin, https(b.mapUrl)),
       language: /^[a-z]{2}$/.test(text(b.language, 2)) && text(b.language, 2) !== 'en' ? text(b.language, 2) : '',
     }),
   }
@@ -81,7 +93,7 @@ export function cleanContent(input: unknown): ShowcaseContent {
     .map(rec)
     .map(x => {
       const rating = Math.round(Number(x.rating))
-      return opt({ name: text(x.name, 80), quote: para(x.quote, 800), rating: rating >= 1 && rating <= 5 ? rating : undefined, source: text(x.source, 60), avatar: https(x.avatar) || null })
+      return opt({ name: text(x.name, 80), quote: para(x.quote, 800), rating: rating >= 1 && rating <= 5 ? rating : undefined, source: text(x.source, 60), avatar: https(x.avatar) || null, date: text(x.date, 40), hidden: x.hidden === true || undefined })
     })
     .filter(x => x.name && x.quote)
     .slice(0, SHOWCASE_LIMITS.reviews)
@@ -100,7 +112,14 @@ export function cleanContent(input: unknown): ShowcaseContent {
     .map(x => opt({ image: https(x.image), alt: text(x.alt, 120), ...ai(x), ...(x.sketch === true ? { sketch: true as const } : {}), credit: creditOf(x), at: isPictureIndex(x.at) ? x.at : undefined }) as ShowcasePagePicture)
     .filter(x => x.image)
     .slice(0, SHOWCASE_LIMITS.pictures)
-  return { services, work, reviews, stats, faqs, ...(pictures.length ? { pictures } : {}) }
+  const words = cleanWords(c.words)
+  const typed = [...new Set(list(c.typed).filter((k): k is WordKey => typeof k === 'string' && k in words && k !== 'trade'))]
+  const wishes: ShowcaseWish[] = list(c.wishes)
+    .map(rec)
+    .map(x => ({ text: text(x.text, 300), at: text(x.at, 40), from: x.from === 'call' ? ('call' as const) : ('portal' as const) }))
+    .filter(x => x.text && x.at)
+    .slice(-SHOWCASE_LIMITS.wishes)
+  return { services, work, reviews, stats, faqs, ...(pictures.length ? { pictures } : {}), ...(Object.keys(words).length ? { words } : {}), ...(typed.length ? { typed } : {}), ...(wishes.length ? { wishes } : {}) }
 }
 
 /** The ways a visitor can reach the business (a Showcase needs one). */

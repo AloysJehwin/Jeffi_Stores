@@ -6,9 +6,9 @@ import { revenue, stores, usage } from './fixtures'
 
 describe('KpiCard', () => {
   it('shows value, delta chip and the default sub line', () => {
-    render(<KpiCard label="Thing" value="Rs 10" delta={0.25} />)
+    render(<KpiCard label="Thing" value="₹10" delta={0.25} />)
     expect(screen.getByText('Thing')).toBeInTheDocument()
-    expect(screen.getByText('Rs 10')).toBeInTheDocument()
+    expect(screen.getByText('₹10')).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('↑ 25.0%')
     expect(screen.getByText('vs previous period')).toBeInTheDocument()
   })
@@ -33,11 +33,11 @@ describe('KpiCard', () => {
 describe('HeadlineKpis', () => {
   it('formats every figure and links to its page', () => {
     render(<HeadlineKpis stores={stores} revenue={revenue} usage={usage} />)
-    expect(screen.getByText('Rs 1,25,000')).toBeInTheDocument()
-    expect(screen.getByText('Rs 4,56,000')).toBeInTheDocument()
+    expect(screen.getByText('₹1,25,000')).toBeInTheDocument()
+    expect(screen.getByText('₹4,56,000')).toBeInTheDocument()
     expect(screen.getByText('recurring, as of today')).toBeInTheDocument()
-    expect(screen.getByText('Rs 50,000')).toBeInTheDocument()
-    expect(screen.getByText('Rs 20,000')).toBeInTheDocument()
+    expect(screen.getByText('₹50,000')).toBeInTheDocument()
+    expect(screen.getByText('₹20,000')).toBeInTheDocument()
     expect(screen.getByText('1,250')).toBeInTheDocument()
     expect(screen.getByText('50% of new stores went live')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Platform revenue' })).toHaveAttribute('href', '/billing')

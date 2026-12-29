@@ -574,6 +574,16 @@
       "clickAnything": "انقر على أي عنصر في اللوحة لتحديده. انقر نقرًا مزدوجًا على النص لكتابته في مكانه."
     }
   },
+  "note": {
+    "more": "المزيد",
+    "less": "أقل",
+    "close": "إغلاق الملاحظة"
+  },
+  "recordTop": {
+    "details": "التفاصيل",
+    "moreChips": "+{count}",
+    "moreChipsLabel": "التفاصيل: {count} أخرى"
+  },
   "warnings": {
     "flammable": "قابل للاشتعال",
     "hazardous": "خطر",
@@ -835,6 +845,33 @@
     "services": "الخدمات",
     "testimonials": "آراء العملاء",
     "numbers": "أرقام",
+    "showAll": "عرض الكل ({count})",
+    "map": {
+      "title": "خريطة {name}",
+      "show": "عرض الخريطة",
+      "consent": "سيتم تحميل خرائط Google، وقد تحفظ ملفات تعريف الارتباط.",
+      "directions": "الاتجاهات"
+    },
+    "labels": {
+      "call": "اتصل",
+      "whatsapp": "WhatsApp",
+      "email": "البريد الإلكتروني",
+      "directions": "الاتجاهات",
+      "hours": "ساعات العمل",
+      "address": "العنوان",
+      "phone": "الهاتف",
+      "backToTop": "العودة إلى الأعلى",
+      "sections": "الأقسام",
+      "viewProject": "عرض المشروع",
+      "follow": "تابعنا",
+      "rated": "التقييم",
+      "about": "من نحن",
+      "services": "الخدمات",
+      "gallery": "معرض الصور",
+      "reviews": "التقييمات",
+      "questions": "الأسئلة",
+      "contact": "اتصل بنا"
+    },
     "leadForm": {
       "name": "اسمك",
       "phone": "الهاتف",

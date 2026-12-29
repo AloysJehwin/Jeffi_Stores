@@ -23,10 +23,10 @@ else
   psql "$server/postgres" -v ON_ERROR_STOP=1 -q -c 'DROP DATABASE IF EXISTS schema_desired WITH (FORCE)' -c 'CREATE DATABASE schema_desired'
   for set in platform control-plane; do
     TARGET_URL=$url SCHEMA_TEMP_URL=$server/schema_desired bash deploy/schema-diff.sh "--set=$set"
-    # As 10-platform-schema.sh does on live: what the diff never adds (foreign keys, triggers).
-    [ "$set" != platform ] || q -f deploy/k8s/db/manual.sql >/dev/null
     psql "$server/postgres" -q -c 'DROP DATABASE schema_desired WITH (FORCE)' -c 'CREATE DATABASE schema_desired'
   done
+  # As 12-manual.sh does on live, after both sets: what the diff never adds (foreign keys, triggers).
+  q -f deploy/k8s/db/manual.sql >/dev/null
   DATABASE_URL=$url bash deploy/run-migrations.sh
 fi
 

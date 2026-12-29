@@ -574,6 +574,16 @@
       "clickAnything": "Klik apa saja di kanvas untuk memilihnya. Klik dua kali pada teks untuk mengetik langsung di tempat."
     }
   },
+  "note": {
+    "more": "Selengkapnya",
+    "less": "Lebih sedikit",
+    "close": "Tutup catatan"
+  },
+  "recordTop": {
+    "details": "Detail",
+    "moreChips": "+{count}",
+    "moreChipsLabel": "Detail: {count} lainnya"
+  },
   "warnings": {
     "flammable": "MUDAH TERBAKAR",
     "hazardous": "BERBAHAYA",
@@ -835,6 +845,33 @@
     "services": "Layanan",
     "testimonials": "Testimoni",
     "numbers": "Angka",
+    "showAll": "Lihat semua ({count})",
+    "map": {
+      "title": "Peta {name}",
+      "show": "Tampilkan peta",
+      "consent": "Memuat Google Maps, yang dapat menyimpan cookie.",
+      "directions": "Petunjuk arah"
+    },
+    "labels": {
+      "call": "Telepon",
+      "whatsapp": "WhatsApp",
+      "email": "Email",
+      "directions": "Petunjuk arah",
+      "hours": "Jam buka",
+      "address": "Alamat",
+      "phone": "Nomor telepon",
+      "backToTop": "Kembali ke atas",
+      "sections": "Bagian",
+      "viewProject": "Lihat proyek",
+      "follow": "Ikuti kami",
+      "rated": "Rating",
+      "about": "Tentang kami",
+      "services": "Layanan",
+      "gallery": "Galeri",
+      "reviews": "Ulasan",
+      "questions": "Pertanyaan",
+      "contact": "Kontak"
+    },
     "leadForm": {
       "name": "Nama Anda",
       "phone": "Telepon",

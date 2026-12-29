@@ -104,6 +104,19 @@ describe('ensureCombinedPlan', () => {
     expect(rz.plans.create.mock.calls[1][0].period).toBe('monthly')
   })
 
+  it('keeps a plan per currency: rupee keys as before, others with their code, the price shown in it', async () => {
+    rz.plans.create.mockResolvedValueOnce({ id: 'plan_inr' }).mockResolvedValueOnce({ id: 'plan_usd' })
+    const { ensureCombinedPlan, combinedPlanKey } = await import('@controller/lib/payments/razorpay-subscriptions')
+    expect(await ensureCombinedPlan('monthly', 4698)).toBe('plan_inr')
+    expect(await ensureCombinedPlan('monthly', 4698, 'USD')).toBe('plan_usd')
+    expect(combinedPlanKey('test', 'monthly', 4698)).toBe('combo:test:monthly:4698')
+    expect(db.stored['combo:test:monthly:USD:4698']).toBe('plan_usd')
+    const usd = rz.plans.create.mock.calls[1][0]
+    expect(usd.item).toMatchObject({ name: 'Jeffi Commerce, Monthly USD 46.98', amount: 4698, currency: 'USD' })
+    expect(usd.notes).toMatchObject({ currency: 'USD' })
+    expect(rz.plans.create.mock.calls[0][0].notes.currency).toBeUndefined()
+  })
+
   it('rejects a non-positive amount', async () => {
     const { ensureCombinedPlan } = await import('@controller/lib/payments/razorpay-subscriptions')
     await expect(ensureCombinedPlan('monthly', 0)).rejects.toThrow(/positive/)
@@ -131,6 +144,15 @@ describe('createBillingSubscription', () => {
     const arg = rz.subscriptions.create.mock.calls[0][0]
     expect(arg.start_at).toBe(1_900_000_000)
     expect(arg.addons).toEqual([{ item: { name: 'Rest of cycle', amount: 12345, currency: 'INR' } }])
+  })
+
+  it("collects the upfront add-on in the subscription's currency", async () => {
+    rz.plans.create.mockResolvedValue({ id: 'plan_eur' })
+    rz.subscriptions.create.mockResolvedValue({ id: 'sub_eur' })
+    const { createBillingSubscription } = await import('@controller/lib/payments/razorpay-subscriptions')
+    await createBillingSubscription({ ...subOpts, amountPaise: 3999, currency: 'EUR', upfrontPaise: 1200 })
+    expect(rz.plans.create.mock.calls[0][0].item.currency).toBe('EUR')
+    expect(rz.subscriptions.create.mock.calls[0][0].addons).toEqual([{ item: { name: 'Rest of this billing cycle', amount: 1200, currency: 'EUR' } }])
   })
 
   it('caps a yearly subscription at ten cycles', async () => {

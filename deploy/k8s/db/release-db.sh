@@ -2,9 +2,9 @@
 # The release's database changes, before any service rolls: ci.yml's DB stage runs it (one job per target, side
 # by side), or run it by hand. Targets:
 #   --flagship   jeffi_stores, the platform set: --schema is 10-platform-schema.sh (table ownership, the additive
-#                diff of every <service>/database/ and platform-only/, manual.sql), then the control-plane diff
-#                and its plan seed, then 15-app-roles.sh (the jeffi_app and jeffi_scenario_reader roles and their
-#                grants); --migrations is every pending migrations/*.sql (schema_migrations).
+#                diff of every <service>/database/ and platform-only/), then the control-plane diff and its plan
+#                seed, 12-manual.sh (manual.sql: foreign keys, triggers) and 15-app-roles.sh (the jeffi_app and
+#                jeffi_scenario_reader roles and their grants); --migrations is every pending migrations/*.sql (schema_migrations).
 #   --tenants    every store tenant's own database, the tenant set (40-tenant-fanout.sh): the desired-state
 #                fan-out and the tenant migrations, run in a one-off Job from the release's controller image
 #                (local-<image sha of HEAD>; CI's Images stage or release.sh --build-only pushes it first).
@@ -55,6 +55,7 @@ if $FLAGSHIP; then
       confirm "Apply the control-plane diff above and re-seed the plans?"
       schema_diff jeffi_stores --set=control-plane
     fi
+    bash "$REPO/deploy/k8s/db/12-manual.sh" ${pass[@]+"${pass[@]}"}
     bash "$REPO/deploy/k8s/db/15-app-roles.sh" ${pass[@]+"${pass[@]}"}
   fi
   if $MIGRATIONS; then

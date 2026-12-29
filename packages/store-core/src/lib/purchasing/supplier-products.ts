@@ -2,7 +2,10 @@
 // or a price list added. The links are product_suppliers, the same rows the price list on the supplier's page edits.
 import type { PoolClient } from 'pg'
 import { queryMany, queryOne } from '@/lib/shared/db'
+import { buildProductSearchClause } from '@/lib/catalog/search'
+import { PRODUCTS_ENTITY } from '@/lib/filters/entities/products'
 import { localizeForStaff, STAFF_PRODUCT_LINE } from '@/lib/i18n/content/staff'
+import { productListOrder } from '@/lib/queries/catalog'
 import {
   CATALOGUE_CTES, CATALOGUE_DAYS, CATALOGUE_FIELDS, CATALOGUE_FROM, ORDER_NOTE, catalogueRow, liveLink, onListSql, removeLink,
   sameLeafSql, type CatalogueRow, type Leaf,
@@ -39,7 +42,16 @@ export interface ProductPage {
   limit: number
 }
 
+/** The product list's filters (its query string) and sort, for choosing products. */
+export interface PickFilters {
+  filters?: URLSearchParams
+  sort?: string | null
+  dir?: string | null
+}
+
 export const MAX_ADD = 500
+/** Most products "all that match" names in one answer. */
+export const MAX_KEYS = 5000
 
 const picture = (product: string, variant: string) => `COALESCE(
            (SELECT COALESCE(vi.thumbnail_url, vi.image_url) FROM variant_images vi WHERE vi.variant_id = ${variant}
@@ -113,10 +125,10 @@ LEFT JOIN (
 ) d ON TRUE
 ORDER BY d.product_name, d.variant_name NULLS FIRST, d.sub_variant_name NULLS FIRST, d.product_id, d.variant_id, d.sub_variant_id`
 
-// Every word of $4 is in the name, the option or one of the codes.
-const PRODUCTS_SQL = pageSql(
-  `CONCAT_WS(' ', p.name, pv.variant_name, sv.sub_variant_name, COALESCE(sv.sku, pv.sku, p.sku), l.supplier_sku) ILIKE ALL ($4::text[])`
-)
+// Every word of $<at> is in the name, the option or one of the codes.
+const matches = (at: number) =>
+  `CONCAT_WS(' ', p.name, pv.variant_name, sv.sub_variant_name, COALESCE(sv.sku, pv.sku, p.sku), l.supplier_sku) ILIKE ALL ($${at}::text[])`
+const PRODUCTS_SQL = pageSql(matches(4))
 // Only what sold lately can be suggested.
 const SOLD_SQL = pageSql(`EXISTS (
     SELECT 1 FROM inventory_transactions it
@@ -142,26 +154,47 @@ const leaves = (where = 'TRUE') => `
   WHERE p.is_active = TRUE AND p.is_digital = FALSE AND p.has_variants = TRUE AND pv.is_active = TRUE AND sv.is_active = TRUE
     AND ${where}`
 
-const PICK_SQL = `
-WITH ${LISTED},
-hit AS (
-  SELECT f.* FROM (${leaves()}) f
-  LEFT JOIN brands br ON br.id = f.brand_id
-  WHERE CONCAT_WS(' ', br.name, f.product_name, f.variant_name, f.sub_variant_name, f.sku) ILIKE ALL ($4::text[])
+// Everything that can be bought, as the product list filters and orders it (entities/products.ts, productListOrder;
+// Status left out, as pickers list active products only), one row per option. An option matches the search as the
+// product list's search finds its product by name, or by the option's own code, or when every word is in its name,
+// brand, options or code. $1 supplier, $2 limit, $3 offset, $4 the words; the filters, order and search follow.
+function pickHits(raw: string, { filters, sort, dir }: PickFilters) {
+  const q = raw.trim()
+  const params: unknown[] = []
+  const f = PRODUCTS_ENTITY.custom!.normalize(filters ?? new URLSearchParams())
+  delete f.is_active
+  const where = PRODUCTS_ENTITY.custom!.clauses(f, 5)
+  params.push(...where.params)
+  // Unsorted and unsearched: by name, as the list always was.
+  const order = productListOrder(sort ? { sort, dir: dir ?? undefined, search: q } : q ? { search: q } : { sort: 'name', dir: 'asc' }, where.nextIdx)
+  params.push(...order.params)
+  const search = buildProductSearchClause(q, 'p.name', "concat_ws(' ', h.sku, pv.sku, p.sku)", 'p.search_vector', where.nextIdx + order.params.length)
+  params.push(...search.params)
+  const byWords = `CONCAT_WS(' ', br.name, h.product_name, h.variant_name, h.sub_variant_name, h.sku) ILIKE ALL ($4::text[])`
+  const sql = `WITH ${LISTED},
+m AS (
+  SELECT p.id, row_number() OVER (${order.orderBy}) AS pos
+  FROM products p
+  LEFT JOIN categories c ON p.category_id = c.id
+  LEFT JOIN categories pc ON c.parent_category_id = pc.id
+  LEFT JOIN brands b ON p.brand_id = b.id
+  WHERE ${['p.is_draft = false', ...where.conditions].join(' AND ')}
 ),
-c AS (
-  SELECT * FROM hit
-  ORDER BY product_name, variant_name NULLS FIRST, sub_variant_name NULLS FIRST, product_id, variant_id, sub_variant_id
-  LIMIT $2 OFFSET $3
-)
-SELECT t.total, d.*
-FROM (SELECT COUNT(*)::int AS total FROM hit) t
-LEFT JOIN (
-  SELECT c.*, ${picture('c.product_id', 'c.shown_variant_id')} AS image_url,
-         EXISTS (SELECT 1 FROM listed x WHERE ${sameLeafSql('x', 'c')}) AS listed
-  FROM c
-) d ON TRUE
-ORDER BY d.product_name, d.variant_name NULLS FIRST, d.sub_variant_name NULLS FIRST, d.product_id, d.variant_id, d.sub_variant_id`
+hit AS (
+  SELECT h.*, m.pos, EXISTS (SELECT 1 FROM listed x WHERE ${sameLeafSql('x', 'h')}) AS listed
+  FROM (${leaves('p.id IN (SELECT id FROM m)')}) h
+  JOIN m ON m.id = h.product_id
+  JOIN products p ON p.id = h.product_id
+  LEFT JOIN product_variants pv ON pv.id = h.shown_variant_id
+  LEFT JOIN brands br ON br.id = h.brand_id
+  WHERE ${search.clause === 'TRUE' ? byWords : `(${search.clause}) OR ${byWords}`}
+)`
+  return { sql, params }
+}
+
+const asLeaf = (r: Leaf): Leaf => ({ product_id: r.product_id, variant_id: r.sub_variant_id ? null : r.variant_id, sub_variant_id: r.sub_variant_id })
+
+const pickOrder = (a: string) => `${a}.pos, ${a}.variant_name NULLS FIRST, ${a}.sub_variant_name NULLS FIRST, ${a}.product_id, ${a}.variant_id, ${a}.sub_variant_id`
 
 const words = (q = '') =>
   q.trim().split(/\s+/).filter(Boolean).slice(0, 10).map(w => `%${w.replace(/[\\%_]/g, '\\$&')}%`)
@@ -187,13 +220,30 @@ const supplierProduct = (r: Record<string, unknown>): SupplierProduct => ({
 async function paged(sql: string, params: unknown[]) {
   const rows = await queryMany<Record<string, unknown>>(sql, params)
   const found = rows.filter(r => r.product_id)
-  return { rows: await localizeForStaff(found, STAFF_PRODUCT_LINE), total: num(rows[0]?.total) }
+  return { rows: await localizeForStaff(found, STAFF_PRODUCT_LINE), total: num(rows[0]?.total), free: num(rows[0]?.free) }
 }
 
 /** One page of the supplier's products, by name; `q` searches names, options and codes. */
 export async function supplierProducts(supplierId: string, { q, page, limit }: ProductPage) {
   const r = await paged(PRODUCTS_SQL, [supplierId, limit, (page - 1) * limit, words(q)])
   return { rows: r.rows.map(supplierProduct), total: r.total }
+}
+
+/** Every product of the list that matches `q`, as the list orders them, for taking many off at once. */
+export async function supplierProductLeaves(supplierId: string, q = ''): Promise<{ leaves: Leaf[]; more: number }> {
+  const rows = await queryMany<Leaf & { total: number }>(
+    `WITH ${LISTED}
+SELECT l.product_id::text, l.variant_id::text, l.sub_variant_id::text, COUNT(*) OVER ()::int AS total
+FROM listed l
+JOIN products p ON p.id = l.product_id
+LEFT JOIN product_sub_variants sv ON sv.id = l.sub_variant_id
+LEFT JOIN product_variants pv ON pv.id = COALESCE(l.variant_id, sv.variant_id)
+WHERE ${matches(2)}
+ORDER BY p.name, pv.variant_name NULLS FIRST, sv.sub_variant_name NULLS FIRST, l.product_id, l.variant_id, l.sub_variant_id
+LIMIT $3`,
+    [supplierId, words(q), MAX_KEYS]
+  )
+  return { leaves: rows.map(asLeaf), more: Math.max(0, num(rows[0]?.total) - rows.length) }
 }
 
 /** How many products the supplier has. */
@@ -207,9 +257,19 @@ export async function suggestedProducts(supplierId: string) {
   return r.rows.map(supplierProduct).filter(p => p.live && p.suggested_qty)
 }
 
-/** One page of everything that can be bought, for choosing what to put on the supplier's list. */
-export async function pickableProducts(supplierId: string, { q, page, limit }: ProductPage) {
-  const r = await paged(PICK_SQL, [supplierId, limit, (page - 1) * limit, words(q)])
+/** One page of everything that can be bought, for choosing what to put on the supplier's list; `free` counts those that
+ *  match and are not on it yet. */
+export async function pickableProducts(supplierId: string, { q = '', page, limit }: ProductPage, pick: PickFilters = {}) {
+  const { sql, params } = pickHits(q, pick)
+  const r = await paged(
+    `${sql},
+shown AS (SELECT * FROM hit h ORDER BY ${pickOrder('h')} LIMIT $2 OFFSET $3)
+SELECT t.total, t.free, d.*
+FROM (SELECT COUNT(*)::int AS total, (COUNT(*) FILTER (WHERE NOT listed))::int AS free FROM hit) t
+LEFT JOIN (SELECT s.*, ${picture('s.product_id', 's.shown_variant_id')} AS image_url FROM shown s) d ON TRUE
+ORDER BY ${pickOrder('d')}`,
+    [supplierId, limit, (page - 1) * limit, words(q), ...params]
+  )
   const rows = r.rows.map(
     (x): PickableProduct => ({
       product_id: String(x.product_id),
@@ -223,7 +283,21 @@ export async function pickableProducts(supplierId: string, { q, page, limit }: P
       listed: x.listed === true,
     })
   )
-  return { rows, total: r.total }
+  return { rows, total: r.total, free: r.free }
+}
+
+/** Every product that matches and is not on the list yet, in the list's order, for "all that match". */
+export async function pickableLeaves(supplierId: string, q = '', pick: PickFilters = {}): Promise<{ leaves: Leaf[]; more: number }> {
+  const { sql, params } = pickHits(q, pick)
+  const rows = await queryMany<Leaf & { total: number }>(
+    `${sql}
+SELECT h.product_id::text, h.variant_id::text, h.sub_variant_id::text, COUNT(*) OVER ()::int AS total
+FROM hit h WHERE NOT h.listed
+ORDER BY ${pickOrder('h')}
+LIMIT $2 OFFSET $3`,
+    [supplierId, MAX_KEYS, 0, words(q), ...params]
+  )
+  return { leaves: rows.map(asLeaf), more: Math.max(0, num(rows[0]?.total) - rows.length) }
 }
 
 /** Puts products on the supplier's list. One that was on it before comes back at its last price and terms;
@@ -261,6 +335,13 @@ SELECT (SELECT COUNT(*)::int FROM want) AS known, (SELECT COUNT(*)::int FROM fre
     [supplierId, items.map(i => i.product_id), items.map(i => i.variant_id), items.map(i => i.sub_variant_id)]
   )
   return { known: num(r.rows[0]?.known), added: num(r.rows[0]?.added) }
+}
+
+/** Takes these off the list, one by one as dropProduct does; `missing` were not on it. */
+export async function dropProducts(client: PoolClient, supplierId: string, leaves: Leaf[]): Promise<{ removed: number; missing: number }> {
+  let removed = 0
+  for (const leaf of leaves) if (await dropProduct(client, supplierId, leaf)) removed++
+  return { removed, missing: leaves.length - removed }
 }
 
 /** Takes a product off the supplier's list, where it stays off until a person adds it again. False: it wasn't on it. */

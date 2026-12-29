@@ -76,10 +76,12 @@ function products(url: URL, init?: any) {
     onList = [...onList, ...added.map(p => listed({ ...p, origin: 'added', last_bought_price: null, last_bought_on: null }))]
     return json(true, { success: true, added: added.length })
   }
-  const q = url.searchParams.get('q')!.toLowerCase()
+  const q = (url.searchParams.get('q') ?? '').toLowerCase()
   const page = Number(url.searchParams.get('page'))
+  const limit = Number(url.searchParams.get('limit'))
   const all = (url.searchParams.get('pick') ? toPick : onList).filter(p => p.product_name.toLowerCase().includes(q))
-  return json(true, { rows: all.slice((page - 1) * 10, page * 10), total: all.length, days: 30 })
+  const free = all.filter(p => !p.listed).length
+  return json(true, { rows: all.slice((page - 1) * limit, page * limit), total: all.length, free, days: 30 })
 }
 
 function route(url: string, init?: any) {
@@ -401,7 +403,7 @@ describe('EditSupplierClient', () => {
       expect(drill).toBeDisabled()
       expect(drill.closest('li')).toHaveTextContent('On the list')
       expect(screen.getByRole('button', { name: 'Add products' })).toBeDisabled()
-      fireEvent.click(screen.getByRole('checkbox', { name: 'Tick all on this page' }))
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Select all loaded rows' }))
       expect(screen.getByRole('button', { name: 'Add 2 products' })).toBeEnabled()
       fireEvent.click(screen.getByRole('checkbox', { name: /Washer/ }))
       expect(screen.getByRole('button', { name: 'Add 1 product' })).toBeEnabled()

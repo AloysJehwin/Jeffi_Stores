@@ -68,6 +68,7 @@ describe.skipIf(!API_DB_ENABLED)('controller ecom onboarding API (real DB, owner
     if (ids.length) await cp.query(`DELETE FROM tenants WHERE id = ANY($1::uuid[])`, [ids]).catch(() => {})
     await cp.query(`DELETE FROM tenants WHERE id=$1`, [tenantId2]).catch(() => {})
     await cp.query(`DELETE FROM onboarding_drafts WHERE owner_id = ANY($1::uuid[])`, [[ownerId, ownerId2]]).catch(() => {})
+    await cp.query(`DELETE FROM site_studio_sessions WHERE owner_id = ANY($1::uuid[])`, [[ownerId, ownerId2]]).catch(() => {})
     await cp.query(`DELETE FROM tenant_archives WHERE owner_id = ANY($1::uuid[])`, [[ownerId, ownerId2]]).catch(() => {})
     if (createdPlan) await cp.query(`DELETE FROM plans WHERE slug='services'`).catch(() => {})
     await db.query(`DELETE FROM auth_sessions WHERE principal_id = ANY($1::uuid[]) AND principal_type='owner'`, [[ownerId, ownerId2]]).catch(() => {})
@@ -154,6 +155,18 @@ describe.skipIf(!API_DB_ENABLED)('controller ecom onboarding API (real DB, owner
       expect(await lead()).toMatchObject({ Country: 'JP', 'Waiting list': 'yes' })
       expect((await save('IN')).status).toBe(200)
       expect(await lead()).toMatchObject({ Country: 'IN', 'Waiting list': '' })
+    })
+
+    it('the site a closed store wore is the owner’s to use again; a running store keeps its own', async () => {
+      const studio = await import('@controller/lib/site-studio/sessions')
+      const { id } = await studio.startStudioSession(ownerId2)
+      await studio.markStudioInstalled(id, tenantId2, true)
+      await studio.releaseStoreStudio(ownerId2)
+      expect(await studio.getStudioSession(ownerId2)).toMatchObject({ id, tenant_id: tenantId2, installed_at: expect.anything() })
+      await cp.query(`UPDATE tenants SET status = 'terminated' WHERE id = $1`, [tenantId2])
+      await studio.releaseStoreStudio(ownerId2)
+      await cp.query(`UPDATE tenants SET status = 'active' WHERE id = $1`, [tenantId2])
+      expect(await studio.getStudioSession(ownerId2)).toMatchObject({ id, tenant_id: null, installed_at: null })
     })
   })
 

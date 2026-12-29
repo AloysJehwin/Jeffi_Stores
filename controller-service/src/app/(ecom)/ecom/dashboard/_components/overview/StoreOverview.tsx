@@ -37,6 +37,7 @@ export default function StoreOverview({
   data,
   planName,
   balance,
+  currency,
   cards,
   addOns,
   locale,
@@ -47,7 +48,9 @@ export default function StoreOverview({
   building: boolean
   data: StoreData
   planName: string
+  /** The wallet's balance as the Wallet page shows it, and its currency. */
   balance: number
+  currency: string
   cards: ServiceCardsProps
   addOns: ReactNode
   locale: string
@@ -100,12 +103,12 @@ export default function StoreOverview({
       )}
 
       {india && (
-        <div className={`w-fit max-w-full break-words rounded-2xl px-3.5 max-md:px-4 py-1.5 text-xs font-medium ${ownRazorpay ? 'org-sage org-sage-text' : 'org-rose ecom-accent-text'}`}>
+        <div className={`w-fit max-w-full break-words rounded-2xl max-md:rounded-xl px-3.5 max-md:px-4 py-1.5 text-xs font-medium ${ownRazorpay ? 'org-sage org-sage-text' : 'org-rose ecom-accent-text'}`}>
           {ownRazorpay ? t('overview.ownRazorpay') : t('overview.platformRazorpay')}
         </div>
       )}
 
-      <MoneyTiles area="portal.overview.store.kpis" balance={{ label: t('overview.walletBalance'), value: balance }} totals={billing.totals} currency={region.currency} />
+      <MoneyTiles area="portal.overview.store.kpis" balance={{ label: t('overview.walletBalance'), value: balance, currency }} totals={billing.totals} currency={region.currency} />
 
       <QuickActions title={t('overview.quickLinks')} items={actions} />
 

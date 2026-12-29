@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
+import { changeStr } from './format'
 
 // Small stat rows and tiles used inside cards (dashboard insight cards, CRM). Server-safe.
 
@@ -14,7 +15,7 @@ export function PctBadge({ value, invert = false }: { value: number | null; inve
       <svg className={`w-3 h-3 ${up ? '' : 'rotate-180'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18" />
       </svg>
-      {Math.abs(value)}%
+      {changeStr(Math.abs(value), { digits: 0 })}
     </span>
   )
 }

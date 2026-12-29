@@ -7,6 +7,7 @@ import { countText } from '@/lib/export/format'
 import { cellsOf } from '@/lib/export/region'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { getEntity } from '@/lib/filters/registry'
+import { filterLimitAnswer } from '@/lib/filters/limit-answer'
 import { cappedCount, filterContext, streamCsv } from '@/lib/filters/run'
 import { readScopes } from '@/lib/filters/scopes'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
@@ -29,9 +30,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const sp = request.nextUrl.searchParams
   // The same default window the list shows (e.g. the stock ledger's last 30 days).
   const region = await getStoreRegion()
-  const q = withDefaultWindow(entity, normalizeQuery(entity, sp), zonedToday(region.timeZone))
   const cap = entity.export.cap ?? EXPORT_CAP
   try {
+    const q = withDefaultWindow(entity, normalizeQuery(entity, sp), zonedToday(region.timeZone))
     const ctx = await filterContext(entity, q)
     const { count, capped } = await cappedCount(entity, q, cap, ctx)
     const headers = { 'X-Row-Count': String(count), 'X-Row-Capped': String(capped), 'Cache-Control': 'no-store' }
@@ -62,6 +63,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       },
     })
   } catch (err) {
+    const limit = await filterLimitAnswer(err)
+    if (limit) return limit
     console.error(`[filters/${entity.key}/export]`, err)
     const t = await getTranslations('admin.core')
     return NextResponse.json({ error: t('api.filters.exportFailed') }, { status: 500 })

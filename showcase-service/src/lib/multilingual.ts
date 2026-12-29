@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import { DEFAULT_LOCALE, LOCALE_COOKIE, isLocale, matchLocale, offeredLocales, type Locale } from '@jeffi/i18n'
 import { showcaseMultilingualActive, translateShowcase, type TranslatableSite } from '@/lib/showcase/multilingual'
 import type { ShowcaseSiteRow } from '@/lib/showcase/store'
+import { currentSite } from './site'
 
 /** The language a site is written in. */
 export const sourceLocale = (site: Pick<ShowcaseSiteRow, 'business'>): Locale => (isLocale(site.business.language) ? site.business.language : DEFAULT_LOCALE)
@@ -17,4 +18,12 @@ export const multilingualFor = cache(async (site: ShowcaseSiteRow): Promise<{ ac
   // The languages the footer lists: a beta one is a store's to offer.
   const locale = matchLocale((await cookies()).get(LOCALE_COOKIE)?.value, offeredLocales()) ?? source
   return { active: true, locale, translated: locale === source ? null : await translateShowcase(site, locale, source).catch(() => null) }
+})
+
+/** The language the page on this host is shown in: the site's own, or the one a visitor chose with the add-on; null off a site. */
+export const pageLocale = cache(async (): Promise<Locale | null> => {
+  const site = await currentSite().catch(() => null)
+  if (!site) return null
+  if (site.status === 'draft') return sourceLocale(site)
+  return (await multilingualFor(site).catch(() => null))?.locale ?? sourceLocale(site)
 })

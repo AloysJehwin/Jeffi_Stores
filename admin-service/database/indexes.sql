@@ -1521,6 +1521,8 @@ CREATE INDEX idx_support_message_attachments_message ON public.support_message_a
 
 CREATE INDEX idx_support_ai_actions_session ON public.support_ai_actions USING btree (session_id, created_at DESC);
 
+CREATE INDEX idx_support_note_closes_session ON public.support_note_closes USING btree (session_id);
+
 CREATE INDEX idx_support_ai_actions_awaiting_admin ON public.support_ai_actions USING btree (created_at DESC) WHERE (((awaiting)::text = 'admin'::text) AND ((status)::text = 'pending'::text));
 
 CREATE INDEX idx_support_ai_actions_entity ON public.support_ai_actions USING btree (entity_type, entity_id) WHERE (entity_id IS NOT NULL);
@@ -1767,6 +1769,8 @@ CREATE INDEX IF NOT EXISTS idx_product_serials_serial ON public.product_serials 
 CREATE INDEX IF NOT EXISTS idx_product_serials_product ON public.product_serials USING btree (product_id);
 CREATE INDEX IF NOT EXISTS idx_product_serials_status ON public.product_serials USING btree (status);
 CREATE INDEX IF NOT EXISTS idx_product_serials_order ON public.product_serials USING btree (order_id) WHERE order_id IS NOT NULL;
+-- A leaf's open batches: the stock valuation sums them per page of products (lib/orders/stock-valuation.ts).
+CREATE INDEX IF NOT EXISTS idx_product_batches_leaf_open ON public.product_batches USING btree (product_id, variant_id, sub_variant_id) WHERE quantity_remaining > 0;
 -- One in-stock serial per (product, serial_number): prevents duplicate in-stock units
 CREATE UNIQUE INDEX IF NOT EXISTS uniq_product_serials_instock ON public.product_serials USING btree (product_id, serial_number) WHERE status = 'in_stock';
 -- Serial numbers must be globally unique among in-stock units (no two in-stock
@@ -2048,6 +2052,8 @@ CREATE INDEX IF NOT EXISTS idx_channel_products_variant ON public.channel_produc
 CREATE UNIQUE INDEX IF NOT EXISTS idx_gtin_candidates_unit_asin ON public.gtin_candidates USING btree (unit_level, unit_id, asin);
 CREATE INDEX IF NOT EXISTS idx_gtin_candidates_pending ON public.gtin_candidates USING btree (product_id) WHERE ((status)::text = 'pending'::text);
 CREATE INDEX IF NOT EXISTS idx_gtin_sync_runs_active ON public.gtin_sync_runs USING btree (created_at) WHERE ((status)::text = ANY ((ARRAY['queued'::character varying, 'running'::character varying])::text[]));
+-- One Controls job at a time per store: a second queued or running row is refused.
+CREATE UNIQUE INDEX IF NOT EXISTS controls_operation_log_one_active ON public.controls_operation_log USING btree ((true)) WHERE ((status)::text = ANY ((ARRAY['queued'::character varying, 'running'::character varying])::text[]));
 
 
 --
@@ -2100,7 +2106,9 @@ CREATE UNIQUE INDEX idx_admin_widget_layouts_admin_area ON public.admin_widget_l
 CREATE UNIQUE INDEX idx_admin_widget_layouts_store_area ON public.admin_widget_layouts USING btree (area_key) WHERE (admin_id IS NULL);
 CREATE INDEX idx_analytics_dashboards_owner ON public.analytics_dashboards USING btree (owner_id, updated_at DESC);
 CREATE INDEX idx_analytics_dashboards_team ON public.analytics_dashboards USING btree (updated_at DESC) WHERE ((team_access)::text <> 'none'::text);
+CREATE INDEX idx_analytics_dashboards_area ON public.analytics_dashboards USING btree (area_key, updated_at DESC) WHERE (area_key IS NOT NULL);
 CREATE INDEX idx_analytics_dashboard_shares_admin ON public.analytics_dashboard_shares USING btree (admin_id);
+CREATE INDEX idx_analytics_dashboard_watchers_admin ON public.analytics_dashboard_watchers USING btree (admin_id);
 CREATE INDEX idx_bank_statement_imports_account ON public.bank_statement_imports USING btree (account_id, imported_at DESC);
 CREATE UNIQUE INDEX uq_bank_statement_imports_file ON public.bank_statement_imports USING btree (account_id, file_sha256) WHERE ((status)::text = 'imported'::text);
 CREATE INDEX idx_bank_transactions_account_date ON public.bank_transactions USING btree (account_id, txn_date DESC, line_index);

@@ -8,17 +8,23 @@ import { fireAndForget } from '@controller/lib/attribution/fire'
 import { accountHintForPhone, createPhoneTicket } from '@controller/lib/ecom/phone-auth'
 import { attachOutreachSitesByPhone } from '@controller/lib/outreach/claim'
 import { controllerApi } from '@/lib/i18n/api-text'
+import { readSignInLink } from '@controller/lib/ecom/sign-in-link'
 
 export const dynamic = 'force-dynamic'
 
-// Ecom OWNER phone sign-in, step 2. body: { phone, code }.
+// Ecom OWNER phone sign-in, step 2. body: { phone, code } or { link, code } (the sign-in link's number, looked up here).
 // An owner with this verified phone is signed in. Otherwise the proven phone is held in a short-lived ticket and the
 // client is asked for an email: { needEmail: true, ticket, emailHint? } (emailHint: the masked account the number is
 // loosely tied to, so the person links it instead of making a second account).
 export async function POST(request: NextRequest) {
   try {
-    const { phone, code } = await request.json().catch(() => ({}))
-    const p = normalizeOwnerPhone(String(phone || ''))
+    const { phone, link, code } = await request.json().catch(() => ({}))
+    let raw = phone
+    if (link !== undefined) {
+      raw = (await readSignInLink(link))?.phone
+      if (!raw) return NextResponse.json({ error: await controllerApi('signInLinkEnded'), linkEnded: true }, { status: 410 })
+    }
+    const p = normalizeOwnerPhone(String(raw || ''))
     if (!p || !code) return NextResponse.json({ error: await controllerApi('mobileNumberAndCodeAreRequired') }, { status: 400 })
 
     const result = await verifyPhoneOTP(p.local, String(code))

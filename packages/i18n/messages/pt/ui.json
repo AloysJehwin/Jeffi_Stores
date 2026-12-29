@@ -574,6 +574,16 @@
       "clickAnything": "Clique em qualquer item na tela para selecioná-lo. Clique duas vezes no texto para digitar diretamente."
     }
   },
+  "note": {
+    "more": "Mais",
+    "less": "Menos",
+    "close": "Fechar nota"
+  },
+  "recordTop": {
+    "details": "Detalhes",
+    "moreChips": "+{count}",
+    "moreChipsLabel": "Detalhes: mais {count}"
+  },
   "warnings": {
     "flammable": "INFLAMÁVEL",
     "hazardous": "PERIGOSO",
@@ -835,6 +845,33 @@
     "services": "Serviços",
     "testimonials": "Depoimentos",
     "numbers": "Números",
+    "showAll": "Ver tudo ({count})",
+    "map": {
+      "title": "Mapa de {name}",
+      "show": "Mostrar o mapa",
+      "consent": "Carrega o Google Maps, que pode usar cookies.",
+      "directions": "Como chegar"
+    },
+    "labels": {
+      "call": "Ligar",
+      "whatsapp": "WhatsApp",
+      "email": "E-mail",
+      "directions": "Como chegar",
+      "hours": "Horário",
+      "address": "Endereço",
+      "phone": "Telefone",
+      "backToTop": "Voltar ao topo",
+      "sections": "Seções",
+      "viewProject": "Ver projeto",
+      "follow": "Siga-nos",
+      "rated": "Nota",
+      "about": "Sobre nós",
+      "services": "Serviços",
+      "gallery": "Galeria",
+      "reviews": "Avaliações",
+      "questions": "Perguntas",
+      "contact": "Contato"
+    },
     "leadForm": {
       "name": "Seu nome",
       "phone": "Telefone",

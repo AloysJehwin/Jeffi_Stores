@@ -4,9 +4,10 @@ import { useTranslations } from 'next-intl'
 import { ConsoleLoading, LinesLoading, Sk } from '../../_components/Skeleton'
 import { HeroLoading } from '../../wallet/MoneyHero'
 import { useIndiaStore } from '@controller/components/ecom/StoreRegion'
+import { cardCls } from '../../_components/surface'
 
-const box = 'rounded-2xl border border-border-default bg-surface-elevated p-6 max-md:p-4'
-const h2 = 'text-xs font-semibold text-foreground-muted uppercase tracking-widest mb-4'
+const box = cardCls
+const h2 = 'text-base font-semibold text-foreground mb-4'
 
 export default function Loading() {
   const t = useTranslations('controller.ecom')

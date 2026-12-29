@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
-const m = vi.hoisted(() => ({ owner: vi.fn(), session: vi.fn(), aiUp: vi.fn(), context: vi.fn(), sync: vi.fn(), showcaseState: vi.fn(), installed: vi.fn(), quote: vi.fn(), reconcile: vi.fn() }))
+const m = vi.hoisted(() => ({ owner: vi.fn(), session: vi.fn(), aiUp: vi.fn(), context: vi.fn(), sync: vi.fn(), installed: vi.fn(), quote: vi.fn(), reconcile: vi.fn() }))
 
 vi.mock('@controller/lib/site-studio/http', async () => (await import('./http-mock')).httpMock(m))
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => ({ value: 'sid' }) }) }))
@@ -13,7 +13,6 @@ vi.mock('@controller/lib/site-studio/allowance', () => ({ allowanceOf: (s: { unp
 vi.mock('@controller/lib/site-studio/design-payment', () => ({ designQuote: m.quote, reconcileDesignOrders: m.reconcile }))
 vi.mock('@controller/lib/site-studio/context', () => ({ studioStoreContext: m.context, syncStudioStore: m.sync }))
 vi.mock('@controller/lib/site-studio/setup', () => ({ installedBySetup: m.installed }))
-vi.mock('@controller/lib/showcase-builder/studio', () => ({ showcaseStudioState: m.showcaseState }))
 
 import { GET } from '@controller/app/api/(ecom)/ecom/onboard/studio/route'
 
@@ -88,11 +87,10 @@ describe('GET /api/ecom/onboard/studio', () => {
     expect((await (await get()).json()).session.id).toBe('sess-1')
   })
 
-  it('hands a Showcase studio to its own state', async () => {
-    m.showcaseState.mockResolvedValue({ session: { id: 'sc-1' } })
+  it('has no state for a Showcase: its design step reads its own (studio/showcase)', async () => {
     const res = await get('?product=showcase&fresh=1')
-    expect(await res.json()).toEqual({ session: { id: 'sc-1' } })
-    expect(m.showcaseState).toHaveBeenCalledWith('o-1', null, { fresh: true })
+    expect(res.status).toBe(410)
+    expect((await res.json()).code).toBe('design_step')
     expect(m.context).not.toHaveBeenCalled()
   })
 })

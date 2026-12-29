@@ -4,8 +4,8 @@ import { setStatusByProviderSid } from '@/lib/support/messages'
 import type { MessageStatus } from '@/lib/support/types'
 import { applyTeamWaStatus } from '@controller/lib/team-whatsapp/status'
 
-// Provider delivery callbacks (Twilio, AWS, Meta) → message_logs, support chat ticks and Team WhatsApp sends. Statuses only move
-// forward: a late "delivered" never overwrites "read".
+// Provider delivery callbacks (Twilio, AWS, Meta) → message_logs, support chat ticks, outreach messages and Team WhatsApp sends.
+// Statuses only move forward: a late "delivered" never overwrites "read".
 
 const RANK_SQL = (col: string) =>
   `CASE ${col} WHEN 'read' THEN 4 WHEN 'delivered' THEN 3 WHEN 'sent' THEN 2 WHEN 'queued' THEN 1 WHEN 'accepted' THEN 1 ELSE 0 END`
@@ -35,5 +35,9 @@ export async function applyDeliveryStatus(p: { providerSid: string; status: stri
   )).catch(() => {})
   const tick = TO_TICK[status]
   if (tick) await setStatusByProviderSid(p.providerSid, tick, tick === 'failed' ? p.error ?? 'Not delivered' : null).catch(() => false)
+  // An outreach message: a failed one tells the workflow step waiting on it. Loaded lazily, and nothing it does reaches the webhook.
+  await import('@controller/lib/outreach/delivery')
+    .then(m => m.noteOutreachDelivery({ providerSid: p.providerSid, status, error: p.error ?? null }))
+    .catch(() => {})
   await applyTeamWaStatus(p.providerSid, status, p.error)
 }

@@ -24,6 +24,7 @@ import { extraFieldsSetSql, normalizeExtraFields } from './product-extra-fields'
 import { applyProductFaqsTx, applyProductMediaTx, syncLegacyImagesToMedia } from './product-media'
 import { applyProductAddonsTx } from './product-addons'
 import { parseRibbon } from './ribbon'
+import { changeStock } from './stock-level'
 import { liveProductSnapshot, mergeProductDraft, type ProductSnapshot } from './product-draft-merge'
 import { applyDraftFileOpsTx, releaseFileObjects } from '@/lib/vault/files'
 import { optionDeliveryColumns } from '@/lib/shipping/option-delivery'
@@ -526,7 +527,6 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
          cost_price               = NULLIF(($2::jsonb)->>'cost_price', '')::numeric,
          supplier_id              = NULLIF(($2::jsonb)->>'supplier_id', '')::uuid,
          extra_delivery_days      = NULLIF(($2::jsonb)->>'extra_delivery_days', '')::integer,
-         inventory_quantity       = COALESCE(NULLIF(($2::jsonb)->>'inventory_quantity', '')::numeric, inventory_quantity),
          inventory_sync           = COALESCE((($2::jsonb)->>'inventory_sync')::boolean, false),
          low_stock_threshold      = NULLIF(($2::jsonb)->>'low_stock_threshold', '')::numeric,
          mrp_ex_gst               = NULLIF(($2::jsonb)->>'mrp_ex_gst', '')::numeric,
@@ -629,6 +629,17 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
         opts.activate === true,
       ]
     )
+
+    // A stock typed on the product or imported is a stock change like any other: its shelves move with it.
+    const typedStock = fields.inventory_quantity
+    if (typedStock != null && String(typedStock).trim() !== '' && Number.isFinite(Number(typedStock))) {
+      const flag = (v: unknown) => !newDigital && (v === true || v === 'true')
+      await changeStock(
+        client,
+        { productId, variantId: null, subVariantId: null },
+        { kind: 'import', to: Number(typedStock), tracked: newHasVariants || flag(fields.perishable) || flag(fields.serialized) }
+      )
+    }
 
     // Columns edited as plain form fields (Legal Metrology, usage, SEO keywords, …).
     const extra = normalizeExtraFields(fields)

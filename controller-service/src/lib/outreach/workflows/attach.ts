@@ -2,7 +2,7 @@ import type { AgentAttachment, AgentLlm, CallSpeech, CustomToolSpec, ToolMeta } 
 import { announcesRecording } from '../recording-notice'
 import { attachableAs, nodeSpec } from './node-manifest'
 import { nodeToolSpec } from './node-tool-spec'
-import { AGENT_MODELS, outputFields, SPEECH_ENGINES, SYNC_ONLY_TOOLS, type OutputField } from './node-manifest/attach'
+import { AGENT_MODELS, outputFields, QUIET_TOOLS, SPEECH_ENGINES, SYNC_ONLY_TOOLS, type OutputField } from './node-manifest/attach'
 import { googleToolSpec, isGoogleTool } from './node-manifest/google'
 import { callOutcomes } from './node-manifest/voice'
 import { withDefaults } from './graph'
@@ -183,7 +183,10 @@ export async function compileCallAgent(graph: WorkflowGraph, callNodeId: string,
       const t = nodeToolSpec(node)
       if (!t || taken.has(t.name)) continue
       custom.push(t)
-      keep(t.name, metaOf(c))
+      const m = metaOf(c)
+      // A node doing a quiet catalog tool's job (a save, a change, the preview link) runs as quietly: nobody waits for it.
+      if (!m.background && QUIET_TOOLS.has(t.name)) m.quiet = true
+      keep(t.name, m)
     } else if (spec?.builtinTool) {
       if (taken.has(spec.builtinTool)) continue
       tools.push(spec.builtinTool)
@@ -228,6 +231,7 @@ export async function compileCallAgent(graph: WorkflowGraph, callNodeId: string,
   }
   const greeting = text(ac.greeting, 500)
   const instruction = text(ac.instruction, 1000)
+  const aboutUs = text(ac.aboutUs, 1500)
   const language = text(ac.language, 10)
   // The agent's Structured Output decides the outcomes the call may record; older calls declared them on the call's exits.
   const declared = outcomeValues(structuredOf(graph, agent.id))
@@ -248,6 +252,7 @@ export async function compileCallAgent(graph: WorkflowGraph, callNodeId: string,
     skillId,
     ...(greeting ? { greeting, announced: announcesRecording(text(agent.config?.greeting), greeting) } : {}),
     ...(instruction ? { instruction } : {}),
+    ...(aboutUs ? { aboutUs } : {}),
     ...(language ? { language } : {}),
     maxToolCallsPerTurn: Number.isFinite(max) && max >= 1 ? Math.min(Math.floor(max), 10) : 3,
     tools,

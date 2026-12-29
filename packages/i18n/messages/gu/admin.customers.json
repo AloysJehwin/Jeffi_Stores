@@ -2989,7 +2989,13 @@
       "errors": "{count, plural, one {{n} ભૂલ} other {{n} ભૂલો}}",
       "by": "{name} દ્વારા",
       "input": "ઇનપુટ",
-      "output": "આઉટપુટ"
+      "output": "આઉટપુટ",
+      "details": {
+        "errors": "ભૂલો",
+        "time": "સમય",
+        "by": "ચલાવનાર",
+        "tools": "વપરાયેલાં સાધનો"
+      }
     },
     "proposed": {
       "title": "પ્રસ્તાવિત ટૂલ",
@@ -3996,6 +4002,12 @@
       "readOnlyNotice": "તમે આ ચેટ વાંચી શકો છો, પણ જવાબ આપી શકતા નથી.",
       "takeOverPlaceholder": "આસિસ્ટન્ટ પાસેથી સંભાળવા જવાબ આપો…",
       "replyPlaceholder": "જવાબ લખો"
+    },
+    "handoffNote": {
+      "title": "આસિસ્ટન્ટની સોંપણી",
+      "more": "વધુ",
+      "less": "ઓછું",
+      "close": "નોંધ બંધ કરો"
     },
     "info": {
       "close": "ગ્રાહક પેનલ બંધ કરો",

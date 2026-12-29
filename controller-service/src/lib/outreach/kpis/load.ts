@@ -1,6 +1,7 @@
 // SQL behind the outreach KPI views, each for one period (IST days) and scope: workflow, workflow version, program,
 // agent version, workflow owner. Calls and messages of test and dry runs are left out while their run is kept
-// (retention deletes runs; outreach_calls.workflow_id keeps the workflow).
+// (retention deletes runs; outreach_calls.workflow_id keeps the workflow), and so is what test numbers did. With
+// `tests` it is the other way round: only test runs and test numbers, so the two are never mixed.
 
 import { istRangeSql, type Period } from '@/lib/overview/period'
 import { sanitizeCallMetrics } from '../call-metrics'
@@ -14,9 +15,11 @@ export interface KpiScope {
   program?: string | null
   agentRef?: string | null
   owner?: string | null
+  /** Only test runs and the test numbers they reach; without it both are left out. Dry runs never count. */
+  tests?: boolean
 }
 
-class Params {
+export class Params {
   readonly values: unknown[] = []
   add(v: unknown): string {
     this.values.push(v)
@@ -31,7 +34,22 @@ class Params {
 
 const AGENT = `('agent', 'assistant', 'bot', 'ai')`
 const CALLER = `('caller', 'user', 'customer', 'human')`
-const notTest = (run: string) => `NOT COALESCE(${run}.is_test OR ${run}.is_dry, false)`
+export const notTest = (run: string) => `NOT COALESCE(${run}.is_test OR ${run}.is_dry, false)`
+/** Rows of the runs asked for: real ones, or with `tests` test ones. A row outside a run counts as real. */
+export const runSide = (run: string, tests?: boolean | null) => (tests ? `COALESCE(${run}.is_test AND NOT ${run}.is_dry, false)` : notTest(run))
+// Test runs reach only test numbers (engine/execute.ts), so a contact's events are a test's when its number is one: on
+// the program's list or a workflow's own (settings.testNumbers), the workflow shown or any in the overall view.
+function testNumbers(q: Params, k: string, workflowId?: string | null): [string, string] {
+  const own = workflowId ? `tw.id = ${q.add(workflowId)}::uuid AND ` : ''
+  return [
+    `EXISTS (SELECT 1 FROM outreach_program_state tn WHERE ${k}.phone = ANY (tn.test_numbers))`,
+    `EXISTS (SELECT 1 FROM workflows tw WHERE ${own}jsonb_exists(tw.settings->'testNumbers', ${k}.phone))`,
+  ]
+}
+export function contactSide(q: Params, k: string, s: Pick<KpiScope, 'tests' | 'workflowId'>): string {
+  const [program, workflow] = testNumbers(q, k, s.workflowId)
+  return s.tests ? `(${program} OR ${workflow})` : `(NOT ${program} AND NOT ${workflow})`
+}
 const UUID = `'^[0-9a-fA-F-]{36}$'`
 
 // Scope on a call or message row (alias row) with its run (run), workflow (wf) and contact (k).
@@ -47,15 +65,19 @@ function rowScope(q: Params, s: KpiScope, row: string, run: string, wf: string, 
 
 const agentContact = (q: Params, ref: string) => `EXISTS (SELECT 1 FROM outreach_calls ac WHERE ac.contact_id = k.id AND ac.agent_ref = ${q.add(ref)})`
 
-// Scope on a contact (alias k): its program, and a call or message of the workflow, version or owner.
-function contactScope(q: Params, s: KpiScope): string[] {
-  const out: string[] = []
+// Scope on a contact (alias k): real or test numbers, its program, and a call or message of the workflow, version or owner.
+// With `at`, the time of the result counted, that call or message came first: a result before the workflow reached the
+// person is not its own. It counts from the start of the step that made it, which records its own results (the preview
+// link it sends) a moment before its message.
+export function contactScope(q: Params, s: KpiScope, at?: string): string[] {
+  const out: string[] = [contactSide(q, 'k', s)]
   if (s.program) out.push(`k.program = ${q.add(s.program)}`)
   const conds: string[] = []
   if (s.workflowId) conds.push(`COALESCE(x.workflow_id, xr.workflow_id) = ${q.add(s.workflowId)}::uuid`)
   if (s.versionId) conds.push(`COALESCE(x.workflow_version_id, xr.version_id) = ${q.add(s.versionId)}::uuid`)
   if (s.owner) conds.push(`xw.created_by = ${q.add(s.owner)}`)
   if (conds.length) {
+    if (at) conds.push(`COALESCE((SELECT max(xs.started_at) FROM workflow_steps xs WHERE xs.run_id = x.workflow_run_id AND xs.started_at <= x.created_at), x.created_at) <= ${at}`)
     const touched = (table: string) =>
       `EXISTS (SELECT 1 FROM ${table} x LEFT JOIN workflow_runs xr ON xr.id = x.workflow_run_id LEFT JOIN workflows xw ON xw.id = COALESCE(x.workflow_id, xr.workflow_id)
                 WHERE x.contact_id = k.id AND ${conds.join(' AND ')})`
@@ -65,8 +87,9 @@ function contactScope(q: Params, s: KpiScope): string[] {
   return out
 }
 
-function callSource(q: Params, s: KpiScope, p: Period, lateral = ''): string {
-  const where = [q.range('c.created_at', p), notTest('r'), ...rowScope(q, s, 'c', 'r', 'w', true)]
+/** FROM … WHERE of the period's calls in scope (alias c, contact k, run r, workflow w); `lateral` joins more after them. */
+export function callSource(q: Params, s: KpiScope, p: Period, lateral = ''): string {
+  const where = [q.range('c.created_at', p), runSide('r', s.tests), ...rowScope(q, s, 'c', 'r', 'w', true)]
   return `FROM outreach_calls c
           JOIN outreach_contacts k ON k.id = c.contact_id
           LEFT JOIN workflow_runs r ON r.id = c.workflow_run_id
@@ -75,7 +98,7 @@ function callSource(q: Params, s: KpiScope, p: Period, lateral = ''): string {
          WHERE ${where.join(' AND ')}`
 }
 
-const int = (v: unknown) => Number(v) || 0
+export const int = (v: unknown) => Number(v) || 0
 const flagsOf = (v: unknown): Record<string, string> =>
   v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter((e): e is [string, string] => typeof e[1] === 'string')) : {}
 
@@ -155,8 +178,10 @@ export interface ChannelCounts {
   sms: MessageCounts
   email: { sent: number; failed: number; reached: number; converted: number }
   optedOut: { whatsapp: number; calls: number }
-  showcase: { previews: number; previewContacts: number; published: number; visits: number; enquiries: number }
-  signups: { claimed: number; transferred: number }
+  /** previewOpens: contacts who opened their preview; null while the preview page has never recorded an open. */
+  showcase: { previews: number; previewContacts: number; previewOpens: number | null; published: number; visits: number; enquiries: number }
+  /** paid: of the contacts who claimed in the period, those on a paid plan now. */
+  signups: { claimed: number; paid: number; transferred: number }
 }
 
 // The contact (alias k) had their site put live or claimed. Their events say it too: a workflow's lead keeps the status `new`.
@@ -166,7 +191,7 @@ const NO_MESSAGES: MessageCounts = { sent: 0, failed: 0, delivered: 0, read: 0, 
 
 async function messageCounts(s: KpiScope, p: Period): Promise<Pick<ChannelCounts, 'whatsapp' | 'sms'>> {
   const q = new Params()
-  const where = [`m.direction = 'out'`, `m.status IS DISTINCT FROM 'captured'`, q.range('m.created_at', p), notTest('mr'), ...rowScope(q, s, 'm', 'mr', 'mw', false)]
+  const where = [`m.direction = 'out'`, `m.status IS DISTINCT FROM 'captured'`, q.range('m.created_at', p), runSide('mr', s.tests), ...rowScope(q, s, 'm', 'mr', 'mw', false)]
   const r = await outreachPool().query(
     `WITH sent AS (
        SELECT m.contact_id, m.status, COALESCE(m.template_slug, '') LIKE 'sms:%' AS sms, ${CONVERTED} AS converted,
@@ -196,7 +221,7 @@ async function emailCounts(s: KpiScope, p: Period): Promise<ChannelCounts['email
   const q = new Params()
   const runId = `CASE WHEN e.metadata->>'runId' ~ ${UUID} THEN (e.metadata->>'runId')::uuid END`
   const wfId = `CASE WHEN e.metadata->>'workflowId' ~ ${UUID} THEN (e.metadata->>'workflowId')::uuid END`
-  const where = [`e.kind = 'outreach_workflow'`, q.range('e.sent_at', p), notTest('er')]
+  const where = [`e.kind = 'outreach_workflow'`, q.range('e.sent_at', p), runSide('er', s.tests)]
   if (s.workflowId) where.push(`COALESCE(er.workflow_id, ${wfId}) = ${q.add(s.workflowId)}::uuid`)
   if (s.versionId) where.push(`er.version_id = ${q.add(s.versionId)}::uuid`)
   if (s.program) where.push(`k.program = ${q.add(s.program)}`)
@@ -220,7 +245,7 @@ async function emailCounts(s: KpiScope, p: Period): Promise<ChannelCounts['email
 async function optOuts(s: KpiScope, p: Period): Promise<ChannelCounts['optedOut']> {
   const q = new Params()
   const range = q.range('o.created_at', p)
-  const scope = contactScope(q, s)
+  const scope = contactScope(q, s, 'o.created_at')
   const r = await outreachPool().query(
     `SELECT count(DISTINCT o.phone) FILTER (WHERE o.source IN ('whatsapp', 'team_whatsapp'))::int AS whatsapp,
             count(DISTINCT o.phone) FILTER (WHERE o.source = 'call')::int AS calls
@@ -232,36 +257,53 @@ async function optOuts(s: KpiScope, p: Period): Promise<ChannelCounts['optedOut'
   return { whatsapp: int(x.whatsapp), calls: int(x.calls) }
 }
 
+// The contact (alias k) pays now: for the site they claimed, or a store plan of their own (their store, or one they own).
+const PAID = `EXISTS (SELECT 1 FROM billing_lines bl
+   WHERE bl.status IN ('active', 'ending', 'legacy_wallet')
+     AND ((bl.kind = 'showcase_site' AND bl.ref = k.showcase_site_id::text)
+       OR (bl.kind = 'store_plan' AND (bl.tenant_id = k.tenant_id OR bl.tenant_id IN (SELECT ot.tenant_id FROM owner_tenants ot WHERE ot.owner_id = k.claimed_owner_id)))))`
+
 async function showcaseCounts(s: KpiScope, p: Period): Promise<Pick<ChannelCounts, 'showcase' | 'signups'>> {
   const q = new Params()
-  const events = [`e.kind IN ('preview_link', 'published', 'claimed', 'site_transferred')`, q.range('e.created_at', p), ...contactScope(q, s)]
+  const events = [`e.kind IN ('preview_link', 'preview_opened', 'published', 'claimed', 'site_transferred')`, q.range('e.created_at', p), ...contactScope(q, s, 'e.created_at')]
   const v = new Params()
-  const sites = [`k.showcase_site_id IS NOT NULL`, ...contactScope(v, s)]
+  const sites = [`k.showcase_site_id = ss.site_id`, ...contactScope(v, s, 'ss.started_at')]
   const visitRange = v.range('ss.started_at', p)
   const pool = outreachPool()
   const [ev, vis] = await Promise.all([
     pool.query(
-      `SELECT count(*) FILTER (WHERE e.kind = 'preview_link')::int AS previews,
-              count(DISTINCT e.contact_id) FILTER (WHERE e.kind = 'preview_link')::int AS preview_contacts,
-              count(DISTINCT e.contact_id) FILTER (WHERE e.kind = 'published')::int AS published,
-              count(DISTINCT e.contact_id) FILTER (WHERE e.kind = 'claimed')::int AS claimed,
-              count(DISTINCT e.contact_id) FILTER (WHERE e.kind = 'site_transferred')::int AS transferred
-         FROM outreach_events e JOIN outreach_contacts k ON k.id = e.contact_id
-        WHERE ${events.join(' AND ')}`,
+      `SELECT count(*) FILTER (WHERE x.kind = 'preview_link')::int AS previews,
+              count(DISTINCT x.contact_id) FILTER (WHERE x.kind = 'preview_link')::int AS preview_contacts,
+              count(DISTINCT x.contact_id) FILTER (WHERE x.kind = 'preview_opened')::int AS preview_opens,
+              count(DISTINCT x.contact_id) FILTER (WHERE x.kind = 'published')::int AS published,
+              count(DISTINCT x.contact_id) FILTER (WHERE x.kind = 'claimed')::int AS claimed,
+              count(DISTINCT x.contact_id) FILTER (WHERE x.paid)::int AS paid,
+              count(DISTINCT x.contact_id) FILTER (WHERE x.kind = 'site_transferred')::int AS transferred,
+              EXISTS (SELECT 1 FROM outreach_events o WHERE o.kind = 'preview_opened') AS opens_recorded
+         FROM (SELECT e.kind, e.contact_id, (e.kind = 'claimed' AND ${PAID}) AS paid
+                 FROM outreach_events e JOIN outreach_contacts k ON k.id = e.contact_id
+                WHERE ${events.join(' AND ')}) x`,
       q.values
     ),
     pool.query(
       `SELECT count(*)::int AS visits, count(*) FILTER (WHERE ss.form_submitted_at IS NOT NULL OR ss.contact_at IS NOT NULL)::int AS enquiries
          FROM showcase_sessions ss
-        WHERE ${visitRange} AND ss.site_id IN (SELECT k.showcase_site_id FROM outreach_contacts k WHERE ${sites.join(' AND ')})`,
+        WHERE ${visitRange} AND EXISTS (SELECT 1 FROM outreach_contacts k WHERE ${sites.join(' AND ')})`,
       v.values
     ),
   ])
   const e = ev.rows[0] ?? {}
   const w = vis.rows[0] ?? {}
   return {
-    showcase: { previews: int(e.previews), previewContacts: int(e.preview_contacts), published: int(e.published), visits: int(w.visits), enquiries: int(w.enquiries) },
-    signups: { claimed: int(e.claimed), transferred: int(e.transferred) },
+    showcase: {
+      previews: int(e.previews),
+      previewContacts: int(e.preview_contacts),
+      previewOpens: e.opens_recorded ? int(e.preview_opens) : null,
+      published: int(e.published),
+      visits: int(w.visits),
+      enquiries: int(w.enquiries),
+    },
+    signups: { claimed: int(e.claimed), paid: int(e.paid), transferred: int(e.transferred) },
   }
 }
 
@@ -271,9 +313,9 @@ export async function loadChannelCounts(s: KpiScope, p: Period): Promise<Channel
   return { ...messages, email, optedOut, ...showcase }
 }
 
-/** Daily run stats (workflow_stats_daily outlives retention); null when the scope asks for a split they do not keep. */
+/** Daily run stats (workflow_stats_daily outlives retention); null when the scope asks for a split they do not keep. They leave test runs out. */
 export async function loadRunDays(s: KpiScope, p: Period): Promise<RunDay[] | null> {
-  if (s.versionId || s.program || s.agentRef) return null
+  if (s.versionId || s.program || s.agentRef || s.tests) return null
   const q = new Params()
   const where = [`s.day >= ${q.add(p.from)}::date`, `s.day <= ${q.add(p.to)}::date`]
   if (s.workflowId) where.push(`s.workflow_id = ${q.add(s.workflowId)}::uuid`)

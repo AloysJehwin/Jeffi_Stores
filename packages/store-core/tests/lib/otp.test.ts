@@ -34,9 +34,12 @@ describe('generateOTP', () => {
     expect(otp).toMatch(/^\d{6}$/)
   })
 
-  it('generates different values on successive calls (statistical)', () => {
+  it('generates different values on successive calls (statistical), none of them from Math.random', () => {
+    const plain = vi.spyOn(Math, 'random').mockReturnValue(0.5)
     const values = new Set(Array.from({ length: 20 }, () => generateOTP()))
     expect(values.size).toBeGreaterThan(1)
+    expect(plain).not.toHaveBeenCalled()
+    plain.mockRestore()
   })
 })
 

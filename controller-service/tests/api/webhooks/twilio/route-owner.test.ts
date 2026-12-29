@@ -32,7 +32,7 @@ describe('POST /api/webhooks/twilio — owners on the ecom number', () => {
   it('offers the reply to the outreach side first, then the owner inbox keeps its copy', async () => {
     const res = await POST(req(FIELDS))
     expect(res.status).toBe(200)
-    expect(h.ownerOutreach).toHaveBeenCalledWith({ from: 'whatsapp:+919876543210', text: 'yes, link it', providerMessageId: 'SM1', hasMedia: false })
+    expect(h.ownerOutreach).toHaveBeenCalledWith({ from: 'whatsapp:+919876543210', text: 'yes, link it', providerMessageId: 'SM1', hasMedia: false, media: [], location: null })
     expect(h.ownerInbox).toHaveBeenCalledTimes(1)
     expect(h.ownerOutreach.mock.invocationCallOrder[0]).toBeLessThan(h.ownerInbox.mock.invocationCallOrder[0])
   })

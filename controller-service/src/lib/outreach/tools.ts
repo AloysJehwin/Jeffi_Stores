@@ -35,6 +35,8 @@ export interface RunToolOptions {
   /** voice-service asks to run it in the background; honoured only when the attached tool node says so. */
   background?: boolean
   toolCallId?: string
+  /** The caller's latest words, sent with the call; askTeam checks their words against them. */
+  heard?: string
 }
 
 /** What a finished tool tells the agent, as one line for a background result. */
@@ -86,6 +88,7 @@ export async function runTool(callId: string, tool: string, rawArgs: unknown, no
       limits: ctx.limits,
       ...(ctx.unlimited ? { unlimited: true } : {}),
       scriptVersion: ctx.skill.ref,
+      ...(opts.heard ? { heard: opts.heard } : {}),
       name: tool,
       args: rawArgs ?? {},
       // With an agent attached, only its tools are offered (the always-on ones are added by invokeTool).

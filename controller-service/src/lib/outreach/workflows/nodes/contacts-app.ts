@@ -35,6 +35,9 @@ function siteArgs(raw: unknown): Record<string, unknown> {
   }
   if (site.useCalledNumber === true || site.useCalledNumber === 'true') contact.use_called_number = true
   if (Object.keys(contact).length) args.contact = contact
+  // Their years in business; 0 or blank is "not said".
+  const years = Number(typeof site.yearsRunning === 'string' ? site.yearsRunning.trim() : site.yearsRunning)
+  if (Number.isInteger(years) && years >= 1 && years <= 150) args.years_running = years
   return args
 }
 

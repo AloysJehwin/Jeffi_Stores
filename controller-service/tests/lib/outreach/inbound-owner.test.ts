@@ -102,11 +102,13 @@ describe('routeOwnerOutreachReply', () => {
     expect(h.emit).toHaveBeenCalledTimes(1)
   })
 
-  it('STOP from an owner opts the contact out and suppresses the number', async () => {
+  it('STOP from an owner opts the contact out, suppresses the number and ends their waiting questions', async () => {
     expect(await routeOwnerOutreachReply(msg('STOP'))).toBe(true)
     expect(db.contact?.status).toBe('opted_out')
     expect(db.suppressed.has('+919876543210')).toBe(true)
-    expect(h.emit).not.toHaveBeenCalled()
+    // Not a reply for any workflow: only the stop that ends their waiting questions.
+    expect(h.emit).toHaveBeenCalledTimes(1)
+    expect(h.emit).toHaveBeenCalledWith(expect.objectContaining({ kind: 'contact.stopped', subjectType: 'contact', data: { reason: 'opted_out' } }))
   })
 
   it("marks the message read on the ecom number it arrived on, not the customer number", async () => {

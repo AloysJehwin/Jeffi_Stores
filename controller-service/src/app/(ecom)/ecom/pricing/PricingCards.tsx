@@ -3,114 +3,132 @@
 import Link from '../EcomLink'
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Segmented } from '../_ui'
-import { CountUp, Stagger, StaggerItem } from '../_ui/motion'
-import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
+import ListPrice from '../_ui/ListPrice'
+import { Stagger, StaggerItem } from '../_ui/motion'
 import { Usd, UsdSwitch } from './UsdPrices'
+import { PLATFORM_CURRENCY } from '@/hooks/usePlatformMoney'
+import PriceSizes from './PriceSizes'
+import { bookMoney, type Amount, type PlanPrice, type PlanPriceBook, type PriceInterval } from '@controller/lib/region/plan-price-book'
+import { listPrice } from '@controller/lib/region/list-price'
 
-type Interval = 'monthly' | 'yearly'
-interface Plan {
-  slug: string
-  name: string
-  tier: number
-}
-
-const gstPercent = (rate = 0.18) => `${Math.round(rate * 100)}%`
-const inr = (n: number) => formatPlatformMoney(n, { fractionDigits: 0 })
 const SOFT_WHITE = { color: 'rgb(255 255 255 / 0.78)' }
 
 // i18n-keys: controller.ecom.pricing.blurb.*
 const BLURBS = new Set(['basic', 'growth', 'pro', 'enterprise'])
 
 /**
- * Plans are a single subscription — servers and plan features in one price. `fromInr` is each plan's
- * floor price before GST at its minimum preset (none when prices can't be computed); the owner picks the size on sign-up.
- * Yearly is 10 months: the struck-through 12-month figure is computed from the same live floor.
+ * The price under a plan's name, for the interval: "from", its smallest size, under its regular price struck through
+ * (a year's is twelve regular months); the tax in it on a line of its own.
+ * `yearOffer`: the first yearly payment with the book's offer, made by the payment's own rule (pricing/page.tsx).
  */
-export default function PricingCards({ plans, fromInr, gstRate }: { plans: Plan[]; fromInr?: Record<string, number> | null; gstRate?: number }) {
+export function PlanPriceLine({
+  book,
+  plan,
+  interval,
+  featured = false,
+  yearOffer = null,
+}: {
+  book: PlanPriceBook
+  plan: PlanPrice
+  interval: PriceInterval
+  featured?: boolean
+  yearOffer?: number | null
+}) {
   const t = useTranslations('controller.ecom')
-  const reduce = useReducedMotion()
-  const [interval, setInterval] = useState<Interval>('monthly')
-  const ordered = [...plans].sort((a, b) => a.tier - b.tier)
   const yearly = interval === 'yearly'
+  const money = (n: number) => bookMoney(book, n)
+  const first = plan.sizes[0]
+  const amount: Amount = yearly ? first.year : first.month
+  const secondary = featured ? SOFT_WHITE : undefined
+  const per = t(yearly ? (book.tax.shown ? 'pricing.book.perYearTax' : 'pricing.book.perYear') : book.tax.shown ? 'pricing.book.perMonthTax' : 'pricing.book.perMonth', { tax: book.tax.name ?? '' })
+  const listMonth = listPrice(first.month.total)
+  const list = listMonth == null ? null : yearly ? listMonth * 12 : listMonth
+  // A month's offer price means nothing on a yearly payment: there it is the first year's, or no line.
+  const offerLine =
+    !first.offer || !book.offer
+      ? null
+      : yearly
+        ? yearOffer == null
+          ? null
+          : t('pricing.book.offerYear', { price: money(yearOffer), code: book.offer.code })
+        : t('pricing.book.offerPrice', { price: money(first.offer.month.total), months: first.offer.months, code: book.offer.code })
+
+  return (
+    <div className="mt-2" data-plan-price={plan.slug}>
+      {list != null && list > amount.total && <ListPrice list={list} price={amount.total} money={money} style={secondary} />}
+      <div className="flex flex-wrap items-end gap-x-1">
+        <span className="mb-2 text-xs text-foreground-muted" style={secondary}>{t('pricing.from')}</span>
+        <span className="font-display text-4xl font-black tabular-nums">{money(amount.total)}</span>
+        <span className="mb-1 text-sm font-normal text-foreground-muted" style={secondary}>{per}</span>
+        {book.currency === PLATFORM_CURRENCY && <Usd inr={amount.total} className="basis-full text-sm text-foreground-muted" style={secondary} />}
+      </div>
+      {book.tax.shown && amount.tax > 0 && (
+        <div className="mt-0.5 text-xs tabular-nums text-foreground-secondary" style={secondary}>
+          {t('pricing.book.taxLine', { net: money(amount.net), tax: money(amount.tax), name: book.tax.name ?? '' })}
+        </div>
+      )}
+      {yearly && book.yearlyMonths < 12 && (
+        <div className={`mt-0.5 text-xs font-semibold ${featured ? '' : 'org-sage-text'}`} style={featured ? { color: 'var(--org-gold-soft)' } : undefined}>
+          {t('pricing.book.yearDeal', { months: book.yearlyMonths })}
+        </div>
+      )}
+      {offerLine && (
+        <div className="mt-1 text-xs font-semibold" style={featured ? { color: 'var(--org-gold-soft)' } : undefined} data-offer-line>
+          {offerLine}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** The plans on sale in the book's country, monthly or yearly, and below them every size each plan offers. */
+export default function PricingCards({ book, yearOffers = {} }: { book: PlanPriceBook; yearOffers?: Record<string, number> }) {
+  const t = useTranslations('controller.ecom')
+  const [interval, setInterval] = useState<PriceInterval>('monthly')
+  const yearly = interval === 'yearly'
+  const saved = 12 - book.yearlyMonths
 
   return (
     <>
-      {/* Interval toggle */}
-      <div className="flex flex-col items-center mb-8 sm:mb-10">
-        <Segmented<Interval> ariaLabel={t('pricing.intervalAria')} value={interval} onChange={setInterval}
-          options={[{ value: 'monthly', label: t('pricing.monthly') }, { value: 'yearly', label: t('pricing.yearly'), count: <span className="px-2 py-0.5 rounded-full text-[10px] font-bold org-gold-soft org-gold-text">{t('pricing.saveTwoMonths')}</span> }]} />
-        <UsdSwitch className="mt-4" />
+      <div className="mb-6 flex flex-col items-center sm:mb-10">
+        <Segmented<PriceInterval>
+          ariaLabel={t('pricing.intervalAria')}
+          value={interval}
+          onChange={setInterval}
+          options={[
+            { value: 'monthly', label: t('pricing.monthly') },
+            {
+              value: 'yearly',
+              label: t('pricing.yearly'),
+              count: saved > 0 ? <span className="rounded-full px-2 py-0.5 text-[11px] font-bold org-gold-soft org-gold-text md:text-[10px]">{t('pricing.book.saveMonths', { count: saved })}</span> : undefined,
+            },
+          ]}
+        />
+        {book.currency === PLATFORM_CURRENCY && <UsdSwitch className="mt-4" />}
       </div>
 
-      {/* Plan cards */}
-      <Stagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-5 w-full pt-3">
-        {ordered.map(p => {
+      <Stagger className="grid w-full grid-cols-1 gap-6 pt-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
+        {book.plans.map(p => {
           const featured = p.slug === 'growth'
-          const floor = fromInr?.[p.slug]
-          const price = floor == null ? null : yearly ? floor * 10 : floor
           const secondary = featured ? SOFT_WHITE : undefined
-
           return (
             <StaggerItem key={p.slug} className="flex min-w-0">
-              <div
-                className={`ecom-lift relative min-w-0 flex-1 rounded-3xl sm:rounded-[2rem] p-6 sm:p-7 flex flex-col ${featured ? 'org-burgundy-bg' : 'org-sand'}`}
-              >
+              <div className={`ecom-lift relative flex min-w-0 flex-1 flex-col rounded-3xl p-6 sm:p-7 ${featured ? 'org-burgundy-bg' : 'org-sand'}`}>
                 {featured && (
-                  <span className="org-gold-soft absolute -top-3 start-6 sm:start-7 px-3 py-1 rounded-full text-xs font-bold text-foreground shadow-sm">
+                  <span className="org-gold-soft absolute -top-3 start-6 rounded-full px-3 py-1 text-xs font-bold text-foreground shadow-sm sm:start-7">
                     {t('pricing.mostPopular')}
                   </span>
                 )}
-                <div className="font-display font-black text-2xl">{p.name}</div>
-
-                {/* Price display */}
-                <div className="mt-2">
-                  {price == null ? (
-                    <div className="font-display font-black text-2xl mt-3">{t('pricing.sizedAtSignup')}</div>
-                  ) : (
-                    <>
-                      <AnimatePresence initial={false}>
-                        {yearly && (
-                          <motion.div
-                            key="was"
-                            initial={reduce ? false : { opacity: 0, height: 0 }}
-                            animate={{ opacity: 1, height: 'auto' }}
-                            exit={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
-                            transition={{ duration: reduce ? 0 : 0.3 }}
-                            className="overflow-hidden text-sm"
-                            style={secondary}
-                          >
-                            <span className="sr-only">{t('pricing.wasPrice', { price: inr(floor! * 12) })}</span>
-                            <span aria-hidden className="line-through tabular-nums">{inr(floor! * 12)}</span>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                      <div className="flex flex-wrap items-end gap-x-1">
-                        <span className="text-xs mb-2 text-foreground-muted" style={secondary}>{t('pricing.from')}</span>
-                        <CountUp value={price} format="inr" className="font-display font-black text-4xl" />
-                        <span className="text-sm font-normal mb-1 text-foreground-muted" style={secondary}>
-                          {yearly ? t('pricing.perYearGst') : t('pricing.perMonthGst')}
-                        </span>
-                        <Usd inr={price} className="basis-full text-sm text-foreground-muted" style={secondary} />
-                      </div>
-                    </>
-                  )}
-                  {yearly && (
-                    <div className={`text-xs font-semibold mt-0.5 ${featured ? '' : 'org-sage-text'}`} style={featured ? { color: 'var(--org-gold-soft)' } : undefined}>
-                      {t('pricing.twelveForTen')}
-                    </div>
-                  )}
-                  <div className="text-xs mt-1 text-foreground-secondary" style={secondary}>
-                    {t('pricing.oneSubscription', { gst: gstPercent(gstRate) })}
-                  </div>
+                <div className="font-display text-2xl font-black">{p.name}</div>
+                <PlanPriceLine book={book} plan={p} interval={interval} featured={featured} yearOffer={yearOffers[p.slug] ?? null} />
+                <div className="mt-1 text-xs text-foreground-secondary" style={secondary}>
+                  {book.tax.shown ? t('pricing.book.oneSubscriptionTax', { tax: book.tax.name ?? '' }) : t('pricing.book.oneSubscription')}
                 </div>
-
-                <p className="text-sm mt-3 flex-1 text-foreground-secondary" style={secondary}>{BLURBS.has(p.slug) ? t(`pricing.blurb.${p.slug}`) : null}</p>
-
+                <p className="mt-3 flex-1 text-sm text-foreground-secondary" style={secondary}>{BLURBS.has(p.slug) ? t(`pricing.blurb.${p.slug}`) : null}</p>
                 <Link
                   href={`/signup?plan=${p.slug}&interval=${interval}`}
-                  className={`ecom-sheen mt-6 min-h-[44px] max-md:min-h-control flex items-center justify-center text-center px-4 py-2.5 max-md:py-2 rounded-full text-sm font-display font-bold transition-colors ${featured ? 'bg-surface-elevated text-foreground' : 'ecom-accent-bg text-white'}`}
+                  className={`ecom-sheen mt-6 flex min-h-[44px] items-center justify-center rounded-full px-4 py-2.5 text-center font-display text-sm font-bold transition-colors max-md:min-h-control max-md:py-2 ${featured ? 'bg-surface-elevated text-foreground' : 'ecom-accent-bg text-white'}`}
                 >
                   {t('pricing.choose', { plan: p.name })}
                 </Link>
@@ -120,12 +138,9 @@ export default function PricingCards({ plans, fromInr, gstRate }: { plans: Plan[
         })}
       </Stagger>
 
-      {/* Yearly savings callout */}
-      {yearly && (
-        <p className="text-center text-sm text-foreground-muted mt-6">
-          {t('pricing.billedAnnually')}
-        </p>
-      )}
+      {yearly && <p className="mt-6 text-center text-sm text-foreground-muted">{t('pricing.billedAnnually')}</p>}
+
+      <PriceSizes book={book} interval={interval} />
     </>
   )
 }

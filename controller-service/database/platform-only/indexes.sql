@@ -47,6 +47,7 @@ CREATE INDEX IF NOT EXISTS idx_outreach_calls_workflow_run ON public.outreach_ca
 CREATE INDEX IF NOT EXISTS idx_outreach_calls_created ON public.outreach_calls (created_at);
 CREATE INDEX IF NOT EXISTS idx_outreach_calls_workflow ON public.outreach_calls (workflow_id, created_at) WHERE workflow_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_outreach_messages_created ON public.outreach_messages (created_at);
+CREATE INDEX IF NOT EXISTS idx_outreach_messages_provider_id ON public.outreach_messages (provider_message_id) WHERE provider_message_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_outreach_contacts_tenant ON public.outreach_contacts (tenant_id) WHERE tenant_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_team_dev_logins_device ON public.team_dev_logins (device_code_hash);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_team_dev_logins_code ON public.team_dev_logins (user_code) WHERE (status = 'pending');
@@ -62,6 +63,9 @@ CREATE INDEX IF NOT EXISTS idx_ctl_team_meeting_attendees_admin ON public.ctl_te
 CREATE UNIQUE INDEX IF NOT EXISTS idx_outreach_contacts_place ON public.outreach_contacts (program, place_id) WHERE place_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_outreach_contacts_place_fetched ON public.outreach_contacts (place_fetched_at) WHERE place_fetched_at IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_outreach_place_searches_created ON public.outreach_place_searches (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_outreach_shops_country ON public.outreach_shops (status, country, region);
+CREATE INDEX IF NOT EXISTS idx_outreach_shops_phone ON public.outreach_shops (phone) WHERE phone IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_outreach_shops_email ON public.outreach_shops (email) WHERE email IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_team_wa_conversations_recent ON public.team_wa_conversations (status, last_message_at DESC NULLS LAST);
 CREATE INDEX IF NOT EXISTS idx_team_wa_conversations_contact ON public.team_wa_conversations (contact_id) WHERE contact_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_team_wa_messages_conversation ON public.team_wa_messages (conversation_id, created_at DESC, id DESC);

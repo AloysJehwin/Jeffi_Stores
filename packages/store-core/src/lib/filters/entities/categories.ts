@@ -1,6 +1,7 @@
 import type { FieldKeys, FieldSql, FilterEntity } from '@jeffi/list-filters'
 import { CATEGORY_ALIASES, CATEGORY_FIELDS } from '../fields/categories'
 import { col, containsSearch, localTime, nullableTs, yesNo } from './shared'
+import { changedBy, createdBy, lc } from './columns'
 
 type CategoryKey = FieldKeys<typeof CATEGORY_FIELDS>
 
@@ -30,6 +31,15 @@ export const CATEGORIES_ENTITY: FilterEntity<CategoryKey> = {
   noun: 'Categories',
   root: 'categories',
   alias: 'c',
+  // Products: a main category's own, as the filter and the export count them.
+  columns: [
+    lc('created', 'c.created_at', 'datetime', { label: 'created_at' }),
+    lc('updated_at', 'c.updated_at', 'datetime'),
+    createdBy(['categories', 'category'], 'c.id'),
+    changedBy(['categories', 'category'], 'c.id'),
+    lc('products', CATEGORY_PRODUCTS_SQL, 'number'),
+    lc('sku_prefix', 'c.sku_prefix'),
+  ],
   base: ['c.is_draft = false'],
   fields: CATEGORY_FIELDS,
   sql: SQL,

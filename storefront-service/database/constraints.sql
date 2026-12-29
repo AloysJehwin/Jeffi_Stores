@@ -26,6 +26,14 @@ ALTER TABLE ONLY public.ai_feedback
 
 
 --
+-- Name: ai_lines ai_lines_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_lines
+    ADD CONSTRAINT ai_lines_pkey PRIMARY KEY (feature, prompt_hash);
+
+
+--
 -- Name: ai_queries ai_queries_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 

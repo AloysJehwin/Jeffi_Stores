@@ -400,7 +400,12 @@
       "imageRequired": "Gambar (unggahan atau galeri) wajib diisi",
       "galleryImageNotFound": "Gambar galeri tidak ditemukan",
       "noImageInSlot": "Tidak ada produk terpilih yang memiliki gambar di slot {slot}.",
-      "createJobFailed": "Tidak dapat membuat tugas",
+      "jobs": {
+        "ownerOnly": "Perubahan massal hanya dapat dilakukan oleh pemilik toko.",
+        "busy": "Masih ada perubahan lain yang berjalan. Tunggu sampai selesai, lalu coba lagi.",
+        "notFinished": "Perubahan ini masih berjalan. Kembalikan setelah selesai.",
+        "idsRequired": "Pilih minimal satu kategori atau merek."
+      },
       "bulk": {
         "invalidValue": "Nilai tersebut tidak valid untuk perubahan ini.",
         "noFields": "Isi setidaknya satu kolom.",
@@ -537,7 +542,8 @@
     "filters": {
       "exportFailed": "Ekspor gagal",
       "invalidField": "Kolom tidak valid",
-      "valuesFailed": "Gagal memuat nilai"
+      "valuesFailed": "Gagal memuat nilai",
+      "tooManyValues": "Satu filter menerima paling banyak {max} nilai; yang ini berisi {count}."
     },
     "heroSlides": {
       "slideNotFound": "Slide tidak ditemukan",
@@ -1790,7 +1796,7 @@
       "openReturns": "Permintaan pengembalian barang yang terbuka",
       "rtoInTransit": "RTO dalam pengiriman",
       "unpaidOnline": "Pesanan online yang belum dibayar",
-      "awaitingPayment": "Rs {amount} menunggu pembayaran",
+      "awaitingPayment": "₹{amount} menunggu pembayaran",
       "service": "Layanan & Ulasan",
       "openChats": "Obrolan dukungan yang terbuka",
       "chatsInRange": "Obrolan dalam rentang ini",
@@ -2277,6 +2283,16 @@
       "noEmail": "{count} tanpa email",
       "missing": "{count} tanpa nilai untuk token yang digunakan email",
       "failed": "{count} gagal"
+    },
+    "details": {
+      "message": "Pesan",
+      "sent": "Terkirim",
+      "addresses": "Kepada dan dari",
+      "record": "Catatan",
+      "template": "Templat",
+      "when": "Waktu",
+      "ip": "Alamat IP",
+      "changes": "Perubahan"
     }
   },
   "dataSource": {
@@ -4378,7 +4394,7 @@
     }
   },
   "controls": {
-    "title": "Kontrol Produk",
+    "title": "Kontrol",
     "description": "Filter produk, pilih sebagian, lalu terapkan operasi massal. Setiap perubahan dicatat dan dapat dibatalkan dari Riwayat. Perubahan harga diturunkan dari MRP (Ex-GST); GST, harga jual, dan diskon dihitung ulang secara otomatis.",
     "eg": "mis. {value}",
     "groups": {
@@ -4535,17 +4551,11 @@
       "choose": "Pilih operasi…",
       "value": "Nilai",
       "select": "Pilih…",
-      "replacing": "Mengganti gambar…",
       "applying": "Menerapkan…",
       "applyTo": "Terapkan ke {count, plural, other {{count} produk}}",
-      "progress": "Mengganti gambar #{slot}… {done} dari {total}",
-      "progressSkipped": "Mengganti gambar #{slot}… {done} dari {total} · {skipped} dilewati",
       "inflateHint": "Menaikkan MRP (belum termasuk GST) sebesar % yang ditentukan, lalu menghitung ulang MRP termasuk GST, harga jual (belum termasuk GST), dan harga jual termasuk GST menggunakan % diskon dan tarif GST yang sudah ada pada setiap produk.",
       "discountHint": "Mengatur % diskon dan menghitung ulang harga jual dari MRP (belum termasuk GST) yang sudah ada.",
       "mrpHint": "Mengatur MRP (belum termasuk GST) yang sama untuk semua produk yang dipilih dan menghitung ulang semua harga turunannya. Gunakan untuk produk dengan harga tetap.",
-      "lastChange": "Perubahan terakhir: {label}",
-      "undo": "Urungkan",
-      "undoing": "Membatalkan…",
       "blankClears": "Biarkan kosong untuk menghapusnya."
     },
     "unit": {
@@ -4605,18 +4615,11 @@
       "updateMessage": "Tindakan ini akan memperbarui {count, plural, other {{count} produk}}. Apakah Anda yakin?",
       "yesApply": "Ya, terapkan",
       "undoTitle": "Urungkan operasi?",
-      "undoMessage": "Tindakan ini akan memulihkan nilai sebelumnya untuk \"{label}\" pada semua produk yang terdampak.",
       "yesUndo": "Ya, urungkan",
       "clearMessage": "Tindakan ini akan menghapus nilai pada {count, plural, other {{count} produk}}. Apakah Anda yakin?"
     },
-    "result": {
-      "applied": "{label} diterapkan pada {count, plural, other {{count} produk}}.",
-      "appliedSkipped": "{label} diterapkan pada {count, plural, other {{count} produk}} ({skipped} dilewati — tidak ada gambar di slot tersebut).",
-      "rolledBack": "\"{label}\" telah dibatalkan — {count, plural, other {{count} produk}} dipulihkan."
-    },
     "errors": {
       "load": "Gagal memuat",
-      "imageUpdate": "Pembaruan gambar gagal",
       "rollback": "Gagal mengembalikan ke semula"
     },
     "empty": {
@@ -4640,6 +4643,121 @@
       "noun": "operasi",
       "cleared": "dihapus",
       "fromSiteControls": "diwajibkan oleh validasi stok Site Controls"
+    },
+    "jobs": {
+      "status": {
+        "queued": "Menunggu",
+        "running": "Berjalan",
+        "done": "Selesai",
+        "partial": "Selesai sebagian",
+        "failed": "Gagal"
+      },
+      "progress": "{processed} dari {total}",
+      "failedCount": "{count, plural, other {{count} gagal}}",
+      "failures": "Yang gagal",
+      "moreFailures": "{count, plural, other {{count} lagi gagal; hanya 50 pertama yang ditampilkan.}}",
+      "more": "{count, plural, other {dan {count} lagi}}",
+      "rollbackOf": "Kembalikan: {label}",
+      "categories": "{count, plural, other {{count} kategori}}",
+      "brands": "{count, plural, other {{count} merek}}",
+      "started": "{label} dimulai. Riwayat di bawah menampilkan progresnya.",
+      "startedSkipped": "{label} dimulai. Riwayat di bawah menampilkan progresnya. {skipped, plural, other {{skipped} produk dilewati: tidak ada gambar di posisi itu.}}",
+      "rollbackStarted": "Mengembalikan \"{label}\". Riwayat di bawah menampilkan progresnya.",
+      "ended": {
+        "done": "\"{label}\" selesai.",
+        "partial": "\"{label}\" selesai sebagian: {count, plural, other {{count} gagal}}. Riwayat menjelaskan alasannya.",
+        "failed": "\"{label}\" gagal. Riwayat menjelaskan alasannya."
+      },
+      "undoMessage": "Ini mengembalikan apa yang diubah oleh \"{label}\". Prosesnya berjalan di latar belakang; Riwayat menampilkan progresnya.",
+      "since": {
+        "overwrites": "Perubahan ini lebih lama daripada pemeriksaan suntingan sesudahnya: apa pun yang disunting sejak itu juga ditimpa.",
+        "willStay": "{count, plural, other {{count} di antaranya telah diubah sejak itu dan tetap seperti adanya.}}",
+        "left": "{count, plural, other {{count} dibiarkan seperti semula: diubah sejak itu}}",
+        "list": "Diubah sejak itu, jadi dibiarkan seperti semula",
+        "more": "{count, plural, other {{count} lagi; hanya 50 pertama yang ditampilkan.}}"
+      },
+      "waitForIt": "Masih ada perubahan yang berjalan. Perubahan berikutnya bisa dimulai setelah itu selesai.",
+      "ownerOnlyTitle": "Hanya untuk pemilik toko",
+      "ownerOnlyBody": "Perubahan massal pada produk, kategori, dan merek hanya dapat dilakukan oleh pemilik toko."
+    },
+    "taxonomy": {
+      "description": "Pilih kategori atau merek, lalu terapkan satu perubahan ke semuanya. Setiap perubahan berjalan di latar belakang, tercatat di Riwayat, dan bisa dikembalikan.",
+      "targetLabel": "Yang diubah",
+      "targets": {
+        "products": "Produk",
+        "categories": "Kategori",
+        "brands": "Merek"
+      },
+      "filter": {
+        "categories": "Filter kategori",
+        "brands": "Filter merek"
+      },
+      "search": {
+        "categories": "Cari kategori…",
+        "brands": "Cari merek…"
+      },
+      "select": {
+        "categories": "Pilih kategori",
+        "brands": "Pilih merek"
+      },
+      "none": {
+        "categories": "Tidak ada kategori yang cocok.",
+        "brands": "Tidak ada merek yang cocok."
+      },
+      "selectFirst": {
+        "categories": "Pilih kategori dulu",
+        "brands": "Pilih merek dulu"
+      },
+      "parent": "Di {parent}",
+      "applyTo": {
+        "categories": "Terapkan ke {count, plural, other {{count} kategori}}",
+        "brands": "Terapkan ke {count, plural, other {{count} merek}}"
+      },
+      "confirm": {
+        "categories": "Ini mengubah {count, plural, other {{count} kategori}} di latar belakang. Riwayat menampilkan progresnya, dan perubahan bisa dikembalikan setelah selesai.",
+        "brands": "Ini mengubah {count, plural, other {{count} merek}} di latar belakang. Riwayat menampilkan progresnya, dan perubahan bisa dikembalikan setelah selesai.",
+        "clearCategories": "Ini menghapus nilai pada {count, plural, other {{count} kategori}}, sehingga nilai default berlaku lagi. Prosesnya berjalan di latar belakang dan bisa dikembalikan.",
+        "clearBrands": "Ini menghapus nilai pada {count, plural, other {{count} merek}}, sehingga nilai default berlaku lagi. Prosesnya berjalan di latar belakang dan bisa dikembalikan."
+      },
+      "ops": {
+        "set_active": "Aktif atau nonaktif",
+        "set_featured": "Unggulan",
+        "set_seo_noindex": "Sembunyikan dari mesin pencari",
+        "set_display_order": "Urutan tampilan",
+        "set_returns": "Pengembalian",
+        "set_replacement": "Penggantian",
+        "set_show_in_nav": "Tampilkan di menu",
+        "set_listing_layout": "Tata letak daftar",
+        "set_default_tax_class": "Kelas pajak default",
+        "set_default_shipping_class": "Kelas pengiriman default",
+        "set_default_handling_days": "Hari penanganan default",
+        "set_default_gst_rate": "Tarif GST default",
+        "set_default_hsn_code": "Kode HSN default",
+        "set_cod_allowed": "Bayar di tempat",
+        "set_country_of_origin": "Negara asal",
+        "set_default_warranty_months": "Garansi default (bulan)",
+        "set_default_warranty_type": "Jenis garansi default",
+        "set_default_lead_time_days": "Waktu tunggu default (hari)"
+      },
+      "yes": "Ya",
+      "no": "Tidak",
+      "allowed": "Diizinkan",
+      "notAllowed": "Tidak diizinkan",
+      "allowedDays": "Diizinkan, {days, plural, other {{days} hari}}",
+      "storeDefault": "Default toko",
+      "clear": "Hapus (default berlaku)",
+      "layout": {
+        "grid": "Kisi",
+        "table": "Tabel"
+      },
+      "coldChain": "Rantai dingin",
+      "windowDays": "Batas waktu (hari)",
+      "countryHint": "Dua huruf, misalnya IN",
+      "hsnHint": "2 sampai 8 digit",
+      "hints": {
+        "activeCategories": "Menonaktifkan kategori juga menarik subkategori dan produknya dari penjualan; mengaktifkannya lagi mengembalikan yang ditarik.",
+        "activeBrands": "Menonaktifkan merek juga menarik produknya dari penjualan; mengaktifkannya lagi mengembalikan yang ditarik."
+      }
     },
     "stock": {
       "sync": "Sinkronisasi stok",
@@ -7468,12 +7586,12 @@
     },
     "suppliers": {
       "payablesOverdue": {
-        "title": "Rs {amount} tagihan pemasok telah jatuh tempo",
+        "title": "₹{amount} tagihan pemasok telah jatuh tempo",
         "sub": "{count, plural, other {{count} tagihan}}"
       },
       "payablesDue": {
         "sub": "{count, plural, other {{count} tagihan}}",
-        "title": "Rs {amount} harus dibayar ke pemasok dalam {days} hari ke depan"
+        "title": "₹{amount} harus dibayar ke pemasok dalam {days} hari ke depan"
       },
       "poOverdue": {
         "title": "{count, plural, other {{count} pesanan pembelian}} melewati tanggal yang diharapkan",
@@ -7770,7 +7888,7 @@
         "sub": "Terlama: {company}, {days} hari lalu"
       },
       "overdue": {
-        "title": "Rs {amount} terutang oleh pembeli B2B selama lebih dari {days} hari",
+        "title": "₹{amount} terutang oleh pembeli B2B selama lebih dari {days} hari",
         "sub": "{count, plural, other {{count} pesanan belum dibayar}}",
         "titleAbroad": "{amount} terutang oleh pembeli B2B selama lebih dari {days} hari"
       },
@@ -7934,7 +8052,7 @@
         "title": "{count, plural, other {{count} pesanan pembelian terkirim tanpa tanggal kedatangan yang diharapkan}}"
       },
       "payables": {
-        "title": "Rs {amount} tagihan pemasok telah jatuh tempo",
+        "title": "₹{amount} tagihan pemasok telah jatuh tempo",
         "sub": "{count, plural, other {{count} tagihan}}"
       },
       "drafts": {
@@ -8013,6 +8131,16 @@
       "title": "Anda sedang offline",
       "body": "Anda sedang offline. Sambungkan kembali untuk melanjutkan pekerjaan.",
       "retry": "Coba lagi"
+    },
+    "open": {
+      "opening": "Membuka…",
+      "inApp": "Dibuka di aplikasi",
+      "inTab": "Dibuka di tab Anda yang lain",
+      "closeHint": "Beralihlah ke sana untuk melanjutkan. Anda dapat menutup tab ini.",
+      "here": "Buka di sini saja",
+      "unsavedTitle": "Buka tautan?",
+      "unsaved": "Halaman ini memiliki perubahan yang belum disimpan. Perubahan akan hilang jika Anda membuka tautan.",
+      "leave": "Buka tautan"
     },
     "install": {
       "action": "Instal aplikasi",

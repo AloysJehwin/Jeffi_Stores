@@ -61,6 +61,14 @@ describe('buildAttributeFilterClauses', () => {
     expect(r.params).toEqual(['2026-01-01'])
   })
 
+  it('keeps all of 60 values (past the old cut at 50) and answers more than 200 with an error', () => {
+    const vals = (n: number) => Array.from({ length: n }, (_, i) => `v${i}`).join('|')
+    expect(buildAttributeFilterClauses({ condition: vals(60) }, 1).params).toHaveLength(60)
+    expect(buildAttributeFilterClauses({ tax_class: vals(60) }, 1).params).toHaveLength(60)
+    expect(() => buildAttributeFilterClauses({ condition: vals(201) }, 1)).toThrow('one filter takes at most 200')
+    expect(() => buildAttributeFilterClauses({ tax_class: vals(201) }, 1)).toThrow('one filter takes at most 200')
+  })
+
   it('builds a simple column match for a plain value source', () => {
     const r = buildAttributeFilterClauses({ tax_class: 'gst5' }, 1)
     // tax_class has an expr only (no specKeys/arrayExpr/splitList)

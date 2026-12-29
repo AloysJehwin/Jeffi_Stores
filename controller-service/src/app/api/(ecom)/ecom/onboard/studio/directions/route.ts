@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { directions, newDirection, shuffleColours, type DesignDirection, type StudioBrief } from '@/lib/site/studio'
-import { aiDownFrom, aiUnavailable, fail, readJson, studioOf, studioView } from '@controller/lib/site-studio/http'
+import { aiDownFrom, aiUnavailable, fail, readJson, showcaseElsewhere, studioOf, studioView } from '@controller/lib/site-studio/http'
 import { refundTweaks, spendTweaks, updateStudioSession } from '@controller/lib/site-studio/sessions'
 import { COST, HELP_PER_DAY } from '@controller/lib/site-studio/allowance'
 import { funded, preBuildBudget } from '@controller/lib/site-studio/funded'
@@ -17,6 +17,7 @@ export async function POST(request: NextRequest) {
   const ctx = await studioOf(request)
   if (ctx instanceof NextResponse) return ctx
   const { session } = ctx
+  if (session.product === 'showcase') return showcaseElsewhere()
   const b = session.brief as StudioBrief | null
   if (!b || !session.plan) return fail('Answer the questions first.', 409)
   const lock = designLocked(session)
@@ -52,7 +53,7 @@ export async function POST(request: NextRequest) {
       directions: list,
       ...(wasChosen ? { direction: next, theme: next.theme } : {}),
     })
-    return NextResponse.json(studioView(saved))
+    return NextResponse.json(await studioView(saved))
   }
 
   if (action !== 'generate') return fail('Unknown action')
@@ -61,7 +62,7 @@ export async function POST(request: NextRequest) {
   try {
     const list = await funded(session.id, preBuildBudget(session), () => directions(b, 3, { avoid: ask ? undefined : shown.length ? shown : undefined, ask }))
     const saved = await updateStudioSession(session.id, { directions: list, direction: null, theme: null, status: 'direction' })
-    return NextResponse.json(studioView(saved))
+    return NextResponse.json(await studioView(saved))
   } catch (err) {
     if (charge) await refundTweaks(session.id, COST.directions)
     console.error('[studio] directions failed:', (err as Error).message)

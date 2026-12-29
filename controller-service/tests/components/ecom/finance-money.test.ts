@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { useTranslations } from 'next-intl'
-import { Money, fmt, fmtBalance, fmtDate, fmtIn, fmtWhole, paidWith, walletEntryNote } from '@controller/app/(ecom)/ecom/dashboard/_components/finance'
+import ServiceCards from '@controller/app/(ecom)/ecom/dashboard/_components/overview/ServiceCards'
+import { Money, costAndBalance, fmt, fmtBalance, fmtDate, fmtIn, fmtWhole, paidWith, walletEntryNote } from '@controller/app/(ecom)/ecom/dashboard/_components/finance'
 
 describe('owner console money', () => {
   it('keeps rupee amounts letter for letter', () => {
@@ -24,6 +25,29 @@ describe('owner console money', () => {
     expect(text(3.43)).toBe('₹3.43')
     expect(text(-12.5, 'EUR')).toBe('−€12.50')
     expect([fmtBalance(-3.43), fmtBalance(120)]).toEqual(['−₹3.43', '₹120.00'])
+  })
+
+  it('reads a cost and the wallet in the currency the Wallet page shows the wallet in', () => {
+    expect(costAndBalance(118, -3.43)).toEqual({ cost: '₹118.00', balance: '−₹3.43' })
+    const eur = { balance: 12.5, currency: 'EUR', perInr: 0.01 }
+    expect(costAndBalance(500, 1250, eur)).toEqual({ cost: '€5.00', balance: '€12.50' })
+    expect(costAndBalance(500, -300, { ...eur, balance: -3 })).toEqual({ cost: '€5.00', balance: '−€3.00' })
+  })
+
+  it("reads the overview's wallet card in that currency too", () => {
+    const props = {
+      tenant: { slug: 'atelier', custom_domain: null, store_request: null },
+      store: null,
+      services: { messaging: { status: 'live' }, documents: { status: 'off' } },
+      showcase: null,
+      usage: null,
+      wallet: { balance: 12.5, minBalance: 2, currency: 'EUR' },
+      india: false,
+    } as unknown as Parameters<typeof ServiceCards>[0]
+    const html = renderToStaticMarkup(createElement(ServiceCards, props))
+    expect(html).toContain('€12.50')
+    expect(html).toContain('€2.00')
+    expect(html).not.toContain('₹')
   })
 
   it("reads times on the store's clock, wherever the page is drawn", () => {

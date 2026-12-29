@@ -6,7 +6,7 @@ vi.mock('@controller/lib/site-studio/funded', () => ({ funded: vi.fn() }))
 vi.mock('@controller/lib/outreach/contacts', () => ({ getContact: vi.fn() }))
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: vi.fn() }) }))
 
-import { checkInput, correctionPlan, ownQuote, readCheck } from '@controller/lib/outreach/build/reconcile'
+import { checkInput, correctionPlan, namesYears, ownQuote, readCheck, yearsToKeep } from '@controller/lib/outreach/build/reconcile'
 import type { FactsRow } from '@controller/lib/outreach/lead-facts'
 
 // The check before a design: only the owner's own words correct the records, and what is inferred states no fact.
@@ -85,5 +85,28 @@ describe('the check', () => {
     expect(input).toContain('Owner: We basically sell refurbished phones')
     const noted = { ...lead, extra: { facts: { notes: 'Family-run since the 90s' } } }
     expect(checkInput(noted, {}, { lines: '', owner: '' })).toContain('Notes from their listing: Family-run since the 90s')
+  })
+})
+
+describe('the years they said', () => {
+  const SAID = `${OWNER}\nWe have been here fourteen years.`
+
+  it('takes the years their own words prove: digits of any script, English words or the year they began', () => {
+    expect(readCheck({ years_running: 14, years_quote: 'We have been here fourteen years' }, SAID)).toMatchObject({ years: 14 })
+    const now = new Date('2026-12-29T10:00:00Z')
+    expect([namesYears('running for 14 years', 14, now), namesYears('since 2012', 14, now), namesYears('since २०१२', 14, now), namesYears('twenty one years now', 21, now)]).toEqual([true, true, true, true])
+    expect(namesYears('many years', 14, now)).toBe(false)
+    // Heard but not proven by their words: only logged.
+    expect(readCheck({ years_running: 15, years_quote: 'We have been here fourteen years' }, SAID)).toMatchObject({ heard: 15 })
+    expect(readCheck({ years_running: 14, years_quote: 'fourteen years' }, OWNER).years).toBeUndefined()
+  })
+
+  it('keeps them over the start form, never over years the call stored', () => {
+    const check = { kind: '', city: '', issues: [], inferred: {}, years: 14 }
+    const withExtra = (extra: Record<string, unknown>) => ({ ...lead, extra: { ...(lead.extra as object), ...extra } })
+    expect(yearsToKeep(withExtra({ facts: { yearsRunning: 15 } }), check)).toBe(14)
+    expect(yearsToKeep(withExtra({ facts: { yearsRunning: 14 } }), check)).toBeUndefined()
+    expect(yearsToKeep(withExtra({ saidFacts: { yearsRunning: 13 } }), check)).toBeUndefined()
+    expect(yearsToKeep(lead, { ...check, years: undefined })).toBeUndefined()
   })
 })

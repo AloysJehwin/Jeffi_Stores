@@ -42,6 +42,9 @@ export interface UseSupportChat {
   lang: string | null
   /** Admin only: the viewing agent's id. */
   me: string | null
+  /** Admin only: the handover (handoffAt) whose note this agent closed here; the next handover shows a new one. */
+  noteClosedFor: string | null
+  closeNote: (handoffAt: string | null) => void
   loading: boolean
   error: string | null
   typing: Typing
@@ -70,6 +73,7 @@ export function useSupportChat(opts: { sessionId: string | null; role: Role; por
   const [session, setSessionState] = useState<SupportSession | null>(null)
   const [adminLang, setAdminLang] = useState<string | null>(null)
   const [me, setMe] = useState<string | null>(null)
+  const [noteClosedFor, setNoteClosedFor] = useState<string | null>(null)
   const [loading, setLoading] = useState(!!id)
   const [error, setError] = useState<string | null>(null)
   const [typing, setTyping] = useState<Typing>(null)
@@ -116,6 +120,7 @@ export function useSupportChat(opts: { sessionId: string | null; role: Role; por
       if (role === 'admin') {
         setAdminLang(d.lang ?? null)
         setMe(d.me ?? null)
+        if (d.session) setNoteClosedFor(d.noteClosedFor ?? null)
       }
       if (d.session) setSessionState(d.session)
       const fresh = (d.messages as SupportMessage[]).map(m => normalize(m, vl))
@@ -483,6 +488,16 @@ export function useSupportChat(opts: { sessionId: string | null; role: Role; por
     [role, base, headers]
   )
 
+  // Closed at once; kept for this agent on every device (a handover without a time is closed here only).
+  const closeNote = useCallback(
+    (handoffAt: string | null) => {
+      setNoteClosedFor(handoffAt ?? '')
+      if (role !== 'admin' || !id || !handoffAt) return
+      fetch('/api/admin/support/preferences', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ noteClosed: { sessionId: id, handoffAt } }) }).catch(() => {})
+    },
+    [role, id]
+  )
+
   const messages = useMemo(() => items.map(i => view(i, lang)), [items, lang])
-  return { messages, session, setSession, lang, me, loading, error, typing, send, retry, decide, upload, notifyTyping, setLanguage, reload: load, hasMore, loadOlder }
+  return { messages, session, setSession, lang, me, noteClosedFor, closeNote, loading, error, typing, send, retry, decide, upload, notifyTyping, setLanguage, reload: load, hasMore, loadOlder }
 }

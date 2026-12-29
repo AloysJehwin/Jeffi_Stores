@@ -41,6 +41,7 @@ from .controller import Session
 from .gateway_live import LiveAhead, LiveClient, LiveReady, LiveRefused, close_reason, live_url
 from .greeting import says_bye
 from .log import get_logger, mask_text
+from .our_name import respell
 from .recording import CallRecorder
 from .tools import FAILED_RESULT, NOTED_RESULT, ToolOutcome, tool_meta, tool_schemas
 from .voicemail import Verdict
@@ -424,7 +425,7 @@ class LiveBridge(FrameProcessor):
     def flush_user(self) -> None:
         """The caller's turn so far into the transcript (it closes when the model answers or the turn completes)."""
         rt = self.rt
-        text = self.user_text.strip()
+        text = respell(self.user_text.strip())  # the model hears the audio itself: only our record is spelt
         if text:
             rt.transcript.add("user", text, now=self.user_at)
             log.debug("user said", callId=rt.call.call_id, text=text)

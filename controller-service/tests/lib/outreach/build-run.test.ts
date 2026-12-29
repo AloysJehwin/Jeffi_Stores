@@ -1,9 +1,10 @@
 // @vitest-environment node
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-// The background generation: the first is the studio's free Showcase generation on the faster model, platform-funded;
-// a follow-up queued meanwhile is the studio's "design this page again" from the newer brief; a failure leaves the
-// page alone and is recorded, never thrown.
+// The words run in the background once a person has spoken: the design they saw stays (its first only when none
+// landed), the words come in one call on the site's budget, the page is drawn again for what the site has then, and the
+// checks run without AI. Another trade writes the words again around the texts the person asked for. A failure leaves
+// the page alone and is recorded, never thrown.
 
 const SYSTEM = { id: '99999999-9999-4999-8999-999999999999' }
 const CONTACT = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
@@ -15,37 +16,29 @@ const h = vi.hoisted(() => ({
   events: [] as { kind: string; data: any }[],
   session: null as any,
   models: [] as string[],
-  budgets: [] as number[],
   getShowcaseById: vi.fn(),
   getStudioSession: vi.fn(),
   getStudioSessionById: vi.fn(),
-  updateStudioSession: vi.fn(),
-  claimBuild: vi.fn(),
-  claimRebuild: vi.fn(),
-  runShowcaseBuild: vi.fn(),
-  runPageRebuild: vi.fn(),
-  showcaseBrief: vi.fn(),
-  planShowcase: vi.fn(),
+  writeWords: vi.fn(),
+  firstDesign: vi.fn(),
+  redraw: vi.fn(),
   copyStudioPage: vi.fn(),
+  publishOwnerShowcase: vi.fn(),
   recordShowcaseGeneration: vi.fn(),
-  directions: vi.fn(),
   qa: vi.fn(),
   reconcile: vi.fn(),
+  updateSketch: vi.fn(),
+  factStats: vi.fn(),
 }))
 
-vi.mock('@controller/lib/outreach/workflows/engine', () => ({
-  emitWorkflowEvent: vi.fn(async () => ({ resumed: 0 })),
-  emitSiteEvent: vi.fn(async () => ({ resumed: 0 })),
-  findWaitingContactByPhone: vi.fn(async () => null),
-  advanceRun: vi.fn(async () => null),
-  runDueWorkflows: vi.fn(async () => ({ listStarted: 0, resumed: 0, timedOut: 0, failed: 0 })),
-  startEventTriggeredRuns: vi.fn(async () => ({ workflows: 0, candidates: 0, started: 0, skipped: 0 })),
-}))
+vi.mock('@controller/lib/outreach/workflows/engine', () => ({ emitSiteEvent: vi.fn(async () => ({ resumed: 0 })) }))
 vi.mock('@controller/lib/outreach/contacts', () => ({ getContact: async () => structuredClone(h.contact) }))
 vi.mock('@controller/lib/outreach/events', () => ({ recordEvent: async (_c: string, kind: string, o: { data?: unknown }) => void h.events.push({ kind, data: o?.data }) }))
-vi.mock('@controller/lib/outreach/claim', () => ({ ensureOutreachSystemOwner: async () => SYSTEM, siteHolderId: async (c: any) => c?.owner_id ?? SYSTEM.id }))
+vi.mock('@controller/lib/outreach/claim', () => ({ siteHolderId: async (c: any) => c?.owner_id ?? SYSTEM.id }))
 vi.mock('@controller/lib/outreach/build/reconcile', () => ({ reconcileBrief: h.reconcile }))
 vi.mock('@controller/lib/outreach/build/auto-publish', () => ({ publishWhenBuilt: vi.fn(async () => {}) }))
+vi.mock('@controller/lib/outreach/build', () => ({ updateSketch: h.updateSketch }))
+vi.mock('@controller/lib/outreach/build/facts', async orig => ({ ...(await orig<typeof import('@controller/lib/outreach/build/facts')>()), writeFactStats: h.factStats }))
 vi.mock('@controller/lib/outreach/build/state', async orig => ({
   ...(await orig<typeof import('@controller/lib/outreach/build/state')>()),
   withContact: async (_id: string, fn: (c: unknown, tx: unknown) => unknown) => fn(structuredClone(h.contact), {}),
@@ -54,33 +47,17 @@ vi.mock('@controller/lib/outreach/build/state', async orig => ({
     h.contact.extra = { ...h.contact.extra, ...patch }
   },
 }))
-vi.mock('@/lib/showcase/store', () => ({ getShowcaseById: h.getShowcaseById, recordShowcaseGeneration: h.recordShowcaseGeneration, checkShowcaseSlug: vi.fn(), createShowcaseDraft: vi.fn() }))
-vi.mock('@controller/lib/site-studio/themes', () => ({ applyTheme: vi.fn() }))
-vi.mock('@controller/lib/showcase-builder/build', () => ({ runShowcaseBuild: h.runShowcaseBuild }))
+vi.mock('@/lib/showcase/store', () => ({ getShowcaseById: h.getShowcaseById, recordShowcaseGeneration: h.recordShowcaseGeneration }))
 vi.mock('@controller/lib/showcase-builder/qa', () => ({ qaShowcasePage: h.qa }))
-vi.mock('@controller/lib/showcase-builder/publish', () => ({ copyStudioPage: h.copyStudioPage, publishOwnerShowcase: vi.fn() }))
-vi.mock('@controller/lib/showcase-builder/studio', () => ({ detailsAnswers: () => ({ storeName: 'Lens & Light' }), startShowcaseStudio: vi.fn() }))
-vi.mock('@controller/lib/site-studio/build', () => ({ runPageRebuild: h.runPageRebuild }))
-vi.mock('@controller/lib/site-studio/funded', () => ({
-  freeBudgetLeft: (s: { spent_inr: number }) => 150 - s.spent_inr,
-  funded: (_id: string, budget: number, fn: () => unknown) => {
-    h.budgets.push(budget)
-    return fn()
-  },
-}))
-vi.mock('@controller/lib/site-studio/sessions', () => ({
-  claimBuild: h.claimBuild,
-  claimRebuild: h.claimRebuild,
-  getStudioSession: h.getStudioSession,
-  getStudioSessionById: h.getStudioSessionById,
-  updateStudioSession: h.updateStudioSession,
-}))
+vi.mock('@controller/lib/showcase-builder/publish', () => ({ copyStudioPage: h.copyStudioPage, publishOwnerShowcase: h.publishOwnerShowcase }))
+vi.mock('@controller/lib/showcase-builder/studio', () => ({ startShowcaseStudio: async () => h.session }))
+vi.mock('@controller/lib/showcase-builder/write-words', () => ({ writeWords: h.writeWords }))
+vi.mock('@controller/lib/showcase-builder/pick', () => ({ firstDesign: h.firstDesign }))
+vi.mock('@controller/lib/showcase-builder/design', () => ({ recipeOf: (s: any) => s?.direction?.design ?? null }))
+vi.mock('@controller/lib/outreach/build/site-queue', () => ({ redraw: h.redraw }))
+vi.mock('@controller/lib/site-studio/sessions', () => ({ getStudioSession: h.getStudioSession, getStudioSessionById: h.getStudioSessionById }))
 vi.mock('@/lib/site/ai-status', () => ({ AI_UNAVAILABLE_MESSAGE: 'AI site generation isn’t available right now.', siteAiKnownDown: () => false }))
 vi.mock('@/lib/site/studio', () => ({
-  cleanAnswers: (a: Record<string, unknown>) => a,
-  showcaseBrief: h.showcaseBrief,
-  planShowcase: h.planShowcase,
-  directions: h.directions,
   StudioAiDownError: class StudioAiDownError extends Error {},
   runStudioWithModel: (m: string, fn: () => unknown) => {
     h.models.push(m)
@@ -89,68 +66,76 @@ vi.mock('@/lib/site/studio', () => ({
 }))
 
 import { runLoop } from '@controller/lib/outreach/build/run'
-import { briefHash } from '@controller/lib/outreach/build/brief'
-import { directionOf } from '@controller/lib/outreach/build/sketch'
+import { wordsHash } from '@controller/lib/outreach/build/brief'
 
-const BRIEF = { whatTheyDo: 'Wedding photography', audience: 'Couples' }
+const BRIEF = { whatTheyDo: 'Wedding photography', audience: 'Couples', highlights: ['Drone shots'] }
 const site = { id: SITE, ownerId: SYSTEM.id, status: 'draft', slug: 'lens', business: { name: 'Lens & Light' }, content: {} }
-const running = (over: Record<string, unknown> = {}) => ({ state: 'running', runId: 'run-1', builds: 1, hash: briefHash(BRIEF), startedAt: new Date().toISOString(), ...over })
+const running = (over: Record<string, unknown> = {}) => ({ state: 'running', runId: 'run-1', builds: 1, hash: wordsHash(BRIEF), startedAt: new Date().toISOString(), ...over })
+const PAGE = { 'showcase:home': { order: ['a'], blocks: {} } }
+const written = (over: Record<string, unknown> = {}) => ({ ok: true, site: { ...site, content: { words: { headline: 'Your day, kept' } } }, written: 12, ...over })
 
 beforeEach(() => {
   vi.clearAllMocks()
   h.writes.length = 0
   h.events.length = 0
   h.models.length = 0
-  h.budgets.length = 0
   delete process.env.OUTREACH_STUDIO_MODEL
-  h.contact = { id: CONTACT, status: 'building', showcase_site_id: SITE, extra: { brief: BRIEF, build: running() } }
-  h.session = { id: 'sess-1', status: 'ready', generated_at: null, spent_inr: 0, answers: { sell: 'old' }, direction: directionOf('minimalist.sage'), pages: {} }
+  h.contact = { id: CONTACT, status: 'building', category: 'Photographer', showcase_site_id: SITE, extra: { brief: BRIEF, build: running() } }
+  h.session = { id: 'sess-1', status: 'ready', spent_inr: 0, direction: { design: { id: 'glass-local', colours: 'mint' } }, pages: PAGE }
   h.getShowcaseById.mockResolvedValue(site)
   h.getStudioSession.mockImplementation(async () => h.session)
-  h.getStudioSessionById.mockImplementation(async () => ({ ...h.session, spent_inr: 42.5 }))
-  h.updateStudioSession.mockImplementation(async (_id: string, patch: any) => (h.session = { ...h.session, ...patch }))
-  h.showcaseBrief.mockResolvedValue({ storeName: 'Lens & Light', kind: 'showcase' })
-  h.planShowcase.mockResolvedValue({ pages: [{ key: 'showcase:home' }] })
-  h.directions.mockResolvedValue([])
+  h.getStudioSessionById.mockImplementation(async () => ({ ...h.session, spent_inr: 6.5 }))
+  h.writeWords.mockResolvedValue(written())
+  h.redraw.mockResolvedValue(false)
   h.qa.mockResolvedValue(null)
-  h.claimBuild.mockImplementation(async () => ({ ...h.session, status: 'building' }))
-  h.claimRebuild.mockImplementation(async () => ({ ...h.session, status: 'building' }))
-  h.runShowcaseBuild.mockResolvedValue({ status: 'ready', pages: { 'showcase:home': { order: ['a'] } } })
-  h.runPageRebuild.mockResolvedValue({ status: 'ready' })
+  h.publishOwnerShowcase.mockResolvedValue({ ok: true })
   h.recordShowcaseGeneration.mockResolvedValue(2)
   h.copyStudioPage.mockResolvedValue(true)
   h.reconcile.mockResolvedValue(null)
+  h.factStats.mockResolvedValue(true)
 })
 
-describe('the background generation', () => {
-  it('runs the studio’s free Showcase generation on the ecom studio’s model from the call’s brief', async () => {
+describe('the words run', () => {
+  it('writes the words of the design they saw in one call, from what they said, on the studio’s model', async () => {
     await runLoop(CONTACT, 'run-1')
     expect(h.models).toEqual(['deep'])
-    expect(h.updateStudioSession).toHaveBeenCalledWith('sess-1', expect.objectContaining({
-      answers: expect.objectContaining({ sell: 'Wedding photography', audience: 'Couples', storeName: 'Lens & Light' }),
-      brief: { storeName: 'Lens & Light', kind: 'showcase' },
-      plan: { pages: [{ key: 'showcase:home' }] },
-      direction: h.session.direction,
-    }))
-    expect(h.runShowcaseBuild).toHaveBeenCalledWith(expect.objectContaining({ status: 'building' }), site, expect.any(Function))
-    expect(h.runPageRebuild).not.toHaveBeenCalled()
+    expect(h.writeWords).toHaveBeenCalledTimes(1)
+    const [to, opts] = h.writeWords.mock.calls[0]
+    expect(to).toMatchObject({ id: SITE })
+    expect(opts.notes).toContain('Wedding photography')
+    expect(opts.notes).toContain('Drone shots')
+    expect(opts.fresh).toBeUndefined()
+    expect(h.factStats).toHaveBeenCalledTimes(1)
     expect(h.events.map(e => e.kind)).toEqual(['build_finished'])
-    expect(h.events[0].data).toMatchObject({ kind: 'first', spent_inr: 42.5 })
+    expect(h.events[0].data).toMatchObject({ kind: 'first', spent_inr: 6.5 })
     expect(h.contact.extra.build).toMatchObject({ state: 'done', queued: false, builds: 1 })
     expect(h.contact.extra.build.builtAt).toBeTruthy()
+    expect(h.recordShowcaseGeneration).not.toHaveBeenCalled()
   })
 
-  it('asks the studio for one direction, and gives the answers a look for the kind of business', async () => {
+  it('keeps the design they saw, and draws it again only for what the site has once the words are in', async () => {
     await runLoop(CONTACT, 'run-1')
-    expect(h.directions).toHaveBeenCalledWith(expect.anything(), 1, expect.anything())
-    expect(h.updateStudioSession).toHaveBeenCalledWith('sess-1', expect.objectContaining({ answers: expect.objectContaining({ uiStyle: expect.any(String) }) }))
+    expect(h.firstDesign).not.toHaveBeenCalled()
+    expect(h.redraw).toHaveBeenCalledWith(SITE)
+    expect(h.redraw.mock.invocationCallOrder[0]).toBeGreaterThan(h.writeWords.mock.invocationCallOrder[0])
   })
 
-  it('checks the built page without AI, records what it found and puts a fixed page on the site again', async () => {
-    const fixed = { ...h.session, status: 'ready', pages: { 'showcase:home': { order: ['a', 'b'] } } }
+  it('a site whose design never landed gets its first design, then its words', async () => {
+    h.session = { ...h.session, direction: null, pages: {} }
+    h.firstDesign.mockResolvedValue({ ok: true, site, session: h.session })
+    await runLoop(CONTACT, 'run-1')
+    expect(h.firstDesign).toHaveBeenCalledWith(site, { wish: undefined })
+    expect(h.firstDesign.mock.invocationCallOrder[0]).toBeLessThan(h.writeWords.mock.invocationCallOrder[0])
+    h.firstDesign.mockResolvedValue({ ok: false, status: 500, error: 'no design' })
+    h.contact.extra.build = running()
+    await runLoop(CONTACT, 'run-1')
+    expect(h.events.at(-1)).toMatchObject({ kind: 'build_failed', data: { error: 'no design' } })
+  })
+
+  it('checks the page without AI, records what it found and puts a fixed page on the site again', async () => {
+    const fixed = { ...h.session, pages: { 'showcase:home': { order: ['a', 'b'], blocks: {} } } }
     h.qa.mockResolvedValue({ session: fixed, report: { found: 2, fixed: 1, left: ['a heading is long'] } })
     await runLoop(CONTACT, 'run-1')
-    expect(h.qa).toHaveBeenCalledTimes(1)
     expect(h.events.map(e => e.kind)).toEqual(['build_qa', 'build_finished'])
     expect(h.events[0].data).toMatchObject({ found: 2, fixed: 1, left: ['a heading is long'] })
     expect(h.copyStudioPage).toHaveBeenCalledWith(site, fixed)
@@ -169,51 +154,74 @@ describe('the background generation', () => {
     expect(h.models).toEqual(['fast'])
   })
 
-  it('records a failed generation and leaves the page alone', async () => {
-    h.runShowcaseBuild.mockResolvedValue({ status: 'failed', error: 'The AI stopped before your page was finished.', pages: {} })
+  it('records words that did not come, and leaves the page alone', async () => {
+    h.writeWords.mockResolvedValue({ ok: false, status: 502, error: 'No words came back. Try again in a little while.', code: 'no_words' })
     await runLoop(CONTACT, 'run-1')
-    expect(h.copyStudioPage).not.toHaveBeenCalled()
-    expect(h.events[0]).toMatchObject({ kind: 'build_failed', data: { error: 'The AI stopped before your page was finished.' } })
+    expect(h.redraw).not.toHaveBeenCalled()
+    expect(h.events[0]).toMatchObject({ kind: 'build_failed', data: { error: 'No words came back. Try again in a little while.' } })
     expect(h.contact.extra.build).toMatchObject({ state: 'failed' })
     expect(h.contact.extra.build.builtAt).toBeUndefined()
   })
 
-  it('never throws, even when the AI is down before the build', async () => {
-    h.showcaseBrief.mockRejectedValue(new Error('Claude is unavailable'))
+  it('at the limit of the site budget the page keeps its ready-made words and the run ends', async () => {
+    h.writeWords.mockResolvedValue({ ok: false, status: 402, error: 'The AI for this site is used up. Every text can still be changed by hand, for free.', code: 'budget' })
+    await runLoop(CONTACT, 'run-1')
+    expect(h.events[0]).toMatchObject({ kind: 'build_failed', data: { error: expect.stringMatching(/used up/) } })
+    expect(h.events[0].data.ai_down).toBeUndefined()
+    expect(h.contact.extra.build).toMatchObject({ state: 'failed', builds: 1 })
+  })
+
+  it('never throws', async () => {
+    h.writeWords.mockRejectedValue(new Error('Claude is unavailable'))
     await expect(runLoop(CONTACT, 'run-1')).resolves.toBeUndefined()
     expect(h.events[0]).toMatchObject({ kind: 'build_failed', data: { error: 'Claude is unavailable' } })
   })
 
-  it('refunds a run that failed because the site AI is down, and publishes nothing from it', async () => {
+  it('refunds a run that failed because the site AI is down', async () => {
     h.contact.extra.build = running({ queued: true })
-    h.showcaseBrief.mockRejectedValue(new Error('AI site generation isn’t available right now.'))
+    h.writeWords.mockResolvedValue({ ok: false, status: 503, error: 'AI site generation isn’t available right now. Try again in a little while.', code: 'ai_down' })
     await runLoop(CONTACT, 'run-1')
     expect(h.events[0]).toMatchObject({ kind: 'build_failed', data: { ai_down: true } })
     expect(h.contact.extra.build).toMatchObject({ state: 'failed', builds: 0, waitingOnAi: true, queued: false })
-    expect(h.runShowcaseBuild).not.toHaveBeenCalled()
   })
 
-  it('runs one queued follow-up through the studio’s page redesign, then stops', async () => {
-    h.contact.extra.build = running({ queued: true })
-    h.runShowcaseBuild.mockImplementation(async () => {
-      // The call added highlights while the first design ran.
-      h.contact.extra.brief = { ...BRIEF, highlights: ['Drone shots'] }
-      h.session = { ...h.session, generated_at: '2026-11-24T10:02:00Z', pages: { 'showcase:home': { order: ['a'] } } }
-      return { status: 'ready', pages: { 'showcase:home': { order: ['a'] } } }
-    })
+  it('for another trade writes every text again but the ones the person asked for, and counts it', async () => {
+    h.contact.extra.build = running({ builtAt: '2026-12-29T10:02:00.000Z', ownWords: ['cta'] })
     await runLoop(CONTACT, 'run-1')
-    expect(h.runShowcaseBuild).toHaveBeenCalledTimes(1)
-    expect(h.runPageRebuild).toHaveBeenCalledTimes(1)
-    const [claimed, key, , opts] = h.runPageRebuild.mock.calls[0]
-    expect([claimed.status, key]).toEqual(['building', 'showcase:home'])
-    // The rebuild is platform-funded on a full page's budget, never charged.
-    await expect(opts.run(60, async () => 'x')).resolves.toEqual({ result: 'x', chargedInr: 0 })
-    expect(h.budgets.at(-1)).toBe(150)
-    expect(h.updateStudioSession.mock.calls.at(-1)![1].answers.notes).toContain('Drone shots')
-    expect(h.copyStudioPage).toHaveBeenCalledTimes(1)
+    expect(h.writeWords.mock.calls[0][1]).toMatchObject({ fresh: true, keep: ['cta'] })
+    expect(h.factStats).not.toHaveBeenCalled()
     expect(h.recordShowcaseGeneration).toHaveBeenCalledWith(SITE)
+    expect(h.events[0].data).toMatchObject({ kind: 'follow_up' })
+  })
+
+  it('runs one queued run for a trade named meanwhile, then stops', async () => {
+    h.contact.extra.build = running({ queued: true })
+    const other = { ...BRIEF, whatTheyDo: 'Baby and family portraits' }
+    h.writeWords.mockImplementationOnce(async () => ((h.contact.extra.brief = other), written()))
+    await runLoop(CONTACT, 'run-1')
+    expect(h.writeWords).toHaveBeenCalledTimes(2)
+    expect(h.writeWords.mock.calls[1][1]).toMatchObject({ fresh: true })
     expect(h.events.map(e => e.kind)).toEqual(['build_finished', 'build_started', 'build_finished'])
-    expect(h.contact.extra.build).toMatchObject({ state: 'done', builds: 2, queued: false, hash: briefHash({ ...BRIEF, highlights: ['Drone shots'] }) })
+    expect(h.contact.extra.build).toMatchObject({ state: 'done', builds: 2, queued: false, hash: wordsHash(other) })
+  })
+
+  it('a live site takes a page drawn again by publishing again; one not drawn again is left as it is', async () => {
+    h.getShowcaseById.mockResolvedValue({ ...site, status: 'live' })
+    h.writeWords.mockResolvedValue(written({ site: { ...site, status: 'live', content: {} } }))
+    await runLoop(CONTACT, 'run-1')
+    expect(h.publishOwnerShowcase).not.toHaveBeenCalled()
+    h.redraw.mockResolvedValue(true)
+    h.contact.extra.build = running()
+    await runLoop(CONTACT, 'run-1')
+    expect(h.publishOwnerShowcase).toHaveBeenCalledWith(SYSTEM.id, SITE)
+  })
+
+  it('reads everything again after the check corrected the brief', async () => {
+    h.reconcile.mockResolvedValue({ audience: 'Couples planning a wedding' })
+    await runLoop(CONTACT, 'run-1')
+    expect(h.reconcile).toHaveBeenCalledWith(CONTACT, site)
+    expect(h.updateSketch).toHaveBeenCalledTimes(1)
+    expect(h.updateSketch.mock.invocationCallOrder[0]).toBeLessThan(h.writeWords.mock.invocationCallOrder[0])
   })
 
   it('stops when another run took over, and when the site was claimed', async () => {
@@ -223,7 +231,7 @@ describe('the background generation', () => {
     h.getShowcaseById.mockResolvedValue({ ...site, ownerId: 'someone-else' })
     h.contact.extra.build = running()
     await runLoop(CONTACT, 'run-1')
-    expect(h.runShowcaseBuild).toHaveBeenCalledTimes(1)
+    expect(h.writeWords).toHaveBeenCalledTimes(1)
     expect(h.events.at(-1)).toMatchObject({ kind: 'build_failed', data: { error: 'the site was claimed' } })
   })
 })

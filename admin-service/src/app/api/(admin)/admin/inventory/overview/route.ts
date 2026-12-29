@@ -157,7 +157,21 @@ SELECT
 `
 
 // $1 = today (IST). `fb` / `fi`: the valuation filters on batches / movements, from $2.
+// Recent: the 10 newest groups (a reference's lines for one leaf) are found among the newest 2,000 movements,
+// then totalled over the whole window, without grouping every movement of 120 days.
 const miscSql = (fb = '', fi = '') => `
+WITH win AS (SELECT (SELECT MAX(created_at) FROM inventory_transactions) - INTERVAL '120 days' AS since),
+newest AS (
+  SELECT it.id, it.created_at, it.reference_id, it.reference_type, it.transaction_type, it.product_id, it.variant_id, it.sub_variant_id
+  FROM inventory_transactions it, win
+  WHERE it.created_at > win.since${fi}
+  ORDER BY it.created_at DESC LIMIT 2000
+),
+recent_keys AS (
+  SELECT reference_id, reference_type, transaction_type, product_id, variant_id, sub_variant_id,
+         CASE WHEN reference_id IS NULL THEN id END AS solo_id
+  FROM newest GROUP BY 1, 2, 3, 4, 5, 6, 7 ORDER BY MAX(created_at) DESC LIMIT 10
+)
 SELECT
   (SELECT COALESCE(json_agg(t), '[]') FROM (
      SELECT pb.id, pb.product_id, pb.variant_id, pb.sub_variant_id, p.name, pv.variant_name AS leaf_name,
@@ -178,14 +192,18 @@ SELECT
                      WHEN it.reference_type IN ('order', 'order_line') THEN COALESCE(o.invoice_number, o.order_number)
                      WHEN it.reference_type = 'grn' THEN g.grn_number END) AS reference_label,
             concat_ws(':', COALESCE(it.reference_id::text, MIN(it.id::text)), it.transaction_type, it.product_id, it.variant_id, it.sub_variant_id) AS key
-     FROM inventory_transactions it
+     FROM recent_keys k
+     JOIN inventory_transactions it ON it.product_id = k.product_id
+       AND it.reference_id IS NOT DISTINCT FROM k.reference_id AND it.reference_type IS NOT DISTINCT FROM k.reference_type
+       AND it.transaction_type IS NOT DISTINCT FROM k.transaction_type AND it.variant_id IS NOT DISTINCT FROM k.variant_id
+       AND it.sub_variant_id IS NOT DISTINCT FROM k.sub_variant_id AND (k.solo_id IS NULL OR it.id = k.solo_id)
      JOIN products p ON p.id = it.product_id
      LEFT JOIN product_variants pv ON pv.id = it.variant_id
      LEFT JOIN product_sub_variants sv ON sv.id = it.sub_variant_id
      LEFT JOIN orders o ON it.reference_type IN ('order', 'order_line') AND o.id = it.reference_id
      LEFT JOIN cash_sales cs ON it.reference_type IN ('order', 'cash_sale') AND cs.id = it.reference_id
      LEFT JOIN grns g ON it.reference_type = 'grn' AND g.id = it.reference_id
-     WHERE it.created_at > (SELECT MAX(created_at) FROM inventory_transactions) - INTERVAL '120 days'${fi}
+     WHERE it.created_at > (SELECT since FROM win)${fi}
      GROUP BY it.reference_id, it.reference_type, it.transaction_type, it.product_id, it.variant_id, it.sub_variant_id, p.name,
               CASE WHEN it.reference_id IS NULL THEN it.id END
      ORDER BY MAX(it.created_at) DESC LIMIT 10) t) AS recent

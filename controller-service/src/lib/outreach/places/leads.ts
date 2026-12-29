@@ -13,7 +13,7 @@ import { suppressedAmong } from '../suppress'
 import type { OutreachList } from '../types'
 import { PlacesError, placesProvider, searchText } from './client'
 import {
-  PLACES_CACHE_DAYS, PLACES_PREVIEW_HOURS, PLACES_SEARCHES_PER_HOUR, placeCategory, placesCost,
+  PLACES_CACHE_DAYS, PLACES_PREVIEW_HOURS, PLACES_SEARCHES_PER_HOUR, ownWebsite, placeCategory, placesCost,
   type PlaceHit, type PlacePreviewRow, type PlaceVerdict, type PlacesSearchResult,
 } from './model'
 
@@ -31,19 +31,6 @@ export const VERDICT_REASON: Record<Exclude<PlaceVerdict, 'new'>, string> = {
   has_website: 'Already has a website',
   closed: 'Listed as closed',
   repeat: 'Same number as another business in this search',
-}
-
-// Listing and social pages are not a website of their own: those businesses still need one.
-const NOT_A_SITE = /(^|\.)(facebook\.com|fb\.com|instagram\.com|wa\.me|whatsapp\.com|justdial\.com|indiamart\.com|linktr\.ee|business\.site|g\.page|goo\.gl|google\.com|youtube\.com|x\.com|twitter\.com|swiggy\.com|zomato\.com)$/i
-
-/** Whether the listing's website is the business's own site (the Showcase offer is for businesses without one). */
-export function ownWebsite(url: string | null): boolean {
-  if (!url) return false
-  try {
-    return !NOT_A_SITE.test(new URL(url).hostname)
-  } catch {
-    return false
-  }
 }
 
 export interface Known {
@@ -274,10 +261,11 @@ export async function sweepPlacesCache(db: Queryable = outreachPool()): Promise<
     }))
     const ours = `s.owner_id IN (SELECT id FROM owners WHERE lower(email) = $2)`
     const address = `((d.listed AND ${ours}) OR d.addresses ? (s.business->>'address'))`
+    // A cleared map link takes its pin along (the site draws the map from either).
     const map = `(${ours} OR d.maps ? (s.business->>'mapUrl'))`
     await db.query(
       `UPDATE showcase_sites s SET updated_at = now(),
-              business = s.business || (CASE WHEN ${address} THEN '{"address": ""}' ELSE '{}' END)::jsonb || (CASE WHEN ${map} THEN '{"mapUrl": ""}' ELSE '{}' END)::jsonb
+              business = (CASE WHEN ${map} THEN s.business - 'mapPin' ELSE s.business END) || (CASE WHEN ${address} THEN '{"address": ""}' ELSE '{}' END)::jsonb || (CASE WHEN ${map} THEN '{"mapUrl": ""}' ELSE '{}' END)::jsonb
          FROM jsonb_to_recordset($1::jsonb) AS d(id uuid, listed boolean, addresses jsonb, maps jsonb)
         WHERE s.id = d.id AND s.status = 'draft' AND (${address} OR ${map})`,
       [JSON.stringify(shown), outreachSystemEmail().toLowerCase()]

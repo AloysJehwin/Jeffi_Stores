@@ -112,6 +112,7 @@ spec:
   ingress:
     - from:
         - podSelector: { matchLabels: { jeffi.io/tenant: jeffi-stores } }
+        - podSelector: { matchLabels: { app: cron-runner } }
         - podSelector: { matchExpressions: [{ key: jeffi.io/release-job, operator: Exists }] }
       ports: [{ port: 6379 }]
 ---

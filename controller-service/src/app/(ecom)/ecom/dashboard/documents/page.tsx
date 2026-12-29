@@ -5,7 +5,7 @@ import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import { readTenantRegion } from '@controller/lib/region/tenant-region'
 import { serviceStates } from '@controller/lib/ecom/service-states'
 import { hasService, getKyc } from '@/lib/tenant-registry'
-import { getTenantWallet } from '@/lib/payments/wallet'
+import { ownerWallet, shownBalance } from '@controller/lib/billing/wallet-currency'
 import PageHeader from '../_components/PageHeader'
 import ServiceNotOn from '../services/ServiceNotOn'
 import DocumentsClient from './DocumentsClient'
@@ -21,7 +21,7 @@ export default async function DocumentsPage() {
   const { tenant } = await loadOwnerContext()
   const enabled = hasService(tenant, 'documents')
   const [kyc, wallet, india] = enabled
-    ? await Promise.all([getKyc(tenant.id).catch(() => null), getTenantWallet(tenant.id, 0).catch(() => null), readTenantRegion(tenant.id).then(r => r.isIndia, () => true)])
+    ? await Promise.all([getKyc(tenant.id).catch(() => null), ownerWallet(tenant.id, 0).catch(() => null), readTenantRegion(tenant.id).then(r => r.isIndia, () => true)])
     : [null, null, true]
   // Bulk renders print the workspace's business details as the seller.
   const seller = kyc?.business_name ? {
@@ -34,7 +34,8 @@ export default async function DocumentsPage() {
   } : null
   if (enabled) {
     await loadMessagePricing()
-    return <DocumentsClient seller={seller} prices={priceList().documents} balance={Number(wallet?.balance ?? 0)} />
+    // Costs are checked against the rupees; the wallet is shown as the Wallet page shows it.
+    return <DocumentsClient seller={seller} prices={priceList().documents} balance={wallet?.inr.balance ?? 0} wallet={wallet ? shownBalance(wallet) : undefined} />
   }
   const { documents } = await serviceStates(tenant)
   const t = await getTranslations('controller.ecom')

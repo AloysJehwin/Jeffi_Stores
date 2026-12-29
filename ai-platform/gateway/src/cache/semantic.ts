@@ -1,6 +1,5 @@
 import { createHash } from 'node:crypto'
 import type { Pool } from 'pg'
-import { ollamaEmbed } from '../providers/ollama'
 import type { AiChatRequest } from '../../../sdk/types'
 
 // Semantic completion cache backed by pgvector (ai_cache table). Embeds the last user
@@ -9,6 +8,11 @@ import type { AiChatRequest } from '../../../sdk/types'
 // A near-match can only substitute the user's wording, never another store's instructions.
 // Only used for cacheable, non-agent hints (see policy.ts).
 
+/** Embeds the cache's prompts; `id` names the vector space, which partitions the cache so two spaces never meet. */
+export interface CacheEmbedder { id: string; embed(text: string): Promise<number[]> }
+/** Rows written before the embedder joined the key are nomic vectors: that space keeps the old hashes. */
+const LEGACY_EMBED = 'nomic-embed-text'
+
 export interface SemanticKey {
   namespace: string
   modelHint: string
@@ -16,7 +20,7 @@ export interface SemanticKey {
   prompt: string
 }
 
-export function semanticKey(req: AiChatRequest, model: string): SemanticKey | null {
+export function semanticKey(req: AiChatRequest, model: string, embedId = LEGACY_EMBED): SemanticKey | null {
   let idx = -1
   for (let i = req.messages.length - 1; i >= 0; i--) {
     if (req.messages[i].role === 'user') { idx = i; break }
@@ -30,6 +34,7 @@ export function semanticKey(req: AiChatRequest, model: string): SemanticKey | nu
     maxTokens: req.maxTokens ?? 2000,
     before: req.messages.slice(0, idx),
     after: req.messages.slice(idx + 1),
+    ...(embedId !== LEGACY_EMBED ? { embed: embedId } : {}),
   }
   return {
     namespace: (req.cacheNamespace || 'platform').slice(0, 64),
@@ -39,8 +44,8 @@ export function semanticKey(req: AiChatRequest, model: string): SemanticKey | nu
   }
 }
 
-export async function semanticGet(pool: Pool, key: SemanticKey, minSimilarity: number): Promise<string | null> {
-  const embedding = await ollamaEmbed([key.prompt]).then(r => r.embeddings[0]).catch(() => null)
+export async function semanticGet(pool: Pool, key: SemanticKey, minSimilarity: number, embedder: CacheEmbedder): Promise<string | null> {
+  const embedding = await embedder.embed(key.prompt).catch(() => null)
   if (!embedding) return null
   const vec = `[${embedding.join(',')}]`
   // Cosine distance operator <=>; similarity = 1 - distance.
@@ -58,9 +63,9 @@ export async function semanticGet(pool: Pool, key: SemanticKey, minSimilarity: n
   return row.response as string
 }
 
-export async function semanticSet(pool: Pool, key: SemanticKey, response: string): Promise<void> {
+export async function semanticSet(pool: Pool, key: SemanticKey, response: string, embedder: CacheEmbedder): Promise<void> {
   if (!response.trim()) return
-  const embedding = await ollamaEmbed([key.prompt]).then(r => r.embeddings[0]).catch(() => null)
+  const embedding = await embedder.embed(key.prompt).catch(() => null)
   if (!embedding) return
   const vec = `[${embedding.join(',')}]`
   await pool.query(

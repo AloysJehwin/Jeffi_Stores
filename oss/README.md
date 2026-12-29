@@ -31,15 +31,16 @@ Jeffi_Stores ◀──PR into main (OSS-Source:)── approval (promote env) �
 Written into the org repos on every export (managed, like `.github/` and `LICENSE`):
 
 - `docs/CODE_STYLE.md`, from this repo, in every repo. PR checks run `scripts/check-conventions.mjs --repo <name>`.
-- `graphify-out/graph.json` in each service repo: that service's cut of this repo's merged graph, as committed at the
-  exported commit, naming only files some repo publishes. A graph that lags the code upstream lags there too, and a
-  graph change alone is enough for an export commit.
+- `graphify-out/graph.json` in each service repo: that service's code map from branch `code-maps` (built by
+  `.github/workflows/code-map.yml` after every push to `main`), cut again to name only files some repo publishes. The
+  export runs alongside that build, so a map can lag the code by one push; a map change alone is enough for an export
+  commit. When the maps can't be read, each repo keeps the map it has.
 
 A service folder's `CLAUDE.md` is exported with its code. Taking a file off an `include` list leaves it in the org
 repo; name it in that repo's `retired` list and the next export removes it.
 
 Never exported: `deploy/` (except `deploy/load-secrets.mjs`, which `npm run dev` needs), this repo's `.github/`,
-`docs/` (but `CODE_STYLE.md`), `graphify-out/` (but the cuts above), `.claude/`, the root `CLAUDE.md`, `oss/` itself, the docker-compose files, root scripts other than the
+`docs/` (but `CODE_STYLE.md`), the old common `graphify-out/`, `.claude/`, the root `CLAUDE.md`, `oss/` itself, the docker-compose files, root scripts other than the
 build, test and local setup ones, `ai-platform/deploy/` (Razer box and Tailscale addresses),
 `mobile-service/client/google-services.json` (Firebase key), and three store-core tests that hold real-looking
 personal data (`razorpay-route-payload`, `shipping/courier-consignee`, `showcase-complete`).
@@ -58,6 +59,9 @@ personal data (`razorpay-route-payload`, `shipping/courier-consignee`, `showcase
   no bypass except the export app.
 - **The Jeffi_Stores token appears only after approval.** It's a secret of the `promote` environment (required
   reviewers: you and maintainers; `main` only), used by the last job of the merge pipeline.
+- **Promotions don't overwrite each other.** While a promotion from an org repo is open, the next one from that
+  repo joins it as one more commit. Every push to an `oss/` branch is leased (`--force-with-lease`), so two
+  promotions at the same moment can't drop a commit: the later of two new PRs closes itself and joins the earlier.
 - **No loops.** Export commits carry `Upstream-Commit:` and the merge pipeline skips them. Promotions carry
   `OSS-Source:`, and when a promoted change comes back the export finds it already there and records a no-op.
 - **No lost contributions.** Exports apply 3-way on top of the org repo. If upstream changes the same lines as a
@@ -98,11 +102,27 @@ personal data (`razorpay-route-payload`, `shipping/courier-consignee`, `showcase
 - **Promotion**: a PR opens on Jeffi_Stores `main` (branch `oss/<repo>/pr-<n>`, conventional title, `OSS-Source:`).
   Merging it releases to production after the `production` approval, like any PR into `main`. Afterwards merge
   `main` back into `feat/feature-release`.
+- **A later contribution while that PR is open** joins it: one more commit with its own author, the title and
+  description rewritten to list every contribution (the title takes the strongest type, so the release bump stays
+  right), approvals dismissed, the review asked again, and the checks run on the new commit. A contribution from
+  another org repo gets its own PR; one change that spans two repos arrives as two PRs, so merge them together.
+- **Promotion conflicts**: a contribution that doesn't apply on the open PR's branch (say a maintainer changed the
+  same lines there) stays out of it. The org repo gets a `promotion-failed` issue with the files, the open PR a
+  comment. Apply it by hand on that branch, or merge or close the PR and re-run the job's promote step: it then
+  opens a new PR. If the open PR is merged or closed while a promotion runs, the promotion opens a new one.
 - **Export conflicts**: a `sync-conflict` issue in the org repo lists the files. Promote or resolve the pending
   change, then Actions → **OSS export** → Run workflow.
 - **A blocked export**: the run's summary names the detector and file. Remove the secret in Jeffi_Stores (and
   rotate it), or add a reviewed line to `oss/secret-scan-allow.txt`.
 - **Changing the mirror**: edit `oss/repos.json` (paths, exclusions, checks) or `oss/templates/`; the next export
   applies it. Run `node oss/export.mjs --dry-run --upstream origin/main` (with `GH_TOKEN` set) to preview.
+- **What follows this repo by itself**: on every export, each repo's managed files (the workflows, CODEOWNERS and
+  README in `.github/`, `LICENSE`, `docs/CODE_STYLE.md`, the code map, and the workspace's `oss/` and `CLAUDE.md`)
+  and the org's `.github` repo (CONTRIBUTING, the pull request and issue templates). Change them here, never there.
+  What doesn't: repo settings, labels, rulesets, environments and the team (`node oss/configure.mjs repos|protect|team`
+  after you change `repos.json` or `configure.mjs`), and the list of repos.
+- **A new service**: create the org repo, add it to `repos.json` (path, checks, topics), run `node oss/configure.mjs
+  repos` and `node oss/export.mjs --init --only <name>`. Until it is in `repos.json` the export leaves it out, so
+  adding the entry before the repo exists would fail every export.
 - **Adding a maintainer**: add them to the `maintainers` team (Maintain on every repo, merge rights through the
   ruleset, approver of promotions).

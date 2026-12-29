@@ -9,7 +9,6 @@ import type { OwnerPipelineView, StepStatus } from '@controller/lib/provisioning
 import type { SetupOutcome } from '@/lib/tenant-registry/provisioning'
 import StoreClosed from './StoreClosed'
 import ProgressRing from './ProgressRing'
-import { RISE, rise } from './rise'
 
 const ICON: Record<StepStatus, { icon: typeof Circle; cls: string }> = {
   queued: { icon: Circle, cls: 'text-foreground-muted' },
@@ -95,10 +94,10 @@ export default function SetupProgress({ tenantId, slug }: { tenantId: string; sl
         </div>
       </div>
       <ol className="space-y-1.5">
-        {p.jobs.map((j, i) => {
+        {p.jobs.map(j => {
           const { icon: Icon, cls } = ICON[j.status]
           return (
-            <li key={j.id} className={`flex items-center gap-2 text-sm min-w-0 ${RISE}`} style={rise(i * 50)}>
+            <li key={j.id} className="flex items-center gap-2 text-sm min-w-0">
               <Icon className={`w-4 h-4 shrink-0 ${cls}`} />
               <span className={`min-w-0 flex-1 break-words ${j.status === 'queued' ? 'text-foreground-muted' : 'text-foreground'}`}>{j.label}</span>
               {j.durationMs != null && j.status !== 'queued' && <span className="shrink-0 text-xs tabular-nums text-foreground-muted">{minutes(t, j.durationMs)}</span>}

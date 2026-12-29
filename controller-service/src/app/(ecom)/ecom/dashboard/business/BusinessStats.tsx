@@ -45,7 +45,7 @@ function Stat({ label, done, total, delay, shown, sub }: { label: string; done: 
   return (
     <motion.div className="min-w-0" initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, delay, ease: EASE }}>
-      <div className="ecom-lift h-full rounded-2xl [&>div]:h-full">
+      <div className="ecom-lift h-full rounded-2xl max-md:rounded-xl [&>div]:h-full">
         <StatTile
           label={label}
           sub={sub}

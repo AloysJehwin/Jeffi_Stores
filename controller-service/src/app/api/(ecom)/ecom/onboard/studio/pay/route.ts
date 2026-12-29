@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
     try {
       const r = await createDesignOrder(ctx.owner.id, ctx.session, kind, theme, total)
       if (!r.ok) return fail(r.error, r.status, r.code ? { code: r.code } : undefined)
-      if ('session' in r) return NextResponse.json(studioView(r.session))
+      if ('session' in r) return NextResponse.json(await studioView(r.session))
       const { ok: _ok, ...order } = r
       return NextResponse.json(order)
     } catch (e) {
@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
     if (!orderId || !paymentId || !signature) return fail('Missing payment fields.')
     const r = await confirmDesignPayment(ctx.owner.id, ctx.session, { orderId, paymentId, signature })
     if (!r.ok) return fail(r.error, r.status, r.code ? { code: r.code } : undefined)
-    return NextResponse.json(studioView(r.session))
+    return NextResponse.json(await studioView(r.session))
   }
   return fail('Unknown action.')
 }

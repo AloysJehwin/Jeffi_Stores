@@ -29,8 +29,11 @@ export default function Tooltip({
   const [visible, setVisible] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const wrapRef = useRef<HTMLSpanElement>(null)
+  // A finger on a button acts: its hint would stay on top of what the tap opens. On anything else a tap shows the hint.
+  const tapped = useRef(false)
 
   function show() {
+    if (tapped.current) return
     timer.current = setTimeout(() => setVisible(true), delay)
   }
   function hide() {
@@ -46,7 +49,23 @@ export default function Tooltip({
   )
 
   return (
-    <span ref={wrapRef} className="relative inline-flex" onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}>
+    <span
+      ref={wrapRef}
+      className="relative inline-flex"
+      onPointerEnter={e => {
+        if (e.pointerType === 'mouse') tapped.current = false
+      }}
+      onPointerDown={e => {
+        tapped.current = e.pointerType === 'touch' && !!(e.target as Element).closest('button, a')
+      }}
+      onMouseEnter={show}
+      onMouseLeave={hide}
+      onFocus={show}
+      onBlur={() => {
+        tapped.current = false
+        hide()
+      }}
+    >
       {children}
       <Popover open={visible} anchor={wrapRef} placement={position} offset={8} as="span" role="tooltip" className="w-max pointer-events-none" style={{ maxWidth }}>
         {(side, arrow) => (

@@ -59,12 +59,13 @@ vi.mock('@/components/admin/AdminTypeahead', () => ({
 }))
 
 import AdvancedFilterPanel, { AdvancedFilterTrigger, chipLabel, fieldIsActive } from '@/components/admin/AdvancedFilterPanel'
+import { CheckList } from '@/components/admin/kit/check-list'
 
 const fields: any[] = [
   { name: 'in_stock', label: 'In stock', type: 'boolean', section: 'Stock' },
   { name: 'status', label: 'Status', type: 'toggle', options: [{ value: 'paid', label: 'Paid' }, { value: 'due', label: 'Due' }], section: 'Stock' },
   { name: 'brand', label: 'Brand', type: 'select', options: [{ value: 'acme', label: 'Acme' }], section: 'Catalog' },
-  { name: 'colors', label: 'Colours', type: 'multi-select', options: [{ value: 'red', label: 'Red' }, { value: 'blue', label: 'Blue' }], section: 'Catalog' },
+  { name: 'colors', label: 'Colours', type: 'multi-select', options: [{ value: 'red', label: 'Red' }, { value: 'blue', label: 'Blue' }, { value: 'green', label: 'Green' }], section: 'Catalog' },
   // Ranges and dates reach the panel with both param names, as @jeffi/list-filters/client expands them.
   { name: ['price_min', 'price_max'], label: 'Price', type: 'range', unit: '₹', section: 'Catalog' },
   { name: ['created_from', 'created_to'], label: 'Created', type: 'date-range', section: 'Dates' },
@@ -174,12 +175,12 @@ describe('AdvancedFilterPanel', () => {
     expect(q.get('tags')).toBe('A;B')
   })
 
-  it('multi-select toggles options and joins them', () => {
+  it('multi-select ticks options in its drop-down and joins them', () => {
     render(<AdvancedFilterPanel fields={fields} forceExpanded />)
     fireEvent.click(screen.getByRole('button', { name: /Catalog/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Any' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Red' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Blue' }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Colours' }))
+    fireEvent.click(screen.getByRole('option', { name: 'Red' }))
+    fireEvent.click(screen.getByRole('option', { name: 'Blue' }))
     fireEvent.click(screen.getByRole('button', { name: 'Apply Filters' }))
     expect(lastPush().get('colors')).toBe('red|blue')
   })
@@ -232,13 +233,13 @@ describe('AdvancedFilterPanel', () => {
     expect(vh).not.toContain('tags=old')
   })
 
-  it('sheet mode shows sections in a dialog with Reset and Apply that close it', () => {
+  it('sheet mode shows sections in a dialog with Reset and Show results that close it', () => {
     const onClose = vi.fn()
     render(<AdvancedFilterPanel fields={fields} mode="sheet" open onClose={onClose} title="Order filters" />)
     expect(screen.getByRole('dialog', { name: 'Order filters' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Stock/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Due' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Show results' }))
     expect(lastPush().get('status')).toBe('due')
     expect(onClose).toHaveBeenCalledTimes(1)
     fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
@@ -248,5 +249,65 @@ describe('AdvancedFilterPanel', () => {
   it('sheet mode renders nothing while closed', () => {
     render(<AdvancedFilterPanel fields={fields} mode="sheet" open={false} />)
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('on a phone a field of several choices is rows to tap with a check mark, long lists with a search', () => {
+    const before = window.matchMedia
+    window.matchMedia = ((q: string) => ({ matches: q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} })) as any
+    try {
+      const city = { name: 'city', label: 'City', type: 'multi-select', section: 'Place', options: Array.from({ length: 9 }, (_, i) => ({ value: `c${i}`, label: `City ${i}` })) }
+      const onClose = vi.fn()
+      render(<AdvancedFilterPanel fields={[...fields, city]} mode="sheet" open onClose={onClose} title="Order filters" />)
+      fireEvent.click(screen.getByRole('button', { name: /Catalog/ }))
+      expect(screen.queryByRole('combobox', { name: 'Colours' })).toBeNull()
+      const colours = screen.getByRole('group', { name: 'Colours' })
+      fireEvent.click(within(colours).getByRole('checkbox', { name: 'Red' }))
+      fireEvent.click(within(colours).getByRole('checkbox', { name: 'Green' }))
+      expect(within(colours).getByRole('checkbox', { name: 'Red' })).toHaveAttribute('aria-checked', 'true')
+      expect(within(colours).queryByRole('searchbox')).toBeNull()
+      fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Brand' })).getByRole('radio', { name: 'Acme' }))
+
+      fireEvent.click(screen.getByRole('button', { name: /Place/ }))
+      fireEvent.change(screen.getByRole('searchbox', { name: 'Search City…' }), { target: { value: 'city 7' } })
+      const cities = screen.getByRole('group', { name: 'City' })
+      expect(within(cities).getAllByRole('checkbox').map(b => b.textContent)).toEqual(['City 7'])
+      fireEvent.click(within(cities).getByRole('checkbox', { name: 'City 7' }))
+
+      fireEvent.click(screen.getByRole('button', { name: 'Show results' }))
+      const q = lastPush()
+      expect(q.get('colors')).toBe('red|green')
+      expect(q.get('brand')).toBe('acme')
+      expect(q.get('city')).toBe('c7')
+      expect(onClose).toHaveBeenCalledTimes(1)
+    } finally {
+      window.matchMedia = before
+    }
+  })
+
+  it('on a phone opens the only section from the start; a computer keeps it closed', () => {
+    const one = [{ name: 'note', label: 'Note', type: 'text' }] as any
+    const before = window.matchMedia
+    window.matchMedia = ((q: string) => ({ matches: q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} })) as any
+    try {
+      const { unmount } = render(<AdvancedFilterPanel fields={one} mode="sheet" open onClose={() => {}} title="Filters" />)
+      expect(screen.getByText('Note')).toBeInTheDocument()
+      unmount()
+    } finally {
+      window.matchMedia = before
+    }
+    render(<AdvancedFilterPanel fields={one} forceExpanded />)
+    expect(screen.queryByText('Note')).toBeNull()
+  })
+
+  it('a single choice of rows is undone by tapping it again', () => {
+    const onChange = vi.fn()
+    const { rerender } = render(<CheckList label="Brand" multi={false} options={[{ value: 'acme', label: 'Acme' }, { value: 'bolt', label: 'Bolt' }]} values={[]} onChange={onChange} />)
+    fireEvent.click(screen.getByRole('radio', { name: 'Bolt' }))
+    expect(onChange).toHaveBeenLastCalledWith(['bolt'])
+    rerender(<CheckList label="Brand" multi={false} options={[{ value: 'acme', label: 'Acme' }, { value: 'bolt', label: 'Bolt' }]} values={['bolt']} onChange={onChange} />)
+    fireEvent.click(screen.getByRole('radio', { name: 'Acme' }))
+    expect(onChange).toHaveBeenLastCalledWith(['acme'])
+    fireEvent.click(screen.getByRole('radio', { name: 'Bolt' }))
+    expect(onChange).toHaveBeenLastCalledWith([])
   })
 })

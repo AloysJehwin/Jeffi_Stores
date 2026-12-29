@@ -4,9 +4,11 @@ import { recordEvent } from '../events'
 import { getList } from '../lists'
 import { triggerNode } from './graph'
 import { checkRows, ExecutionInputError, flatten, text } from './execution-rows'
+import type { DndTick } from './dnd-gate'
 import { coerceRow, subjectInput, workflowInputs, type WorkflowInput } from './inputs'
 import type { RecipientDisplay } from './recipient'
 import { cancelRun, listRuns, startRun, type RunSubjectInput, type WorkflowRunListRow } from './runs'
+import { deleteRuns } from './run-rows'
 import { getVersion, getWorkflowRow, WorkflowError } from './store'
 import { snapshotDraftForTest } from './test-version'
 import type { WorkflowActor, WorkflowGraph } from './types'
@@ -72,6 +74,8 @@ export interface CreateExecutionInput {
   dry?: boolean
   /** A test of the current draft, frozen as a test version; no publish needed. */
   draft?: boolean
+  /** A person's tick for typed numbers not yet cleared for an advertising call: the shop agreed, or they checked it. */
+  dnd?: DndTick[]
 }
 
 const cleanMapping = (m: Record<string, string> | undefined): Record<string, string> =>
@@ -155,6 +159,7 @@ export async function createExecution(input: CreateExecutionInput, actor: Workfl
   let source: { kind: 'rows' } | { kind: 'list'; listId: string; mapping?: Record<string, string> }
   let inputs: Record<string, unknown>[] = []
   let total: number
+  let clearTicked: (() => Promise<void>) | null = null
 
   if (input.source.kind === 'list') {
     if (input.mode === 'test') throw new ExecutionInputError('A test takes 1 to 5 rows typed in; a list is for a production execution')
@@ -173,6 +178,11 @@ export async function createExecution(input: CreateExecutionInput, actor: Workfl
     const max = input.mode === 'test' ? TEST_MAX : ROWS_MAX
     if (rows.length > max) throw new ExecutionInputError(input.mode === 'test' ? `A test takes 1 to ${TEST_MAX} rows` : `At most ${ROWS_MAX} rows; use a list for more`)
     inputs = await checkRows(rows.map(r => flatten(r && typeof r === 'object' ? r : {})), schema, { dry: !!input.dry, test: input.mode === 'test', settings: wf.settings })
+    // A production start by hand of an advertising call: every number cleared, else refused here with its row.
+    if (input.mode === 'production') {
+      const gate = await import('./dnd-gate')
+      if (await gate.hasAdvertisingCall(graph)) clearTicked = await gate.checkStartNumbers(inputs, schema.subject, input.dnd ?? [], wf.settings, actor)
+    }
     source = { kind: 'rows' }
     total = inputs.length
   }
@@ -189,6 +199,7 @@ export async function createExecution(input: CreateExecutionInput, actor: Workfl
 
   // A draft test runs a frozen copy of the draft (it must validate), made only once the rows are fine.
   const versionId = input.draft ? (await snapshotDraftForTest(wf.id, actor)).versionId : wf.current_version_id
+  if (clearTicked) await clearTicked()
   const ins = await outreachPool().query(
     `INSERT INTO workflow_executions (workflow_id, version_id, mode, source, inputs, total, scheduled_at, repeat, created_by, dry)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
@@ -518,7 +529,7 @@ export async function deleteExecution(id: string, actor: WorkflowActor): Promise
       await client.query('ROLLBACK')
       return null
     }
-    const runs = (await client.query(`DELETE FROM workflow_runs WHERE execution_id = $1`, [id])).rowCount ?? 0
+    const runs = (await deleteRuns(client, `execution_id = $1`, [id])).length
     // Cancel above turned the series' waiting occurrences to cancelled; never started, they hold only the rows.
     const occurrences =
       (

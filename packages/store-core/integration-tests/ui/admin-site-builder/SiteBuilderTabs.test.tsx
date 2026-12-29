@@ -15,7 +15,7 @@ vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast: vi.fn(
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 vi.mock('@/components/admin/kit/core', () => ({ api: vi.fn() }))
 
-import SiteBuilderTabs from '@/components/admin/site-builder/SiteBuilderTabs'
+import SiteBuilderTabs, { MakeLiveAction } from '@/components/admin/site-builder/SiteBuilderTabs'
 
 const base = { siteHref: '/admin/settings/site-builder', homepageHref: '/admin/settings/homepage', siteStarted: true }
 
@@ -56,5 +56,26 @@ describe('SiteBuilderTabs (render + state)', () => {
     expect(screen.getByRole('button', { name: /Make site builder live/ })).toBeInTheDocument()
     rerender(<SiteBuilderTabs active="site" live="homepage" {...base} siteStarted={false} />)
     expect(screen.queryByRole('button', { name: /Make site builder live/ })).toBeNull()
+  })
+
+  it('leaves that control to the header on phones, so it takes no line under the tabs', () => {
+    render(<SiteBuilderTabs active="homepage" live="site" {...base} />)
+    expect(screen.getByRole('button', { name: /Make block builder live/ }).parentElement!.className).toContain('max-md:hidden')
+  })
+})
+
+describe('MakeLiveAction', () => {
+  it('is the same offer for the page header, on phones only', () => {
+    const { container, rerender } = render(<MakeLiveAction live="site" siteStarted />)
+    expect(screen.getByRole('button', { name: /Make block builder live/ }).parentElement!.className).toBe('hidden max-md:contents')
+    rerender(<MakeLiveAction live="homepage" siteStarted />)
+    expect(screen.getByRole('button', { name: /Make site builder live/ })).toBeInTheDocument()
+    rerender(<MakeLiveAction live="homepage" siteStarted={false} />)
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it('folds behind "…" although it is the only action, so the title keeps its line', () => {
+    render(<MakeLiveAction live="homepage" siteStarted />)
+    expect(screen.getByRole('button', { name: /Make site builder live/ })).toHaveAttribute('data-fold-always')
   })
 })

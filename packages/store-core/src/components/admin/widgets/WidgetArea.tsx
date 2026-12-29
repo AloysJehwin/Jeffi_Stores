@@ -4,11 +4,14 @@ import { Children, Fragment, Suspense, cloneElement, isValidElement, lazy, useCo
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { SplitRow } from '@/components/admin/kit/split-row'
-import type { AreaLayout, CardWidth, Compare, WidgetConfig } from '@/lib/dashboards/types'
+import { isCardLink } from '@/lib/dashboards/layout'
+import type { AreaLayout, CardWidth, Compare, FilterSpec, WidgetConfig } from '@/lib/dashboards/types'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { istToday, parsePeriod, type Period } from '@/lib/overview/period'
 import { pageCard, type BuiltinInfo } from './adjust/edit'
 import { useAdjustable } from './Adjustable'
+import { useBoardActions, useBoards } from './boards'
+import { BoardRow } from './BoardRow'
 import { BuiltinExtras } from './CardParts'
 import { useCardLook } from './card-look'
 import type { WidgetContext } from './query'
@@ -41,6 +44,10 @@ export interface WidgetAreaProps {
   /** The page's period, which widgets set to "follow the page" use; defaults to the URL's ?from&to (the kit's PeriodBar). */
   period?: Period | null
   compare?: Compare
+  /** The page's filters in use, as the catalog's fields: a changed card follows those its data has. */
+  filters?: FilterSpec[]
+  /** The page's filters in use that a changed card can't follow, by their names on the page: the card says so. */
+  unfiltered?: string[]
   /** Opens the settings from outside, for an area that may have no card yet; it then takes no room while it has none. */
   opener?: MutableRefObject<(() => void) | null>
   children?: ReactNode
@@ -120,14 +127,35 @@ function childrenOf(children: ReactNode, w: CardWidth): Child[] {
   return out
 }
 
-/** A saved layout on the page as it is now: a row or group saved as one card is its own cards, and a card the page got since comes last. */
-export function currentWidgets(layout: AreaLayout, kids: { id: string; row?: unknown; items: { id: string }[] }[], defaults: WidgetConfig[]): WidgetConfig[] {
+/** The name a card had while its page keyed it by its label. */
+const labelId = (label: string) => label.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 40)
+
+/** A saved layout on the page as it is now: a row or group saved as one card is its own cards, a card saved under its
+ * label before the page gave it a key of its own is still that card, and a card the page got since comes last. */
+export function currentWidgets(layout: AreaLayout, kids: { id: string; row?: unknown; items: { id: string; label?: string }[] }[], defaults: WidgetConfig[]): WidgetConfig[] {
   const own = new Map(defaults.map((d) => [d.id, d]))
   const rows = new Map(kids.filter((k) => k.row).map((k) => [k.id, k.items]))
-  const out = layout.widgets.flatMap((w) => (w.builtin && rows.has(w.builtin) ? rows.get(w.builtin)!.map((it) => own.get(it.id)!) : [w]))
+  const items = kids.flatMap((k) => k.items)
+  const ids = new Set([...items.map((it) => it.id), ...rows.keys()])
+  const used = new Set(layout.widgets.map((w) => w.builtin))
+  const byLabel = new Map<string, string | null>()
+  for (const it of items) if (it.label) byLabel.set(labelId(it.label), byLabel.has(labelId(it.label)) ? null : it.id)
+  const renamed = (id: string) => {
+    const to = ids.has(id) ? null : byLabel.get(id)
+    return to && !used.has(to) ? to : id
+  }
+  const saved = layout.widgets.map((w) => (w.builtin && renamed(w.builtin) !== w.builtin ? { ...w, builtin: renamed(w.builtin) } : w))
+  const out = saved.flatMap((w) => (w.builtin && rows.has(w.builtin) ? rows.get(w.builtin)!.map((it) => own.get(it.id)!) : [w]))
   if (!layout.seen) return out
+  const seen = new Set(layout.seen.map(renamed))
   const shown = new Set(out.map((w) => w.builtin ?? w.id))
-  return [...out, ...defaults.filter((d) => !shown.has(d.id) && !layout.seen!.includes(d.id))]
+  return [...out, ...defaults.filter((d) => !shown.has(d.id) && !seen.has(d.id))]
+}
+
+/** What an area's cards take from their page: its dates (none when it has none: a card says what it shows instead), its
+ * comparison and its filters. */
+export function pageContext(from: string | null | undefined, to: string | null | undefined, today: string, compare?: Compare, filters: FilterSpec[] = [], unfiltered: string[] = []): WidgetContext {
+  return { period: from || to ? parsePeriod(from, to, today) : null, compare, ...(filters.length && { filters }), ...(unfiltered.length && { unfiltered }) }
 }
 
 const sameShape = (a: WidgetConfig[], b: WidgetConfig[]) => a.length === b.length && a.every((w, i) => w.id === b[i].id && w.w === b[i].w)
@@ -139,7 +167,7 @@ function headingOf(root: HTMLElement | null, id: string): string {
   return text.length > 60 ? '' : text
 }
 
-export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside, tour, cols = 2, period, compare, opener, children }: WidgetAreaProps) {
+export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside, tour, cols = 2, period, compare, filters, unfiltered, opener, children }: WidgetAreaProps) {
   const host = useWidgetHost()
   const state = useLayouts()
   const t = useTranslations('admin.adjust')
@@ -159,12 +187,19 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside,
 
   const kids = useMemo(() => childrenOf(children, kind === 'kpis' ? 1 : (Math.max(1, Math.round(4 / cols)) as CardWidth)), [children, kind, cols])
   const items = useMemo(() => kids.flatMap((k) => k.items), [kids])
-  const { layout, from } = layoutFor(state, area)
+  const boards = useBoards(area)
+  const boardAct = useBoardActions()
+  // A board chosen for this section stands in for this person's cards and the store's.
+  const board = boards.active
+  const own = layoutFor(state, area)
+  const layout = board ? board.layout : own.layout
+  const from = board ? null : own.from
   const sp = useSearchParams()
   const pFrom = period?.from ?? sp?.get('from')
   const pTo = period?.to ?? sp?.get('to')
   const today = istToday(new Date(), useStoreConfig().region?.timeZone)
-  const ctx: WidgetContext = useMemo(() => ({ period: parsePeriod(pFrom, pTo, today), compare }), [pFrom, pTo, today, compare])
+  const seen = JSON.stringify([filters ?? [], unfiltered ?? []])
+  const ctx = useMemo(() => pageContext(pFrom, pTo, today, compare, ...(JSON.parse(seen) as [FilterSpec[], string[]])), [pFrom, pTo, today, compare, seen])
 
   const defaults = items.map(pageCard)
   const widgets = layout ? currentWidgets(layout, kids, defaults) : defaults
@@ -191,7 +226,7 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside,
     return Object.keys(p).length ? cloneElement(it.el, p) : it.el
   }
   const lookFor = (w: WidgetConfig) => {
-    const look = lookOf(w)
+    const look = lookOf(w, ctx)
     if (host.catalog && w.builtin && w.extras?.length) look.after = <BuiltinExtras cfg={w} ctx={ctx} />
     return look
   }
@@ -200,7 +235,14 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside,
 
   const adjust = useAdjustable({ root, nameOf, onOpen: setOpen })
 
-  const save = (list: WidgetConfig[]): AreaLayout => ({ v: 1, widgets: list, seen: [...new Set([...(layout?.seen ?? []), ...items.map((it) => it.id)])] })
+  // The page a layout is on, so a message about one of its cards can lead back to it.
+  const path = typeof window === 'undefined' || !isCardLink(window.location.pathname) ? undefined : window.location.pathname
+  const save = (list: WidgetConfig[]): AreaLayout => ({ v: 1, widgets: list, seen: [...new Set([...(layout?.seen ?? []), ...items.map((it) => it.id)])], ...(path && { page: path }) })
+  const saveTo = (list: WidgetConfig[], since?: string) => {
+    if (!board) return saveMyLayout(area, save(list), host)
+    // Someone else's board that this person may only read: the change becomes a board of their own.
+    return board.canEdit ? boardAct.save(board.id, save(list), since) : boardAct.create(area, { name: t('cardKit.boards.copyName', { name: board.name }).slice(0, 80), kind, layout: save(list) })
+  }
   const editor = open !== null && (
     <Suspense fallback={null}>
       <AdjustDialog
@@ -214,7 +256,9 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside,
         lookFor={lookFor}
         ctx={ctx}
         onPage={(id) => (id ? (root.current?.querySelector<HTMLElement>(`[data-widget="${id}"]`) ?? null) : root.current)}
-        onSave={(list) => saveMyLayout(area, save(list), host)}
+        onSave={saveTo}
+        version={board?.canEdit ? board.updatedAt : undefined}
+        onSaveAs={boards.on ? (name, list) => boardAct.create(area, { name, kind, layout: save(list) }) : undefined}
         onReset={from === 'mine' ? () => resetMyLayout(area, host) : undefined}
         onPublish={state.canPublish ? (list) => publishLayout(area, save(list), host) : undefined}
         onUnpublish={state.canPublish && state.store[area] ? () => publishLayout(area, null, host) : undefined}
@@ -222,13 +266,18 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside,
     </Suspense>
   )
   const empty = !widgets.some((w) => !w.builtin || items.some((it) => it.id === w.builtin))
-  if (empty && (opener || quiet)) return <>{!quiet && editor}</>
-  if (empty && layout) {
+  const row = boards.on && boards.list.length > 0 && !quiet ? <BoardRow boards={boards} onChoose={(id) => boardAct.choose(area, id)} /> : null
+  // With boards the switcher stays, so an empty one can be left again.
+  if (empty && !row && (opener || quiet)) return <>{!quiet && editor}</>
+  if (empty && (layout || row)) {
     return (
       <div className="relative">
-        <button type="button" onClick={() => setOpen('')} className="w-full rounded-xl border border-dashed border-border-default px-3 py-2 max-md:min-h-control text-xs text-foreground-muted hover:text-foreground print:hidden">
-          {t('allHidden')}
-        </button>
+        {row}
+        {layout && (
+          <button type="button" onClick={() => setOpen('')} className="w-full rounded-xl border border-dashed border-border-default px-3 py-2 max-md:min-h-control text-xs text-foreground-muted hover:text-foreground print:hidden">
+            {t('allHidden')}
+          </button>
+        )}
         {editor}
       </div>
     )
@@ -241,7 +290,12 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside,
       {editor}
     </>
   )
-  const lead = quiet ? null : adjust.hint
+  const lead = quiet ? null : (
+    <>
+      {row}
+      {adjust.hint}
+    </>
+  )
   const attrs = quiet ? {} : { 'data-widget-area': area, ...adjust.handlers }
 
   if (!inPlace) {

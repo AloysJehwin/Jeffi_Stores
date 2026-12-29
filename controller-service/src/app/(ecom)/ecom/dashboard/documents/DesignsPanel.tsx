@@ -124,7 +124,7 @@ export default function DesignsPanel({ seller, prices }: { seller: Seller | null
     return (
       <div className="grid gap-6 max-md:gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{Array.from({ length: 6 }, (_, i) => <div key={i} className="aspect-[3/4] animate-pulse rounded-xl org-sand" />)}</div>
-        <div className="h-[640px] animate-pulse rounded-2xl org-sand" />
+        <div className="h-[640px] animate-pulse rounded-2xl max-md:rounded-xl org-sand" />
       </div>
     )
   }
@@ -219,7 +219,7 @@ export default function DesignsPanel({ seller, prices }: { seller: Seller | null
           </button>
         </div>
 
-        <details className="group rounded-2xl border border-border-default bg-surface-elevated">
+        <details className="group rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated">
           <summary className="flex min-h-11 cursor-pointer select-none flex-wrap items-center gap-2 px-5 py-3 text-sm font-semibold text-foreground-secondary">
             <Terminal className="w-4 h-4" /> {t('documents.designs.renderApi')}
             <span className="ms-auto text-[11px] font-normal text-foreground-muted group-open:hidden">{t('documents.designs.showCurl')}</span>
@@ -236,7 +236,7 @@ export default function DesignsPanel({ seller, prices }: { seller: Seller | null
 
       <div className="min-w-0 space-y-3 lg:sticky lg:top-6 lg:self-start">
         <Segmented ariaLabel={t('documents.designs.typeAria')} size="sm" wrap="rows" value={type} onChange={setType} options={DOCUMENT_TYPES.map(k => ({ value: k, label: t(`documents.types.${k}`) }))} />
-        <div className="max-h-[80vh] overflow-y-auto rounded-2xl border border-border-default org-sand p-3">
+        <div className="max-h-[80vh] overflow-y-auto rounded-2xl max-md:rounded-xl border border-border-default org-sand p-3">
           <PdfPreview url={previewUrl} />
         </div>
         <p className="text-xs text-foreground-muted">{t('documents.designs.sampleNote')}</p>

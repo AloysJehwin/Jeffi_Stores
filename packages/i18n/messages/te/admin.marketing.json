@@ -4512,6 +4512,12 @@
       "failed": "{count, plural, one {{shown} పంపలేకపోయాం. {reason}} other {{shown} పంపలేకపోయాం. {reason}}}",
       "started": "{count, plural, one {{shown} ఉత్పత్తిని పంపుతున్నాం. ఫలితం మార్పుల చరిత్రలో కనిపిస్తుంది.} other {{shown} ఉత్పత్తులను పంపుతున్నాం. ఫలితం మార్పుల చరిత్రలో కనిపిస్తుంది.}}"
     },
+    "run": {
+      "choosingOn": "{count, plural, one {{channel} కోసం {shown} ఉత్పత్తిని ఎంచుకుంటున్నాం…} other {{channel} కోసం {shown} ఉత్పత్తులను ఎంచుకుంటున్నాం…}}",
+      "choosingOff": "{count, plural, one {{channel} నుండి {shown} ఉత్పత్తిని తీసివేస్తున్నాం…} other {{channel} నుండి {shown} ఉత్పత్తులను తీసివేస్తున్నాం…}}",
+      "failed": "{count, plural, one {{shown} లిస్టింగ్‌ను పంపలేకపోయాం.} other {{shown} లిస్టింగ్‌లను పంపలేకపోయాం.}}",
+      "held": "{count, plural, one {వీటిలో {shown} ఉత్పత్తి బ్రాండ్‌ను {channel} ఆమోదించలేదు, కాబట్టి అది అక్కడికి పంపబడదు.} other {వీటిలో {shown} ఉత్పత్తుల బ్రాండ్‌ను {channel} ఆమోదించలేదు, కాబట్టి అవి అక్కడికి పంపబడవు.}}"
+    },
     "rule": {
       "title": "కొత్త ఉత్పత్తులు",
       "toggle": "కొత్త ఉత్పత్తులను ఆటోమేటిక్‌గా ఎంచుకోండి",

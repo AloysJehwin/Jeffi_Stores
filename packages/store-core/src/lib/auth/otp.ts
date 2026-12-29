@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto'
 import redis from '@/lib/shared/redis'
 
 const OTP_EXPIRY = 600
@@ -52,7 +53,7 @@ export async function resetSendOtpCounter(email: string): Promise<void> {
 }
 
 export function generateOTP(): string {
-  return Math.floor(100000 + Math.random() * 900000).toString()
+  return String(randomInt(100000, 1000000))
 }
 
 export async function storeOTP(email: string, otp: string): Promise<void> {

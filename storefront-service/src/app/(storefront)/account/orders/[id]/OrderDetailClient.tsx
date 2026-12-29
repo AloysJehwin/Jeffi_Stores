@@ -16,6 +16,8 @@ import CustomSelect from '@/components/visitor/CustomSelect'
 import DelhiveryTracking from '@/components/DelhiveryTracking'
 import { DeliveryPromise } from '@/components/shared/DeliverySpeed'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
+import RecordTop from '@/components/shared/RecordTop'
+import ClosableNote from '@/components/ui/ClosableNote'
 import ReviewModal from './ReviewModal'
 import OrderAddressChange, { type AddressChangeInfo } from '@/components/shared/OrderAddressChange'
 import OrderChangeCard, { type PendingOrderChange } from '@/components/shared/OrderChangeCard'
@@ -28,7 +30,7 @@ import { useOrderStatusLabel } from '../_lib/useOrderStatusLabel'
 import UnitLabel from '@/components/shared/UnitLabel'
 import { AddonLineList } from '@/components/shared/CartLineAddons'
 import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
-import { ChevronLeft, Clock, FileText, FolderLock, Minus, Plus, Undo2, X } from 'lucide-react'
+import { CheckCircle2, ChevronLeft, Clock, FileText, FolderLock, Info, Minus, Plus, Undo2, X } from 'lucide-react'
 import type { TaxLine } from '@jeffi/gst'
 import { TaxRows } from '@/components/shared/CheckoutTax'
 import { orderTax } from '@/lib/shared/order-tax'
@@ -937,19 +939,20 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
         <div className="container mx-auto px-4 pb-8">
           <div className="py-4 sm:py-6 space-y-4 sm:space-y-6">
             {/* Order header: the key facts first, document actions as icons top-right (as the admin order view) */}
-            <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6">
-              <LocaleLink
-                href="/account/orders"
-                className="lg:hidden relative hit-44 mb-2 inline-flex items-center gap-1 text-xs text-foreground-muted hover:text-foreground transition-colors"
-              >
-                <ChevronLeft className="w-3.5 h-3.5 shrink-0" aria-hidden />
-                {t('sidebar.orders')}
-              </LocaleLink>
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <h2 className="ui-heading text-xl font-bold text-foreground [overflow-wrap:anywhere]">
-                    {t('orderDetail.heading', { number: order.orderNumber })}
-                  </h2>
+            <RecordTop
+              back={
+                <LocaleLink
+                  href="/account/orders"
+                  aria-label={t('sidebar.orders')}
+                  title={t('sidebar.orders')}
+                  className="lg:hidden relative hit-44 -ms-2 inline-flex h-control w-control shrink-0 items-center justify-center rounded-full text-foreground-muted hover:text-foreground transition-colors"
+                >
+                  <ChevronLeft className="w-5 h-5 shrink-0 rtl:-scale-x-100" aria-hidden />
+                </LocaleLink>
+              }
+              title={t('orderDetail.heading', { number: order.orderNumber })}
+              facts={
+                <>
                   {order.originalOrderId && order.originalOrderNumber && (
                     <p className="text-sm text-blue-600 dark:text-blue-400 mt-0.5">
                       {t.rich('orderDetail.replacementFor', {
@@ -975,9 +978,10 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                     {t('orderDetail.totals.total')}{' '}
                     <span className="font-semibold text-foreground">{f.money(order.totalAmount)}</span>
                   </p>
-                </div>
-                {((order.hasDigital && order.vaultUrl) || canViewInvoice) && (
-                  <div className="flex shrink-0 items-center gap-2">
+                </>
+              }
+              icons={
+                <>
                     {order.hasDigital && order.vaultUrl && (
                       <a
                         href={order.vaultUrl}
@@ -1002,10 +1006,10 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                         <span className="max-sm:sr-only">{t('orderDetail.viewInvoice')}</span>
                       </a>
                     )}
-                  </div>
-                )}
-              </div>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
+                </>
+              }
+              chips={
+                <>
                 <span
                   className={`ui-badge inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${getStatusColor(order.status)}`}
                 >
@@ -1028,15 +1032,15 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                     {t('orderDetail.monthlyLimit')}
                   </span>
                 )}
-              </div>
-              {((CANCELLABLE_STATUSES.includes(order.status) && !order.hasDigital && !order.upiConfirmation) ||
-                (canReturn && !showReturnForm)) && (
-                <div className="mt-4 flex flex-wrap gap-2">
+                </>
+              }
+              actions={
+                <>
                   {CANCELLABLE_STATUSES.includes(order.status) && !order.hasDigital && !order.upiConfirmation && (
                     <button
                       type="button"
                       onClick={() => setShowCancelConfirm(true)}
-                      className="ui-btn inline-flex flex-1 sm:flex-none min-h-control md:min-h-0 items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-sm sm:text-xs font-semibold bg-red-500 hover:bg-red-600 text-white shadow-sm transition-colors"
+                      className="ui-btn inline-flex min-h-control md:min-h-0 items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-sm sm:text-xs font-semibold bg-red-500 hover:bg-red-600 text-white shadow-sm transition-colors"
                     >
                       <X className="w-3.5 h-3.5 shrink-0" aria-hidden />
                       {order.status === 'pending' && order.paymentStatus === 'unpaid'
@@ -1052,15 +1056,15 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                         setReturnReason(r => (canRefund && withdrawalUntil ? r || WITHDRAWAL : r === WITHDRAWAL ? '' : r))
                         setShowReturnForm(true)
                       }}
-                      className="ui-btn inline-flex flex-1 sm:flex-none min-h-control md:min-h-0 items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-sm sm:text-xs font-semibold bg-orange-500 hover:bg-orange-600 text-white shadow-sm transition-colors"
+                      className="ui-btn inline-flex min-h-control md:min-h-0 items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-sm sm:text-xs font-semibold bg-orange-500 hover:bg-orange-600 text-white shadow-sm transition-colors"
                     >
                       <Undo2 className="w-3.5 h-3.5 shrink-0" aria-hidden />
                       {returnHeading}
                     </button>
                   )}
-                </div>
-              )}
-            </div>
+                </>
+              }
+            />
 
             {/* Cancel Confirmation Dialog */}
             {showCancelConfirm && (
@@ -1114,24 +1118,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
 
             {/* Payment near the top, so an unpaid order shows its Pay button first */}
             {order.paymentStatus === 'paid' && (
-              <div className="bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-800 rounded-lg p-4">
-                <div className="flex gap-3">
-                  <svg
-                    className="w-5 h-5 text-green-600 dark:text-green-400 flex-shrink-0 mt-0.5"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                    />
-                  </svg>
-                  <p className="text-green-800 dark:text-green-300 text-sm font-medium">{t('orderDetail.payment.received')}</p>
-                </div>
-              </div>
+              <ClosableNote id={`order-paid:${order.id}`} tone="green" icon={<CheckCircle2 />} title={t('orderDetail.payment.received')} />
             )}
 
             {/* The pay cards load the amount themselves: once more when a change moved the total. */}
@@ -1139,14 +1126,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
             {order.paymentMode === 'manual_method' && order.paymentStatus !== 'paid' && order.status !== 'cancel_requested' && <ManualPayCard key={`manual-${order.totalAmount}`} orderId={order.id} href={`/pay/manual/${order.id}`} />}
 
             {order.upiConfirmation && order.status !== 'cancelled' && order.status !== 'cancel_requested' && (
-              <div className="bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 rounded-lg p-4">
-                <div className="flex gap-3">
-                  <svg className="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                  <div className="text-sm text-amber-900 dark:text-amber-200">
-                    <p className="font-semibold">{t('orderDetail.payment.upiSubmitted')}</p>
-                    <p className="mt-1">
+              <ClosableNote id={`order-upi:${order.id}`} tone="amber" icon={<Clock />} title={t('orderDetail.payment.upiSubmitted')}>
                       {order.upiConfirmation.utr ? (
                         <>
                           {order.upiConfirmation.submittedAt
@@ -1164,10 +1144,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                         </>
                       ) : null}
                       {t('orderDetail.payment.upiMatching')}
-                    </p>
-                  </div>
-                </div>
-              </div>
+              </ClosableNote>
             )}
 
             {order.paymentStatus === 'unpaid' &&
@@ -1239,27 +1216,10 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
               !canPayOnline &&
               order.status !== 'cancelled' &&
               order.status !== 'cancel_requested' && (
-                <div className="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
-                  <div className="flex gap-3">
-                    <svg
-                      className="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                      />
-                    </svg>
-                    <p className="text-blue-800 dark:text-blue-300 text-sm">
+                <ClosableNote id={`order-unpaid:${order.id}`} tone="blue" icon={<Info />}>
                       {t('orderDetail.payment.teamContact')}
                       {storeIdentity.email ? ` ${t('orderDetail.payment.queriesEmail', { email: storeIdentity.email })}` : null}
-                    </p>
-                  </div>
-                </div>
+                </ClosableNote>
               )}
 
             {order.paymentStatus === 'failed' &&
@@ -1326,24 +1286,9 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
 
             {/* Cancel Requested Banner */}
             {order.status === 'cancel_requested' && (
-              <div className="bg-orange-50 dark:bg-orange-900/30 border border-orange-200 dark:border-orange-800 rounded-lg p-4">
-                <div className="flex gap-3">
-                  <svg
-                    className="w-5 h-5 text-orange-600 dark:text-orange-400 flex-shrink-0 mt-0.5"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                    />
-                  </svg>
-                  <p className="text-orange-800 dark:text-orange-300 text-sm">{t('orderDetail.cancelPending')}</p>
-                </div>
-              </div>
+              <ClosableNote id={`order-cancel-requested:${order.id}`} tone="orange" icon={<Clock />}>
+                {t('orderDetail.cancelPending')}
+              </ClosableNote>
             )}
 
             {/* Changed items waiting for this customer's answer */}
@@ -1431,57 +1376,35 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
 
             {/* Return Status Banners */}
             {order.status === 'return_requested' && (
-              <div className="bg-orange-50 dark:bg-orange-900/30 border border-orange-200 dark:border-orange-800 rounded-lg p-4">
-                <div className="flex gap-3">
-                  <svg
-                    className="w-5 h-5 text-orange-600 dark:text-orange-400 flex-shrink-0 mt-0.5"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                    />
-                  </svg>
-                  <p className="text-orange-800 dark:text-orange-300 text-sm">{t('orderDetail.returnStatus.requested')}</p>
-                </div>
-              </div>
+              <ClosableNote id={`order-return-requested:${order.id}`} tone="orange" icon={<Clock />}>
+                {t('orderDetail.returnStatus.requested')}
+              </ClosableNote>
             )}
 
             {order.status === 'return_approved' && (
-              <div className="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
-                <p className="text-blue-800 dark:text-blue-300 text-sm font-medium">{t('orderDetail.returnStatus.approvedTitle')}</p>
-                <p className="text-blue-700 dark:text-blue-300 text-sm mt-1">{t('orderDetail.returnStatus.approvedBody')}</p>
-              </div>
+              <ClosableNote id={`order-return-approved:${order.id}`} tone="blue" icon={<Info />} title={t('orderDetail.returnStatus.approvedTitle')}>
+                {t('orderDetail.returnStatus.approvedBody')}
+              </ClosableNote>
             )}
 
             {order.status === 'return_received' && (
-              <div className="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
-                <p className="text-blue-800 dark:text-blue-300 text-sm">
+              <ClosableNote id={`order-return-received:${order.id}`} tone="blue" icon={<Info />}>
                   {returnRequest?.type === 'replacement'
                     ? t('orderDetail.returnStatus.receivedReplacement')
                     : t('orderDetail.returnStatus.receivedRefund')}
-                </p>
-              </div>
+              </ClosableNote>
             )}
 
             {order.status === 'return_rejected' && (
-              <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-lg p-4">
-                <p className="text-red-800 dark:text-red-300 text-sm font-medium">{t('orderDetail.returnStatus.rejected')}</p>
-                {returnRequest?.admin_notes && (
-                  <p className="text-red-700 dark:text-red-300 text-sm mt-1">{returnRequest.admin_notes}</p>
-                )}
-              </div>
+              <ClosableNote id={`order-return-rejected:${order.id}`} tone="red" icon={<Info />} title={t('orderDetail.returnStatus.rejected')}>
+                {returnRequest?.admin_notes}
+              </ClosableNote>
             )}
 
             {order.status === 'returned' && (
-              <div className="bg-purple-50 dark:bg-purple-900/30 border border-purple-200 dark:border-purple-800 rounded-lg p-4">
-                <p className="text-purple-800 dark:text-purple-300 text-sm font-medium">{t('orderDetail.returnStatus.resolved')}</p>
+              <ClosableNote id={`order-returned:${order.id}`} tone="purple" icon={<CheckCircle2 />} title={t('orderDetail.returnStatus.resolved')}>
                 {returnRequest?.type === 'replacement' && returnRequest.replacement_order_id ? (
-                  <p className="text-purple-700 dark:text-purple-300 text-sm mt-1">
+                  <span>
                     {t.rich('orderDetail.returnStatus.replacementCreated', {
                       number: returnRequest.replacement_order_number || returnRequest.replacement_order_id.slice(0, 8),
                       link: chunks => (
@@ -1493,18 +1416,18 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                         </a>
                       ),
                     })}
-                  </p>
+                  </span>
                 ) : nothingPaid ? (
-                  <p className="text-purple-700 dark:text-purple-300 text-sm mt-1">{t('orderDetail.returnStatus.nothingOwed')}</p>
+                  <span>{t('orderDetail.returnStatus.nothingOwed')}</span>
                 ) : refundBreakdown && refundBreakdown.netRefund <= 0 && refundBreakdown.charge > 0 ? (
-                  <p className="text-purple-700 dark:text-purple-300 text-sm mt-1">
+                  <span>
                     {t('orderDetail.returnStatus.noRefund', {
                       charge: f.money(refundBreakdown.charge),
                       gross: f.money(refundBreakdown.grossRefund),
                     })}
-                  </p>
+                  </span>
                 ) : refundSent === false ? (
-                  <p className="text-purple-700 dark:text-purple-300 text-sm mt-1">
+                  <span>
                     {!refundBreakdown
                       ? t('orderDetail.returnStatus.owedLater')
                       : refundBreakdown.charge > 0
@@ -1514,19 +1437,19 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                             charge: f.money(refundBreakdown.charge),
                           })
                         : t('orderDetail.returnStatus.owed', { amount: f.money(refundBreakdown.netRefund) })}
-                  </p>
+                  </span>
                 ) : refundBreakdown && refundBreakdown.charge > 0 ? (
-                  <p className="text-purple-700 dark:text-purple-300 text-sm mt-1">
+                  <span>
                     {t('orderDetail.returnStatus.netRefund', {
                       net: f.money(refundBreakdown.netRefund),
                       gross: f.money(refundBreakdown.grossRefund),
                       charge: f.money(refundBreakdown.charge),
                     })}
-                  </p>
+                  </span>
                 ) : (
-                  <p className="text-purple-700 dark:text-purple-300 text-sm mt-1">{t('orderDetail.returnStatus.refunded')}</p>
+                  <span>{t('orderDetail.returnStatus.refunded')}</span>
                 )}
-              </div>
+              </ClosableNote>
             )}
 
             {/* Returned Items Summary — shown whenever a return request exists */}

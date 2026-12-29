@@ -55,7 +55,8 @@ export default function CashSaleMobileList({ sales, canWrite, cancellingId, paym
   const cur = (v: string) => moneyText(parseFloat(v), currency, fmt(parseFloat(v)))
   const fmtDate = (s: string) => (s ? f.date(s) : '')
   const [active, setActive] = useState<CashSale | null>(null)
-  const [actionsOpen, setActionsOpen] = useState(false)
+  // The action sheet takes the details sheet's place: one sheet at a time.
+  const [actionsFor, setActionsFor] = useState<CashSale | null>(null)
 
   function buildActions(sale: CashSale): MobileAction[] {
     const actions: MobileAction[] = [
@@ -78,10 +79,7 @@ export default function CashSaleMobileList({ sales, canWrite, cancellingId, paym
         label: cancellingId === sale.id ? t('cashSale.mobile.cancelling') : t('cashSale.mobile.cancelSale'),
         danger: true,
         disabled: cancellingId === sale.id,
-        onSelect: () => {
-          setActive(null)
-          onCancel(sale.id)
-        },
+        onSelect: () => onCancel(sale.id),
       })
     }
     return actions
@@ -92,6 +90,7 @@ export default function CashSaleMobileList({ sales, canWrite, cancellingId, paym
       {sales.map(sale => (
         <MobileListCard
           key={sale.id}
+          ownId={sale.id}
           ariaLabel={t('cashSale.mobile.openSale', { number: sale.invoice_number || sale.order_number })}
           href={ap(`/admin/cash-sale/${sale.id}/view`)}
           name={sale.invoice_number || sale.order_number}
@@ -138,7 +137,10 @@ export default function CashSaleMobileList({ sales, canWrite, cancellingId, paym
           active && (
             <button
               type="button"
-              onClick={() => setActionsOpen(true)}
+              onClick={() => {
+                setActionsFor(active)
+                setActive(null)
+              }}
               className="w-full bg-secondary-500 hover:bg-secondary-600 text-white text-sm font-semibold py-3 max-md:min-h-control rounded-lg transition-colors"
             >
               {t('cashSale.mobile.actions')}
@@ -189,10 +191,10 @@ export default function CashSaleMobileList({ sales, canWrite, cancellingId, paym
       </MobileDetailSheet>
 
       <MobileActionSheet
-        open={actionsOpen && !!active}
-        onClose={() => setActionsOpen(false)}
-        title={active ? active.invoice_number || active.order_number : undefined}
-        actions={active ? buildActions(active) : []}
+        open={!!actionsFor}
+        onClose={() => setActionsFor(null)}
+        title={actionsFor ? actionsFor.invoice_number || actionsFor.order_number : undefined}
+        actions={actionsFor ? buildActions(actionsFor) : []}
       />
     </>
   )

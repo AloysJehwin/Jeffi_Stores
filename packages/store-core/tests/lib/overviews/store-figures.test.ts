@@ -40,9 +40,9 @@ describe('store figures', () => {
 })
 
 describe('formatKpi and plural in the store currency', () => {
-  it('keep the rupee text by default', () => {
-    expect(formatKpi(150000, 'money')).toBe('Rs 1,50,000')
-    expect(formatKpi(0.2959, 'money', 'INR')).toBe('Rs 0.30')
+  it('write rupees by default', () => {
+    expect(formatKpi(150000, 'money')).toBe('₹1,50,000')
+    expect(formatKpi(0.2959, 'money', 'INR')).toBe('₹0.30')
     expect(formatKpi(150000, 'count')).toBe('1,50,000')
     expect(plural(150000, 'order')).toBe('1,50,000 orders')
   })
@@ -99,8 +99,8 @@ describe('counts in the store grouping', () => {
 })
 
 describe('supplier bills in the store currency', () => {
-  it('writes a rupee money line as before, and an amount abroad in its own sign', () => {
-    expect(rsLine(123456.4)).toBe('Rs 1,23,456')
+  it('writes a money line in rupees, and an amount abroad in its own sign', () => {
+    expect(rsLine(123456.4)).toBe('₹1,23,456')
     expect(rsLine(1234.6, 'EUR')).toBe('€1,235')
   })
 
@@ -110,7 +110,7 @@ describe('supplier bills in the store currency', () => {
       { key: 'payables_due', title: '€1,500 due to suppliers in the next 7 days', i18n: { title: 'suppliers.abroad.payablesDue', params: { amount: '€1,500' } } },
     ])
     expect(supplierAttention([], pay, 0)).toMatchObject([
-      { key: 'payables_due', title: 'Rs 1,500 due to suppliers in the next 7 days', i18n: { title: 'suppliers.payablesDue.title', params: { amount: '1,500' } } },
+      { key: 'payables_due', title: '₹1,500 due to suppliers in the next 7 days', i18n: { title: 'suppliers.payablesDue.title', params: { amount: '1,500' } } },
     ])
   })
 })

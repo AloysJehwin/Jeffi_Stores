@@ -1,0 +1,60 @@
+# jeffi-stores-cron-runner: starts every scheduled job (../../cron-jobs.json, from CRON_JOBS) at its minute by calling the
+# controller, and records how it went. One pod instead of one per run (21,000 a day). The CronJobs in cronjobs.yaml are the
+# way back and stay suspended (bootstrap/cron-mode.sh). During a rollout two runners overlap: a claim per job and minute in
+# Redis keeps a job from starting twice. No Service: only the kubelet and smoke.sh ask it (/healthz, /readyz, /status).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jeffi-stores-cron-runner
+  namespace: jeffi
+  labels: { app: cron-runner, app.kubernetes.io/part-of: jeffi-cron }
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  selector: { matchLabels: { app: cron-runner } }
+  template:
+    metadata:
+      # part-of: 42-netpol.yaml lets it reach the controller by this label, and Redis by app.
+      labels: { app: cron-runner, app.kubernetes.io/part-of: jeffi-cron }
+    spec:
+      dnsConfig: { options: [{ name: ndots, value: '2' }] }
+      priorityClassName: jeffi-platform-core
+      nodeSelector: { jeffi.io/role: core }
+      imagePullSecrets: [{ name: regcred }]
+      automountServiceAccountToken: false
+      # It finishes the runs in hand before it goes; the longest may take 290 s.
+      terminationGracePeriodSeconds: 310
+      securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, fsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: app
+          image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
+          command: [node, deploy/cron-runner.mjs]
+          ports: [{ name: http, containerPort: 8080 }]
+          env:
+            # The image sets 3000, for the web app.
+            - { name: PORT, value: '8080' }
+            # A file, not a variable: a changed secret is read without a restart.
+            - { name: CRON_SECRET_FILE, value: /secrets/CRON_SECRET }
+            - { name: NODE_OPTIONS, value: --max-old-space-size=96 }
+            - name: REDIS_PASSWORD
+              valueFrom: { secretKeyRef: { name: redis, key: password } }
+            - { name: REDIS_URL, value: 'redis://:$(REDIS_PASSWORD)@redis:6379' }
+          resources:
+            requests: { cpu: 10m, memory: 64Mi }
+            limits: { memory: 192Mi }
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts: [{ name: cron-secret, mountPath: /secrets, readOnly: true }]
+      volumes:
+        - name: cron-secret
+          secret: { secretName: cron-secret, items: [{ key: CRON_SECRET, path: CRON_SECRET }] }

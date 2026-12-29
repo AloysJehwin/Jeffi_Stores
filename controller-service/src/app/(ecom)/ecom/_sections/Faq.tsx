@@ -9,10 +9,10 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Reveal } from '../_ui/motion'
 import { faqs } from './faq-items'
 
-export default function Faq({ domainAnswer, pricingNote }: { domainAnswer: string; pricingNote: string }) {
+export default function Faq({ domainAnswer, pricingNote, showcasePrice }: { domainAnswer: string; pricingNote: string; showcasePrice: string }) {
   const t = useTranslations('controller.ecom')
   const [open, setOpen] = useState<number | null>(0)
-  const FAQS = faqs(t, domainAnswer, pricingNote)
+  const FAQS = faqs(t, domainAnswer, pricingNote, showcasePrice)
   const reduce = useReducedMotion()
   return (
     <section className="w-full px-4 sm:px-6 lg:px-12 py-12 sm:py-20">
@@ -25,7 +25,7 @@ export default function Faq({ domainAnswer, pricingNote }: { domainAnswer: strin
           const isOpen = open === i
           return (
             <Reveal key={item.q} delay={Math.min(i, 5) * 0.05}>
-              <div className={clsx('rounded-3xl sm:rounded-[2rem] overflow-hidden transition-colors duration-300', isOpen ? 'bg-surface-elevated border border-[var(--org-gold)]' : 'org-sand border border-transparent')}>
+              <div className={clsx('rounded-3xl overflow-hidden transition-colors duration-300', isOpen ? 'bg-surface-elevated border border-[var(--org-gold)]' : 'org-sand border border-transparent')}>
                 <button
                   type="button"
                   aria-expanded={isOpen}

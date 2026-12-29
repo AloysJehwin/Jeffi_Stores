@@ -28,7 +28,7 @@ export default function BusinessRfqsTable({ rfqs, total, page, pageSize, loadPag
   const statuses = rfqStatus(t)
   const cols: DataCol<RfqListRow>[] = [
     {
-      key: 'rfq',
+      key: 'rfq', exportKey: 'rfq_number',
       label: t('business.col.rfqNumber'),
       sortParam: 'rfq',
       render: r => (
@@ -54,7 +54,7 @@ export default function BusinessRfqsTable({ rfqs, total, page, pageSize, loadPag
     },
     { key: 'items', label: t('business.col.items'), num: true, sortParam: 'items', render: r => <span className="text-foreground-secondary">{r.item_count}</span> },
     { key: 'status', label: t('business.col.status'), sortParam: 'status', render: r => <StatusBadge status={r.status} map={statuses} /> },
-    { key: 'submitted', label: t('business.col.submitted'), sortParam: 'created_at', sortType: 'date', render: r => <span className="text-xs text-foreground-secondary">{fmtDay(r.created_at, sf)}</span> },
+    { key: 'submitted', exportKey: 'created_at', label: t('business.col.submitted'), sortParam: 'created_at', sortType: 'date', render: r => <span className="text-xs text-foreground-secondary">{fmtDay(r.created_at, sf)}</span> },
   ]
 
   return (
@@ -65,6 +65,8 @@ export default function BusinessRfqsTable({ rfqs, total, page, pageSize, loadPag
       cols={cols}
       rowKey={r => r.id}
       exportKey="business_rfqs"
+      ownColumns={{ list: 'business_rfqs' }}
+      cardHead={{ title: 'rfq', status: 'status' }}
       total={total}
       page={page}
       pageSize={pageSize}

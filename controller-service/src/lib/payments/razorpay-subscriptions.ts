@@ -1,9 +1,11 @@
 import { getCentralRazorpay } from '@/lib/payments/razorpay'
 import { centralRazorpay } from '@/lib/integrations/central'
 import { controlPlanePool } from '@/lib/tenant-registry'
+import { minorDigits } from '@jeffi/pricing'
 
 // Razorpay calls for workspace billing (lib/billing). One combined plan per distinct cycle amount, so a workspace's
 // whole total (plan + add-ons + sites) is one subscription and one mandate. Everything works on rzp_test_ keys.
+// Amounts are in the smallest unit of the subscription's currency (rupees unless a store abroad pays its own).
 
 export type BillingInterval = 'monthly' | 'yearly'
 export type RazorpayMode = 'test' | 'live'
@@ -50,26 +52,32 @@ async function storePlanId(key: string, id: string): Promise<void> {
   )
 }
 
-/** period is the plan's Razorpay period: the interval, or weekly under BILLING_TEST_PERIOD. */
-export const combinedPlanKey = (mode: RazorpayMode, period: string, paise: number) => `combo:${mode}:${period}:${paise}`
+/** period is the plan's Razorpay period: the interval, or weekly under BILLING_TEST_PERIOD. Rupee keys keep their old form. */
+export const combinedPlanKey = (mode: RazorpayMode, period: string, paise: number, currency = 'INR') =>
+  currency === 'INR' ? `combo:${mode}:${period}:${paise}` : `combo:${mode}:${period}:${currency}:${paise}`
 
-/** The Razorpay plan for one cycle amount, cached in process and in platform_infra 'razorpay_plans'. */
-export async function ensureCombinedPlan(interval: BillingInterval, paise: number): Promise<string> {
+/** A plan's price as its name shows it: ₹2,999 for rupees, USD 19.99 otherwise. */
+const shownPrice = (minor: number, currency: string) =>
+  currency === 'INR'
+    ? `₹${(minor / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
+    : `${currency} ${(minor / 10 ** minorDigits(currency)).toFixed(minorDigits(currency))}`
+
+/** The Razorpay plan for one cycle amount in one currency, cached in process and in platform_infra 'razorpay_plans'. */
+export async function ensureCombinedPlan(interval: BillingInterval, paise: number, currency = 'INR'): Promise<string> {
   if (!(paise > 0)) throw new Error(`Subscription amount must be positive (got ${paise})`)
   const mode = await centralRazorpayMode()
   const { period, label } = planPeriod(interval, mode)
-  const key = combinedPlanKey(mode, period, paise)
+  const key = combinedPlanKey(mode, period, paise, currency)
   const known = planIdCache.get(key) ?? (await storedPlanId(key))
   if (known) {
     planIdCache.set(key, known)
     return known
   }
-  const rupees = (paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })
   const plan = await ((await getCentralRazorpay()).plans as any).create({
     period,
     interval: 1,
-    item: { name: `Jeffi Commerce, ${label} ₹${rupees}`, amount: paise, unit_amount: paise, currency: 'INR', description: `${label} Jeffi subscription` },
-    notes: { billing: 'combined', billing_interval: interval, amount_paise: String(paise) },
+    item: { name: `Jeffi Commerce, ${label} ${shownPrice(paise, currency)}`, amount: paise, unit_amount: paise, currency, description: `${label} Jeffi subscription` },
+    notes: { billing: 'combined', billing_interval: interval, amount_paise: String(paise), ...(currency === 'INR' ? {} : { currency }) },
   })
   planIdCache.set(key, plan.id)
   await storePlanId(key, plan.id)
@@ -89,13 +97,16 @@ export interface CreatedSubscription {
 export async function createBillingSubscription(opts: {
   interval: BillingInterval
   amountPaise: number
+  /** ISO 4217; rupees when not set. The plan and the upfront add-on are in it. */
+  currency?: string
   startAt?: number | null
   upfrontPaise?: number
   upfrontLabel?: string
   ownerEmail: string
   notes: Record<string, string>
 }): Promise<CreatedSubscription> {
-  const planId = await ensureCombinedPlan(opts.interval, opts.amountPaise)
+  const currency = opts.currency ?? 'INR'
+  const planId = await ensureCombinedPlan(opts.interval, opts.amountPaise, currency)
   const upfront = Math.round(opts.upfrontPaise ?? 0)
   const sub = await ((await getCentralRazorpay()).subscriptions as any).create({
     plan_id: planId,
@@ -103,18 +114,18 @@ export async function createBillingSubscription(opts: {
     quantity: 1,
     customer_notify: 1, // Razorpay's 24-hour pre-debit notice
     ...(opts.startAt ? { start_at: Math.floor(opts.startAt) } : {}),
-    ...(upfront > 0 ? { addons: [{ item: { name: opts.upfrontLabel ?? 'Rest of this billing cycle', amount: upfront, currency: 'INR' } }] } : {}),
+    ...(upfront > 0 ? { addons: [{ item: { name: opts.upfrontLabel ?? 'Rest of this billing cycle', amount: upfront, currency } }] } : {}),
     notes: opts.notes,
     notify_info: { notify_email: opts.ownerEmail },
   })
   return { subscriptionId: sub.id as string, shortUrl: (sub.short_url ?? '') as string, planId }
 }
 
-/** A one-time add-on charged with the subscription's next invoice (domain renewals). Returns the add-on id. */
-export async function addSubscriptionAddon(subscriptionId: string, item: { name: string; amountPaise: number; description?: string }): Promise<string> {
+/** A one-time add-on charged with the subscription's next invoice (domain renewals), in its currency. Returns the add-on id. */
+export async function addSubscriptionAddon(subscriptionId: string, item: { name: string; amountPaise: number; currency?: string; description?: string }): Promise<string> {
   const rz: any = await getCentralRazorpay()
   const addon = await rz.subscriptions.createAddon(subscriptionId, {
-    item: { name: item.name, amount: Math.round(item.amountPaise), currency: 'INR', description: item.description ?? item.name },
+    item: { name: item.name, amount: Math.round(item.amountPaise), currency: item.currency ?? 'INR', description: item.description ?? item.name },
     quantity: 1,
   })
   return addon.id as string

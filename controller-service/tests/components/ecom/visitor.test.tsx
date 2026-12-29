@@ -39,7 +39,7 @@ describe('visitors outside India', () => {
     const page = (
       <>
         <ByVisitor india="Delhivery" abroad="Your own carriers" />
-        <ServicePicker onContinue={() => {}} />
+        <ServicePicker showcasePrice="$3" onContinue={() => {}} />
       </>
     )
     inZone('Asia/Kolkata')
@@ -49,6 +49,7 @@ describe('visitors outside India', () => {
     const abroad = render(page).container.textContent
     expect(abroad).toMatch(/Your own carriers.*delivery, invoices, the lot\./)
     expect(abroad).not.toMatch(/GST|Delhivery/)
+    expect(abroad).toContain('7 days free, then $3/month')
   })
 
   it('add nothing for a visitor in India', () => {

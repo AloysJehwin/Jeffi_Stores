@@ -1,4 +1,4 @@
-import { buildWhere, sortClause, type FilterQuery, type SortDef } from '@jeffi/list-filters'
+import { buildWhere, sortClause, withColumnSorts, type FilterQuery, type SortDef } from '@jeffi/list-filters'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { WALLET_ENTITY } from '@/lib/filters/entities/wallet'
 import { walletEntryDetails, type WalletEntryDetail } from './wallet-entry-detail'
@@ -19,7 +19,7 @@ export interface LedgerRow {
   detail?: WalletEntryDetail
 }
 
-const SORT: SortDef = {
+const SORT: SortDef = withColumnSorts({
   sorts: {
     date: 'wl.occurred_at',
     cat: 'COALESCE(wl.category, wl.entry_type)',
@@ -28,7 +28,7 @@ const SORT: SortDef = {
   },
   defaultSql: 'wl.occurred_at DESC',
   tiebreak: 'wl.id DESC',
-}
+}, WALLET_ENTITY)
 
 export async function listWalletLedger(q: FilterQuery, page: number, pageSize: number, sort?: { get(name: string): string | null }) {
   const ctx = (await WALLET_ENTITY.context?.(q)) ?? {}

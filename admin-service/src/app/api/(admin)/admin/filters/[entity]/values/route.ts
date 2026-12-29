@@ -4,6 +4,7 @@ import { zonedToday } from '@jeffi/i18n'
 import { isValuesField, normalizeQuery } from '@jeffi/list-filters'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { getEntity } from '@/lib/filters/registry'
+import { filterLimitAnswer } from '@/lib/filters/limit-answer'
 import { getFilterValues } from '@/lib/filters/run'
 import { readScopes } from '@/lib/filters/scopes'
 import { withDefaultWindow } from '@/lib/filters/window'
@@ -29,8 +30,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   }
   const page = Math.max(1, parseInt(sp.get('page') || '1', 10) || 1)
   const today = zonedToday((await getStoreRegion()).timeZone)
-  const q = withDefaultWindow(entity, normalizeQuery(entity, new URLSearchParams(sp.get('context') || '')), today)
   try {
+    const q = withDefaultWindow(entity, normalizeQuery(entity, new URLSearchParams(sp.get('context') || '')), today)
     const res = await getFilterValues(entity, field, q, { search: sp.get('search') || '', page })
     if (!res) {
       const t = await getTranslations('admin.core')
@@ -38,6 +39,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     }
     return NextResponse.json({ field, page, ...res })
   } catch (err) {
+    const limit = await filterLimitAnswer(err)
+    if (limit) return limit
     console.error(`[filters/${entity.key}/values]`, err)
     const t = await getTranslations('admin.core')
     return NextResponse.json({ error: t('api.filters.valuesFailed') }, { status: 500 })

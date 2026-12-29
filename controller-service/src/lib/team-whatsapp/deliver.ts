@@ -193,6 +193,7 @@ export async function sendMedia(conversationId: string, author: Author, file: Ou
 
 // A workflow's media went out as a public https link (the node's URL): read again from there.
 const URL_REF = 'url:'
+const DRIVE_REF = 'drive:'
 const LINK_MAX_BYTES = 16 * 1024 * 1024
 
 async function linkBytes(url: string, mime?: string | null): Promise<{ bytes: Buffer; mime: string }> {
@@ -212,6 +213,13 @@ export async function mediaBytes(media: { ref?: string; mime?: string | null }):
   if (!ref) throw new Error('no media')
   if (ref.startsWith(S3_REF)) return { bytes: await getImportFile(ref.slice(S3_REF.length)), mime: media.mime || 'application/octet-stream' }
   if (ref.startsWith(URL_REF)) return linkBytes(ref.slice(URL_REF.length), media.mime)
+  // A file a lead sent another number, kept in the Drive (outreach/reply-files.ts).
+  if (ref.startsWith(DRIVE_REF)) {
+    const { getFileRow, readFileBytes } = await import('@/lib/drive/files')
+    const f = await getFileRow(ref.slice(DRIVE_REF.length))
+    if (!f) throw new Error('no media')
+    return { bytes: await readFileBytes(f), mime: f.mime_type }
+  }
   const got = await (await getWhatsAppProvider('team')).downloadMedia(ref)
   const mime = [media.mime, got.mime].find(m => m && m !== 'application/octet-stream') || 'application/octet-stream'
   return { bytes: got.bytes, mime }

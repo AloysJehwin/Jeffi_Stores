@@ -15,6 +15,9 @@ import { isListUrl, tabHref } from '@/lib/admin/filter-url'
 import { getOrdersSummary, getRevenueTrendBySource, queryOrders } from '@/lib/queries'
 import { ORDERS_ENTITY } from '@/lib/filters/entities/orders'
 import { ORDER_ALIASES, ORDER_FIELDS, ORDER_SEARCH } from '@/lib/filters/fields/orders'
+import { listCardProps } from '@/lib/filters/card-filters'
+import { istToday } from '@/lib/overview/period'
+import { regionFields } from '@/lib/filters/region'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { MARKETPLACE_SOURCES } from '@/lib/marketplace/sources'
@@ -48,17 +51,22 @@ async function OrdersStats({ q }: { q: FilterQuery }) {
     getRevenueTrendBySource('12m', filterScope(ORDERS_ENTITY, q, { omit: ['created'], ctx })),
   ])
 
-  // India keeps its "Rs." figure; abroad the store's currency.
-  const money = (v: number) => (region.isIndia ? `Rs. ${f.number(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : f.money(v))
+  // Changed cards: the order date as the period, the other filters in use as the catalogue's or by name.
+  const fields = regionFields(ORDER_FIELDS, region)
+  const cards = listCardProps('orders', fields, q, { date: fields.find(x => x.key === 'created'), search: { param: ORDER_SEARCH.param, label: tc('actions.search') } })
+  // The trend keeps its own twelve months (from the first of the month eleven back), and so do its changed cards.
+  const today = istToday(new Date(), region.timeZone)
+  const [y, m] = today.split('-').map(Number)
+  const trend = { from: new Date(Date.UTC(y, m - 12, 1)).toISOString().slice(0, 10), to: today }
   return (
     <SplitRow
       at="xl"
       narrowFirst
       className="animate-fade-in"
       narrow={
-        <WidgetArea area="orders.list.kpis" className="grid grid-cols-2 auto-rows-fr gap-3">
+        <WidgetArea area="orders.list.kpis" {...cards} className="grid grid-cols-2 gap-3 md:auto-rows-fr">
           <div className="col-span-2 grid">
-            <Kpi label={t('orders.kpi.totalRevenue')} value={money(summary.paidRevenue)} sub={t('orders.kpi.paidOrders')} highlight />
+            <Kpi label={t('orders.kpi.totalRevenue')} value={f.money(summary.paidRevenue)} sub={t('orders.kpi.paidOrders')} highlight />
           </div>
           <Kpi label={t('orders.kpi.total')} value={f.number(summary.total)} />
           <Kpi label={tc('status.pending')} value={f.number(summary.pending)} />
@@ -67,7 +75,7 @@ async function OrdersStats({ q }: { q: FilterQuery }) {
         </WidgetArea>
       }
       wide={
-        <WidgetArea area="orders.list.trend" kind="blocks" cols={1} className="xl:flex xl:flex-col xl:[&>*]:flex-1">
+        <WidgetArea area="orders.list.trend" kind="blocks" cols={1} {...cards} period={trend} className="xl:flex xl:flex-col xl:[&>*]:flex-1">
           <RevenueTrendChart data={revenueTrend} query={canonicalQuery(q, ORDER_FIELDS, { omit: ['from', 'to'] })} />
         </WidgetArea>
       }

@@ -14,6 +14,7 @@ import type { Sharp } from 'sharp'
 import { encode as encodeBlurhash } from 'blurhash'
 import { getCurrentTenant } from '@/lib/tenancy/tenant-context'
 import { staticAwsCredentials } from '@/lib/shared/aws-credentials'
+import { sizeKeys } from '@/lib/shared/picture-keys'
 
 const AWS_REGION = process.env.AWS_REGION || 'us-east-1'
 const DEFAULT_BUCKET = process.env.S3_BUCKET_NAME || 'jeffi-stores-bucket'
@@ -192,10 +193,28 @@ export async function uploadInvoicePDF(
   return await getS3Url(s3Key)
 }
 
+// The sizes /pic kept of these pictures go with them, under each address a picture may have been shown at. One that
+// can't be deleted doesn't fail the deletion of the original.
+async function dropSizes(Bucket: string, canonicalKeys: string[]): Promise<void> {
+  const bases = [...(Bucket === DEFAULT_BUCKET && CLOUDFRONT_URL ? [CLOUDFRONT_URL] : []), `https://${Bucket}.s3.${AWS_REGION}.amazonaws.com`, `https://${Bucket}.s3.amazonaws.com`]
+  const Objects = canonicalKeys
+    .filter(k => /\.(?:jpe?g|png|webp|avif)$/i.test(k))
+    .flatMap(k => bases.flatMap(b => sizeKeys(`${b}/${KEY_PREFIX}${k}`)))
+    .map(k => ({ Key: `${KEY_PREFIX}${k}` }))
+  try {
+    for (let i = 0; i < Objects.length; i += 1000) {
+      await s3Client.send(new DeleteObjectsCommand({ Bucket, Delete: { Objects: Objects.slice(i, i + 1000), Quiet: true } }))
+    }
+  } catch (err) {
+    console.warn('[pictures] could not delete the kept sizes in', Bucket, (err as Error)?.name)
+  }
+}
+
 export async function deleteProductImage(s3Key: string, s3ThumbnailKey: string) {
   const BUCKET_NAME = await resolveBucket()
   await s3Client.send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: `${KEY_PREFIX}${s3Key}` }))
   await s3Client.send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: `${KEY_PREFIX}${s3ThumbnailKey}` }))
+  await dropSizes(BUCKET_NAME, [s3Key, s3ThumbnailKey])
 }
 
 export async function saveProductImages(
@@ -692,6 +711,7 @@ export async function deleteGalleryImage(s3Key: string, s3ThumbnailKey: string) 
   if (s3ThumbnailKey) {
     await s3Client.send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: `${KEY_PREFIX}${s3ThumbnailKey}` }))
   }
+  await dropSizes(BUCKET_NAME, [s3Key, s3ThumbnailKey])
 }
 
 // Fetch a remote image URL into a Buffer. Some merchant/CDN sources present broken TLS
@@ -747,6 +767,7 @@ export async function putObjectBuffer(canonicalKey: string, body: Buffer, conten
 export async function deleteObjectKey(canonicalKey: string): Promise<void> {
   const BUCKET_NAME = await resolveBucket()
   await s3Client.send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: `${KEY_PREFIX}${canonicalKey}` }))
+  await dropSizes(BUCKET_NAME, [canonicalKey])
 }
 
 /** Deletes every object under a canonical prefix (e.g. `reviews/<id>/`). Returns how many were removed. */
@@ -761,6 +782,7 @@ export async function deleteObjectsUnder(canonicalPrefix: string): Promise<numbe
     const keys = (page.Contents || []).map(o => o.Key).filter((k): k is string => !!k)
     if (keys.length) {
       await s3Client.send(new DeleteObjectsCommand({ Bucket, Delete: { Objects: keys.map(Key => ({ Key })), Quiet: true } }))
+      await dropSizes(Bucket, keys.map(k => k.slice(KEY_PREFIX.length)))
       deleted += keys.length
     }
     ContinuationToken = page.IsTruncated ? page.NextContinuationToken : undefined

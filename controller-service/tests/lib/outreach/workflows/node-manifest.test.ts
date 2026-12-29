@@ -30,7 +30,7 @@ describe('NODE_MANIFEST', () => {
     expect(channel).toEqual([
       'agent.team', 'agent_handover', 'ai.agent', 'ai.respond', 'call.place', 'link.send', 'phone_call', 'showcase.publish', 'sms', 'sms.template',
       'store.checkout_link', 'store.payment_link', 'store.product_link', 'store.review_request',
-      'whatsapp', 'whatsapp.buttons', 'whatsapp.media', 'whatsapp.template', 'whatsapp.text',
+      'whatsapp', 'whatsapp.ask', 'whatsapp.buttons', 'whatsapp.media', 'whatsapp.template', 'whatsapp.text',
     ])
   })
 

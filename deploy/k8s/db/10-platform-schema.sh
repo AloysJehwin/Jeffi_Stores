@@ -1,7 +1,7 @@
 #!/bin/bash
 # Step 1: bring jeffi_stores' schema to this commit. First 05-table-owner.sh (so app_user can alter the older
 # tables), then the additive migra diff of the schema files (every <service>/database/, scripts/db-files.mjs), shown and applied exactly as shown, each statement in a
-# transaction of its own (apply-plan.py), then manual.sql (foreign keys + the column change the diff never applies), then a re-check of what is left.
+# transaction of its own (apply-plan.py), then a re-check of what is left. manual.sql follows the control-plane set (12-manual.sh).
 # Usage: bash deploy/k8s/db/10-platform-schema.sh [--dry-run] [--yes]
 source "$(dirname "$0")/lib.sh"
 mkdir -p "$OUT_DIR"
@@ -11,15 +11,12 @@ bash "$REPO/deploy/k8s/db/05-table-owner.sh" "$@"
 
 say "Schema diff for jeffi_stores (nothing applied yet)"
 schema_diff jeffi_stores --set=platform --dry-run
-if $DRY_RUN; then echo "Dry run: nothing written. Would apply $PLAN, then deploy/k8s/db/manual.sql."; exit 0; fi
-confirm "Apply the diff above (statement by statement), then manual.sql?"
+if $DRY_RUN; then echo "Dry run: nothing written. Would apply $PLAN."; exit 0; fi
+confirm "Apply the diff above (statement by statement)?"
 
 say "Apply the diff"
 cp "$PLAN" "$OUT_DIR/applied-schema-platform.sql"
 if [ -s "$PLAN" ]; then python3 -I "$REPO/deploy/k8s/db/apply-plan.py" < "$PLAN" | psql_app jeffi_stores -q; else echo "(empty)"; fi
-say "manual.sql"
-manual() { PGOPTIONS='-c lock_timeout=20s' psql_app jeffi_stores -q -f "$REPO/deploy/k8s/db/manual.sql"; }
-retry_locks manual
 say "Re-check"
 schema_diff jeffi_stores --set=platform --dry-run > "$OUT_DIR/schema-recheck.log" 2>&1
 # Expected leftovers: every CHECK (migra sees NOT VALID vs valid; the DO block skips the unchanged ones), and indexes/primary keys that already exist under

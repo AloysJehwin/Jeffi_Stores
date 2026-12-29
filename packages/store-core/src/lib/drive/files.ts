@@ -66,7 +66,7 @@ function bytesMatch(buf: Buffer, kind: DriveKind, ext: string): boolean {
     case 'video':
       return sniffed === 'video'
     case 'audio':
-      return sniffed === 'audio' || ascii(0, 4) === 'OggS' || ascii(0, 5) === '#!AMR' || (ext === 'webm' && sniffed === 'video')
+      return sniffed === 'audio' || ascii(0, 4) === 'OggS' || ascii(0, 5) === '#!AMR' || ((ext === 'webm' || ext === 'm4a') && sniffed === 'video')
     case 'pdf':
       return sniffed === 'pdf'
     case 'doc':

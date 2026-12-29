@@ -14,6 +14,13 @@ describe('Select (render + selection)', () => {
     expect(screen.getByRole('combobox')).toHaveTextContent('Pick fruit')
   })
 
+  it('puts a prefix before the value in the trigger', () => {
+    render(<Select value="b" onChange={() => {}} options={opts} aria-label="fruit" prefix={<b>Fruit</b>} />)
+    const trigger = screen.getByRole('combobox')
+    expect(trigger.textContent).toBe('FruitBanana')
+    expect(trigger.firstElementChild?.textContent).toBe('Fruit')
+  })
+
   it('renders the selected option label', () => {
     render(<Select value="b" onChange={() => {}} options={opts} aria-label="fruit" />)
     expect(screen.getByRole('combobox')).toHaveTextContent('Banana')

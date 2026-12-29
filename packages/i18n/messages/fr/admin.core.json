@@ -400,7 +400,12 @@
       "imageRequired": "Une image (téléversée ou issue de la galerie) est requise",
       "galleryImageNotFound": "Image de la galerie introuvable",
       "noImageInSlot": "Aucun des produits sélectionnés n'a d'image dans l'emplacement {slot}.",
-      "createJobFailed": "Impossible de créer la tâche",
+      "jobs": {
+        "ownerOnly": "Seul le propriétaire de la boutique peut faire des modifications groupées.",
+        "busy": "Une autre modification est encore en cours. Attendez qu'elle soit terminée, puis réessayez.",
+        "notFinished": "Cette modification est encore en cours. Annulez-la une fois terminée.",
+        "idsRequired": "Sélectionnez au moins une catégorie ou une marque."
+      },
       "bulk": {
         "invalidValue": "Cette valeur n'est pas valide pour cette modification.",
         "noFields": "Veuillez remplir au moins un champ.",
@@ -537,7 +542,8 @@
     "filters": {
       "exportFailed": "Échec de l'exportation",
       "invalidField": "Champ non valide",
-      "valuesFailed": "Échec du chargement des valeurs"
+      "valuesFailed": "Échec du chargement des valeurs",
+      "tooManyValues": "Un filtre accepte au plus {max} valeurs ; celui-ci en a {count}."
     },
     "heroSlides": {
       "slideNotFound": "Diapositive introuvable",
@@ -1790,7 +1796,7 @@
       "openReturns": "Demandes de retour en cours",
       "rtoInTransit": "Retours expéditeur en transit",
       "unpaidOnline": "Commandes en ligne non payées",
-      "awaitingPayment": "Rs {amount} en attente de paiement",
+      "awaitingPayment": "₹{amount} en attente de paiement",
       "service": "Service et avis",
       "openChats": "Discussions d'assistance en cours",
       "chatsInRange": "Discussions sur la période",
@@ -2277,6 +2283,16 @@
       "noEmail": "{count} sans adresse e-mail",
       "missing": "{count} sans valeur pour une variable utilisée dans l'e-mail",
       "failed": "{count, plural, one {{count} échec} many {{count} échecs} other {{count} échecs}}"
+    },
+    "details": {
+      "message": "Message",
+      "sent": "Envoyé",
+      "addresses": "À et de",
+      "record": "Enregistrement",
+      "template": "Modèle",
+      "when": "Date",
+      "ip": "Adresse IP",
+      "changes": "Modifications"
     }
   },
   "dataSource": {
@@ -4378,7 +4394,7 @@
     }
   },
   "controls": {
-    "title": "Gestion des produits",
+    "title": "Contrôles",
     "description": "Filtrez les produits, sélectionnez-en une partie, puis appliquez une opération groupée. Chaque modification est enregistrée et peut être annulée depuis l'historique. Les modifications de prix sont calculées à partir du MRP (hors GST) ; la GST, le prix de vente et la remise sont recalculés automatiquement.",
     "eg": "ex. {value}",
     "groups": {
@@ -4535,17 +4551,11 @@
       "choose": "Choisir une opération…",
       "value": "Valeur",
       "select": "Sélectionner…",
-      "replacing": "Remplacement des images…",
       "applying": "Application…",
       "applyTo": "Appliquer à {count, plural, one {{count} produit} many {{count} produits} other {{count} produits}}",
-      "progress": "Remplacement de l'image n° {slot}… {done} sur {total}",
-      "progressSkipped": "Remplacement de l'image n° {slot}… {done} sur {total} · {skipped} ignorée(s)",
       "inflateHint": "Augmente le PVC (hors GST) du pourcentage indiqué, puis recalcule le PVC TTC (GST incluse), le prix de vente (hors GST) et le prix de vente TTC (GST incluse) en utilisant le pourcentage de remise et le taux de GST actuels de chaque produit.",
       "discountHint": "Définit le pourcentage de remise et recalcule les prix de vente à partir du PVC actuel (hors GST).",
       "mrpHint": "Définit un PVC fixe (hors GST) pour tous les produits sélectionnés et recalcule tous les prix qui en découlent. À utiliser pour les produits à prix fixe.",
-      "lastChange": "Dernière modification : {label}",
-      "undo": "Annuler",
-      "undoing": "Annulation…",
       "blankClears": "Laissez vide pour l'effacer."
     },
     "unit": {
@@ -4605,18 +4615,11 @@
       "updateMessage": "Cette action mettra à jour {count, plural, one {{count} produit} many {{count} produits} other {{count} produits}}. Êtes-vous sûr ?",
       "yesApply": "Oui, appliquer",
       "undoTitle": "Annuler l'opération ?",
-      "undoMessage": "Les valeurs précédentes de « {label} » seront restaurées sur tous les produits concernés.",
       "yesUndo": "Oui, annuler",
       "clearMessage": "Cette action effacera la valeur sur {count, plural, one {{count} produit} many {{count} produits} other {{count} produits}}. Êtes-vous sûr ?"
     },
-    "result": {
-      "applied": "{label} appliqué à {count, plural, one {{count} produit} many {{count} produits} other {{count} produits}}.",
-      "appliedSkipped": "{label} appliqué à {count, plural, one {{count} produit} many {{count} produits} other {{count} produits}} ({skipped} ignoré(s) — aucune image à cet emplacement).",
-      "rolledBack": "« {label} » annulé — {count, plural, one {{count} produit restauré} many {{count} produits restaurés} other {{count} produits restaurés}}."
-    },
     "errors": {
       "load": "Échec du chargement",
-      "imageUpdate": "Échec de la mise à jour de l'image",
       "rollback": "Échec de l'annulation"
     },
     "empty": {
@@ -4640,6 +4643,121 @@
       "noun": "opérations",
       "cleared": "effacé",
       "fromSiteControls": "imposé par la validation du stock de Site Controls"
+    },
+    "jobs": {
+      "status": {
+        "queued": "En attente",
+        "running": "En cours",
+        "done": "Terminé",
+        "partial": "Terminé en partie",
+        "failed": "Échec"
+      },
+      "progress": "{processed} sur {total}",
+      "failedCount": "{count, plural, one {{count} en échec} many {{count} en échec} other {{count} en échec}}",
+      "failures": "Ce qui a échoué",
+      "moreFailures": "{count, plural, one {{count} autre échec ; seuls les 50 premiers sont listés.} many {{count} autres échecs ; seuls les 50 premiers sont listés.} other {{count} autres échecs ; seuls les 50 premiers sont listés.}}",
+      "more": "{count, plural, one {et {count} de plus} many {et {count} de plus} other {et {count} de plus}}",
+      "rollbackOf": "Annulation : {label}",
+      "categories": "{count, plural, one {{count} catégorie} many {{count} catégories} other {{count} catégories}}",
+      "brands": "{count, plural, one {{count} marque} many {{count} marques} other {{count} marques}}",
+      "started": "{label} a démarré. L'historique ci-dessous montre sa progression.",
+      "startedSkipped": "{label} a démarré. L'historique ci-dessous montre sa progression. {skipped, plural, one {{skipped} produit ignoré : il n'a pas d'image à cet emplacement.} many {{skipped} produits ignorés : ils n'ont pas d'image à cet emplacement.} other {{skipped} produits ignorés : ils n'ont pas d'image à cet emplacement.}}",
+      "rollbackStarted": "Annulation de « {label} » en cours. L'historique ci-dessous montre sa progression.",
+      "ended": {
+        "done": "« {label} » est terminé.",
+        "partial": "« {label} » est terminé en partie : {count, plural, one {{count} en échec} many {{count} en échec} other {{count} en échec}}. L'historique indique pourquoi.",
+        "failed": "« {label} » a échoué. L'historique indique pourquoi."
+      },
+      "undoMessage": "Cela rétablit ce que « {label} » a modifié. L'opération s'exécute en arrière-plan ; l'historique montre sa progression.",
+      "since": {
+        "overwrites": "Cette modification est antérieure à la vérification des modifications ultérieures : ce qui a été modifié depuis est aussi écrasé.",
+        "willStay": "{count, plural, one {{count} d'entre eux a été modifié depuis et reste tel quel.} many {{count} d'entre eux ont été modifiés depuis et restent tels quels.} other {{count} d'entre eux ont été modifiés depuis et restent tels quels.}}",
+        "left": "{count, plural, one {{count} laissé tel quel : modifié depuis} many {{count} laissés tels quels : modifiés depuis} other {{count} laissés tels quels : modifiés depuis}}",
+        "list": "Modifiés depuis, donc laissés tels quels",
+        "more": "{count, plural, one {{count} de plus ; seuls les 50 premiers sont listés.} many {{count} de plus ; seuls les 50 premiers sont listés.} other {{count} de plus ; seuls les 50 premiers sont listés.}}"
+      },
+      "waitForIt": "Une modification est encore en cours. La suivante pourra démarrer quand elle sera terminée.",
+      "ownerOnlyTitle": "Réservé au propriétaire de la boutique",
+      "ownerOnlyBody": "Seul le propriétaire de la boutique peut faire des modifications groupées sur les produits, les catégories et les marques."
+    },
+    "taxonomy": {
+      "description": "Choisissez des catégories ou des marques, puis appliquez-leur une modification. Chaque modification s'exécute en arrière-plan, figure dans l'historique et peut être annulée.",
+      "targetLabel": "Que modifier",
+      "targets": {
+        "products": "Produits",
+        "categories": "Catégories",
+        "brands": "Marques"
+      },
+      "filter": {
+        "categories": "Filtrer les catégories",
+        "brands": "Filtrer les marques"
+      },
+      "search": {
+        "categories": "Rechercher des catégories…",
+        "brands": "Rechercher des marques…"
+      },
+      "select": {
+        "categories": "Sélectionner des catégories",
+        "brands": "Sélectionner des marques"
+      },
+      "none": {
+        "categories": "Aucune catégorie ne correspond.",
+        "brands": "Aucune marque ne correspond."
+      },
+      "selectFirst": {
+        "categories": "Sélectionnez d'abord des catégories",
+        "brands": "Sélectionnez d'abord des marques"
+      },
+      "parent": "Dans {parent}",
+      "applyTo": {
+        "categories": "Appliquer à {count, plural, one {{count} catégorie} many {{count} catégories} other {{count} catégories}}",
+        "brands": "Appliquer à {count, plural, one {{count} marque} many {{count} marques} other {{count} marques}}"
+      },
+      "confirm": {
+        "categories": "Cela modifie {count, plural, one {{count} catégorie} many {{count} catégories} other {{count} catégories}} en arrière-plan. L'historique montre la progression, et la modification peut être annulée une fois terminée.",
+        "brands": "Cela modifie {count, plural, one {{count} marque} many {{count} marques} other {{count} marques}} en arrière-plan. L'historique montre la progression, et la modification peut être annulée une fois terminée.",
+        "clearCategories": "Cela efface la valeur sur {count, plural, one {{count} catégorie} many {{count} catégories} other {{count} catégories}}, la valeur par défaut s'applique donc à nouveau. L'opération s'exécute en arrière-plan et peut être annulée.",
+        "clearBrands": "Cela efface la valeur sur {count, plural, one {{count} marque} many {{count} marques} other {{count} marques}}, la valeur par défaut s'applique donc à nouveau. L'opération s'exécute en arrière-plan et peut être annulée."
+      },
+      "ops": {
+        "set_active": "Active ou inactive",
+        "set_featured": "Mise en avant",
+        "set_seo_noindex": "Masquer aux moteurs de recherche",
+        "set_display_order": "Ordre d'affichage",
+        "set_returns": "Retours",
+        "set_replacement": "Remplacement",
+        "set_show_in_nav": "Afficher dans le menu",
+        "set_listing_layout": "Mise en page de la liste",
+        "set_default_tax_class": "Catégorie de taxe par défaut",
+        "set_default_shipping_class": "Classe de livraison par défaut",
+        "set_default_handling_days": "Jours de traitement par défaut",
+        "set_default_gst_rate": "Taux de GST par défaut",
+        "set_default_hsn_code": "Code HSN par défaut",
+        "set_cod_allowed": "Paiement à la livraison",
+        "set_country_of_origin": "Pays d'origine",
+        "set_default_warranty_months": "Garantie par défaut (mois)",
+        "set_default_warranty_type": "Type de garantie par défaut",
+        "set_default_lead_time_days": "Délai d'approvisionnement par défaut (jours)"
+      },
+      "yes": "Oui",
+      "no": "Non",
+      "allowed": "Autorisé",
+      "notAllowed": "Non autorisé",
+      "allowedDays": "Autorisé, {days, plural, one {{days} jour} many {{days} jours} other {{days} jours}}",
+      "storeDefault": "Valeur par défaut de la boutique",
+      "clear": "Effacer (la valeur par défaut s'applique)",
+      "layout": {
+        "grid": "Grille",
+        "table": "Tableau"
+      },
+      "coldChain": "Chaîne du froid",
+      "windowDays": "Délai (jours)",
+      "countryHint": "Deux lettres, par exemple IN",
+      "hsnHint": "De 2 à 8 chiffres",
+      "hints": {
+        "activeCategories": "Désactiver une catégorie retire aussi de la vente ses sous-catégories et leurs produits ; la réactiver remet en vente ce qu'elle avait retiré.",
+        "activeBrands": "Désactiver une marque retire aussi ses produits de la vente ; la réactiver remet en vente ce qu'elle avait retiré."
+      }
     },
     "stock": {
       "sync": "Synchronisation du stock",
@@ -7468,12 +7586,12 @@
     },
     "suppliers": {
       "payablesOverdue": {
-        "title": "Rs {amount} de factures fournisseurs en retard de paiement",
+        "title": "₹{amount} de factures fournisseurs en retard de paiement",
         "sub": "{count, plural, one {{count} facture} many {{count} factures} other {{count} factures}}"
       },
       "payablesDue": {
         "sub": "{count, plural, one {{count} facture} many {{count} factures} other {{count} factures}}",
-        "title": "Rs {amount} à payer aux fournisseurs dans les {days} prochains jours"
+        "title": "₹{amount} à payer aux fournisseurs dans les {days} prochains jours"
       },
       "poOverdue": {
         "title": "{count, plural, one {{count} bon de commande a dépassé} many {{count} bons de commande ont dépassé} other {{count} bons de commande ont dépassé}} la date prévue",
@@ -7770,7 +7888,7 @@
         "sub": "La plus ancienne : {company}, il y a {days} j"
       },
       "overdue": {
-        "title": "Rs {amount} dus par des acheteurs B2B depuis plus de {days} jours",
+        "title": "₹{amount} dus par des acheteurs B2B depuis plus de {days} jours",
         "sub": "{count, plural, one {{count} commande impayée} many {{count} commandes impayées} other {{count} commandes impayées}}",
         "titleAbroad": "{amount} dus par des acheteurs B2B depuis plus de {days} jours"
       },
@@ -7934,7 +8052,7 @@
         "title": "{count, plural, one {{count} bon de commande envoyé sans date de livraison prévue} many {{count} bons de commande envoyés sans date de livraison prévue} other {{count} bons de commande envoyés sans date de livraison prévue}}"
       },
       "payables": {
-        "title": "Rs {amount} de factures fournisseurs en retard de paiement",
+        "title": "₹{amount} de factures fournisseurs en retard de paiement",
         "sub": "{count, plural, one {{count} facture} many {{count} factures} other {{count} factures}}"
       },
       "drafts": {
@@ -8013,6 +8131,16 @@
       "title": "Vous êtes hors ligne",
       "body": "Vous êtes hors ligne. Reconnectez-vous pour continuer à travailler.",
       "retry": "Réessayer"
+    },
+    "open": {
+      "opening": "Ouverture…",
+      "inApp": "Ouvert dans l’application",
+      "inTab": "Ouvert dans votre autre onglet",
+      "closeHint": "Passez-y pour continuer. Vous pouvez fermer cet onglet.",
+      "here": "Ouvrir ici",
+      "unsavedTitle": "Ouvrir le lien ?",
+      "unsaved": "Cette page contient des modifications non enregistrées. Elles seront perdues si vous ouvrez le lien.",
+      "leave": "Ouvrir le lien"
     },
     "install": {
       "action": "Installer l’application",

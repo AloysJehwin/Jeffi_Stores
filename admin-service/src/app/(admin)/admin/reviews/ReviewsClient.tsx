@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { canonicalQuery, normalizeParams } from '@jeffi/list-filters/client'
@@ -21,6 +21,7 @@ import { Sk } from '@/components/admin/kit/skeleton'
 import { useExportRows } from '@/components/admin/export/export-rows'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import Ltr from '@/components/ui/Ltr'
+import { DetailLines, useCardDetails, type CardDetail } from '@/components/admin/kit/card-details'
 
 interface Review {
   id: string
@@ -69,6 +70,8 @@ function Stars({ rating }: { rating: number }) {
 type View = 'overview' | 'list'
 
 const LIST_OPTS = { aliases: REVIEW_ALIASES, search: REVIEW_SEARCH.param }
+const DAY = { day: 'numeric', month: 'short', year: 'numeric' } as const
+const reviewId = (r: Review) => r.id
 
 /** ?tab, else the old ?view, else any list param (old ?filter / ?q links) opens the list. */
 function viewOf(sp: URLSearchParams): View {
@@ -158,6 +161,21 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
   })
   const reviews = list.rows
   useExportRows('reviews', reviews.map(r => String(r.id)))
+  // The column menu shows or hides these where they sit in the card; added columns line up under the review.
+  const reviewDetails = useMemo<CardDetail<Review>[]>(
+    () => [
+      { key: 'email', label: t('reviews.details.email'), render: r => r.users.email },
+      { key: 'verified', label: t('reviews.details.verified'), render: r => (r.is_verified_purchase ? t('reviews.list.verified') : null) },
+      { key: 'date', label: t('reviews.details.date'), render: r => f.date(r.created_at, DAY) },
+      { key: 'rating', label: t('reviews.details.rating'), render: r => String(r.rating) },
+      { key: 'product', label: t('reviews.details.product'), render: r => r.products.name },
+      { key: 'photos', label: t('reviews.details.photos'), render: r => (r.image_urls?.length ? String(r.image_urls.length) : null) },
+    ],
+    [t, f]
+  )
+  const details = useCardDetails({ list: 'reviews', details: reviewDetails, rows: reviews, id: reviewId })
+  const shows = new Set(details.map(d => d.key))
+  const extras = details.filter(d => d.extra)
   const isLoading = list.loading
 
   useEffect(() => {
@@ -277,7 +295,8 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
               >
                 {/* Card header row */}
                 <div className="px-4 pt-4 pb-3">
-                  <div className="flex items-start gap-3">
+                  {/* Phones: the buttons take a line of their own under the text, which keeps the card's width. */}
+                  <div className="flex items-start gap-3 max-md:flex-wrap">
                     {/* Avatar */}
                     <div className="w-9 h-9 rounded-full bg-accent-500/10 flex items-center justify-center text-sm font-bold text-accent-500 shrink-0 mt-0.5">
                       {initials}
@@ -290,8 +309,8 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
                         <span className="min-w-0 font-semibold text-sm text-foreground [overflow-wrap:anywhere]">
                           {review.users.first_name} {review.users.last_name}
                         </span>
-                        <span className="text-xs text-foreground-muted hidden min-w-0 break-all sm:inline"><Ltr>{review.users.email}</Ltr></span>
-                        {review.is_verified_purchase && (
+                        {shows.has('email') && <span className="text-xs text-foreground-muted hidden min-w-0 break-all sm:inline"><Ltr>{review.users.email}</Ltr></span>}
+                        {shows.has('verified') && review.is_verified_purchase && (
                           <span className={`${badgeCls('green')} inline-flex items-center gap-1`}>
                             <Check className="h-3 w-3" />
                             {t('reviews.list.verified')}
@@ -302,18 +321,14 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
                         ) : (
                           <span className={badgeCls('amber')}>{tc('status.pending')}</span>
                         )}
-                        <span className="text-xs text-foreground-muted ms-auto">
-                          {f.date(review.created_at, {
-                            day: 'numeric',
-                            month: 'short',
-                            year: 'numeric',
-                          })}
-                        </span>
+                        {shows.has('date') && <span className="text-xs text-foreground-muted ms-auto">{f.date(review.created_at, DAY)}</span>}
                       </div>
 
                       {/* Stars + product link */}
+                      {(shows.has('rating') || shows.has('product')) && (
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
-                        <Stars rating={review.rating} />
+                        {shows.has('rating') && <Stars rating={review.rating} />}
+                        {shows.has('product') && (
                         <a
                           href={productUrl(review.products.slug)}
                           target="_blank"
@@ -324,12 +339,14 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
                           <ExternalLink className="h-3 w-3 shrink-0" />
                           <span className="truncate">{review.products.name}</span>
                         </a>
+                        )}
                       </div>
+                      )}
 
                       {/* Review text */}
                       {review.title && <p className="font-semibold text-sm text-foreground mb-0.5 break-words">{review.title}</p>}
                       <p
-                        className={`text-sm text-foreground-secondary leading-relaxed whitespace-pre-wrap break-words ${!isExpanded ? 'line-clamp-3' : ''}`}
+                        className={`text-sm text-foreground-secondary leading-relaxed whitespace-pre-wrap break-words ${!isExpanded && review.comment.length > 160 ? 'line-clamp-3' : ''}`}
                       >
                         {review.comment}
                       </p>
@@ -344,7 +361,7 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
                       )}
 
                       {/* Images */}
-                      {review.image_urls?.length > 0 && (
+                      {shows.has('photos') && review.image_urls?.length > 0 && (
                         <div className="flex gap-2 mt-2.5 flex-wrap">
                           {review.image_urls.map((url, idx) => (
                             <button
@@ -363,11 +380,12 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
                           ))}
                         </div>
                       )}
+                      <DetailLines r={review} details={extras} />
                     </div>
 
                     {!review.is_approved && canWrite && (
                       <RowActions
-                        className="shrink-0"
+                        className="shrink-0 max-md:basis-full"
                         size="sm"
                         actions={[
                           { key: 'approve', icon: Check, label: t('reviews.list.approve'), variant: 'accent', onSelect: () => handleApprove(review.id) },

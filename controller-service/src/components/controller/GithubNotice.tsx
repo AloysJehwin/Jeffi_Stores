@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { GitBranch } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import ClosableNote from '@/components/ui/ClosableNote'
 import type { GithubNoticeData } from '@controller/lib/team-access/github-notice'
 
 const LINK = 'font-medium underline underline-offset-2'
@@ -8,16 +9,13 @@ const LINK = 'font-medium underline underline-offset-2'
 export default function GithubNotice({ notice }: { notice: GithubNoticeData | null }) {
   const t = useTranslations('controller.console')
   if (!notice) return null
+  // A later invitation shows again, whatever was closed before.
+  const id = notice.kind === 'no_login' ? 'github-login' : `github-invite:${notice.links.map(l => l.label).join(',')}`
   return (
-    <div role="status" className="mb-4 flex items-start gap-3 rounded-xl border border-amber-500/40 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-900/20 dark:text-amber-200">
-      <GitBranch className="mt-0.5 h-4 w-4 shrink-0" />
-      {notice.kind === 'no_login' ? (
-        <p className="min-w-0 break-words">
-          {t.rich('github.noLogin', { link: chunks => <Link href="/settings" className={LINK}>{chunks}</Link> })}
-        </p>
-      ) : (
-        <p className="min-w-0 break-words">
-          {t.rich('github.invite', {
+    <ClosableNote id={id} icon={<GitBranch />} className="mb-4">
+      {notice.kind === 'no_login'
+        ? t.rich('github.noLogin', { link: chunks => <Link href="/settings" className={LINK}>{chunks}</Link> })
+        : t.rich('github.invite', {
             links: () => (
               <>
                 {notice.links.map((l, i) => (
@@ -29,8 +27,6 @@ export default function GithubNotice({ notice }: { notice: GithubNoticeData | nu
               </>
             ),
           })}
-        </p>
-      )}
-    </div>
+    </ClosableNote>
   )
 }

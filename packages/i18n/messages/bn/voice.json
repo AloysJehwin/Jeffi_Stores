@@ -8,6 +8,14 @@
       "again": "Hello! আমি {name}, Jeffi Stores থেকে আবার call করলাম। বলে রাখি, call-টা কিন্তু record হচ্ছে। এখন একটু কথা বলা যাবে?",
       "called": "Hello! Jeffi Stores থেকে {name} বলছি। বলে রাখি, call-টা কিন্তু record হচ্ছে। বলুন, কী help লাগবে?"
     },
+    "opening": {
+      "owner": "Hello {owner}! আমি {name}, Jeffi Stores থেকে বলছি, আশা করি ভালো আছেন। বলে রাখি, call-টা কিন্তু record হচ্ছে। আমরা এখানকার দোকানগুলোর জন্য free-তে website বানিয়ে দিচ্ছি, {business}-এর জন্যও একটা বানিয়ে দেখাতে চাই। Link-টা এই number-এই WhatsApp করে দিই?",
+      "business": "Hello, {business}! আমি {name}, Jeffi Stores থেকে বলছি, আশা করি ভালো আছেন। বলে রাখি, call-টা কিন্তু record হচ্ছে। আমরা এখানকার দোকানগুলোর জন্য free-তে website বানিয়ে দিচ্ছি, আপনার দোকানের জন্যও একটা বানিয়ে দেখাতে চাই। Link-টা এই number-এই WhatsApp করে দিই?",
+      "name": "Hello {owner}! আমি {name}, Jeffi Stores থেকে বলছি, আশা করি ভালো আছেন। বলে রাখি, call-টা কিন্তু record হচ্ছে। আমরা এখানকার দোকানগুলোর জন্য free-তে website বানিয়ে দিচ্ছি, আপনার দোকানের জন্যও একটা বানাতে চাই। দোকানের নাম কী?",
+      "nobody": "Hello! আমি {name}, Jeffi Stores থেকে বলছি, আশা করি ভালো আছেন। বলে রাখি, call-টা কিন্তু record হচ্ছে। আমরা এখানকার দোকানগুলোর জন্য free-তে website বানিয়ে দিচ্ছি, আপনার দোকানের জন্যও একটা বানাতে চাই। দোকানের নাম কী?",
+      "sent": "Hello, {business}! আমি {name}, Jeffi Stores থেকে বলছি, আশা করি ভালো আছেন। বলে রাখি, call-টা কিন্তু record হচ্ছে। আপনার দোকানের একটা free website WhatsApp-এ পাঠিয়েছিলাম। দেখার সময় পেয়েছেন?",
+      "cutOff": "Hello! আমি {name}, Jeffi Stores থেকে আবার call করলাম, sorry, call-টা কেটে গিয়েছিল। বলে রাখি, call-টা কিন্তু record হচ্ছে। যেখানে ছিলাম, সেখান থেকে বলি?"
+    },
     "hello": {
       "morning": "Good morning",
       "afternoon": "Good afternoon",
@@ -72,5 +80,32 @@
     "whatsapp": "আপনার স্টোরের সাথে WhatsApp যুক্ত করুন: {url}",
     "domains": "আপনার ডোমেন: {url}",
     "support": "Jeffi Stores টিমের সাহায্য: {url}"
+  },
+  "work": {
+    "thing": {
+      "photo": "photo",
+      "text": "text",
+      "look": "design",
+      "section": "section",
+      "detail": "details",
+      "any": "ওই"
+    },
+    "now": {
+      "first": "এখন {thing} change করছি।",
+      "second": "{thing} change করছি, কয়েক second লাগবে।"
+    },
+    "next": "এবার {thing} change করছি, এক second।",
+    "still": {
+      "first": "{thing} change এখনও চলছে, একটু অপেক্ষা করুন।",
+      "second": "আর কয়েক second, {thing} change চলছে।",
+      "third": "{thing} change-ই করছি, এক মিনিট।"
+    },
+    "applied": {
+      "first": "এই যে, {thing} change এখন আপনার page-এ আছে। সময় পেলে দেখে নেবেন।",
+      "second": "{thing} change হয়ে গেছে, page-এ চলে এসেছে। Free হলে দেখে নেবেন।"
+    },
+    "partly": "{thing} change একটুখানিই হয়েছে, ওইটুকু page-এ আছে।",
+    "failed": "Sorry, {thing} change এখন করতে পারলাম না।",
+    "longer": "এটায় আর একটু সময় লাগবে। পুরোটা হলে WhatsApp-এ পাঠিয়ে দেব। Thank you, bye!"
   }
 }

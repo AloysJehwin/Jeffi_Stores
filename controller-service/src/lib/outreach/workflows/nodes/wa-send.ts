@@ -62,7 +62,7 @@ async function record(c: OutreachContact, actor: string, data: Record<string, un
   try {
     const status = mode === 'captured' ? 'captured' : sid ? 'sent' : 'failed'
     messageId = await saveOut(c.id, body, sid, status)
-    await mirror(c, { outreachMessageId: messageId, body, providerMessageId: sid, status, actor, media, meta: data.kind === 'buttons' ? { buttons: data.buttons } : null })
+    await mirror(c, { outreachMessageId: messageId, body, providerMessageId: sid, status, actor, media, meta: data.kind === 'buttons' || data.kind === 'list' ? { buttons: data.buttons } : null })
     await recordEvent(c.id, 'whatsapp_out', { actor, data: { ...data, to: c.phone, body, message_id: messageId, mode, status: mode === 'captured' ? 'captured' : sid ? 'sent' : 'failed' } })
   } catch (e) {
     // The message is already out: a failed log write must not fail the step, or a retry would send it again.
@@ -99,17 +99,11 @@ export async function sendWaMedia(c: OutreachContact, m: { kind: WaMediaKind; ur
 /** The body with its options as numbered lines: the fallback where the number has no interactive messages. */
 export const numbered = (body: string, buttons: string[]): string => `${body}\n\n${buttons.map((b, i) => `${i + 1}. ${b}`).join('\n')}\n\nReply with a number or the option.`
 
-/**
- * Up to three reply buttons (ids b1..b3, which the inbound handler hands back). Only a Meta Cloud number can show
- * buttons; any other provider gets the same question as numbered lines, and the tap handler accepts the number or the label.
- */
-export async function sendWaButtons(c: OutreachContact, body: string, buttons: string[], actor: string, now: Date, sender?: Sender): Promise<WaSend> {
-  const why = await refusal(c, now, actor)
-  if (why) return { ok: false, error: why }
-  const base = { kind: 'buttons', buttons }
-  const shown = `${body}\n${buttons.map(b => `▫ ${b}`).join('\n')}`
-  if ((await import('../../whatsapp')).captureMode()) return record(c, actor, base, shown, null, 'captured')
-  const [{ getFeatureFlags }, { messagingGateAllows, debitMessageEstimate }, { billingTenantId }, { getTenantSender, PLATFORM_TENANT_ID }] = await Promise.all([
+type Route = { ok: false; error: string } | { ok: true; audience: Sender | 'team'; meta: { token: string; phoneId: string } | null }
+
+/** Where an interactive message goes from: a Meta Cloud number (token and id), or null for numbered text. Checks the switches and the wallet. */
+async function interactiveRoute(c: OutreachContact, sender?: Sender): Promise<Route> {
+  const [{ getFeatureFlags }, { messagingGateAllows }, { billingTenantId }, { getTenantSender, PLATFORM_TENANT_ID }] = await Promise.all([
     import('@/lib/catalog/site-controls'),
     import('@/lib/shared/messaging/billing'),
     import('@/lib/tenancy/tenant-context'),
@@ -123,19 +117,75 @@ export async function sendWaButtons(c: OutreachContact, body: string, buttons: s
   const ecom = audience === 'ecom'
   const own = ecom ? null : audience === 'team' ? await getTenantSender(PLATFORM_TENANT_ID, 'whatsapp', 'team') : await getTenantSender(tid, 'whatsapp', 'customer')
   const meta = ecom ? null : own ? (own.provider === 'meta' ? { token: own.config.access_token, phoneId: own.config.phone_number_id } : null) : audience !== 'team' && tid === PLATFORM_TENANT_ID ? { token: process.env.META_WHATSAPP_TOKEN, phoneId: process.env.META_WHATSAPP_PHONE_NUMBER_ID } : null
-  if (!meta?.token || !meta.phoneId) {
-    const { sendWhatsAppDirect } = await import('@/lib/shared/whatsapp')
-    const sid = await sendWhatsAppDirect({ phone: c.phone, text: numbered(body, buttons), kind: 'outreach', audience })
-    return { ...(await record(c, actor, { ...base, fallback: 'numbered' }, numbered(body, buttons), sid, 'sent')), via: 'text' } as WaSend
-  }
+  return { ok: true, audience, meta: meta?.token && meta.phoneId ? { token: meta.token, phoneId: meta.phoneId } : null }
+}
+
+/** Sends a Cloud API body; the billing estimate after it never fails the send (a retry would send it twice). */
+async function sendInteractive(meta: { token: string; phoneId: string }, body: Record<string, unknown>): Promise<string | null> {
   let sid: string
   try {
-    const [{ cloudInteractive }, { sendCloudMessage }] = await Promise.all([import('@/lib/whatsapp/interactive'), import('@/lib/messaging/meta-graph')])
-    sid = await sendCloudMessage(meta.phoneId, meta.token, cloudInteractive(c.phone, { type: 'button', body, buttons }))
+    const { sendCloudMessage } = await import('@/lib/messaging/meta-graph')
+    sid = await sendCloudMessage(meta.phoneId, meta.token, body)
+  } catch {
+    return null
+  }
+  const { debitMessageEstimate } = await import('@/lib/shared/messaging/billing')
+  await Promise.resolve(debitMessageEstimate({ channel: 'whatsapp', providerSid: sid, provider: 'meta' })).catch(() => {})
+  return sid
+}
+
+/**
+ * Up to three reply buttons (ids b1..b3, which the inbound handler hands back). Only a Meta Cloud number can show
+ * buttons; any other provider gets the same question as numbered lines, and the tap handler accepts the number or the label.
+ */
+export async function sendWaButtons(c: OutreachContact, body: string, buttons: string[], actor: string, now: Date, sender?: Sender): Promise<WaSend> {
+  const why = await refusal(c, now, actor)
+  if (why) return { ok: false, error: why }
+  const base = { kind: 'buttons', buttons }
+  const shown = `${body}\n${buttons.map(b => `▫ ${b}`).join('\n')}`
+  if ((await import('../../whatsapp')).captureMode()) return record(c, actor, base, shown, null, 'captured')
+  const route = await interactiveRoute(c, sender)
+  if (!route.ok) return route
+  if (!route.meta) {
+    const { sendWhatsAppDirect } = await import('@/lib/shared/whatsapp')
+    const sid = await sendWhatsAppDirect({ phone: c.phone, text: numbered(body, buttons), kind: 'outreach', audience: route.audience })
+    return { ...(await record(c, actor, { ...base, fallback: 'numbered' }, numbered(body, buttons), sid, 'sent')), via: 'text' } as WaSend
+  }
+  let payload: Record<string, unknown>
+  try {
+    payload = (await import('@/lib/whatsapp/interactive')).cloudInteractive(c.phone, { type: 'button', body, buttons })
   } catch {
     return { ok: false, error: 'send_failed' }
   }
-  // Sent: billing or the record failing must not read as a failed send (a retry would send it twice).
-  await Promise.resolve(debitMessageEstimate({ channel: 'whatsapp', providerSid: sid, provider: 'meta' })).catch(() => {})
+  const sid = await sendInteractive(route.meta, payload)
+  if (!sid) return { ok: false, error: 'send_failed' }
+  return { ...(await record(c, actor, base, shown, sid, 'sent')), via: 'meta' } as WaSend
+}
+
+export type Choice = { kind: 'buttons'; labels: string[] } | { kind: 'list'; labels: string[]; button: string }
+
+/** The Cloud API body of a question with options whose reply ids are `ids(i)` (an Ask step's own, so a tap finds its question). */
+export function choiceBody(to: string, body: string, ch: Choice, ids: (i: number) => string): Record<string, unknown> {
+  const rows = ch.labels.map((title, i) => ({ id: ids(i), title }))
+  const action = ch.kind === 'buttons' ? { buttons: rows.map(reply => ({ type: 'reply', reply })) } : { button: ch.button, sections: [{ title: ch.button.slice(0, 24), rows }] }
+  return { messaging_product: 'whatsapp', recipient_type: 'individual', to: to.replace(/^\+/, ''), type: 'interactive', interactive: { type: ch.kind === 'buttons' ? 'button' : 'list', body: { text: body }, action } }
+}
+
+/** Reply buttons (up to 3) or a list (up to 10 rows) with the caller's reply ids; numbered lines where the number cannot show them. */
+export async function sendWaChoice(c: OutreachContact, body: string, ch: Choice, ids: (i: number) => string, actor: string, now: Date, sender?: Sender): Promise<WaSend> {
+  const why = await refusal(c, now, actor)
+  if (why) return { ok: false, error: why }
+  const base = { kind: ch.kind, buttons: ch.labels }
+  const shown = `${body}\n${ch.labels.map(b => `▫ ${b}`).join('\n')}`
+  if ((await import('../../whatsapp')).captureMode()) return record(c, actor, base, shown, null, 'captured')
+  const route = await interactiveRoute(c, sender)
+  if (!route.ok) return route
+  if (!route.meta) {
+    const { sendWhatsAppDirect } = await import('@/lib/shared/whatsapp')
+    const sid = await sendWhatsAppDirect({ phone: c.phone, text: numbered(body, ch.labels), kind: 'outreach', audience: route.audience })
+    return { ...(await record(c, actor, { ...base, fallback: 'numbered' }, numbered(body, ch.labels), sid, 'sent')), via: 'text' } as WaSend
+  }
+  const sid = await sendInteractive(route.meta, choiceBody(c.phone, body, ch, ids))
+  if (!sid) return { ok: false, error: 'send_failed' }
   return { ...(await record(c, actor, base, shown, sid, 'sent')), via: 'meta' } as WaSend
 }

@@ -2989,7 +2989,13 @@
       "errors": "{count, plural, one {{n} erreur} many {{n} erreurs} other {{n} erreurs}}",
       "by": "par {name}",
       "input": "Entrée",
-      "output": "Sortie"
+      "output": "Sortie",
+      "details": {
+        "errors": "Erreurs",
+        "time": "Heure",
+        "by": "Lancé par",
+        "tools": "Outils utilisés"
+      }
     },
     "proposed": {
       "title": "Outils proposés",
@@ -3996,6 +4002,12 @@
       "readOnlyNotice": "Vous pouvez lire cette conversation, mais pas y répondre.",
       "takeOverPlaceholder": "Répondez pour prendre le relais de l’assistant…",
       "replyPlaceholder": "Saisissez une réponse"
+    },
+    "handoffNote": {
+      "title": "Transfert de l’assistant",
+      "more": "Plus",
+      "less": "Moins",
+      "close": "Fermer la note"
     },
     "info": {
       "close": "Fermer le panneau client",

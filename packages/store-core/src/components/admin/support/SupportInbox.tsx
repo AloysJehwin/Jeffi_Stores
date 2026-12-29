@@ -229,22 +229,25 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
       <ChatListHeader
         title={t('support.title')}
         subtitle={(counts.open ?? 0) > 0 ? t('support.inbox.openCount', { count: counts.open!, n: counts.open! }) : t('support.inbox.subtitle')}
+        primary={
+          canWrite &&
+          isIndia && (
+            <button
+              type="button"
+              onClick={() => setNewChat(v => !v)}
+              aria-pressed={newChat}
+              aria-label={t('support.newChat.title')}
+              title={t('support.newChat.title')}
+              data-tour="support.newChat"
+              className={`flex h-control w-8 max-md:w-control shrink-0 items-center justify-center rounded-full max-md:relative max-md:hit-44 ${newChat ? 'bg-primary-500 text-white' : 'bg-primary-500/10 text-primary-700 hover:bg-primary-500/20 dark:text-primary-300'}`}
+            >
+              <Plus className="h-5 w-5" />
+            </button>
+          )
+        }
         actions={
           <>
             {isIndia && <WhatsAppPageLink />}
-            {canWrite && isIndia && (
-              <button
-                type="button"
-                onClick={() => setNewChat(v => !v)}
-                aria-pressed={newChat}
-                aria-label={t('support.newChat.title')}
-                title={t('support.newChat.title')}
-                data-tour="support.newChat"
-                className={`flex h-control w-8 max-md:w-control shrink-0 items-center justify-center rounded-full max-md:relative max-md:hit-44 ${newChat ? 'bg-primary-500 text-white' : 'bg-primary-500/10 text-primary-700 hover:bg-primary-500/20 dark:text-primary-300'}`}
-              >
-                <Plus className="h-5 w-5" />
-              </button>
-            )}
             <ExportButton exportKey="support.tickets" query={`q=${encodeURIComponent(q.trim())}`} filters={{ views: [filter], channels: channel ? [channel] : Object.keys(CHANNEL_LABEL) }} />
           </>
         }
@@ -266,7 +269,9 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
               </button>
             )}
           </div>
-          <div data-tour="support.filters" className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5 max-md:py-2" role="group" aria-label={t('support.inbox.filterConversations')}>
+          {/* On phones the views and the channels share one line that scrolls sideways. */}
+          <div className="max-md:-mx-3 max-md:flex max-md:gap-3 max-md:overflow-x-auto max-md:px-3 max-md:py-2 md:space-y-2">
+          <div data-tour="support.filters" className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5 max-md:m-0 max-md:shrink-0 max-md:overflow-visible max-md:p-0" role="group" aria-label={t('support.inbox.filterConversations')}>
             {TABS.map(key => (
               <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)} className={`${chip(filter === key)} inline-flex items-center`}>
                 {t(`support.filter.${key}`)}
@@ -276,12 +281,13 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
               </button>
             ))}
           </div>
-          <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5 max-md:py-2" role="group" aria-label={t('support.inbox.filterByChannel')}>
+          <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5 max-md:m-0 max-md:shrink-0 max-md:overflow-visible max-md:border-s max-md:border-border-default max-md:p-0 max-md:ps-3" role="group" aria-label={t('support.inbox.filterByChannel')}>
             {(isIndia ? CHANNELS : CHANNELS.filter(c => c !== 'whatsapp')).map(c => (
               <button key={c || 'all'} type="button" aria-pressed={channel === c} onClick={() => setChannel(c)} className={chip(channel === c)}>
                 {t(`support.channel.${c || 'all'}`)}
               </button>
             ))}
+          </div>
           </div>
         </div>
         {newChat && (

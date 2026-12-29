@@ -2,9 +2,11 @@
 
 import { useId, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters, formatNumber, type Formatters } from '@jeffi/i18n'
+import { DEFAULT_CURRENCY, createFormatters, formatNumber, type Formatters } from '@jeffi/i18n'
 import { DonutSplit, RankedBars } from '@/components/admin/dashboard/Charts'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { rsCompact } from '@/components/admin/dashboard/Primitives'
+import { signOf } from '@/components/admin/kit/format'
 import { labelAt, labelStep, PHONE_LABEL, usePhoneWidth } from '@/components/admin/kit/chart-size'
 import { InnerCards, useOwnCard } from '@/components/admin/kit/own-card'
 
@@ -62,13 +64,15 @@ function TrendLines({
   lines,
   ariaLabel,
   labelOf,
-  fmt = rsCompact,
+  fmt,
+  tickFmt = fmt,
 }: {
   months: string[]
   lines: Line[]
   ariaLabel: string
   labelOf?: (k: string, full?: boolean) => string
-  fmt?: (v: number) => string
+  fmt: (v: number) => string
+  tickFmt?: (v: number) => string
 }) {
   const t = useTranslations('admin.commerce')
   const f = createFormatters(useLocale())
@@ -119,7 +123,7 @@ function TrendLines({
                 strokeDasharray={i === yTicks.length - 1 ? undefined : '3 3'}
               />
               <text x={pad.left - 4} y={y(tick) + Math.round(fs / 3)} textAnchor="end" className="fill-foreground-muted" fontSize={fs}>
-                {fmt(tick).replace('Rs ', '')}
+                {tickFmt(tick)}
               </text>
             </g>
           ))}
@@ -242,9 +246,17 @@ export function PoValueTrendCard({ data }: { data: PoTrendPoint[] }) {
   const t = useTranslations('admin.commerce')
   const months = data.map(d => d.month)
   const lines: Line[] = [{ key: 'po', label: t('inventory.charts.poValue'), color: PO_VALUE, points: data.map(d => d.value) }]
+  const currency = useStoreConfig().region?.currency || DEFAULT_CURRENCY
+  const money = (v: number) => rsCompact(v, currency)
   return (
     <ChartCard title={t('inventory.charts.poTrend')} hint={t('inventory.charts.byOrderMonth')}>
-      <TrendLines months={months} lines={lines} ariaLabel={t('inventory.charts.poAria')} />
+      <TrendLines
+        months={months}
+        lines={lines}
+        ariaLabel={t('inventory.charts.poAria')}
+        fmt={money}
+        tickFmt={v => money(v).replace(signOf(currency).trim(), '').trim()}
+      />
     </ChartCard>
   )
 }

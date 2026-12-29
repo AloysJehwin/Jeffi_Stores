@@ -2,12 +2,12 @@
 # Makes sure jeffi/production holds ADMIN_GATEWAY_SECRET, CRON_SECRET and UPG_ALERT_SECRET (signs each store's UPI
 # bank-alert forwarding address): a missing one is generated, an existing one is never replaced (that would change
 # every forwarding address). Then copies ADMIN_GATEWAY_SECRET to jeffi/public-api/production and SOCIAL_TOKEN_ENC_KEY
-# to jeffi/messaging/production (the release does neither), and checks the copies the store apps and CronJobs read.
+# to jeffi/messaging/production (the release does neither), and checks the copies the store apps and the cron runner read.
 # Warns (only) when the Meta app keys are missing.
 # Prints no values; rollback commands go to $OUT_DIR/ensure-secrets-rollback.sh.
 # Usage: bash deploy/k8s/bootstrap/ensure-release-secrets.sh [--dry-run] [--yes] [--sync-store] [--cluster]
 #   --sync-store  refresh jeffi/store now (store-secret.sh); each release does it anyway
-#   --cluster     also check the k8s cron-secret the CronJobs use (not refreshed by the release) and fix it
+#   --cluster     also check the k8s cron-secret the cron runner uses (not refreshed by the release) and fix it
 source "$(dirname "$0")/../db/lib.sh"
 SYNC_STORE=false; CLUSTER=false
 for a in "$@"; do case $a in
@@ -91,7 +91,7 @@ for id in jeffi/messaging/production jeffi/documents/production; do
 done
 
 if $CLUSTER; then
-  say "k8s cron-secret, namespace jeffi (the CronJobs' bearer)"
+  say "k8s cron-secret, namespace jeffi (the cron runner's bearer)"
   k8s_tunnel
   python3 -I -c 'import json, sys; open(sys.argv[2], "w").write(json.load(open(sys.argv[1]))["CRON_SECRET"])' "$TMP/prod.new" "$TMP/cron.prod"
   { kubectl -n jeffi get secret cron-secret -o jsonpath='{.data.CRON_SECRET}' | base64 -d; } > "$TMP/cron.k8s" 2>/dev/null || true
@@ -126,7 +126,7 @@ case " $TODO " in *" cron "*)
 esac
 echo
 echo "Done. Rollback for Secrets Manager: bash $RB"
-echo "Pods read secrets when they start, so the next release's rollout picks the values up; CronJobs read cron-secret on every run."
+echo "Pods read secrets when they start, so the next release's rollout picks the values up; the cron runner reads cron-secret at every call."
 case " $TODO " in *" msg "*)
   echo "To send from the stores' own numbers before the next release, restart every messaging pod:"
   echo "  kubectl get deploy -A -l app=messaging-service --no-headers -o custom-columns=NS:.metadata.namespace,N:.metadata.name | while read -r ns n; do kubectl -n \"\$ns\" rollout restart deploy/\"\$n\"; done" ;;

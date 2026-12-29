@@ -41,6 +41,13 @@ describe('EcomFilters', () => {
     expect(screen.getByRole('option', { name: 'Pro' })).toBeInTheDocument()
   })
 
+  it('puts the search field first on phones, its label kept for screen readers', () => {
+    render(<EcomFilters />)
+    const field = screen.getByRole('searchbox', { name: 'Search' })
+    expect(field.parentElement).toHaveClass('max-md:order-first')
+    expect(screen.getByText('Search')).toHaveClass('max-md:sr-only')
+  })
+
   it('hides the plan dropdown when showPlan is false', () => {
     render(<EcomFilters showPlan={false} />)
     expect(screen.queryByLabelText('Plan')).not.toBeInTheDocument()

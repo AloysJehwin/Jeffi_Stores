@@ -29,7 +29,7 @@ type Tab = 'documents' | 'designs' | 'bulk'
 
 const TYPE_ICON: Record<(typeof DOCUMENT_TYPES)[number], LucideIcon> = { invoice: FileText, quotation: Quote, receipt: Receipt, packing_slip: Package, label: Tag, purchase_order: ClipboardList }
 
-export default function DocumentsClient(props: { seller: Seller | null; prices: Record<string, number>; balance: number }) {
+export default function DocumentsClient(props: { seller: Seller | null; prices: Record<string, number>; balance: number; wallet?: { balance: number; currency: string; perInr: number } }) {
   const t = useTranslations('controller.ecom')
   const [tab, setTab] = useState<Tab>('documents')
   useEffect(() => { const h = location.hash.slice(1); if (h === 'designs' || h === 'bulk') setTab(h) }, [])

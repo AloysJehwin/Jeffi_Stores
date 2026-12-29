@@ -71,7 +71,7 @@ describe('KpisSection', () => {
     expect(d.getStores).toHaveBeenCalledWith('2026-11-01', '2026-11-07')
     expect(d.getRevenue).toHaveBeenCalledWith('2026-11-01', '2026-11-07')
     expect(d.getUsage).toHaveBeenCalledWith('2026-11-01', '2026-11-07')
-    expect(screen.getByText('Rs 1,25,000')).toBeInTheDocument()
+    expect(screen.getByText('₹1,25,000')).toBeInTheDocument()
   })
 
   it('shows Unavailable for the failed loaders only', async () => {
@@ -93,9 +93,9 @@ describe('KpisSection', () => {
 
 describe('period sections', () => {
   const cases: [string, () => Promise<any>, ReturnType<typeof vi.fn>, string, string][] = [
-    ['RevenueTrendSection', () => RevenueTrendSection({ period, className: 'x' }), d.getRevenue, 'Rs 1,25,000', 'Platform revenue'],
+    ['RevenueTrendSection', () => RevenueTrendSection({ period, className: 'x' }), d.getRevenue, '₹1,25,000', 'Platform revenue'],
     ['RevenueStreamsSection', () => RevenueStreamsSection({ period }), d.getRevenue, 'Revenue by stream', 'Revenue by stream'],
-    ['WalletSection', () => WalletSection({ period }), d.getRevenue, '7 top-ups · Rs 1,50,000 held now', 'Wallet top-ups vs spend'],
+    ['WalletSection', () => WalletSection({ period }), d.getRevenue, '7 top-ups · ₹1,50,000 held now', 'Wallet top-ups vs spend'],
     ['StoresSection', () => StoresSection({ period }), d.getStores, '120 in all', 'Stores'],
     ['MessagingSection', () => MessagingSection({ period }), d.getUsage, 'Stores 1,000 · API workspaces 200 · Flagship 50', 'Messages sent'],
     ['AiSection', () => AiSection({ period }), d.getUsage, 'Store AI calls', 'AI usage'],

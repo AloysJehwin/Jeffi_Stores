@@ -3,7 +3,7 @@
 // DB-backed (jeffi_test): eBay end to end against a fake eBay. Connect and an ended token, the deletion challenge and a
 // signed notice, a product with options listed on two sites, a refusal in words, stock after a sale, a USD and a EUR
 // order (twice, then changed), shipping, a cancellation, a return with part refund and a payout. Sums to the cent.
-import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from 'vitest'
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { createHash, createSign, generateKeyPairSync } from 'crypto'
 import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../db/harness'
 import { cleanupRows, endPool } from '../db/helpers'
@@ -33,7 +33,8 @@ vi.mock('@/lib/billing/fx', async importOriginal => ({
 }))
 const typedEur = (rate: number) => JSON.stringify({ EUR: { rate, on: '2026-12-21' } })
 
-describe.skipIf(!API_DB_ENABLED)('eBay end to end (real DB, fake eBay)', () => {
+// eBay's calls per second are kept for real, so a case can take longer than the usual five seconds.
+describe.skipIf(!API_DB_ENABLED)('eBay end to end (real DB, fake eBay)', { timeout: 30_000 }, () => {
   let db: typeof import('@/lib/shared/db')
   let fake: FakeEbay
   const tag = uniqueSuffix().replace(/[^A-Za-z0-9]/g, '').slice(-8)
@@ -63,8 +64,9 @@ describe.skipIf(!API_DB_ENABLED)('eBay end to end (real DB, fake eBay)', () => {
       variants[size] = v!.id
     }
   })
-  afterEach(() => vi.unstubAllGlobals())
+  // The fake stays between the cases: the third goes on with the second's, and no case reaches the real eBay.
   afterAll(async () => {
+    vi.unstubAllGlobals()
     const mo = await db.queryMany<{ order_id: string }>(`SELECT order_id::text FROM marketplace_orders WHERE channel = 'ebay' AND external_order_id = ANY($1::text[])`, [[US_ID, DE_ID]])
     orderIds.push(...mo.map(r => r.order_id).filter(Boolean))
     await db.query(`DELETE FROM marketplace_webhook_events WHERE channel = 'ebay' AND external_order_id = ANY($1::text[])`, [[US_ID, DE_ID]]).catch(() => {})

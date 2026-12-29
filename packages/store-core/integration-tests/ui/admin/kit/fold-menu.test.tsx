@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { render, screen, fireEvent, act, waitFor } from '@testing-library/react'
 import { ActionCorner, PageActionsTarget, PrimarySlot } from '@/components/admin/kit/core'
+import { Dialog } from '@/components/admin/kit/dialog'
+import Popover from '@/components/ui/Popover'
 
 vi.mock('next/link', () => ({
   default: ({ href, children, ...rest }: any) => (
@@ -190,6 +192,16 @@ describe('the "…" menu by keyboard', () => {
     expect(more()).toHaveFocus()
   })
 
+  it('closes on Escape when a tap opened it and the focus stayed on "…"', () => {
+    corner()
+    act(() => more().focus())
+    fireEvent.click(more(), { detail: 1 })
+    expect(more()).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.keyDown(more(), { key: 'Escape' })
+    expect(more()).toHaveAttribute('aria-expanded', 'false')
+    expect(more()).toHaveFocus()
+  })
+
   it('closes when Tab leaves it', () => {
     corner()
     fireEvent.keyDown(more(), { key: 'ArrowDown' })
@@ -210,6 +222,65 @@ describe('the "…" menu by keyboard', () => {
   })
 })
 
+// As globals.css draws it: a closed menu hides its rows (kept in place, a popup a row rendered stays); "…" sits at the top right.
+function layout() {
+  vi.spyOn(Element.prototype, 'getClientRects').mockImplementation(function (this: Element) {
+    const corner = this.closest('[data-fold-panel]')?.parentElement
+    const shut = corner?.getAttribute('data-fold') === 'menu' && !corner.hasAttribute('data-open')
+    const hidden = shut && (!corner!.hasAttribute('data-held') || !!this.closest('[data-fold-item]'))
+    return (hidden ? [] : [{ width: 1, height: 1 }]) as unknown as DOMRectList
+  })
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    const r = this.hasAttribute('data-fold-more') ? { top: 10, left: 300, width: 32, height: 32 } : { top: 200, left: 20, width: 100, height: 32 }
+    return { ...r, right: r.left + r.width, bottom: r.top + r.height, x: r.left, y: r.top, toJSON() {} } as DOMRect
+  })
+}
+
+function SharePop() {
+  const [open, setOpen] = useState(false)
+  const btn = useRef<HTMLButtonElement>(null)
+  return (
+    <>
+      <button ref={btn} type="button" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+        Share
+      </button>
+      <Popover open={open} anchor={btn} placement="bottom-end" role="dialog" aria-label="Share panel" onDismiss={() => setOpen(false)}>
+        <button type="button">Copy link</button>
+      </Popover>
+    </>
+  )
+}
+
+function Settings({ inPlace = false }: { inPlace?: boolean }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Settings
+      </button>
+      {inPlace ? (
+        open && (
+          <div className="fixed inset-0">
+            <div role="dialog" aria-label="Settings panel">
+              <button type="button" onClick={() => setOpen(false)}>
+                Done
+              </button>
+            </div>
+          </div>
+        )
+      ) : (
+        <Dialog open={open} onClose={() => setOpen(false)} title="Settings panel">
+          <button type="button" onClick={() => setOpen(false)}>
+            Done
+          </button>
+        </Dialog>
+      )}
+    </>
+  )
+}
+
+const frame = () => act(() => new Promise(r => setTimeout(r, 20)))
+
 describe('choosing from the "…" menu', () => {
   it('runs the action and closes the menu', async () => {
     const onExport = vi.fn()
@@ -220,19 +291,139 @@ describe('choosing from the "…" menu', () => {
     await waitFor(() => expect(more()).toHaveAttribute('aria-expanded', 'false'))
   })
 
-  it('stays open while an action shows a popup of its own, and closes with it', async () => {
+  it('closes when an action opens a popup of its own: only the popup stays, hung on "…"', async () => {
+    layout()
     render(
       <ActionCorner className="flex">
         <button type="button">Export</button>
-        <Share />
+        <SharePop />
       </ActionCorner>
     )
     fireEvent.click(more(), { detail: 1 })
     fireEvent.click(screen.getByRole('menuitem', { name: 'Share' }))
-    await act(() => new Promise(r => setTimeout(r, 20)))
-    expect(more()).toHaveAttribute('aria-expanded', 'true')
+    expect(more()).toHaveAttribute('aria-expanded', 'false')
+    const panel = screen.getByRole('dialog', { name: 'Share panel' })
+    // Below "…" (top 10, height 32, gap 4), its end edge on the end edge of "…".
+    expect(panel.style.top).toBe('46px')
+    expect(panel.style.left).toBe(`${332 - panel.offsetWidth}px`)
+    expect(panel.style.visibility).toBe('')
+  })
+
+  it('gives the focus back to "…" when the popup closes on Escape', async () => {
+    layout()
+    render(
+      <ActionCorner className="flex">
+        <button type="button">Export</button>
+        <SharePop />
+      </ActionCorner>
+    )
+    fireEvent.click(more(), { detail: 1 })
     fireEvent.click(screen.getByRole('menuitem', { name: 'Share' }))
-    await waitFor(() => expect(more()).toHaveAttribute('aria-expanded', 'false'))
+    const copy = screen.getByRole('button', { name: 'Copy link' })
+    copy.focus()
+    fireEvent.keyDown(copy, { key: 'Escape' })
+    await frame()
+    expect(screen.queryByRole('dialog', { name: 'Share panel' })).toBeNull()
+    expect(more()).toHaveFocus()
+  })
+
+  it('closes the popup on a tap outside, and a tap on "…" brings the menu back alone', async () => {
+    layout()
+    render(
+      <>
+        <p>Page</p>
+        <ActionCorner className="flex">
+          <button type="button">Export</button>
+          <SharePop />
+        </ActionCorner>
+      </>
+    )
+    fireEvent.click(more(), { detail: 1 })
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Share' }))
+    fireEvent.pointerDown(screen.getByText('Page'))
+    expect(screen.queryByRole('dialog', { name: 'Share panel' })).toBeNull()
+
+    fireEvent.click(more(), { detail: 1 })
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Share' }))
+    fireEvent.pointerDown(more())
+    fireEvent.click(more(), { detail: 1 })
+    expect(screen.queryByRole('dialog', { name: 'Share panel' })).toBeNull()
+    expect(more()).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('goes when an action opens a dialog, and the dialog closing gives the focus to "…"', async () => {
+    layout()
+    render(
+      <ActionCorner className="flex">
+        <button type="button">Export</button>
+        <Settings />
+      </ActionCorner>
+    )
+    fireEvent.click(more(), { detail: 1 })
+    const row = screen.getByRole('menuitem', { name: 'Settings' })
+    row.focus()
+    fireEvent.click(row)
+    expect(more()).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    await frame()
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    await frame()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(more()).toHaveFocus()
+  })
+
+  it('keeps a popup a row renders in place, without the menu, and never makes rows of its buttons', async () => {
+    layout()
+    const { container } = render(
+      <ActionCorner className="flex">
+        <button type="button">Export</button>
+        <Settings inPlace />
+      </ActionCorner>
+    )
+    fireEvent.click(more(), { detail: 1 })
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Settings' }))
+    const box = container.querySelector('.action-corner')!
+    expect(more()).toHaveAttribute('aria-expanded', 'false')
+    expect(box).toHaveAttribute('data-held')
+    await frame()
+    const done = screen.getByRole('button', { name: 'Done' })
+    expect(done.getClientRects()).toHaveLength(1)
+    expect(done).not.toHaveAttribute('data-fold-item')
+    fireEvent.click(done)
+    await frame()
+    expect(box).not.toHaveAttribute('data-held')
+  })
+
+  it('goes when another pop-up opens elsewhere', () => {
+    function Elsewhere() {
+      const [open, setOpen] = useState(false)
+      const btn = useRef<HTMLButtonElement>(null)
+      return (
+        <>
+          <button ref={btn} type="button" onClick={() => setOpen(true)}>
+            Filters
+          </button>
+          <Popover open={open} anchor={btn} role="listbox" onDismiss={() => setOpen(false)}>
+            <span>Option</span>
+          </Popover>
+        </>
+      )
+    }
+    render(
+      <>
+        <Elsewhere />
+        <ActionCorner className="flex">
+          <button type="button">Export</button>
+          <button type="button">Print</button>
+        </ActionCorner>
+      </>
+    )
+    fireEvent.click(more(), { detail: 0 })
+    expect(more()).toHaveAttribute('aria-expanded', 'true')
+    // By keyboard, without a press outside the menu.
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }), { detail: 0 })
+    expect(screen.getByRole('listbox')).toBeInTheDocument()
+    expect(more()).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('closes on a tap outside', () => {

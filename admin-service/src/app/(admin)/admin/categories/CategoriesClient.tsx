@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useEffect, useMemo, Fragment } from 'react'
+import { useState, useCallback, useEffect, useMemo, Fragment, type ReactNode } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
@@ -20,6 +20,8 @@ import {
 import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import CategoriesMobileList from './_components/CategoriesMobileList'
+import { useCategoryColumns } from './_components/category-columns'
+import type { CardDetail } from '@/components/admin/kit/card-details'
 import CategoryIcon from '@/components/visitor/CategoryIcon'
 import HoverCard from '@/components/ui/HoverCard'
 import Toggle from '@/components/ui/Toggle'
@@ -293,6 +295,8 @@ function PolicyExpandRow({
 
 function SortableRow({
   category,
+  cols,
+  picked,
   isSubcat,
   collapsed,
   onToggleCollapse,
@@ -306,6 +310,10 @@ function SortableRow({
   backUrl = '/admin/categories',
 }: {
   category: Category
+  /** The columns between the category and its actions, as the person chose them. */
+  cols: CardDetail<Category>[]
+  /** The person chose the columns: the slug shows at every width. */
+  picked: boolean
   isSubcat: boolean
   collapsed?: boolean
   onToggleCollapse?: () => void
@@ -343,6 +351,39 @@ function SortableRow({
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.4 : 1,
+  }
+
+  const cells: Record<string, ReactNode> = {
+    slug: (
+      <td key="slug" className={`${picked ? '' : 'hidden lg:table-cell '}px-4 py-3 whitespace-nowrap text-sm text-foreground-secondary`}>
+        <span className="block max-w-[200px] truncate" title={category.slug}><Ltr>{category.slug}</Ltr></span>
+      </td>
+    ),
+    order: <td key="order" className="px-4 py-3 whitespace-nowrap text-end text-sm tabular-nums text-foreground">{category.display_order}</td>,
+    status: (
+      <td key="status" className="px-4 py-3 whitespace-nowrap">
+        <RequireWrite
+          scope="categories:write"
+          fallback={
+            <span
+              className={`${badgeCls(category.is_active ? 'green' : 'muted')}`}
+            >
+              {category.is_active ? tc('status.active') : tc('status.inactive')}
+            </span>
+          }
+        >
+          <button
+            onClick={e => {
+              e.stopPropagation()
+              onToggleStatus?.()
+            }}
+            className={`${badgeCls(category.is_active ? 'green' : 'muted')} hover:opacity-75 transition-opacity`}
+          >
+            {category.is_active ? tc('status.active') : tc('status.inactive')}
+          </button>
+        </RequireWrite>
+      </td>
+    ),
   }
 
   return (
@@ -480,32 +521,14 @@ function SortableRow({
           )}
         </div>
       </td>
-      <td className="hidden lg:table-cell px-4 py-3 whitespace-nowrap text-sm text-foreground-secondary">
-        <span className="block max-w-[200px] truncate" title={category.slug}><Ltr>{category.slug}</Ltr></span>
-      </td>
-      <td className="px-4 py-3 whitespace-nowrap text-end text-sm tabular-nums text-foreground">{category.display_order}</td>
-      <td className="px-4 py-3 whitespace-nowrap">
-        <RequireWrite
-          scope="categories:write"
-          fallback={
-            <span
-              className={`${badgeCls(category.is_active ? 'green' : 'muted')}`}
-            >
-              {category.is_active ? tc('status.active') : tc('status.inactive')}
-            </span>
-          }
-        >
-          <button
-            onClick={e => {
-              e.stopPropagation()
-              onToggleStatus?.()
-            }}
-            className={`${badgeCls(category.is_active ? 'green' : 'muted')} hover:opacity-75 transition-opacity`}
-          >
-            {category.is_active ? tc('status.active') : tc('status.inactive')}
-          </button>
-        </RequireWrite>
-      </td>
+      {cols.map(
+        c =>
+          cells[c.key] ?? (
+            <td key={c.key} className={`px-4 py-3 whitespace-nowrap text-sm text-foreground-secondary ${c.num ? 'text-end tabular-nums' : ''}`}>
+              {c.render(category)}
+            </td>
+          )
+      )}
       <td className="px-4 py-3 whitespace-nowrap text-end text-sm font-medium" onClick={e => e.stopPropagation()}>
         <RequireWrite scope="categories:write">
           <RowActions
@@ -661,6 +684,8 @@ export default function CategoriesClient({
     typeFilter === 'sub'
       ? pagedSubOnly
       : mainCategories.flatMap(m => [m, ...(collapsed.has(m.id) ? [] : getSubcats(m.id))])
+  const columns = useCategoryColumns(flatOrder)
+  const span = columns.cols.length + 2
 
   const saveReorder = async (updated: Category[]) => {
     setSaving(true)
@@ -806,15 +831,11 @@ export default function CategoriesClient({
                     <th className="px-4 py-2.5 text-start text-xs font-medium text-foreground-muted">
                       {t('categories.labels.category')}
                     </th>
-                    <th className="hidden lg:table-cell px-4 py-2.5 text-start text-xs font-medium text-foreground-muted">
-                      {t('categories.labels.slug')}
-                    </th>
-                    <th className="px-4 py-2.5 text-end text-xs font-medium text-foreground-muted">
-                      {t('categories.labels.order')}
-                    </th>
-                    <th className="px-4 py-2.5 text-start text-xs font-medium text-foreground-muted">
-                      {t('categories.labels.status')}
-                    </th>
+                    {columns.cols.map(c => (
+                      <th key={c.key} className={columns.head(c)}>
+                        {c.label}
+                      </th>
+                    ))}
                     <th className="px-4 py-2.5 text-end text-xs font-medium text-foreground-muted">
                       {t('categories.labels.actions')}
                     </th>
@@ -830,6 +851,8 @@ export default function CategoriesClient({
                             <SortableRow
                               key={sub.id}
                               category={sub}
+                              cols={columns.cols}
+                              picked={columns.picked}
                               isSubcat={true}
                               productCount={productCounts[sub.id] || 0}
                               onDeleted={() => handleCategoryDeleted(sub.id)}
@@ -843,7 +866,7 @@ export default function CategoriesClient({
                               <PolicyExpandRow
                                 category={categories.find(c => c.id === sub.id) ?? sub}
                                 parentCategory={parentCat}
-                                colSpan={5}
+                                colSpan={span}
                                 onSaved={handleSaved}
                                 onClose={() => setPolicyOpenId(null)}
                               />
@@ -853,7 +876,7 @@ export default function CategoriesClient({
                       })
                     ) : (
                       <tr>
-                        <td colSpan={5}>
+                        <td colSpan={span}>
                           <EmptyState bare title={t('categories.list.noSubcategories')} />
                         </td>
                       </tr>
@@ -870,6 +893,8 @@ export default function CategoriesClient({
                           <SortableRow
                             key={cat.id}
                             category={cat}
+                            cols={columns.cols}
+                            picked={columns.picked}
                             isSubcat={false}
                             collapsed={isCollapsed}
                             onToggleCollapse={() => toggleCollapse(cat.id)}
@@ -888,7 +913,7 @@ export default function CategoriesClient({
                           {policyOpenId === cat.id && (
                             <PolicyExpandRow
                               category={categories.find(c => c.id === cat.id) ?? cat}
-                              colSpan={5}
+                              colSpan={span}
                               onSaved={handleSaved}
                               onClose={() => setPolicyOpenId(null)}
                             />
@@ -899,6 +924,8 @@ export default function CategoriesClient({
                                 <SortableRow
                                   key={sub.id}
                                   category={sub}
+                                  cols={columns.cols}
+                                  picked={columns.picked}
                                   isSubcat={true}
                                   productCount={productCounts[sub.id] || 0}
                                   onDeleted={() => handleCategoryDeleted(sub.id)}
@@ -914,7 +941,7 @@ export default function CategoriesClient({
                                   <PolicyExpandRow
                                     category={categories.find(c => c.id === sub.id) ?? sub}
                                     parentCategory={cat}
-                                    colSpan={5}
+                                    colSpan={span}
                                     onSaved={handleSaved}
                                     onClose={() => setPolicyOpenId(null)}
                                   />
@@ -926,7 +953,7 @@ export default function CategoriesClient({
                     })
                   ) : (
                     <tr>
-                      <td colSpan={5}>
+                      <td colSpan={span}>
                         <EmptyState bare title={t('categories.list.noCategories')} />
                       </td>
                     </tr>
@@ -964,6 +991,8 @@ export default function CategoriesClient({
             backUrl={backUrl}
             onToggleStatus={handleToggleStatus}
             onDeleted={handleCategoryDeleted}
+            shown={columns.shown}
+            lacking={columns.lacking}
           />
         )}
       </div>

@@ -3,8 +3,9 @@ import { GoogleProvider } from '../src/providers/google'
 import { ReplicateProvider } from '../src/providers/replicate'
 import { SdWebuiProvider } from '../src/providers/sd-webui'
 import { imageDims, nearestAspect } from '../src/providers/types'
-import { ollamaChat, ollamaEmbed, ollamaInstalledModels } from '../src/providers/ollama'
-import { ocrProbe, ocrStatus, runOcr } from '../src/providers/paddleocr'
+import { ollamaCapabilities, ollamaChat, ollamaEmbed, ollamaInstalledModels } from '../src/providers/ollama'
+import { ocrProbe, ocrStatus, runOcr, runVision } from '../src/providers/paddleocr'
+import { RAZER_MODEL } from '../src/config'
 
 const PNG_B64 = Buffer.from('89504e470d0a1a0a0000000d49484452000002000000030008060000', 'hex').toString('base64')
 
@@ -191,11 +192,29 @@ describe('ollama usage mapping', () => {
     expect(r).toMatchObject({ promptTokens: 0, completionTokens: 0, toolCalls: [{ name: 'f', arguments: { a: 1 } }] })
   })
 
-  it('chat runs the requested razer model', async () => {
+  it('chat runs the one razer model whatever the hint or the request names', async () => {
     const calls = mockFetch(() => ({ message: { content: 'hi' } }))
-    const r = await ollamaChat({ messages: [{ role: 'user', content: 'x' }], modelHint: 'fast', models: { razer: 'qwen3:30b' } })
-    expect(r.model).toBe('qwen3:30b')
-    expect(body(calls[calls.length - 1]).model).toBe('qwen3:30b')
+    const r = await ollamaChat({ messages: [{ role: 'user', content: 'x' }], modelHint: 'agent', models: { razer: 'qwen2.5:7b' } })
+    expect(r.model).toBe(RAZER_MODEL)
+    expect(body(calls[calls.length - 1]).model).toBe(RAZER_MODEL)
+  })
+
+  it('reads pictures with the one razer model past PaddleOCR', async () => {
+    const calls = mockFetch(url => (url.endsWith('/api/chat') ? { message: { content: 'INVOICE 42' } } : {}))
+    const r = await runVision([PNG_B64, PNG_B64], 'read it')
+    expect(r).toMatchObject({ ok: true, text: 'INVOICE 42', model: RAZER_MODEL, provider: 'ollama' })
+    expect(body(calls[calls.length - 1])).toMatchObject({ model: RAZER_MODEL, messages: [{ content: 'read it', images: [PNG_B64, PNG_B64] }] })
+  })
+
+  it('reads the model capabilities from /api/show', async () => {
+    const calls = mockFetch(url => (url.endsWith('/api/show') ? { capabilities: ['completion', 'vision', 7] } : {}))
+    expect(await ollamaCapabilities('gemma3:4b')).toEqual(['completion', 'vision'])
+    expect(calls[calls.length - 1].url).toMatch(/\/api\/show$/)
+    expect(body(calls[calls.length - 1])).toEqual({ model: 'gemma3:4b' })
+    mockFetch(() => ({ details: {} }))
+    expect(await ollamaCapabilities('older-ollama')).toEqual([])
+    mockFetch(() => new Response('', { status: 404 }))
+    await expect(ollamaCapabilities('missing')).rejects.toThrow('Ollama show HTTP 404')
   })
 
   it('lists installed models from /api/tags', async () => {

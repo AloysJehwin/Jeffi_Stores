@@ -9,5 +9,6 @@
   {"name": "ENABLE_UPI", "value": "false"},
   {"name": "IN_PROCESS_CRON", "value": "false"},
   {"name": "POOL_AUTOSCALE_ENABLED", "value": "false"},
+  {"name": "SHOWCASE_CUSTOM_DESIGN", "value": "off"},
   {"name": "REHEARSAL_SAFE_MODE", "value": "true"}
 ]

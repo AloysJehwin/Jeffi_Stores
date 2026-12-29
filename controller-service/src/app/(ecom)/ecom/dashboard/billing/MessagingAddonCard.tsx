@@ -7,6 +7,7 @@ import { intlTag } from '@jeffi/i18n'
 import { useToast } from '@/contexts/ToastContext'
 import type { MessagingAddonState } from '@controller/lib/ecom/messaging-addon-state'
 import { LineCouponNote } from '../../_ui/CouponBill'
+import { cardCls } from '../_components/surface'
 
 type Channel = 'sms' | 'whatsapp'
 
@@ -146,8 +147,8 @@ export default function MessagingAddonCard({ initial, tenantSlug }: { initial: M
   }
 
   return (
-    <div className="rounded-2xl border border-border-default bg-surface-elevated p-6 max-md:p-4">
-      <h2 className="text-sm font-semibold text-foreground-muted uppercase tracking-widest mb-4">{TIER_LABEL.both}</h2>
+    <div data-card="" className={cardCls}>
+      <h2 className="text-base font-semibold text-foreground mb-4">{TIER_LABEL.both}</h2>
       {s.lineStatus === 'awaiting_payment' ? (
         <div className="flex flex-wrap items-center gap-4">
           <div className="min-w-0 flex-1 basis-48">

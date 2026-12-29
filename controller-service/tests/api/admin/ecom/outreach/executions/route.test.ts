@@ -19,6 +19,7 @@ vi.mock('@controller/lib/outreach/workflows/executions', () => ({
   EXECUTION_STATUSES: ['scheduled', 'starting', 'running', 'completed', 'cancelled', 'failed'],
   ROWS_MAX: 5000,
 }))
+vi.mock('@controller/lib/outreach/dnd-checked', () => ({ DND_EVIDENCE: ['consent', 'checked'] }))
 
 import { GET, POST } from '@controller/app/api/(admin)/admin/ecom/outreach/executions/route'
 import { requireAdminScope } from '@/lib/auth/jwt'
@@ -86,6 +87,16 @@ describe('POST /executions', () => {
     const r = await POST(req('POST', { workflowId: WF, mode: 'test', dry: true, draft: true, source: rows }))
     expect(await r.json()).toEqual({ id: 'e1', execution: { id: 'e1' } })
     expect(m.create).toHaveBeenLastCalledWith({ workflowId: WF, mode: 'test', dry: true, draft: true, source: rows }, actor)
+  })
+
+  it("passes a person's DND tick per typed number through, and refuses any other evidence", async () => {
+    const body = { workflowId: WF, mode: 'production', source: rows, dnd: [{ phone: '+910000000001', evidence: 'consent' }, { phone: '+910000000002', evidence: 'checked' }] }
+    expect((await POST(req('POST', body))).status).toBe(201)
+    expect(m.create).toHaveBeenLastCalledWith(body, actor)
+    m.create.mockClear()
+    expect((await POST(req('POST', { ...body, dnd: [{ phone: '+910000000001', evidence: 'imported' }] }))).status).toBe(400)
+    expect((await POST(req('POST', { ...body, dnd: [{ evidence: 'consent' }] }))).status).toBe(400)
+    expect(m.create).not.toHaveBeenCalled()
   })
 
   it('400 on a malformed body', async () => {

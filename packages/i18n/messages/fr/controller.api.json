@@ -33,6 +33,8 @@
   "nothingToSubscribeTo": "Aucun élément auquel s'abonner.",
   "couldNotStartTheSubscriptionPleaseTry": "Impossible de démarrer l'abonnement. Veuillez réessayer.",
   "notAllowed": "Non autorisé",
+  "designUnpaid": "Le design de votre site n’est pas encore payé. Revenez à Votre site pour le payer, ou prenez notre design standard, qui est gratuit.",
+  "designUnused": "Vous avez déjà payé un design pour votre site, mais cette demande ne l’utilise pas. Une fois la demande envoyée, ce choix ne peut plus être modifié.",
   "siteNotFound2": "Site introuvable",
   "invalidFormData": "Données du formulaire non valides",
   "theFileIsOver5MbUpload": "Le fichier dépasse 5 MB. Veuillez importer un fichier plus léger.",
@@ -48,10 +50,19 @@
   "aVerificationCodeHasBeenSentTo": "Un code de vérification a été envoyé à votre adresse e-mail.",
   "tenantNotFound": "Locataire introuvable",
   "invalidWorkflowId": "Identifiant de workflow non valide",
+  "notesEmpty": "Saisissez ou collez d'abord les notes",
   "invalidRunId": "Identifiant d'exécution non valide",
   "invalidAgentId": "Identifiant d'agent non valide",
   "unknownProgram": "Programme inconnu",
   "conversationNotFound": "Conversation introuvable",
+  "incidents": {
+    "notFound": "Cet incident est introuvable.",
+    "notFixed": "Les personnes concernées ne peuvent être prévenues qu’une fois l’incident corrigé.",
+    "closed": "Ce problème est clos et n’accepte plus de détails.",
+    "fileTooLarge": "Le fichier est trop volumineux. Les images et les documents peuvent faire jusqu’à 10 Mo, les vidéos jusqu’à 25 Mo et les messages vocaux jusqu’à 16 Mo.",
+    "unsupportedFile": "Ce type de fichier ne peut pas être ajouté. Utilisez une image, une vidéo, un message vocal ou un fichier PDF, texte, CSV, JSON, ZIP, Word ou Excel.",
+    "tooManyFiles": "Ce problème ne peut plus recevoir de fichiers. Décrivez le reste par écrit."
+  },
   "storeNotFound": "Boutique introuvable",
   "unknownDocumentType": "Type de document inconnu",
   "jeffiStoresIsNotProvisionedOrManaged": "Jeffi Stores n'est ni provisionné ni géré par le contrôleur",
@@ -100,8 +111,12 @@
   "teamWaSystemTakeover": "{name} a pris le relais du workflow",
   "teamWaSystemHandback": "{name} a rendu la main au workflow",
   "codesReachIndianNumbersOnly": "Les codes ne sont envoyés qu'aux numéros indiens pour le moment. Utilisez votre adresse e-mail.",
+  "signInLinkEnded": "Ce lien de connexion a expiré. Saisissez votre numéro ou votre adresse e-mail pour recevoir un nouveau code.",
   "topUpAbroad": "Les rechargements en ligne ne sont pas encore disponibles pour les boutiques situées hors de l'Inde. Écrivez à support@jeffistores.in pour ajouter du solde.",
   "upiIndiaOnly": "UPI fonctionne uniquement pour les boutiques situées en Inde.",
   "payAbroad": "Les paiements en ligne ne sont pas encore disponibles pour les boutiques situées hors de l'Inde. Écrivez à support@jeffistores.in et nous organiserons cela avec vous.",
-  "mandatoryAbroad": "Les paiements par carte depuis l'étranger sont désactivés, cette boutique n'a donc pas pu payer. Approuvez-la avec le paiement facultatif."
+  "mandatoryAbroad": "Les paiements par carte depuis l'étranger sont désactivés, cette boutique n'a donc pas pu payer. Approuvez-la avec le paiement facultatif.",
+  "topUpReload": "La devise de votre portefeuille a changé. Rechargez la page et réessayez.",
+  "regionSubscribed": "Cet espace de travail a un abonnement en cours : son pays ne peut pas être changé pour l'instant.",
+  "regionWalletHeld": "Le portefeuille de cet espace de travail contient de l'argent dans sa propre devise : son pays ne peut pas être changé pour l'instant."
 }

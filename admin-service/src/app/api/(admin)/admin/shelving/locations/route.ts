@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
-import { listLocations, createLocation } from '@/lib/catalog/shelf'
+import { listLocations, createLocation, deleteRack } from '@/lib/catalog/shelf'
 import { z } from 'zod'
 import { parseBody, zNonEmpty, zUuid } from '@/lib/shared/validate'
 
@@ -57,6 +57,29 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Location already exists' }, { status: 409 })
     }
     if (e.message === 'Warehouse not found') return NextResponse.json({ error: e.message }, { status: 404 })
+    return NextResponse.json({ error: e.message }, { status: 500 })
+  }
+}
+
+// A whole rack, when none of its shelves holds stock: ?warehouse_id=&aisle=&rack=
+export async function DELETE(request: NextRequest) {
+  const admin = await authenticateAdmin(request)
+  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!hasScope(admin.role, admin.scopes, 'shelving:write'))
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+
+  const q = request.nextUrl.searchParams
+  const warehouseId = q.get('warehouse_id') || ''
+  const aisle = q.get('aisle')?.trim() || ''
+  const rack = q.get('rack')?.trim() || ''
+  if (!zUuid.safeParse(warehouseId).success || !aisle || !rack)
+    return NextResponse.json({ error: 'warehouse_id, aisle and rack required' }, { status: 400 })
+  try {
+    const deleted = await deleteRack(warehouseId, aisle, rack)
+    if (!deleted) return NextResponse.json({ error: 'Rack not found' }, { status: 404 })
+    return NextResponse.json({ ok: true, deleted })
+  } catch (e: any) {
+    if (e.message?.includes('Cannot delete')) return NextResponse.json({ error: e.message }, { status: 409 })
     return NextResponse.json({ error: e.message }, { status: 500 })
   }
 }

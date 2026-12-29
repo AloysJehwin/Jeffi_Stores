@@ -153,6 +153,14 @@ ALTER TABLE ONLY public.admin_export_presets
     ADD CONSTRAINT admin_export_presets_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.admins(id) ON DELETE CASCADE;
 
 
+--
+-- Name: admin_list_columns admin_list_columns_admin_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.admin_list_columns
+    ADD CONSTRAINT admin_list_columns_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.admins(id) ON DELETE CASCADE;
+
+
 
 --
 -- Name: admins admins_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -881,6 +889,12 @@ ALTER TABLE ONLY public.support_message_attachments
 ALTER TABLE ONLY public.support_ai_actions
     ADD CONSTRAINT support_ai_actions_session_id_fkey FOREIGN KEY (session_id) REFERENCES public.support_sessions(id) ON DELETE CASCADE;
 
+ALTER TABLE ONLY public.support_note_closes
+    ADD CONSTRAINT support_note_closes_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.admins(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.support_note_closes
+    ADD CONSTRAINT support_note_closes_session_id_fkey FOREIGN KEY (session_id) REFERENCES public.support_sessions(id) ON DELETE CASCADE;
+
 ALTER TABLE ONLY public.reply_context_sends
     ADD CONSTRAINT reply_context_sends_context_id_fkey FOREIGN KEY (context_id) REFERENCES public.reply_contexts(id) ON DELETE CASCADE;
 
@@ -1138,6 +1152,9 @@ ALTER TABLE ONLY public.admin_widget_layouts ADD CONSTRAINT admin_widget_layouts
 ALTER TABLE ONLY public.analytics_dashboards ADD CONSTRAINT analytics_dashboards_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES public.admins(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.analytics_dashboards ADD CONSTRAINT analytics_dashboards_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES public.admins(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.analytics_dashboard_shares ADD CONSTRAINT analytics_dashboard_shares_dashboard_id_fkey FOREIGN KEY (dashboard_id) REFERENCES public.analytics_dashboards(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.admin_card_alert_states ADD CONSTRAINT admin_card_alert_states_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.admins(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.analytics_dashboard_watchers ADD CONSTRAINT analytics_dashboard_watchers_dashboard_id_fkey FOREIGN KEY (dashboard_id) REFERENCES public.analytics_dashboards(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.analytics_dashboard_watchers ADD CONSTRAINT analytics_dashboard_watchers_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.admins(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.analytics_dashboard_shares ADD CONSTRAINT analytics_dashboard_shares_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.admins(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.bank_accounts ADD CONSTRAINT bank_accounts_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.admins(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.bank_statement_imports ADD CONSTRAINT bank_statement_imports_account_id_fkey FOREIGN KEY (account_id) REFERENCES public.bank_accounts(id) ON DELETE CASCADE;

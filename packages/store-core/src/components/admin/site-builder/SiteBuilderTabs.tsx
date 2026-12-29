@@ -2,7 +2,23 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import SiteBuilderSwitch from './SiteBuilderSwitch'
 
-/** Settings → Site builder: two builders, one live. The "Live" badge marks the one customers see; the control on the right makes the other live. */
+type Builder = 'site' | 'homepage'
+
+/** The builder the control would make live: the one that is not live now, the site only once it has pages. */
+const otherOf = (live: Builder, siteStarted: boolean): Builder | null => (live === 'site' ? 'homepage' : siteStarted ? 'site' : null)
+
+/** The control for the page header's actions: on phones it waits behind "…" there, from md up it stands beside the tabs. */
+export function MakeLiveAction({ live, siteStarted }: { live: Builder; siteStarted: boolean }) {
+  const other = otherOf(live, siteStarted)
+  if (!other) return null
+  return (
+    <div className="hidden max-md:contents">
+      <SiteBuilderSwitch target={other} live={false} />
+    </div>
+  )
+}
+
+/** Settings → Site builder: two builders, one live. The "Live" badge marks the one customers see; the control on the right makes the other live (phones: MakeLiveAction in the header). */
 export default function SiteBuilderTabs({
   active,
   live,
@@ -10,14 +26,14 @@ export default function SiteBuilderTabs({
   homepageHref,
   siteStarted,
 }: {
-  active: 'site' | 'homepage'
-  live: 'site' | 'homepage'
+  active: Builder
+  live: Builder
   siteHref: string
   homepageHref: string
   siteStarted: boolean
 }) {
   const t = useTranslations('admin.core')
-  const tab = (id: 'site' | 'homepage', href: string, label: string) => (
+  const tab = (id: Builder, href: string, label: string) => (
     <Link
       href={href}
       aria-current={active === id ? 'page' : undefined}
@@ -29,17 +45,15 @@ export default function SiteBuilderTabs({
       {live === id && <span className="rounded-full bg-green-100 dark:bg-green-900/40 px-2 py-0.5 text-[10px] font-semibold uppercase text-green-700 dark:text-green-300">{t('siteBuilder.tabs.live')}</span>}
     </Link>
   )
-  // The control names the builder it would make live: the one that is not live now.
-  const other = live === 'site' ? 'homepage' : 'site'
-  const showSwitch = other === 'homepage' || siteStarted
+  const other = otherOf(live, siteStarted)
   return (
     <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2 border-b border-border-default">
       <nav className="flex gap-1 overflow-x-auto" aria-label={t('siteBuilder.tabs.aria')}>
         {tab('site', siteHref, t('siteBuilder.tabs.site'))}
         {tab('homepage', homepageHref, t('siteBuilder.tabs.block'))}
       </nav>
-      {showSwitch && (
-        <div className="pb-1">
+      {other && (
+        <div className="pb-1 max-md:hidden">
           <SiteBuilderSwitch target={other} live={false} />
         </div>
       )}

@@ -33,7 +33,7 @@ describe('SpendLinesCard', () => {
     expect(screen.getAllByText('Billed')).toHaveLength(1)
     expect(screen.getAllByText('Recorded')).toHaveLength(3)
     expect(screen.getAllByText('Estimated')).toHaveLength(2)
-    expect(screen.getAllByText('Rs 20,000').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('₹20,000').length).toBeGreaterThan(0)
     expect(screen.getAllByRole('status').length).toBeGreaterThan(0)
   })
 
@@ -54,11 +54,11 @@ describe('SpendLinesCard', () => {
     render(<SpendLinesCard spend={spendWithCredits} />)
     const box = within(screen.getByText('Credits applied').parentElement as HTMLElement)
     expect(box.getByText('Google Cloud · Startup credit')).toBeInTheDocument()
-    expect(box.getByText('−Rs 1,000')).toBeInTheDocument()
+    expect(box.getByText('−₹1,000')).toBeInTheDocument()
     expect(box.getByText('Azure · Credit')).toBeInTheDocument()
-    expect(box.getByText('−Rs 200')).toBeInTheDocument()
+    expect(box.getByText('−₹200')).toBeInTheDocument()
     expect(box.getByText('Paid after credits')).toBeInTheDocument()
-    expect(box.getByText('Rs 40,800')).toBeInTheDocument()
+    expect(box.getByText('₹40,800')).toBeInTheDocument()
   })
 
   it('has no credits box without credits', () => {
@@ -78,19 +78,19 @@ describe('AiProvidersCard', () => {
   it('lists the providers with calls and cost, and the paid and store totals in the hint', () => {
     render(<AiProvidersCard spend={spend} />)
     expect(screen.getByText('AI providers')).toBeInTheDocument()
-    expect(screen.getByText('Rs 12,000 paid · Rs 9,000 on store calls')).toBeInTheDocument()
+    expect(screen.getByText('₹12,000 paid · ₹9,000 on store calls')).toBeInTheDocument()
     expect(screen.getByText('Anthropic (Claude)')).toBeInTheDocument()
     expect(screen.getByText('300')).toBeInTheDocument()
-    expect(screen.getByText('Rs 9,000')).toBeInTheDocument()
+    expect(screen.getByText('₹9,000')).toBeInTheDocument()
   })
 
   it('shows the gateway price per call and the provider bill side by side', () => {
     render(<AiProvidersCard spend={spend} />)
     for (const h of ['Per call', 'Bill']) expect(screen.getByRole('columnheader', { name: h })).toBeInTheDocument()
     const row = within(screen.getByText('Anthropic (Claude)').closest('tr') as HTMLElement)
-    expect(row.getByText('Rs 12,000')).toBeInTheDocument()
-    expect(row.getByText('Rs 11,500')).toHaveClass('font-semibold')
-    expect(row.getByText('Rs 12,000')).not.toHaveClass('font-semibold')
+    expect(row.getByText('₹12,000')).toBeInTheDocument()
+    expect(row.getByText('₹11,500')).toHaveClass('font-semibold')
+    expect(row.getByText('₹12,000')).not.toHaveClass('font-semibold')
   })
 
   it('shows a dash in the Bill column for a provider with no bill, and bolds the per-call cost', () => {
@@ -98,8 +98,8 @@ describe('AiProvidersCard', () => {
     expect(within(screen.getByText('Ollama (self-hosted)').closest('tr') as HTMLElement).getByText('–')).toBeInTheDocument()
     const noBill = { ...spend, ai: { ...spend.ai, providers: [{ ...spend.ai.providers[0], billed: null }] } }
     rerender(<AiProvidersCard spend={noBill} />)
-    expect(screen.queryByText('Rs 11,500')).toBeNull()
-    expect(screen.getByText('Rs 12,000', { selector: 'td' })).toHaveClass('font-semibold')
+    expect(screen.queryByText('₹11,500')).toBeNull()
+    expect(screen.getByText('₹12,000', { selector: 'td' })).toHaveClass('font-semibold')
   })
 
   it('notes that a self-hosted provider is not in spend', () => {
@@ -153,7 +153,7 @@ describe('AiFeaturesCard', () => {
     expect(screen.getByText('AI spend by feature')).toBeInTheDocument()
     expect(screen.getByText('Image generation')).toBeInTheDocument()
     expect(screen.getByText('anthropic, google')).toBeInTheDocument()
-    expect(screen.getByText('Rs 7,000')).toBeInTheDocument()
+    expect(screen.getByText('₹7,000')).toBeInTheDocument()
     expect(screen.getByText('240')).toBeInTheDocument()
   })
 

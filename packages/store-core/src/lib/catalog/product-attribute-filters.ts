@@ -11,6 +11,7 @@ import {
   specParam,
   splitFilterValues,
 } from '@/lib/catalog/product-attribute-filters-shared'
+import { allFilterValues } from '@jeffi/list-filters/client'
 
 export type FilterParams = Record<string, unknown>
 type Bind = (value: unknown) => string
@@ -93,7 +94,6 @@ const RANGES: Record<string, string> = {
   warranty: 'p.warranty_months',
 }
 
-const MAX_VALUES = 50
 const MAX_SPEC_FILTERS = 30
 const PAGE_SIZE = 50
 const SPEC_OBJECT = specObjectSql('p.specifications')
@@ -171,9 +171,10 @@ export function buildAttributeFilterClauses(
   }
   for (const [param, { expr, numeric }] of Object.entries(MULTI)) {
     // Pipe-joined from the panel; commas still accepted from old links.
-    const values = splitFilterValues(first(sp[param]), { commas: true })
-      .filter(v => !numeric || isNumber(v))
-      .slice(0, MAX_VALUES)
+    const values = allFilterValues(
+      param,
+      splitFilterValues(first(sp[param]), { commas: true }).filter(v => !numeric || isNumber(v))
+    )
     if (values.length === 0) continue
     conditions.push(
       numeric
@@ -201,7 +202,7 @@ export function buildAttributeFilterClauses(
     .sort()
     .slice(0, MAX_SPEC_FILTERS)
   for (const param of [...Object.keys(VALUE_SOURCES), ...specParams]) {
-    const values = list(sp[param]).slice(0, MAX_VALUES)
+    const values = allFilterValues(param, list(sp[param]))
     const source = values.length > 0 ? sourceFor(param) : null
     if (source) conditions.push(matchSql(source, values, bind))
   }

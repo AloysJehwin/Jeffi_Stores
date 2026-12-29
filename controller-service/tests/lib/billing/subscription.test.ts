@@ -26,12 +26,36 @@ const rz = vi.hoisted(() => ({
 }))
 vi.mock('@controller/lib/payments/razorpay-subscriptions', () => ({ ...rz, centralRazorpayMode: async () => 'test' }))
 
-const region = vi.hoisted(() => ({ platformPay: vi.fn() }))
-vi.mock('@controller/lib/region/intl-billing', async importOriginal => ({ ...(await importOriginal<typeof import('@controller/lib/region/intl-billing')>()), ...region }))
+// What the store is charged in (country-prices.ts storeMoney): rupees in India by default.
+const prices = vi.hoisted(() => ({ storeMoney: vi.fn(), fixTenantPrices: vi.fn() }))
+vi.mock('@controller/lib/region/country-prices', () => prices)
+const wallet = vi.hoisted(() => ({ setWalletRate: vi.fn(async () => ({ ok: true, moved: 0 })) }))
+vi.mock('@/lib/payments/wallet', () => wallet)
 
 import { applyChange, planChange, isPaying } from '@controller/lib/billing/subscription'
 import { PaymentAbroadOff } from '@controller/lib/region/intl-billing'
+import { storeTermsOf, type TermsSet } from '@jeffi/pricing'
+import { CurrencyNotCharged, NoPriceVersion } from '@controller/lib/billing/currency'
 import { DAY, NOW, T, iso, line, sub } from './fixtures'
+
+const RUPEE_BOOK = { currency: 'INR', fx: null, month: (inr: number) => inr, unit: (inr: number) => inr, own: () => null, normal: (n: number) => n }
+const rupees = (pay: 'india' | 'card' | 'ask') => ({
+  terms: storeTermsOf({ india: pay === 'india', switchOn: pay !== 'ask', ticked: [], fixed: null, live: null, subscribed: null }),
+  money: RUPEE_BOOK,
+})
+// A made-up US version: $0.012 a rupee with 10% on top, whole dollars less a cent, its own Showcase site price.
+const US: TermsSet = { id: 'set-us', country: 'US', currency: 'USD', rate: 0.012, factor: 1.1, rateAsOf: '2026-12-28' }
+const dollars = (o: { chargeable?: boolean; subscribed?: string | null } = {}) => ({
+  terms: storeTermsOf({ india: false, switchOn: true, ticked: o.chargeable === false ? ['INR'] : ['INR', 'USD'], fixed: US, live: null, subscribed: o.subscribed ?? null }),
+  money: {
+    currency: 'USD',
+    fx: { perInr: 0.0132, asOf: '2026-12-28' },
+    month: (inr: number) => Math.max(1, Math.round(inr * 0.0132)) - 0.01,
+    unit: (inr: number) => Math.round(inr * 0.0132 * 100) / 100,
+    own: (id: string) => (id === 'showcase_site' ? 4.99 : null),
+    normal: (n: number) => n,
+  },
+})
 
 const store = (o = {}) => line({ kind: 'store_plan', amountPaise: 299900, ...o })
 const site = (ref: string, o = {}) => line({ kind: 'showcase_site', ref, amountPaise: 20000, ...o })
@@ -180,6 +204,19 @@ describe('planChange: changes to a paying subscription', () => {
     expect(p.kind).toBe('decrease')
   })
 
+  it('languages taken out in their free days end at once; taken out with their site, they wait with it', () => {
+    const langs = line({ kind: 'showcase_multilingual', ref: 'a', amountPaise: 9900, status: 'trial', trialEndsAt: iso(NOW + 4 * DAY), subscriptionId: 'bs-cur' })
+    const lines = [trial('a', 4, { subscriptionId: 'bs-cur' }), langs]
+    const alone = planChange(T, lines, sub({ amountPaise: 29900 }), { remove: [{ kind: 'showcase_multilingual', ref: 'a' }] }, NOW)
+    expect(alone.removed).toEqual([expect.objectContaining({ kind: 'showcase_multilingual', status: 'ended', endsAt: iso(NOW) })])
+    expect(alone.after.map(l => l.kind)).toEqual(['showcase_site'])
+    const both = planChange(T, lines, sub({ amountPaise: 29900 }), { remove: [{ kind: 'showcase_site', ref: 'a' }, { kind: 'showcase_multilingual', ref: 'a' }] }, NOW)
+    expect(both.removed.map(l => [l.kind, l.status, l.subscriptionId])).toEqual([
+      ['showcase_site', 'trial', null],
+      ['showcase_multilingual', 'trial', null],
+    ])
+  })
+
   it('keeps the lines of an earlier replacement still waiting for approval', () => {
     const waiting = line({ status: 'awaiting_payment', subscriptionId: 'bs-pending' })
     const p = planChange(T, [store(), waiting], cur, { add: [{ kind: 'messaging_addon', ref: 'both', amountPaise: 50000 }] }, NOW)
@@ -251,14 +288,14 @@ describe('isPaying', () => {
 })
 
 const row = (l: any) => ({
-  id: l.id, tenant_id: l.tenantId, kind: l.kind, ref: l.ref, amount_paise: l.amountPaise, status: l.status, subscription_id: l.subscriptionId,
+  id: l.id, tenant_id: l.tenantId, kind: l.kind, ref: l.ref, amount_paise: l.amountPaise, currency: l.currency, status: l.status, subscription_id: l.subscriptionId,
   next_amount_paise: l.nextAmountPaise, changes_at: l.changesAt, trial_ends_at: l.trialEndsAt, ends_at: l.endsAt, grace_until: l.graceUntil,
   legacy_ref: l.legacyRef, last_notice: l.lastNotice, created_at: l.createdAt,
 })
 const subRow = (s: any) => ({
   id: s.id, tenant_id: s.tenantId, razorpay_subscription_id: s.razorpaySubscriptionId, status: s.status, is_current: s.isCurrent,
   billing_interval: s.interval, amount_paise: s.amountPaise, upfront_paise: s.upfrontPaise, lines: s.lines, current_start: s.currentStart,
-  current_end: s.currentEnd, start_at: s.startAt, created_at: s.createdAt,
+  current_end: s.currentEnd, start_at: s.startAt, created_at: s.createdAt, currency: s.currency, inr_rate: s.inrRate,
 })
 
 describe('applyChange', () => {
@@ -268,7 +305,7 @@ describe('applyChange', () => {
     db.lines = []
     db.current = null
     db.failInsert = false
-    region.platformPay.mockResolvedValue('india')
+    prices.storeMoney.mockResolvedValue(rupees('india'))
     rz.createBillingSubscription.mockResolvedValue({ subscriptionId: 'sub_new', shortUrl: 'https://rzp.io/i/new', planId: 'plan_x' })
     rz.cancelSubscription.mockResolvedValue({ status: 'cancelled', endsAt: null })
   })
@@ -307,17 +344,18 @@ describe('applyChange', () => {
 
   it('asks a store abroad for no money while cards from abroad are off, and takes them once they are on', async () => {
     const start = () => applyChange(T, { add: [{ kind: 'store_plan', amountPaise: 299900 }], immediate: true }, { email: 'o@x.de' })
-    region.platformPay.mockResolvedValue('ask')
+    prices.storeMoney.mockResolvedValue(rupees('ask'))
     await expect(start()).rejects.toBeInstanceOf(PaymentAbroadOff)
     expect(rz.createBillingSubscription).not.toHaveBeenCalled()
     expect(db.calls.some(c => /^(INSERT|UPDATE)/.test(c.sql))).toBe(false)
 
-    region.platformPay.mockResolvedValue('card')
+    prices.storeMoney.mockResolvedValue(rupees('card'))
     expect((await start()).status).toBe('checkout')
+    expect(rz.createBillingSubscription.mock.calls[0][0]).toMatchObject({ amountPaise: 299900, currency: 'INR' })
   })
 
   it('a store abroad may still take something off its bill while cards are off', async () => {
-    region.platformPay.mockResolvedValue('ask')
+    prices.storeMoney.mockResolvedValue(rupees('ask'))
     db.lines = [row(store()), row(line())]
     db.current = subRow(sub({ amountPaise: 349900, currentStart: iso(Date.now() - 15 * DAY), currentEnd: iso(Date.now() + 15 * DAY) }))
     expect((await applyChange(T, { remove: [{ kind: 'ad_free' }] }, { email: 'o@x.de' })).status).toBe('scheduled')
@@ -330,5 +368,89 @@ describe('applyChange', () => {
     expect(r.status).toBe('cancelled')
     expect(rz.cancelSubscription).toHaveBeenCalledWith('sub_cur', { cancelAtCycleEnd: true })
     expect(rz.createBillingSubscription).not.toHaveBeenCalled()
+  })
+})
+
+describe("applyChange in the store's own currency", () => {
+  const payer = { email: 'o@example.com' }
+  const mixed = (want: string, got: string) => ({ name: 'MixedCurrency', want, got })
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    db.calls = []
+    db.lines = []
+    db.current = null
+    db.failInsert = false
+    prices.storeMoney.mockResolvedValue(dollars())
+    rz.createBillingSubscription.mockResolvedValue({ subscriptionId: 'sub_new', shortUrl: 'https://rzp.io/i/new', planId: 'plan_x' })
+    rz.cancelSubscription.mockResolvedValue({ status: 'cancelled', endsAt: null })
+  })
+
+  it("charges a first bill in dollars at the version's prices, noting the version for its first payment to fix", async () => {
+    const r = await applyChange(T, { add: [{ kind: 'store_plan', inrMonth: 2999 }, { kind: 'ad_free' }], immediate: true }, payer)
+    expect(r.status).toBe('checkout')
+    // $39.99 for the plan (₹2,999 at 0.0132 a rupee), $6.99 ad-free (₹500): one bill in cents.
+    expect(rz.createBillingSubscription.mock.calls[0][0]).toMatchObject({ amountPaise: 3999 + 699, currency: 'USD', notes: { billing: '1', price_set_id: 'set-us' } })
+    if (r.status === 'checkout') expect(r.quote).toMatchObject({ currency: 'USD', monthlyPaise: 4698 })
+    const insert = db.calls.find(c => c.sql.includes('INSERT INTO billing_subscriptions'))!
+    expect(insert.params.slice(14, 16)).toEqual(['USD', 1 / 0.012])
+    expect(prices.fixTenantPrices).not.toHaveBeenCalled()
+    expect(wallet.setWalletRate).not.toHaveBeenCalled()
+    expect(db.calls.filter(c => c.sql.includes('INSERT INTO billing_lines')).map(c => [c.params[1], c.params[3], c.params[8]])).toEqual([
+      ['store_plan', 3999, 'USD'],
+      ['ad_free', 699, 'USD'],
+    ])
+  })
+
+  it("prices an unpaid rupee trial in dollars when it joins the bill, at the site's own price", async () => {
+    db.lines = [row(trial('site-1', 3))]
+    await applyChange(T, { add: [{ kind: 'showcase_site', ref: 'site-1' }] }, payer)
+    expect(rz.createBillingSubscription.mock.calls[0][0]).toMatchObject({ amountPaise: 499, currency: 'USD' })
+    const patch = db.calls.find(c => c.sql.startsWith('UPDATE billing_lines SET amount_paise'))!
+    expect(patch.params.slice(1)).toEqual([499, null, 'USD'])
+  })
+
+  it('refuses and logs a bill that would add up two currencies', async () => {
+    db.lines = [row(line({ kind: 'ad_free', status: 'active' }))]
+    await expect(applyChange(T, { add: [{ kind: 'messaging_addon', ref: 'both' }] }, payer)).rejects.toMatchObject(mixed('USD', 'INR'))
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining(`[billing] ${T}: `))
+
+    db.lines = [row(store())]
+    db.current = subRow(sub({ amountPaise: 299900, currentStart: iso(Date.now() - 15 * DAY), currentEnd: iso(Date.now() + 15 * DAY) }))
+    await expect(applyChange(T, { add: [{ kind: 'ad_free' }] }, payer)).rejects.toMatchObject(mixed('USD', 'INR'))
+    expect(rz.createBillingSubscription).not.toHaveBeenCalled()
+    expect(db.calls.some(c => /^(INSERT|UPDATE)/.test(c.sql))).toBe(false)
+  })
+
+  it('takes nothing new in a currency unticked after the store subscribed, but lets it pay less', async () => {
+    prices.storeMoney.mockResolvedValue(dollars({ chargeable: false, subscribed: 'USD' }))
+    db.lines = [row(store({ amountPaise: 3999, currency: 'USD' })), row(line({ amountPaise: 699, currency: 'USD' }))]
+    db.current = subRow(sub({ amountPaise: 4698, currency: 'USD', inrRate: 1 / 0.012, currentStart: iso(Date.now() - 15 * DAY), currentEnd: iso(Date.now() + 15 * DAY) }))
+    await expect(applyChange(T, { add: [{ kind: 'messaging_addon', ref: 'both' }] }, payer)).rejects.toBeInstanceOf(CurrencyNotCharged)
+    expect(rz.createBillingSubscription).not.toHaveBeenCalled()
+
+    expect((await applyChange(T, { remove: [{ kind: 'ad_free' }] }, payer)).status).toBe('scheduled')
+    expect(rz.createBillingSubscription.mock.calls[0][0]).toMatchObject({ amountPaise: 3999, currency: 'USD' })
+    expect(prices.fixTenantPrices).not.toHaveBeenCalled()
+  })
+
+  it('refuses a bill in dollars whose terms have no version, a lower one too; a replacement keeps the rate it replaces', async () => {
+    db.lines = [row(store({ amountPaise: 3999, currency: 'USD' })), row(line({ amountPaise: 699, currency: 'USD' }))]
+    db.current = subRow(sub({ amountPaise: 4698, currency: 'USD', inrRate: 80, currentStart: iso(Date.now() - 15 * DAY), currentEnd: iso(Date.now() + 15 * DAY) }))
+    prices.storeMoney.mockResolvedValue({ ...dollars(), terms: storeTermsOf({ india: false, switchOn: true, ticked: ['INR', 'USD'], fixed: null, live: null, subscribed: 'USD' }) })
+    await expect(applyChange(T, { remove: [{ kind: 'ad_free' }] }, payer)).rejects.toBeInstanceOf(NoPriceVersion)
+    await expect(applyChange(T, { add: [{ kind: 'messaging_addon', ref: 'both' }] }, payer)).rejects.toBeInstanceOf(NoPriceVersion)
+    expect(rz.createBillingSubscription).not.toHaveBeenCalled()
+
+    prices.storeMoney.mockResolvedValue(dollars())
+    expect((await applyChange(T, { remove: [{ kind: 'ad_free' }] }, payer)).status).toBe('scheduled')
+    const insert = db.calls.find(c => c.sql.includes('INSERT INTO billing_subscriptions'))!
+    expect(insert.params.slice(14, 16)).toEqual(['USD', 80])
+  })
+
+  it('gives new lines the currency of the bill they are planned on', () => {
+    const p = planChange(T, [], null, { add: [{ kind: 'ad_free', amountPaise: 699 }], currency: 'USD', immediate: true }, NOW)
+    expect(p.added.map(l => [l.currency, l.amountPaise])).toEqual([['USD', 699]])
+    expect(planChange(T, [], null, { add: [{ kind: 'ad_free', amountPaise: 50000 }], immediate: true }, NOW).added[0].currency).toBe('INR')
   })
 })

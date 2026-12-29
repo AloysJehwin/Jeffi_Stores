@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 
 // The installed React has no `use`; the page reads its route params with it, so give it a pass-through.
@@ -99,5 +99,19 @@ describe("a business buyer's quote request", () => {
     fireEvent.change(cable, { target: { value: '' } })
     fireEvent.click(screen.getByRole('button', { name: 'Send Counter Offer' }))
     await waitFor(() => expect(sent('POST').map(b => b.counter_items)).toEqual([[{ rfq_item_id: 'i1', offered_price: 1650.5 }]]))
+  })
+
+  it("keeps the header to the number and status: the team's reason is a closable note, the new request its own card", async () => {
+    localStorage.clear()
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(url.includes('/messages')
+      ? { messages: [] }
+      : { rfq: { id: 'r1', rfq_number: 'RFQ/2026/DEC/2', status: 'rejected', notes: null, admin_note: 'The quantities are below our minimum.', created_at: '2026-12-25T10:00:00Z' }, items: [item], order: null, discountMap: {} }))))
+    mount()
+    const note = (await screen.findByText('The quantities are below our minimum.')).closest('[role="note"]') as HTMLElement
+    expect(note).toHaveTextContent('Reason for rejection:')
+    expect(screen.getByRole('heading', { name: 'RFQ/2026/DEC/2' }).closest('.bg-zinc-800')).not.toContainElement(note)
+    fireEvent.click(within(note).getByRole('button', { name: 'Close note' }))
+    expect(screen.queryByText('The quantities are below our minimum.')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Request New Quote' })).toBeInTheDocument()
   })
 })

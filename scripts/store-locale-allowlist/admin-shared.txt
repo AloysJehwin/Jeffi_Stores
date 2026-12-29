@@ -3,12 +3,10 @@
 # <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
 
 packages/store-core/src/components/admin/BrochureModal.tsx money  # India's brochure keeps "Rs."; abroad the store's sign
-packages/store-core/src/components/admin/ProductBreakdownChart.tsx money  # India's chart keeps "Rs."; abroad the store's sign
 packages/store-core/src/components/admin/WalletBadge.tsx money  # platform: the store's Jeffi wallet is kept in rupees
 packages/store-core/src/components/admin/agent/AgentChatPanel.tsx money  # platform: AI usage is charged in rupees
 packages/store-core/src/components/admin/label-preview.tsx money  # Indian labels keep "Rs."; abroad the store's sign
 packages/store-core/src/components/admin/messaging-templates/ScenarioFillDialog.tsx money  # platform: AI usage is charged in rupees
-packages/store-core/src/components/admin/product-preview/ProductPreviewDialog.tsx money  # India's preview keeps "Rs."; abroad the store's sign
 packages/store-core/src/components/admin/providers/model.ts money  # platform: AI usage is charged in rupees
 packages/store-core/src/components/admin/purchasing/shared.tsx money  # helper names kept for the inventory and purchase-order pages; both take a currency, India by default
 packages/store-core/src/components/admin/site-controls/OpsEmailCard.tsx time  # India's hours read "IST"; abroad the card names the store's own time zone

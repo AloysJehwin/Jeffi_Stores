@@ -4,7 +4,8 @@ import { queryOne, withTransaction } from '@/lib/shared/db'
 import { adminApi } from '@/lib/i18n/api-text'
 import { CATALOGUE_DAYS, type Leaf } from '@/lib/purchasing/supplier-catalogue'
 import {
-  MAX_ADD, addProducts, dropProduct, pickableProducts, suggestedProducts, supplierProductCount, supplierProducts,
+  MAX_ADD, addProducts, dropProduct, dropProducts, pickableLeaves, pickableProducts, suggestedProducts, supplierProductCount,
+  supplierProductLeaves, supplierProducts,
 } from '@/lib/purchasing/supplier-products'
 
 export const dynamic = 'force-dynamic'
@@ -24,7 +25,8 @@ function leafOf(v: { product_id?: unknown; variant_id?: unknown; sub_variant_id?
 
 /**
  * One page of the supplier's products (?page, ?limit, ?q). ?count=1 answers how many there are, ?suggested=1 those to
- * order again now, ?pick=1 a page of all products for choosing new ones.
+ * order again now, ?keys=1 every product that matches ?q. ?pick=1 a page of all products for choosing new ones, with the
+ * product list's filters, ?sort and ?dir; with ?keys=1 every one of them not on the list yet.
  */
 export async function GET(request: NextRequest, { params }: Params) {
   const admin = await requireAdminScope(request, 'inventory:read')
@@ -40,7 +42,11 @@ export async function GET(request: NextRequest, { params }: Params) {
       page: whole(sp.get('page'), 1, 100_000),
       limit: whole(sp.get('limit'), 10, 50),
     }
-    if (sp.get('pick')) return NextResponse.json(await pickableProducts(id, page))
+    if (sp.get('pick')) {
+      const pick = { filters: sp, sort: sp.get('sort'), dir: sp.get('dir') }
+      return NextResponse.json(sp.get('keys') ? await pickableLeaves(id, page.q, pick) : await pickableProducts(id, page, pick))
+    }
+    if (sp.get('keys')) return NextResponse.json(await supplierProductLeaves(id, page.q))
     return NextResponse.json({ ...(await supplierProducts(id, page)), days: CATALOGUE_DAYS })
   } catch (err) {
     console.error('[supplier products]', err)
@@ -48,12 +54,16 @@ export async function GET(request: NextRequest, { params }: Params) {
   }
 }
 
-/** Puts products on the supplier's list: { items: [{ product_id, variant_id, sub_variant_id }] }. */
+/**
+ * Puts products on the supplier's list: { items: [{ product_id, variant_id, sub_variant_id }] }; { remove: [...] } takes
+ * them off it, as DELETE does one.
+ */
 export async function POST(request: NextRequest, { params }: Params) {
   const admin = await requireAdminScope(request, 'inventory:write')
   if (admin instanceof NextResponse) return admin
   const { id } = await params
   const body = await request.json().catch(() => null)
+  if (Array.isArray(body?.remove)) return removeMany(id, body.remove)
   const items = Array.isArray(body?.items) ? (body.items as Parameters<typeof leafOf>[0][]).map(leafOf) : []
   if (!items.length || items.length > MAX_ADD) return NextResponse.json({ error: await adminApi('invalidRequest') }, { status: 400 })
   if (items.includes(null)) return NextResponse.json({ error: await adminApi('productNotFound') }, { status: 400 })
@@ -64,6 +74,20 @@ export async function POST(request: NextRequest, { params }: Params) {
     return NextResponse.json({ success: true, added })
   } catch (err) {
     console.error('[supplier products add]', err)
+    return NextResponse.json({ error: await adminApi('internalServerError') }, { status: 500 })
+  }
+}
+
+async function removeMany(id: string, raw: Parameters<typeof leafOf>[0][]) {
+  const leaves = raw.map(leafOf)
+  if (!leaves.length || leaves.length > MAX_ADD) return NextResponse.json({ error: await adminApi('invalidRequest') }, { status: 400 })
+  if (leaves.includes(null)) return NextResponse.json({ error: await adminApi('productNotFound') }, { status: 400 })
+  const once = [...new Map((leaves as Leaf[]).map(l => [`${l.product_id}:${l.sub_variant_id ?? l.variant_id ?? ''}`, l])).values()]
+  try {
+    if (!(await isSupplier(id))) return NextResponse.json({ error: await adminApi('supplierNotFound') }, { status: 404 })
+    return NextResponse.json({ success: true, ...(await withTransaction(client => dropProducts(client, id, once))) })
+  } catch (err) {
+    console.error('[supplier products remove many]', err)
     return NextResponse.json({ error: await adminApi('internalServerError') }, { status: 500 })
   }
 }

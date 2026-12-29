@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-// A Showcase redesign's run: a flat ₹199 through runPaidGeneration (its own tests cover the hold and the refund), with
-// everything up to the saved page inside the paid run, so a redesign that fails is never charged.
+// A Showcase redesign's run: the confirmed price, flat (₹199 in India), through runPaidGeneration (its own tests cover the
+// hold and the refund), with everything up to the saved page inside the paid run, so a redesign that fails is never charged.
 
 const m = vi.hoisted(() => ({
   generatePage: vi.fn(),
@@ -32,10 +32,9 @@ vi.mock('@/lib/ai/paid-generation', () => ({
     }
   },
 }))
-vi.mock('@/lib/showcase/store', () => ({ claimFreeShowcaseGeneration: vi.fn(), recordShowcaseGeneration: m.recordShowcaseGeneration }))
+vi.mock('@/lib/showcase/store', () => ({ recordShowcaseGeneration: m.recordShowcaseGeneration }))
 vi.mock('@/lib/site/ai-status', () => ({ AI_UNAVAILABLE_CODE: 'ai_unavailable' }))
 vi.mock('@controller/lib/site-studio/build', () => ({ studioCtx: (s: { plan: unknown }) => ({ plan: s.plan, brief: {}, direction: {} }) }))
-vi.mock('@controller/lib/site-studio/funded', () => ({ freeBudgetLeft: () => 100, funded: vi.fn() }))
 vi.mock('@controller/lib/showcase-builder/publish', () => ({ copyStudioPage: m.copyStudioPage }))
 vi.mock('@controller/lib/showcase-builder/starter', () => ({ addStarterContent: vi.fn() }))
 vi.mock('@controller/lib/site-studio/sessions', () => ({
@@ -45,7 +44,7 @@ vi.mock('@controller/lib/site-studio/sessions', () => ({
   updateStudioSession: m.updateStudioSession,
 }))
 
-import { runShowcasePaidBuild } from '@controller/lib/showcase-builder/build'
+import { runShowcasePaidBuild, type RedesignPay } from '@controller/lib/showcase-builder/build'
 import { PaidGenerationError } from '@/lib/ai/paid-generation'
 import { StudioAiDownError } from '@/lib/site/studio'
 
@@ -56,9 +55,12 @@ const DOC = { blocks: { b1: {} }, order: ['b1'] }
 const session = (pages: Record<string, unknown> = {}) => ({ id: 'sess-1', product: 'showcase', plan: { pages: [PAGE] }, pages }) as never
 const site = { id: 'site-1', slug: 'lens', status: 'live', tenantId: TENANT } as never
 
-function run(s = session()) {
+const INDIA: RedesignPay = { price: { amount: 199, currency: 'INR' }, charge: { ok: true, inr: 199, rate: null, first: null } }
+const ABROAD: RedesignPay = { price: { amount: 2.49, currency: 'USD' }, charge: { ok: true, inr: 188.64, rate: { currency: 'USD', perInr: 0.0132 }, first: null } }
+
+function run(s = session(), pay = INDIA) {
   const events: [string, any][] = []
-  return { events, done: runShowcasePaidBuild(s, site, (e, d) => events.push([e, d])) }
+  return { events, done: runShowcasePaidBuild(s, site, (e, d) => events.push([e, d]), pay) }
 }
 
 beforeEach(() => {
@@ -66,6 +68,7 @@ beforeEach(() => {
   m.failedInside.length = 0
   m.generatePage.mockResolvedValue(DOC)
   m.regeneratePage.mockResolvedValue({ page: FRESH, doc: DOC })
+  m.saveStudioPage.mockResolvedValue(undefined)
   m.settlePaidBuild.mockResolvedValue({ id: 'sess-1', status: 'ready' })
   m.recordShowcaseGeneration.mockResolvedValue(2)
   // Flat: the price when fn delivers; what fn throws comes back out (and runPaidGeneration refunds the hold).
@@ -95,7 +98,7 @@ describe('runShowcasePaidBuild', () => {
     )
     expect(savedFirst).toBe(true)
     expect(m.saveStudioPage).toHaveBeenCalledWith('sess-1', 'showcase:home', DOC, expect.objectContaining({ done: ['showcase:home'] }))
-    expect(events).toContainEqual(['page-done', { key: 'showcase:home', label: 'Your page', chargedInr: 199 }])
+    expect(events).toContainEqual(['page-done', { key: 'showcase:home', label: 'Your page', chargedInr: 199, charged: { amount: 199, currency: 'INR', text: '₹199' } }])
     expect(m.recordShowcaseGeneration).toHaveBeenCalledWith('site-1')
     expect(m.settlePaidBuild).toHaveBeenCalledWith('sess-1')
   })
@@ -142,8 +145,27 @@ describe('runShowcasePaidBuild', () => {
     m.runPaidGeneration.mockRejectedValue(new (PaidGenerationError as any)('wallet_low', 'Your AI wallet needs ₹10.00 more: this costs ₹199.', 10))
     const { events, done } = run()
     expect(await done).toMatchObject({ chargedInr: 0 })
-    expect(events).toContainEqual(['error', { error: 'Your AI wallet needs ₹10.00 more: this costs ₹199.', code: 'wallet_low', neededInr: 10, priceInr: 199, topUpUrl: '/dashboard/wallet' }])
+    expect(events).toContainEqual(['error', { error: 'Your AI wallet needs ₹10.00 more: this costs ₹199.', code: 'wallet_low', neededInr: 10, priceInr: 199, price: { amount: 199, currency: 'INR', text: '₹199' }, topUpUrl: '/dashboard/wallet' }])
     expect(m.generatePage).not.toHaveBeenCalled()
     expect(m.settlePaidBuild).toHaveBeenCalledWith('sess-1', 'Your AI wallet needs ₹10.00 more: this costs ₹199.')
+  })
+
+  it('takes a price in the store’s own currency at its wallet’s rate, and says it in that currency', async () => {
+    const price = { amount: 2.49, currency: 'USD', text: '$2.49' }
+    const made = run(session(), ABROAD)
+    expect(await made.done).toMatchObject({ chargedInr: 188.64 })
+    expect(m.runPaidGeneration).toHaveBeenCalledWith(expect.objectContaining({ capInr: 188.64 }), expect.any(Function))
+    expect(made.events).toContainEqual(['page-done', { key: 'showcase:home', label: 'Your page', charged: price }])
+
+    const low = Object.assign(new (PaidGenerationError as any)('wallet_low', 'Your AI wallet needs ₹88.64 more: this costs ₹188.64.', 88.64), { name: 'PaidGenerationError', balanceInr: 100 })
+    m.runPaidGeneration.mockRejectedValueOnce(low)
+    const refused = run(session(), ABROAD)
+    await refused.done
+    const error = 'Your AI wallet needs $1.17 more: this costs $2.49.'
+    expect(refused.events).toContainEqual([
+      'error',
+      { error, code: 'wallet_low', price, balance: { amount: 1.32, currency: 'USD', text: '$1.32' }, needed: { amount: 1.17, currency: 'USD', text: '$1.17' }, topUpUrl: '/dashboard/wallet' },
+    ])
+    expect(m.settlePaidBuild).toHaveBeenLastCalledWith('sess-1', error)
   })
 })

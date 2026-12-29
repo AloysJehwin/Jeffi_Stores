@@ -33,5 +33,6 @@ su -d jeffi_stores -c 'GRANT CREATE ON SCHEMA public TO app_user'
 
 bash "$DIR/10-platform-schema.sh" --yes
 bash "$DIR/20-merge-control-plane.sh" --yes
+bash "$DIR/12-manual.sh" --yes
 PGUSER=app_user PGPASSWORD=$REHEARSAL_PW psql -d jeffi_stores -f "$DIR/verify.sql"
 echo "Rehearsal done. Inspect: psql postgresql://app_user:$REHEARSAL_PW@127.0.0.1:$PGPORT/jeffi_stores; remove: docker rm -f $NAME"

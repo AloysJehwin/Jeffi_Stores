@@ -363,7 +363,7 @@ export async function loadSpend(pool: Pool, cur: Period, opts: SpendOptions = {}
 
   const bucketKeys = buckets.rows.map(r => String(r.bucket))
   const nf = (n: number) => n.toLocaleString('en-IN')
-  const rs = (n: number) => `Rs ${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
+  const rs = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
 
   // Every spend line, with its current-period buckets, so a line a bill replaces drops out of the chart too.
   const lineMap = new Map<string, LineAcc>()

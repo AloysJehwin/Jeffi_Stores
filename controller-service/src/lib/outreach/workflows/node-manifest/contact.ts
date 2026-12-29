@@ -132,6 +132,7 @@ export const CONTACT_NODES: Record<string, NodeSpec> = needContact({
           { key: 'hours', label: 'Opening hours', kind: 'text' },
           { key: 'address', label: 'Address', kind: 'text' },
           { key: 'style', label: 'Style', kind: 'text', help: 'A look they like.' },
+          { key: 'yearsRunning', label: 'Years running', kind: 'number', help: 'How long the business has run, when they say it. It wins over the start form.' },
         ],
       },
       { key: 'accountEmail', label: 'Account email', kind: 'text', displayOptions: forOps(['update']), help: 'The email their Jeffi Stores account is under, so the website shows when they sign in. Only when they offer one.' },

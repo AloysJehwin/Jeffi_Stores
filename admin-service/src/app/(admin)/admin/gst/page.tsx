@@ -434,7 +434,7 @@ export default function GSTPage() {
   ]
 
   const allInvoices = [...gstr1B2B, ...gstr1B2C, ...exported]
-  // Typed dates wait for Fetch Report; until then the figures are the old ones.
+  // Typed dates wait for Fetch Report; until then the figures (and changed cards, by `applied`) are the old ones.
   const stale = !loading && (from !== applied.from || to !== applied.to || sources !== applied.sources)
   const figures = `transition-opacity ${stale ? 'opacity-60' : ''}`
 
@@ -504,7 +504,7 @@ export default function GSTPage() {
 
       {gstr1Summary && !loading && (
         <div data-tour="gst.summary" className={figures}>
-        <WidgetArea area="gst.returns.kpis">
+        <WidgetArea area="gst.returns.kpis" period={applied}>
           <Kpi label={t('gst.kpi.invoices')} value={String(gstr1Summary.totalInvoices)} sub={[t('gst.kpi.b2bB2c', { b2b: gstr1Summary.b2bCount, b2c: gstr1Summary.b2cCount }), gstr1Summary.exportCount && t('gst.kpi.exports', { count: gstr1Summary.exportCount })].filter(Boolean).join(' · ')} highlight />
           <Kpi label={t('gst.kpi.taxableValue')} value={INR(gstr1Summary.totalTaxable)} />
           <Kpi label="CGST" value={INR(gstr1Summary.totalCgst)} />
@@ -559,7 +559,7 @@ export default function GSTPage() {
                 </Fields>
               </Card>
               <Card title={t('gst.outwardSupplies')}>
-                <WidgetArea area="gst.returns.kpis_2">
+                <WidgetArea area="gst.returns.kpis_2" period={applied}>
                   <Kpi label={t('gst.kpi.taxableValue')} value={INR(gstr3b.table31.outwardTaxable.taxableValue)} />
                   <Kpi label={t('gst.kpi.integratedTax')} value={INR(gstr3b.table31.outwardTaxable.integratedTax)} />
                   <Kpi label={t('gst.kpi.centralTax')} value={INR(gstr3b.table31.outwardTaxable.centralTax)} />
@@ -578,7 +578,7 @@ export default function GSTPage() {
                 <DataTable bare paged autoCards sortNs="rate" rows={keyed(gstr3b.summary.byGstRate)} cols={rateCols(t)} rowKey={kk} empty={t('gst.noTaxLines')} />
               </Card>
               <Card title={t('gst.paymentOfTax')}>
-                <WidgetArea area="gst.returns.kpis_3">
+                <WidgetArea area="gst.returns.kpis_3" period={applied}>
                   <Kpi label={t('gst.kpi.igstPayable')} value={INR(gstr3b.summary.totalIgst)} />
                   <Kpi label={t('gst.kpi.cgstPayable')} value={INR(gstr3b.summary.totalCgst)} />
                   <Kpi label={t('gst.kpi.sgstPayable')} value={INR(gstr3b.summary.totalSgst)} />
@@ -611,7 +611,7 @@ export default function GSTPage() {
             rowKey={kk}
             empty={t('gst.noInvoices')}
             mobileCard={r => (
-              <div data-list-card="" className="space-y-1 rounded-xl border border-border-default bg-surface-elevated px-4 py-3 text-sm max-md:mx-3">
+              <div data-list-card="" className="space-y-1 rounded-xl border border-border-default bg-surface-elevated px-4 py-3 text-sm">
                 <div className="flex items-start justify-between gap-3">
                   <span className="min-w-0 break-words font-medium text-foreground"><Ltr>{r.invoice_number}</Ltr></span>
                   <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums text-foreground">{money(r.total_amount)}</span>
@@ -632,7 +632,7 @@ export default function GSTPage() {
           {itcData ? (
             <>
               <Card title={t('gst.itcLedger')}>
-                <WidgetArea area="gst.returns.kpis_4">
+                <WidgetArea area="gst.returns.kpis_4" period={applied}>
                   <Kpi label={t('gst.kpi.poLineItems')} value={String(itcData.summary.lineCount)} sub={t('gst.kpi.fromReceivedPos')} />
                   <Kpi label={t('gst.kpi.totalTaxablePurchases')} value={INR(itcData.summary.totalTaxable)} />
                   <Kpi label={t('gst.kpi.totalItc')} value={INR(itcData.summary.totalTax)} sub={t('gst.kpi.verifySupplier')} highlight />
@@ -652,7 +652,7 @@ export default function GSTPage() {
                   rowKey={kk}
                   empty={t('gst.noReceivedPos')}
                   mobileCard={r => (
-                    <div data-list-card="" className="space-y-1 rounded-xl border border-border-default bg-surface-elevated px-4 py-3 text-sm max-md:mx-3">
+                    <div data-list-card="" className="space-y-1 rounded-xl border border-border-default bg-surface-elevated px-4 py-3 text-sm">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <div className="font-medium text-foreground [overflow-wrap:anywhere]"><Ltr>{r.po_number}</Ltr></div>

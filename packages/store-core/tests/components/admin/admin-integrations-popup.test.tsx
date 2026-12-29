@@ -54,6 +54,18 @@ describe('AdminIntegrationsPopup', () => {
     expect(screen.getByText(OFF.redirectUri)).toBeTruthy()
   })
 
+  it('keeps the gear in the middle of its square on phones', () => {
+    render(<AdminIntegrationsPopup scope="merchant" integrations={[]} socialAccounts={[]} oauth={{}} />)
+    expect(screen.getByText('Configure').className).toContain('max-md:justify-center')
+  })
+
+  it('opens a dialog at the page root, so it shows although a phone keeps the button in the closed "…" menu', () => {
+    const { container } = render(<AdminIntegrationsPopup scope="merchant" integrations={[]} socialAccounts={[]} oauth={{}} />)
+    fireEvent.click(screen.getByText('Configure'))
+    const dialog = screen.getByRole('dialog', { name: 'Marketplace credentials' })
+    expect(container.contains(dialog)).toBe(false)
+  })
+
   it('shows the method in use and runs Test connection', async () => {
     const fetchMock = vi.fn(async () => ({
       ok: true,

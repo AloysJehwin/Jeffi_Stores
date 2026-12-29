@@ -1,10 +1,12 @@
 import type { NodeResult } from '../types'
 import { dryOut, endedByOptOut, failWith, inToolMode, isDry, obj, out, runTool, safely, sendGate, subCtx, text, toolResult } from './apps-shared'
 import { nameOf } from '../../lead-facts'
+import { isPicture } from '../../reply-media'
 import { withRefusal } from '../../send-refusal'
 import { sendOnce } from './send-once'
 import { attributeMessage } from './shared'
 import { showcaseChange, showcaseCompose, showcaseCopy, showcaseFacts, showcasePictures, showcasePreview, showcasePublish, showcaseQa } from './showcase'
+import { showcaseDetails } from './showcase-details'
 import { isKeepWaiting, isReWait, type KeepWaiting, type NodeContext, type NodeExecutor, type ReWait, type ResumeResult } from './types'
 
 // Showcase (service node): the contact's website, from facts to live. Each operation runs the code of the old Showcase nodes
@@ -177,6 +179,28 @@ async function get(ctx: NodeContext): Promise<NodeResult> {
   return out({ ok: true, ...status, ...(typeof pv.previewUrl === 'string' ? { previewUrl: pv.previewUrl } : {}) })
 }
 
+/** A picture they sent on WhatsApp onto the site (agent/tools/picture.ts): the tool works on the chat's channel. */
+async function picture(ctx: NodeContext): Promise<NodeResult> {
+  const c = ctx.config
+  const as = ['logo', 'photo', 'work'].includes(String(c.useAs)) ? String(c.useAs) : 'logo'
+  let file = text(c.picture, 300)
+  const caption = text(c.caption, 200)
+  if (isDry(ctx)) return dryOut('picture', { as, file })
+  // Right after a reply only that reply's own picture counts: an older one was sent for something else.
+  const reply = obj(ctx.scope.json).media
+  if (!file && Array.isArray(reply)) {
+    const pictures = reply.map(obj).filter(isPicture)
+    file = text(pictures.find(f => f.kept !== false)?.url, 300)
+    if (!file) return failWith(pictures.length ? 'picture_not_kept' : 'no_picture')
+  }
+  const r = await runTool(ctx, 'usePicture', { as, ...(file ? { file } : {}), ...(caption ? { caption } : {}) }, 'whatsapp')
+  // A work photo waits with the site until there are enough: nothing failed, and trying again would add it twice.
+  if (r.error === 'not_shown' && as === 'work') return out({ ok: true, placed: '', summary: 'Kept with their work photos. The page does not show it yet.' })
+  if (!r.ok) return failWith(r.error ?? 'failed')
+  const d = (r.data ?? {}) as Record<string, unknown>
+  return out({ ok: true, placed: d.placed ?? as, summary: typeof d.note === 'string' ? d.note : '' })
+}
+
 export const showcase: NodeExecutor = {
   execute: safely(endedByOptOut(async ctx => {
     const c = ctx.config
@@ -193,6 +217,10 @@ export const showcase: NodeExecutor = {
         if (isDry(ctx)) return dryOut('update', { instruction })
         return settle(await showcaseChange.execute(subCtx(ctx, { instruction })), ['done'])
       }
+      case 'site.details':
+        return showcaseDetails.execute(ctx)
+      case 'site.picture':
+        return picture(ctx)
       case 'site.send_link': {
         const kind = ['preview', 'live', 'claim'].includes(String(c.link)) ? String(c.link) : 'preview'
         // Asked again, the preview goes only when the owner lost it; the tool says alreadySent otherwise.

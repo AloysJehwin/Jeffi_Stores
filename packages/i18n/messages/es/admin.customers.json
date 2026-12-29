@@ -2989,7 +2989,13 @@
       "errors": "{count, plural, one {{n} error} many {{n} errores} other {{n} errores}}",
       "by": "por {name}",
       "input": "Entrada",
-      "output": "Salida"
+      "output": "Salida",
+      "details": {
+        "errors": "Errores",
+        "time": "Hora",
+        "by": "Ejecutado por",
+        "tools": "Herramientas usadas"
+      }
     },
     "proposed": {
       "title": "Herramientas propuestas",
@@ -3996,6 +4002,12 @@
       "readOnlyNotice": "Puedes leer este chat, pero no responder.",
       "takeOverPlaceholder": "Responde para tomar el relevo del asistente…",
       "replyPlaceholder": "Escribe una respuesta"
+    },
+    "handoffNote": {
+      "title": "Traspaso del asistente",
+      "more": "Más",
+      "less": "Menos",
+      "close": "Cerrar nota"
     },
     "info": {
       "close": "Cerrar panel del cliente",

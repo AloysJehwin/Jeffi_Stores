@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest'
-import type { ComponentProps } from 'react'
+import { useState, type ComponentProps } from 'react'
 import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react'
 
 const confirm = vi.hoisted(() => vi.fn())
@@ -26,15 +26,16 @@ import { useAdjustable } from '@/components/admin/widgets/Adjustable'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { WidgetHostContext } from '@/components/admin/widgets/stores'
 import { AdminPagesContext } from '@/contexts/AdminPagesContext'
-import type { WidgetConfig } from '@/lib/dashboards/types'
+import { PICK_GRAINS, type WidgetConfig } from '@/lib/dashboards/types'
 import { CATALOG, answer, json } from './catalog'
 
 let layouts = { mine: {}, store: {}, canPublish: false }
 const fetchMock = vi.fn((url: string, init?: RequestInit) => answer(url, init, layouts))
 let phone = false
+const media = (q: string) => ({ matches: phone && q.includes('max-width'), addEventListener: () => {}, removeEventListener: () => {} })
 beforeAll(() => {
   vi.stubGlobal('fetch', fetchMock)
-  vi.stubGlobal('matchMedia', (q: string) => ({ matches: phone && q.includes('max-width'), addEventListener: () => {}, removeEventListener: () => {} }))
+  vi.stubGlobal('matchMedia', media)
 })
 beforeEach(() => {
   phone = false
@@ -217,6 +218,24 @@ describe('a card built from the catalog', () => {
     expect((await saved())[0]).toMatchObject({ type: 'line', series: line.series })
   })
 
+  it('forgets what a new type cannot show, so nothing stays out of sight', async () => {
+    const { saved } = await openOwn([{ ...line, derive: 'div', calc: 'avg', limit: 5 }])
+    for (const name of ['Pie chart', 'Line chart']) {
+      tab('Look')
+      fireEvent.click(within(dialog().getByRole('group', { name: 'Widget type' })).getByRole('button', { name }))
+    }
+    const [w] = await saved()
+    expect(w).toMatchObject({ type: 'line', series: line.series })
+    expect([w.derive, w.calc, w.limit]).toEqual([undefined, undefined, undefined])
+  })
+
+  it('holds the target of "first as % of second" as a share', async () => {
+    const { saved } = await openOwn([{ ...tile, series: line.series, derive: 'pct' }])
+    tab('Target')
+    type('Target', '25')
+    expect((await saved())[0].target).toBe(0.25)
+  })
+
   it('covers its own dates and is compared with others', async () => {
     const { saved } = await openOwn([tile])
     tab('Dates')
@@ -342,10 +361,88 @@ describe('on a phone', () => {
     expect(document.querySelector('[data-part="preview"]')).toBeTruthy()
     expect(screen.getByRole('dialog', { name: 'Adjust Sales' })).toBeTruthy()
     expect(dialog().getByRole('tab', { name: 'Values' }).getAttribute('aria-selected')).toBe('true')
+    // Save stands alone at the foot, in reach of the thumb; the rest is behind "…" at the top.
+    const foot = document.querySelector<HTMLElement>('.dialog-footer')!
+    expect(within(foot).getAllByRole('button').map((b) => b.textContent)).toEqual(['Save'])
+    expect(foot.contains(dialog().getByRole('button', { name: 'More' }))).toBe(false)
+    // "…" lists its entries in the sheet, in place of the settings: nothing opens over the sheet.
     press('More')
-    expect(screen.getAllByRole('menuitem').map((b) => b.textContent)).toEqual(['Publish for the team', 'Reset the whole section'])
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Reset the whole section' }))
+    const list = dialog().getByRole('list', { name: 'More' })
+    expect(within(list).getAllByRole('button').map((b) => b.textContent)).toEqual(['Picture (PNG)', 'Table (CSV)', 'Publish for the team', 'Reset the whole section'])
+    expect(dialog().queryByRole('tablist')).toBeNull()
+    expect(screen.queryByRole('menu')).toBeNull()
+    fireEvent.click(within(list).getByRole('button', { name: 'Reset the whole section' }))
+    // The question takes the place of the foot; the list goes and the settings come back.
+    const question = within(foot).getByRole('group', { name: 'Reset the whole section' })
+    expect(question.textContent).toContain('Your own layout of this section is removed.')
+    expect(document.activeElement).toBe(question)
+    expect(within(foot).getAllByRole('button').map((b) => b.textContent)).toEqual(['Cancel', 'Reset'])
+    expect(dialog().queryByRole('list', { name: 'More' })).toBeNull()
+    expect(dialog().getByRole('tablist')).toBeTruthy()
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    fireEvent.click(within(foot).getByRole('button', { name: 'Reset' }))
     await waitFor(() => expect(reset).toHaveBeenCalled())
+    expect(confirm).not.toHaveBeenCalled()
+  })
+
+  it('puts a question away with Cancel or by going back, and the list of "…" by going back', async () => {
+    phone = true
+    const reset = vi.fn().mockResolvedValue(null)
+    const { close } = await openOwn([line], { onReset: reset })
+    const foot = document.querySelector<HTMLElement>('.dialog-footer')!
+    press('More')
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    expect(dialog().queryByRole('list', { name: 'More' })).toBeNull()
+    press('More')
+    fireEvent.click(dialog().getByRole('button', { name: 'Reset the whole section' }))
+    fireEvent.click(within(foot).getByRole('button', { name: 'Cancel' }))
+    expect(within(foot).getAllByRole('button').map((b) => b.textContent)).toEqual(['Save'])
+    press('More')
+    fireEvent.click(dialog().getByRole('button', { name: 'Reset the whole section' }))
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    expect(within(foot).queryByRole('group')).toBeNull()
+    await waitFor(() => expect(within(foot).getByRole('button', { name: 'Save' })).toBeTruthy())
+    expect(reset).not.toHaveBeenCalled()
+    expect(close).not.toHaveBeenCalled()
+    expect(confirm).not.toHaveBeenCalled()
+  })
+
+  it('asks in the sheet before it drops changes', async () => {
+    phone = true
+    const { close } = await openOwn([tile])
+    tab('Name and size')
+    type('Title', 'Other')
+    press('Close')
+    const foot = document.querySelector<HTMLElement>('.dialog-footer')!
+    expect(within(foot).getByRole('group', { name: 'Discard your changes?' })).toBeTruthy()
+    fireEvent.click(within(foot).getByRole('button', { name: 'Keep editing' }))
+    expect(close).not.toHaveBeenCalled()
+    press('Close')
+    fireEvent.click(within(foot).getByRole('button', { name: 'Discard' }))
+    await waitFor(() => expect(close).toHaveBeenCalledTimes(1))
+    expect(confirm).not.toHaveBeenCalled()
+  })
+
+  it('fades the edge of the tabs where more of them lie to the side', async () => {
+    phone = true
+    const sizes = ['clientWidth', 'scrollWidth'].map((k) => [k, Object.getOwnPropertyDescriptor(HTMLElement.prototype, k)] as const)
+    const wide = (k: string, n: number) => Object.defineProperty(HTMLElement.prototype, k, { configurable: true, get() { return this.getAttribute('role') === 'tablist' ? n : 0 } })
+    wide('clientWidth', 300)
+    wide('scrollWidth', 900)
+    try {
+      await openOwn([line])
+      const list = dialog().getByRole('tablist')
+      const edge = (side: string) => list.parentElement!.querySelector(`[data-edge="${side}"]`)
+      expect(edge('end')).toBeTruthy()
+      expect(edge('start')).toBeNull()
+      Object.defineProperty(list, 'scrollLeft', { configurable: true, value: 600 })
+      fireEvent.scroll(list)
+      expect(edge('start')).toBeTruthy()
+      expect(edge('end')).toBeNull()
+    } finally {
+      for (const [k, d] of sizes) if (d) Object.defineProperty(HTMLElement.prototype, k, d)
+        else delete (HTMLElement.prototype as unknown as Record<string, unknown>)[k]
+    }
   })
 })
 
@@ -367,6 +464,29 @@ describe('each part on its own', () => {
     fireEvent.click(screen.getByRole('option', { name: 'Week' }))
     expect(last().grain).toBe('week')
   })
+  it('dates: offers the steps one can pick, and no hours of a value kept by the day', async () => {
+    render(<DatesTab cfg={line} onChange={change} ctx={ctx} follow="page" />)
+    fireEvent.click(screen.getByRole('combobox', { name: 'Time step' }))
+    expect(screen.getAllByRole('option')).toHaveLength(PICK_GRAINS.length)
+    expect(screen.queryByRole('option', { name: /weekday_hour/ })).toBeNull()
+    cleanup()
+    render(<DatesTab cfg={{ ...line, series: [{ measure: 'expenses.amount' }] }} onChange={change} ctx={ctx} follow="page" />)
+    fireEvent.click(screen.getByRole('combobox', { name: 'Time step' }))
+    await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(PICK_GRAINS.length - 2))
+    expect(screen.queryByRole('option', { name: 'Hour' })).toBeNull()
+  })
+  it('dates: says when the page has no dates, and which days the card shows then', () => {
+    render(<DatesTab cfg={line} onChange={change} ctx={{ period: null }} follow="page" />)
+    expect(screen.getByText(/^No dates on this page: /)).toBeTruthy()
+    cleanup()
+    render(<DatesTab cfg={line} onChange={change} ctx={ctx} follow="page" />)
+    expect(screen.queryByText(/No dates on this page/)).toBeNull()
+  })
+  it('filters: names the page filters the card does not follow', async () => {
+    const page = { filters: [{ dim: 'status', op: 'is' as const, values: ['shipped'] }, { dim: 'device', op: 'is' as const, values: ['mobile'] }], unfiltered: ['Payment'] }
+    render(<FiltersTab cfg={tile} onChange={change} dims={dims} ctx={page} />)
+    expect(await screen.findByText('Not filtered by Payment and Device')).toBeTruthy()
+  })
   it('filters: says when a value has no fields, and keeps the number of groups in bounds', () => {
     render(<FiltersTab cfg={tile} onChange={change} dims={[]} />)
     expect(screen.getByText("These values can't be filtered.")).toBeTruthy()
@@ -374,6 +494,8 @@ describe('each part on its own', () => {
     render(<FiltersTab cfg={{ ...tile, type: 'hbar', dim: 'city' }} onChange={change} dims={dims} />)
     fireEvent.change(screen.getByLabelText('How many to show'), { target: { value: '5000' } })
     expect(last().limit).toBeLessThan(5000)
+    // A whole number: a phone shows its keypad of digits.
+    expect(screen.getByLabelText('How many to show').getAttribute('inputmode')).toBe('numeric')
   })
   it('target: a share is typed as per cent', () => {
     render(<GoalTab cfg={{ ...tile, target: 0.25, alerts: [{ op: 'gt', value: 0.5, tone: 'green' }] }} onChange={change} format="pct" />)
@@ -432,6 +554,26 @@ describe('each part on its own', () => {
     render(<ValuesTab cfg={{ id: 'b', builtin: 'b', type: 'tile', w: 1, h: 2 }} onChange={change} page={{ id: 'b', label: 'Orders', kpi: true, titled: false, w: 1 }} catalog={{ groups: [], measures: [], cubes: [] }} groups={[]} similar={[]} ctx={ctx} />)
     expect(screen.queryByRole('button', { name: 'Values I choose' })).toBeNull()
   })
+  it('strip: copies a page card that has a definition as that value of the catalog, under its name', async () => {
+    render(
+      <WidgetArea area="orders.overview.kpis">
+        <Kpi label="Orders" value="3" />
+        <Kpi label="Revenue" value="₹1,200" />
+      </WidgetArea>
+    )
+    fireEvent.pointerOver(screen.getByText('Orders'), { pointerType: 'mouse' })
+    fireEvent.click(screen.getByRole('button', { name: 'Adjust Orders' }))
+    await dialog().findByRole('tab', { name: 'Filters' })
+    press('Duplicate')
+    const from = fetchMock.mock.calls.length
+    press('Save')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    const put = fetchMock.mock.calls.slice(from).find(([, i]) => i?.method === 'PUT')!
+    const saved = JSON.parse(String(put[1]!.body)).layout.widgets as WidgetConfig[]
+    expect(saved.map((w) => w.builtin ?? 'copy')).toEqual(['i0', 'copy', 'i1'])
+    expect(saved[1]).toMatchObject({ type: 'tile', title: 'Orders', series: [{ measure: 'orders.placed' }], link: '/admin/orders?tab=list' })
+  })
+
   it('strip: a chart is a copy of the one on the page, without its names', () => {
     const onPage = document.createElement('section')
     onPage.innerHTML = '<h3 id="t">Trend</h3><input name="n"><video></video>'
@@ -441,6 +583,13 @@ describe('each part on its own', () => {
     expect(copy.querySelector('[id], [name], video')).toBeNull()
     expect(copy.dataset.widget).toBeUndefined()
     expect(onPage.querySelector('#t')).toBeTruthy()
+  })
+  it('types: no week heat map of a value kept by the day, and no number of groups on a map', async () => {
+    render(<TypePictures cfg={{ ...line, series: [{ measure: 'expenses.amount' }] }} ctx={ctx} dims={dims} onPick={vi.fn()} />)
+    await waitFor(() => expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Week heat map' }).disabled).toBe(true))
+    cleanup()
+    render(<FiltersTab cfg={{ ...tile, type: 'map', dim: 'city' }} onChange={change} dims={dims} />)
+    expect(screen.queryByLabelText('How many to show')).toBeNull()
   })
   it('types: a pie needs a field to group by', () => {
     const pick = vi.fn()
@@ -507,6 +656,8 @@ describe('useAdjustable', () => {
 })
 
 describe('the hint for touch screens', () => {
+  afterEach(() => void vi.stubGlobal('matchMedia', media))
+
   it('stands before the first card, once per device', () => {
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: q === '(pointer: coarse)', addEventListener: () => {}, removeEventListener: () => {} }))
     localStorage.removeItem('jeffi.adjust-hint.v1')
@@ -518,6 +669,76 @@ describe('the hint for touch screens', () => {
     first.unmount()
     render(<WidgetArea area="adjust.hint.kpis">{kpis}</WidgetArea>)
     expect(screen.queryByText('Press and hold a card to adjust it.')).toBeNull()
+  })
+
+  it('is one line of text on a phone, 16 above the first card', () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q === '(pointer: coarse)' || q.includes('max-width'), addEventListener: () => {}, removeEventListener: () => {} }))
+    localStorage.removeItem('jeffi.adjust-hint.v1')
+    render(<WidgetArea area="adjust.hint.kpis">{kpis}</WidgetArea>)
+    const hint = screen.getByText('Press and hold a card to adjust it.')
+    expect(hint.style.marginBottom).toBe('16px')
+    // No box around it, and its button (32 px, 44 to the finger) doesn't make the line higher.
+    expect(hint.className).toMatch(/max-md:bg-transparent max-md:p-0/)
+    expect(screen.getByRole('button', { name: 'Close' }).className).toMatch(/max-md:-my-2 max-md:h-control max-md:w-control max-md:hit-44/)
+  })
+})
+
+describe('a board two people change', () => {
+  it("goes on from the newer version with this person's changes on top", async () => {
+    const other: WidgetConfig = { id: 'w9', type: 'tile', w: 1, h: 1, series: [{ measure: 'orders.placed' }], title: 'Theirs too' }
+    let theirs = () => {}
+    const save = vi.fn(async (_list: WidgetConfig[], since?: string) => {
+      if (since !== 'v1') return null
+      theirs()
+      return { version: 'v2' }
+    })
+    function Shared() {
+      const [board, setBoard] = useState({ cards: [line, tile], version: 'v1' })
+      theirs = () => setBoard({ cards: [{ ...line, title: 'Theirs' }, tile, other], version: 'v2' })
+      return <AdjustDialog area="dashboard" kind="blocks" follow="dashboard" widgets={board.cards} version={board.version} lookFor={() => ({})} ctx={{ period: { from: '2026-12-01', to: '2026-12-07' } }} onSave={save} onClose={() => {}} />
+    }
+    render(<Shared />)
+    await dialog().findByRole('tab', { name: 'Filters' })
+    press('Sales')
+    tab('Name and size')
+    type('Title', 'Mine')
+    press('Save')
+    expect(await dialog().findByText('Someone else saved these cards in the meantime. Load their version: your changes are kept.')).toBeTruthy()
+    expect(dialog().queryByRole('button', { name: 'Save' })).toBeNull()
+    press('Load the newer version')
+    press('Save')
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(2))
+    const [list, since] = save.mock.lastCall!
+    expect(since).toBe('v2')
+    expect(list.map((w) => w.title)).toEqual(['Theirs', 'Mine', 'Theirs too'])
+  })
+
+  it('keeps the dialog and the change when the save is refused for a newer board with the same cards (a new name)', async () => {
+    let renamed = () => {}
+    let closed = false
+    const save = vi.fn(async (_list: WidgetConfig[], since?: string) => {
+      if (since !== 'v1') return null
+      renamed()
+      return { version: 'v2' }
+    })
+    function Renamed() {
+      const [version, setVersion] = useState('v1')
+      renamed = () => setVersion('v2')
+      return <AdjustDialog area="dashboard" kind="blocks" follow="dashboard" widgets={[line, tile]} version={version} lookFor={() => ({})} ctx={{ period: { from: '2026-12-01', to: '2026-12-07' } }} onSave={save} onClose={() => (closed = true)} />
+    }
+    render(<Renamed />)
+    await dialog().findByRole('tab', { name: 'Filters' })
+    press('Sales')
+    tab('Name and size')
+    type('Title', 'Mine')
+    press('Save')
+    expect(await dialog().findByText('Someone else saved these cards in the meantime. Load their version: your changes are kept.')).toBeTruthy()
+    expect(closed).toBe(false)
+    press('Load the newer version')
+    press('Save')
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(2))
+    expect(save.mock.lastCall![1]).toBe('v2')
+    expect(save.mock.lastCall![0].map((w) => w.title)).toContain('Mine')
   })
 })
 

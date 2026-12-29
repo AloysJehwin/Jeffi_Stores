@@ -68,7 +68,14 @@ const CSP = own(cspFor(process.env.NODE_ENV !== 'production'))
 const LOCAL_CSP = own(cspFor(true))
 // The Showcase editor's photo search shows the libraries' own small copies; a chosen photo is copied to our bucket.
 const STOCK_IMG = 'https://images.pexels.com https://pixabay.com https://cdn.pixabay.com'
-const forApp = (app, csp) => (app === 'controller' ? csp.replace("img-src 'self'", `img-src 'self' ${STOCK_IMG}`) : csp)
+// A Showcase page's map (the BusinessMap part) frames Google's map of the business's place: only in the apps that show
+// Showcase pages (the site itself, and the builder's preview in the controller).
+const MAP_FRAME = 'https://www.google.com/maps https://www.google.com/maps/'
+const showsShowcase = app => app === 'showcase' || app === 'controller'
+const forApp = (app, csp) => {
+  const framed = showsShowcase(app) ? csp.replace('frame-src data:', `frame-src data: ${MAP_FRAME}`) : csp
+  return app === 'controller' ? framed.replace("img-src 'self'", `img-src 'self' ${STOCK_IMG}`) : framed
+}
 
 // Vault hosts (vault. / vault-{slug}.) get a locked-down policy: no eval, no third-party scripts,
 // no framing, network limited to self + the vault bucket.

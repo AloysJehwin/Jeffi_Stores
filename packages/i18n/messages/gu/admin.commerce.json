@@ -132,7 +132,7 @@
       "formula": "MRP (GST વગર) × (1 − ડિસ્કાઉન્ટ%) × (1 + GST%)",
       "discountOffMrp": "ડિસ્કાઉન્ટ % (MRP પર)",
       "discountHint": "MRP (GST વગર) + ડિસ્કાઉન્ટ % નાખો → બધા વેરિઅન્ટનો વેચાણ ભાવ આપમેળે ભરાશે.",
-      "costPrice": "ખરીદ ભાવ (Rs.)",
+      "costPrice": "ખરીદ ભાવ (₹)",
       "costPricePlaceholder": "તમારો ખરીદી / લેન્ડેડ ખર્ચ",
       "costPriceHint": "P&L ગ્રોસ માર્જિન માટે વપરાય છે — ગ્રાહકોને દેખાતો નથી",
       "gstRate": "GST દર *",
@@ -622,7 +622,7 @@
       "loading": "વિગતો લોડ થઈ રહી છે…",
       "featured": "ફીચર્ડ",
       "price": "કિંમત",
-      "fromPrice": "Rs. {price} થી શરૂ",
+      "fromPrice": "₹{price} થી શરૂ",
       "category": "કેટેગરી",
       "brand": "બ્રાન્ડ",
       "inventoryStock": "ઇન્વેન્ટરી સ્ટોક",
@@ -868,7 +868,7 @@
       "noVariantData": "વેરિઅન્ટની કોઈ માહિતી નથી.",
       "listed": "લિસ્ટેડ:",
       "online": "ઑનલાઇન:",
-      "fromPrice": "Rs. {price} થી",
+      "fromPrice": "₹{price} થી",
       "clickRow": "પૂરી વિગતો માટે રો પર ક્લિક કરો",
       "clickDeactivate": "નિષ્ક્રિય કરવા ક્લિક કરો",
       "clickActivate": "સક્રિય કરવા ક્લિક કરો",
@@ -998,10 +998,6 @@
       "description": "તમારી ઇન્વેન્ટરીમાં નવી પ્રોડક્ટ બનાવો"
     },
     "edit": {
-      "errorTitle": "પ્રોડક્ટ એડિટ પેજ લોડ થઈ શક્યું નથી",
-      "errorBody": "આ પેજ બતાવતી વખતે અણધારી ભૂલ થઈ.",
-      "reference": "સંદર્ભ: {digest}",
-      "reload": "રીલોડ",
       "title": "પ્રોડક્ટ એડિટ કરો",
       "draftTitle": "ડ્રાફ્ટ એડિટ કરો",
       "draftTitleNamed": "ડ્રાફ્ટ એડિટ કરો · {name}",
@@ -1198,6 +1194,16 @@
       "units": {
         "same": "{count, plural, one {તેના એકમાત્ર વેરિઅન્ટને લાગુ પડે છે} other {બધા {count} વેરિઅન્ટ માટે એકસરખાં}}",
         "different": "અલગ અલગ યુનિટમાં વેચાય છે: નીચે વેરિઅન્ટ જુઓ"
+      },
+      "overview": {
+        "mrp": "MRP {price}",
+        "listPrice": "યાદી કિંમત {price}",
+        "exGst": "{price} GST વગર",
+        "listedOnline": "{qty} ઓનલાઇન લિસ્ટેડ",
+        "shelves": "શેલ્ફ પર",
+        "notPlaced": "{qty} હજી શેલ્ફ પર નથી",
+        "allPlaced": "બધું શેલ્ફ પર",
+        "shipping": "શિપિંગ"
       },
       "stockNotAssigned": "પ્રોડક્ટ પબ્લિશ થઈ, પણ હાલનો સ્ટોક ફાળવાયો નથી: {error} તમે પ્રોડક્ટનું એડિટ ફોર્મ ફરી ખોલીને સ્ટોક ફરીથી ફાળવી શકો છો.",
       "ai": {
@@ -2838,6 +2844,7 @@
       "matching": "ફિલ્ટર મુજબ",
       "allProducts": "બધી પ્રોડક્ટ",
       "acrossAll": "બધી પ્રોડક્ટમાં",
+      "totalsFailed": "કુલ ગણતરી થઈ શકી નહીં.",
       "actions": "ક્રિયાઓ",
       "noMatch": "આ ફિલ્ટર સાથે કોઈ પ્રોડક્ટ મળતી નથી",
       "noneInStock": "સ્ટોકમાં કોઈ પ્રોડક્ટ નથી",
@@ -3383,7 +3390,7 @@
     },
     "retryRefund": {
       "confirmTitle": "રિફંડ ફરી અજમાવવું છે?",
-      "confirmMessage": "ગ્રાહકને Rs. {amount} ફરી પરત કરવા છે?",
+      "confirmMessage": "ગ્રાહકને ₹{amount} ફરી પરત કરવા છે?",
       "retry": "રિફંડ ફરી અજમાવો",
       "failed": "રિફંડ ફરી અજમાવી શકાયું નહીં.",
       "sent": "રિફંડ ફરી મોકલાયું.",
@@ -3566,7 +3573,7 @@
       "noShipment": "હજુ કોઈ શિપમેન્ટ નથી. ઓર્ડર પેક કે શિપ થાય પછી દેખાશે.",
       "returns": "રિટર્ન",
       "receivedQcOk": "મળ્યું / QC બરાબર",
-      "refundLine": "રિફંડ Rs. {amount}",
+      "refundLine": "રિફંડ ₹{amount}",
       "restocked": "સ્ટોકમાં પાછું",
       "portalReturns": "{channel} ના રિટર્ન અને રિફંડ તેના સેલર પોર્ટલ પર સંભાળો.",
       "recentEvents": "તાજેતરની ઘટનાઓ",
@@ -3814,7 +3821,7 @@
       "processing": "પ્રક્રિયા ચાલુ છે...",
       "approve": "રિટર્ન મંજૂર કરો",
       "reject": "રિટર્ન નકારો",
-      "reverseCharge": "રિવર્સ ડિલિવરી ચાર્જ (Rs)",
+      "reverseCharge": "રિવર્સ ડિલિવરી ચાર્જ (₹)",
       "chargeExample": "દા.ત. 80",
       "saveCharge": "ચાર્જ સાચવો",
       "walletNote": "રિવર્સ પિકઅપ માટે સ્ટોર વૉલેટમાંથી વસૂલાય છે. ફરી સાચવવાથી રકમ અપડેટ થાય છે.",
@@ -3891,7 +3898,7 @@
       "orderItems": "ઓર્ડરની વસ્તુઓ",
       "showAllItems": "બધી {count} આઇટમ બતાવો",
       "showFewerItems": "ઓછી આઇટમ બતાવો",
-      "quantityLine": "જથ્થો: {qty} × Rs. {price}",
+      "quantityLine": "જથ્થો: {qty} × ₹{price}",
       "totalUnits": "કુલ {total}",
       "noItemsInOrder": "આ ઓર્ડરમાં કોઈ વસ્તુ નથી",
       "gstIncluded": "GST (સમાવેશ)",
@@ -3953,7 +3960,7 @@
       "netReceived": "ચોખ્ખી મળેલી રકમ",
       "refundedVia": "{method} દ્વારા રિફંડ થયું",
       "refund": "રિફંડ",
-      "waived": "માફ — Rs. {charge} રિટર્ન ચાર્જ પરત કરવાપાત્ર Rs. {amount} આવરી લે છે",
+      "waived": "માફ — ₹{charge} રિટર્ન ચાર્જ પરત કરવાપાત્ર ₹{amount} આવરી લે છે",
       "refunds": "રિફંડ",
       "atBank": "બૅંક પાસે",
       "failedRetried": "નિષ્ફળ · ફરી પ્રયાસ થયો",
@@ -4460,13 +4467,29 @@
       "addHint": "તમારી પ્રોડક્ટ શોધો, આ સપ્લાયર જે વેચે છે તેના પર ટિક કરો અને બધી એકસાથે ઉમેરો.",
       "pickSearch": "નામ, બ્રાન્ડ અથવા SKU થી શોધો",
       "onList": "યાદીમાં છે",
-      "tickPage": "આ પેજ પરની બધી પસંદ કરો",
-      "addCount": "{count, plural, =0 {પ્રોડક્ટ ઉમેરો} one {{count} પ્રોડક્ટ ઉમેરો} other {{count} પ્રોડક્ટ ઉમેરો}}",
-      "addedToast": "{count, plural, =0 {તે પહેલેથી યાદીમાં હતી} one {{count} પ્રોડક્ટ યાદીમાં ઉમેરાઈ} other {{count} પ્રોડક્ટ યાદીમાં ઉમેરાઈ}}",
+      "addCount": "{count, plural, =0 {પ્રોડક્ટ ઉમેરો} one {{shown} પ્રોડક્ટ ઉમેરો} other {{shown} પ્રોડક્ટ ઉમેરો}}",
+      "addedToast": "{count, plural, =0 {તે પહેલેથી યાદીમાં હતી} one {{shown} પ્રોડક્ટ યાદીમાં ઉમેરાઈ} other {{shown} પ્રોડક્ટ યાદીમાં ઉમેરાઈ}}",
       "addFailed": "પ્રોડક્ટ ઉમેરી શકાઈ નહીં",
+      "pick": {
+        "adding": "{count, plural, one {{shown} પ્રોડક્ટ ઉમેરી રહ્યા છીએ…} other {{shown} પ્રોડક્ટ ઉમેરી રહ્યા છીએ…}}",
+        "matching": "{filtered, select, yes {મેળ ખાતી બધી {count} પસંદ કરો} other {ઉમેરી શકાય તેવી બધી {count} પસંદ કરો}}",
+        "allPicked": "{filtered, select, yes {મેળ ખાતી બધી {count} પસંદ કરી છે} other {ઉમેરી શકાય તેવી બધી {count} પસંદ કરી છે}}",
+        "capped": "ફક્ત પહેલી {shown} પસંદ કરી છે. તેને ઉમેરો, પછી બાકીની પસંદ કરો."
+      },
       "removeTitle": "આ પ્રોડક્ટ યાદીમાંથી કાઢવી છે?",
       "removeMessage": "{product} ફરી ખરીદો તો પણ, કોઈ તેને પાછી ન ઉમેરે ત્યાં સુધી આ સપ્લાયરની યાદીમાં નહીં આવે. અગાઉના ખરીદ ઓર્ડર અને કિંમતનો ઇતિહાસ રહેશે.",
       "removed": "યાદીમાંથી કાઢી નાખી",
+      "bulk": {
+        "remove": "યાદીમાંથી કાઢો",
+        "title": "{count, plural, one {{shown} પ્રોડક્ટ યાદીમાંથી કાઢવી છે?} other {{shown} પ્રોડક્ટ યાદીમાંથી કાઢવી છે?}}",
+        "message": "ફરી ખરીદો તો પણ, કોઈ તેમને પાછી ન ઉમેરે ત્યાં સુધી તે આ સપ્લાયરની યાદીમાં નહીં આવે. અગાઉના ખરીદ ઓર્ડર અને કિંમતનો ઇતિહાસ રહેશે.",
+        "removing": "{count, plural, one {{shown} પ્રોડક્ટ યાદીમાંથી કાઢી રહ્યા છીએ…} other {{shown} પ્રોડક્ટ યાદીમાંથી કાઢી રહ્યા છીએ…}}",
+        "removed": "{count, plural, one {{shown} પ્રોડક્ટ યાદીમાંથી કાઢી.} other {{shown} પ્રોડક્ટ યાદીમાંથી કાઢી.}}",
+        "missing": "{count, plural, one {{shown} પહેલેથી યાદીમાં નહોતી.} other {{shown} પહેલેથી યાદીમાં નહોતી.}}",
+        "more": "{count, plural, one {શોધ સાથે બીજી {shown} મેળ ખાય છે: ફરી એક વાર કાઢો.} other {શોધ સાથે બીજી {shown} મેળ ખાય છે: ફરી એક વાર કાઢો.}}",
+        "matching": "{search, select, yes {શોધ સાથે મેળ ખાતી બધી {count} પસંદ કરો} other {યાદીની બધી {count} પસંદ કરો}}",
+        "allPicked": "{search, select, yes {શોધ સાથે મેળ ખાતી બધી {count} પસંદ કરી છે} other {યાદીની બધી {count} પસંદ કરી છે}}"
+      },
       "empty": "હજી કોઈ પ્રોડક્ટ નથી",
       "emptyHint": "આ સપ્લાયર પાસેથી તમે ખરીદો તે પ્રોડક્ટ અહીં આપમેળે દેખાય છે. તમે તેને હમણાં પણ ઉમેરી શકો છો.",
       "noMatch": "આ સપ્લાયરની કોઈ પ્રોડક્ટ તમારી શોધ સાથે મેળ ખાતી નથી",
@@ -4960,8 +4983,8 @@
     },
     "mobile": {
       "percentOff": "{value}% છૂટ",
-      "rupeesOff": "Rs. {value} છૂટ",
-      "rupees": "Rs. {amount}",
+      "rupeesOff": "₹{value} છૂટ",
+      "rupees": "₹{amount}",
       "deleted": "કૂપન \"{code}\" કાઢી નાખ્યું",
       "view": "કૂપન જુઓ",
       "delete": "કૂપન કાઢી નાખો",
@@ -6809,6 +6832,14 @@
       "noNegative": "આ સમયગાળામાં કોઈ 1-2 સ્ટાર રિવ્યૂ નથી.",
       "negativeOfNew": "{total} નવામાંથી {negative}",
       "footnote": "પ્રોડક્ટ રેટિંગમાં {date} સુધીના બધા રિવ્યૂ (પ્રકાશિત અને બાકી) ગણાય છે, ઓછામાં ઓછા {min} રિવ્યૂ."
+    },
+    "details": {
+      "email": "ઇમેઇલ",
+      "verified": "ચકાસાયેલ ખરીદી",
+      "date": "તારીખ",
+      "rating": "રેટિંગ",
+      "product": "ઉત્પાદન",
+      "photos": "ફોટા"
     }
   },
   "subscriptions": {
@@ -7210,6 +7241,11 @@
       "title": "લોકેશન ડિલીટ કરવું?",
       "message": "તેમાં કોઈ સ્ટોક ફાળવેલો ન હોવો જોઈએ."
     },
+    "rackDelete": {
+      "button": "રેક ડિલીટ કરો",
+      "title": "રેક {rack} ડિલીટ કરવી?",
+      "message": "તેના શેલ્ફ અને બિન પણ જશે. જે રેકમાં હજી સ્ટોક છે તે ડિલીટ થઈ શકતી નથી."
+    },
     "chips": {
       "warehouse": "વેરહાઉસ",
       "noWarehouses": "હજી કોઈ વેરહાઉસ નથી",
@@ -7287,7 +7323,6 @@
       "notesPlaceholder": "દા.ત. ફક્ત નાજુક વસ્તુઓ"
     },
     "stock": {
-      "unit": "યુનિટ",
       "selectDestination": "ગંતવ્ય પસંદ કરો",
       "selectBatch": "ખસેડવા ઓછામાં ઓછો એક બૅચ પસંદ કરો",
       "invalidQty": "સાચો જથ્થો દાખલ કરો",
@@ -7308,9 +7343,20 @@
       "totalToMove": "ખસેડવાનો કુલ જથ્થો: <b>{amount} {unit}</b>",
       "qtyWithUnit": "જથ્થો ({unit})"
     },
+    "placement": {
+      "pieces": "નંગ",
+      "placed": "બધા શેલ્ફ પર: {stock} માંથી {shelved}",
+      "notPlaced": "{amount} હજી મૂક્યા નથી",
+      "overStock": "શેલ્ફ પર સ્ટોક કરતાં {amount} વધુ છે",
+      "empty": "ખાલી",
+      "batchMissing": "બૅચ નથી",
+      "remove": "ખાલી એન્ટ્રી દૂર કરો",
+      "removeTitle": "આ ખાલી એન્ટ્રી દૂર કરવી?",
+      "removeMessage": "આ શેલ્ફ પર તેનું કંઈ નથી. ફક્ત એન્ટ્રી જશે; પ્રોડક્ટ અને તેનો સ્ટોક રહેશે.",
+      "onlyFree": "ફક્ત {amount} હજી મૂક્યા નથી"
+    },
     "assign": {
       "selectProduct": "પહેલાં પ્રોડક્ટ પસંદ કરો",
-      "onlyUnallocated": "ફક્ત {amount} {unit} ફાળવ્યા વગરના છે",
       "title": "<loc>{code}</loc> પર સ્ટોક ફાળવો",
       "productSku": "પ્રોડક્ટ / SKU",
       "searchPlaceholder": "પ્રોડક્ટ અથવા SKU શોધો…",
@@ -7399,7 +7445,7 @@
     "noBarcode": "{count, plural, one {પસંદ કરેલી {total} માંથી {count} આઇટમનો SKU આ સાઇઝના બારકોડ માટે ખૂબ લાંબો છે. પહોળું લેબલ વાપરો, અથવા તેના બદલે છપાયેલો QR કોડ સ્કૅન કરો.} other {પસંદ કરેલી {total} માંથી {count} આઇટમના SKU આ સાઇઝના બારકોડ માટે ખૂબ લાંબા છે. પહોળું લેબલ વાપરો, અથવા તેના બદલે છપાયેલો QR કોડ સ્કૅન કરો.}}",
     "selectProducts": "પ્રોડક્ટ અને વેરિઅન્ટ પસંદ કરો",
     "allCategories": "બધી કૅટેગરી",
-    "allSubcategories": "બધી સબ-કૅટેગરી",
+    "category": "કેટેગરી",
     "searchPlaceholder": "નામ, વેરિઅન્ટ અથવા SKU થી શોધો…",
     "noProducts": "કોઈ પ્રોડક્ટ મળી નહીં",
     "selectedCount": "પસંદ કરેલ — {count, plural, one {{count} આઇટમ} other {{count} આઇટમ}}",

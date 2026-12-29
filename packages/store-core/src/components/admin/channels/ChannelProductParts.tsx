@@ -7,6 +7,7 @@ import { ChevronDown, Send } from 'lucide-react'
 import AdminImage from '@/components/admin/AdminImage'
 import { Badge } from '@/components/admin/kit/core'
 import { fetchJson } from '@/components/admin/kit/infinite'
+import { useColumnCard, useOwnColumnLines } from '@/components/admin/kit/own-columns'
 import { Sk } from '@/components/admin/kit/skeleton'
 import type { Tone } from '@/components/admin/kit/tones'
 import CopySku from '@/components/ui/CopySku'
@@ -280,6 +281,7 @@ export function ProductCard({
   onPick,
   toggle,
   onSend,
+  ownId,
   children,
 }: {
   channel: ProductChannel
@@ -290,19 +292,42 @@ export function ProductCard({
   toggle: ReactNode
   /** Something of it waits to be sent, or to go off sale. */
   onSend?: { label: string; run: () => void; busy: boolean }
+  /** Inside a table with own columns: the row's id, so the card shows the person's columns once they chose them. */
+  ownId?: string
   children?: ReactNode
 }) {
   const t = useTranslations('admin.marketing.channelProducts')
   const { silent } = productChannel(channel)
   const { p } = row
+  const own = useColumnCard(ownId)
+  const lines = useOwnColumnLines(ownId)
+  const pick = onPick && (
+    <label className="relative hit-44 mt-3 inline-flex shrink-0">
+      <input type="checkbox" checked={picked} onChange={onPick} aria-label={t('pick.product', { product: p.name })} />
+    </label>
+  )
+  const send = onSend && (
+    <button type="button" onClick={onSend.run} disabled={onSend.busy} className="control-md w-full border border-border-default text-foreground disabled:opacity-50">
+      <Send className="h-4 w-4" aria-hidden />
+      {onSend.label}
+    </button>
+  )
+  // The person's columns: the product, its state and price first, then theirs; ticking and sending stay.
+  if (own)
+    return (
+      <div data-list-card="" className="space-y-2 rounded-xl border border-border-default bg-surface-elevated p-3 max-md:p-4">
+        <div className="flex items-start gap-3">
+          {pick}
+          <div className="min-w-0 flex-1">{own}</div>
+        </div>
+        {send}
+        {children}
+      </div>
+    )
   return (
     <div data-list-card="" className="space-y-2 rounded-xl border border-border-default bg-surface-elevated p-3 max-md:p-4">
       <div className="flex items-start gap-3">
-        {onPick && (
-          <label className="relative hit-44 mt-3 inline-flex shrink-0">
-            <input type="checkbox" checked={picked} onChange={onPick} aria-label={t('pick.product', { product: p.name })} />
-          </label>
-        )}
+        {pick}
         <div className="min-w-0 flex-1">
           <Head p={p}>
             <p className="mt-1 text-xs text-foreground-secondary">
@@ -315,12 +340,8 @@ export function ProductCard({
       </div>
       {!silent && <StateCell channel={channel} of={p} />}
       <OptionsButton {...row} className="flex min-h-control w-full justify-between" />
-      {onSend && (
-        <button type="button" onClick={onSend.run} disabled={onSend.busy} className="control-md w-full border border-border-default text-foreground disabled:opacity-50">
-          <Send className="h-4 w-4" aria-hidden />
-          {onSend.label}
-        </button>
-      )}
+      {send}
+      {lines}
       {children}
     </div>
   )

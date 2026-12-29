@@ -12,7 +12,10 @@ import { ADDON_INFO, isAddonId } from '@/lib/billing/addons'
 import { dateIn, dateTimeIn, known } from './tabs-text'
 import RegionCard from './RegionCard'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import ClosableNote from '@/components/ui/ClosableNote'
 import Ltr from '@/components/ui/Ltr'
+import type { CustomerBusiness } from '@controller/lib/customers/types'
+import BusinessLinks from '../BusinessLinks'
 
 // i18n-keys: controller.console.tenantTabs.overview.*
 
@@ -44,11 +47,14 @@ export function ServingBanner({ t }: { t: TenantDetail }) {
   )
 }
 
-export default function OverviewTab({ d, owners }: { d: TenantDetailData; owners: TenantOwner[] }) {
+/** owners' other businesses, by owner id: one person may run a store and a Showcase site under two names. */
+type Others = Record<string, CustomerBusiness[]>
+
+export default function OverviewTab({ d, owners, others = {} }: { d: TenantDetailData; owners: TenantOwner[]; others?: Others }) {
   const tr = useTranslations('controller.console')
   const f = createFormatters(useLocale())
   const { t, job } = d
-  if (!d.isStore) return <ApiOverview tenant={t} owners={owners} approvals={d.approvals} />
+  if (!d.isStore) return <ApiOverview tenant={t} owners={owners} others={others} approvals={d.approvals} />
 
   return (
     <div className="space-y-5 sm:space-y-6 max-md:space-y-4 min-w-0">
@@ -97,7 +103,7 @@ export default function OverviewTab({ d, owners }: { d: TenantDetailData; owners
       </WidgetArea>
 
       <RegionCard tenantId={t.id} />
-      <Owners owners={owners} />
+      <Owners owners={owners} others={others} />
       <Surfaces t={t} />
     </div>
   )
@@ -127,7 +133,7 @@ export function Surfaces({ t }: { t: TenantDetail }) {
   )
 }
 
-function Owners({ owners }: { owners: TenantOwner[] }) {
+function Owners({ owners, others = {} }: { owners: TenantOwner[]; others?: Others }) {
   const tr = useTranslations('controller.console')
   const f = createFormatters(useLocale())
   return (
@@ -141,6 +147,12 @@ function Owners({ owners }: { owners: TenantOwner[] }) {
               <div className="min-w-0">
                 <div className="text-sm text-foreground break-all">{o.name || o.email}</div>
                 {o.name && <div className="text-xs text-foreground-muted break-all"><Ltr>{o.email}</Ltr></div>}
+                {others[o.id]?.length ? (
+                  <div className="mt-1 space-y-0.5">
+                    <div className="text-xs text-foreground-secondary">{tr('tenantTabs.overview.otherBusinesses')}</div>
+                    <BusinessLinks list={others[o.id]} />
+                  </div>
+                ) : null}
               </div>
               <div className="text-end shrink-0">
                 <div className="text-xs capitalize text-foreground-secondary">{known(tr, 'tenantTabs.overview.ownerRole', o.role) ?? o.role}</div>
@@ -157,19 +169,16 @@ function Owners({ owners }: { owners: TenantOwner[] }) {
 const API_TONE: Record<string, string> = { approved: 'bg-green-500', pending: 'bg-amber-500', rejected: 'bg-red-500' }
 
 /** Messaging/Documents-only workspace: no store, database or instance, just its services. */
-export function ApiOverview({ tenant: t, owners, approvals }: { tenant: TenantDetail; owners?: TenantOwner[]; approvals: ServiceApproval[] }) {
+export function ApiOverview({ tenant: t, owners, others, approvals }: { tenant: TenantDetail; owners?: TenantOwner[]; others?: Others; approvals: ServiceApproval[] }) {
   const tr = useTranslations('controller.console')
   const f = createFormatters(useLocale())
   const services = (t.service_types ?? []).filter(s => s !== 'store')
   const statusOf = (s: string) => approvals.find(a => a.service === s)?.status ?? 'approved'
   return (
     <div className="space-y-5 sm:space-y-6 max-md:space-y-4 min-w-0">
-      <div className="rounded-xl border border-sky-500/40 bg-sky-500/5 p-4 sm:p-5">
-        <span className="font-semibold text-foreground">{tr('tenantTabs.overview.apiWorkspace')}</span>
-        <span className="ms-2 text-sm text-foreground-muted">
-          {tr('tenantTabs.overview.apiWorkspaceNote')}
-        </span>
-      </div>
+      <ClosableNote id="api-workspace" tone="blue" title={tr('tenantTabs.overview.apiWorkspace')}>
+        {tr('tenantTabs.overview.apiWorkspaceNote')}
+      </ClosableNote>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 max-md:gap-4">
         <Section title={tr('tenantTabs.overview.workspace')}>
           <FieldGrid>
@@ -195,7 +204,7 @@ export function ApiOverview({ tenant: t, owners, approvals }: { tenant: TenantDe
           )}
         </Section>
       </div>
-      {owners && <Owners owners={owners} />}
+      {owners && <Owners owners={owners} others={others} />}
     </div>
   )
 }

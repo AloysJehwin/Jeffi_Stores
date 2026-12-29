@@ -121,7 +121,7 @@ function HoldHint() {
       if (hintOwner === me) hintOwner = null
     }
   }, [])
-  // On phones 16 to the first card in any area: a flex or grid area's own gap counts towards it.
+  // On phones one line of text on the page, 16 to the first card in any area: a flex or grid area's own gap counts towards it.
   const ref = useRef<HTMLParagraphElement>(null)
   useLayoutEffect(() => {
     const el = ref.current
@@ -138,9 +138,9 @@ function HoldHint() {
   }, [on])
   if (!on) return null
   return (
-    <p ref={ref} data-adjust-ui="" className="col-span-full mb-3 flex basis-full items-center justify-between gap-3 rounded-xl bg-surface-secondary px-3 max-md:px-4 py-1 text-xs text-foreground-secondary print:hidden [.flex>&]:mb-0 [.grid>&]:mb-0 [.space-y-4>&]:mb-0">
+    <p ref={ref} data-adjust-ui="" className="col-span-full mb-3 flex basis-full items-center justify-between gap-3 rounded-xl bg-surface-secondary px-3 py-1 text-xs text-foreground-secondary max-md:bg-transparent max-md:p-0 print:hidden [.flex>&]:mb-0 [.grid>&]:mb-0 [.space-y-4>&]:mb-0">
       {t('holdHint')}
-      <button type="button" onClick={dismissHint} aria-label={t('close')} className="-me-2 inline-flex h-11 w-11 shrink-0 items-center justify-center text-foreground-muted">
+      <button type="button" onClick={dismissHint} aria-label={t('close')} className="-me-2 inline-flex h-11 w-11 shrink-0 items-center justify-center text-foreground-muted max-md:relative max-md:-my-2 max-md:h-control max-md:w-control max-md:hit-44">
         <X className="h-4 w-4" />
       </button>
     </p>

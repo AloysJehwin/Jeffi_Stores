@@ -74,6 +74,152 @@
       "footer": "{brand}. Ini adalah pesan keamanan otomatis. Jangan membalas pesan ini."
     }
   },
+  "tenantTabs": {
+    "overview": {
+      "otherBusinesses": "Usaha lain"
+    }
+  },
+  "tenants": {
+    "same": {
+      "tab": "Pelanggan yang sama?",
+      "title": "Pelanggan yang mirip",
+      "hint": "Email, telepon, atau nomor pajak yang sama pada dua pelanggan atau lebih. Gabungkan jika mereka satu orang.",
+      "more": "{shown} grup terbaru dari {total}. Gabungkan ini untuk melihat sisanya.",
+      "loadFailed": "Pelanggan yang mirip tidak bisa dimuat.",
+      "retry": "Coba lagi",
+      "empty": "Tidak ada dua pelanggan yang mirip.",
+      "emptyBody": "Pelanggan dengan email, telepon, atau nomor pajak yang sama muncul di sini.",
+      "colCustomers": "Pelanggan",
+      "colWhy": "Alasan",
+      "reason": {
+        "mail": "Email sama",
+        "phone": "Telepon sama",
+        "tax": "Nomor pajak sama"
+      },
+      "since": "sejak {date}",
+      "noBusiness": "Belum ada usaha",
+      "merge": "Gabungkan",
+      "noun": "grup",
+      "merges": {
+        "title": "Penggabungan sebelumnya",
+        "show": "Tampilkan ({count})",
+        "hide": "Sembunyikan",
+        "empty": "Belum ada penggabungan.",
+        "colKept": "Dipertahankan",
+        "colMerged": "Digabungkan",
+        "colBusinesses": "Usaha yang dipindahkan",
+        "colWhen": "Kapan",
+        "by": "oleh {who}",
+        "undo": "Batalkan",
+        "undone": "Dibatalkan",
+        "undoTitle": "Batalkan penggabungan ini?",
+        "undoMessage": "Yang dipindahkan kembali ke {email}, dan pelanggan itu masuk sebagai dirinya sendiri lagi. Perubahan sejak itu tetap di tempatnya.",
+        "undoDone": "Penggabungan dibatalkan",
+        "undoFailed": "Penggabungan tidak bisa dibatalkan.",
+        "undoRefused": {
+          "undone": "Penggabungan ini sudah dibatalkan.",
+          "laterMerge": "Pelanggan yang dipertahankan sudah digabungkan ke pelanggan lain. Batalkan penggabungan itu dulu.",
+          "notFound": "Penggabungan ini sudah tidak ada.",
+          "payout": "Membatalkan akan mengirim pendapatan {store} ke rekening bank lain. Tidak ada yang diubah."
+        },
+        "noun": "penggabungan",
+        "locked": "Menggabungkan pelanggan dan membatalkan penggabungan hanya untuk staf platform yang boleh mengubah pelanggan.",
+        "signedOut": "Keduanya dikeluarkan dan masuk lagi."
+      },
+      "dialog": {
+        "title": "Gabungkan pelanggan",
+        "description": "Satu orang, dua pelanggan: semuanya pindah ke pelanggan yang Anda pertahankan. Pembatalan ada di Penggabungan sebelumnya.",
+        "keep": "Pertahankan",
+        "mergeIn": "Pelanggan yang digabungkan",
+        "name": "Nama yang dipertahankan",
+        "loading": "Memeriksa apa yang pindah…",
+        "loadFailed": "Tidak bisa memeriksa apa yang pindah.",
+        "retry": "Coba lagi",
+        "moves": "Pindah ke {email}",
+        "businesses": "{count, plural, other {{count} usaha, masing-masing dengan data pajak, dompet, dan fakturnya:}}",
+        "site": "Situs {name}",
+        "wallet": "Uang di dompet: {amount}",
+        "invoices": "{count, plural, other {{count} faktur}}, total {amount}",
+        "conversations": "{count, plural, other {{count} percakapan dukungan}}",
+        "leads": "{count, plural, other {{count} calon pelanggan dari panggilan dan pesan}}",
+        "nothingMoves": "Tidak ada usaha, situs, uang, percakapan, atau calon pelanggan yang dipindahkan.",
+        "shared": "Keduanya sudah menjalankan {names}: hanya tautan kedua yang dihapus.",
+        "phone": "Telepon {phone} pindah ke pelanggan yang dipertahankan.",
+        "stays": "{count, plural, other {{count} catatan kecil tetap pada {email}: pelanggan yang dipertahankan sudah punya sendiri.}}",
+        "signIn": "Sejak itu {email} dan teleponnya masuk sebagai {main}.",
+        "blocked": {
+          "same": "Pilih dua pelanggan yang berbeda.",
+          "merged": "Salah satunya sudah digabungkan.",
+          "system": "Akun sistem outreach tidak bisa digabungkan.",
+          "bank": "{email} punya data bank sendiri dan lebih dari satu usaha. Berikan dulu data bank sendiri untuk setiap usaha.",
+          "notFound": "Salah satunya sudah tidak ada.",
+          "flagship": "Ruang kerja milik Jeffi Stores sendiri tidak pernah digabungkan.",
+          "pending": "Pengajuan toko untuk {name} belum selesai. Setujui dan biarkan toko tayang, atau tolak, lalu gabungkan.",
+          "payout": "Penggabungan akan mengirim pendapatan {store} ke rekening bank lain. Tidak ada yang digabungkan."
+        },
+        "typeToConfirm": "Ketik {email} untuk mengonfirmasi",
+        "confirm": "Gabungkan",
+        "merging": "Menggabungkan…",
+        "merged": "{email} digabungkan ke {main}",
+        "mismatch": "Ketik {email} persis.",
+        "nameInvalid": "Pilih salah satu dari dua nama.",
+        "failed": "Mereka tidak bisa digabungkan.",
+        "networkError": "Kesalahan jaringan. Coba lagi.",
+        "signedOut": "Keduanya dikeluarkan dan masuk lagi.",
+        "unmatched": "Tidak ada yang menghubungkan kedua pelanggan ini: tidak ada email, telepon, atau nomor pajak yang sama. Gabungkan hanya jika Anda yakin mereka satu orang."
+      },
+      "locked": "Menggabungkan pelanggan dan membatalkan penggabungan hanya untuk staf platform yang boleh mengubah pelanggan."
+    }
+  },
+  "tenantDetail": {
+    "deleteCustomer": {
+      "button": "Hapus",
+      "title": "Hapus \"{slug}\"?",
+      "titleResume": "Selesaikan penghapusan \"{slug}\"",
+      "description": "Pelanggan ini tidak punya toko. Yang dipakainya dihapus sekarang; faktur dan pembayaran tetap disimpan, sesuai hukum.",
+      "loading": "Memeriksa apa yang dimiliki pelanggan ini…",
+      "loadFailed": "Tidak dapat memuat apa yang dimiliki pelanggan ini.",
+      "retry": "Coba lagi",
+      "goes": "Yang dihapus",
+      "stays": "Yang tetap ada",
+      "site": "Situs {host}",
+      "siteDomains": "dan alamatnya sendiri {domains}",
+      "subscriptions": "Paket dan add-on-nya: tidak ada tagihan lagi",
+      "keys": "{count, plural, other {{count} kunci API}}",
+      "templates": "{count, plural, other {{count} templat pesan}}",
+      "numbers": "Nomor pengirimnya: {list}",
+      "messages": "{count, plural, other {{count} pesan}} beserta penerimanya",
+      "documents": "{count, plural, other {{count} dokumen}}",
+      "closes": "Akun ditutup: layanannya langsung berhenti",
+      "recordGoes": "Catatan pelanggan juga: tidak ada yang harus disimpan",
+      "invoices": "{count, plural, other {{count} faktur}}, total {amount}",
+      "payments": "{count, plural, other {{count} pembayaran}}, total {amount}",
+      "domains": "{count, plural, other {{count} domain yang dibeli, miliknya sampai kedaluwarsa; kami tidak memperpanjangnya lagi}}",
+      "record": "Catatan pelanggan yang ditutup, tempat semua ini tercatat",
+      "walletTick": "Masih ada {amount} di dompet. Dana itu tetap di sana; mengembalikannya adalah langkah terpisah.",
+      "typeToConfirm": "Ketik {slug} untuk mengonfirmasi",
+      "confirm": "Hapus",
+      "finish": "Selesaikan penghapusan",
+      "deleting": "Menghapus…",
+      "deleted": "{slug} telah dihapus. Faktur dan pembayarannya tetap ada.",
+      "deletedAll": "{slug} telah dihapus.",
+      "nothingLeft": "Tidak ada lagi yang perlu dihapus: hanya yang wajib kami simpan yang tersisa.",
+      "mismatch": "Itu bukan {slug}.",
+      "walletChanged": "Dompet berubah. Periksa jumlahnya dan centang lagi.",
+      "stopped": "Penghapusan berhenti di tengah jalan. Yang sudah selesai tetap selesai; buka Hapus lagi untuk menyelesaikan.",
+      "failed": "Tidak dapat menghapus pelanggan ini.",
+      "networkError": "Kesalahan jaringan. Coba lagi.",
+      "blocked": {
+        "store": "Pelanggan ini punya toko: lakukan deprovisi sebagai gantinya.",
+        "storeBuilding": "Sebuah toko sedang dibuat untuk pelanggan ini. Hentikan dulu.",
+        "flagship": "Toko milik platform sendiri tidak dapat dihapus.",
+        "platform": "Platform tidak dapat dihapus."
+      },
+      "siteEnquiries": "{count, plural, other {{count} pertanyaan yang dikirim lewat {host}}}",
+      "logins": "{count, plural, other {{count} login tersimpan dari layanan yang terhubung}}",
+      "papers": "{count, plural, other {{count} dokumen pajak dan identitas}}"
+    }
+  },
   "studioPreview": {
     "metaTitle": "Pratinjau situs",
     "yourStore": "Toko Anda",
@@ -180,6 +326,128 @@
       }
     }
   },
+  "pricing": {
+    "tabs": {
+      "countries": "Negara"
+    },
+    "countries": {
+      "intro": "Harga paket tiap negara dalam mata uangnya sendiri: harga India termasuk GST, dengan kurs pada hari tertentu, dikali faktor negara itu, lalu dibulatkan ke atas ke harga yang lazim. Tidak ada yang berlaku sebelum Anda mengonfirmasinya, dan toko tetap memakai harga saat ia berlangganan sampai Anda memindahkannya ke harga lain.",
+      "fill": "Buat draf usulan",
+      "filled": "{count, plural, =0 {Tidak ada negara yang perlu draf} other {{count} draf dibuat}}",
+      "switchOn": "Penagihan di luar negeri dalam mata uang lokal: aktif",
+      "switchOff": "Penagihan di luar negeri dalam mata uang lokal: nonaktif",
+      "billed": "Mata uang tagihan: {currencies}",
+      "rupeesNote": "Selama mata uang suatu negara belum ditagih, toko di negara itu melihat dan membayar dalam rupee, seperti sekarang.",
+      "col": {
+        "country": "Negara",
+        "inForce": "Berlaku",
+        "draft": "Draf",
+        "provider": "Ditagih lewat"
+      },
+      "version": "{currency} {rate} per rupee pada {date}, ×{factor}",
+      "ownPrices": "harga khusus",
+      "stale": "Kurs sudah lebih dari dua minggu: perbarui sebelum mengonfirmasi",
+      "rounding": {
+        "whole": "Bulat",
+        "nine": "Berakhiran 9",
+        "cents": "Sampai sen"
+      },
+      "since": "sejak {date}",
+      "stores": "{count, plural, =0 {tidak ada toko} other {{count} toko}}",
+      "rupees": "Rupee, seperti sekarang",
+      "provider": {
+        "razorpay": "Razorpay (kartu internasional)",
+        "paypal": "PayPal",
+        "stripe": "Stripe",
+        "none": "Tidak ada: bayar dalam rupee"
+      },
+      "newDraft": "Tulis draf",
+      "editDraft": "Ubah draf",
+      "confirm": "Konfirmasi",
+      "discard": "Buang draf",
+      "discardTitle": "Buang draf untuk {country}?",
+      "discardMessage": "Harga yang berlaku tetap seperti sekarang.",
+      "discarded": "Draf dibuang",
+      "history": "Harga sebelumnya",
+      "historyOf": "Harga sebelumnya di {country}",
+      "confirmTitle": "Konfirmasi harga untuk {country}?",
+      "confirmMessage": "Langganan baru di {country} mendapat harga ini setelah penagihan memakai {currency} dan penagihan di luar negeri aktif. Toko yang sudah berlangganan tetap memakai harganya. Ketik {code} untuk mengonfirmasi.",
+      "confirmed": "Harga untuk {country} dikonfirmasi",
+      "saved": "Draf disimpan",
+      "dialogTitle": "Harga untuk {country}",
+      "cancel": "Batal",
+      "save": "Simpan draf",
+      "field": {
+        "currency": "Mata uang",
+        "rate": "Kurs",
+        "rateHint": "Satuan mata uang per rupee",
+        "rateAsOf": "Tanggal kurs",
+        "factor": "Faktor",
+        "factorHint": "1 berarti harga India pada kurs itu",
+        "rounding": "Pembulatan",
+        "source": "Sumber kurs",
+        "note": "Catatan"
+      },
+      "preview": {
+        "title": "Harga paket per bulan",
+        "hint": "Total India termasuk GST, lalu harga di sini. Harga khusus menggantikan harga hasil hitung; kosongkan untuk tetap memakai hasil hitung.",
+        "plan": "Paket",
+        "india": "India",
+        "computed": "Hasil hitung",
+        "own": "Harga khusus",
+        "ownFor": "Harga khusus untuk {plan}"
+      },
+      "error": {
+        "country": "Negara ini tidak bisa punya harga sendiri.",
+        "currency": "Isi mata uang tiga huruf selain rupee.",
+        "rate": "Kurs harus berupa angka di atas nol.",
+        "rateAsOf": "Tanggal kurs harus hari yang nyata, bukan di masa depan.",
+        "factor": "Faktor harus antara 0,5 dan 5.",
+        "rounding": "Pilih pembulatan.",
+        "planPrice": "Harga khusus harus di atas nol, tanpa desimal lebih banyak daripada yang dimiliki mata uangnya.",
+        "confirmMismatch": "Kode negara yang diketik tidak cocok.",
+        "notDraft": "Draf ini sudah dikonfirmasi atau dibuang.",
+        "notFound": "Draf ini sudah tidak ada.",
+        "generic": "Tidak berhasil. Coba lagi.",
+        "itemPrice": "Harga item harus di atas nol, tanpa desimal lebih banyak daripada yang dimiliki mata uangnya.",
+        "founderOnly": "Hanya pendiri yang dapat melakukan ini.",
+        "changed": "Draf ini telah diubah sementara itu. Silakan baca lagi.",
+        "rateOff": "Kurs ini berbeda lebih dari seperempat dari kurs terakhir yang dikonfirmasi (atau kurs usulan). Periksa lagi.",
+        "rateInverted": "Kurs ini terbalik: isi berapa banyak mata uang yang didapat dengan satu rupee, bukan berapa rupee untuk satu unit."
+      },
+      "items": {
+        "title": "Harga Showcase",
+        "hint": "Harga India termasuk GST, lalu harga tetap di sini untuk setiap item. Kosongkan salah satunya untuk memakai harga hasil hitung.",
+        "item": "Item"
+      },
+      "item": {
+        "showcase_site": "Situs Showcase, per bulan",
+        "showcase_multilingual": "Bahasa tambahan, per bulan",
+        "showcase_redesign": "Desain khusus, sekali bayar",
+        "showcase_picture": "Gambar buatan AI",
+        "studio_change": "Perubahan AI setelah perubahan gratis mingguan"
+      },
+      "charge": {
+        "title": "Mata uang yang kami tagihkan",
+        "hint": "Toko di luar negeri membayar dalam mata uangnya sendiri setelah mata uang itu dicentang di sini, harga negaranya dikonfirmasi, dan pembayaran dari luar negeri diaktifkan. Rupee selalu ditagihkan.",
+        "save": "Simpan mata uang",
+        "saved": "Mata uang disimpan"
+      },
+      "founderOnly": "Hanya pendiri yang dapat mengubah ini.",
+      "lut": {
+        "title": "Faktur ekspor",
+        "hint": "Faktur untuk toko di luar negeri diterbitkan dalam mata uangnya, tanpa GST, berdasarkan surat pernyataan (LUT) ini, dengan nilai rupee pada kurs hari itu di sampingnya.",
+        "number": "Nomor LUT",
+        "year": "Tahun buku",
+        "save": "Simpan LUT",
+        "saved": "LUT disimpan",
+        "missing": "Tidak ada LUT untuk {year}: toko di luar negeri tidak menerima faktur sampai LUT dimasukkan."
+      },
+      "confirmOwn": "Harga khusus: {prices}",
+      "confirmNoOwn": "Tidak ada harga khusus: setiap harga dihitung.",
+      "confirmExample": "Misalnya {plan}: {india} per bulan di India, {price} di sini."
+    }
+  },
   "coupons": {
     "cost": {
       "planAndServers": "Ini menghitung paket dan server: {plan} biayanya {amount} per bulan, termasuk GST."
@@ -187,6 +455,186 @@
     "view": {
       "pause": "Jeda",
       "resume": "Lanjutkan"
+    }
+  },
+  "billing": {
+    "overview": {
+      "kpi": {
+        "inOwn": "termasuk {amounts} dengan kurs tiap tagihan"
+      }
+    }
+  },
+  "support": {
+    "tabs": {
+      "inbox": "Kotak masuk",
+      "incidents": "Insiden"
+    },
+    "conversation": {
+      "translateReply": "Terjemahkan ke {language}",
+      "translateFailed": "Balasan tidak dapat diterjemahkan. Coba lagi, atau kirim apa adanya."
+    },
+    "incidents": {
+      "title": "Insiden",
+      "new": "Insiden baru",
+      "noun": "insiden",
+      "views": "Status insiden",
+      "viewOpen": "Terbuka",
+      "viewAll": "Semua",
+      "search": "Cari judul atau #nomor",
+      "filters": "Filter",
+      "showResults": "Tampilkan hasil",
+      "any": "Apa saja",
+      "loadError": "Insiden tidak dapat dimuat.",
+      "saveError": "Insiden tidak dapat disimpan.",
+      "uploadError": "File tidak dapat diunggah.",
+      "emptyOpenTitle": "Tidak ada insiden terbuka",
+      "emptyOpenBody": "Saat pelanggan menulis tentang sesuatu yang rusak, laporkan dari percakapan mereka dan insidennya muncul di sini.",
+      "emptyTitle": "Tidak ada insiden yang cocok",
+      "emptyBody": "Coba status, filter, atau pencarian lain.",
+      "edit": "Edit insiden",
+      "status": {
+        "new": "Baru",
+        "investigating": "Sedang diselidiki",
+        "fixing": "Sedang diperbaiki",
+        "fixed": "Sudah diperbaiki",
+        "closed": "Ditutup"
+      },
+      "severity": {
+        "critical": "Kritis",
+        "major": "Berat",
+        "minor": "Ringan"
+      },
+      "area": {
+        "storefront": "Situs toko",
+        "checkout": "Checkout",
+        "payments": "Pembayaran",
+        "orders": "Pesanan",
+        "admin": "Admin toko",
+        "messages": "Pesan",
+        "domains": "Domain",
+        "billing": "Penagihan",
+        "other": "Lainnya"
+      },
+      "span": {
+        "minutes": "{m} mnt",
+        "hours": "{h} j {m} mnt",
+        "days": "{d} h {h} j"
+      },
+      "cards": {
+        "open": "Insiden terbuka",
+        "critical": "{count, plural, other {{count} kritis}}",
+        "toAnswer": "Waktu untuk menjawab",
+        "toFix": "Waktu untuk memperbaiki",
+        "window": "Median, 30 hari terakhir"
+      },
+      "list": {
+        "reports": "{count, plural, other {{count} laporan}}"
+      },
+      "form": {
+        "editTitle": "Edit insiden #{number}",
+        "withReports": "{count, plural, other {Dengan {count} laporan}}",
+        "create": "Buat insiden",
+        "title": "Judul",
+        "titleHint": "Orang yang melaporkannya melihat judul ini di portal mereka.",
+        "titleExample": "Contoh: Pembayaran gagal saat checkout",
+        "severity": "Seberapa parah",
+        "area": "Yang terdampak",
+        "detail": "Detail untuk tim",
+        "owner": "Penanggung jawab",
+        "state": "Status"
+      },
+      "facts": {
+        "firstReport": "Laporan pertama",
+        "told": "Pelapor diberi tahu"
+      },
+      "reports": {
+        "title": "Laporan ({count})",
+        "empty": "Belum ada laporan. Tambahkan dari percakapan di kotak masuk.",
+        "openConversation": "Buka percakapan dengan {name}",
+        "remove": "Hapus laporan dari {name}",
+        "told": "Diberi tahu",
+        "sending": "Sedang dikirim",
+        "failed": "Tidak terkirim"
+      },
+      "timeline": {
+        "title": "Linimasa",
+        "empty": "Belum ada apa-apa.",
+        "note": "Catatan internal",
+        "notePlaceholder": "Tambahkan catatan internal. Pelanggan tidak pernah melihatnya.",
+        "addNote": "Tambah catatan",
+        "attach": "Lampirkan file",
+        "uploading": "Mengunggah…",
+        "attachHint": "Gambar dan dokumen hingga 10 MB, video hingga 25 MB, pesan suara hingga 16 MB.",
+        "opened": "{who} membuka insiden",
+        "status": "{who} mengubah status dari {from} menjadi {to}",
+        "severity": "{who} mengatur tingkat keparahan menjadi {to}",
+        "owner": "{who} menjadikan {name} penanggung jawab",
+        "ownerNone": "{who} menghapus penanggung jawab",
+        "edit": "{who} mengedit {field}",
+        "fields": {
+          "title": "judul",
+          "area": "area yang terdampak",
+          "detail": "detail"
+        },
+        "report": "{who} menambahkan laporan dari {name}",
+        "unreport": "{who} menghapus laporan dari {name}",
+        "file": "{who} melampirkan file",
+        "notify": "{who} memberi tahu para pelapor: {sent} terkirim, {failed} tidak terkirim, {refused} tidak dapat dihubungi",
+        "ownerNote": "{who} menambahkan detail",
+        "ownerFile": "{who} menambahkan file",
+        "noted": "{who} menambahkan catatan"
+      },
+      "media": {
+        "title": "Yang mereka kirim",
+        "include": "{count, plural, other {Tambahkan {count} file yang mereka kirim}}",
+        "notKept": "Hanya namanya yang disimpan, bukan filenya.",
+        "open": "Buka {name}",
+        "tooLarge": "{name} terlalu besar. Gambar dan dokumen bisa hingga 10 MB, video hingga 25 MB, dan pesan suara hingga 16 MB.",
+        "unsupported": "{name} tidak dapat ditambahkan. Gunakan gambar, video, pesan suara, atau file PDF, teks, CSV, JSON, ZIP, Word, atau Excel.",
+        "kind": {
+          "image": "Gambar",
+          "video": "Video",
+          "audio": "Audio",
+          "document": "Dokumen"
+        }
+      },
+      "notify": {
+        "open": "Beri tahu pelapor",
+        "title": "Beri tahu bahwa #{number} sudah diperbaiki",
+        "intro": "Setiap orang yang melaporkannya menerima pesan ini satu kali, di saluran tempat mereka menulis. Jika 24 jam di WhatsApp sudah lewat, pesan dikirim sebagai templat dukungan yang disetujui.",
+        "message": "Pesan",
+        "messageHint": "Semua orang menerima kata-kata yang sama. Edit sebelum mengirim.",
+        "defaultText": "Kabar baik: masalah yang Anda laporkan (#{number} {title}) sudah diperbaiki. Terima kasih telah melaporkannya. Jika masih terjadi, cukup balas di sini.",
+        "who": "Penerima",
+        "nobody": "Semua orang sudah diberi tahu.",
+        "again": "{count, plural, other {Kirim lagi ke {count} orang yang sudah diberi tahu}}",
+        "send": "{count, plural, other {Kirim ke {count} orang}}",
+        "sending": "Mengirim…",
+        "sendError": "Pesan tidak dapat dikirim.",
+        "viaTemplate": "{channel} · templat (24 jam sudah lewat)",
+        "unreachable": "Tidak dapat dihubungi",
+        "pending": "{count, plural, other {Sudah diperbaiki. {count} pelapor belum diberi tahu.}}",
+        "allTold": "Sudah diperbaiki dan semua pelapor sudah diberi tahu."
+      },
+      "suggest": {
+        "title": "Beberapa orang menulis tentang hal yang sama",
+        "line": "{count, plural, other {{count} orang menulis tentang: {words}}}",
+        "show": "Tampilkan",
+        "hide": "Sembunyikan",
+        "create": "Buka insiden",
+        "dismiss": "Sembunyikan saran ini"
+      },
+      "report": {
+        "button": "Laporkan sebagai insiden",
+        "whatTheyWrote": "Yang ditulis {name}",
+        "excerptHint": "Disimpan bersama laporan. Persingkat jika perlu.",
+        "openOnes": "Insiden terbuka, yang paling mirip lebih dulu",
+        "noneOpen": "Tidak ada insiden terbuka. Mulai yang baru.",
+        "addHere": "Tambahkan di sini",
+        "added": "Ditambahkan ke insiden #{number}.",
+        "already": "Percakapan ini sudah ada di insiden #{number}.",
+        "openIncident": "Buka #{number}"
+      }
     }
   }
 }

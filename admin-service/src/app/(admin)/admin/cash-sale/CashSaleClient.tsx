@@ -15,7 +15,7 @@ import { moneyText } from '@/lib/orders/store-money'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { ArrowLeft, FileText, ExternalLink, Plus, X } from 'lucide-react'
-import { Badge, Dialog, EmptyState, Field, Fields, InfiniteFooter, ListBusy, ListFilters, SortTh, badgeCls, fetchJson, useActionToast, useFilterQuery, useInfiniteList, useListSort, type SortCol, type StatusMap } from '@/components/admin/kit'
+import { Badge, Dialog, Field, Fields, ListFilters, badgeCls, fetchJson, useActionToast, useFilterQuery, useInfiniteList, useListSort, type StatusMap } from '@/components/admin/kit'
 import { TabAction, TabActionsPortal } from '@/components/admin/channels/ui'
 import { TaxRows, type CheckoutTax } from '@/components/shared/CheckoutTax'
 import { orderTax } from '@/lib/shared/order-tax'
@@ -25,9 +25,6 @@ import { useAutosaveDraft } from '@/hooks/useAutosaveDraft'
 import { DraftLockBanner, LockedFieldset } from '@/components/admin/kit/draft-lock'
 import { assertDraftResponse, lockHeaders } from '@/lib/client/draft-lock-client'
 import AutosaveStatusPill from '@/components/admin/AutosaveStatusPill'
-import HoverCard from '@/components/ui/HoverCard'
-import RowActions from '@/components/admin/RowActions'
-import { MobileSort } from '@/components/admin/kit/list-sort'
 import { ap } from '@/lib/shared/admin-path'
 import BatchPickerModal, { type BatchPickerItem } from '@/components/admin/BatchPickerModal'
 import SerialEntryModal, {
@@ -35,13 +32,10 @@ import SerialEntryModal, {
   type SerialAssignment,
   SerialPicker,
 } from '@/components/admin/SerialEntryModal'
-import CashSaleMobileList from './_components/CashSaleMobileList'
+import CashSaleTable from './_components/CashSaleTable'
 import { CASH_SALE_ALIASES, CASH_SALE_FIELDS, CASH_SALE_SEARCH } from '@/lib/filters/fields/cash-sale'
-import { LoadingTable } from '@/components/admin/kit/skeleton'
-import { useExportRows } from '@/components/admin/export/export-rows'
-import Ltr from '@/components/ui/Ltr'
 
-interface CashSale {
+export interface CashSale {
   id: string
   order_number: string
   invoice_number: string | null
@@ -141,13 +135,6 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
   const region = useStoreConfig().region
   const takesGst = (region?.taxRegime ?? 'in_gst') === 'in_gst'
   const cur = (n: number) => moneyText(n, region?.currency, fmt(n))
-  const sortCols: SortCol[] = [
-    { key: 'invoice_number', label: t('cashSale.columns.receiptNo') },
-    { key: 'invoice_date', label: t('cashSale.columns.date'), type: 'date' },
-    { key: 'customer_name', label: t('cashSale.columns.customer') },
-    { key: 'total_amount', label: t('cashSale.columns.amount'), type: 'number' },
-    { key: 'payment_status', label: t('cashSale.columns.payment') },
-  ]
   // Abroad: cash, or card on the shop's own terminal (we don't process it); UPI and its QR are India's.
   const paymentModes = india
     ? [
@@ -431,10 +418,6 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
       return { rows: data.sales || [], total: data.total || 0 }
     },
   })
-  const sales = list.rows
-  useExportRows('cash_sale', sales.map(r => String(r.id)))
-  const sortedSales = sales
-  const loading = list.loading
   const fetchSales = list.reload
 
   useEffect(() => {
@@ -1131,146 +1114,19 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
         exportable
       />
 
-      <ListBusy busy={loading} dim={!loading}>
-      <div data-tour="cashSale.table" data-card="" className="bg-surface-elevated border border-border-default rounded-xl overflow-hidden">
-        {loading ? (
-          <LoadingTable bare columns={[...sortCols.map(c => c.label), t('cashSale.columns.actions')]} />
-        ) : sales.length === 0 ? (
-          <EmptyState bare title={filters ? t('cashSale.list.noMatch') : t('cashSale.list.empty')} />
-        ) : (
-          <>
-            <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border-default bg-surface-secondary/50">
-                    {sortCols.map(c => (
-                      <SortTh key={c.key} col={c} align={c.type === 'number' ? 'right' : 'left'} className={`px-4 py-3 text-xs font-semibold text-foreground-secondary ${c.key === 'customer_name' ? 'hidden xl:table-cell' : ''}`} />
-                    ))}
-                    <th className="px-4 py-3 text-end text-xs font-semibold text-foreground-secondary">{t('cashSale.columns.actions')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {sortedSales.map(sale => (
-                    <tr
-                      key={sale.id}
-                      className="cursor-pointer border-b border-border-default/60 transition-colors last:border-0 hover:bg-surface-secondary/60"
-                      onClick={() => setSelectedSale(sale)}
-                    >
-                      <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
-                        <HoverCard
-                          trigger={
-                            sale.invoice_number ? (
-                              <a
-                                href={ap(`/admin/cash-sale/${sale.id}/view`)}
-                                className="font-mono font-semibold text-sm text-accent-500 hover:text-accent-600 underline decoration-dotted underline-offset-2"
-                              >
-                                {sale.invoice_number}
-                              </a>
-                            ) : (
-                              <span className="font-mono text-xs text-foreground-muted underline decoration-dotted underline-offset-2 cursor-default">
-                                —
-                              </span>
-                            )
-                          }
-                          align="left"
-                          side="bottom"
-                          width="260px"
-                        >
-                          <div className="p-3 space-y-2">
-                            <p className="font-mono font-semibold text-foreground text-sm">
-                              {sale.invoice_number || sale.order_number}
-                            </p>
-                            <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
-                              <span className="text-foreground-muted">{t('cashSale.columns.customer')}</span>
-                              <span className="text-foreground font-medium">{t('cashSale.walkInCustomer')}</span>
-                              <span className="text-foreground-muted">{t('cashSale.columns.date')}</span>
-                              <span className="text-foreground">{fmtDate(sale.invoice_date)}</span>
-                              <span className="text-foreground-muted">{t('cashSale.fields.total')}</span>
-                              <span className="text-foreground font-semibold">
-                                {cur(parseFloat(sale.total_amount))}
-                              </span>
-                              <span className="text-foreground-muted">{t('cashSale.columns.payment')}</span>
-                              <span
-                                className={`font-medium ${sale.payment_status === 'paid' ? 'text-green-600 dark:text-green-400' : 'text-amber-600 dark:text-amber-400'}`}
-                              >
-                                {statusWord(sale.payment_status)}
-                              </span>
-                            </div>
-                          </div>
-                        </HoverCard>
-                        <div className="text-xs text-foreground-muted mt-0.5 font-mono"><Ltr>{sale.order_number}</Ltr></div>
-                      </td>
-                      <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap text-sm">
-                        {fmtDate(sale.invoice_date)}
-                      </td>
-                      <td className="hidden xl:table-cell px-4 py-3 text-sm text-foreground">{t('cashSale.walkInCustomer')}</td>
-                      <td className="px-4 py-3 whitespace-nowrap text-end tabular-nums">
-                        <div className="font-semibold text-foreground text-sm">
-                          {cur(parseFloat(sale.total_amount))}
-                        </div>
-                        {india && parseFloat(sale.taxable_amount) > 0 && (
-                          <div className="text-xs text-foreground-muted mt-0.5">
-                            {t('cashSale.list.taxableAmount', { amount: cur(parseFloat(sale.taxable_amount)) })}
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className={payCls(sale.payment_status)}>{statusWord(sale.payment_status)}</span>
-                        {sale.status === 'cancelled' && <span className={`ms-1 ${badgeCls('red')}`}>{tc('status.cancelled')}</span>}
-                      </td>
-                      <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
-                        <RowActions
-                          size="sm"
-                          actions={[
-                            {
-                              key: 'receipt',
-                              kind: 'download',
-                              label: t('cashSale.list.downloadPdf'),
-                              href: `/api/admin/cash-sale/${sale.id}/receipt`,
-                              target: '_blank',
-                            },
-                            {
-                              key: 'view',
-                              kind: 'view',
-                              label: t('cashSale.list.viewDetail'),
-                              href: ap(`/admin/cash-sale/${sale.id}/view`),
-                            },
-                            {
-                              key: 'cancel',
-                              kind: 'revoke',
-                              label: t('cashSale.cancel.confirm'),
-                              variant: 'danger',
-                              danger: false,
-                              hidden: sale.status === 'cancelled' || !canWrite,
-                              busy: cancellingId === sale.id,
-                              disabled: cancellingId === sale.id,
-                              onSelect: () => cancelSale(sale.id),
-                            },
-                          ]}
-                        />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="md:hidden p-3 space-y-3">
-              <MobileSort cols={sortCols} />
-              <CashSaleMobileList
-                sales={sortedSales}
-                canWrite={canWrite}
-                cancellingId={cancellingId}
-                paymentColors={PAYMENT_COLORS}
-                onCancel={cancelSale}
-              />
-            </div>
-          </>
-        )}
-      </div>
-      </ListBusy>
-
-      <InfiniteFooter shown={sales.length} control={list} noun={t('cashSale.list.footerNoun')} />
+      <CashSaleTable
+        list={list}
+        filtered={!!filters}
+        canWrite={canWrite}
+        cancellingId={cancellingId}
+        india={india}
+        money={cur}
+        date={fmtDate}
+        statusWord={statusWord}
+        paymentColors={PAYMENT_COLORS}
+        onOpen={setSelectedSale}
+        onCancel={cancelSale}
+      />
 
       {selectedSale && (
         <SaleDetailModal

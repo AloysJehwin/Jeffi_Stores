@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { Settings, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -12,6 +13,7 @@ import { badgeCls } from '@/components/admin/kit/tones'
 import { phoneIcon } from '@/components/admin/kit/phone-icon'
 import { SP_API_HOSTS } from '@/lib/amazon/sp-api-hosts'
 import { OAUTH_NETWORK_NAMES } from '@/lib/integrations/oauth-networks'
+import { portalRoot } from '@/lib/shared/portal-root'
 import Ltr from '@/components/ui/Ltr'
 
 type IntegrationRow = { provider: string; label: string | null; status: string; meta: Record<string, any> }
@@ -115,12 +117,16 @@ export default function AdminIntegrationsPopup({
         <Settings className="w-4 h-4" /> {t('integrations.popup.configure')}
       </button>
 
-      {open && (
+      {/* At the page's root: on phones this button waits in the closed "…" menu, where nothing shows. */}
+      {open && createPortal(
         <div
           className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 sm:p-8"
           onClick={() => setOpen(false)}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={scope === 'merchant' ? t('integrations.popup.marketplaceTitle') : t('integrations.popup.socialTitle')}
             className="w-full max-w-2xl rounded-2xl border border-border-default bg-surface-elevated shadow-xl"
             onClick={e => e.stopPropagation()}
           >
@@ -132,7 +138,7 @@ export default function AdminIntegrationsPopup({
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label={tc('actions.close')}
-                className="shrink-0 p-1 rounded-lg text-foreground-muted hover:bg-surface-secondary"
+                className="shrink-0 p-1 rounded-lg text-foreground-muted hover:bg-surface-secondary max-md:relative max-md:hit-44"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -170,7 +176,8 @@ export default function AdminIntegrationsPopup({
               )}
             </div>
           </div>
-        </div>
+        </div>,
+        portalRoot()
       )}
     </>
   )

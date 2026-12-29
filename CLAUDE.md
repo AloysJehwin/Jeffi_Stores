@@ -10,15 +10,14 @@
 
 ## graphify
 
-This project has a knowledge graph with god nodes, community structure, and cross-file relationships. `graphify-out/` is the merged graph of the whole repo; each service has its own graph cut from it in `<service>/graphify-out/` (gitignored, built on demand).
+Every unit has its own code map (a knowledge graph with god nodes, communities and cross-file relations): each `<name>-service`, `packages/store-core`, `packages`, `ai-platform`, and `infra` for everything else (scripts, deploy, docs, tests). A map holds the unit's code, the relations written in it, and a stub for each node it reaches in another unit. Maps are never committed: CI builds them after every push to `main` and publishes them on branch `code-maps`; a checkout fetches them into `<unit>/graphify-out/` (gitignored).
 
 Rules:
-- For a question about one service, first run `npm run graphify -- query <service> "<question>"` (`controller`, `storefront`, `admin`, `business`, `showcase`, `messaging`, `document`, `public-api`, `mobile`, `voice`, `ai-platform`, `store-core`, `packages`). It holds that service plus what it reaches out to.
-- For cross-service questions, or "who uses X", run `graphify query "<question>"` on the merged graph when graphify-out/graph.json exists. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
-- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
-- Read graphify-out/GRAPH_REPORT.md (or `<service>/graphify-out/GRAPH_REPORT.md`) only for broad architecture review or when query/path/explain do not surface enough context.
-- After modifying code, run `npm run graphify:update -- <service>` for the services you touched (no name: those the branch touched). It rebuilds the merged graph and re-cuts them; AST-only, no API cost. Prefer it to a bare `graphify update .`, which leaves stale relations behind.
-- Conflicts in `graphify-out/`: keep either side, then `npm run graphify:update -- all`.
+- For a question about one service, first run `npm run graphify -- query <service> "<question>"` (`controller`, `storefront`, `admin`, `business`, `showcase`, `messaging`, `document`, `public-api`, `mobile`, `voice`, `ai-platform`, `store-core`, `packages`, `infra`); the first query fetches the map. `npm run graphify -- path <service> "<A>" "<B>"` for relationships, `npm run graphify -- explain <service> "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- "Who uses X" across services: `npm run graphify -- uses "<name>"` lists every relation into it from every map, by unit and file. Other questions across services: `npm run graphify -- query all "<question>"` (every map joined).
+- Read `<unit>/graphify-out/GRAPH_REPORT.md` only for broad architecture review or when query/path/explain do not surface enough context.
+- Maps follow `main`: after a merge, `npm run graphify:fetch` brings the new ones; a branch's own changes are not in them. Never build maps on the laptop (a build peaks near 7 GB): on the box, `npm run graphify:update -- <service>`; in CI, the Code maps workflow.
+- Never commit anything under `graphify-out/` or `.graphify-build/` (the `[graphify]` check fails on it).
 
 ## Database schema
 

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 
 vi.mock('@/components/admin/AdminSelect', () => ({
   default: ({ value, onChange, options, ...rest }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) => (
@@ -48,6 +48,7 @@ const FIELDS = [
 
 import ExecutionsClient from '@controller/components/outreach/executions/ExecutionsClient'
 import ExecutionDetail from '@controller/components/outreach/executions/ExecutionDetail'
+import { handToStartForm } from '@controller/lib/outreach/shops/start-form'
 
 const row = (o: object = {}) => ({
   id: 'x1', workflowId: 'w1', workflowName: 'Intro', version: 2, dry: false, mode: 'production', status: 'running', source: { kind: 'list', listId: 'l1', listName: 'Pune leads' }, total: 40, started: 25,
@@ -93,6 +94,40 @@ describe('ExecutionsClient', () => {
   })
 })
 
+describe('a lead handed over from another page', () => {
+  const page = () => {
+    routes = {
+      [`GET ${API}/executions/inputs`]: () => ({ inputs: [{ name: 'phone', type: 'phone', required: true }, { name: 'business_name', type: 'text', required: true }], subject: 'phone', sample: [] }),
+      [`GET ${API}/executions?`]: () => ({ executions: [] }),
+      [`GET ${API}/workflows`]: () => ({ workflows: [{ id: 'w1', name: 'Intro', scope: 'outreach', archived_at: null, current_version_id: 'v1' }] }),
+    }
+    return render(<ExecutionsClient />)
+  }
+  afterEach(() => sessionStorage.clear())
+
+  it('opens the form with its details, starts nothing, and forgets them when the form is closed', async () => {
+    handToStartForm({ business_name: 'Test Silks', phone: '+910000000001' })
+    page()
+    expect(await screen.findByText('Pick a workflow: the details of Test Silks are filled in then.')).toBeTruthy()
+    const form = screen.getByTestId('new-execution')
+    await waitFor(() => expect(within(form).getByRole('option', { name: 'Intro' })).toBeTruthy())
+    fireEvent.change(within(form).getByLabelText('Workflow'), { target: { value: 'w1' } })
+    expect((await screen.findByLabelText('Phone row 1') as HTMLInputElement).value).toBe('+910000000001')
+    expect((screen.getByLabelText('Business name row 1') as HTMLInputElement).value).toBe('Test Silks')
+    expect(calls.some(c => c.init?.method === 'POST')).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Close new execution' }))
+    fireEvent.click(screen.getByRole('button', { name: 'New execution' }))
+    expect(await screen.findByTestId('new-execution')).toBeTruthy()
+    expect(screen.queryByText(/Test Silks/)).toBeNull()
+  })
+
+  it('leaves the form closed when nothing was handed over', async () => {
+    page()
+    expect(await screen.findByRole('button', { name: 'New execution' })).toBeTruthy()
+    expect(screen.queryByTestId('new-execution')).toBeNull()
+  })
+})
+
 describe('ExecutionDetail', () => {
   it('shows progress and runs, and cancels the execution after a confirm', async () => {
     routes = {
@@ -109,6 +144,16 @@ describe('ExecutionDetail', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirm cancel' }))
     await waitFor(() => expect(onChanged).toHaveBeenCalled())
     expect(calls.some(c => c.url.endsWith('/executions/x1/cancel') && c.init?.method === 'POST')).toBe(true)
+  })
+
+  it('names the draft of a test execution, and the published version of a real one', async () => {
+    routes = { [`GET ${API}/executions/x1`]: () => ({ execution: row({ mode: 'test', version: -3 }), runs: [] }), [`GET ${API}/workflows/w1`]: () => ({ versions: [] }) }
+    const { unmount } = render(<ExecutionDetail executionId="x1" onClose={vi.fn()} />)
+    expect(await screen.findByText(/Test execution · draft test 3 · started/)).toBeTruthy()
+    unmount()
+    routes = { [`GET ${API}/executions/x1`]: () => ({ execution: row(), runs: [] }), [`GET ${API}/workflows/w1`]: () => ({ versions: [] }) }
+    render(<ExecutionDetail executionId="x1" onClose={vi.fn()} />)
+    expect(await screen.findByText(/Production execution · v2 · started/)).toBeTruthy()
   })
 
   it('offers no cancel once the execution has finished, and shows an error when it cannot load', async () => {
@@ -150,5 +195,33 @@ describe('ExecutionDetail extras', () => {
     render(<ExecutionDetail executionId="x1" onClose={vi.fn()} />)
     expect(await screen.findByText(/The workflow is paused/)).toBeTruthy()
   })
-})
 
+  it('keeps one status and Open run on a phone, folds the rest behind "…" and asks before deleting', async () => {
+    const real = window.matchMedia
+    window.matchMedia = ((q: string) => ({ matches: q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
+    const rects = vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([{ width: 1, height: 1 }] as unknown as DOMRectList)
+    try {
+      routes = {
+        [`GET ${API}/executions/x1`]: () => ({ execution: row({ mode: 'test', dry: true }), runs: [run], runsTotal: 1 }),
+        [`DELETE ${API}/executions/x1`]: () => ({ ok: true }),
+      }
+      const onClose = vi.fn()
+      render(<ExecutionDetail executionId="x1" onClose={onClose} />)
+      await screen.findByText('25 of 40')
+      const corner = document.querySelector('.action-corner')!
+      expect(corner.getAttribute('data-fold')).toBe('menu')
+      expect(corner.querySelector('[data-fold-primary] a')!.textContent).toBe('Open run')
+      expect(screen.getAllByRole('menuitem').map(i => i.getAttribute('aria-label') || i.textContent)).toEqual(['Refresh execution', 'Cancel execution', 'Delete execution', 'Close execution'])
+      expect(screen.getByText('Dry run').closest('.max-md\\:hidden')).toBeTruthy()
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Delete execution' }))
+      const dialog = await screen.findByRole('dialog')
+      expect(dialog.textContent).toContain('deleted for good')
+      expect(calls.some(c => c.init?.method === 'DELETE')).toBe(false)
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Delete it and its runs' }))
+      await waitFor(() => expect(onClose).toHaveBeenCalled())
+    } finally {
+      window.matchMedia = real
+      rects.mockRestore()
+    }
+  })
+})

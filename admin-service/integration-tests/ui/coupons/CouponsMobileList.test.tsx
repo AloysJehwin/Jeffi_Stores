@@ -35,7 +35,7 @@ describe('CouponsMobileList', () => {
 
   it('shows rupees in an Indian store', () => {
     render(asAdmin(<CouponsMobileList coupons={[coupon]} backUrl="/admin/coupons" />))
-    expect(screen.getAllByText('Rs. 10 off').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('₹10 off').length).toBeGreaterThan(0)
   })
 
   it('shows euros in a German store, on the card and in the detail', () => {

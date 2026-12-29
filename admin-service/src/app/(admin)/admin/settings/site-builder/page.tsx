@@ -10,7 +10,7 @@ import { getOnboardingBuild } from '@/lib/site/onboarding-build'
 import SiteBuilderEditor from '@/components/admin/site-builder/SiteBuilderEditor'
 import SiteBuilderSwitch from '@/components/admin/site-builder/SiteBuilderSwitch'
 import { storeHasApp } from '@/lib/site/app-surface'
-import SiteBuilderTabs from '@/components/admin/site-builder/SiteBuilderTabs'
+import SiteBuilderTabs, { MakeLiveAction } from '@/components/admin/site-builder/SiteBuilderTabs'
 import AdminThemeToggle from '@/components/admin/site-builder/AdminThemeToggle'
 import RecordTabs from '@/components/admin/translations/RecordTabs'
 import SiteTranslationsCard from '@/components/admin/translations/SiteTranslationsCard'
@@ -40,6 +40,7 @@ export default async function SiteBuilderPage({ searchParams }: { searchParams: 
       <PageHeader
         title={t('siteBuilder.title')}
         description={t('siteBuilder.description')}
+        actions={<MakeLiveAction live={live ? 'site' : 'homepage'} siteStarted={started} />}
       />
       <div data-tour="siteBuilder.tabs">
         <SiteBuilderTabs active="site" live={live ? 'site' : 'homepage'} siteHref={ap('/admin/settings/site-builder', host)} homepageHref={ap('/admin/settings/homepage', host)} siteStarted={started} />

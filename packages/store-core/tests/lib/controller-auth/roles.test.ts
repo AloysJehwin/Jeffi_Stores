@@ -64,6 +64,11 @@ describe('controller roles', () => {
     expect(apiArea('/api/admin/ecom/00000000-0000-0000-0000-000000000001/mystery')).toBe('platform')
     expect(apiArea('/api/admin/ecom/support/conversations')).toBe('support')
     expect(apiArea('/api/admin/ecom/templates/email/order_placed')).toBe('templates')
+    // The country prices belong to the Pricing page (controllerPageArea('pricing')), not the administrator-only area.
+    expect(apiArea('/api/admin/ecom/country-prices/00000000-0000-0000-0000-000000000001/confirm')).toBe('pricing')
+    expect(apiRefusal('viewer', '/api/admin/ecom/country-prices', 'GET')).toBeNull()
+    expect(apiRefusal('viewer', '/api/admin/ecom/country-prices/billing', 'PUT')).toBe('pricing:write')
+    expect(apiRefusal('finance', '/api/admin/ecom/country-prices/billing', 'PUT')).toBeNull()
     expect(apiRefusal('viewer', '/api/admin/ecom/templates', 'GET')).toBeNull()
     expect(apiRefusal('viewer', '/api/admin/ecom/templates', 'POST')).toBe('templates:write')
     expect(apiRefusal('developer', '/api/admin/ecom/templates', 'GET')).toBe('templates:read')

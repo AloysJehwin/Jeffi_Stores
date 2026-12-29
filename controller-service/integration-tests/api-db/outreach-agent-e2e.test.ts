@@ -213,6 +213,38 @@ describe.skipIf(!API_DB_ENABLED)('outreach agent (real DB, scripted model)', () 
     expect(await inbound.handleOutreachInbound(await contact(), msg)).toEqual({ action: 'duplicate' })
   }, 120_000)
 
+  it('their newest picture is that of the newest message with one, whenever its file came in; lost, no older one is taken', async () => {
+    const { placeSentPicture } = await import('@controller/lib/outreach/site-picture')
+    const ids: string[] = []
+    const message = async (body: string): Promise<string> => {
+      const id = (await cp.query(`INSERT INTO outreach_messages (contact_id, direction, body, created_at) VALUES ($1, 'in', $2, clock_timestamp()) RETURNING id`, [contactId, body])).rows[0].id
+      ids.push(id)
+      return id
+    }
+    const handled = (id: string, file: Record<string, unknown>) =>
+      cp.query(`INSERT INTO outreach_events (contact_id, kind, data) VALUES ($1, 'whatsapp_in', $2::jsonb)`, [contactId, JSON.stringify({ message_id: id, media: [file] })])
+    // no_picture tells that the kept one was taken: its file is not in the Drive, so nothing is uploaded here.
+    const kept = { kind: 'image', mime: 'image/jpeg', kept: true, file_id: crypto.randomUUID() }
+    const place = async () => (await placeSentPicture(await contact(), { as: 'logo' })) as { error?: string }
+    try {
+      await handled(await message('[photo: shop.jpg, kept at /media/1]'), kept)
+      expect((await place()).error).toBe('no_picture')
+      await handled(await message('[document: menu.pdf, not kept: too large]'), { kind: 'document', mime: 'application/pdf', kept: false })
+      await handled(await message('[sticker, kept at /media/3]'), { kind: 'sticker', mime: 'image/webp', kept: true, file_id: crypto.randomUUID() })
+      expect((await place()).error).toBe('no_picture')
+      // Sent as a file: its type tells, whatever its name.
+      await handled(await message('our logo\n[document, not kept: too large]'), { kind: 'document', mime: 'image/png', kept: false })
+      expect((await place()).error).toBe('picture_not_kept')
+      const slow = await message('[photo, not kept: download timed out]')
+      await handled(await message('[photo: front.jpg, kept at /media/2]'), kept)
+      await handled(slow, { kind: 'image', mime: 'image/jpeg', kept: false })
+      expect((await place()).error).toBe('no_picture')
+    } finally {
+      await cp.query(`DELETE FROM outreach_events WHERE contact_id = $1 AND kind = 'whatsapp_in' AND data->>'message_id' = ANY($2::text[])`, [contactId, ids])
+      await cp.query(`DELETE FROM outreach_messages WHERE id = ANY($1::uuid[])`, [ids])
+    }
+  }, 60_000)
+
   it('scheduler: the follow-up turn runs, then the agent rings the engaged contact without moving its status', async () => {
     const before = await contact()
     const sum = await runtime.runDueAgentTasks(later, 10)
@@ -271,7 +303,8 @@ describe.skipIf(!API_DB_ENABLED)('outreach agent (real DB, scripted model)', () 
     expect((await contact()).status).toBe('published')
     expect(await eventsOf('published')).toHaveLength(1)
     const sent = (await wa.readCapturedWhatsApp({ contactId })).filter(m => m.kind === 'template').map(m => m.template)
-    expect(sent).toEqual(['preview_ready', 'site_live', 'claim'])
+    // The claim link follows a minute later (tests/lib/outreach/publish-links.test.ts).
+    expect(sent).toEqual(['preview_ready', 'site_live'])
     // the claim link never reaches an audit row
     const publishRow = (await eventsOf('tool_call')).find((e: any) => e.data.tool === 'publishSite' && e.data.ok)
     expect(JSON.stringify(publishRow)).not.toContain('/claim/')

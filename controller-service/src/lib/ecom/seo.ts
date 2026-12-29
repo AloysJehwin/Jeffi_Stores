@@ -33,9 +33,9 @@ export const SOCIAL_PROFILES: { key: string; label: string; url: string }[] = [
 ]
 export const socialProfiles = () => SOCIAL_PROFILES.filter(p => p.url.startsWith('https://'))
 
-/** The public pages (no language prefix): home, pricing, the apps index and every app, the tools hub and every tool. */
+/** The public pages (no language prefix): home, pricing, help, the apps index and every app, the tools hub and every tool. */
 export function publicPaths(): string[] {
-  return ['/', '/pricing', '/partners', '/accessibility', '/apps', ...APP_GROUPS.flatMap(g => g.apps.map(a => `/apps/${a.slug}`)), '/tools', ...TOOLS.map(t => `/tools/${t.slug}`)]
+  return ['/', '/pricing', '/help', '/partners', '/accessibility', '/apps', ...APP_GROUPS.flatMap(g => g.apps.map(a => `/apps/${a.slug}`)), '/tools', ...TOOLS.map(t => `/tools/${t.slug}`)]
 }
 
 /** The pages offered in the sitemap: the public ones that answer a search (not the accessibility statement). */
@@ -89,17 +89,24 @@ export function websiteLd(origin: string, locale: Locale) {
   return { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, url: origin, inLanguage: locale }
 }
 
-/** One Offer per plan whose price is known: the monthly price before GST, as the pricing page shows it. */
-export function softwareLd({ origin, locale, description, plans }: { origin: string; locale: Locale; description: string; plans: { name: string; monthlyInr: number | null | undefined }[] }) {
+/** One Offer per plan whose price is known: its lowest monthly price as the pricing page shows it (the price book's). */
+export function softwareLd({ origin, locale, description, plans, currency, taxIncluded }: {
+  origin: string
+  locale: Locale
+  description: string
+  plans: { name: string; monthly: number | null | undefined }[]
+  currency: string
+  taxIncluded: boolean
+}) {
   const offers = plans
-    .filter((p): p is { name: string; monthlyInr: number } => typeof p.monthlyInr === 'number' && p.monthlyInr > 0)
+    .filter((p): p is { name: string; monthly: number } => typeof p.monthly === 'number' && p.monthly > 0)
     .map(p => ({
       '@type': 'Offer',
       name: p.name,
       url: url(origin, '/pricing', locale),
-      price: String(p.monthlyInr),
-      priceCurrency: 'INR',
-      priceSpecification: { '@type': 'UnitPriceSpecification', price: String(p.monthlyInr), priceCurrency: 'INR', unitCode: 'MON', valueAddedTaxIncluded: false },
+      price: String(p.monthly),
+      priceCurrency: currency,
+      priceSpecification: { '@type': 'UnitPriceSpecification', price: String(p.monthly), priceCurrency: currency, unitCode: 'MON', valueAddedTaxIncluded: taxIncluded },
     }))
   return {
     '@context': 'https://schema.org',

@@ -1,12 +1,12 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { AlertTriangle, AlertCircle, Info, CheckCircle2, RefreshCw, CalendarDays, ChevronDown } from 'lucide-react'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
-import { PERIOD_PRESETS, istToday, matchPreset, parsePeriod, presetRange, previousPeriod, type Period, type PeriodPreset } from '@/lib/overview/period'
+import { PERIOD_PRESETS, addDays, istToday, matchPreset, parsePeriod, presetRange, previousPeriod, type Period, type PeriodPreset } from '@/lib/overview/period'
 import { api, TabActionsPortal } from './core'
 import { useOwnCard } from './own-card'
 import DatePicker, { formatDisplay } from '@/components/ui/DatePicker'
@@ -72,6 +72,12 @@ export function ListPeriodBar({
   onBasis?: (id: string) => void
 }) {
   return <PeriodControls value={value} onChange={onChange} allowAll={allowAll} bases={bases} basis={basis} onBasis={onBasis} />
+}
+
+/** DaysBar's last n days as store days, today the last (as a list's windowDays): the period its page's cards follow. */
+export function useDaysPeriod(days: number): Period {
+  const { today } = useStoreDay()
+  return useMemo(() => ({ from: addDays(today, 1 - days), to: today }), [today, days])
 }
 
 /** Figures that only know "the last n days": the presets on the tab line, where PeriodBar stands. `busy` holds them while a load runs. */

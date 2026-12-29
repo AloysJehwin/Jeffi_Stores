@@ -5,6 +5,7 @@ import { getDraft } from '@/lib/tenant-registry'
 import { intlBillingEnabled, platformPay } from '@controller/lib/region/intl-billing'
 import { ownerDraftRegion } from '@controller/lib/region/draft-region'
 import { allowanceOf, designPaid } from './allowance'
+import { chosenDesign, restoresSite } from './draft-site'
 import { buildRunning, claimBuild, getStudioSession, unbuiltStudioForTenant, type StudioSession } from './sessions'
 
 // A store's AI design is paid for in the wizard and built there at once (./design-payment.ts). The store's setup builds
@@ -35,13 +36,14 @@ export async function setupSiteAllowed(ownerId: string, tenantId: string): Promi
 }
 
 /**
- * Whether the store's setup installs this studio's site: not when the owner designs it themselves, brings a backup's
- * site back, or takes a ready-made theme over an AI design that was never built (build_site, provisioning/steps.ts).
+ * Whether the store's setup installs this studio's site: not when the owner takes our standard design, brings a
+ * backup's site back, or takes a ready-made theme over an AI design that was never built (build_site,
+ * provisioning/steps.ts).
  */
 export async function installedBySetup(s: StudioSession): Promise<boolean> {
-  const d = (await getDraft(s.owner_id).catch(() => null))?.data ?? {}
-  const mode = (d.site as { mode?: string } | undefined)?.mode
-  if (mode === 'self' || d.restorePreviousData || (d.restore as { database?: boolean } | undefined)?.database) return false
+  const data = (await getDraft(s.owner_id).catch(() => null))?.data
+  const mode = chosenDesign(data, s)
+  if (!mode || restoresSite(data)) return false
   if (Object.keys(s.pages ?? {}).length > 0) return true
   if (mode === 'theme') return false
   // An AI design the setup builds (savedDesign): paid for, promised free, begun, or from abroad while payment is off.

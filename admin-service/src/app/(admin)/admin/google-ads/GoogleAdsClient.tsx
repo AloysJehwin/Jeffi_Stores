@@ -389,7 +389,7 @@ export default function GoogleAdsClient({
 function TabBody({ tab, data, currency, range }: { tab: AdsTab; data: any; currency: string; range: { from: string; to: string } }) {
   switch (tab) {
     case 'overview':
-      return data.kpis ? <OverviewView d={data} currency={currency} /> : null
+      return data.kpis ? <OverviewView d={data} currency={currency} range={range} /> : null
     case 'campaigns':
       return <CampaignsView rows={data.campaigns ?? []} currency={currency} range={range} />
     case 'adgroups':
@@ -405,7 +405,7 @@ function TabBody({ tab, data, currency, range }: { tab: AdsTab; data: any; curre
     case 'changes':
       return <ChangesView rows={data.changes ?? []} />
     case 'conversions':
-      return <ConversionsView d={data} currency={currency} />
+      return <ConversionsView d={data} currency={currency} range={range} />
     case 'experiments':
       return <ExperimentsView d={data} currency={currency} />
     case 'audiences':

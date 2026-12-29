@@ -574,6 +574,16 @@
       "clickAnything": "Klicken Sie auf ein beliebiges Element der Arbeitsfläche, um es auszuwählen. Doppelklicken Sie auf Text, um ihn direkt zu bearbeiten."
     }
   },
+  "note": {
+    "more": "Mehr",
+    "less": "Weniger",
+    "close": "Hinweis schließen"
+  },
+  "recordTop": {
+    "details": "Details",
+    "moreChips": "+{count}",
+    "moreChipsLabel": "Details: {count} weitere"
+  },
   "warnings": {
     "flammable": "ENTZÜNDLICH",
     "hazardous": "GEFÄHRLICH",
@@ -835,6 +845,33 @@
     "services": "Leistungen",
     "testimonials": "Kundenstimmen",
     "numbers": "Zahlen",
+    "showAll": "Alle anzeigen ({count})",
+    "map": {
+      "title": "Karte: {name}",
+      "show": "Karte anzeigen",
+      "consent": "Lädt Google Maps; dabei kann Google Cookies setzen.",
+      "directions": "Route planen"
+    },
+    "labels": {
+      "call": "Anrufen",
+      "whatsapp": "WhatsApp",
+      "email": "E-Mail",
+      "directions": "Route planen",
+      "hours": "Öffnungszeiten",
+      "address": "Adresse",
+      "phone": "Telefon",
+      "backToTop": "Nach oben",
+      "sections": "Bereiche",
+      "viewProject": "Projekt ansehen",
+      "follow": "Folgen Sie uns",
+      "rated": "Bewertung",
+      "about": "Über uns",
+      "services": "Leistungen",
+      "gallery": "Galerie",
+      "reviews": "Bewertungen",
+      "questions": "Fragen",
+      "contact": "Kontakt"
+    },
     "leadForm": {
       "name": "Ihr Name",
       "phone": "Telefon",

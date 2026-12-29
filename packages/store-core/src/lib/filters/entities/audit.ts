@@ -1,4 +1,4 @@
-import { escapeLike, type FieldKeys, type FieldSql, type FilterEntity } from '@jeffi/list-filters'
+import { escapeLike, lc, needs, type FieldKeys, type FieldSql, type FilterEntity } from '@jeffi/list-filters'
 import { RISKY_ACTIONS, RISKY_ENTITIES } from '@/lib/overviews/audit'
 import {
   AUDIT_FIELDS,
@@ -20,6 +20,7 @@ type MessageKey = FieldKeys<typeof MESSAGE_LOG_FIELDS>
 
 const ADMIN_NAME = "COALESCE(NULLIF(btrim(concat_ws(' ', u.first_name, u.last_name)), ''), u.email)"
 const LOG_EXPORT_CAP = 100_000
+const CHANGED_FIELDS = `CASE WHEN jsonb_typeof(l.diff) = 'object' THEN (SELECT string_agg(k, ', ' ORDER BY k) FROM jsonb_object_keys(l.diff) k) END`
 const quoted = (xs: readonly string[]) => xs.map(x => `'${x}'`).join(', ')
 
 /** ILIKE contains on any of `cols`, one escaped pattern. */
@@ -59,6 +60,14 @@ export const AUDIT_ENTITY: FilterEntity<AuditKey> = {
   period: 'created',
   search: { build: likeSearch(['l.summary']) },
   defaultWindowDays: LOG_DEFAULT_DAYS,
+  // What a card doesn't show; the keys the export has already stay out of its extra columns.
+  // The record's ID and the browser are in no card at all: only who may export the log sees them.
+  columns: [
+    lc('date', 'l.created_at', 'datetime', { label: 'date_time' }),
+    ...needs('audit:write', lc('entity_id', 'l.entity_id', 'text', { label: 'record_id' })),
+    lc('fields', CHANGED_FIELDS, 'text', { label: 'changed_fields', sort: false }),
+    ...needs('audit:write', lc('user_agent', 'l.user_agent')),
+  ],
   export: {
     columns: [
       { key: 'date', label: 'Date', sql: localTime('l.created_at', 'second') },
@@ -72,11 +81,7 @@ export const AUDIT_ENTITY: FilterEntity<AuditKey> = {
       { key: 'entity_type', label: 'Record type', sql: 'l.entity_type' },
       { key: 'entity_id', label: 'Record ID', sql: 'l.entity_id' },
       { key: 'summary', label: 'Summary', sql: 'l.summary' },
-      {
-        key: 'fields',
-        label: 'Changed fields',
-        sql: `CASE WHEN jsonb_typeof(l.diff) = 'object' THEN (SELECT string_agg(k, ', ' ORDER BY k) FROM jsonb_object_keys(l.diff) k) END`,
-      },
+      { key: 'fields', label: 'Changed fields', sql: CHANGED_FIELDS },
       { key: 'ip', label: 'IP address', sql: 'host(l.ip_address)' },
     ],
     keyset: ['l.created_at', 'l.id'],
@@ -106,6 +111,7 @@ export const EMAIL_LOG_ENTITY: FilterEntity<EmailKey> = {
   aliases: EMAIL_LOG_ALIASES,
   search: { build: likeSearch(['e.email', 'e.subject']) },
   defaultWindowDays: LOG_DEFAULT_DAYS,
+  columns: [lc('cc', 'e.cc'), lc('bcc', 'e.bcc')],
   export: {
     columns: [
       { key: 'sent', label: 'Sent', sql: localTime('e.sent_at', 'second') },
@@ -155,6 +161,15 @@ export function messageLogEntity(channel?: 'sms' | 'whatsapp'): FilterEntity<Mes
     aliases: MESSAGE_LOG_ALIASES,
     search: { build: likeSearch(['m.to_number', 'm.body']) },
     defaultWindowDays: LOG_DEFAULT_DAYS,
+    // The price is in the provider's currency, so it shows with it rather than as the store's money.
+    columns: [
+      ...needs(
+        'audit:write',
+        lc('delivery', 'm.delivery_status'),
+        lc('provider', 'm.provider'),
+        lc('price', "CASE WHEN m.price IS NOT NULL THEN concat_ws(' ', m.price::text, m.currency) END")
+      ),
+    ],
     export: {
       columns: [
         { key: 'sent', label: 'Sent', sql: localTime('m.sent_at', 'second') },

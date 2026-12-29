@@ -82,6 +82,7 @@ export const NODE_HOOKS: Record<string, NodeHooks> = {
   'human.task': NOT_ALONE,
   // The n8n-style service nodes.
   whatsapp: { tool: ['sendWhatsAppTemplate', 'sendWhatsAppText'], dryWait: { event: 'whatsapp.reply', minutes: 1440 } },
+  'whatsapp.ask': { tool: ['sendWhatsAppTemplate', 'sendWhatsAppText'], dryWait: { event: 'whatsapp.reply', minutes: 1440 } },
   sms: { tool: 'sendSms' },
   send_email: { sendsWithoutPhone: true },
   slack: { ...CHAT, secretFields: ['webhook'] },

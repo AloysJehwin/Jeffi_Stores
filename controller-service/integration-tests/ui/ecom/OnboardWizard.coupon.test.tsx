@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
+import { ConfirmProvider } from '@/contexts/ConfirmContext'
 import { ToastProvider } from '@/contexts/ToastContext'
 import type { Catalog, PriceRow } from '@/lib/compute/spec'
 import type { ComputePlan } from '@controller/app/(ecom)/ecom/_compute/ComputeConfigurator'
@@ -55,13 +56,16 @@ describe('OnboardWizard plan step with the owner\u2019s coupons', () => {
   it('shows the first months and the price after them, the free add-on and the coupon field, in the server\u2019s numbers', async () => {
     render(
       <ToastProvider>
-        <OnboardWizard
-          owner={{ email: 'owner@example.com', name: null }}
-          plans={[{ slug: 'grow', name: 'Grow', tier: 2, monthly_price_inr: '499' }]}
-          addons={[{ id: 'ad_free', priceInr: 299 }]}
-          computeEnabled
-          initialDraft={{ current_step: 0, data: { planSlug: 'grow', interval: 'monthly', addons: ['ad_free'] } }}
-        />
+        <ConfirmProvider>
+          <OnboardWizard
+            owner={{ email: 'owner@example.com', name: null }}
+            plans={[{ slug: 'grow', name: 'Grow', tier: 2, monthly_price_inr: '499' }]}
+            addons={[{ id: 'ad_free', priceInr: 299 }]}
+            computeEnabled
+            yearlyMonths={10}
+            initialDraft={{ current_step: 0, data: { planSlug: 'grow', interval: 'monthly', addons: ['ad_free'] } }}
+          />
+        </ConfirmProvider>
       </ToastProvider>
     )
     expect(await screen.findByText('Coupon HALF: \u20b9500 for your first month, then \u20b91,000 a month', {}, { timeout: 4000 })).toBeInTheDocument()

@@ -18,6 +18,7 @@ vi.mock('@/components/admin/kit/list-filters', async orig => ({ ...(await orig<a
 vi.mock('@admin/app/(admin)/admin/reviews/_components/ReviewsOverview', () => ({ default: () => <div>reviews-overview</div> }))
 
 import ReviewsClient from '@admin/app/(admin)/admin/reviews/ReviewsClient'
+import { ListColumnsProvider } from '@/components/admin/kit/own-columns'
 
 const review = (over: Record<string, unknown> = {}) => ({
   id: 'r1',
@@ -85,6 +86,13 @@ describe('ReviewsClient', () => {
     expect(screen.getByText('No reviews match your filters.')).toBeInTheDocument()
   })
 
+  it('gives the buttons of a pending review their own line on a phone, not half of the text', async () => {
+    render(asAdmin(<ReviewsClient canWrite />))
+    const actions = (await screen.findByRole('button', { name: /Approve/ })).closest('.shrink-0.flex')!
+    expect(actions).toHaveClass('max-md:basis-full')
+    expect(actions.parentElement).toHaveClass('max-md:flex-wrap')
+  })
+
   it('approves a pending review', async () => {
     render(asAdmin(<ReviewsClient canWrite />))
     fireEvent.click(await screen.findByRole('button', { name: /Approve/ }))
@@ -127,5 +135,31 @@ describe('ReviewsClient', () => {
     expect(screen.getByRole('button', { name: 'Show less' })).toBeInTheDocument()
     fireEvent.click(document.querySelector('img[src="https://cdn.test/a-t.jpg"]')!.closest('button')!)
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('cuts a comment only where "Read more" opens the rest', async () => {
+    render(asAdmin(<ReviewsClient canWrite />))
+    expect(await screen.findByText('Works great for the price.')).not.toHaveClass('line-clamp-3')
+    expect(screen.getByText('x'.repeat(200))).toHaveClass('line-clamp-3')
+  })
+
+  it("shows or hides a card's details by the person's columns and lines up added ones under the review", async () => {
+    const shown = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (u: string, init?: any) => (String(u).includes('/list-columns/values') ? json(true, { values: { r1: { delivered_at: null }, r2: { delivered_at: null } } }) : shown(u, init)))
+    const meta = { reviews: [{ key: 'delivered_at', label: 'delivered_at', format: 'datetime' as const, sortable: true }] }
+    render(
+      asAdmin(
+        <ListColumnsProvider initial={{ choices: { reviews: ['-email', '-product', '-photos', '+delivered_at'] }, meta }}>
+          <ReviewsClient canWrite />
+        </ListColumnsProvider>
+      )
+    )
+    expect(await screen.findByText('Solid drill')).toBeInTheDocument()
+    expect(screen.queryByText('asha@x.test')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Power Drill' })).not.toBeInTheDocument()
+    expect(document.querySelector('img[src="https://cdn.test/a-t.jpg"]')).toBeNull()
+    expect(screen.getAllByText('Verified').length).toBeGreaterThan(0)
+    await waitFor(() => expect(screen.getAllByText('Delivered')).toHaveLength(2))
+    expect(listCalls().filter(u => u.includes('/api/admin/list-columns/values'))).toHaveLength(1)
   })
 })

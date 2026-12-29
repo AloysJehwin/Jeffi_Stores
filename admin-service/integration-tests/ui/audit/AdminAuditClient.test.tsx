@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { ListColumnsProvider } from '@/components/admin/kit/own-columns'
 import { asAdmin } from '../_support'
 
 const push = vi.fn()
@@ -10,7 +11,7 @@ vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), use
 let filterQuery = ''
 vi.mock('@/components/admin/kit/list-filters', () => ({
   useFilterQuery: () => filterQuery,
-  ListFilters: ({ entity, exportable, windowDays }: any) => <div data-window={windowDays}>filters:{entity}:{String(exportable)}</div>,
+  ListFilters: ({ entity, exportable, windowDays, children }: any) => <div data-window={windowDays}>filters:{entity}:{String(exportable)}{children}</div>,
 }))
 vi.mock('@admin/app/(admin)/admin/audit/AuditLoadingParts', () => ({ LogRowsSkeleton: () => <div>log-skeleton</div> }))
 vi.mock('@/components/admin/channels/ui', () => ({
@@ -131,6 +132,60 @@ describe('AdminAuditClient', () => {
     expect(screen.getByText('also touched: 1 purchase order items')).toBeInTheDocument()
   })
 
+  it("shows or hides a card's parts by the person's columns and lines up added ones under the member", async () => {
+    fetchMock.mockImplementation(async (url: string, init?: any) => {
+      if (url === '/api/admin/list-columns/values') return json(true, { values: Object.fromEntries(JSON.parse(init.body).ids.map((id: string) => [id, { entity_id: `rec-${id}` }])) })
+      if (url.startsWith('/api/admin/audit?')) return json(true, { events, total: events.length })
+      return json(true, {})
+    })
+    const meta = { audit: [{ key: 'entity_id', label: 'record_id', format: 'text' as const, sortable: true }] }
+    render(
+      asAdmin(
+        <ListColumnsProvider initial={{ choices: { audit: ['member', '-record', '-when', '-ip', '-changes', '+entity_id'] }, meta }}>
+          <AdminAuditClient />
+        </ListColumnsProvider>
+      )
+    )
+    expect(await screen.findByText('Updated coupon "SAVE10"')).toBeInTheDocument()
+    expect(screen.getByText('Asha Rao')).toBeInTheDocument()
+    expect(screen.queryByText('Coupons · Updated')).not.toBeInTheDocument()
+    expect(screen.queryByText('just now')).not.toBeInTheDocument()
+    expect(screen.queryByText('· 1.2.3.4')).not.toBeInTheDocument()
+    expect(screen.queryByText('"Bosch"', { exact: false })).not.toBeInTheDocument()
+    expect(screen.queryByText('New record created')).not.toBeInTheDocument()
+    expect(await screen.findByText('rec-e1')).toBeInTheDocument()
+    expect(screen.getAllByText('Record ID')).toHaveLength(2)
+    const asked = fetchMock.mock.calls.filter(c => c[0] === '/api/admin/list-columns/values').map(c => JSON.parse(c[1].body))
+    expect(asked).toEqual([{ list: 'audit', keys: ['entity_id'], ids: ['e1', 'e2'] }])
+  })
+
+  it('holds product and image groups to the same columns, side effects still open', async () => {
+    events = [
+      ev({ id: 'g1', entity_type: 'products', entity_id: 'p1', summary: 'Updated product "Drill"', diff: { price: { from: 1, to: 2 } } }),
+      ev({ id: 'g2', entity_type: 'product_variants', entity_id: 'v1', summary: 'Updated variant 18V', metadata: { product_id: 'p1' }, diff: { sku: { from: 'a', to: 'b' } } }),
+      ev({ id: 'g3', entity_type: 'product_images', entity_id: 'i1', summary: 'Uploaded image', metadata: { product_id: 'p1' }, diff: null, action: 'create' }),
+      ev({ id: 'i1', entity_type: 'product_images', action: 'create', summary: 'Added image to "Saw"', metadata: { product_id: 'p2', image_url: 'https://cdn/new.jpg', thumbnail_url: 'https://cdn/new-t.jpg', file_name: 'new.jpg' }, diff: null }),
+      ev({ id: 'i2', entity_type: 'product_images', action: 'delete', summary: 'Removed image from "Saw"', metadata: { product_id: 'p2', image_url: 'https://cdn/old.jpg', thumbnail_url: 'https://cdn/old-t.jpg', file_name: 'old.jpg' }, diff: null }),
+    ]
+    render(
+      asAdmin(
+        <ListColumnsProvider initial={{ choices: { audit: ['-member', 'ip', 'record', '-when', '-changes'] }, meta: {} }}>
+          <AdminAuditClient />
+        </ListColumnsProvider>
+      )
+    )
+    expect(await screen.findByText('Updated product "Drill"')).toBeInTheDocument()
+    expect(screen.getByText('Replaced image for "Saw"')).toBeInTheDocument()
+    expect(screen.getByText('products.update')).toBeInTheDocument()
+    expect(screen.getByText('product_images.replace')).toBeInTheDocument()
+    expect(screen.queryByText('Asha Rao')).not.toBeInTheDocument()
+    expect(screen.getAllByText('1.2.3.4')).toHaveLength(2)
+    expect(screen.queryByText('price:')).not.toBeInTheDocument()
+    expect(screen.queryByAltText('new.jpg')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /2 cascading updates/ }))
+    expect(screen.getByText('Updated variant 18V')).toBeInTheDocument()
+  })
+
   it('switching tabs pushes the tab into the URL', async () => {
     render(asAdmin(<AdminAuditClient />))
     await screen.findByText('Updated coupon "SAVE10"')
@@ -149,6 +204,19 @@ describe('AdminAuditClient', () => {
     expect(await screen.findByTitle('mail-m1')).toHaveAttribute('srcdoc', '<p>Hello</p>')
     expect(fetchMock).toHaveBeenCalledWith('/api/admin/audit/mail-log/m1', { credentials: 'include' })
     expect(screen.getByText('cc@x.test')).toBeInTheDocument()
+  })
+
+  it('mail log: on phones its refresh is one of the list tools, not a line of its own', async () => {
+    sp = new URLSearchParams('tab=mail_log')
+    render(asAdmin(<AdminAuditClient />))
+    await screen.findByText('Order shipped')
+    const [wide, phone] = screen.getAllByRole('button', { name: 'Refresh' })
+    expect(wide.parentElement).toHaveClass('max-md:hidden')
+    expect(phone.parentElement).toHaveClass('hidden', 'max-md:contents')
+    expect(phone.closest('[data-window]')).not.toBeNull()
+    const before = listCalls().length
+    fireEvent.click(phone)
+    await waitFor(() => expect(listCalls().length).toBeGreaterThan(before))
   })
 
   it('mail log: OTP bodies are redacted and failures show the error', async () => {

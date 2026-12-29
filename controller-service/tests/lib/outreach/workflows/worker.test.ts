@@ -13,6 +13,7 @@ const h = vi.hoisted(() => ({
   google: vi.fn(),
   insights: vi.fn(),
   notify: vi.fn(),
+  undelivered: vi.fn(),
 }))
 vi.mock('@controller/lib/outreach/workflows/engine/cron', () => ({
   startListTriggeredRuns: h.lists,
@@ -28,6 +29,7 @@ vi.mock('@controller/lib/outreach/workflows/google-poll', () => ({ pollGoogleTri
 vi.mock('@controller/lib/outreach/workflows/insights', () => ({ rollupStats: h.insights }))
 vi.mock('@controller/lib/outreach/workflows/retention', () => ({ cleanupWorkflowData: h.retention }))
 vi.mock('@/lib/shared/admin-notify', () => ({ createAdminNotification: h.notify }))
+vi.mock('@controller/lib/outreach/delivery', () => ({ sweepUndelivered: h.undelivered }))
 
 import { LAG_ALERT_SECONDS, WORKER_PHASES, resetWorkerState, runWorker, type WorkerPhase } from '@controller/lib/outreach/workflows/worker'
 
@@ -50,11 +52,12 @@ beforeEach(() => {
   h.schedules.mockResolvedValue({ fired: 0, skipped: 0, failed: 0 })
   h.google.mockResolvedValue({ workflows: 0, started: 0, failed: 0 })
   h.notify.mockResolvedValue(undefined)
+  h.undelivered.mockResolvedValue({ reported: 0, undelivered: 0, checked: 0 })
 })
 
 describe('WORKER_PHASES', () => {
   it('is an ordered list of { name, everyMs, budgetMs, run }', () => {
-    expect(WORKER_PHASES.map(p => p.name)).toEqual(['list-starts', 'executions', 'event-starts', 'run-time-limits', 'inbox', 'schedules', 'google-polls', 'due-runs', 'insights', 'retention'])
+    expect(WORKER_PHASES.map(p => p.name)).toEqual(['list-starts', 'executions', 'event-starts', 'run-time-limits', 'inbox', 'undelivered', 'schedules', 'google-polls', 'due-runs', 'insights', 'retention'])
     for (const p of WORKER_PHASES) expect(p).toMatchObject({ name: expect.any(String), everyMs: expect.any(Number), budgetMs: expect.any(Number), run: expect.any(Function) })
   })
 })
@@ -132,6 +135,17 @@ describe('runWorker', () => {
   it('reports lagSeconds null when the lag query fails, and still answers', async () => {
     h.lag.mockRejectedValue(new Error('x'))
     expect((await runWorker({ clock })).lagSeconds).toBeNull()
+  })
+
+  it('checks for undelivered WhatsApp every five minutes, with the phase clock and stop()', async () => {
+    await runWorker({ clock })
+    expect(h.undelivered).toHaveBeenCalledTimes(1)
+    expect(h.undelivered).toHaveBeenCalledWith(new Date(1_000_000), { stop: expect.any(Function) })
+    t += 60_000
+    expect((await runWorker({ clock })).phases['undelivered']).toEqual({ ran: false, skipped: 'not_due' })
+    t += 5 * 60_000
+    expect((await runWorker({ clock })).phases['undelivered'].ran).toBe(true)
+    expect(h.undelivered).toHaveBeenCalledTimes(2)
   })
 
   it('a second overlapping call skips the slow-cadence phases the first has started', async () => {

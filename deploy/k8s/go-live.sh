@@ -64,7 +64,7 @@ s1() { if $DRY_RUN; then would "freeze.sh on"; else bash "$BOOT/freeze.sh" on; f
 s2() { bash "$DB/00-backup.sh" "$(flag)"; }
 s3() { resize_core; }
 s4() { bash "$DB/10-platform-schema.sh" "$(flag)"; }
-s5() { bash "$DB/20-merge-control-plane.sh" "$(flag)"; }
+s5() { bash "$DB/20-merge-control-plane.sh" "$(flag)" && bash "$DB/12-manual.sh" "$(flag)"; }
 s6() { bash "$DB/30-secrets.sh" "$(flag)"; bash "$BOOT/service-secrets-iam.sh" "$(flag)"; }
 s7() { if $DRY_RUN; then would "release.sh (platform, stores, smoke test)"; else bash "$BOOT/release.sh"; fi; }
 s8() { if $DRY_RUN; then would "50-seeds.sh"; else bash "$DB/50-seeds.sh"; fi; }

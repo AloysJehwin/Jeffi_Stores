@@ -1,4 +1,4 @@
-import { buildWhere, filterScope, sortClause, type FilterQuery, type SortDef } from '@jeffi/list-filters'
+import { buildWhere, filterScope, sortClause, withColumnSorts, type FilterQuery, type SortDef } from '@jeffi/list-filters'
 import { queryCount, queryMany } from '@/lib/shared/db'
 import { RFQ_ENTITY, RFQ_ITEMS_SQL } from '@/lib/filters/entities/business-rfqs'
 import { STORE_TZ } from '@/lib/filters/entities/shared'
@@ -22,7 +22,7 @@ const FROM = `FROM business_rfqs r
   JOIN users u ON u.id = r.user_id
   LEFT JOIN business_profiles bp ON bp.user_id = r.user_id`
 
-const SORT: SortDef = {
+const SORT: SortDef = withColumnSorts({
   sorts: {
     rfq: 'r.rfq_number',
     company: 'bp.company_name',
@@ -33,7 +33,7 @@ const SORT: SortDef = {
   },
   defaultSql: 'r.created_at DESC',
   tiebreak: 'r.id DESC',
-}
+}, RFQ_ENTITY)
 
 export async function listBusinessRfqs(q: FilterQuery, page: number, pageSize: number, sort?: { get(name: string): string | null }) {
   const w = buildWhere(RFQ_ENTITY, q)

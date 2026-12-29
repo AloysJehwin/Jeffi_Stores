@@ -72,8 +72,16 @@ describe('wait nodes', () => {
   it('wait.reply parks on whatsapp.reply until the timeout, then maps the event and the timeout to exits', async () => {
     const r: any = await waitReply.execute({ config: { timeoutMinutes: 60 }, now } as any)
     expect(r).toEqual({ kind: 'wait', wait: { event: 'whatsapp.reply', match: {}, timeoutAt: '2026-12-02T07:00:00.000Z' } })
-    expect(await waitReply.resume!({} as any, { kind: 'whatsapp.reply', subjectType: 'contact', subjectId: 'c', data: { text: 'ok', messageId: 'm1', hasMedia: true } })).toEqual({ port: 'reply', output: { text: 'ok', messageId: 'm1', hasMedia: true } })
+    expect(await waitReply.resume!({} as any, { kind: 'whatsapp.reply', subjectType: 'contact', subjectId: 'c', data: { text: 'ok', messageId: 'm1', hasMedia: true } })).toEqual({ port: 'reply', output: { text: 'ok', messageId: 'm1', hasMedia: true, media: [], mediaUrl: '', mediaKind: '' } })
     expect(await waitReply.resume!({} as any, 'timeout')).toEqual({ port: 'timeout', output: { timedOut: true } })
+  })
+
+  it('wait.reply passes on the files, the place and the contact card that came with the reply', async () => {
+    const media = [{ kind: 'voice', mime: 'audio/ogg', url: '/api/admin/ecom/outreach/contacts/c/media/f2', name: 'voice-1.ogg' }]
+    const location = { lat: 12.97, lng: 77.59, name: 'Test Bakery' }
+    const contacts = [{ name: 'Test Person', phones: ['+919876500000'] }]
+    const data = { text: '', messageId: 'm2', hasMedia: true, media, mediaUrl: media[0].url, mediaKind: 'voice', location, contacts }
+    expect(await waitReply.resume!({} as any, { kind: 'whatsapp.reply', subjectType: 'contact', subjectId: 'c', data })).toEqual({ port: 'reply', output: data })
   })
 
   it('wait.event waits for the chosen event', async () => {
@@ -155,6 +163,20 @@ describe('showcase step nodes', () => {
     expect(b.runFacts).toHaveBeenLastCalledWith('c', expect.anything(), expect.objectContaining({ address: '12 Car Street, Madurai', hours: '9 am to 9 pm', mapsUrl: 'https://maps.google.com/?cid=42' }))
     await showcaseFacts.execute(given({ address: '4 West Masi Street', hours: '10 to 6' }))
     expect(b.runFacts).toHaveBeenLastCalledWith('c', expect.anything(), expect.objectContaining({ address: '4 West Masi Street', hours: '10 to 6' }))
+  })
+
+  it('Business facts passes the pasted reviews as typed, the map link and where the rating is from; its own settings win over the run', async () => {
+    b.runFacts.mockResolvedValue({ siteId: 's1', ready: true, missing: [], brief: {} })
+    const typed = 'Fresh sweets every morning. 5 stars, Anu'
+    const c = sctx({ whatTheyDo: 'Sweet shop' })
+    c.run.context = { trigger: { data: { reviews: typed, google_maps_url: 'https://maps.google.com/?cid=42', google_rating: 4.6, rating_source: 'Justdial' } } }
+    await showcaseFacts.execute(c)
+    const seed = b.runFacts.mock.lastCall![2]
+    expect(seed).toMatchObject({ reviews: typed, mapsUrl: 'https://maps.google.com/?cid=42', rating: 4.6, ratingSource: 'Justdial' })
+    // Field by field: what the build reads in its own shapes never rides along.
+    expect(Object.keys(seed)).not.toContain('notes')
+    await showcaseFacts.execute(Object.assign(sctx({ whatTheyDo: 'Sweet shop', google_maps_url: 'https://maps.google.com/?cid=7', reviews: 'Kind staff', rating_source: 'Google' }), { run: c.run }))
+    expect(b.runFacts).toHaveBeenLastCalledWith('c', expect.anything(), expect.objectContaining({ reviews: 'Kind staff', mapsUrl: 'https://maps.google.com/?cid=7', ratingSource: 'Google' }))
   })
 
   it('Business facts fails when the brief lacks what they do, and when the draft cannot start', async () => {

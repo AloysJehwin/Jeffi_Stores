@@ -106,18 +106,12 @@ function titleCase(s: string) {
   return s.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
 }
 
-// India keeps its Rs. figures; abroad `money` formats them in the store's currency.
-function fmt2(n: number | null, money?: (n: number) => string) {
-  if (!n) return ''
-  return money ? money(Number(n)) : `Rs. ${Number(n).toFixed(2)}`
-}
-
 export default function ScanClient() {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const india = useStoreIsIndia()
   const f = useStoreFormatters()
-  const price = (n: number | null) => fmt2(n, india ? undefined : v => f.money(v))
+  const price = (n: number | null) => (n ? f.money(Number(n)) : '')
   // i18n-keys: admin.commerce.scan.status.*
   const statusLabel = (s: string) => (STATUS_KEYS[s] ? t(`scan.status.${STATUS_KEYS[s]}`) : titleCase(s))
   const [stage, setStage] = useState<Stage>('idle')

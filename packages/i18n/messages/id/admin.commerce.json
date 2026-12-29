@@ -312,7 +312,7 @@
       "formula": "MRP (Tanpa GST) × (1 − Diskon%) × (1 + GST%)",
       "discountOffMrp": "Diskon % (dari MRP)",
       "discountHint": "Masukkan MRP (Tanpa GST) + Diskon % → harga jual terisi otomatis untuk semua varian.",
-      "costPrice": "Harga Pokok (Rs.)",
+      "costPrice": "Harga Pokok (₹)",
       "costPricePlaceholder": "Biaya pembelian / biaya hingga tiba Anda",
       "costPriceHint": "Digunakan untuk margin kotor laba rugi — tidak ditampilkan kepada pelanggan",
       "gstRate": "Tarif GST *",
@@ -805,7 +805,7 @@
       "loading": "Memuat detail…",
       "featured": "Unggulan",
       "price": "Harga",
-      "fromPrice": "Mulai Rs. {price}",
+      "fromPrice": "Mulai ₹{price}",
       "category": "Kategori",
       "brand": "Merek",
       "inventoryStock": "Stok Persediaan",
@@ -1051,7 +1051,7 @@
       "noVariantData": "Tidak ada data varian.",
       "listed": "Tayang:",
       "online": "Online:",
-      "fromPrice": "Mulai Rs. {price}",
+      "fromPrice": "Mulai ₹{price}",
       "clickRow": "Klik baris untuk melihat detail lengkap",
       "clickDeactivate": "Klik untuk menonaktifkan",
       "clickActivate": "Klik untuk mengaktifkan",
@@ -1181,10 +1181,6 @@
       "description": "Buat produk baru di persediaan Anda"
     },
     "edit": {
-      "errorTitle": "Halaman edit produk tidak dapat dimuat",
-      "errorBody": "Terjadi kesalahan tak terduga saat menampilkan halaman ini.",
-      "reference": "Referensi: {digest}",
-      "reload": "Muat ulang",
       "title": "Edit Produk",
       "draftTitle": "Edit Draf",
       "draftTitleNamed": "Edit Draf · {name}",
@@ -1381,6 +1377,16 @@
       "units": {
         "same": "{count, plural, =1 {Berlaku untuk satu-satunya varian} other {Sama untuk semua {count} varian}}",
         "different": "Dijual dalam satuan yang berbeda: lihat varian di bawah"
+      },
+      "overview": {
+        "mrp": "MRP {price}",
+        "listPrice": "Harga katalog {price}",
+        "exGst": "{price} tanpa GST",
+        "listedOnline": "{qty} ditayangkan online",
+        "shelves": "Di rak",
+        "notPlaced": "{qty} belum ditaruh di rak",
+        "allPlaced": "Semua sudah di rak",
+        "shipping": "Pengiriman"
       },
       "stockNotAssigned": "Produk telah dipublikasikan, tetapi stok yang ada belum ditetapkan: {error} Anda dapat membuka kembali formulir edit produk dan menetapkan stok lagi.",
       "ai": {
@@ -3021,6 +3027,7 @@
       "matching": "yang sesuai dengan filter",
       "allProducts": "semua produk",
       "acrossAll": "di seluruh produk",
+      "totalsFailed": "Total tidak dapat dihitung.",
       "actions": "Tindakan",
       "noMatch": "Tidak ada produk yang sesuai dengan filter ini",
       "noneInStock": "Tidak ada produk yang tersedia",
@@ -3750,7 +3757,7 @@
       "noShipment": "Belum ada pengiriman. Pengiriman akan muncul setelah pesanan dikemas atau dikirim.",
       "returns": "Pengembalian Barang",
       "receivedQcOk": "Diterima / QC lolos",
-      "refundLine": "Pengembalian dana Rs. {amount}",
+      "refundLine": "Pengembalian dana ₹{amount}",
       "restocked": "Stok diisi ulang",
       "portalReturns": "Tangani pengembalian barang dan pengembalian dana {channel} di portal penjualnya.",
       "recentEvents": "Peristiwa terbaru",
@@ -3998,7 +4005,7 @@
       "processing": "Memproses...",
       "approve": "Setujui Pengembalian Barang",
       "reject": "Tolak Pengembalian Barang",
-      "reverseCharge": "Biaya pengantaran balik (Rs)",
+      "reverseCharge": "Biaya pengantaran balik (₹)",
       "chargeExample": "mis. 80",
       "saveCharge": "Simpan biaya",
       "walletNote": "Dibebankan ke dompet tenant untuk pengambilan balik. Menyimpan ulang akan memperbarui jumlahnya.",
@@ -4075,7 +4082,7 @@
       "orderItems": "Barang Pesanan",
       "showAllItems": "Tampilkan semua {count} barang",
       "showFewerItems": "Tampilkan lebih sedikit barang",
-      "quantityLine": "Jumlah: {qty} × Rs. {price}",
+      "quantityLine": "Jumlah: {qty} × ₹{price}",
       "totalUnits": "Total {total}",
       "noItemsInOrder": "Tidak ada barang dalam pesanan ini",
       "gstIncluded": "GST (termasuk)",
@@ -4139,7 +4146,7 @@
       "netReceived": "Bersih diterima",
       "refundedVia": "Dana dikembalikan melalui {method}",
       "refund": "Pengembalian dana",
-      "waived": "Dibebaskan — biaya pengembalian barang Rs. {charge} menutupi Rs. {amount} yang dapat dikembalikan",
+      "waived": "Dibebaskan — biaya pengembalian barang ₹{charge} menutupi ₹{amount} yang dapat dikembalikan",
       "refunds": "Pengembalian dana",
       "atBank": "Di bank",
       "failedRetried": "Gagal · dicoba ulang",
@@ -4646,13 +4653,29 @@
       "addHint": "Cari produk Anda, centang yang dijual pemasok ini, lalu tambahkan sekaligus.",
       "pickSearch": "Cari berdasarkan nama, merek, atau SKU",
       "onList": "Ada di daftar",
-      "tickPage": "Centang semua di halaman ini",
-      "addCount": "{count, plural, =0 {Tambahkan produk} other {Tambahkan {count} produk}}",
-      "addedToast": "{count, plural, =0 {Semuanya sudah ada di daftar} other {{count} produk ditambahkan ke daftar}}",
+      "addCount": "{count, plural, =0 {Tambahkan produk} other {Tambahkan {shown} produk}}",
+      "addedToast": "{count, plural, =0 {Semuanya sudah ada di daftar} other {{shown} produk ditambahkan ke daftar}}",
       "addFailed": "Tidak dapat menambahkan produk",
+      "pick": {
+        "adding": "{count, plural, other {Menambahkan {shown} produk…}}",
+        "matching": "{filtered, select, yes {Pilih semua {count} yang cocok} other {Pilih semua {count} yang bisa ditambahkan}}",
+        "allPicked": "{filtered, select, yes {Semua {count} yang cocok sudah dipilih} other {Semua {count} yang bisa ditambahkan sudah dipilih}}",
+        "capped": "Hanya {shown} pertama yang dipilih. Tambahkan dulu, lalu pilih sisanya."
+      },
       "removeTitle": "Keluarkan produk ini dari daftar?",
       "removeMessage": "{product} tidak akan masuk lagi ke daftar pemasok ini, meskipun Anda membelinya lagi, sampai ada yang menambahkannya kembali. Pesanan pembelian sebelumnya dan riwayat harga tetap tersimpan.",
       "removed": "Dikeluarkan dari daftar",
+      "bulk": {
+        "remove": "Keluarkan dari daftar",
+        "title": "{count, plural, other {Keluarkan {shown} produk dari daftar?}}",
+        "message": "Produk ini tidak akan masuk lagi ke daftar pemasok ini, meskipun Anda membelinya lagi, sampai ada yang menambahkannya kembali. Pesanan pembelian sebelumnya dan riwayat harga tetap ada.",
+        "removing": "{count, plural, other {Mengeluarkan {shown} produk dari daftar…}}",
+        "removed": "{count, plural, other {{shown} produk dikeluarkan dari daftar.}}",
+        "missing": "{count, plural, other {{shown} sudah tidak ada di daftar.}}",
+        "more": "{count, plural, other {{shown} lagi cocok dengan pencarian: keluarkan pada putaran berikutnya.}}",
+        "matching": "{search, select, yes {Pilih semua {count} yang cocok dengan pencarian} other {Pilih semua {count} di daftar}}",
+        "allPicked": "{search, select, yes {Semua {count} yang cocok dengan pencarian sudah dipilih} other {Semua {count} di daftar sudah dipilih}}"
+      },
       "empty": "Belum ada produk",
       "emptyHint": "Produk yang Anda beli dari pemasok ini muncul di sini secara otomatis. Anda juga bisa menambahkannya sekarang.",
       "noMatch": "Tidak ada produk pemasok ini yang cocok dengan pencarian Anda",
@@ -5146,8 +5169,8 @@
     },
     "mobile": {
       "percentOff": "Diskon {value}%",
-      "rupeesOff": "Diskon Rs. {value}",
-      "rupees": "Rs. {amount}",
+      "rupeesOff": "Diskon ₹{value}",
+      "rupees": "₹{amount}",
       "deleted": "Kupon \"{code}\" telah dihapus",
       "view": "Lihat kupon",
       "delete": "Hapus kupon",
@@ -6995,6 +7018,14 @@
       "noNegative": "Tidak ada ulasan bintang 1-2 pada periode ini.",
       "negativeOfNew": "{negative} dari {total} baru",
       "footnote": "Penilaian produk menggunakan semua ulasan hingga {date} (yang dipublikasikan dan yang tertunda), minimal {min} ulasan."
+    },
+    "details": {
+      "email": "Email",
+      "verified": "Pembelian terverifikasi",
+      "date": "Tanggal",
+      "rating": "Rating",
+      "product": "Produk",
+      "photos": "Foto"
     }
   },
   "subscriptions": {
@@ -7396,6 +7427,11 @@
       "title": "Hapus lokasi?",
       "message": "Tidak boleh ada stok yang ditetapkan."
     },
+    "rackDelete": {
+      "button": "Hapus rak",
+      "title": "Hapus rak {rack}?",
+      "message": "Tingkat rak dan binnya ikut terhapus. Rak yang masih berisi stok tidak bisa dihapus."
+    },
     "chips": {
       "warehouse": "Gudang",
       "noWarehouses": "Belum ada gudang",
@@ -7473,7 +7509,6 @@
       "notesPlaceholder": "mis. Khusus barang pecah belah"
     },
     "stock": {
-      "unit": "unit",
       "selectDestination": "Pilih tujuan",
       "selectBatch": "Pilih minimal satu batch untuk dipindahkan",
       "invalidQty": "Masukkan jumlah yang valid",
@@ -7494,9 +7529,20 @@
       "totalToMove": "Total yang dipindahkan: <b>{amount} {unit}</b>",
       "qtyWithUnit": "Jml ({unit})"
     },
+    "placement": {
+      "pieces": "pcs",
+      "placed": "Di semua rak: {shelved} dari {stock}",
+      "notPlaced": "{amount} belum ditempatkan",
+      "overStock": "Rak berisi {amount} lebih banyak dari stok",
+      "empty": "Kosong",
+      "batchMissing": "Batch belum ada",
+      "remove": "Hapus entri kosong",
+      "removeTitle": "Hapus entri kosong ini?",
+      "removeMessage": "Tidak ada barang ini di tingkat rak ini. Hanya entrinya yang dihapus; produk dan stoknya tetap ada.",
+      "onlyFree": "Hanya {amount} yang belum ditempatkan"
+    },
     "assign": {
       "selectProduct": "Pilih produk terlebih dahulu",
-      "onlyUnallocated": "Hanya {amount} {unit} yang belum dialokasikan",
       "title": "Tetapkan stok ke <loc>{code}</loc>",
       "productSku": "Produk / SKU",
       "searchPlaceholder": "Cari produk atau SKU…",
@@ -7585,7 +7631,7 @@
     "noBarcode": "{count, plural, other {{count} dari {total} item yang dipilih memiliki SKU yang terlalu panjang untuk barcode pada ukuran ini. Gunakan label yang lebih lebar, atau pindai kode QR yang tercetak sebagai gantinya.}}",
     "selectProducts": "Pilih Produk & Varian",
     "allCategories": "Semua kategori",
-    "allSubcategories": "Semua subkategori",
+    "category": "Kategori",
     "searchPlaceholder": "Cari berdasarkan nama, varian, atau SKU…",
     "noProducts": "Tidak ada produk yang ditemukan",
     "selectedCount": "Dipilih — {count, plural, other {{count} item}}",

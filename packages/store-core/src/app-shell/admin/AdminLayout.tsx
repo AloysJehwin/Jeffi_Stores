@@ -11,6 +11,7 @@ import DesktopRequiredBanner from '@/components/admin/DesktopRequiredBanner'
 import PaymentDowntimeBanner from '@/components/admin/PaymentDowntimeBanner'
 import TranslatePrompt from '@/components/admin/translations/TranslatePrompt'
 import { TrustedMediaProvider } from '@/contexts/TrustedMediaContext'
+import { ListColumnsProvider } from '@/components/admin/kit/own-columns'
 import { getSiteControls, getStoreIdentity } from '@/lib/catalog/site-controls'
 import { getHost } from '@/lib/tenancy/get-host'
 import { LogOut } from 'lucide-react'
@@ -40,8 +41,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   const session = await getAdminSession()
 
-  // Show bare children (no shell) on login page or when session is absent/expired
-  if (pathname === '/admin/login' || !session) {
+  // Show bare children (no shell) on the login page, the hand-over page of outside links, or when the session is absent/expired
+  if (pathname === '/admin/login' || pathname === '/admin/open' || !session) {
     return <>{children}</>
   }
   const role = session?.role || ''
@@ -138,6 +139,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const searchEntries = localizeSearchEntries(buildAdminSearchIndex({ role, scopes, lockedScopes, region, showWallet, shortcuts: controls.shortcuts }), t)
   // What the chat may load by itself; see TrustedMediaContext.
   const mediaHosts = await import('@/lib/shared/s3').then(s3 => s3.publicMediaHosts()).catch(() => [])
+  // The admin's own columns on lists (admin_list_columns).
+  const listColumns = await import('@/lib/admin/list-columns')
+    .then(m => m.listColumnsInitial(session.adminId, scope => hasScope(role, scopes, scope)))
+    .catch(() => undefined)
 
   return (
     <TrustedMediaProvider hosts={mediaHosts}>
@@ -162,7 +167,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       >
         <DesktopRequiredBanner />
         {(hasScope(role, scopes, 'orders:read') || hasScope(role, scopes, 'financial:read')) && <PaymentDowntimeBanner />}
-        {children}
+        <ListColumnsProvider initial={listColumns}>{children}</ListColumnsProvider>
         <TranslatePrompt />
       </AdminShell>
     </TrustedMediaProvider>

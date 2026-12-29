@@ -62,6 +62,10 @@ const ALLOWED_WITHOUT_WRITE_SCOPE = new Set([
   // view with the team checks the list's :write scope (writeScopeOf) in the handler.
   'saved-views',
   'saved-views/[id]',
+  // Self-service: a member's own columns per list (PUT), gated on the list's read scope; the values
+  // route is a read-only POST (the row ids are a body), held to the list's own conditions.
+  'list-columns',
+  'list-columns/values',
   // Self-service: a member's own page-tour progress (finish, dismiss, restart); never another admin's rows.
   'tours',
   // Custom dashboards: the query is a read-only POST checked per measure; a member's own dashboards and
@@ -133,6 +137,8 @@ const ALLOWED_WITHOUT_WRITE_SCOPE = new Set([
   'ecom/outreach/lists/sheet',
   // Workflow editor: evaluates one expression against posted run data for the live preview; writes nothing.
   'ecom/outreach/workflows/[id]/items/expression',
+  // Before a start: where the typed numbers stand for do-not-disturb. A POST so no number is in the URL; writes nothing.
+  'ecom/outreach/executions/dnd',
   // Pre-auth: proves identity before any session exists.
   'auth/google',
   // Mints a token whose scopes are filtered to a subset of the caller's own — cannot escalate.
@@ -151,7 +157,9 @@ const ALLOWED_WITHOUT_WRITE_SCOPE = new Set([
   // Batch translation of the chat's messages, and a draft reply in the customer's language: both cache or return text, nothing is sent.
   'whatsapp/chats/[sessionId]/translate',
   'whatsapp/chats/[sessionId]/translate-reply',
-  // The member's own chat language, like their own session or MFA.
+  // The same for the owners' support chat in the controller: messages in the reader's language, a draft in the owner's.
+  'ecom/support/people/[id]/translate',
+  // The member's own chat language and closed handover notes, like their own session or MFA.
   'support/preferences',
   // Task tracker self-service on tasks:read: watching an issue, the caller's own reminders and notification
   // preferences. The libs write only the caller's rows.
@@ -257,12 +265,17 @@ function hasWriteGate(text: string): boolean {
   // settings/providers: the file-local actor('settings:write', req) runs requireAdminScope with that scope.
   if (/\bactor\('[a-z_]+:write'/.test(text)) return true
   // Drive and support route helpers that authenticate and check the named scope (lib/drive/http,
-  // lib/support/http), and the stock-keys route's platformOwner (requireAdminScope with that scope).
-  if (/(driveActor|adminChat|adminFor|platformOwner)\([^)]*:write'/.test(text)) return true
+  // lib/support/http), the stock-keys route's platformOwner (requireAdminScope with that scope), and Controls'
+  // controlsOwner (the store owner holding that scope; pinned in admin-role-scope-audit).
+  if (/(driveActor|adminChat|adminFor|platformOwner|controlsOwner)\([^)]*:write'/.test(text)) return true
   // Controller panel helpers: a write need maps to a controller :write scope (pinned in the CONTROLLER_WRITE_GATES test).
   if (CONTROLLER_WRITE_GATE.test(text)) return true
   // Outreach: outreachGuard(req, 'write') checks ecom_outreach:write plus platform admin (lib/outreach/guard).
   if (/outreachGuard\([^)]*'write'\)/.test(text)) return true
+  // Country prices: countryPricesGate(req, 'write') checks ecom_billing:write plus platform admin (pinned below).
+  if (/countryPricesGate\([^)]*'write'/.test(text)) return true
+  // Merging customers and its undo: mergeGate(req) checks ecom_customers:write plus platform admin (pinned below).
+  if (/const actor = await mergeGate\(request\)\n\s*if \(actor instanceof Response\) return actor\n/.test(text)) return true
   // Shared channel routes: channelGate(req, route, 'write' | 'orders') checks the channel's own :write scope
   // (lib/marketplace/channel-gate; pinned below).
   if (/channelGate\([^)]*'(?:write|orders)'\)/.test(text)) return true
@@ -385,6 +398,18 @@ describe('an admin action is never reachable with read-only access', () => {
     expect(support).toMatch(/requireController\(request, SUPPORT_SCOPES\[action\]\)/)
     const map = support.match(/SUPPORT_SCOPES[^{]*\{([^}]*)\}/)?.[1] ?? ''
     for (const a of SUPPORT_WRITE_ACTIONS) expect(map).toMatch(new RegExp(`${a}: 'support:write'`))
+  })
+
+  it("maps the country prices gate's write need to ecom_billing:write", () => {
+    const gate = fs.readFileSync(path.join(process.cwd(), 'controller-service/src/lib/region/country-prices-access.ts'), 'utf8')
+    expect(gate).toMatch(/need: 'read' \| 'write'/)
+    expect(gate).toMatch(/isPlatformAdmin\(admin\.role\) \|\| !hasScope\(admin\.role, admin\.scopes, `ecom_billing:\$\{need\}`\)/)
+  })
+
+  it('maps the customer merge gate to ecom_customers:write', () => {
+    const gate = fs.readFileSync(path.join(process.cwd(), 'controller-service/src/lib/customers/merge-access.ts'), 'utf8')
+    expect(gate).toMatch(/mayMerge = \(.*\) => isPlatformAdmin\(admin\.role\) && hasScope\(admin\.role, admin\.scopes \?\? \[\], 'ecom_customers:write'\)/)
+    expect(gate).toMatch(/if \(!mayMerge\(admin\)\) return NextResponse\.json\(.*\{ status: 403 \}\)/)
   })
 
   it('gates admin-only write handlers outside /api/admin on a :write scope', () => {

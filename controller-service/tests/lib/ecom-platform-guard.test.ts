@@ -5,9 +5,10 @@ import glob from 'fast-glob'
 
 // The ecom API is the control plane. Middleware limits it to the platform administrator, but its log
 // mode lets cert-carrying calls through, so every route checks for itself too.
-// outreachGuard wraps requireAdminScope + isPlatformAdmin, supportGate and requireInfrastructure the controller gate
-// (the controller member's session and area scope; infrastructure adds a step-up); the last tests pin that.
-const GUARD = /\b(isPlatformAdmin|requireAdminScope|hasScope|ecomOverviewGet|ecomInsightsGet|outreachGuard|supportGate|requireInfrastructure)\(/
+// outreachGuard wraps requireAdminScope + isPlatformAdmin, countryPricesGate and mergeGate isPlatformAdmin + hasScope,
+// supportGate and requireInfrastructure the controller gate (the controller member's session and area scope;
+// infrastructure adds a step-up); the last tests pin that.
+const GUARD = /\b(isPlatformAdmin|requireAdminScope|hasScope|ecomOverviewGet|ecomInsightsGet|outreachGuard|countryPricesGate|mergeGate|supportGate|requireInfrastructure)\(/
 
 describe('ecom admin routes guard themselves', () => {
   const files = glob.sync('controller-service/src/app/api/\\(admin\\)/admin/ecom/**/route.ts', { cwd: process.cwd() })
@@ -31,6 +32,20 @@ describe('ecom admin routes guard themselves', () => {
     const src = fs.readFileSync(path.join(process.cwd(), 'controller-service/src/lib/outreach/guard.ts'), 'utf8')
     expect(src).toMatch(/requireAdminScope\(/)
     expect(src).toMatch(/isPlatformAdmin\(/)
+  })
+
+  it('countryPricesGate checks the controller gate, platform admin and the scope itself', () => {
+    const src = fs.readFileSync(path.join(process.cwd(), 'controller-service/src/lib/region/country-prices-access.ts'), 'utf8')
+    expect(src).toMatch(/controllerHostRefusal\(/)
+    expect(src).toMatch(/isPlatformAdmin\(/)
+    expect(src).toMatch(/hasScope\(/)
+  })
+
+  it('mergeGate checks the controller gate, platform admin and the scope itself', () => {
+    const src = fs.readFileSync(path.join(process.cwd(), 'controller-service/src/lib/customers/merge-access.ts'), 'utf8')
+    expect(src).toMatch(/controllerHostRefusal\(/)
+    expect(src).toMatch(/isPlatformAdmin\(/)
+    expect(src).toMatch(/hasScope\(/)
   })
 
   it('supportGate checks the controller member session and support scope itself', () => {

@@ -135,22 +135,23 @@ export default function TeamHubApp({ apiBase, events, view, channelId, onNavigat
       avatar={me ? <MemberAvatar name={me.name} id={me.adminId} online size="sm" /> : undefined}
       title="Team hub"
       subtitle={team.loaded ? `${online} ${online === 1 ? 'teammate' : 'teammates'} online` : undefined}
+      primary={
+        view === 'chat' ? (
+          <button type="button" data-tour="teamHub.newMessage" aria-label="New message" title="New message" aria-pressed={compose === 'dm'} onClick={() => setCompose(c => (c === 'dm' ? 'closed' : 'dm'))} className={headBtn(compose === 'dm')}>
+            <MessageSquarePlus className="h-4 w-4" />
+          </button>
+        ) : view === 'meetings' ? (
+          <button type="button" aria-label="New meeting" title="New meeting" aria-pressed={!!newMeeting} onClick={() => setNewMeeting(n => (n ? null : []))} className={headBtn(!!newMeeting)}>
+            <CalendarPlus className="h-4 w-4" />
+          </button>
+        ) : undefined
+      }
       actions={
         <>
           {actions}
           {view === 'chat' && (
-            <>
-              <button type="button" data-tour="teamHub.newMessage" aria-label="New message" title="New message" aria-pressed={compose === 'dm'} onClick={() => setCompose(c => (c === 'dm' ? 'closed' : 'dm'))} className={headBtn(compose === 'dm')}>
-                <MessageSquarePlus className="h-4 w-4" />
-              </button>
-              <button type="button" data-tour="teamHub.newGroup" aria-label="New group" title="New group" aria-pressed={compose === 'group'} onClick={() => setCompose(c => (c === 'group' ? 'closed' : 'group'))} className={headBtn(compose === 'group')}>
-                <Users className="h-4 w-4" />
-              </button>
-            </>
-          )}
-          {view === 'meetings' && (
-            <button type="button" aria-label="New meeting" title="New meeting" aria-pressed={!!newMeeting} onClick={() => setNewMeeting(n => (n ? null : []))} className={headBtn(!!newMeeting)}>
-              <CalendarPlus className="h-4 w-4" />
+            <button type="button" data-tour="teamHub.newGroup" aria-label="New group" title="New group" aria-pressed={compose === 'group'} onClick={() => setCompose(c => (c === 'group' ? 'closed' : 'group'))} className={headBtn(compose === 'group')}>
+              <Users className="h-4 w-4" />
             </button>
           )}
         </>

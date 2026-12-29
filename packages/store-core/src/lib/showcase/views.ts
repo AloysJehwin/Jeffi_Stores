@@ -1,5 +1,6 @@
 import { stars } from '../site/data/format'
 import { phoneLinks } from './phone'
+import { isEuropeanStore } from '../legals/europe'
 import { pictureCredits, type StockCredit } from '@/lib/ai/stock-credits'
 import type { ShowcaseBusiness, ShowcaseContent, ShowcasePagePicture, SocialNetwork } from './types'
 
@@ -39,6 +40,8 @@ export interface BusinessView {
   fullAddress: string
   hours: string
   mapUrl: string
+  /** The page can show the place on a map (the BusinessMap part). */
+  hasMap: boolean
   socials: { network: SocialNetwork; href: string; label: string }[]
   year: number
   /** Only the details the business gave, as rows: none is ever a stand-in for a missing one. */
@@ -84,8 +87,14 @@ export interface TestimonialView {
   rating: number | null
   stars: string
   source: string
+  /** When it was written, as the review says it, or empty. */
+  date: string
   avatar: string | null
   initial: string
+  /** The name's initials: the first and last word's first letters (whole letters in any script). */
+  initials: string
+  /** 0–2: which of the theme's tints the initials' circle takes, the same for a name every time. */
+  tone: number
 }
 
 export interface StatView {
@@ -111,6 +120,30 @@ export const phoneHref = (phone: string): string => phoneLinks(phone).tel
 export const whatsappHref = (digits: string) => (/^\d{8,15}$/.test(digits) ? `https://wa.me/${digits}` : '')
 
 export const emailHref = (email: string) => (/^[^\s@/<>"'`]+@[^\s@/<>"'`]+\.[^\s@/<>"'`]+$/.test(email) ? `mailto:${email}` : '')
+
+export interface MapView {
+  /** Google's map with the pin, for a frame. */
+  embedUrl: string
+  /** Directions to the place in Google Maps. */
+  directionsUrl: string
+  /** A site in Europe: the frame loads only once the visitor asks for it. */
+  consent: boolean
+}
+
+/** The page's map: only the place read from the business's own map link (never a guess from the address). */
+export function mapView(b: ShowcaseBusiness, country?: string | null): MapView | null {
+  const p = b.mapPin
+  const link = https(b.mapUrl)
+  if (!p || !link || p.from !== link) return null
+  const where = typeof p.lat === 'number' && typeof p.lng === 'number' ? `${p.lat},${p.lng}` : text(p.q, 200)
+  if (!where) return null
+  const hl = /^[a-z]{2}$/.test(b.language ?? '') ? `&hl=${b.language}` : ''
+  return {
+    embedUrl: `https://www.google.com/maps?q=${enc(where)}&z=16${hl}&output=embed`,
+    directionsUrl: `https://www.google.com/maps/dir/?api=1&destination=${enc(where)}`,
+    consent: isEuropeanStore(country),
+  }
+}
 
 export function businessView(b: ShowcaseBusiness): BusinessView {
   const name = text(b.name, 120) || 'Our business'
@@ -161,6 +194,7 @@ export function businessView(b: ShowcaseBusiness): BusinessView {
     fullAddress,
     hours,
     mapUrl,
+    hasMap: !!mapView(b),
     socials,
     year: new Date().getFullYear(),
     facts,
@@ -177,18 +211,33 @@ export const workViews = (c: ShowcaseContent): WorkView[] =>
     .filter(w => image(w?.image))
     .map((w, i) => ({ title: text(w.title, 120), description: text(w.description, 600), image: image(w.image), link: https(w.link), number: num(i) }))
 
+const graphemes = (s: string): string[] => [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s)].map(x => x.segment)
+const firstLetter = (w = '') => graphemes(w.replace(/^[^\p{L}\p{N}]+/u, ''))[0] ?? ''
+
+/** "Asha Raman" → "AR", "Ravi" → "R", "முருகன்" → "மு". */
+export function initialsOf(name: string): string {
+  const words = name.split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w))
+  return (words.length > 1 ? firstLetter(words[0]) + firstLetter(words[words.length - 1]) : firstLetter(words[0])).toUpperCase()
+}
+
 export const testimonialViews = (c: ShowcaseContent, minRating = 1): TestimonialView[] =>
   (c.reviews ?? [])
-    .filter(r => text(r?.name) && text(r?.quote))
+    .filter(r => !r?.hidden && text(r?.name) && text(r?.quote))
     .map(r => {
       const rating = typeof r.rating === 'number' && r.rating >= 1 && r.rating <= 5 ? Math.round(r.rating) : null
       const name = text(r.name, 80)
-      return { name, quote: text(r.quote, 800), rating, stars: rating ? stars(rating) : '', source: text(r.source, 60), avatar: image(r.avatar) || null, initial: name.charAt(0).toUpperCase() }
+      const tone = [...name].reduce((h, ch) => h + (ch.codePointAt(0) ?? 0), 0) % 3
+      return { name, quote: text(r.quote, 800), rating, stars: rating ? stars(rating) : '', source: text(r.source, 60), date: text(r.date, 40), avatar: image(r.avatar) || null, initial: name.charAt(0).toUpperCase(), initials: initialsOf(name), tone }
     })
     .filter(r => r.rating == null || r.rating >= minRating)
 
+/** A number's key: the same number twice in the band ("15+" from the listing and from their words) shows once. */
+export const statKey = (value: unknown) => text(value).replace(/\s+/g, '').toLowerCase()
+
 export const statViews = (c: ShowcaseContent): StatView[] =>
-  (c.stats ?? []).filter(s => text(s?.label) && text(s?.value)).map(s => ({ value: text(s.value, 30), label: text(s.label, 80) }))
+  (c.stats ?? [])
+    .filter((s, i, all) => text(s?.label) && text(s?.value) && all.findIndex(o => statKey(o?.value) === statKey(s.value)) === i)
+    .map(s => ({ value: text(s.value, 30), label: text(s.label, 80) }))
 
 export const faqViews = (c: ShowcaseContent): FaqView[] =>
   (c.faqs ?? []).filter(f => text(f?.q) && text(f?.a)).map(f => ({ question: text(f.q, 200), answer: text(f.a, 1500) }))
@@ -206,7 +255,7 @@ export function pictureViews(c: ShowcaseContent): PictureView[] {
   return list
 }
 
-/** Picture `index` for the page, else none: a designed fill with the business's initial draws instead. */
+/** Picture `index` for the page, else none: a designed fill with the trade's drawn sign shows instead. */
 export function pictureView(b: ShowcaseBusiness, c: ShowcaseContent, index = 0): PictureView {
   const p = pictureViews(c)[index]
   return p?.image ? p : { kind: 'none', image: null, alt: text(b.name, 120) || 'Our business' }

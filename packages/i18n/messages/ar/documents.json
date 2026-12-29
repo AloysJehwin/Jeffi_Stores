@@ -385,7 +385,9 @@
   "platform": {
     "invoiceNote": "تم الدفع عبر الإنترنت من خلال Razorpay (عملية الدفع {payment}). شكرًا لاختيارك Jeffi Commerce.",
     "placeOfSupply": "مكان التوريد: خارج الهند. بلد الوجهة: {country}.",
-    "inDollars": "{amount} يعادل نحو {usd} بسعر صرف {rate} مقابل الدولار الأمريكي."
+    "inDollars": "{amount} يعادل نحو {usd} بسعر صرف {rate} مقابل الدولار الأمريكي.",
+    "lut": "خطاب التعهد: {number}.",
+    "inRupees": "{amount} يعادل {inr} بسعر {rate} لكل {currency}."
   },
   "paperTax": {
     "tax": "الضريبة",

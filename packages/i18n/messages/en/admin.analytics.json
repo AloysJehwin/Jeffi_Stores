@@ -11,6 +11,8 @@
   "ofTarget": "{pct}% of {target}",
   "noTarget": "Set a target to track progress.",
   "noData": "No data for these dates.",
+  "unfiltered": "Not filtered by {names}",
+  "cardFailed": "This card could not be shown.",
   "previousOf": "{name} (comparison)",
   "byDim": "{measure} by {dim}",
   "pickMetric": "Pick a metric.",
@@ -85,6 +87,7 @@
   "range": {
     "page": "Same as the page",
     "dashboard": "Same as the dashboard",
+    "pageNone": "No dates on this page: {days}",
     "custom": "Custom dates"
   },
   "compare": {
@@ -161,6 +164,14 @@
   "filtersHint": "Filters apply to every widget whose data has that field.",
   "clearFilters": "Clear",
   "apply": "Apply",
+  "view": {
+    "title": "Dates and filters",
+    "label": "Dates and filters: {status}",
+    "show": "Show results",
+    "filters": "{count, plural, one {{count} filter} other {{count} filters}}",
+    "previous": "vs previous period",
+    "year": "vs last year"
+  },
   "create": "Create",
   "name": "Name",
   "startFrom": "Start from",
@@ -184,6 +195,7 @@
     "queryFailed": "Could not load this widget.",
     "loadFailed": "Could not load. Try again.",
     "saveFailed": "Could not save. Try again.",
+    "conflict": "Someone else saved this board in the meantime.",
     "noPublish": "Only owners can publish a layout for the team.",
     "nameLength": "Give it a name of up to 80 characters.",
     "limit": "You can have up to {count} dashboards.",
@@ -214,6 +226,26 @@
       "shipped": "Orders shipped",
       "dispatch_hours": "Hours to dispatch",
       "rto": "RTO orders",
+      "total": "All orders",
+      "paid_total": "Paid sales to date",
+      "paid_revenue": "Paid sales",
+      "paid_aov": "Average paid order",
+      "account_buyers": "Customers who ordered",
+      "to_pack": "Orders to pack",
+      "courier_shipped": "Orders sent by courier",
+      "courier_dispatch_hours": "Hours to hand to the courier",
+      "awb_shipments": "Courier shipments",
+      "awb_delivered": "Courier deliveries",
+      "awb_in_transit": "Courier shipments in transit",
+      "awb_ndr": "Failed delivery attempts",
+      "awb_rto_rate": "Courier return-to-origin rate",
+      "awb_transit_days": "Courier days in transit",
+      "awb_on_time_rate": "Courier on-time deliveries",
+      "cod_collected": "COD collected",
+      "realized_value": "Sales received",
+      "active_buyers": "Account holders who bought",
+      "account_orders": "Orders from account holders",
+      "guest_orders": "Guest orders",
       "rto_rate": "RTO rate",
       "delivered": "Orders delivered",
       "transit_days": "Days in transit",
@@ -261,11 +293,19 @@
       "added": "Products added",
       "out_of_stock": "Out of stock",
       "low_stock": "Low stock",
+      "no_barcode": "Products without a barcode",
+      "barcode_share": "Products with a barcode",
+      "inactive": "Inactive products",
       "stock_units": "Units in stock",
       "stock_value_cost": "Stock value at cost",
       "stock_value_price": "Stock value at price",
       "avg_price": "Average list price",
       "sales_count": "Products sold"
+    },
+    "sold": {
+      "sales": "Paid product sales",
+      "units": "Paid units sold",
+      "margin": "Margin on paid sales"
     },
     "views": {
       "views": "Product views",
@@ -287,14 +327,30 @@
       "net": "Net stock change",
       "count": "Stock movements"
     },
+    "batches": {
+      "received": "Batches received",
+      "expiring": "Batches expiring in 30 days"
+    },
+    "serials": {
+      "received": "Serial numbers received",
+      "in_stock": "Serial numbers in stock",
+      "sold": "Serial numbers sold",
+      "returned": "Serial numbers returned"
+    },
     "purchases": {
       "count": "Purchase orders",
       "value": "Purchase value",
+      "raised_value": "Value of purchase orders raised",
+      "raised_avg": "Average purchase order raised",
+      "open": "Open purchase orders",
+      "open_value": "Value of open purchase orders",
+      "overdue": "Overdue purchase orders",
       "tax": "Purchase tax",
       "avg_value": "Average purchase",
       "due": "Purchase orders due"
     },
     "receipts": {
+      "value": "Value of goods received",
       "count": "Goods receipts"
     },
     "suppliers": {
@@ -304,6 +360,8 @@
     "returns": {
       "requests": "Return requests",
       "resolved": "Returns resolved",
+      "value": "Refund value of returns",
+      "refunded": "Refunded on returns",
       "approved": "Returns approved",
       "resolution_days": "Days to resolve a return",
       "open": "Open returns"
@@ -314,6 +372,9 @@
       "approved": "Replacements approved",
       "resolution_days": "Days to resolve a replacement",
       "open": "Open replacements"
+    },
+    "pickups": {
+      "requests": "Pickup requests"
     },
     "payments": {
       "count": "Payments",
@@ -332,6 +393,10 @@
     "disputes": {
       "count": "Disputes",
       "amount": "Disputed amount",
+      "open_amount": "Amount in open disputes",
+      "due_soon": "Disputes due within 3 days",
+      "lost_amount": "Lost in disputes",
+      "won": "Disputes won",
       "deducted": "Deducted for disputes",
       "open": "Open disputes"
     },
@@ -340,6 +405,11 @@
       "amount": "Settled amount",
       "fees": "Settlement fees",
       "tax": "Tax on settlement fees"
+    },
+    "cod": {
+      "pending": "COD awaiting delivery",
+      "collected": "COD held by the courier",
+      "remitted": "COD paid to you"
     },
     "channel_payouts": {
       "gross": "Marketplace gross sales",
@@ -357,6 +427,9 @@
     "cash_sales": {
       "count": "Cash sales",
       "value": "Cash sales value",
+      "per_day": "Cash sales per day",
+      "units": "Units sold for cash",
+      "tax_collected": "Tax collected on cash sales",
       "tax": "Tax on cash sales",
       "avg_value": "Average cash sale"
     },
@@ -372,6 +445,14 @@
       "reachable": "Reachable customers",
       "health": "Customer health score",
       "at_risk": "Customers at risk"
+    },
+    "accounts": {
+      "signups": "Sign-ups",
+      "new": "New accounts",
+      "listed": "Customer accounts",
+      "active": "Active accounts",
+      "inactive": "Inactive accounts",
+      "flagged": "Flagged accounts"
     },
     "traffic": {
       "pageviews": "Page views",
@@ -408,6 +489,10 @@
     },
     "loyalty": {
       "earned": "Points earned",
+      "issued": "Points issued",
+      "redeemed_net": "Points redeemed, less refunds",
+      "reversed": "Points reversed",
+      "active_members": "Members with point activity",
       "redeemed": "Points redeemed",
       "members": "Loyalty members"
     },
@@ -418,6 +503,9 @@
     "reviews": {
       "count": "Reviews",
       "rating": "Average rating",
+      "positive": "Positive reviews",
+      "with_photos": "Reviews with photos",
+      "pending": "Reviews not approved",
       "five_star_share": "Five-star share",
       "low_rated": "Low-rated reviews",
       "awaiting": "Reviews awaiting approval"
@@ -440,6 +528,11 @@
       "created": "Tasks created",
       "completed": "Tasks completed",
       "open": "Open tasks",
+      "to_do": "Tasks to do",
+      "past_due": "Tasks past due",
+      "unassigned": "Unassigned tasks",
+      "done": "Tasks marked done",
+      "done_hours": "Hours to finish a task",
       "overdue": "Overdue tasks",
       "cycle_days": "Days to complete a task",
       "hours_logged": "Hours logged"
@@ -448,13 +541,23 @@
       "count": "Quotations",
       "value": "Quoted value",
       "avg_value": "Average quotation",
+      "sent_avg": "Average quote sent",
+      "conversion": "Sent quotes that became orders",
+      "open_value": "Value of open quotes",
+      "expiring": "Quotes expiring this week",
+      "lapsed": "Lapsed quotes",
       "converted": "Quotations won",
       "win_rate": "Quotation win rate",
       "converted_value": "Won quotation value"
     },
     "rfqs": {
       "count": "Business RFQs",
+      "total": "All RFQs",
       "quoted": "RFQs quoted",
+      "open": "Open RFQs",
+      "conversion": "RFQs turned into quotes",
+      "quoted_value": "Value quoted on RFQs",
+      "won_value": "Order value won from RFQs",
       "review_hours": "Hours to review an RFQ",
       "waiting": "RFQs waiting"
     },

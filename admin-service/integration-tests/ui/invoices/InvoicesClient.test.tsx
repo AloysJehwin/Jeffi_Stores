@@ -114,7 +114,18 @@ describe('InvoicesClient', () => {
     expect(screen.getAllByText('Taxable ₹1,000.00', { exact: false }).length).toBeGreaterThan(0)
     expect(screen.getAllByText('IRN').length).toBeGreaterThan(1)
     expect(screen.getByText('Cancelled')).toBeInTheDocument()
-    expect(screen.getByText('mobile-list')).toBeInTheDocument()
+  })
+
+  it('on a phone lists the invoices as cards instead of the table', async () => {
+    const real = window.matchMedia
+    window.matchMedia = ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as any
+    try {
+      render(asAdmin(<InvoicesClient canWrite />))
+      expect(await screen.findByText('mobile-list')).toBeInTheDocument()
+      expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    } finally {
+      window.matchMedia = real
+    }
   })
 
   it("opens a taxed draft abroad at its typed prices: the rate of the store's own tax stays out of the lines", async () => {

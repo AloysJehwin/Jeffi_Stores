@@ -23,6 +23,8 @@ const LARGE: [url: string, route: string][] = [
   ['/api/admin/ecom/outreach/lists', 'controller-service/src/app/api/(admin)/admin/ecom/outreach/lists'],
   ['/api/admin/ecom/outreach/lists/preview', 'controller-service/src/app/api/(admin)/admin/ecom/outreach/lists/preview'],
   ['/api/admin/ecom/outreach/agents/a1/jobs/import', 'controller-service/src/app/api/(admin)/admin/ecom/outreach/agents/[id]/jobs/import'],
+  ['/api/admin/ecom/support/incidents/i1/files', 'controller-service/src/app/api/(admin)/admin/ecom/support/incidents/[id]/files'],
+  ['/api/ecom/support/incidents/files', 'controller-service/src/app/api/(ecom)/ecom/support/incidents/files'],
   ['/api/support/sessions/s1/attachments', 'storefront-service/src/app/api/(public)/support/sessions/[sessionId]/attachments'],
   ['/api/gallery/upload', 'storefront-service/src/app/api/(public)/gallery/upload'],
   ['/api/staff/notes', 'storefront-service/src/app/api/(public)/staff/notes'],
@@ -38,7 +40,7 @@ describe('upload limits', () => {
   })
 
   it('keeps every other path at 10 MB', () => {
-    for (const url of ['/api/auth/login', '/api/admin/drive/files/f1', '/api/reviews/amp', '/api/staff/notes/transcribe', '/']) {
+    for (const url of ['/api/auth/login', '/api/admin/drive/files/f1', '/api/reviews/amp', '/api/staff/notes/transcribe', '/api/ecom/support/incidents', '/']) {
       expect(requestBodyLimit(url)).toBe(ordinary)
     }
   })

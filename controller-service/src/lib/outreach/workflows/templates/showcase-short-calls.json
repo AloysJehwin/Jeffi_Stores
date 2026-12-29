@@ -35,21 +35,49 @@
                 "label": "Business name",
                 "type": "text",
                 "required": true,
-                "example": "Sri Ganesh Sweets"
+                "example": "Sri Ganesh Sweets",
+                "group": "Needed for the call"
               },
               {
                 "name": "phone",
                 "label": "Phone",
                 "type": "phone",
                 "required": true,
-                "example": "+91 90000 00012"
+                "example": "+91 90000 00012",
+                "group": "Needed for the call"
               },
               {
                 "name": "category",
                 "label": "What the business does",
                 "type": "text",
                 "required": true,
-                "example": "Sweet shop"
+                "example": "Sweet shop",
+                "group": "Needed for the call"
+              },
+              {
+                "name": "city",
+                "label": "City",
+                "type": "text",
+                "example": "Madurai",
+                "group": "Needed for the call"
+              },
+              {
+                "name": "language",
+                "label": "Language of the call",
+                "type": "select",
+                "description": "The site is in English unless they choose another language on the call.",
+                "options": [
+                  "en",
+                  "hi",
+                  "ta",
+                  "te",
+                  "kn",
+                  "ml",
+                  "mr",
+                  "bn",
+                  "gu"
+                ],
+                "group": "Needed for the call"
               },
               {
                 "name": "source",
@@ -63,79 +91,103 @@
                   "instagram",
                   "referral",
                   "walk_in",
+                  "open_map",
                   "other"
-                ]
+                ],
+                "group": "Needed for the call"
+              },
+              {
+                "name": "google_maps_url",
+                "label": "Google Maps link",
+                "type": "url",
+                "description": "In Google Maps: Share, then Copy link. The site shows the map with the shop's pin and a Directions button.",
+                "example": "https://maps.app.goo.gl/…",
+                "group": "Makes the site better",
+                "highlight": true
+              },
+              {
+                "name": "reviews",
+                "label": "Reviews",
+                "type": "long_text",
+                "description": "Paste them as copied, several at once: name, stars, date and words. The site shows them as written, never changed.",
+                "group": "Makes the site better"
+              },
+              {
+                "name": "notes",
+                "label": "Notes for the caller",
+                "type": "long_text",
+                "description": "Anything else you know. Address, hours, rating, what customers like and names written here fill their empty fields before the call.",
+                "group": "Makes the site better"
               },
               {
                 "name": "google_rating",
-                "label": "Google rating",
+                "label": "Rating",
                 "type": "number",
-                "description": "0 to 5",
-                "example": "4.6"
+                "description": "0 to 5, as the listing shows it",
+                "example": "4.6",
+                "group": "Makes the site better"
+              },
+              {
+                "name": "rating_source",
+                "label": "Rating from",
+                "type": "text",
+                "description": "Where the rating and reviews are from",
+                "example": "Google",
+                "group": "Makes the site better"
               },
               {
                 "name": "review_count",
-                "label": "Google reviews",
+                "label": "Number of ratings",
                 "type": "number",
-                "example": "312"
+                "example": "312",
+                "group": "Makes the site better"
               },
               {
-                "name": "years_running",
-                "label": "Years running",
-                "type": "number",
-                "example": "12"
+                "name": "customers_like",
+                "label": "What customers like",
+                "type": "long_text",
+                "description": "One per line, in the reviews' own words",
+                "example": "Fresh sweets every morning",
+                "group": "Makes the site better"
               },
               {
-                "name": "city",
-                "label": "City",
-                "type": "text",
-                "example": "Madurai"
+                "name": "services",
+                "label": "Services or products",
+                "type": "long_text",
+                "description": "One per line",
+                "example": "Milk sweets",
+                "group": "Makes the site better"
               },
               {
                 "name": "address",
                 "label": "Address",
                 "type": "text",
                 "example": "12 West Masi Street, Madurai",
-                "description": "Shown on their website; the caller does not ask for it."
+                "description": "Shown on their website; the caller does not ask for it.",
+                "group": "Makes the site better"
               },
               {
                 "name": "hours",
                 "label": "Opening hours",
                 "type": "text",
-                "example": "9 am to 9 pm, closed on Sundays"
+                "example": "9 am to 9 pm, closed on Sundays",
+                "group": "Makes the site better"
               },
               {
-                "name": "google_maps_url",
-                "label": "Google Maps link",
-                "type": "url"
+                "name": "years_running",
+                "label": "Years running",
+                "type": "number",
+                "example": "12",
+                "group": "Makes the site better"
               },
               {
                 "name": "owner_name",
                 "label": "Owner name",
-                "type": "text"
-              },
-              {
-                "name": "language",
-                "label": "Language",
-                "type": "select",
-                "options": [
-                  "en",
-                  "hi",
-                  "ta",
-                  "te",
-                  "kn",
-                  "ml",
-                  "mr",
-                  "bn",
-                  "gu"
-                ]
-              },
-              {
-                "name": "notes",
-                "label": "Notes for the caller",
-                "type": "long_text"
+                "type": "text",
+                "group": "Makes the site better"
               }
-            ]
+            ],
+            "readNotes": true
           },
           "position": {
             "x": 0,
@@ -416,8 +468,7 @@
             "city": "{{lead.city}}",
             "address": "{{lead.address}}",
             "hours": "{{lead.hours}}",
-            "highlights": "{{lead.notes}}",
-            "language": "{{input.language}}",
+            "highlights": "{{= $input.customers_like ? $input.customers_like : $lead.highlights }}",
             "options": {
               "writeCopy": false,
               "findPictures": false,
@@ -542,8 +593,7 @@
           "config": {
             "resource": "advanced",
             "operation": "preview",
-            "businessName": "{{lead.business_name}}",
-            "language": "{{input.language}}"
+            "businessName": "{{lead.business_name}}"
           },
           "position": {
             "x": 4160,
@@ -1225,6 +1275,57 @@
             "x": 5864,
             "y": -120
           }
+        },
+        {
+          "id": "arrived",
+          "type": "flow.wait",
+          "label": "Did the link arrive?",
+          "config": {
+            "resume": "events",
+            "events": [
+              "message.failed"
+            ],
+            "timeoutMinutes": 2
+          },
+          "position": {
+            "x": 4672,
+            "y": -220
+          }
+        },
+        {
+          "id": "arrived_by",
+          "type": "logic.switch",
+          "label": "Resumed by",
+          "config": {
+            "value": "{{nodes.arrived.resumedBy}}",
+            "cases": [
+              "message.failed",
+              "timeout"
+            ],
+            "fallback": "none"
+          },
+          "position": {
+            "x": 4944,
+            "y": -280
+          }
+        },
+        {
+          "id": "lost",
+          "type": "team",
+          "label": "Tell the team",
+          "config": {
+            "operation": "notify_staff",
+            "title": "WhatsApp did not reach {{lead.business_name}}",
+            "message": "Why: {{nodes.arrived.reason}}. Call 2 still goes ahead; send the preview another way.",
+            "severity": "warning"
+          },
+          "position": {
+            "x": 4944,
+            "y": -460
+          },
+          "settings": {
+            "onError": "errorOutput"
+          }
         }
       ],
       "edges": [
@@ -1515,10 +1616,10 @@
           "to": "send_alert"
         },
         {
-          "id": "send.ok>settle",
+          "id": "send.ok>arrived",
           "from": "send",
           "fromPort": "out",
-          "to": "settle"
+          "to": "arrived"
         },
         {
           "id": "send.error>send_alert",
@@ -1813,6 +1914,36 @@
           "from": "call2_result",
           "fromPort": "default",
           "to": "merge"
+        },
+        {
+          "id": "e_arrived_out_arrived_by",
+          "from": "arrived",
+          "fromPort": "out",
+          "to": "arrived_by"
+        },
+        {
+          "id": "arrived.message.failed>lost~arrived_by",
+          "from": "arrived_by",
+          "fromPort": "message.failed",
+          "to": "lost"
+        },
+        {
+          "id": "arrived.timeout>settle~arrived_by",
+          "from": "arrived_by",
+          "fromPort": "timeout",
+          "to": "settle"
+        },
+        {
+          "id": "lost.out>settle",
+          "from": "lost",
+          "fromPort": "out",
+          "to": "settle"
+        },
+        {
+          "id": "lost.error>settle",
+          "from": "lost",
+          "fromPort": "error",
+          "to": "settle"
         }
       ],
       "groups": [

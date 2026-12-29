@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
   if (expected !== razorpay_signature) return NextResponse.json({ error: await controllerApi('invalidPaymentSignature') }, { status: 400 })
   const order = await (await getCentralRazorpay()).orders.fetch(razorpay_order_id)
   if (order?.notes?.purpose !== 'wallet_topup' || order?.notes?.tenant_id !== ctx.tenant.id) return NextResponse.json({ error: 'Order does not belong to this wallet' }, { status: 400 })
-  const r = await creditTopup({ tenantId: ctx.tenant.id, paymentId: razorpay_payment_id, paidPaise: Number(order.amount_paid || order.amount), notes: order.notes as any })
+  const r = await creditTopup({ tenantId: ctx.tenant.id, paymentId: razorpay_payment_id, paidPaise: Number(order.amount_paid || order.amount), currency: order.currency, notes: order.notes as any })
   if (!r.ok) return NextResponse.json({ error: r.error }, { status: 500 })
   // A new store waiting on its servers' prepayment starts now.
   const started = await startStoreIfReady(ctx.tenant.id).catch(() => false)

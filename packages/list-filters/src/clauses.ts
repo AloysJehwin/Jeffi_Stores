@@ -1,6 +1,6 @@
 import {
-  MAX_FILTER_VALUES,
   MAX_VALUE_LENGTH,
+  allFilterValues,
   SEARCH_PARAM,
   escapeLike,
   joinFilterValues,
@@ -32,10 +32,11 @@ const isDate = (v: string) => {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v
 }
 const sqlOf = (s: Sql, ctx: FilterCtx, bind: Bind) => (typeof s === 'function' ? s(ctx, bind) : s)
-const cleanList = (raw: string | null | undefined, commas: boolean) =>
-  splitFilterValues(raw, { commas })
-    .filter(v => v.length <= MAX_VALUE_LENGTH)
-    .slice(0, MAX_FILTER_VALUES)
+const cleanList = (name: string, raw: string | null | undefined, commas: boolean) =>
+  allFilterValues(
+    name,
+    splitFilterValues(raw, { commas }).filter(v => v.length <= MAX_VALUE_LENGTH)
+  )
 
 // The store's zone, read once per query; India's for a store that names none.
 export const STORE_TZ = '(SELECT public.store_tz())'
@@ -47,7 +48,7 @@ export function searchParamOf(entity: FilterEntity): string {
   return entity.search?.param ?? SEARCH_PARAM
 }
 
-/** Aliases applied, unknown and reserved keys dropped, values capped and validated. */
+/** Aliases applied, unknown and reserved keys dropped, values validated; more values than a filter takes throw. */
 export function normalizeQuery<K extends string>(entity: FilterEntity<K>, sp: ParamSource): FilterQuery {
   const { params } = normalizeParams(sp, entity.aliases)
   const q: FilterQuery = {}
@@ -65,12 +66,12 @@ export function normalizeQuery<K extends string>(entity: FilterEntity<K>, sp: Pa
       case 'enum': {
         const known = [...(f.options ?? []).map(o => o.value), ...Object.keys(s.virtual ?? {})]
         const allowed = known.length ? new Set(known) : null
-        const vals = cleanList(params.get(names[0]), true).filter(v => !allowed || allowed.has(v))
+        const vals = cleanList(names[0], params.get(names[0]), true).filter(v => !allowed || allowed.has(v))
         if (vals.length) q[names[0]] = joinFilterValues(vals)
         break
       }
       case 'values': {
-        const vals = cleanList(params.get(names[0]), false).filter(v => !s.uuid || UUID_RE.test(v))
+        const vals = cleanList(names[0], params.get(names[0]), false).filter(v => !s.uuid || UUID_RE.test(v))
         if (vals.length) q[names[0]] = joinFilterValues(vals)
         break
       }

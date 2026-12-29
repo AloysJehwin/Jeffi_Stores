@@ -1,5 +1,20 @@
+import type { NumberDef } from '@/lib/dashboards/defs'
 import { newWidgetId } from '@/lib/dashboards/layout'
-import { MAX_SERIES, MAX_TILE_SERIES, isDimChart, isTimeChart, type CardWidth, type CatalogDimMeta, type CatalogMeta, type FilterSpec, type SeriesSpec, type WidgetConfig, type WidgetType } from '@/lib/dashboards/types'
+import { derivedFormat, shows } from '@/lib/dashboards/shape'
+import {
+  MAX_SERIES,
+  MAX_TILE_SERIES,
+  isDimChart,
+  isTimeChart,
+  type CardWidth,
+  type CatalogDimMeta,
+  type CatalogMeta,
+  type FilterSpec,
+  type Format,
+  type SeriesSpec,
+  type WidgetConfig,
+  type WidgetType,
+} from '@/lib/dashboards/types'
 
 // What the settings pop-up does to a card's settings. No screen code here.
 
@@ -14,7 +29,7 @@ export interface BuiltinInfo {
   w: CardWidth
 }
 
-const MULTI = new Set<WidgetType>(['line', 'area', 'bar', 'number', 'table', 'funnel'])
+const MULTI = new Set<WidgetType>(['line', 'area', 'bar', 'combo', 'multi', 'number', 'table', 'funnel'])
 /** How many values a card of this type can hold. */
 export const maxSeries = (type: WidgetType) => (type === 'tile' ? MAX_TILE_SERIES : MULTI.has(type) ? MAX_SERIES : 1)
 
@@ -33,6 +48,12 @@ export function toOwn({ builtin: _, extras = [], ...cfg }: WidgetConfig, measure
   return { ...cfg, type: tile ? 'tile' : 'line', h: tile ? 1 : 2, series: [{ measure }, ...extras] }
 }
 
+/** The page's card drawn from its definition: the same number, with every option of the catalog; how it looks stays. */
+export function fromDef({ builtin: _, extras = [], ...cfg }: WidgetConfig, def: NumberDef, tile: boolean): WidgetConfig {
+  const series: SeriesSpec[] = [{ measure: def.m, ...(def.f?.length && { filters: def.f }) }, ...extras]
+  return { ...cfg, type: tile ? 'tile' : 'line', h: tile ? 1 : 2, series, ...(def.list && !cfg.link && { link: def.list }) }
+}
+
 /** Back to the page's own value; how it looks stays. */
 export function toPage(cfg: WidgetConfig, b: BuiltinInfo): WidgetConfig {
   const { title, sub, color, size, show, tint, icon, note, link } = cfg
@@ -42,13 +63,36 @@ export function toPage(cfg: WidgetConfig, b: BuiltinInfo): WidgetConfig {
 /** The card drawn another way. `all`: every value it had before a type with room for fewer. */
 export function withType(cfg: WidgetConfig, type: WidgetType, dims: CatalogDimMeta[], all: SeriesSpec[] = cfg.series ?? []): WidgetConfig {
   const next: WidgetConfig = { ...cfg, type, series: all.slice(0, maxSeries(type)) }
-  if (isDimChart(type)) next.dim ??= dims[0]?.id
+  // A map groups by a place.
+  if (type === 'map') next.dim = (dims.find((d) => d.id === cfg.dim && d.geo) ?? dims.find((d) => d.geo))?.id
+  else if (isDimChart(type)) next.dim ??= dims[0]?.id
   if (!isTimeChart(type)) delete next.split
   if (type === cfg.type) return next
   // A chart needs more room than a KPI card, and gives it back.
   if (cfg.type === 'tile') Object.assign(next, { h: Math.max(2, cfg.h), w: cfg.w === 1 ? 2 : cfg.w })
   else if (type === 'tile') Object.assign(next, { h: 1, w: cfg.w === 2 ? 1 : cfg.w })
   return next
+}
+
+/** Someone's newer version of the cards with this person's changes on top, by card: what they changed, added or took
+ * out since `first` is theirs, the rest as the newer version has it. */
+export function onTop(newer: WidgetConfig[], first: WidgetConfig[], draft: WidgetConfig[]): WidgetConfig[] {
+  const was = new Map(first.map((w) => [w.id, JSON.stringify(w)]))
+  const mine = new Map(draft.map((w) => [w.id, w]))
+  const out = newer
+    .filter((w) => mine.has(w.id) || !was.has(w.id))
+    .map((w) => {
+      const d = mine.get(w.id)
+      return d && was.get(w.id) !== JSON.stringify(d) ? d : w
+    })
+  for (const w of draft) if (!was.has(w.id) && !out.some((x) => x.id === w.id)) out.push(w)
+  return out
+}
+
+/** The unit of the number held against a card's goal and limits: a value worked out from two has its own. */
+export function goalFormat(cfg: WidgetConfig, catalog: CatalogMeta | null | undefined): Format {
+  const unit = (i: number) => catalog?.measures.find((m) => m.id === cfg.series?.[i]?.measure)?.format ?? 'number'
+  return cfg.derive && shows(cfg, () => false).derive ? derivedFormat(cfg.derive, unit(0), unit(1)) : unit(0)
 }
 
 /** Fields every value's data has, so filters and grouping work across all of them. */

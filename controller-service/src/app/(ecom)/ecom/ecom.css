@@ -187,6 +187,9 @@
 .ecom-scope:has(> main .ecom-console) > header { display: none; }
 .ecom-scope:has(> main .ecom-console) > main { padding-top: 0; }
 
+/* The dashboard is calm: rows that rise in elsewhere (onboard/ui Rise) are there at first paint. */
+.ecom-calm [class*="animate-fade-in-up"] { animation-name: none; }
+
 /* No rubber-band / pull-to-refresh bounce at the top and bottom of ecom pages. */
 html:has(.ecom-scope),
 html:has(.ecom-scope) body {

@@ -10,34 +10,39 @@ import path from 'path'
  * capture records the gross with no split and never moves the seller's money. This is the exact
  * bug that left an ₹11.80 order unsplit.
  *
- * The linked-account resolution now lives in ONE place — resolvePayoutTarget in route-settlement —
- * which every capture path (verify, webhook, subscription cycle) goes through via
- * recordCapturedPayment. This test guards that single resolver.
+ * The linked-account resolution lives in ONE place — lib/payments/payout-account — which
+ * resolvePayoutTarget in route-settlement (every capture path: verify, webhook, subscription cycle,
+ * via recordCapturedPayment) and the subscription checkout both call. This test guards that rule.
  */
 const RESOLVER = 'packages/store-core/src/lib/payments/route-settlement.ts'
+const RULE = 'packages/store-core/src/lib/payments/payout-account.ts'
 
-function resolvePayoutTargetQuery(): string {
-  const src = fs.readFileSync(path.join(process.cwd(), RESOLVER), 'utf8')
-  const start = src.indexOf('export async function resolvePayoutTarget')
-  expect(start, `${RESOLVER} defines resolvePayoutTarget`).toBeGreaterThanOrEqual(0)
-  const scope = src.slice(start, src.indexOf('\n}\n', start))
-  const m = scope.match(/SELECT[\s\S]*?daily_payout[\s\S]*?FROM tenants/)
-  expect(m, `${RESOLVER} resolvePayoutTarget selects the linked account`).not.toBeNull()
-  return m![0]
+const read = (f: string) => fs.readFileSync(path.join(process.cwd(), f), 'utf8')
+
+function ruleQuery(): string {
+  const m = read(RULE).match(/const ACCOUNT_SQL = `([\s\S]*?)`/)
+  expect(m, `${RULE} defines the payout account query`).not.toBeNull()
+  return m![1]
 }
 
 describe('Route transfer resolves the linked account with the owner-bank fallback', () => {
-  it('resolvePayoutTarget coalesces the owner bank row before the tenant column', () => {
-    const q = resolvePayoutTargetQuery()
+  it('the payout rule coalesces the bank rows before the tenant column', () => {
+    const q = ruleQuery()
     expect(q).toContain('COALESCE')
     expect(q).toContain('tenant_bank_accounts')
     expect(q).toContain('owner_tenants')
     expect(q).toContain('t.razorpay_linked_account_id')
+    // A bank row pinned to the store is read by the store, before any owner's row.
+    expect(q.indexOf('b.tenant_id = t.id')).toBeLessThan(q.indexOf('owner_tenants'))
   })
 
-  it('resolvePayoutTarget no longer reads the bare tenant column alone', () => {
-    const q = resolvePayoutTargetQuery()
-    expect(q).not.toMatch(/SELECT\s+razorpay_linked_account_id,\s*daily_payout\s+FROM\s+tenants\s+WHERE\s+id\s*=\s*\$1/)
+  it('resolvePayoutTarget and the subscription checkout both read the shared rule', () => {
+    const src = read(RESOLVER)
+    const start = src.indexOf('export async function resolvePayoutTarget')
+    expect(start, `${RESOLVER} defines resolvePayoutTarget`).toBeGreaterThanOrEqual(0)
+    expect(src.slice(start, src.indexOf('\n}\n', start))).toContain('payoutAccount(')
+    expect(src).not.toMatch(/SELECT\s+razorpay_linked_account_id,\s*daily_payout\s+FROM\s+tenants\s+WHERE\s+id\s*=\s*\$1/)
+    expect(read('packages/store-core/src/lib/subscriptions/create.ts')).toContain('payoutAccount(')
   })
 
   it('gates the linked account on an active store (a suspended account must stay inert)', () => {

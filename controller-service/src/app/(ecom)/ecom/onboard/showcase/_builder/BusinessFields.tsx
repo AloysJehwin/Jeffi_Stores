@@ -254,6 +254,25 @@ export default function BusinessFields({
                   {b.pincode && b.pincode.length !== 6 && <p className={errCls}>{t('showcase.business.pinDigits')}</p>}
                 </div>
               </div>
+              <div>
+                <label htmlFor="sc-map" className={lbl}>
+                  {t('showcase.business.mapLink')} {optional}
+                </label>
+                <input
+                  id="sc-map"
+                  className={inp}
+                  dir="ltr"
+                  inputMode="url"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  maxLength={2000}
+                  aria-describedby="sc-map-hint"
+                  value={b.mapUrl}
+                  onChange={e => set({ mapUrl: e.target.value })}
+                />
+                <p id="sc-map-hint" className="mt-1 text-[11px] text-foreground-muted">{t('showcase.business.mapLinkHint')}</p>
+              </div>
             </div>
           </div>
         </Card>
