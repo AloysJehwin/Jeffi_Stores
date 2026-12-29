@@ -116,6 +116,8 @@ export const PATCHES = [
   { file: 'infra/scripts/dev/database.mjs', find: "at('scripts', 'db-files.mjs')", replace: "at('infra', 'scripts', 'db-files.mjs')", count: 2 },
   { file: 'infra/scripts/onboarding.mjs', find: "exists('scripts', 'setup-test-db.sh')", replace: "exists('infra', 'scripts', 'setup-test-db.sh')" },
   { file: 'infra/scripts/onboarding.mjs', find: "exists('scripts', 'local-tenant.ts')", replace: "exists('infra', 'scripts', 'local-tenant.ts')" },
+  // The Pages upload names the site's folder bare, without a slash.
+  { file: '.github/workflows/architecture-pages.yml', find: '          path: architecture\n', replace: '          path: infra/architecture\n' },
   // Init lists the scripts workflows run with an unanchored group, which would read deploy/x.sh out of infra/deploy/x.sh.
   { file: '.github/workflows/ci.yml', find: "grep -ohE '(\\.github/scripts|deploy)/[A-Za-z0-9_./-]+\\.sh'", replace: "grep -ohE '(\\.github/scripts|infra/deploy)/[A-Za-z0-9_./-]+\\.sh'" },
   // Folders that are not store code, for the locale check: tooling and the AI and voice services; infra/shared is.
