@@ -60,7 +60,7 @@ export function missingTables(url) {
 
 // Platform and control-plane sets together: every table first, then functions ... foreign keys across both.
 export async function loadSchema(url) {
-  const { schemaFiles, TAIL } = await import(pathToFileURL(at('scripts', 'db-files.mjs')).href)
+  const { schemaFiles, TAIL } = await import(pathToFileURL(at('infra', 'scripts', 'db-files.mjs')).href)
   const files = [...schemaFiles('platform'), ...schemaFiles('control-plane')]
   const isTail = f => TAIL.includes(path.basename(f)) && path.basename(path.dirname(f)) !== 'tables'
   const ordered = [...files.filter(f => !isTail(f)), ...TAIL.flatMap(t => files.filter(f => isTail(f) && path.basename(f) === t))]
@@ -70,7 +70,7 @@ export async function loadSchema(url) {
 }
 
 export async function seedReference(url) {
-  const { seedFiles } = await import(pathToFileURL(at('scripts', 'db-files.mjs')).href)
+  const { seedFiles } = await import(pathToFileURL(at('infra', 'scripts', 'db-files.mjs')).href)
   for (const file of seedFiles()) {
     const r = capture('psql', ['-X', '-q', '-w', '-v', 'ON_ERROR_STOP=1', '-f', file], { env: pgEnv(url) })
     if (r.status !== 0) return { ok: false, err: `${path.basename(file)}: ${(r.stderr || r.error?.message || '').slice(0, 300)}` }

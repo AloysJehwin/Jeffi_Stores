@@ -361,7 +361,7 @@ async function database(url, email) {
 
 function testDatabase(url) {
   next('Test database', 'jeffi_test is a separate database that the DB-backed tests may wipe.')
-  if (!exists('scripts', 'setup-test-db.sh')) return skip('infra/scripts/setup-test-db.sh is not in this checkout')
+  if (!exists('infra', 'scripts', 'setup-test-db.sh')) return skip('infra/scripts/setup-test-db.sh is not in this checkout')
   if (CHECK) return skip('not created by --check')
   const made = ensureDatabase(url, 'jeffi_test')
   if (!made.ok) return warn(`could not create jeffi_test: ${firstLine(made.err)}`)
@@ -376,7 +376,7 @@ function testDatabase(url) {
 function localStore(url, slug, email) {
   next('Local store', `A store with its own database at http://${slug}.localhost:3000.`)
   const tsx = at('node_modules', '.bin', 'tsx')
-  if (!exists('scripts', 'local-tenant.ts') || !fs.existsSync(tsx)) return skip('needs infra/scripts/local-tenant.ts and installed packages')
+  if (!exists('infra', 'scripts', 'local-tenant.ts') || !fs.existsSync(tsx)) return skip('needs infra/scripts/local-tenant.ts and installed packages')
   if (!/^[a-z0-9][a-z0-9-]{1,40}$/.test(slug)) return warn('store names use lowercase letters, digits and hyphens')
   if (CHECK) return skip('not created by --check')
   const env = { ...process.env, DATABASE_URL: url, CONTROL_PLANE_DATABASE_URL: url, DB_SSL: 'disable' }
