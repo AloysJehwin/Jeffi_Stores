@@ -61,7 +61,12 @@ async function step(page, s) {
   else if (s.back) await page.goBack({ timeout: 15000 }).catch(() => {})
   else if (s.type != null) await (await find(page, s.into)).fill(String(s.type))
   else if (s.to) await (await find(page, s.to)).scrollIntoViewIfNeeded({ timeout: 5000 })
-  else if (s.tap) { const t = await find(page, s.tap); await t.tap({ timeout: 6000 }).catch(() => t.click({ timeout: 6000 })) }
+  else if (s.tap) {
+    const t = await find(page, s.tap, s.or || s.maybe ? 1500 : 8000).catch(e => { if (s.or || s.maybe) return null; throw e })
+    if (!t && s.or) { for (const other of s.or) await step(page, { tap: other }); return }
+    if (!t) return
+    await t.tap({ timeout: 6000 }).catch(() => t.click({ timeout: 6000 }))
+  }
   else throw new Error(`unknown step ${JSON.stringify(s)}`)
   await page.waitForLoadState('networkidle', { timeout: 4000 }).catch(() => {})
   await sleep(450) // a sheet's way up
