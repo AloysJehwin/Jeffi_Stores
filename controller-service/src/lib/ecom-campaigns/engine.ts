@@ -130,7 +130,7 @@ export async function readiness(c: Campaign): Promise<Readiness & { segment: Seg
   return { problems, blocked, segment }
 }
 
-async function claim(c: Campaign, k: number, channel: Channel, x: Candidate, status: string, reason: string | null, token: string | null): Promise<string | null> {
+async function claim(c: Campaign, k: number, channel: Channel, x: Candidate, status: string, reason: string | null, token = newToken()): Promise<string | null> {
   const r = await pool().query(
     `INSERT INTO ecom_campaign_recipients (campaign_id, contact_id, step, channel, destination, name, status, reason, token)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
@@ -207,7 +207,7 @@ export async function runCampaign(c: Campaign, budget: number, deadline: number)
             : x.suppressed ? 'unsubscribed'
             : x.taken || seen.has(x.destination) ? 'duplicate' : null
           if (reason) {
-            await claim(c, k, ch, x, reason === 'unsubscribed' ? 'suppressed' : 'skipped', reason, null)
+            await claim(c, k, ch, x, reason === 'unsubscribed' ? 'suppressed' : 'skipped', reason)
             out.skipped++
             continue
           }
