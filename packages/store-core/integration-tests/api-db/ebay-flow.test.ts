@@ -33,7 +33,8 @@ vi.mock('@/lib/billing/fx', async importOriginal => ({
 }))
 const typedEur = (rate: number) => JSON.stringify({ EUR: { rate, on: '2026-12-21' } })
 
-describe.skipIf(!API_DB_ENABLED)('eBay end to end (real DB, fake eBay)', () => {
+// eBay's calls per second are kept for real, so a case can take longer than the usual five seconds.
+describe.skipIf(!API_DB_ENABLED)('eBay end to end (real DB, fake eBay)', { timeout: 30_000 }, () => {
   let db: typeof import('@/lib/shared/db')
   let fake: FakeEbay
   const tag = uniqueSuffix().replace(/[^A-Za-z0-9]/g, '').slice(-8)
