@@ -174,6 +174,12 @@ test("kubectl's deploy/<name> names a Deployment, not the folder", () => {
   assert.equal(rw('infra/docs/x.md', md), md.replace('`deploy/k8s/', '`infra/deploy/k8s/'))
   const kept = 'kubectl rollout status deploy/$d\necho "undo: kubectl rollout undo deploy/<name>"\n'
   assert.deepEqual(residuals(['infra/deploy/k8s/z.sh'], () => kept, ctx()), [])
+  // A quote or jeffi- after deploy/ is a Deployment too; a quote before it is a path.
+  const quoted = 'kubectl rollout restart deploy/"$DEPLOY"\nkubectl rollout status "deploy/jeffi-stores-$v"\n' +
+    "kubectl get deploy/'web' deploy/jeffi-stores-cron-runner\nbash \"deploy/k8s/z.sh\"\n"
+  const moved = quoted.replace('"deploy/k8s/', '"infra/deploy/k8s/')
+  assert.equal(rw('infra/deploy/k8s/z.sh', quoted), moved)
+  assert.deepEqual(residuals(['infra/deploy/k8s/z.sh'], () => moved, ctx()), [])
 })
 
 test('end to end on a small repository: move, rewrite, check', () => {

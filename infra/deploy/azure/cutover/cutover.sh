@@ -242,7 +242,7 @@ json.dump({"apiVersion": "v1", "kind": "List", "items": keep}, open(sys.argv[1],
   if [ -s "$GH_VARS_BEFORE" ]; then echo "   kept the earlier $GH_VARS_BEFORE"
   else for v in "${GH_VARS[@]}"; do printf '%s=%s\n' "$v" "$(gh_var "$v")"; done > "$GH_VARS_BEFORE"; echo "   saved $GH_VARS_BEFORE (rollback.sh restores it)"; fi
   KUBECONFIG=$AZ_KUBECONFIG kubectl apply -f "$objs"
-  for v in messaging-service document-service; do KUBECONFIG=$AZ_KUBECONFIG kubectl -n jeffi rollout status "infra/deploy/jeffi-stores-$v" --timeout=600s; done
+  for v in messaging-service document-service; do KUBECONFIG=$AZ_KUBECONFIG kubectl -n jeffi rollout status "deploy/jeffi-stores-$v" --timeout=600s; done
   for v in messaging documents; do JEFFI_CLOUD=azure KUBECONFIG=$AZ_KUBECONFIG bash "$BOOT/smoke.sh" "$sha" "$v" flagship; done
   say "GitHub variables"
   gh_var_set FLAGSHIP_CLOUD azure

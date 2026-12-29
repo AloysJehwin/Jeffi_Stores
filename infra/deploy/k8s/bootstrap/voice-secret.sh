@@ -89,7 +89,7 @@ print(json.dumps({"apiVersion": "v1", "kind": "Secret", "metadata": {"name": "vo
 PY
 echo "voice-service Secret written."
 if [ "$(kubectl -n jeffi get deploy "$DEPLOY" -o jsonpath='{.spec.replicas}' 2>/dev/null || echo 0)" -gt 0 ]; then
-  kubectl -n jeffi rollout restart infra/deploy/"$DEPLOY" >/dev/null && echo "Restarted $DEPLOY."
+  kubectl -n jeffi rollout restart deploy/"$DEPLOY" >/dev/null && echo "Restarted $DEPLOY."
 else
   echo "$DEPLOY is at 0 replicas: set replicas: 1 in platform/48-voice-service.yaml and release."
 fi

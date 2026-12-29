@@ -220,11 +220,11 @@ if ! $YES; then a=$(ask 'Restart them now? (needs the cluster tunnel) [y/N]: ');
   kubectl get deploy -A -l "jeffi.io/service in ($LIST)" -o jsonpath='{range .items[*]}{.metadata.namespace} {.metadata.name}{"\n"}{end}' |
     while read -r ns name; do
       [ -n "$name" ] || continue
-      kubectl -n "$ns" rollout restart infra/deploy/"$name" >/dev/null && echo "  restarting $ns/$name"
+      kubectl -n "$ns" rollout restart deploy/"$name" >/dev/null && echo "  restarting $ns/$name"
     done
   kubectl get deploy -A -l "jeffi.io/service in ($LIST)" -o jsonpath='{range .items[*]}{.metadata.namespace} {.metadata.name}{"\n"}{end}' |
     while read -r ns name; do
       [ -n "$name" ] || continue
-      kubectl -n "$ns" rollout status infra/deploy/"$name" --timeout=300s >/dev/null && echo "  ready     $ns/$name" || echo "  NOT READY $ns/$name (check: kubectl -n $ns get pods)"
+      kubectl -n "$ns" rollout status deploy/"$name" --timeout=300s >/dev/null && echo "  ready     $ns/$name" || echo "  NOT READY $ns/$name (check: kubectl -n $ns get pods)"
     done )
 echo "Done."

@@ -57,8 +57,9 @@ export function literal(p) {
   return i < 0 ? p : p.slice(0, i)
 }
 
-// kubectl's short name for a Deployment (deploy/$d, "deploy/${1#*/}", deploy/<slug>-admin-service), not the folder.
-export const isKubectlName = (text, at) => /^deploy\/[$<]/.test(text.slice(at, at + 8))
+// kubectl's short name for a Deployment (deploy/$d, "deploy/${1#*/}", deploy/<slug>-admin-service, deploy/"$name",
+// "deploy/jeffi-stores-$v"), not the folder: no path in it starts with a quote or jeffi-.
+export const isKubectlName = (text, at) => /^deploy\/(?:[$<"']|jeffi-)/.test(text.slice(at, at + 13))
 
 // A folder with moves below it is split: a glob over it now spans several folders.
 export const isSplit = p => MOVES.some(([from]) => from.startsWith(`${p.replace(/\/$/, '')}/`))
