@@ -25,7 +25,7 @@ const USAGE = `usage: node scripts/razer/run.mjs <command> …   (box: ${HOST}, 
                  [--verbose]                      CI's commands; prints a summary and the tail of what failed
   shots --app storefront|admin|business|controller|portal --paths /a,/b|--paths-from '<list shot dir>[#orders:2,products]'|--steps <file.json> [--widths 375,360,412,768]
         [--base <url>|preview:<branch>] [--as <email>] [--guest] [--abroad] [--fresh-login] [--deployed-api] [--tour] [--no-full] [--mirrored] [--audit] [--css <file>] [--no-pictures] [--wait <ms>] --out <laptop dir>
-  preview <branch> --app storefront|admin|business|controller [--restart|--stop]   |   preview --list
+  preview <branch> --app storefront|admin|business|controller [--set SWITCH=on,…] [--restart|--stop]   |   preview --list
   status                                          copies, slots, previews, disk and memory on the box
   log <box log path> [--tail N] [--grep <text>]   a check's full log
   clean <branch>                                  removes the branch's copy (and its previews)`

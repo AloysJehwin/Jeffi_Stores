@@ -26,7 +26,7 @@ node scripts/razer/run.mjs shots --app storefront --paths /products --base previ
 | `run <branch> --background -- <command…>`, `run <branch> --background --stop` | A long job (a video render) in the background lane: detached from the laptop, so the command returns at once. See Limits. |
 | `check <branch> <steps…> [--verbose]` | CI's own commands (`.github/workflows/ci.yml`). Prints a PASS/FAIL summary and the last 120 lines of each failure; `--verbose` streams everything. |
 | `shots --app <app> --paths /a,/b --out <dir>` | Phone screenshots on the box, copied back to `<dir>` with `shots.json`. |
-| `preview <branch> --app <app>` | The branch's own app (`next dev`) on the test store's data; `shots --base preview:<branch>` points at it. `--restart`, `--stop`, `--webpack`; `preview --list`. |
+| `preview <branch> --app <app>` | The branch's own app (`next dev`) on the test store's data; `shots --base preview:<branch>` points at it. `--set SHOWCASE_CUSTOM_DESIGN=on` turns a switch on for this preview alone; `--restart`, `--stop`, `--webpack`; `preview --list`. |
 | `status` | The runner's memory against its budget, jobs and shots running, copies, previews, the runner's databases, free memory and disk. |
 | `log <path> [--tail N] [--grep text]` | A check's full log (the path a failed step prints); `--grep` keeps lines with the text: `\|` separates alternatives, `*` matches anything between (`'FAIL\|Error'`, `'route*500'`). |
 | `clean <branch>` | Removes the branch's copy, its logs and previews. |

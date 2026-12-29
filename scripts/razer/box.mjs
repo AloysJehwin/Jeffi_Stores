@@ -62,6 +62,9 @@ async function cmdPreview(a) {
     return 0
   }
   const bundler = a.includes('--webpack') ? 'webpack' : 'turbopack'
+  // --set A=on,B=1: switches of this preview alone, over the store's own. Plain words only: the values are in the command line.
+  const set = a.includes('--set') ? String(a[a.indexOf('--set') + 1] ?? '').split(',') : []
+  if (set.some(x => !/^[A-Z][A-Z0-9_]*=[a-z0-9.-]{0,20}$/.test(x) || /PASS|SECRET|TOKEN|KEY/.test(x))) die('--set takes switches, as in --set SHOWCASE_CUSTOM_DESIGN=on')
   // A restart keeps its place and its share of the budget (previewHeld), so a queued preview does not take them
   // meanwhile; it skips the queue, whose lock that preview may hold. A larger bundler queues again.
   const keep = existing && previewAlive(existing) && a.includes('--restart') && previewGb(app, bundler) <= previewGb(app, existing.bundler)
@@ -109,6 +112,7 @@ async function cmdPreview(a) {
     // webpack restarts itself near its heap cap; an admin page is 22k modules
     '-e', `NODE_OPTIONS=--max-old-space-size=${bundler === 'webpack' ? 6144 : 4096}`,
     '-e', 'IN_PROCESS_CRON=false', '-e', 'WEB_CONCURRENCY=1', '-e', 'JEFFI_PREVIEW=1', '-e', `NEXT_PUBLIC_GIT_SHA=${sha}`, '-e', 'NEXT_PUBLIC_APP_VERSION=preview',
+    ...set.flatMap(x => ['-e', x]),
     '-v', `${wt}:/app`, '-v', '/etc/jeffi/test-store/tls/ca.pem:/run/test-store/ca.pem:ro', '-v', 'jeffi-test_tokens:/run/tokens:ro',
     '-w', '/app', PREVIEW_IMAGE, 'node', 'deploy/load-secrets.mjs'])
   if (r.status !== 0) die(`could not start the preview: ${r.stderr.trim()}`, 1)
