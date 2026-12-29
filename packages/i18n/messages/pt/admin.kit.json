@@ -392,7 +392,9 @@
         "bcc": "Cco",
         "delivery": "Estado da entrega",
         "provider": "Fornecedor"
-      }
+      },
+      "retry": "Não foi possível carregar. Tentar de novo",
+      "notLoaded": "Não foi possível carregar"
     },
     "run": {
       "progress": "{done} de {total}",

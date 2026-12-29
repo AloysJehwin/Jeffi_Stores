@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
+import { RotateCw } from 'lucide-react'
 import { arrangeColumns, MAX_COLUMN_IDS, type ArrangedColumn, type ListColumnMeta } from '@jeffi/list-filters/client'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import type { DataCol } from './data-table'
@@ -177,6 +178,40 @@ export interface OwnColumnsOptions<T> {
 }
 
 type Values = Record<string, Record<string, unknown> | null>
+const NONE: ReadonlySet<string> = new Set()
+const without = (s: ReadonlySet<string>, ids: string[]) => {
+  if (!ids.some(id => s.has(id))) return s
+  const n = new Set(s)
+  ids.forEach(id => n.delete(id))
+  return n
+}
+
+/** In place of a value that could not be read: a button that asks again, or only the sign where a card is one button. */
+function NotLoaded({ retry }: { retry?: () => void }) {
+  const t = useTranslations('admin.kit')
+  const icon = <RotateCw aria-hidden className="h-3.5 w-3.5" />
+  if (!retry)
+    return (
+      <span role="img" aria-label={t('listTools.columns.notLoaded')} title={t('listTools.columns.notLoaded')} className="inline-flex align-middle text-amber-600 dark:text-amber-400">
+        {icon}
+      </span>
+    )
+  return (
+    <button
+      type="button"
+      onClick={e => {
+        e.preventDefault()
+        e.stopPropagation()
+        retry()
+      }}
+      aria-label={t('listTools.columns.retry')}
+      title={t('listTools.columns.retry')}
+      className="relative z-10 hit-44 inline-flex items-center align-middle text-amber-600 hover:text-amber-700 dark:text-amber-400"
+    >
+      {icon}
+    </button>
+  )
+}
 
 /** The table's columns as the person chose them, plus what a phone card shows of the extra ones. */
 export function useOwnColumns<T>(own: OwnColumnsOptions<T> | undefined, cols: DataCol<T>[], rowKey: (r: T) => string, server: boolean) {
@@ -223,43 +258,71 @@ export function useOwnColumns<T>(own: OwnColumnsOptions<T> | undefined, cols: Da
   const extras = useMemo(() => (arranged && meta ? arranged.filter(c => c.extra).map(c => meta.find(m => m.key === c.key)!).filter(Boolean) : []), [arranged, meta])
   const extraSig = extras.map(m => m.key).join(',')
 
-  const [values, setValues] = useState<{ sig: string; map: Values; failed: boolean }>({ sig: '', map: {}, failed: false })
-  const asked = useRef<{ sig: string; ids: Set<string> }>({ sig: '', ids: new Set() })
+  const [values, setValues] = useState<{ sig: string; map: Values; failed: ReadonlySet<string> }>({ sig: '', map: {}, failed: NONE })
+  // The row object each id was asked for: rows the list hands over anew (a refresh) are asked again, a page at a time,
+  // while the old values stay on screen. A failed request frees its ids for the next refresh or the sign in the cell.
+  const asked = useRef<{ sig: string; rows: Map<string, unknown> }>({ sig: '', rows: new Map() })
+  const lastRows = useRef<T[]>([])
   const need = useCallback(
-    (ids: string[]) => {
+    (rows: T[]) => {
+      lastRows.current = rows
       if (!list || !extraSig) return
-      if (asked.current.sig !== extraSig) asked.current = { sig: extraSig, ids: new Set() }
-      const fresh = [...new Set(ids)].filter(id => !asked.current.ids.has(id))
-      if (!fresh.length) return
-      fresh.forEach(id => asked.current.ids.add(id))
+      if (asked.current.sig !== extraSig) asked.current = { sig: extraSig, rows: new Map() }
+      const sent = asked.current.rows
+      const fresh = new Map<string, unknown>()
+      for (const r of rows) {
+        const id = idRef.current(r)
+        if (sent.get(id) === r || fresh.has(id)) continue
+        sent.set(id, r)
+        fresh.set(id, r)
+      }
+      if (!fresh.size) return
+      const ids = [...fresh.keys()]
+      setValues(prev => (prev.sig === extraSig && prev.failed.size ? { ...prev, failed: without(prev.failed, ids) } : prev))
       const keys = extraSig.split(',')
-      for (let i = 0; i < fresh.length; i += MAX_COLUMN_IDS) {
-        const batch = fresh.slice(i, i + MAX_COLUMN_IDS)
+      for (let i = 0; i < ids.length; i += MAX_COLUMN_IDS) {
+        const batch = ids.slice(i, i + MAX_COLUMN_IDS)
+        // Only the latest request for an id counts; one for columns since changed counts for nothing.
+        const latest = () => (asked.current.rows === sent ? batch.filter(id => sent.get(id) === fresh.get(id)) : [])
         fetch('/api/admin/list-columns/values', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ list, keys, ids: batch }) })
           .then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
           .then((j: { values?: Values }) => {
             const got = j.values ?? {}
+            const mine = latest()
+            if (!mine.length) return
             setValues(prev => {
-              const map = prev.sig === extraSig ? { ...prev.map } : {}
-              for (const id of batch) map[id] = got[id] ?? null
-              return { sig: extraSig, map, failed: prev.sig === extraSig && prev.failed }
+              const same = prev.sig === extraSig
+              const map = same ? { ...prev.map } : {}
+              for (const id of mine) map[id] = got[id] ?? null
+              return { sig: extraSig, map, failed: same ? without(prev.failed, mine) : NONE }
             })
           })
-          .catch(() => setValues(prev => ({ sig: extraSig, map: prev.sig === extraSig ? prev.map : {}, failed: true })))
+          .catch(() => {
+            const mine = latest()
+            if (!mine.length) return
+            mine.forEach(id => sent.delete(id))
+            setValues(prev => {
+              const same = prev.sig === extraSig
+              const failed = new Set(same ? prev.failed : NONE)
+              mine.forEach(id => failed.add(id))
+              return { sig: extraSig, map: same ? prev.map : {}, failed }
+            })
+          })
       }
     },
     [list, extraSig]
   )
+  const retry = useCallback(() => need(lastRows.current), [need])
 
   const map = values.sig === extraSig ? values.map : {}
-  const failed = values.sig === extraSig && values.failed
+  const failed = values.sig === extraSig ? values.failed : NONE
   const cell = useCallback(
-    (m: ListColumnMeta, r: T): string => {
+    (m: ListColumnMeta, r: T): ReactNode => {
       const id = idRef.current(r)
-      if (!(id in map)) return failed ? '—' : '…'
-      return show(m, map[id]?.[m.key])
+      if (id in map) return show(m, map[id]?.[m.key])
+      return failed.has(id) ? <NotLoaded retry={retry} /> : '…'
     },
-    [map, failed, show]
+    [map, failed, show, retry]
   )
 
   const shownCols = useMemo(() => {
@@ -291,7 +354,7 @@ export function useOwnColumns<T>(own: OwnColumnsOptions<T> | undefined, cols: Da
           {extras.map(m => (
             <span key={m.key} className="contents">
               <span className="text-foreground-muted">{label(m)}</span>
-              <span className="truncate text-foreground">{id in map ? show(m, map[id]?.[m.key]) : failed ? '—' : '…'}</span>
+              <span className="truncate text-foreground">{id in map ? show(m, map[id]?.[m.key]) : failed.has(id) ? <NotLoaded /> : '…'}</span>
             </span>
           ))}
         </span>
@@ -300,6 +363,29 @@ export function useOwnColumns<T>(own: OwnColumnsOptions<T> | undefined, cols: Da
   )
 
   return { cols: shownCols, need, lines: extras.length ? lines : null, idOf: idRef, chosen: !!arranged }
+}
+
+/** Asks the extra columns' values of the rows on screen whenever the list hands over row objects not asked for yet:
+ *  a refresh brings new objects, so their values are asked again; more rows ask only for themselves. Rows keep their
+ *  identity between renders (list hooks and props do), so a render alone asks nothing. */
+export function useAskValues<T>(need: ((rows: T[]) => void) | null, rows: T[]) {
+  const stamps = useRef(new WeakMap<object, number>())
+  const count = useRef(0)
+  const live = useRef(rows)
+  live.current = rows
+  const marks = need
+    ? rows
+        .map(r => {
+          if (typeof r !== 'object' || r === null) return String(r)
+          let n = stamps.current.get(r)
+          if (n === undefined) stamps.current.set(r, (n = ++count.current))
+          return n
+        })
+        .join(',')
+    : ''
+  useEffect(() => {
+    if (marks && need) need(live.current)
+  }, [marks, need])
 }
 
 /** Hands a phone list's cards their parts by row id (MobileListCard reads them by `ownId`). */

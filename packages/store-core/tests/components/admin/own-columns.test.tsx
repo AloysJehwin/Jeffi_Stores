@@ -134,6 +134,108 @@ describe('own columns on a list', () => {
     expect((within(dialog).getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true)
   })
 
+  it('asks the extra values again, one request, when the list hands over new rows; the old ones stay until the answer', async () => {
+    const gates: (() => void)[] = []
+    let n = 0
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body))
+        calls.push({ url, method: 'POST', body })
+        const city = ++n === 1 ? 'Pune' : 'Chennai'
+        if (n > 1) await new Promise<void>(r => gates.push(r))
+        return json({ values: Object.fromEntries(body.ids.map((id: string) => [id, { city }])) })
+      })
+    )
+    const initial = { choices: { orders: ['name', 'qty', '+city'] }, meta: { orders: [CITY] } }
+    const view = (list: R[]) => (
+      <ListColumnsProvider initial={initial}>
+        <DataTable rows={list} cols={cols} rowKey={r => r.id} ownColumns={{ list: 'orders' }} />
+      </ListColumnsProvider>
+    )
+    const city = () => screen.getAllByRole('row').slice(1).map(r => within(r).getAllByRole('cell')[2].textContent)
+    const { rerender } = render(view(rows))
+    await waitFor(() => expect(city()).toEqual(['Pune', 'Pune']))
+    rerender(view(rows))
+    expect(calls).toHaveLength(1)
+
+    const fresh = rows.map(r => ({ ...r }))
+    rerender(view(fresh))
+    await waitFor(() => expect(calls).toHaveLength(2))
+    expect(calls[1].body).toEqual({ list: 'orders', keys: ['city'], ids: ['o1', 'o2'] })
+    expect(city()).toEqual(['Pune', 'Pune'])
+    gates.shift()!()
+    await waitFor(() => expect(city()).toEqual(['Chennai', 'Chennai']))
+
+    rerender(view([...fresh, { id: 'o3', name: 'Charlie', qty: 1 }]))
+    await waitFor(() => expect(calls).toHaveLength(3))
+    expect(calls[2].body.ids).toEqual(['o3'])
+    gates.shift()!()
+    await waitFor(() => expect(city()).toEqual(['Chennai', 'Chennai', 'Chennai']))
+  })
+
+  it('shows a try-again sign, not the dash of an empty value, where the values could not be read; it and the next refresh ask again', async () => {
+    let fail = true
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body))
+        calls.push({ url, method: 'POST', body })
+        if (fail) return json({ error: 'down' }, 500)
+        return json({ values: { o1: { city: 'Pune' }, o2: { city: null } } })
+      })
+    )
+    const initial = { choices: { orders: ['name', 'qty', '+city'] }, meta: { orders: [CITY] } }
+    const view = (list: R[]) => (
+      <ListColumnsProvider initial={initial}>
+        <DataTable rows={list} cols={cols} rowKey={r => r.id} ownColumns={{ list: 'orders' }} onRowClick={() => push('row')} />
+      </ListColumnsProvider>
+    )
+    const city = () => screen.getAllByRole('row').slice(1).map(r => within(r).getAllByRole('cell')[2].textContent)
+    const signs = () => screen.queryAllByRole('button', { name: "Couldn't load. Try again" })
+    const { rerender } = render(view(rows))
+    await waitFor(() => expect(signs()).toHaveLength(2))
+    expect(city()).not.toContain('—')
+
+    fail = false
+    fireEvent.click(signs()[0])
+    expect(push).not.toHaveBeenCalled()
+    await waitFor(() => expect(city()).toEqual(['Pune', '—']))
+    expect(calls).toHaveLength(2)
+    expect(calls[1].body.ids).toEqual(['o1', 'o2'])
+
+    fail = true
+    rerender(view(rows.map(r => ({ ...r }))))
+    await waitFor(() => expect(calls).toHaveLength(3))
+    // The old values stay where the refresh failed; the ids are free for the next one.
+    expect(city()).toEqual(['Pune', '—'])
+    fail = false
+    rerender(view(rows.map(r => ({ ...r }))))
+    await waitFor(() => expect(calls).toHaveLength(4))
+    expect(calls[3].body.ids).toEqual(['o1', 'o2'])
+  })
+
+  it('marks an extra value that could not be read on a phone card: a button on the chosen card, a sign inside a link', async () => {
+    media(false)
+    vi.stubGlobal('fetch', vi.fn(async () => json({ error: 'down' }, 500)))
+    const initial = { choices: { orders: ['+city'] }, meta: { orders: [CITY] } }
+    const { unmount } = render(
+      <ListColumnsProvider initial={initial}>
+        {table({ mobile: (shown: R[]) => shown.map(r => <MobileListCard key={r.id} ownId={r.id} onTap={() => {}}>{r.name}</MobileListCard>) })}
+      </ListColumnsProvider>
+    )
+    await waitFor(() => expect(screen.getAllByRole('button', { name: "Couldn't load. Try again" })).toHaveLength(2))
+    unmount()
+    render(
+      <ListColumnsProvider initial={initial}>
+        {table({ mobileCard: r => <a href={`/admin/orders/${r.id}`}>{r.name}<OwnLines id={r.id} /></a> })}
+      </ListColumnsProvider>
+    )
+    await waitFor(() => expect(screen.getAllByTitle("Couldn't load")).toHaveLength(2))
+    expect(screen.queryByRole('button', { name: "Couldn't load. Try again" })).toBeNull()
+    expect(screen.getByRole('link', { name: /Bravo/ }).textContent).toBe('BravoCity')
+  })
+
   it('adds a line per extra column to a phone card', async () => {
     media(false)
     const initial = { choices: { orders: ['+city'] }, meta: { orders: [CITY] } }

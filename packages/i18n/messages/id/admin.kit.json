@@ -392,7 +392,9 @@
         "bcc": "Bcc",
         "delivery": "Status pengiriman",
         "provider": "Penyedia"
-      }
+      },
+      "retry": "Gagal memuat. Coba lagi",
+      "notLoaded": "Gagal memuat"
     },
     "run": {
       "progress": "{done} dari {total}",

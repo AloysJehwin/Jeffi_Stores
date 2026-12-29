@@ -392,7 +392,9 @@
         "bcc": "Cci",
         "delivery": "État de distribution",
         "provider": "Fournisseur"
-      }
+      },
+      "retry": "Chargement impossible. Réessayer",
+      "notLoaded": "Chargement impossible"
     },
     "run": {
       "progress": "{done} sur {total}",

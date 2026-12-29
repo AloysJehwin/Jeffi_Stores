@@ -392,7 +392,9 @@
         "bcc": "Bcc",
         "delivery": "Zustellstatus",
         "provider": "Anbieter"
-      }
+      },
+      "retry": "Konnte nicht geladen werden. Erneut versuchen",
+      "notLoaded": "Konnte nicht geladen werden"
     },
     "run": {
       "progress": "{done} von {total}",

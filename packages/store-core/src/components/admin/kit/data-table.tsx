@@ -15,7 +15,7 @@ import { ListBusy } from './list-busy'
 import { LoadingTable } from './skeleton'
 import { DataToolbar, type FilterDef } from './data-toolbar'
 import { ActionCorner } from './core'
-import { OwnColumnLines, useOwnColumns, type OwnColumnsOptions } from './own-columns'
+import { OwnColumnLines, useAskValues, useOwnColumns, type OwnColumnsOptions } from './own-columns'
 import { useTakenChips } from './phone-chips'
 import { SelectionBar } from './selection-bar'
 
@@ -305,13 +305,8 @@ export function DataTable<T>(props: DataTableProps<T>) {
     [setSelected]
   )
   const keys = visible.map(rowKey)
-  // The extra columns' values of the rows on screen (fetched once per row).
-  const ownIds = ownCols.lines ? visible.map(r => ownCols.idOf.current(r)) : null
-  const ownIdsKey = ownIds?.join('|') ?? ''
-  const needOwn = ownCols.need
-  useEffect(() => {
-    if (ownIdsKey) needOwn(ownIdsKey.split('|'))
-  }, [ownIdsKey, needOwn])
+  // The extra columns' values of the rows on screen, asked again when the list hands over new rows.
+  useAskValues(ownCols.lines ? ownCols.need : null, visible)
   const selected = props.selection?.all ? new Set(keys) : (props.selection?.selected ?? own)
   held.current = props.selection && { ...props.selection, selected }
   const allOn = keys.length > 0 && keys.every(k => selected.has(k))

@@ -1,8 +1,8 @@
 'use client'
 
-import { Fragment, useEffect, useMemo, type ReactNode } from 'react'
+import { Fragment, useMemo, type ReactNode } from 'react'
 import type { DataCol } from './data-table'
-import { useOwnColumns } from './own-columns'
+import { useAskValues, useOwnColumns } from './own-columns'
 
 // A card list's details under the list's column menu, no table needed: the menu shows, hides and orders them and
 // adds the list's extra columns, whose values are read for the cards on screen.
@@ -20,11 +20,7 @@ export interface CardDetail<T> {
 export function useCardDetails<T>({ list, details, rows, id }: { list: string; details: CardDetail<T>[]; rows: T[]; id: (r: T) => string }): CardDetail<T>[] {
   const cols = useMemo(() => details.map((d): DataCol<T> => ({ key: d.key, label: d.label, render: d.render })), [details])
   const own = useOwnColumns({ list }, cols, id, false)
-  const need = own.need
-  const ids = rows.map(id).join('\u0001')
-  useEffect(() => {
-    if (ids) need(ids.split('\u0001'))
-  }, [ids, need])
+  useAskValues(own.need, rows)
   return useMemo(() => own.cols.map(c => ({ key: c.key, label: String(c.label), render: c.render, extra: c.key.startsWith('+') })), [own.cols])
 }
 
