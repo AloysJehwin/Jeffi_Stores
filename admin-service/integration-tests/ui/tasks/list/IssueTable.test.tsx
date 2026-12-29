@@ -4,6 +4,7 @@ import { render, screen, fireEvent, within } from '@testing-library/react'
 vi.mock('next/link', () => ({ default: ({ href, children, onClick, ...r }: any) => <a href={href} onClick={onClick} {...r}>{children}</a> }))
 
 import IssueTable from '@admin/app/(admin)/admin/tasks/_components/list/IssueTable'
+import { ListColumnsProvider } from '@/components/admin/kit/own-columns'
 
 const project = { id: 'p1', key: 'OPS', name: null, statuses: [{ id: 's1', key: null, name: 'Packing', category: 'in_progress', position: 0, wipLimit: null, color: null }], transitions: {}, components: [] } as any
 const row = (over: Record<string, unknown> = {}) => ({
@@ -66,5 +67,19 @@ describe('IssueTable', () => {
     expect(onOpen).not.toHaveBeenCalled()
     fireEvent.click(all)
     expect(selection.onToggleAll).toHaveBeenCalled()
+  })
+
+  it("shows, hides and orders the columns as the person chose, in the table and on the phone cards", () => {
+    render(
+      <ListColumnsProvider initial={{ choices: { tasks: ['due', 'key', 'type', 'title', 'status', '-priority', 'assignee', 'sprint', 'labels', '-updated'] }, meta: {} }}>
+        <IssueTable rows={rows as any} projects={[project]} sprintName={() => null} onOpen={vi.fn()} />
+      </ListColumnsProvider>
+    )
+    const table = screen.getByRole('table')
+    expect(within(table).getAllByRole('columnheader').map(h => h.textContent)).toEqual(['Due', 'Key', 'Type', 'Title', 'Status', 'Assignee', 'Sprint', 'Labels'])
+    expect(within(table).getAllByRole('row')[1]).not.toHaveTextContent('High')
+    const cards = screen.getAllByRole('listitem')
+    expect(cards[0]).toHaveTextContent('Asha')
+    expect(cards[0]).not.toHaveTextContent('High')
   })
 })

@@ -1,6 +1,6 @@
 'use client'
 
-import type { MouseEvent } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatDate, formatRelativeTime } from '@jeffi/i18n'
 import type { TaskProject } from '@/lib/tasks/types'
@@ -8,14 +8,29 @@ import { Avatar, IssueKey, PriorityIcon, StatusPill, TypeIcon } from '../ui'
 import { dueTone } from '../board/board-logic'
 import { findStatus, type ListRow } from './list-logic'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useCardDetails } from '@/components/admin/kit/card-details'
 
 // The issue list: key, type, title, status, priority, assignee, due, sprint, labels, updated.
-// A row click opens the side panel; writers get a checkbox per row for the bulk bar.
+// A row click opens the side panel; writers get a checkbox per row for the bulk bar. The list's column menu
+// shows, hides and orders the columns (and a phone card's details); the table stays its own for shift-click ranges.
 
 const DUE_TONE = { overdue: 'font-semibold text-red-600 dark:text-red-400', soon: 'text-amber-600 dark:text-amber-400' }
 const th = 'px-3 py-2 text-start text-[11px] font-semibold uppercase tracking-wide text-foreground-muted whitespace-nowrap'
 const td = 'px-3 py-2 align-middle'
 const box = 'h-4 w-4 cursor-pointer rounded border-border-default accent-accent-500'
+const rowId = (r: ListRow) => r.id
+
+interface IssueCol {
+  key: string
+  label: string
+  th: string
+  td: string
+  render: (r: ListRow) => ReactNode
+  /** The heading is for screen readers only. */
+  quiet?: boolean
+  /** The cell keeps its clicks from the row. */
+  own?: boolean
+}
 
 export interface IssueTableProps {
   rows: ListRow[]
@@ -64,6 +79,101 @@ export default function IssueTable({ rows, projects, sprintName, onOpen, selecti
       />
     )
 
+  const cols: IssueCol[] = [
+    { key: 'key', label: t('list.col.key'), th, td: `${td} whitespace-nowrap`, own: true, render: r => <IssueKey issueKey={r.key} done={r.category === 'done'} onOpen={() => onOpen(r.key)} /> },
+    {
+      key: 'type',
+      label: t('list.col.type'),
+      th: `${th} w-8`,
+      td,
+      quiet: true,
+      render: r => (
+        <span title={t(`type.${r.type}`)}>
+          <TypeIcon type={r.type} />
+        </span>
+      ),
+    },
+    {
+      key: 'title',
+      label: t('list.col.title'),
+      th: `${th} w-full`,
+      td: `${td} max-w-0`,
+      render: r => (
+        <>
+          <p className={`truncate font-medium ${r.category === 'done' ? 'text-foreground-muted' : 'text-foreground'}`} title={r.title}>
+            {r.title}
+          </p>
+          {r.customer && <p className="truncate text-xs text-foreground-muted">{r.customer}</p>}
+        </>
+      ),
+    },
+    { key: 'status', label: t('list.col.status'), th, td: `${td} whitespace-nowrap`, render: r => <StatusPill status={findStatus(projects, r.statusId)} category={r.category} /> },
+    {
+      key: 'priority',
+      label: t('list.col.priority'),
+      th,
+      td: `${td} whitespace-nowrap`,
+      render: r => (
+        <span className="inline-flex items-center gap-1.5">
+          <PriorityIcon priority={r.priority} />
+          <span className="text-xs">{t(`priority.${r.priority}`)}</span>
+        </span>
+      ),
+    },
+    {
+      key: 'assignee',
+      label: t('list.col.assignee'),
+      th,
+      td: `${td} whitespace-nowrap`,
+      render: r => (
+        <span className="inline-flex max-w-[10rem] items-center gap-1.5">
+          <Avatar person={r.assignee} />
+          <span className={`truncate text-xs ${r.assignee ? '' : 'text-foreground-muted'}`}>{r.assignee?.name || t('people.unassigned')}</span>
+        </span>
+      ),
+    },
+    { key: 'due', label: t('list.col.due'), th, td: `${td} whitespace-nowrap text-xs`, render: dueCell },
+    {
+      key: 'sprint',
+      label: t('list.col.sprint'),
+      th: `${th} hidden lg:table-cell`,
+      td: `${td} hidden max-w-[10rem] truncate text-xs lg:table-cell`,
+      render: r => r.sprintName ?? sprintName(r.sprintId) ?? <span className="text-foreground-muted">{t('list.backlog')}</span>,
+    },
+    {
+      key: 'labels',
+      label: t('list.col.labels'),
+      th: `${th} hidden xl:table-cell`,
+      td: `${td} hidden xl:table-cell`,
+      render: r => (
+        <span className="flex max-w-[12rem] flex-wrap gap-1">
+          {r.labels.slice(0, 3).map(l => (
+            <span key={l} className="truncate rounded border border-border-default px-1 text-[11px] text-foreground-muted">
+              {l}
+            </span>
+          ))}
+          {r.labels.length > 3 && <span className="text-[11px] text-foreground-muted">{t('board.card.moreLabels', { count: r.labels.length - 3 })}</span>}
+        </span>
+      ),
+    },
+    {
+      key: 'updated',
+      label: t('list.col.updated'),
+      th: `${th} hidden lg:table-cell`,
+      td: `${td} hidden whitespace-nowrap text-xs text-foreground-muted lg:table-cell`,
+      render: r =>
+        r.updatedAt && (
+          <time dateTime={r.updatedAt} title={sf.date(r.updatedAt, { dateStyle: 'medium', timeStyle: 'short' })}>
+            {formatRelativeTime(r.updatedAt, locale)}
+          </time>
+        ),
+    },
+  ]
+  const chosen = useCardDetails({ list: 'tasks', details: cols, rows, id: rowId })
+  const byKey = new Map(cols.map(c => [c.key, c]))
+  const shown = chosen.map((d): IssueCol => byKey.get(d.key) ?? { key: d.key, label: d.label, th, td: `${td} whitespace-nowrap text-xs`, render: d.render })
+  const on = new Set(chosen.map(d => d.key))
+
   return (
     <>
       <div className="relative hidden overflow-x-auto rounded-xl border border-border-default bg-surface-elevated md:block">
@@ -84,18 +194,11 @@ export default function IssueTable({ rows, projects, sprintName, onOpen, selecti
                   />
                 </th>
               )}
-              <th className={th}>{t('list.col.key')}</th>
-              <th className={`${th} w-8`}>
-                <span className="sr-only">{t('list.col.type')}</span>
-              </th>
-              <th className={`${th} w-full`}>{t('list.col.title')}</th>
-              <th className={th}>{t('list.col.status')}</th>
-              <th className={th}>{t('list.col.priority')}</th>
-              <th className={th}>{t('list.col.assignee')}</th>
-              <th className={th}>{t('list.col.due')}</th>
-              <th className={`${th} hidden lg:table-cell`}>{t('list.col.sprint')}</th>
-              <th className={`${th} hidden xl:table-cell`}>{t('list.col.labels')}</th>
-              <th className={`${th} hidden lg:table-cell`}>{t('list.col.updated')}</th>
+              {shown.map(c => (
+                <th key={c.key} className={c.th}>
+                  {c.quiet ? <span className="sr-only">{c.label}</span> : c.label}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
@@ -104,54 +207,11 @@ export default function IssueTable({ rows, projects, sprintName, onOpen, selecti
               return (
                 <tr key={r.id} onClick={() => onOpen(r.key)} className={`cursor-pointer border-b border-border-default last:border-0 hover:bg-surface-secondary ${on ? 'bg-surface-secondary' : ''}`}>
                   {selection && <td className={td}>{check(r)}</td>}
-                  <td className={`${td} whitespace-nowrap`} onClick={stop}>
-                    <IssueKey issueKey={r.key} done={r.category === 'done'} onOpen={() => onOpen(r.key)} />
-                  </td>
-                  <td className={td}>
-                    <span title={t(`type.${r.type}`)}>
-                      <TypeIcon type={r.type} />
-                    </span>
-                  </td>
-                  <td className={`${td} max-w-0`}>
-                    <p className={`truncate font-medium ${r.category === 'done' ? 'text-foreground-muted' : 'text-foreground'}`} title={r.title}>
-                      {r.title}
-                    </p>
-                    {r.customer && <p className="truncate text-xs text-foreground-muted">{r.customer}</p>}
-                  </td>
-                  <td className={`${td} whitespace-nowrap`}>
-                    <StatusPill status={findStatus(projects, r.statusId)} category={r.category} />
-                  </td>
-                  <td className={`${td} whitespace-nowrap`}>
-                    <span className="inline-flex items-center gap-1.5">
-                      <PriorityIcon priority={r.priority} />
-                      <span className="text-xs">{t(`priority.${r.priority}`)}</span>
-                    </span>
-                  </td>
-                  <td className={`${td} whitespace-nowrap`}>
-                    <span className="inline-flex max-w-[10rem] items-center gap-1.5">
-                      <Avatar person={r.assignee} />
-                      <span className={`truncate text-xs ${r.assignee ? '' : 'text-foreground-muted'}`}>{r.assignee?.name || t('people.unassigned')}</span>
-                    </span>
-                  </td>
-                  <td className={`${td} whitespace-nowrap text-xs`}>{dueCell(r)}</td>
-                  <td className={`${td} hidden max-w-[10rem] truncate text-xs lg:table-cell`}>{r.sprintName ?? sprintName(r.sprintId) ?? <span className="text-foreground-muted">{t('list.backlog')}</span>}</td>
-                  <td className={`${td} hidden xl:table-cell`}>
-                    <span className="flex max-w-[12rem] flex-wrap gap-1">
-                      {r.labels.slice(0, 3).map(l => (
-                        <span key={l} className="truncate rounded border border-border-default px-1 text-[11px] text-foreground-muted">
-                          {l}
-                        </span>
-                      ))}
-                      {r.labels.length > 3 && <span className="text-[11px] text-foreground-muted">{t('board.card.moreLabels', { count: r.labels.length - 3 })}</span>}
-                    </span>
-                  </td>
-                  <td className={`${td} hidden whitespace-nowrap text-xs text-foreground-muted lg:table-cell`}>
-                    {r.updatedAt && (
-                      <time dateTime={r.updatedAt} title={sf.date(r.updatedAt, { dateStyle: 'medium', timeStyle: 'short' })}>
-                        {formatRelativeTime(r.updatedAt, locale)}
-                      </time>
-                    )}
-                  </td>
+                  {shown.map(c => (
+                    <td key={c.key} className={c.td} onClick={c.own ? stop : undefined}>
+                      {c.render(r)}
+                    </td>
+                  ))}
                 </tr>
               )
             })}
@@ -165,23 +225,29 @@ export default function IssueTable({ rows, projects, sprintName, onOpen, selecti
             {selection && <div className="pt-0.5">{check(r)}</div>}
             <div className="min-w-0 flex-1 space-y-1.5">
               <div className="flex items-center gap-2" onClick={stop}>
-                <TypeIcon type={r.type} />
-                <IssueKey issueKey={r.key} done={r.category === 'done'} onOpen={() => onOpen(r.key)} />
-                <span className="ms-auto">
-                  <StatusPill status={findStatus(projects, r.statusId)} category={r.category} />
-                </span>
+                {on.has('type') && <TypeIcon type={r.type} />}
+                {on.has('key') && <IssueKey issueKey={r.key} done={r.category === 'done'} onOpen={() => onOpen(r.key)} />}
+                {on.has('status') && (
+                  <span className="ms-auto">
+                    <StatusPill status={findStatus(projects, r.statusId)} category={r.category} />
+                  </span>
+                )}
               </div>
-              <p className="line-clamp-2 text-sm font-medium text-foreground">{r.title}</p>
+              {on.has('title') && <p className="line-clamp-2 text-sm font-medium text-foreground">{r.title}</p>}
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                <span className="inline-flex items-center gap-1">
-                  <PriorityIcon priority={r.priority} />
-                  {t(`priority.${r.priority}`)}
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <Avatar person={r.assignee} size="h-5 w-5 text-[9px]" />
-                  {r.assignee?.name || t('people.unassigned')}
-                </span>
-                {dueCell(r)}
+                {on.has('priority') && (
+                  <span className="inline-flex items-center gap-1">
+                    <PriorityIcon priority={r.priority} />
+                    {t(`priority.${r.priority}`)}
+                  </span>
+                )}
+                {on.has('assignee') && (
+                  <span className="inline-flex items-center gap-1">
+                    <Avatar person={r.assignee} size="h-5 w-5 text-[9px]" />
+                    {r.assignee?.name || t('people.unassigned')}
+                  </span>
+                )}
+                {on.has('due') && dueCell(r)}
               </div>
             </div>
           </li>
