@@ -114,9 +114,9 @@ describe('WorkspaceOverview', () => {
   } as unknown as Pick<React.ComponentProps<typeof WorkspaceOverview>, 'tenant' | 'services' | 'data' | 'cards'>
 
   it('shows the wallet in its own currency on the tile and, for a Showcase workspace, on the billing card', () => {
-    const tile = renderToStaticMarkup(<WorkspaceOverview {...props} steps={[]} showcaseOnly={false} balance={12.5} currency="EUR" addOns={null} locale="en" zone="Europe/Berlin" />)
+    const tile = renderToStaticMarkup(<WorkspaceOverview {...props} steps={[]} showcaseOnly={false} balance={12.5} currency="EUR" addOns={null} showcasePrice={null} locale="en" zone="Europe/Berlin" />)
     expect(tile).toContain('€12.50')
-    const row = renderToStaticMarkup(<WorkspaceOverview {...props} steps={[]} showcaseOnly balance={-3} currency="EUR" addOns={null} locale="en" zone="Europe/Berlin" />)
+    const row = renderToStaticMarkup(<WorkspaceOverview {...props} steps={[]} showcaseOnly balance={-3} currency="EUR" addOns={null} showcasePrice={null} locale="en" zone="Europe/Berlin" />)
     expect(row).toContain('−€3.00')
     expect(row).not.toContain('₹')
   })

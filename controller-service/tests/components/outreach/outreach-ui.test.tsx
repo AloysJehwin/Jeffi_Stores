@@ -252,8 +252,8 @@ describe('Contact detail and call panel', () => {
       const corner = document.querySelector('.action-corner')!
       expect(corner.getAttribute('data-fold')).toBe('menu')
       expect(corner.querySelector('[data-fold-primary] button')!.textContent).toBe('Call now')
-      // The kit may add its own Details row after the page's actions.
-      expect(screen.getAllByRole('menuitem').map(i => i.getAttribute('aria-label') || i.textContent).slice(0, 4)).toEqual(['Requeue', 'Not interested', 'Suppress', 'Delete data'])
+      // The kit's own Details row comes first, what deletes comes last.
+      expect(screen.getAllByRole('menuitem').map(i => i.getAttribute('aria-label') || i.textContent)).toEqual(['Details', 'Requeue', 'Not interested', 'Suppress', 'Delete data'])
     } finally {
       window.matchMedia = real
       rects.mockRestore()

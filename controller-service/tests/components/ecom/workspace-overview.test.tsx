@@ -26,7 +26,7 @@ const words = (services: string[], showcasePrice: string | null) => {
     cards: {},
   } as unknown as Pick<ComponentProps<typeof WorkspaceOverview>, 'tenant' | 'services' | 'data' | 'cards'>
   return renderToStaticMarkup(
-    <WorkspaceOverview {...props} steps={[]} showcaseOnly={false} balance={0} addOns={null} showcasePrice={showcasePrice} locale="en" zone="Asia/Kolkata" />,
+    <WorkspaceOverview {...props} steps={[]} showcaseOnly={false} balance={0} currency="INR" addOns={null} showcasePrice={showcasePrice} locale="en" zone="Asia/Kolkata" />,
   ).replace(/(<[^>]*>)+/g, '|')
 }
 
