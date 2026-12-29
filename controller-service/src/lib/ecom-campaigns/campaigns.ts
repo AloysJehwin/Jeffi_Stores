@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { broughtBy, readOutcomes, tally, type Brought } from './outcomes'
+import { namesCoupon } from './render'
 import { pool } from './suppression'
 import { CAMPAIGN_KINDS, STEP_CONDITIONS, type Campaign, type CampaignKind, type CampaignStatus, type Step, type TemplateContent } from './types'
 
@@ -54,6 +55,10 @@ export function cleanSteps(input: unknown, kind: CampaignKind): Step[] {
     step.whatsapp = cleanTemplate(s?.whatsapp, 'WhatsApp', n)
     step.sms = cleanTemplate(s?.sms, 'SMS', n)
     if (!step.email && !step.whatsapp && !step.sms) throw new CampaignError(`Step ${n}: choose at least one channel`)
+    if (s?.coupon) {
+      if (!UUID.test(String(s.coupon))) throw new CampaignError(`Step ${n}: pick a coupon from the list`)
+      step.coupon = s.coupon
+    } else if (namesCoupon(step)) throw new CampaignError(`Step ${n}: the text has {coupon}, so pick a coupon`)
     return step
   })
 }

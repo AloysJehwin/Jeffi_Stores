@@ -12,6 +12,8 @@ import DateTimePicker from '@/components/ui/DateTimePicker'
 import { Banner, Card, ErrorState, FormButton, FormField, FormSkeleton, NumberInput, SegmentedControl, TextInput, api } from '@/components/admin/kit'
 import type { MergeContact } from '@controller/lib/ecom-campaigns/render'
 import { CAMPAIGN_KINDS, type Campaign, type CampaignKind, type Segment, type Step } from '@controller/lib/ecom-campaigns/types'
+import type { CouponRow } from '@controller/lib/platform-coupons/admin'
+import { API as COUPONS } from '../coupons/_components/shared'
 import StepEditor, { type Brief, type Templates } from './_components/StepEditor'
 import { API, HOME, HOUR_OPTIONS, isoToIst, istToIso, useLoad } from './_components/shared'
 
@@ -49,6 +51,7 @@ export default function CampaignEditorClient({ id }: { id?: string }) {
   const canWrite = useCanWrite('marketing')
   const segments = useLoad<{ segments: Segment[] }>(`${API}/segments`)
   const existing = useLoad<{ campaign: Campaign }>(id ? `${API}/${id}` : null)
+  const coupons = useLoad<{ coupons: CouponRow[] }>(COUPONS)
   const [form, setForm] = useState<Form | null>(id ? null : { name: '', kind: 'broadcast', segment_id: '', steps: [newStep(0)], start: '', quiet_start: 21, quiet_end: 9, rate_per_minute: 60, daily_limit: null, require_consent: false })
   const [brief, setBrief] = useState<Brief>({ goal: '', audience: '', tone: '', offer: '' })
   const [templates, setTemplates] = useState<Templates>({})
@@ -180,6 +183,7 @@ export default function CampaignEditorClient({ id }: { id?: string }) {
           index={i}
           brief={brief}
           templates={templates}
+          coupons={coupons.data?.coupons ?? null}
           sample={SAMPLE}
           disabled={readOnly}
           onChange={x => setStep(i, x)}

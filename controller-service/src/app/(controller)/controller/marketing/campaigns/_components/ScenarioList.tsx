@@ -144,7 +144,7 @@ function Figures({ s, t }: { s: ScenarioState; t: T }) {
           <p className="text-xs text-foreground-muted">{t('campaigns.brought.within', { days: OUTCOME_DAYS })}</p>
           <FigureRow
             items={[
-              ...(['signed_up', 'started', 'paid', 'back'] as const).map((k): [string, string] => [t(`campaigns.brought.${k}`), count(total(b[k]))]),
+              ...(['signed_up', 'started', 'paid', 'back', ...(total(b.took) ? (['took', 'used'] as const) : [])] as const).map((k): [string, string] => [t(`campaigns.brought.${k}`), count(total(b[k]))]),
               [t('campaigns.brought.monthly'), money(total(b.monthly))],
             ]}
           />

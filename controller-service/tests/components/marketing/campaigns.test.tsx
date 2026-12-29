@@ -119,6 +119,34 @@ describe('CampaignEditorClient', () => {
     expect(screen.getByText('People who use Hindi and Tamil get it in their language, everybody else in English.')).toBeTruthy()
   })
 
+  it('puts a coupon into a step and tells the AI what it gives', async () => {
+    const ID = '11111111-2222-4333-8444-555555555555'
+    const coupons = [
+      { id: ID, code: 'FIRST50', name: 'First 50 shops', state: 'active', benefits: [{ kind: 'design', design: 'ai', percentOff: 100 }] },
+      { id: 'x', code: 'OLD', name: 'Old one', state: 'ended', benefits: [] },
+    ]
+    const calls = stubApi(c => {
+      if (c.url === '/api/controller/marketing/coupons') return { json: { coupons, totals: {} } }
+      if (c.url.startsWith(`${API}/segments`)) return { json: { segments: [] } }
+      if (c.url === API && c.method === 'POST') return { status: 201, json: { campaign: { id: 'c9' } } }
+    })
+    render(<CampaignEditorClient />)
+    await screen.findByText('FIRST50')
+    expect(screen.queryByText(/OLD/)).toBeNull()
+    fireEvent.change(field('Name'), { target: { value: 'Coupon push' } })
+    fireEvent.change(field('Message'), { target: { value: 'Your code: {coupon}' } })
+    expect(screen.getByText('The text has {coupon}, so pick a coupon.')).toBeTruthy()
+    fireEvent.change(field('Coupon'), { target: { value: ID } })
+    expect(screen.queryByText('The text has {coupon}, so pick a coupon.')).toBeNull()
+    expect(screen.getByRole('button', { name: '{coupon}' })).toBeTruthy()
+    expect((screen.getByTitle('Preview') as HTMLIFrameElement).srcdoc).toContain('Your code: FIRST50')
+    fireEvent.click(screen.getByRole('button', { name: 'Improve with AI' }))
+    await waitFor(() => expect(calls.find(c => c.url === `${API}/ai`)?.body.offer).toContain('Free AI design with the coupon code {coupon}'))
+    fireEvent.click(screen.getByRole('button', { name: 'Save campaign' }))
+    await waitFor(() => expect(h.push).toHaveBeenCalled())
+    expect(calls.find(c => c.url === API && c.method === 'POST')!.body.steps[0].coupon).toBe(ID)
+  })
+
   it('is read-only while the campaign is sending', async () => {
     stubApi(c => (c.url === `${API}/c1` ? { json: { campaign: campaign({ status: 'running' }), readiness: { problems: [], blocked: {} } } } : { json: { segments: [] } }))
     render(<CampaignEditorClient id="c1" />)
@@ -144,6 +172,26 @@ describe('CampaignViewClient', () => {
     expect(await screen.findByText('What each step brought')).toBeTruthy()
     expect(screen.getByText('What the messages brought')).toBeTruthy()
     expect(screen.getAllByText('Paid a plan').length).toBe(2)
+  })
+
+  it('shows who took and used the coupon of a step, and only then', async () => {
+    const got = { ...brought, took: { click: 3, sent: 1 }, used: { click: 2, sent: 0 } }
+    const insights = { totals: { ...zero, sent: 9, tests: 0 }, byChannel: [], bySteps: [], daily: [], reasons: [], brought: got, broughtBySteps: [] }
+    const steps = [{ ...campaign().steps[0], coupon: 'x' }]
+    let withCoupon = true
+    stubApi(c => {
+      if (c.url.startsWith(`${API}/c1/insights`)) return { json: { insights } }
+      if (c.url.startsWith(`${API}/c1?`)) return { json: { campaign: campaign({ status: 'running', ...(withCoupon ? { steps } : {}) }), readiness: { problems: [], blocked: {} } } }
+    })
+    const view = render(<CampaignViewClient id="c1" />)
+    expect(await screen.findByText('Took the coupon')).toBeTruthy()
+    expect(screen.getByText('3 after a click, 1 without one')).toBeTruthy()
+    expect(screen.getByText('Used the coupon')).toBeTruthy()
+    view.unmount()
+    withCoupon = false
+    render(<CampaignViewClient id="c1" />)
+    expect(await screen.findByText('What the messages brought')).toBeTruthy()
+    expect(screen.queryByText('Took the coupon')).toBeNull()
   })
 
   it('lists what blocks sending and sends now after confirming', async () => {

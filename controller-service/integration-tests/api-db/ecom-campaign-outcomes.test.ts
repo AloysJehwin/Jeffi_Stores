@@ -14,6 +14,7 @@ describe.skipIf(!API_DB_ENABLED)('what a campaign brought (real DB)', () => {
   const mail = (who: string) => `apitest-out-${who}-${tag}@jeffi.test`
   const first = crypto.randomUUID()
   const second = crypto.randomUUID()
+  const coupon = crypto.randomUUID()
   const owners: string[] = []
   const tenants: string[] = []
   const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString()
@@ -74,6 +75,20 @@ describe.skipIf(!API_DB_ENABLED)('what a campaign brought (real DB)', () => {
     // A link from before the marks: by the campaign's name.
     const named = await owner('named', 1)
     await cp.query(`INSERT INTO owner_attribution (owner_id, utm, first_seen_at) VALUES ($1, $2::jsonb, $3)`, [named, JSON.stringify({ utm_source: 'jeffi_campaign', utm_campaign: `second-${tag}`, utm_content: `odd.value` }), ago(1.1)])
+    // The first campaign's second step carries a coupon: one owner clicked, took and used it, one only took it, one took it unasked.
+    await cp.query(`INSERT INTO platform_coupons (id, code, name, benefits) VALUES ($1, $2, 'Test', '[{"kind":"design","design":"ai","percentOff":100}]'::jsonb)`, [coupon, `T-${tag.toUpperCase()}`])
+    await cp.query(`UPDATE ecom_campaigns SET steps = $2::jsonb WHERE id = $1`, [first, JSON.stringify([{ id: 'a' }, { id: 'b', coupon }])])
+    const takes = async (who: string, use?: 'used' | 'held') => {
+      const k = await cp.query(`INSERT INTO platform_coupon_claims (coupon_id, owner_id, source, claimed_at) VALUES ($1, $2, 'link', $3) RETURNING id`, [coupon, await owner(who, 90), ago(1)])
+      if (use) await cp.query(`INSERT INTO platform_coupon_uses (claim_id, benefit, kind, terms, state) VALUES ($1, 0, 'design', '{}'::jsonb, $2)`, [k.rows[0].id, use])
+    }
+    await message(first, mail('dev'), 3, { step: 1, clicked: 2 })
+    await message(second, mail('dev'), 2, { clicked: 1.5 })
+    await takes('dev', 'used')
+    await message(first, mail('mina'), 3, { step: 1 })
+    await takes('mina', 'held')
+    await message(first, mail('solo'), 3)
+    await takes('solo', 'used')
     // A test send, a mail that came back and one of ours.
     await message(first, mail('tested'), 3, { test: true })
     await owner('tested', 1)
@@ -94,6 +109,8 @@ describe.skipIf(!API_DB_ENABLED)('what a campaign brought (real DB)', () => {
     await cp.query(`DELETE FROM auth_sessions WHERE principal_id = ANY($1::uuid[])`, [owners])
     await cp.query(`DELETE FROM owner_attribution WHERE owner_id = ANY($1::uuid[])`, [owners])
     await cp.query(`DELETE FROM onboarding_drafts WHERE owner_id = ANY($1::uuid[])`, [owners])
+    await cp.query(`DELETE FROM platform_coupon_claims WHERE coupon_id = $1`, [coupon])
+    await cp.query(`DELETE FROM platform_coupons WHERE id = $1`, [coupon])
     await cp.query(`DELETE FROM owners WHERE id = ANY($1::uuid[])`, [owners])
     await cp.query(`DELETE FROM controller_users WHERE email = $1`, [mail('team')])
     await endPool()
@@ -102,10 +119,10 @@ describe.skipIf(!API_DB_ENABLED)('what a campaign brought (real DB)', () => {
   it('counts each for the message they clicked, or else for the last one they got', async () => {
     const rows = await outcomes.readOutcomes()
     expect(outcomes.broughtBy(rows, first)).toEqual({
-      signed_up: { click: 2, sent: 0 }, started: { click: 1, sent: 0 }, paid: { click: 1, sent: 0 }, back: { click: 0, sent: 0 }, monthly: { click: 2500, sent: 0 },
+      signed_up: { click: 2, sent: 0 }, started: { click: 1, sent: 0 }, paid: { click: 1, sent: 0 }, back: { click: 0, sent: 0 }, took: { click: 1, sent: 1 }, used: { click: 1, sent: 0 }, monthly: { click: 2500, sent: 0 },
     })
     expect(outcomes.broughtBy(rows, second)).toEqual({
-      signed_up: { click: 1, sent: 0 }, started: { click: 0, sent: 0 }, paid: { click: 0, sent: 0 }, back: { click: 0, sent: 1 }, monthly: { click: 0, sent: 0 },
+      signed_up: { click: 1, sent: 0 }, started: { click: 0, sent: 0 }, paid: { click: 0, sent: 0 }, back: { click: 0, sent: 1 }, took: { click: 0, sent: 0 }, used: { click: 0, sent: 0 }, monthly: { click: 0, sent: 0 },
     })
     expect(rows!.filter(r => r.campaign_id === first && r.what === 'signed_up').map(r => r.step).sort()).toEqual([0, 1])
   })

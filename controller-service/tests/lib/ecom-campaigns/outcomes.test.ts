@@ -21,7 +21,7 @@ describe('what campaigns brought', () => {
       row({ what: 'paid', who: 't1', inr: 2654, clicked: true }), row({ what: 'paid', who: 't2', inr: 1000 }),
     ]
     expect(tally(rows)).toEqual({
-      signed_up: { click: 1, sent: 1 }, started: { click: 0, sent: 0 }, paid: { click: 1, sent: 1 }, back: { click: 1, sent: 0 }, monthly: { click: 2654, sent: 1000 },
+      signed_up: { click: 1, sent: 1 }, started: { click: 0, sent: 0 }, paid: { click: 1, sent: 1 }, back: { click: 1, sent: 0 }, took: { click: 0, sent: 0 }, used: { click: 0, sent: 0 }, monthly: { click: 2654, sent: 1000 },
     })
     expect(broughtBy(rows, 'c1')!.back).toEqual({ click: 0, sent: 1 })
     expect(broughtBy(rows, 'c3')!.signed_up).toEqual({ click: 0, sent: 0 })

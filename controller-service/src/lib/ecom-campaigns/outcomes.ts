@@ -4,18 +4,19 @@ import { pool } from './suppression'
 import { MARK_RE } from './tracking'
 import { OUTCOME_DAYS } from './types'
 
-// What the messages brought: owners who signed up, started the setup, paid a plan or signed in again within OUTCOME_DAYS
-// of one, read live from their own rows. Each counts for the last message they had clicked by then, else for the last one
+// What the messages brought: owners who signed up, started the setup, paid a plan, signed in again or took the step's
+// coupon within OUTCOME_DAYS of one, read live from their own rows. Each counts for the last message they had clicked by then, else for the last one
 // they had got. Whoever signs up under another address counts through the link they came by (owner_attribution).
 
-export const OUTCOMES = ['signed_up', 'started', 'paid', 'back'] as const
+/** 'used': of the coupons taken, those that have been used since. */
+export const OUTCOMES = ['signed_up', 'started', 'paid', 'back', 'took', 'used'] as const
 export type Outcome = (typeof OUTCOMES)[number]
 
 export interface OutcomeRow {
   campaign_id: string
   step: number
   what: Outcome
-  /** The owner; for 'paid' the shop. */
+  /** The owner; for 'paid' the shop, for a coupon its claim. */
   who: string
   clicked: boolean
   /** The shop's plan a month, in rupees ('paid' only). */
@@ -51,12 +52,14 @@ const SQL = `
      WHERE ch.amount_paise > 0 AND e->>'kind' = 'store_plan' AND ch.tenant_id <> $2
      GROUP BY ch.id, ch.tenant_id, ch.charged_at, ch.period_end
   ), ev AS (
-    SELECT id AS owner_id, id AS who, 'signed_up' AS what, created_at AS at, 0::numeric AS inr FROM p
-    UNION ALL SELECT id, id, 'started', started_at, 0 FROM p WHERE started_at IS NOT NULL
-    UNION ALL SELECT ot.owner_id, c.tenant_id, 'paid', c.at, c.inr FROM charge c JOIN owner_tenants ot ON ot.tenant_id = c.tenant_id AND ot.role = 'owner'
+    SELECT id AS owner_id, id AS who, 'signed_up' AS what, created_at AS at, 0::numeric AS inr, NULL::text AS coupon FROM p
+    UNION ALL SELECT id, id, 'started', started_at, 0, NULL FROM p WHERE started_at IS NOT NULL
+    UNION ALL SELECT ot.owner_id, c.tenant_id, 'paid', c.at, c.inr, NULL FROM charge c JOIN owner_tenants ot ON ot.tenant_id = c.tenant_id AND ot.role = 'owner'
        WHERE NOT EXISTS (SELECT 1 FROM charge x WHERE x.tenant_id = c.tenant_id AND x.at < c.at AND x.until > c.at - interval '15 days')
-    UNION ALL SELECT s.principal_id, s.principal_id, 'back', x.at, 0 FROM auth_sessions s CROSS JOIN LATERAL (VALUES (s.created_at), (s.last_seen_at)) x(at)
+    UNION ALL SELECT s.principal_id, s.principal_id, 'back', x.at, 0, NULL FROM auth_sessions s CROSS JOIN LATERAL (VALUES (s.created_at), (s.last_seen_at)) x(at)
        WHERE s.principal_type = 'owner'
+    UNION ALL SELECT k.owner_id, k.id, x.what, k.claimed_at, 0, k.coupon_id::text FROM platform_coupon_claims k CROSS JOIN (VALUES ('took'), ('used')) x(what)
+       WHERE x.what = 'took' OR EXISTS (SELECT 1 FROM platform_coupon_uses u WHERE u.claim_id = k.id AND u.state = 'used')
   )
   SELECT DISTINCT ON (m.campaign_id, ev.what, ev.who) m.campaign_id, m.step, ev.what, ev.who, m.clicked, ev.inr::float8 AS inr
     FROM ev JOIN p ON p.id = ev.owner_id
@@ -67,7 +70,8 @@ const SQL = `
           AND r.sent_at <= ev.at AND r.sent_at > ev.at - make_interval(days => $1::int)
        UNION ALL
        SELECT v.campaign_id, v.step, true, v.at FROM via v WHERE v.owner_id = p.id AND v.at <= ev.at AND v.at > ev.at - make_interval(days => $1::int)
-     ) q WHERE ev.what <> 'back' OR p.created_at < q.sent_at
+     ) q WHERE (ev.what <> 'back' OR p.created_at < q.sent_at)
+          AND (ev.coupon IS NULL OR EXISTS (SELECT 1 FROM ecom_campaigns c WHERE c.id = q.campaign_id AND c.steps->q.step->>'coupon' = ev.coupon))
      ORDER BY q.clicked DESC, q.sent_at DESC LIMIT 1
    ) m
    ORDER BY m.campaign_id, ev.what, ev.who, m.clicked DESC, ev.at`
@@ -85,7 +89,7 @@ export async function readOutcomes(): Promise<OutcomeRow[] | null> {
 /** Adds rows up; whoever is in several of them for the same thing counts once, after a click if there was one. */
 export function tally(rows: OutcomeRow[]): Brought {
   const none = (): Split => ({ click: 0, sent: 0 })
-  const out: Brought = { signed_up: none(), started: none(), paid: none(), back: none(), monthly: none() }
+  const out: Brought = { signed_up: none(), started: none(), paid: none(), back: none(), took: none(), used: none(), monthly: none() }
   const seen = new Set<string>()
   for (const r of [...rows].sort((a, b) => Number(b.clicked) - Number(a.clicked))) {
     const key = `${r.what}:${r.who}`

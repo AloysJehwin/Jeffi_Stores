@@ -112,6 +112,8 @@ export interface Step {
   email?: EmailContent
   whatsapp?: TemplateContent
   sms?: TemplateContent
+  /** A coupon of the platform, by its id: {coupon} is its code, and links to our own site take it along. */
+  coupon?: string
 }
 
 export interface Campaign {

@@ -1,4 +1,6 @@
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
+import { getCoupon } from '@controller/lib/platform-coupons/admin'
+import type { CouponState } from '@controller/lib/platform-coupons/schema'
 import { getCampaign } from './campaigns'
 import { normalizeEmail, normalizePhone } from './contacts'
 import { syncDataset } from './datasets'
@@ -106,7 +108,12 @@ export interface Readiness {
   blocked: Partial<Record<Channel, string>>
 }
 
-export async function readiness(c: Campaign): Promise<Readiness & { segment: Segment | null }> {
+const COUPON_OFF: Record<Exclude<CouponState, 'active'>, string> = {
+  notStarted: 'cannot be taken yet', paused: 'is paused', allTaken: 'has been taken as often as it may be', runOut: 'is past its last day', ended: 'has ended',
+}
+
+/** Also the code of each step's coupon. While nobody can take one, the campaign waits: it would send people a dead code. */
+export async function readiness(c: Campaign): Promise<Readiness & { segment: Segment | null; codes: (string | undefined)[] }> {
   const problems: string[] = []
   const blocked: Readiness['blocked'] = {}
   const segment = c.scenario ? await scenarioAudience(c.scenario) : c.segment_id ? await getSegment(c.segment_id) : null
@@ -115,7 +122,14 @@ export async function readiness(c: Campaign): Promise<Readiness & { segment: Seg
   const flags = await getFeatureFlags().catch(() => null)
   if (flags && !flags.whatsappEnabled) blocked.whatsapp = 'WhatsApp is switched off in Site Controls'
   if (flags && !flags.smsEnabled) blocked.sms = 'SMS is switched off in Site Controls'
+  const codes: (string | undefined)[] = []
   for (const [i, s] of c.steps.entries()) {
+    if (s.coupon) {
+      const k = await getCoupon(s.coupon)
+      codes[i] = k?.code
+      if (!k) problems.push(`Step ${i + 1}: the coupon was deleted; pick another`)
+      else if (k.state !== 'active') problems.push(`Step ${i + 1}: the coupon ${k.code} ${COUPON_OFF[k.state]}`)
+    }
     for (const ch of ['whatsapp', 'sms'] as const) {
       const t = s[ch]
       if (!t) continue
@@ -128,7 +142,7 @@ export async function readiness(c: Campaign): Promise<Readiness & { segment: Seg
       else problems.push(problem)
     }
   }
-  return { problems, blocked, segment }
+  return { problems, blocked, segment, codes }
 }
 
 async function claim(c: Campaign, k: number, channel: Channel, x: Candidate, status: string, reason: string | null, token = newToken()): Promise<string | null> {
@@ -224,7 +238,7 @@ export async function runCampaign(c: Campaign, budget: number, deadline: number)
           remaining--
           let rendered: Rendered
           try {
-            rendered = renderStep(c.steps[k], ch, x, { token, campaign: c.name, mark: linkMark(c.id, k), track: true })
+            rendered = renderStep(c.steps[k], ch, x, { token, campaign: c.name, mark: linkMark(c.id, k), coupon: ready.codes[k], track: true })
           } catch (e: any) {
             await finish(id, { status: 'failed', reason: `render: ${e?.message || e}`.slice(0, 300) })
             out.failed++
@@ -341,7 +355,7 @@ export async function testSend(campaignId: string, stepIndex: number, to: { emai
       `INSERT INTO ecom_campaign_recipients (campaign_id, contact_id, step, channel, destination, name, status, token, test) VALUES ($1, NULL, $2, $3, $4, $5, 'sending', $6, true) RETURNING id`,
       [c.id, stepIndex, ch, destination, contact.name, token]
     )
-    const rendered = renderStep(step, ch, contact, { token, campaign: c.name, track: true })
+    const rendered = renderStep(step, ch, contact, { token, campaign: c.name, coupon: ready.codes[stepIndex], track: true })
     if (rendered.subject) rendered.subject = `[Test] ${rendered.subject}`
     const res = await deliver(ch, step, destination, rendered, { campaignId: c.id, token, locale: to.locale })
     await finish(r.rows[0].id, res)
@@ -410,7 +424,7 @@ export async function dryRun(campaignId: string): Promise<DryRun> {
   const total = first.reduce((n, f) => n + f.eligible, 0)
   const contact = await sampleContact(ready.segment)
   const preview: DryRun['preview'] = {}
-  if (step) for (const ch of stepChannels(step)) preview[ch] = renderStep(step, ch, contact, { token: 'preview-token-000000', campaign: c.name, track: false })
+  if (step) for (const ch of stepChannels(step)) preview[ch] = renderStep(step, ch, contact, { token: 'preview-token-000000', campaign: c.name, coupon: ready.codes[0], track: false })
   return {
     problems: ready.problems,
     blocked: ready.blocked,

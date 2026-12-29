@@ -51,6 +51,18 @@ export function withUtm(url: string, campaign: string, medium = 'email', mark?: 
   }
 }
 
+/** A link to our own site takes the step's coupon along, so nobody has to type it (platform-coupons/link.ts). */
+export function withCoupon(url: string, code?: string): string {
+  if (!code) return url
+  try {
+    const u = new URL(url)
+    if (u.origin === new URL(ecomOrigin()).origin && !u.searchParams.has('coupon')) u.searchParams.set('coupon', code)
+    return u.toString()
+  } catch {
+    return url
+  }
+}
+
 const TOKEN = /^[A-Za-z0-9_-]{16,40}$/
 
 export async function recordOpen(token: string): Promise<void> {

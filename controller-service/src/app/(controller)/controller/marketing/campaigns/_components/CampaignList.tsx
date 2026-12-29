@@ -18,7 +18,7 @@ export default function CampaignList({ canWrite }: { canWrite: boolean }) {
   const list = useLoad<Loaded>(API)
   return (
     <div className="space-y-4">
-      {list.data?.campaigns.some(c => c.sent > 0) && <BroughtFigures brought={list.data.brought} />}
+      {list.data?.campaigns.some(c => c.sent > 0) && <BroughtFigures brought={list.data.brought} coupon={list.data.campaigns.some(c => c.steps.some(s => s.coupon))} />}
       <AutomaticList />
       <Campaigns canWrite={canWrite} {...list} />
     </div>

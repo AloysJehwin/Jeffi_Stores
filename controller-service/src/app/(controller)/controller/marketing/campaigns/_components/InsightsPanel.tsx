@@ -10,7 +10,7 @@ import { API, rate, useLoad } from './shared'
 type ByChannel = Insights['byChannel'][number]
 type ByStep = Insights['bySteps'][number]
 
-export default function InsightsPanel({ id, refresh }: { id: string; refresh: number }) {
+export default function InsightsPanel({ id, refresh, coupon }: { id: string; refresh: number; coupon?: boolean }) {
   const t = useTranslations('controller.marketing')
   const { data, error } = useLoad<{ insights: Insights }>(`${API}/${id}/insights?r=${refresh}`)
   if (error) return <ErrorState body={error} />
@@ -36,7 +36,7 @@ export default function InsightsPanel({ id, refresh }: { id: string; refresh: nu
         <Kpi key="returned" label={t('campaigns.insights.returned')} value={count(tot.bounced)} sub={t('campaigns.insights.reported', { n: tot.complained })} />
         <Kpi key="unsubscribed" label={t('campaigns.insights.unsubscribed')} value={count(tot.unsubscribed)} sub={rate(tot.unsubscribed, tot.sent)} />
       </WidgetArea>
-      <BroughtFigures brought={i?.brought ?? null} />
+      <BroughtFigures brought={i?.brought ?? null} coupon={coupon} />
       <WidgetArea area="console.marketing.campaigns.insights.daily" kind="blocks" cols={1}>
         <Card key="daily" title={t('campaigns.insights.daily')} hint={t('campaigns.insights.dailyHint')}>
           <TrendChart
@@ -62,7 +62,7 @@ export default function InsightsPanel({ id, refresh }: { id: string; refresh: nu
       {(i?.bySteps.length ?? 0) > 1 && !!i?.broughtBySteps.length && (
         <WidgetArea area="console.marketing.campaigns.insights.brought_steps" kind="blocks" cols={1}>
           <Card key="brought_by_step" title={t('campaigns.brought.bySteps')} flush>
-            <BroughtSteps rows={i.broughtBySteps} />
+            <BroughtSteps rows={i.broughtBySteps} coupon={coupon} />
           </Card>
         </WidgetArea>
       )}

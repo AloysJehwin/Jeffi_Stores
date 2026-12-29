@@ -52,6 +52,7 @@
     {"page":"/marketing/campaigns/new","id":"editor-start","kind":"field","key":"controller.marketing.campaigns.editor.start","in":"editor-schedule","hint":"controller.marketing.campaigns.editor.startHint"},
     {"page":"/marketing/campaigns/new","id":"step-body","kind":"field","key":"controller.marketing.campaigns.step.body","hint":"controller.marketing.campaigns.step.bodyHint"},
     {"page":"/marketing/campaigns/new","id":"step-button-url","kind":"field","key":"controller.marketing.campaigns.step.buttonUrl","hint":"controller.marketing.campaigns.step.buttonUrlHint"},
+    {"page":"/marketing/campaigns/new","id":"step-coupon","kind":"field","key":"controller.marketing.campaigns.step.coupon"},
     {"page":"/marketing/campaigns/new","id":"step-cta-label","kind":"field","key":"controller.marketing.campaigns.step.ctaLabel"},
     {"page":"/marketing/campaigns/new","id":"step-cta-url","kind":"field","key":"controller.marketing.campaigns.step.ctaUrl","hint":"controller.marketing.campaigns.step.ctaUrlHint"},
     {"page":"/marketing/campaigns/new","id":"step-delay","kind":"field","key":"controller.marketing.campaigns.step.delay","hint":"controller.marketing.campaigns.step.delayHint"},

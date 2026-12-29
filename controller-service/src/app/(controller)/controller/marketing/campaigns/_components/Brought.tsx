@@ -22,8 +22,8 @@ export function BroughtCell({ s, format = count, t }: { s?: Split; format?: (n: 
   )
 }
 
-/** The whole of it as figures. */
-export function BroughtFigures({ brought }: { brought: Brought | null }) {
+/** The whole of it as figures; `coupon`: a step carries one. */
+export function BroughtFigures({ brought, coupon }: { brought: Brought | null; coupon?: boolean }) {
   const t = useT()
   const figure = (key: Outcome | 'monthly', format: (n: number | null) => string = count) => {
     const s = brought?.[key]
@@ -41,6 +41,8 @@ export function BroughtFigures({ brought }: { brought: Brought | null }) {
         <Kpi key="paid" {...figure('paid')} />
         <Kpi key="monthly" {...figure('monthly', money)} />
         <Kpi key="back" {...figure('back')} />
+        {coupon && <Kpi key="took" {...figure('took')} />}
+        {coupon && <Kpi key="used" {...figure('used')} />}
       </WidgetArea>
     </section>
   )
@@ -48,7 +50,7 @@ export function BroughtFigures({ brought }: { brought: Brought | null }) {
 
 type ByStep = { step: number; brought: Brought }
 
-export function BroughtSteps({ rows }: { rows: ByStep[] }) {
+export function BroughtSteps({ rows, coupon }: { rows: ByStep[]; coupon?: boolean }) {
   const t = useT()
   const col = (key: Outcome | 'monthly', format: (n: number | null) => string = count): Col<ByStep> => ({
     key, label: t(`campaigns.brought.${key}`), num: true, render: r => <BroughtCell s={r.brought[key]} format={format} t={t} />, sort: r => total(r.brought[key]) ?? 0,
@@ -56,6 +58,7 @@ export function BroughtSteps({ rows }: { rows: ByStep[] }) {
   const cols: Col<ByStep>[] = [
     { key: 'step', label: t('campaigns.recipients.step'), render: r => t('campaigns.step.title', { n: r.step + 1 }) },
     col('signed_up'), col('started'), col('paid'), col('monthly', money), col('back'),
+    ...(coupon ? [col('took'), col('used')] : []),
   ]
   return <CardTable rows={rows} cols={cols} rowKey={r => String(r.step)} empty={t('campaigns.brought.none')} />
 }

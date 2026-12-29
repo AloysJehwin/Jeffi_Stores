@@ -135,7 +135,7 @@ export default function CampaignViewClient({ id, name = '' }: { id: string; name
           { id: 'test', label: t('campaigns.view.tabs.test') },
         ]}
       />
-      {tab === 'insights' && <InsightsPanel id={id} refresh={refresh} />}
+      {tab === 'insights' && <InsightsPanel id={id} refresh={refresh} coupon={c.steps.some(s => s.coupon)} />}
       {tab === 'recipients' && <RecipientsPanel id={id} refresh={refresh} />}
       {tab === 'test' && (
         <div className="space-y-4">

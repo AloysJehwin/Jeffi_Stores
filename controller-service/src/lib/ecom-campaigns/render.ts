@@ -1,16 +1,16 @@
 import { findTokenKeys, renderConditionals, renderTemplate, stripDoubleBraceTokens } from '@/lib/templates/variables-shared'
 import { bridgeVars } from '@/lib/templates/var-bridge'
-import type { Contact } from './types'
+import type { Contact, Step } from './types'
 
 // Merge fields for ecom campaigns: {firstName}, {name}, {company}, {city}, {email}, {phone}, custom fields by key,
-// plus {unsubscribeUrl} and {ctaUrl}. {{snake_case}} works too. A field a contact lacks renders empty.
+// plus {unsubscribeUrl}, {ctaUrl} and {coupon}, the code of the step's coupon. {{snake_case}} works too. A field a contact lacks renders empty.
 
 export type MergeContact = Pick<Contact, 'name' | 'email' | 'phone' | 'company' | 'city'> & { fields?: Record<string, string> | null }
 
-export const MERGE_FIELDS = ['firstName', 'name', 'company', 'city', 'email', 'phone', 'unsubscribeUrl', 'ctaUrl'] as const
+export const MERGE_FIELDS = ['firstName', 'name', 'company', 'city', 'email', 'phone', 'unsubscribeUrl', 'ctaUrl', 'coupon'] as const
 
 /** there = what stands for a missing first name. */
-export function mergeVars(c: MergeContact, links: { unsubscribeUrl?: string; ctaUrl?: string } = {}, there = 'there'): Record<string, string> {
+export function mergeVars(c: MergeContact, links: { unsubscribeUrl?: string; ctaUrl?: string; coupon?: string } = {}, there = 'there'): Record<string, string> {
   const name = (c.name || '').trim()
   return bridgeVars({
     ...(c.fields ?? {}),
@@ -22,7 +22,14 @@ export function mergeVars(c: MergeContact, links: { unsubscribeUrl?: string; cta
     phone: c.phone || '',
     unsubscribeUrl: links.unsubscribeUrl || '',
     ctaUrl: links.ctaUrl || '',
+    coupon: links.coupon || '',
   })
+}
+
+/** Whether a text or link of the step writes {coupon}. */
+export function namesCoupon(s: Pick<Step, 'email' | 'whatsapp' | 'sms'>): boolean {
+  const texts = [...Object.values(s.email ?? {}), ...[s.whatsapp, s.sms].flatMap(t => (t ? [...Object.values(t.vars), t.buttonUrl] : []))]
+  return texts.some(x => !!x && findTokenKeys(x).includes('coupon'))
 }
 
 /** Fills a template; html escapes the values. */
