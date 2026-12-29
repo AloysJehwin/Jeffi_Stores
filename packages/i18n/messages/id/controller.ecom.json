@@ -4650,6 +4650,8 @@
       "hoursPlaceholder": "mis. Sen–Sab, 10.00 – 19.00",
       "streetPlaceholder": "Gedung, jalan, dan area",
       "pinDigits": "6 digit",
+      "mapLink": "Tautan peta",
+      "mapLinkHint": "Cari bisnis Anda di aplikasi peta, ketuk Bagikan, lalu tempel tautannya. Pengunjung mendapat petunjuk arah ke lokasi yang tepat.",
       "socialTitle": "Tautan media sosial",
       "socialHint": "Semuanya opsional. Tempel tautan profil atau ketik nama penggunanya; situs Anda akan menautkan setiap akun yang Anda tambahkan.",
       "instagramHint": "@usahaanda atau instagram.com/usahaanda",

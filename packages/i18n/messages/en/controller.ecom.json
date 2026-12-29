@@ -4650,6 +4650,8 @@
       "hoursPlaceholder": "e.g. Mon–Sat, 10 am – 7 pm",
       "streetPlaceholder": "Building, street and area",
       "pinDigits": "6 digits",
+      "mapLink": "Map link",
+      "mapLinkHint": "Find your business in a map app, tap Share and paste the link. Visitors get directions to the exact spot.",
       "socialTitle": "Social links",
       "socialHint": "All optional. Paste a profile link or type the handle; your site links to each one you add.",
       "instagramHint": "@yourbusiness or instagram.com/yourbusiness",

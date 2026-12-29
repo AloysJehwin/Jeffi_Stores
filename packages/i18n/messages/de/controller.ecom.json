@@ -4650,6 +4650,8 @@
       "hoursPlaceholder": "z. B. Mo–Sa, 10 – 19 Uhr",
       "streetPlaceholder": "Gebäude, Straße und Gebiet",
       "pinDigits": "6 Ziffern",
+      "mapLink": "Kartenlink",
+      "mapLinkHint": "Suchen Sie Ihr Unternehmen in einer Karten-App, tippen Sie auf Teilen und fügen Sie den Link ein. Besucher erhalten die Route zum genauen Ort.",
       "socialTitle": "Social-Media-Links",
       "socialHint": "Alle optional. Fügen Sie einen Profillink ein oder geben Sie den Benutzernamen ein; Ihre Website verlinkt auf jeden hinzugefügten Eintrag.",
       "instagramHint": "@ihrunternehmen oder instagram.com/ihrunternehmen",
