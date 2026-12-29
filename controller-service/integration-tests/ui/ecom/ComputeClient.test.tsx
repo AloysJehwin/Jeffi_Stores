@@ -99,6 +99,28 @@ describe('ComputeClient', () => {
     expect(screen.queryByText(/≈/)).toBeNull()
   })
 
+  it("prices everything in the store's own currency when its bill is in it, never beside rupees", () => {
+    // Made-up euro version: 0.0108 a rupee, prices rounded up to the cent; the running plan bills €12.99.
+    const own = { rule: { country: 'DE', currency: 'EUR', rate: 0.0108, rateAsOf: '2026-12-01', factor: 1, rounding: 'cents', planPrices: {} }, priceMinor: 1299 }
+    computeTotal.value = 2360
+    const view = (over = {}) => (
+      <StoreRegionProvider country="DE" currency="EUR">
+        <ComputeClient {...props({ usdRate: 88, own, ...over })} />
+      </StoreRegionProvider>
+    )
+    const { container, unmount } = render(view())
+    expect(screen.getByText('€12.99/month')).toBeInTheDocument()
+    // ₹2,360 → €25.488 → €25.49 a month, €12.50 more than now; no dollar guide.
+    fireEvent.click(screen.getByRole('button', { name: 'Pick bigger servers' }))
+    expect(screen.getByText('€25.49')).toBeInTheDocument()
+    expect(screen.getByText(/€12\.50/)).toBeInTheDocument()
+    expect(screen.queryByText(/≈/)).toBeNull()
+    expect(container.textContent).not.toMatch(/₹/)
+    unmount()
+    render(view({ billingInterval: 'yearly' }))
+    expect(screen.getByText('€12.99/month (€129.90/year)')).toBeInTheDocument()
+  })
+
   it('shows a failed change with its error', () => {
     render(<ComputeClient {...props({ change: { desired: presetSpec('basic'), status: 'failed', error: 'quota exceeded', applyMode: 'window' } })} />)
     expect(screen.getByText(/Could not be applied/)).toHaveTextContent('(quota exceeded)')

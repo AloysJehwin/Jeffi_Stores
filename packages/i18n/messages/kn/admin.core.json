@@ -536,7 +536,8 @@
     "filters": {
       "exportFailed": "ಎಕ್ಸ್‌ಪೋರ್ಟ್ ವಿಫಲವಾಗಿದೆ",
       "invalidField": "ಅಮಾನ್ಯ ಕ್ಷೇತ್ರ",
-      "valuesFailed": "ಮೌಲ್ಯಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ"
+      "valuesFailed": "ಮೌಲ್ಯಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ",
+      "tooManyValues": "ಒಂದು ಫಿಲ್ಟರ್ ಗರಿಷ್ಠ {max} ಮೌಲ್ಯಗಳನ್ನು ತೆಗೆದುಕೊಳ್ಳುತ್ತದೆ; ಇದರಲ್ಲಿ {count} ಇವೆ."
     },
     "heroSlides": {
       "slideNotFound": "ಸ್ಲೈಡ್ ಸಿಗಲಿಲ್ಲ",
@@ -2272,6 +2273,13 @@
       "noEmail": "{count} ಕ್ಕೆ ಇಮೇಲ್ ಇಲ್ಲ",
       "missing": "{count} ರಲ್ಲಿ ಇಮೇಲ್ ಬಳಸುವ ಟೋಕನ್‌ಗೆ ಮೌಲ್ಯವಿಲ್ಲ",
       "failed": "{count} ವಿಫಲ"
+    },
+    "details": {
+      "message": "ಸಂದೇಶ",
+      "sent": "ಕಳುಹಿಸಿದ ಸಮಯ",
+      "addresses": "ಸ್ವೀಕರಿಸುವವರು ಮತ್ತು ಕಳುಹಿಸುವವರು",
+      "record": "ದಾಖಲೆ",
+      "template": "ಟೆಂಪ್ಲೇಟ್"
     }
   },
   "dataSource": {

@@ -121,7 +121,7 @@ export default function BrandsMobileList({ brands, backUrl }: Props) {
       {brands.map(raw => {
         const brand = merge(raw)
         return (
-          <MobileListCard key={brand.id} ariaLabel={t('categories.mobile.open', { name: brand.name })} href={ap(`/admin/brands/${brand.id}/view`)} name={brand.name} onTap={() => setSelected(brand)}>
+          <MobileListCard key={brand.id} ownId={brand.id} ariaLabel={t('categories.mobile.open', { name: brand.name })} href={ap(`/admin/brands/${brand.id}/view`)} name={brand.name} onTap={() => setSelected(brand)}>
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-semibold text-foreground truncate" title={brand.name}>{brand.name}</div>

@@ -65,7 +65,7 @@ export default function SiteHero({ s, kind, ...step }: { s: ShowcaseConsoleState
         <div className="relative grid grid-cols-1 gap-6 max-md:gap-4 p-4 sm:p-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-center">
           <Tilt>
             <div className="group relative">
-              <BrowserFrame caption={s.host} alt={t('showcase.preview.title', { name: s.name })}>
+              <BrowserFrame corner="rounded-xl" caption={s.host} alt={t('showcase.preview.title', { name: s.name })}>
                 {/* A phone sees the top of the site, so the next step below still fits the first screen. */}
                 <div className="overflow-hidden max-md:max-h-36">
                   <LiveFrame url={s.previewUrl} name={s.name} status={s.status} />
@@ -78,7 +78,7 @@ export default function SiteHero({ s, kind, ...step }: { s: ShowcaseConsoleState
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={t('showcase.next.openSite', { name: s.name })}
-                  className="absolute inset-0 rounded-2xl sm:rounded-3xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:[outline-color:var(--org-gold)]"
+                  className="absolute inset-0 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:[outline-color:var(--org-gold)]"
                 >
                   <span aria-hidden className="absolute bottom-3 end-3 inline-flex items-center gap-1.5 rounded-full bg-[var(--org-band-text)] px-3 py-1.5 text-xs font-semibold text-[var(--org-band)] shadow-lg transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
                     {t('showcase.actions.openSite')} <ExternalLink className="h-3.5 w-3.5" />

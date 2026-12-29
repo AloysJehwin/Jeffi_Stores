@@ -2301,7 +2301,9 @@
         "walletTopup": "Recarga da carteira",
         "siteDesign": "Design do site"
       },
-      "view": "Ver"
+      "view": "Ver",
+      "held": "Ainda não emitida",
+      "heldWhy": "As faturas para lojas fora da Índia são emitidas com a nossa carta de compromisso para exportação (LUT), que ainda não está registrada. Sua fatura chega por e-mail assim que estiver."
     },
     "close": {
       "title": "Encerrar loja",
@@ -2379,7 +2381,8 @@
     "secure": {
       "title": "Pagamento seguro via UPI",
       "note": "Você digita seu PIN UPI somente no seu próprio app UPI. Nunca pedimos esse PIN."
-    }
+    },
+    "breakdownOwn": "Você paga <strong>{total}</strong>. A fatura é enviada por e-mail após o pagamento."
   },
   "ledger": {
     "title": "Registro de liquidações",

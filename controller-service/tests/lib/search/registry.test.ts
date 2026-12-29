@@ -44,6 +44,11 @@ describe('buildControllerSearchIndex', () => {
     const tab = buildControllerSearchIndex('administrator').find(e => e.id === 'tab:/workflows:skills')!
     expect(tab).toMatchObject({ href: '/workflows?tab=skills', parent: 'Workflows', label: 'Agents' })
   })
+
+  it('finds the customers found twice, under Customers', () => {
+    const tab = buildControllerSearchIndex('administrator').find(e => e.id === 'tab:/tenants:same')!
+    expect(tab).toMatchObject({ href: '/tenants?tab=same', label: 'Same customer?' })
+  })
 })
 
 describe('page-tabs', () => {

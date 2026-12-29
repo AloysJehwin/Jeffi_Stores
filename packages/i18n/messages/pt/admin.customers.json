@@ -2989,7 +2989,13 @@
       "errors": "{count, plural, one {{n} erro} many {{n} erros} other {{n} erros}}",
       "by": "por {name}",
       "input": "Entrada",
-      "output": "Saída"
+      "output": "Saída",
+      "details": {
+        "errors": "Erros",
+        "time": "Hora",
+        "by": "Executado por",
+        "tools": "Ferramentas usadas"
+      }
     },
     "proposed": {
       "title": "Ferramentas propostas",

@@ -542,7 +542,8 @@
     "filters": {
       "exportFailed": "Ekspor gagal",
       "invalidField": "Kolom tidak valid",
-      "valuesFailed": "Gagal memuat nilai"
+      "valuesFailed": "Gagal memuat nilai",
+      "tooManyValues": "Satu filter menerima paling banyak {max} nilai; yang ini berisi {count}."
     },
     "heroSlides": {
       "slideNotFound": "Slide tidak ditemukan",
@@ -2282,6 +2283,13 @@
       "noEmail": "{count} tanpa email",
       "missing": "{count} tanpa nilai untuk token yang digunakan email",
       "failed": "{count} gagal"
+    },
+    "details": {
+      "message": "Pesan",
+      "sent": "Terkirim",
+      "addresses": "Kepada dan dari",
+      "record": "Catatan",
+      "template": "Templat"
     }
   },
   "dataSource": {

@@ -1,15 +1,17 @@
 'use client'
 
-import { useState, useEffect, useRef, useMemo } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import DatePicker from '@/components/ui/DatePicker'
-import Popover from '@/components/ui/Popover'
 import { Sheet } from './kit/dialog'
+import { CheckList } from './kit/check-list'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import { useListNav } from './kit/list-busy'
 import FilterValueHelp from './FilterValueHelp'
 import AdminSelect from './AdminSelect'
+import AdminMultiSelect from './AdminMultiSelect'
 import AdminTypeahead from './AdminTypeahead'
 import { RESERVED_PARAMS, joinFilterValues, splitFilterValues } from '@jeffi/list-filters/client'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
@@ -94,13 +96,16 @@ function FilterSection({
   activeCount,
   children,
   compact,
+  first = false,
 }: {
   title: string
   activeCount: number
   children: React.ReactNode
   compact?: boolean
+  /** Open from the start (a phone's only section). */
+  first?: boolean
 }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(first)
   const isOpen = open || activeCount > 0
   return (
     <div className="border border-border-default rounded-lg">
@@ -126,107 +131,6 @@ function FilterSection({
       {isOpen && (
         <div className={`px-3 py-2.5 grid ${compact ? 'grid-cols-1' : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5'} gap-x-4 gap-y-3`}>{children}</div>
       )}
-    </div>
-  )
-}
-
-function MultiSelectField({
-  name,
-  options,
-  value,
-  onChange,
-}: {
-  name: string
-  options: { value: string; label: string }[]
-  value: string
-  onChange: (v: string) => void
-}) {
-  const selected = splitFilterValues(value, { commas: true })
-  const t = useTranslations('admin.kit')
-  const [isOpen, setIsOpen] = useState(false)
-  const btnRef = useRef<HTMLButtonElement>(null)
-
-  function open() {
-    setIsOpen(o => !o)
-  }
-
-  // Escape closes only this list, not a dialog around the panel.
-  function onKey(e: React.KeyboardEvent) {
-    if (e.key !== 'Escape' || !isOpen) return
-    e.stopPropagation()
-    setIsOpen(false)
-    btnRef.current?.focus()
-  }
-
-  function toggle(val: string) {
-    const next = selected.includes(val) ? selected.filter(s => s !== val) : [...selected, val]
-    onChange(joinFilterValues(next))
-  }
-
-  const label = selected.length > 0 ? selected.map(v => options.find(o => o.value === v)?.label || v).join(', ') : t('filters.any')
-
-  return (
-    <div className="relative">
-      <button
-        ref={btnRef}
-        type="button"
-        data-msf-btn={name}
-        onClick={open}
-        onKeyDown={onKey}
-        className={`w-full bg-surface border text-start transition-all cursor-pointer flex items-center justify-between rounded-lg px-2 h-control text-sm gap-2
-          ${isOpen ? 'border-accent-500 ring-2 ring-accent-500' : 'border-border-secondary hover:border-border-default'}
-          ${selected.length > 0 ? 'text-foreground' : 'text-foreground-muted'}`}
-      >
-        <span className="truncate min-w-0" title={selected.length > 0 ? label : undefined}>{label}</span>
-        <svg
-          className={`text-foreground-muted shrink-0 w-4 h-4 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth={2}
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-        </svg>
-      </button>
-      <Popover
-        open={isOpen}
-        anchor={btnRef}
-        placement="bottom-start"
-        sameWidth
-        onDismiss={() => setIsOpen(false)}
-        data-msf-dropdown
-        onKeyDown={onKey}
-        className="min-w-[160px] max-h-[280px] bg-surface-elevated border border-border-default rounded-lg shadow-xl overflow-y-auto py-1"
-      >
-            {options.map(o => {
-              const isSel = selected.includes(o.value)
-              return (
-                <button
-                  key={o.value}
-                  type="button"
-                  onClick={() => toggle(o.value)}
-                  className={`w-full flex items-center gap-2 px-3 py-1.5 max-md:min-h-control max-md:py-3 text-sm text-start hover:bg-surface-secondary transition-colors ${isSel ? 'text-accent-600 dark:text-accent-400 font-medium' : 'text-foreground-secondary'}`}
-                >
-                  <span
-                    className={`w-4 h-4 rounded border flex-shrink-0 flex items-center justify-center ${isSel ? 'bg-accent-500 border-accent-500' : 'border-border-secondary'}`}
-                  >
-                    {isSel && (
-                      <svg
-                        className="w-2.5 h-2.5 text-white"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth={3}
-                      >
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                      </svg>
-                    )}
-                  </span>
-                  <span className="min-w-0 [overflow-wrap:anywhere]">{o.label}</span>
-                </button>
-              )
-            })}
-      </Popover>
     </div>
   )
 }
@@ -305,6 +209,8 @@ export default function AdvancedFilterPanel({
     else router.push(`?${params.toString()}`)
   }
   const t = useTranslations('admin.kit')
+  // Phones: a field of several choices is a list of rows to tap, not a drop-down.
+  const phone = useIsMobile()
   const chipWords: ChipWords = {
     from: value => t('filters.chipFrom', { value }),
     to: value => t('filters.chipTo', { value }),
@@ -386,11 +292,12 @@ export default function AdvancedFilterPanel({
         const sectionFields = fields.filter(f => (f.section || 'General') === section)
         const sectionActive = sectionFields.filter(f => fieldIsActive(f, searchParams)).length
         return (
-          <FilterSection key={section} title={section === 'General' ? t('filters.general') : section} activeCount={sectionActive} compact={compact}>
+          <FilterSection key={section} title={section === 'General' ? t('filters.general') : section} activeCount={sectionActive} compact={compact} first={phone && sections.length === 1}>
             {sectionFields.map((f, i) => {
               const isWide = f.type === 'range' || f.type === 'date-range'
+              const rows = phone && (f.type === 'value-help' || ((f.type === 'select' || f.type === 'multi-select') && !!f.options?.length))
               return (
-                <div key={i} className={`flex min-w-0 flex-col justify-end ${isWide && !compact ? 'col-span-2' : ''}`}>
+                <div key={i} className={`flex min-w-0 flex-col justify-end ${rows ? 'col-span-full' : isWide && !compact ? 'col-span-2' : ''}`}>
                   <label className="block break-words text-[11px] font-medium text-foreground-muted mb-1">{f.label}</label>
                   {renderField(f)}
                 </div>
@@ -454,6 +361,18 @@ export default function AdvancedFilterPanel({
         </div>
       )
     }
+    if ((f.type === 'select' || f.type === 'multi-select') && phone && f.options?.length) {
+      const multi = f.type === 'multi-select'
+      return (
+        <CheckList
+          label={f.label}
+          multi={multi}
+          options={f.options}
+          values={splitFilterValues(local[name], { commas: multi })}
+          onChange={v => setLocalVal(name, multi ? joinFilterValues(v) : (v[0] ?? ''))}
+        />
+      )
+    }
     if (f.type === 'select') {
       return (
         <AdminSelect
@@ -467,11 +386,14 @@ export default function AdvancedFilterPanel({
     }
     if (f.type === 'multi-select') {
       return (
-        <MultiSelectField
-          name={name}
+        <AdminMultiSelect
+          sm
+          commit="live"
+          ariaLabel={f.label}
+          emptyLabel={t('filters.any')}
           options={f.options || []}
-          value={local[name] || ''}
-          onChange={v => setLocalVal(name, v)}
+          values={splitFilterValues(local[name], { commas: true })}
+          onChange={v => setLocalVal(name, joinFilterValues(v))}
         />
       )
     }
@@ -553,10 +475,30 @@ export default function AdvancedFilterPanel({
           endpoint={valuesEndpoint}
           noun={f.noun ?? noun}
           context={contextFor(f)}
+          inline={phone}
         />
       )
     return null
   }
+
+  const chipRow = (
+    <div className="flex flex-wrap gap-1.5 pb-2 border-b border-border-default">
+      {activeFields.map((f, i) => (
+        <span
+          key={i}
+          className="inline-flex min-w-0 max-w-full items-center gap-1 px-2 py-1 text-xs max-md:min-h-8 [overflow-wrap:anywhere] bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700 rounded-full"
+        >
+          {chipLabel(f, searchParams, chipWords)}
+          <button type="button" onClick={() => removeChip(f)} aria-label={t('filters.removeNamed', { label: f.label })} className="shrink-0 max-md:relative max-md:-m-1.5 max-md:p-1.5 max-md:hit-44">
+            <X className="w-3 h-3" />
+          </button>
+        </span>
+      ))}
+      <button type="button" onClick={reset} className="text-xs text-foreground-muted hover:text-foreground underline">
+        {t('filters.clearAll')}
+      </button>
+    </div>
+  )
 
   // mode='trigger' → inline button only (placed next to search in AdminFilters)
   // mode='content' → sections only (placed full-width below filter row)
@@ -586,7 +528,7 @@ export default function AdvancedFilterPanel({
               onClick={apply}
               className="px-5 h-control whitespace-nowrap text-sm font-semibold bg-accent-500 hover:bg-accent-600 text-white rounded-lg transition-colors"
             >
-              {t('filters.apply')}
+              {t('phoneLists.showResults')}
             </button>
           </>
         }
@@ -600,28 +542,7 @@ export default function AdvancedFilterPanel({
     if (!expanded && (activeCount === 0 || !chips)) return null
     return (
       <div className={`space-y-1.5 ${chips ? 'mt-2 pt-2 border-t border-border-default' : ''}`}>
-        {chips && activeCount > 0 && (
-          <div className="flex flex-wrap gap-1.5 pb-2 border-b border-border-default">
-            {activeFields.map((f, i) => (
-              <span
-                key={i}
-                className="inline-flex min-w-0 max-w-full items-center gap-1 px-2 py-1 text-xs max-md:min-h-8 [overflow-wrap:anywhere] bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700 rounded-full"
-              >
-                {chipLabel(f, searchParams, chipWords)}
-                <button type="button" onClick={() => removeChip(f)} aria-label={t('filters.removeNamed', { label: f.label })} className="shrink-0 max-md:relative max-md:-m-1.5 max-md:p-1.5 max-md:hit-44">
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            ))}
-            <button
-              type="button"
-              onClick={reset}
-              className="text-xs text-foreground-muted hover:text-foreground underline"
-            >
-              {t('filters.clearAll')}
-            </button>
-          </div>
-        )}
+        {chips && activeCount > 0 && chipRow}
         {expanded && (
           <>
             {sectionList()}
@@ -655,28 +576,7 @@ export default function AdvancedFilterPanel({
       </div>
       {(expanded || activeCount > 0) && (
         <div className="mt-2 pt-2 border-t border-border-default space-y-1.5">
-          {activeCount > 0 && (
-            <div className="flex flex-wrap gap-1.5 pb-2 border-b border-border-default">
-              {activeFields.map((f, i) => (
-                <span
-                  key={i}
-                  className="inline-flex min-w-0 max-w-full items-center gap-1 px-2 py-1 text-xs max-md:min-h-8 [overflow-wrap:anywhere] bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700 rounded-full"
-                >
-                  {chipLabel(f, searchParams, chipWords)}
-                  <button type="button" onClick={() => removeChip(f)} aria-label={t('filters.removeNamed', { label: f.label })} className="shrink-0 max-md:relative max-md:-m-1.5 max-md:p-1.5 max-md:hit-44">
-                    <X className="w-3 h-3" />
-                  </button>
-                </span>
-              ))}
-              <button
-                type="button"
-                onClick={reset}
-                className="text-xs text-foreground-muted hover:text-foreground underline"
-              >
-                {t('filters.clearAll')}
-              </button>
-            </div>
-          )}
+          {activeCount > 0 && chipRow}
           {expanded && (
             <>
               {sectionList()}

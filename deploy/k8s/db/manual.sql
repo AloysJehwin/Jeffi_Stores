@@ -378,6 +378,24 @@ DO $$ BEGIN
     ALTER TABLE ONLY public.ebay_order_contacts ADD CONSTRAINT ebay_order_contacts_order_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE;
   END IF;
 END $$;
+-- Own columns on admin lists (new table).
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'admin_list_columns_admin_id_fkey' AND conrelid = 'public.admin_list_columns'::regclass) THEN
+    ALTER TABLE ONLY public.admin_list_columns ADD CONSTRAINT admin_list_columns_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.admins(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+
+-- The country price version a store pays (control plane; a new table, so nothing to validate).
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'tenant_price_sets_tenant_id_fkey' AND conrelid = 'public.tenant_price_sets'::regclass) THEN
+    ALTER TABLE ONLY public.tenant_price_sets ADD CONSTRAINT tenant_price_sets_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'tenant_price_sets_set_id_fkey' AND conrelid = 'public.tenant_price_sets'::regclass) THEN
+    ALTER TABLE ONLY public.tenant_price_sets ADD CONSTRAINT tenant_price_sets_set_id_fkey FOREIGN KEY (set_id) REFERENCES public.country_price_sets(id) ON DELETE RESTRICT;
+  END IF;
+END $$;
 
 -- admin_card_alert_states, analytics_dashboard_watchers (new tables: nothing to validate); analytics_dashboards.area_key (new column, all NULL).
 DO $$ BEGIN

@@ -49,6 +49,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `admin_card_alert_states` | `tables/dashboards.sql` | writes: admin (card limit messages) |
 | `admin_certificates` | `tables/users.sql` | writes: admin 3, controller 2 |
 | `admin_export_presets` | `tables/users.sql` | writes: admin 1 |
+| `admin_list_columns` | `tables/users.sql` | writes: admin 1 (own columns on a list) |
 | `admin_mfa_preferences` | `tables/admin-mfa.sql` | writes: admin 1 |
 | `admin_mfa_recovery_codes` | `tables/users.sql` | writes: admin 6 |
 | `admin_notifications` | `tables/crm.sql` | writes: admin 3, document 1 |
@@ -335,6 +336,9 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `platform_coupons` | `control-plane/tables/platform-coupons.sql` | control-plane set |
 | `platform_coupon_claims` | `control-plane/tables/platform-coupons.sql` | control-plane set |
 | `platform_coupon_uses` | `control-plane/tables/platform-coupons.sql` | control-plane set |
+| `country_price_sets` | `control-plane/tables/country-prices.sql` | control-plane set |
+| `tenant_price_sets` | `control-plane/tables/country-prices.sql` | control-plane set |
+| `customer_merges` | `control-plane/tables/customer-merges.sql` | control-plane set |
 | `partner_applications` | `control-plane/tables/partners.sql` | control-plane set |
 | `partners` | `control-plane/tables/partners.sql` | control-plane set |
 | `partner_payouts` | `control-plane/tables/partners.sql` | control-plane set |

@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryMany, queryOne, query } from '@/lib/shared/db'
-import { buildWhere, normalizeQuery, sortClause } from '@jeffi/list-filters'
+import { buildWhere, columnSorts, normalizeQuery, sortClause } from '@jeffi/list-filters'
 import { SUPPLIERS_ENTITY, SUPPLIER_SORTS } from '@/lib/filters/entities/suppliers'
 import { parseBody, zNonEmpty } from '@/lib/shared/validate'
 import { entityDraftChips } from '@/lib/admin/draft-entity-chips'
@@ -56,7 +56,7 @@ export async function GET(request: NextRequest) {
       `SELECT s.*, (SELECT COUNT(*)::int FROM purchase_orders po WHERE po.supplier_id = s.id) AS po_count, ${INTER_STATE} AS inter_state
        FROM suppliers s
        ${w.where}
-       ${sortClause(searchParams, { sorts: SUPPLIER_SORTS, defaultSql: 's.name', tiebreak: 's.id' })}
+       ${sortClause(searchParams, { sorts: { ...columnSorts(SUPPLIERS_ENTITY), ...SUPPLIER_SORTS }, defaultSql: 's.name', tiebreak: 's.id' })}
        LIMIT $${w.nextIdx} OFFSET $${w.nextIdx + 1}`,
       [...w.params, limit, offset]
     )

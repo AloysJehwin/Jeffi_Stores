@@ -1,3 +1,5 @@
+import { TIME_ZONE, zonedToday } from '@jeffi/i18n'
+
 // An Indian store's sale to a buyer abroad is zero-rated (IGST Act s.16): without tax under a letter of undertaking, else
 // with IGST, which the store claims back. Always inter-state (s.7(5)), so never CGST and SGST.
 
@@ -26,6 +28,9 @@ export function lutYearOf(day: string): string {
   const start = month >= 4 ? year : year - 1
   return `${start}-${String(start + 1).slice(-2)}`
 }
+
+/** The day in India (YYYY-MM-DD): the day an invoice is dated and a letter's year is read. */
+export const indiaDay = (now = new Date()): string => zonedToday(TIME_ZONE, now)
 
 /** The years a letter can be entered for: the last one, this one and the next. */
 export const lutYearsAround = (day: string): string[] => [-1, 0, 1].map(n => lutYearOf(`${Number(day.slice(0, 4)) + n}${day.slice(4)}`))

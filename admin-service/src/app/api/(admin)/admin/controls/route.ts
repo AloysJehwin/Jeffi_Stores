@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { query, queryMany } from '@/lib/shared/db'
+import { allFilterValues, splitFilterValues } from '@jeffi/list-filters/client'
 import { buildAttributeFilterClauses } from '@/lib/catalog/product-attribute-filters'
 import { buildProductSearchClause } from '@/lib/catalog/search'
+import { filterLimitAnswer } from '@/lib/filters/limit-answer'
 import { INDIA_REGION } from '@/lib/region/store-region'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { afterResponse } from '@/lib/shared/after-response'
@@ -25,27 +27,28 @@ const poolDb = { query: (sql: string, params?: any[]) => query(sql, params) }
 
 // ── filter query builder ──────────────────────────────────────────────────────
 
+const STOCK: Record<string, string> = { low: 'Low Stock', out: 'Out of Stock' }
+
 function buildFilterQuery(filters: Record<string, string>) {
   const conditions: string[] = ['p.is_draft = false']
   if (filters.is_active === 'false') conditions.push('p.is_active = false')
   else if (filters.is_active !== 'any') conditions.push('p.is_active = true')
-  if (filters.stock === 'low') conditions.push(`p.stock_status = 'Low Stock'`)
-  else if (filters.stock === 'out') conditions.push(`p.stock_status = 'Out of Stock'`)
   const params: unknown[] = []
 
-  function add(clause: string, val: unknown) {
-    params.push(val)
-    conditions.push(clause.replace('?', `$${params.length}`))
+  // Several choices of one filter come pipe-joined. A choice nobody knows matches nothing; it never drops the filter.
+  function pick(name: string, raw: string | undefined, known: (v: string) => string | undefined): string | null {
+    if (!raw) return null
+    params.push(allFilterValues(name, splitFilterValues(raw, { commas: true })).flatMap(v => known(v) ?? []))
+    return `$${params.length}`
   }
+  const id = (v: string) => (UUID.test(v) ? v : undefined)
 
-  if (filters.category_id) {
-    params.push(filters.category_id)
-    const n = params.length
-    conditions.push(
-      `p.category_id = ANY(SELECT id FROM categories WHERE id = $${n}::uuid UNION SELECT id FROM categories WHERE parent_category_id = $${n}::uuid)`
-    )
-  }
-  if (filters.brand_id) add('p.brand_id = ?::uuid', filters.brand_id)
+  const stock = pick('stock', filters.stock, v => STOCK[v])
+  if (stock) conditions.push(`p.stock_status = ANY(${stock}::text[])`)
+  const cats = pick('category_id', filters.category_id, id)
+  if (cats) conditions.push(`p.category_id IN (SELECT id FROM categories WHERE id = ANY(${cats}::uuid[]) OR parent_category_id = ANY(${cats}::uuid[]))`)
+  const brands = pick('brand_id', filters.brand_id, id)
+  if (brands) conditions.push(`p.brand_id = ANY(${brands}::uuid[])`)
   const attr = buildAttributeFilterClauses(filters, params.length + 1)
   conditions.push(...attr.conditions)
   params.push(...attr.params)
@@ -112,8 +115,15 @@ export async function GET(request: NextRequest) {
   if (gate.denied) return gate.denied
   const sp = Object.fromEntries(new URL(request.url).searchParams.entries())
   if (sp.target === 'categories' || sp.target === 'brands') return NextResponse.json({ rows: await listTaxonomy(sp.target, sp) })
-  const { sql, params } = buildFilterQuery(sp)
-  const products = await queryMany(sql, params)
+  let q: ReturnType<typeof buildFilterQuery>
+  try {
+    q = buildFilterQuery(sp)
+  } catch (err) {
+    const limit = await filterLimitAnswer(err)
+    if (limit) return limit
+    throw err
+  }
+  const products = await queryMany(q.sql, q.params)
   return NextResponse.json({ products: products || [] })
 }
 

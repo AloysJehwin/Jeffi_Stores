@@ -2,7 +2,10 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { ChevronDown, X } from 'lucide-react'
 import { api, btnGhost } from '@/components/admin/kit/core'
+import IconButton from '@/components/ui/IconButton'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import type { WorkflowRunRow, WorkflowStepRow } from '@controller/lib/outreach/workflows/types'
 import { maskPhone } from '@controller/app/(controller)/controller/workflows/shared'
 import { textKey } from '../workflows/node-text'
@@ -60,14 +63,40 @@ export function runNotice(run: NoticeRun, steps: WorkflowStepRow[], now: number)
   return null
 }
 
-/** The run page's plain-words line on why no call went out (or why the run is not moving), with "Try again now" for a held or paused run. */
+/** A closed notice stays closed on this device until the run is held or paused again, or for another reason. */
+const closedKey = (runId: string, info: RunNoticeInfo) =>
+  `run-notice:${runId}:${info.kind}:${'reason' in info ? codeOf(info.reason) : ''}:${'nextTry' in info ? info.nextTry : ''}`
+const wasClosed = (key: string) => {
+  try {
+    return localStorage.getItem(key) === '1'
+  } catch {
+    return false
+  }
+}
+
+/** The run page's plain-words line on why no call went out (or why the run is not moving), with "Try again now" for a held or paused run.
+ * Closable; on a phone its first line (two at most) shows and a tap opens the rest. */
 export default function RunNotice({ runId, run, steps, labelOf, onChanged }: { runId: string; run: NoticeRun; steps: WorkflowStepRow[]; labelOf: (id: string) => string; onChanged: () => void }) {
   const tp = useTranslations('controller.workflows.runPage')
+  const tc = useTranslations('common')
   const rt = useRunText()
+  const phone = useIsMobile()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [open, setOpen] = useState(false)
+  const [closed, setClosed] = useState<string[]>([])
   const info = runNotice(run, steps, Date.now())
   if (!info) return null
+  const key = closedKey(runId, info)
+  if (closed.includes(key) || wasClosed(key)) return null
+  const close = () => {
+    try {
+      localStorage.setItem(key, '1')
+    } catch {
+      // No storage: closed for this visit only.
+    }
+    setClosed(c => [...c, key])
+  }
 
   const words = tp as unknown as { (key: string, values?: Record<string, string>): string; has(key: string): boolean }
   const why = (reason: string): string => {
@@ -98,37 +127,43 @@ export default function RunNotice({ runId, run, steps, labelOf, onChanged }: { r
   const name = 'nodeId' in info ? labelOf(info.nodeId) : ''
   const canTry = info.kind === 'held' || info.kind === 'paused'
 
+  const head =
+    info.kind === 'held' ? tp('notice.held', { name })
+    : info.kind === 'paused' ? tp('notice.paused', { when: rt.when(info.nextTry) })
+    : info.kind === 'dryCall' ? tp(run.status === 'waiting' ? 'notice.dryWaiting' : 'notice.dryDone', { name })
+    : info.kind === 'noCall' ? tp('notice.noCall', { name })
+    : tp('notice.endedHeld', { name })
+  const folds = phone && ('reason' in info || canTry)
+
   return (
     <div role="status" aria-label={tp('notice.aria')} className={`break-words ${info.kind === 'noCall' || info.kind === 'endedHeld' ? red : amber}`}>
-      {info.kind === 'held' && (
-        <>
-          <p className="font-medium">{tp('notice.held', { name })}</p>
-          <p className="mt-1">{why(info.reason)}</p>
-          {holder(info.heldBy) && <p className="mt-1">{holder(info.heldBy)}</p>}
-          <p className="mt-1">{tp('notice.nextTry', { when: rt.when(info.nextTry) })}</p>
-        </>
-      )}
-      {info.kind === 'paused' && <p className="font-medium">{tp('notice.paused', { when: rt.when(info.nextTry) })}</p>}
-      {info.kind === 'dryCall' && <p className="font-medium">{tp(run.status === 'waiting' ? 'notice.dryWaiting' : 'notice.dryDone', { name })}</p>}
-      {info.kind === 'noCall' && (
-        <>
-          <p className="font-medium">{tp('notice.noCall', { name })}</p>
-          <p className="mt-1">{why(info.reason)}</p>
-        </>
-      )}
-      {info.kind === 'endedHeld' && (
-        <>
-          <p className="font-medium">{tp('notice.endedHeld', { name })}</p>
-          <p className="mt-1">{why(info.reason)}</p>
-        </>
-      )}
-      {canTry && info.overdue && <p className="mt-1">{tp('notice.overdue')}</p>}
-      {canTry && (
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <button type="button" className={btnGhost} disabled={busy} onClick={tryNow}>{busy ? tp('notice.trying') : tp('notice.tryNow')}</button>
-          {error && <span role="alert" className="min-w-0 text-xs text-red-700 dark:text-red-300">{error}</span>}
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          {folds ? (
+            <button type="button" aria-expanded={open} onClick={() => setOpen(o => !o)} className="flex w-full min-w-0 items-start gap-1 text-start font-medium">
+              <span className={`min-w-0 ${open ? '' : 'line-clamp-2'}`}>{head}</span>
+              <ChevronDown aria-hidden className={`mt-0.5 h-4 w-4 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
+            </button>
+          ) : (
+            <p className="font-medium">{head}</p>
+          )}
+          {(!folds || open) && (
+            <>
+              {'reason' in info && <p className="mt-1">{why(info.reason)}</p>}
+              {info.kind === 'held' && holder(info.heldBy) && <p className="mt-1">{holder(info.heldBy)}</p>}
+              {info.kind === 'held' && <p className="mt-1">{tp('notice.nextTry', { when: rt.when(info.nextTry) })}</p>}
+              {canTry && info.overdue && <p className="mt-1">{tp('notice.overdue')}</p>}
+              {canTry && (
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <button type="button" className={btnGhost} disabled={busy} onClick={tryNow}>{busy ? tp('notice.trying') : tp('notice.tryNow')}</button>
+                  {error && <span role="alert" className="min-w-0 text-xs text-red-700 dark:text-red-300">{error}</span>}
+                </div>
+              )}
+            </>
+          )}
         </div>
-      )}
+        <IconButton icon={X} label={tc('actions.close')} onClick={close} />
+      </div>
     </div>
   )
 }

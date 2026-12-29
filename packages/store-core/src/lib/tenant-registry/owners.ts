@@ -16,6 +16,25 @@ export interface Owner {
 
 const OWNER_COLS = 'id, email, name, created_at, phone, phone_verified_at, email_verified_at'
 
+type OwnerRow = Owner & { merged_into?: string | null }
+
+/**
+ * A customer merged in the controller (CS/lib/customers/merge.ts) keeps its row, pointing at the one it joined: its
+ * mail and phone sign in as that one. Follows a few hops; the row itself when it was never merged.
+ */
+async function joined(row: OwnerRow | undefined): Promise<Owner | null> {
+  let o = row ?? null
+  for (let hop = 0; o?.merged_into && hop < 4; hop++) {
+    const next = (await controlPlanePool().query(`SELECT ${OWNER_COLS}, merged_into FROM owners WHERE id=$1`, [o.merged_into])).rows[0] as OwnerRow | undefined
+    if (!next) break
+    o = next
+  }
+  if (!o) return null
+  const owner: OwnerRow = { ...o }
+  delete owner.merged_into
+  return owner
+}
+
 /** An Indian mobile as E.164 (+91XXXXXXXXXX) plus its 10 digits (the form the phone-OTP keys use); null when it isn't one. */
 export function normalizeOwnerPhone(raw: string | null | undefined): { e164: string; local: string } | null {
   const digits = String(raw ?? '').replace(/\D/g, '')
@@ -39,13 +58,18 @@ export function ownerPhoneE164(raw: string | null | undefined): string | null {
 export async function findOrCreateOwner(email: string, name: string | null): Promise<Owner> {
   const pool = controlPlanePool()
   // Case-insensitive: an older mixed-case row is the same person; owners_email_key is case-sensitive and would allow a second.
-  const existing = await pool.query(`SELECT ${OWNER_COLS} FROM owners WHERE lower(email)=lower($1) ORDER BY (email=$1) DESC LIMIT 1`, [email])
-  if (existing.rows[0]) {
-    if (name && !existing.rows[0].name) {
-      await pool.query(`UPDATE owners SET name=$1, updated_at=now() WHERE id=$2`, [name, existing.rows[0].id])
-      existing.rows[0].name = name
+  // A row still in use wins over one merged into another.
+  const existing = await pool.query(
+    `SELECT ${OWNER_COLS}, merged_into FROM owners WHERE lower(email)=lower($1) ORDER BY (merged_into IS NULL) DESC, (email=$1) DESC LIMIT 1`,
+    [email]
+  )
+  const found = await joined(existing.rows[0])
+  if (found) {
+    if (name && !found.name) {
+      await pool.query(`UPDATE owners SET name=$1, updated_at=now() WHERE id=$2`, [name, found.id])
+      found.name = name
     }
-    return existing.rows[0] as Owner
+    return found
   }
   const res = await pool.query(
     `INSERT INTO owners (email, name) VALUES ($1, $2) RETURNING ${OWNER_COLS}`,
@@ -62,8 +86,8 @@ export async function updateOwnerName(ownerId: string, name: string): Promise<vo
 
 export async function getOwnerById(id: string): Promise<Owner | null> {
   const pool = controlPlanePool()
-  const res = await pool.query(`SELECT ${OWNER_COLS} FROM owners WHERE id=$1`, [id])
-  return (res.rows[0] as Owner) || null
+  const res = await pool.query(`SELECT ${OWNER_COLS}, merged_into FROM owners WHERE id=$1`, [id])
+  return joined(res.rows[0])
 }
 
 /** The owner whose verified phone this is (E.164), or null. */
@@ -71,10 +95,10 @@ export async function findOwnerByVerifiedPhone(phone: string): Promise<Owner | n
   const p = normalizeOwnerPhone(phone)?.e164
   if (!p) return null
   const res = await controlPlanePool().query(
-    `SELECT ${OWNER_COLS} FROM owners WHERE phone=$1 AND phone_verified_at IS NOT NULL`,
+    `SELECT ${OWNER_COLS}, merged_into FROM owners WHERE phone=$1 AND phone_verified_at IS NOT NULL`,
     [p]
   )
-  return (res.rows[0] as Owner) || null
+  return joined(res.rows[0])
 }
 
 export type SetOwnerPhoneResult = { ok: true } | { ok: false; reason: 'invalid' | 'taken' | 'has_verified' }
@@ -133,8 +157,8 @@ export async function findOrCreateOwnerByContact(c: {
   let owner: Owner | null = null
   let created = false
   if (email) {
-    const r = await pool.query(`SELECT ${OWNER_COLS} FROM owners WHERE lower(email)=$1`, [email])
-    owner = (r.rows[0] as Owner) || null
+    const r = await pool.query(`SELECT ${OWNER_COLS}, merged_into FROM owners WHERE lower(email)=$1 ORDER BY (merged_into IS NULL) DESC LIMIT 1`, [email])
+    owner = await joined(r.rows[0])
   }
   if (!owner && c.phone) owner = await findOwnerByVerifiedPhone(c.phone)
   if (!owner && email) {

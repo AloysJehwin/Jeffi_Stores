@@ -4653,13 +4653,29 @@
       "addHint": "Search your products, tick those this supplier sells and add them together.",
       "pickSearch": "Search by name, brand or SKU",
       "onList": "On the list",
-      "tickPage": "Tick all on this page",
-      "addCount": "{count, plural, =0 {Add products} one {Add {count} product} other {Add {count} products}}",
-      "addedToast": "{count, plural, =0 {They were on the list already} one {{count} product added to the list} other {{count} products added to the list}}",
+      "addCount": "{count, plural, =0 {Add products} one {Add {shown} product} other {Add {shown} products}}",
+      "addedToast": "{count, plural, =0 {They were on the list already} one {{shown} product added to the list} other {{shown} products added to the list}}",
       "addFailed": "Could not add the products",
+      "pick": {
+        "adding": "{count, plural, one {Adding {shown} product…} other {Adding {shown} products…}}",
+        "matching": "{filtered, select, yes {Select all {count} that match} other {Select all {count} that can be added}}",
+        "allPicked": "{filtered, select, yes {All {count} that match are selected} other {All {count} that can be added are selected}}",
+        "capped": "Only the first {shown} are selected. Add them, then select the rest."
+      },
       "removeTitle": "Take this product off the list?",
       "removeMessage": "{product} stays off this supplier's list, also when you buy it again, until somebody adds it back. Past purchase orders and the price history stay.",
       "removed": "Taken off the list",
+      "bulk": {
+        "remove": "Take off the list",
+        "title": "{count, plural, one {Take {shown} product off the list?} other {Take {shown} products off the list?}}",
+        "message": "They stay off this supplier's list, also when you buy them again, until somebody adds them back. Past purchase orders and the price history stay.",
+        "removing": "{count, plural, one {Taking {shown} product off the list…} other {Taking {shown} products off the list…}}",
+        "removed": "{count, plural, one {{shown} product taken off the list.} other {{shown} products taken off the list.}}",
+        "missing": "{count, plural, one {{shown} was off the list already.} other {{shown} were off the list already.}}",
+        "more": "{count, plural, one {{shown} more matches the search: take it off in another round.} other {{shown} more match the search: take them off in another round.}}",
+        "matching": "{search, select, yes {Select all {count} that match the search} other {Select all {count} on the list}}",
+        "allPicked": "{search, select, yes {All {count} that match the search are selected} other {All {count} on the list are selected}}"
+      },
       "empty": "No products yet",
       "emptyHint": "Products you buy from this supplier appear here by themselves. You can also add them now.",
       "noMatch": "No product of this supplier matches your search",
@@ -7002,6 +7018,14 @@
       "noNegative": "No 1-2 star reviews in this period.",
       "negativeOfNew": "{negative} of {total} new",
       "footnote": "Product ratings use every review up to {date} (published and pending), minimum {min} reviews."
+    },
+    "details": {
+      "email": "Email",
+      "verified": "Verified purchase",
+      "date": "Date",
+      "rating": "Rating",
+      "product": "Product",
+      "photos": "Photos"
     }
   },
   "subscriptions": {
@@ -7607,7 +7631,7 @@
     "noBarcode": "{count, plural, one {{count} of {total} selected item has an SKU too long for a barcode on this size. Use a wider label, or scan the QR code printed instead.} other {{count} of {total} selected items have SKUs too long for a barcode on this size. Use a wider label, or scan the QR code printed instead.}}",
     "selectProducts": "Select Products & Variants",
     "allCategories": "All categories",
-    "allSubcategories": "All subcategories",
+    "category": "Category",
     "searchPlaceholder": "Search by name, variant or SKU…",
     "noProducts": "No products found",
     "selectedCount": "Selected — {count, plural, one {{count} item} other {{count} items}}",

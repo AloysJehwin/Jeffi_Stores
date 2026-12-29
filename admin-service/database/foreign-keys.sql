@@ -153,6 +153,14 @@ ALTER TABLE ONLY public.admin_export_presets
     ADD CONSTRAINT admin_export_presets_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.admins(id) ON DELETE CASCADE;
 
 
+--
+-- Name: admin_list_columns admin_list_columns_admin_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.admin_list_columns
+    ADD CONSTRAINT admin_list_columns_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.admins(id) ON DELETE CASCADE;
+
+
 
 --
 -- Name: admins admins_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -

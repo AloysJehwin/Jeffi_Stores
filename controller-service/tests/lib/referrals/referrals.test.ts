@@ -234,4 +234,15 @@ describe('the triggers', () => {
     expect(w.wallet.has(referralRef('paid', 'referrer'))).toBe(true)
     expect(w.wallet.has(referralRef('unpaid', 'referrer'))).toBe(false)
   })
+
+  it('a retry counts a charge abroad in rupees at its stored rate, not its cents as paise', async () => {
+    // $46.98 at ₹84 = ₹3,946.32: neither side is capped (as paise it would have been ₹46.98, ₹23 a side).
+    const w = world()
+    const query = vi.fn(async (sql: string, params: any[] = []) =>
+      sql.includes('WHERE r.referrer_owner_id = $1') ? { rows: [{ referred_owner_id: 'paid', paid_tenant_id: 't-p', net_paise: 4698, currency: 'USD', inr_rate: '84.000000' }] } : w.query(sql, params)
+    )
+    expect(await rewardPendingForReferrer('ref-owner', { pool: { query }, credit: w.credit, now: NOW, rewards })).toBe(1)
+    expect(w.wallet.get(referralRef('paid', 'referrer'))?.amountInr).toBe(200)
+    expect(w.wallet.get(referralRef('paid', 'referee'))?.amountInr).toBe(150)
+  })
 })

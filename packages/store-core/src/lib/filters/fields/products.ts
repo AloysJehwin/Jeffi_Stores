@@ -18,8 +18,8 @@ export function productFields(
   channels: ProductChannel[] = []
 ): FilterField[] {
   return [
-    { name: 'category_id', label: 'Category', type: 'select', quick: true, section: 'Catalogue', options: categories },
-    { name: 'brand_id', label: 'Brand', type: 'select', quick: true, section: 'Catalogue', options: brands },
+    { name: 'category_id', label: 'Category', type: 'multi-select', quick: true, section: 'Catalogue', options: categories },
+    { name: 'brand_id', label: 'Brand', type: 'multi-select', quick: true, section: 'Catalogue', options: brands },
     {
       name: 'is_active',
       label: 'Status',
@@ -34,7 +34,7 @@ export function productFields(
     {
       name: 'stock',
       label: 'Stock',
-      type: 'toggle',
+      type: 'multi-select',
       quick: true,
       section: 'Catalogue',
       options: [

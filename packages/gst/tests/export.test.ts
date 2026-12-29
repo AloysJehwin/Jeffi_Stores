@@ -1,9 +1,12 @@
 import { describe, it, expect } from 'vitest'
-import { EXPORT_ENDORSEMENT, EXPORT_PLACE_OF_SUPPLY, calculateGST, exportRate, isExportType, lutHolds, lutRanOut, lutYearOf, lutYearsAround } from '../src/index'
+import { EXPORT_ENDORSEMENT, EXPORT_PLACE_OF_SUPPLY, calculateGST, exportRate, indiaDay, isExportType, lutHolds, lutRanOut, lutYearOf, lutYearsAround } from '../src/index'
 
 describe('letter of undertaking', () => {
   it('names the financial year of a day, 1 April to 31 March', () => {
     expect(['2026-04-01', '2026-12-26', '2027-03-31', '2027-04-01', '2099-12-31'].map(lutYearOf)).toEqual(['2026-27', '2026-27', '2026-27', '2027-28', '2099-00'])
+  })
+  it("reads a letter's year on India's day: the new year starts at midnight in India, 18:30 UTC", () => {
+    expect(['2027-03-31T18:29:59Z', '2027-03-31T18:30:00Z'].map(t => lutYearOf(indiaDay(new Date(t))))).toEqual(['2026-27', '2027-28'])
   })
   it('can be entered for the last year, this one and the next', () => {
     expect(lutYearsAround('2028-02-29')).toEqual(['2026-27', '2027-28', '2028-29'])

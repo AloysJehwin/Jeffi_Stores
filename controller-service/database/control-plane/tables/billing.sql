@@ -70,3 +70,12 @@ CREATE TABLE IF NOT EXISTS public.billing_charges (
     coupon                   jsonb,                                              -- coupons' share given back on this charge (lib/billing/coupons.ts ChargeCoupon): {paise, lines, state due|refunding|done, refundId}
     charged_at               timestamp with time zone NOT NULL DEFAULT now()
 );
+
+-- The currency every amount of a row is in (its …_paise count the smallest unit of it: cents, paise) and, for reports
+-- in rupees, rupees per unit: a subscription's at its price version's rate, a charge's at the day's rate. A store keeps
+-- the currency it first subscribed in (lib/billing, @jeffi/pricing billing-terms); rows from before are rupees.
+ALTER TABLE public.billing_subscriptions ADD COLUMN IF NOT EXISTS currency character(3) NOT NULL DEFAULT 'INR';
+ALTER TABLE public.billing_subscriptions ADD COLUMN IF NOT EXISTS inr_rate numeric(14,6) NOT NULL DEFAULT 1;
+ALTER TABLE public.billing_lines ADD COLUMN IF NOT EXISTS currency character(3) NOT NULL DEFAULT 'INR';
+ALTER TABLE public.billing_charges ADD COLUMN IF NOT EXISTS currency character(3) NOT NULL DEFAULT 'INR';
+ALTER TABLE public.billing_charges ADD COLUMN IF NOT EXISTS inr_rate numeric(14,6) NOT NULL DEFAULT 1;

@@ -41,7 +41,9 @@ export interface FilterAlias {
 
 export const VALUE_SEPARATOR = '|'
 export const RESERVED_PARAMS = ['tab', 'page', 'sort', 'dir', 'view', 'edit'] as const
-export const MAX_FILTER_VALUES = 50
+// Values one filter takes: more would make the address too long. The field refuses more ticks, the server answers more
+// with FilterLimitError: never a shorter list.
+export const MAX_FILTER_VALUES = 200
 export const MAX_VALUE_LENGTH = 200
 export const SEARCH_PARAM = 'search'
 
@@ -71,6 +73,27 @@ export function splitFilterValues(
   const sep = opts.commas ? /[|,]/ : VALUE_SEPARATOR
   const parts = (Array.isArray(raw) ? raw : [raw ?? '']).flatMap(r => r.split(sep))
   return [...new Set(parts.map(v => v.trim()).filter(Boolean))]
+}
+
+/** An address with more values in one filter than it takes (a 400 with a plain sentence where a route catches it). */
+export class FilterLimitError extends Error {
+  readonly status = 400
+  readonly code = 'filter_limit'
+  constructor(
+    readonly param: string,
+    readonly count: number
+  ) {
+    super(`The filter "${param}" has ${count} values; one filter takes at most ${MAX_FILTER_VALUES}.`)
+    this.name = 'FilterLimitError'
+  }
+}
+
+export const isFilterLimitError = (e: unknown): e is FilterLimitError => e instanceof Error && e.name === 'FilterLimitError'
+
+/** One filter's values, all of them; more than a filter takes throws instead of being cut. */
+export function allFilterValues(param: string, values: string[]): string[] {
+  if (values.length > MAX_FILTER_VALUES) throw new FilterLimitError(param, values.length)
+  return values
 }
 
 export function joinFilterValues(values: string[]): string {
@@ -174,3 +197,5 @@ export function listParamNames(
   for (const a of opts.aliases ?? []) names.push(a.param)
   return [...new Set(names)]
 }
+
+export * from './columns'

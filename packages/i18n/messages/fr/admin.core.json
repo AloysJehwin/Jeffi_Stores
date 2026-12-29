@@ -542,7 +542,8 @@
     "filters": {
       "exportFailed": "Échec de l'exportation",
       "invalidField": "Champ non valide",
-      "valuesFailed": "Échec du chargement des valeurs"
+      "valuesFailed": "Échec du chargement des valeurs",
+      "tooManyValues": "Un filtre accepte au plus {max} valeurs ; celui-ci en a {count}."
     },
     "heroSlides": {
       "slideNotFound": "Diapositive introuvable",
@@ -2282,6 +2283,13 @@
       "noEmail": "{count} sans adresse e-mail",
       "missing": "{count} sans valeur pour une variable utilisée dans l'e-mail",
       "failed": "{count, plural, one {{count} échec} many {{count} échecs} other {{count} échecs}}"
+    },
+    "details": {
+      "message": "Message",
+      "sent": "Envoyé",
+      "addresses": "À et de",
+      "record": "Enregistrement",
+      "template": "Modèle"
     }
   },
   "dataSource": {

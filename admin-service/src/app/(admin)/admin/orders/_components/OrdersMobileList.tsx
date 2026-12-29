@@ -98,6 +98,7 @@ export default function OrdersMobileList({ orders, backUrl }: Props) {
           {orders.map((order: any) => (
             <MobileListCard
               key={order.id}
+              ownId={order.id}
               ariaLabel={t('orders.mobile.openOrder', { number: String(order.order_number || order.id.slice(0, 8)) })}
               href={ap(`/admin/orders/${order.id}/view?back=${encodeURIComponent(backUrl)}`)}
               name={`#${order.order_number || order.id.slice(0, 8)}`}

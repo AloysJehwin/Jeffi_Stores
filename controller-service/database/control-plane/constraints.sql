@@ -33,6 +33,10 @@ ALTER TABLE ONLY public.tenant_wallets ADD CONSTRAINT tenant_wallets_tenant_id_k
 ALTER TABLE ONLY public.wallet_ledger  ADD CONSTRAINT wallet_ledger_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.wallet_ledger  ADD CONSTRAINT wallet_ledger_entry_type_check
     CHECK (entry_type IN ('recharge','debit','adjustment'));
+ALTER TABLE ONLY public.tenant_wallets ADD CONSTRAINT tenant_wallets_shown_currency_check
+    CHECK ((shown_currency IS NULL AND per_inr IS NULL) OR (shown_currency ~ '^[A-Z]{3}$' AND per_inr > 0));
+ALTER TABLE ONLY public.wallet_ledger  ADD CONSTRAINT wallet_ledger_currency_check
+    CHECK ((currency IS NULL) = (amount_minor IS NULL) AND (currency IS NULL OR currency ~ '^[A-Z]{3}$'));
 
 ALTER TABLE ONLY public.provisioning_jobs     ADD CONSTRAINT provisioning_jobs_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.tenant_migration_runs ADD CONSTRAINT tenant_migration_runs_pkey PRIMARY KEY (id);
@@ -51,6 +55,7 @@ ALTER TABLE ONLY public.owners        ADD CONSTRAINT owners_pkey PRIMARY KEY (id
 ALTER TABLE ONLY public.owner_tenants ADD CONSTRAINT owner_tenants_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.owners        ADD CONSTRAINT owners_email_key UNIQUE (email);
 ALTER TABLE ONLY public.owner_tenants ADD CONSTRAINT owner_tenants_owner_tenant_key UNIQUE (owner_id, tenant_id);
+ALTER TABLE ONLY public.customer_merges ADD CONSTRAINT customer_merges_pkey PRIMARY KEY (id);
 
 ALTER TABLE ONLY public.tenant_bank_accounts ADD CONSTRAINT tenant_bank_accounts_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.tenant_custom_domains ADD CONSTRAINT tenant_custom_domains_pkey PRIMARY KEY (id);
@@ -258,6 +263,9 @@ ALTER TABLE ONLY public.billing_lines ADD CONSTRAINT billing_lines_amount_check 
 ALTER TABLE ONLY public.billing_charges ADD CONSTRAINT billing_charges_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.billing_charges ADD CONSTRAINT billing_charges_payment_key UNIQUE (razorpay_payment_id);
 ALTER TABLE ONLY public.billing_charges ADD CONSTRAINT billing_charges_amount_check CHECK (amount_paise >= 0 AND refunded_paise BETWEEN 0 AND amount_paise);
+ALTER TABLE ONLY public.billing_subscriptions ADD CONSTRAINT billing_subscriptions_currency_check CHECK (currency ~ '^[A-Z]{3}$' AND inr_rate > 0);
+ALTER TABLE ONLY public.billing_lines ADD CONSTRAINT billing_lines_currency_check CHECK (currency ~ '^[A-Z]{3}$');
+ALTER TABLE ONLY public.billing_charges ADD CONSTRAINT billing_charges_currency_check CHECK (currency ~ '^[A-Z]{3}$' AND inr_rate > 0);
 
 -- Ecom attribution and the offline conversions owed to Google Ads for it.
 ALTER TABLE ONLY public.owner_attribution ADD CONSTRAINT owner_attribution_pkey PRIMARY KEY (owner_id);
@@ -400,3 +408,7 @@ ALTER TABLE ONLY public.platform_coupon_claims ADD CONSTRAINT platform_coupon_cl
 ALTER TABLE ONLY public.platform_coupon_uses ADD CONSTRAINT platform_coupon_uses_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.platform_coupon_uses ADD CONSTRAINT platform_coupon_uses_kind_check CHECK (kind IN ('design','plan','addon','wallet_credit'));
 ALTER TABLE ONLY public.platform_coupon_uses ADD CONSTRAINT platform_coupon_uses_state_check CHECK (state IN ('held','used','released'));
+ALTER TABLE ONLY public.country_price_sets ADD CONSTRAINT country_price_sets_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.country_price_sets ADD CONSTRAINT country_price_sets_rounding_check CHECK (rounding IN ('whole','nine','cents'));
+ALTER TABLE ONLY public.country_price_sets ADD CONSTRAINT country_price_sets_values_check CHECK (fx_per_inr > 0 AND factor > 0);
+ALTER TABLE ONLY public.tenant_price_sets ADD CONSTRAINT tenant_price_sets_pkey PRIMARY KEY (tenant_id);

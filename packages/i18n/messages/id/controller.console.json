@@ -74,6 +74,378 @@
       "footer": "{brand}. Ini adalah pesan keamanan otomatis. Jangan membalas pesan ini."
     }
   },
+  "tenantTabs": {
+    "overview": {
+      "otherBusinesses": "Usaha lain"
+    }
+  },
+  "tenants": {
+    "same": {
+      "tab": "Pelanggan yang sama?",
+      "title": "Pelanggan yang mirip",
+      "hint": "Email, telepon, atau nomor pajak yang sama pada dua pelanggan atau lebih. Gabungkan jika mereka satu orang.",
+      "more": "{shown} grup terbaru dari {total}. Gabungkan ini untuk melihat sisanya.",
+      "loadFailed": "Pelanggan yang mirip tidak bisa dimuat.",
+      "retry": "Coba lagi",
+      "empty": "Tidak ada dua pelanggan yang mirip.",
+      "emptyBody": "Pelanggan dengan email, telepon, atau nomor pajak yang sama muncul di sini.",
+      "colCustomers": "Pelanggan",
+      "colWhy": "Alasan",
+      "reason": {
+        "mail": "Email sama",
+        "phone": "Telepon sama",
+        "tax": "Nomor pajak sama"
+      },
+      "since": "sejak {date}",
+      "noBusiness": "Belum ada usaha",
+      "merge": "Gabungkan",
+      "noun": "grup",
+      "merges": {
+        "title": "Penggabungan sebelumnya",
+        "show": "Tampilkan ({count})",
+        "hide": "Sembunyikan",
+        "empty": "Belum ada penggabungan.",
+        "colKept": "Dipertahankan",
+        "colMerged": "Digabungkan",
+        "colBusinesses": "Usaha yang dipindahkan",
+        "colWhen": "Kapan",
+        "by": "oleh {who}",
+        "undo": "Batalkan",
+        "undone": "Dibatalkan",
+        "undoTitle": "Batalkan penggabungan ini?",
+        "undoMessage": "Yang dipindahkan kembali ke {email}, dan pelanggan itu masuk sebagai dirinya sendiri lagi. Perubahan sejak itu tetap di tempatnya.",
+        "undoDone": "Penggabungan dibatalkan",
+        "undoFailed": "Penggabungan tidak bisa dibatalkan.",
+        "undoRefused": {
+          "undone": "Penggabungan ini sudah dibatalkan.",
+          "laterMerge": "Pelanggan yang dipertahankan sudah digabungkan ke pelanggan lain. Batalkan penggabungan itu dulu.",
+          "notFound": "Penggabungan ini sudah tidak ada."
+        },
+        "noun": "penggabungan"
+      },
+      "dialog": {
+        "title": "Gabungkan pelanggan",
+        "description": "Satu orang, dua pelanggan: semuanya pindah ke pelanggan yang Anda pertahankan. Pembatalan ada di Penggabungan sebelumnya.",
+        "keep": "Pertahankan",
+        "mergeIn": "Pelanggan yang digabungkan",
+        "name": "Nama yang dipertahankan",
+        "loading": "Memeriksa apa yang pindah…",
+        "loadFailed": "Tidak bisa memeriksa apa yang pindah.",
+        "retry": "Coba lagi",
+        "moves": "Pindah ke {email}",
+        "businesses": "{count, plural, other {{count} usaha, masing-masing dengan data pajak, dompet, dan fakturnya:}}",
+        "site": "Situs {name}",
+        "wallet": "Uang di dompet: {amount}",
+        "invoices": "{count, plural, other {{count} faktur}}, total {amount}",
+        "conversations": "{count, plural, other {{count} percakapan dukungan}}",
+        "leads": "{count, plural, other {{count} calon pelanggan dari panggilan dan pesan}}",
+        "nothingMoves": "Tidak ada usaha, situs, uang, percakapan, atau calon pelanggan yang dipindahkan.",
+        "shared": "Keduanya sudah menjalankan {names}: hanya tautan kedua yang dihapus.",
+        "phone": "Telepon {phone} pindah ke pelanggan yang dipertahankan.",
+        "stays": "{count, plural, other {{count} catatan kecil tetap pada {email}: pelanggan yang dipertahankan sudah punya sendiri.}}",
+        "signIn": "Sejak itu {email} dan teleponnya masuk sebagai {main}.",
+        "blocked": {
+          "same": "Pilih dua pelanggan yang berbeda.",
+          "merged": "Salah satunya sudah digabungkan.",
+          "system": "Akun sistem outreach tidak bisa digabungkan.",
+          "bank": "{email} punya data bank sendiri dan lebih dari satu usaha. Berikan dulu data bank sendiri untuk setiap usaha.",
+          "notFound": "Salah satunya sudah tidak ada."
+        },
+        "typeToConfirm": "Ketik {email} untuk mengonfirmasi",
+        "confirm": "Gabungkan",
+        "merging": "Menggabungkan…",
+        "merged": "{email} digabungkan ke {main}",
+        "mismatch": "Ketik {email} persis.",
+        "nameInvalid": "Pilih salah satu dari dua nama.",
+        "failed": "Mereka tidak bisa digabungkan.",
+        "networkError": "Kesalahan jaringan. Coba lagi."
+      }
+    }
+  },
+  "tenantDetail": {
+    "deleteCustomer": {
+      "button": "Hapus",
+      "title": "Hapus \"{slug}\"?",
+      "titleResume": "Selesaikan penghapusan \"{slug}\"",
+      "description": "Pelanggan ini tidak punya toko. Yang dipakainya dihapus sekarang; faktur dan pembayaran tetap disimpan, sesuai hukum.",
+      "loading": "Memeriksa apa yang dimiliki pelanggan ini…",
+      "loadFailed": "Tidak dapat memuat apa yang dimiliki pelanggan ini.",
+      "retry": "Coba lagi",
+      "goes": "Yang dihapus",
+      "stays": "Yang tetap ada",
+      "site": "Situs {host}",
+      "siteDomains": "dan alamatnya sendiri {domains}",
+      "subscriptions": "Paket dan add-on-nya: tidak ada tagihan lagi",
+      "keys": "{count, plural, other {{count} kunci API}}",
+      "templates": "{count, plural, other {{count} templat pesan}}",
+      "numbers": "Nomor pengirimnya: {list}",
+      "messages": "{count, plural, other {{count} pesan}} beserta penerimanya",
+      "documents": "{count, plural, other {{count} dokumen}}",
+      "closes": "Akun ditutup: layanannya langsung berhenti",
+      "recordGoes": "Catatan pelanggan juga: tidak ada yang harus disimpan",
+      "invoices": "{count, plural, other {{count} faktur}}, total {amount}",
+      "payments": "{count, plural, other {{count} pembayaran}}, total {amount}",
+      "domains": "{count, plural, other {{count} domain yang dibeli, miliknya sampai kedaluwarsa; kami tidak memperpanjangnya lagi}}",
+      "record": "Catatan pelanggan yang ditutup, tempat semua ini tercatat",
+      "walletTick": "Masih ada {amount} di dompet. Dana itu tetap di sana; mengembalikannya adalah langkah terpisah.",
+      "typeToConfirm": "Ketik {slug} untuk mengonfirmasi",
+      "confirm": "Hapus",
+      "finish": "Selesaikan penghapusan",
+      "deleting": "Menghapus…",
+      "deleted": "{slug} telah dihapus. Faktur dan pembayarannya tetap ada.",
+      "deletedAll": "{slug} telah dihapus.",
+      "nothingLeft": "Tidak ada lagi yang perlu dihapus: hanya yang wajib kami simpan yang tersisa.",
+      "mismatch": "Itu bukan {slug}.",
+      "walletChanged": "Dompet berubah. Periksa jumlahnya dan centang lagi.",
+      "stopped": "Penghapusan berhenti di tengah jalan. Yang sudah selesai tetap selesai; buka Hapus lagi untuk menyelesaikan.",
+      "failed": "Tidak dapat menghapus pelanggan ini.",
+      "networkError": "Kesalahan jaringan. Coba lagi.",
+      "blocked": {
+        "store": "Pelanggan ini punya toko: lakukan deprovisi sebagai gantinya.",
+        "storeBuilding": "Sebuah toko sedang dibuat untuk pelanggan ini. Hentikan dulu.",
+        "flagship": "Toko milik platform sendiri tidak dapat dihapus.",
+        "platform": "Platform tidak dapat dihapus."
+      }
+    }
+  },
+  "studioPreview": {
+    "metaTitle": "Pratinjau situs",
+    "yourStore": "Toko Anda",
+    "yourBusiness": "Bisnis Anda",
+    "notDesigned": "{page} akan muncul di sini setelah didesain.",
+    "notPart": "Halaman ini bukan bagian dari situs Anda.",
+    "pageNotDesigned": "Halaman Anda akan muncul di sini setelah didesain.",
+    "bridge": {
+      "move": "↕ Pindahkan",
+      "dragHint": "Seret untuk memindahkan bagian ini",
+      "moving": "Memindahkan {label}",
+      "movingSection": "Memindahkan bagian",
+      "addPicture": "Tambahkan gambar",
+      "changePicture": "Ganti gambar"
+    },
+    "sample": {
+      "pendingTitle": "Sedikit lagi",
+      "join": "Bergabung dengan {store}",
+      "welcomeBack": "Selamat datang kembali",
+      "pendingBody": "Akun dagang Anda sedang ditinjau. Kami akan mengirimkan email kepada Anda segera setelah akun disetujui.",
+      "yourName": "Nama Anda",
+      "emailOrMobile": "Email atau nomor ponsel",
+      "createAccount": "Buat akun",
+      "sendCode": "Kirimkan kode kepada saya",
+      "google": "Lanjutkan dengan Google",
+      "notFoundTitle": "Halaman ini tidak ditemukan",
+      "notFoundBody": "Tautan ini mungkin sudah tidak berlaku. Semua hal lainnya tetap seperti yang Anda tinggalkan.",
+      "backToShop": "Kembali ke toko",
+      "topics": {
+        "whereOrder": "Di mana pesanan saya?",
+        "changeAddress": "Mengubah alamat",
+        "payments": "Pembayaran dan pengembalian dana",
+        "talk": "Hubungi kami",
+        "overview": "Ringkasan",
+        "eligibility": "Kelayakan",
+        "howToStart": "Cara memulai",
+        "refunds": "Jangka waktu pengembalian dana"
+      },
+      "updated": "Baru diperbarui · {store}",
+      "policyText": "Teks kebijakan Anda sendiri ditampilkan di sini. Teks ini dibuat dari detail toko Anda saat toko Anda disiapkan, dan Anda dapat mengubah bagian mana pun nanti.",
+      "view": "Lihat",
+      "addToCart": "Tambah ke keranjang",
+      "hello": "Halo, {name}",
+      "tiles": {
+        "orders": {
+          "title": "Pesanan",
+          "body": "Kelola pesanan Anda."
+        },
+        "quotes": {
+          "title": "Penawaran Harga",
+          "body": "Kelola penawaran harga Anda."
+        },
+        "invoices": {
+          "title": "Faktur",
+          "body": "Kelola faktur Anda."
+        },
+        "addresses": {
+          "title": "Alamat",
+          "body": "Kelola alamat Anda."
+        },
+        "team": {
+          "title": "Tim",
+          "body": "Kelola tim Anda."
+        },
+        "profile": {
+          "title": "Profil",
+          "body": "Kelola profil Anda."
+        },
+        "wishlist": {
+          "title": "Daftar Keinginan",
+          "body": "Kelola daftar keinginan Anda."
+        },
+        "rewards": {
+          "title": "Hadiah",
+          "body": "Kelola hadiah Anda."
+        },
+        "referrals": {
+          "title": "Referal",
+          "body": "Kelola referensi Anda."
+        }
+      },
+      "open": "Buka →",
+      "requestQuote": "Minta penawaran harga",
+      "addAddress": "Tambah alamat",
+      "yourPoints": "Poin Anda",
+      "friendsJoined": "Teman yang bergabung",
+      "howPoints": "Cara kerja poin",
+      "copyLink": "Salin tautan Anda",
+      "addresses": {
+        "home": "Rumah",
+        "office": "Kantor",
+        "parents": "Orang tua",
+        "studio": "Studio"
+      },
+      "states": {
+        "delivered": "Terkirim",
+        "shipped": "Dikirim",
+        "processing": "Diproses",
+        "sent": "Terkirim",
+        "accepted": "Diterima",
+        "draft": "Draf",
+        "default": "Default",
+        "saved": "Tersimpan"
+      }
+    }
+  },
+  "pricing": {
+    "tabs": {
+      "countries": "Negara"
+    },
+    "countries": {
+      "intro": "Harga paket tiap negara dalam mata uangnya sendiri: harga India termasuk GST, dengan kurs pada hari tertentu, dikali faktor negara itu, lalu dibulatkan ke atas ke harga yang lazim. Tidak ada yang berlaku sebelum Anda mengonfirmasinya, dan toko tetap memakai harga saat ia berlangganan sampai Anda memindahkannya ke harga lain.",
+      "fill": "Buat draf usulan",
+      "filled": "{count, plural, =0 {Tidak ada negara yang perlu draf} other {{count} draf dibuat}}",
+      "switchOn": "Penagihan di luar negeri dalam mata uang lokal: aktif",
+      "switchOff": "Penagihan di luar negeri dalam mata uang lokal: nonaktif",
+      "billed": "Mata uang tagihan: {currencies}",
+      "rupeesNote": "Selama mata uang suatu negara belum ditagih, toko di negara itu melihat dan membayar dalam rupee, seperti sekarang.",
+      "col": {
+        "country": "Negara",
+        "inForce": "Berlaku",
+        "draft": "Draf",
+        "provider": "Ditagih lewat"
+      },
+      "version": "{currency} {rate} per rupee pada {date}, ×{factor}",
+      "ownPrices": "harga khusus",
+      "stale": "Kurs sudah lebih dari dua minggu: perbarui sebelum mengonfirmasi",
+      "rounding": {
+        "whole": "Bulat",
+        "nine": "Berakhiran 9",
+        "cents": "Sampai sen"
+      },
+      "since": "sejak {date}",
+      "stores": "{count, plural, =0 {tidak ada toko} other {{count} toko}}",
+      "rupees": "Rupee, seperti sekarang",
+      "provider": {
+        "razorpay": "Razorpay (kartu internasional)",
+        "paypal": "PayPal",
+        "stripe": "Stripe",
+        "none": "Tidak ada: bayar dalam rupee"
+      },
+      "newDraft": "Tulis draf",
+      "editDraft": "Ubah draf",
+      "confirm": "Konfirmasi",
+      "discard": "Buang draf",
+      "discardTitle": "Buang draf untuk {country}?",
+      "discardMessage": "Harga yang berlaku tetap seperti sekarang.",
+      "discarded": "Draf dibuang",
+      "history": "Harga sebelumnya",
+      "historyOf": "Harga sebelumnya di {country}",
+      "confirmTitle": "Konfirmasi harga untuk {country}?",
+      "confirmMessage": "Langganan baru di {country} mendapat harga ini setelah penagihan memakai {currency} dan penagihan di luar negeri aktif. Toko yang sudah berlangganan tetap memakai harganya. Ketik {code} untuk mengonfirmasi.",
+      "confirmed": "Harga untuk {country} dikonfirmasi",
+      "saved": "Draf disimpan",
+      "dialogTitle": "Harga untuk {country}",
+      "cancel": "Batal",
+      "save": "Simpan draf",
+      "field": {
+        "currency": "Mata uang",
+        "rate": "Kurs",
+        "rateHint": "Satuan mata uang per rupee",
+        "rateAsOf": "Tanggal kurs",
+        "factor": "Faktor",
+        "factorHint": "1 berarti harga India pada kurs itu",
+        "rounding": "Pembulatan",
+        "source": "Sumber kurs",
+        "note": "Catatan"
+      },
+      "preview": {
+        "title": "Harga paket per bulan",
+        "hint": "Total India termasuk GST, lalu harga di sini. Harga khusus menggantikan harga hasil hitung; kosongkan untuk tetap memakai hasil hitung.",
+        "plan": "Paket",
+        "india": "India",
+        "computed": "Hasil hitung",
+        "own": "Harga khusus",
+        "ownFor": "Harga khusus untuk {plan}"
+      },
+      "error": {
+        "country": "Negara ini tidak bisa punya harga sendiri.",
+        "currency": "Isi mata uang tiga huruf selain rupee.",
+        "rate": "Kurs harus berupa angka di atas nol.",
+        "rateAsOf": "Tanggal kurs harus hari yang nyata, bukan di masa depan.",
+        "factor": "Faktor harus antara 0,5 dan 5.",
+        "rounding": "Pilih pembulatan.",
+        "planPrice": "Harga khusus harus di atas nol, tanpa desimal lebih banyak daripada yang dimiliki mata uangnya.",
+        "confirmMismatch": "Kode negara yang diketik tidak cocok.",
+        "notDraft": "Draf ini sudah dikonfirmasi atau dibuang.",
+        "notFound": "Draf ini sudah tidak ada.",
+        "generic": "Tidak berhasil. Coba lagi.",
+        "itemPrice": "Harga item harus di atas nol, tanpa desimal lebih banyak daripada yang dimiliki mata uangnya.",
+        "founderOnly": "Hanya pendiri yang dapat melakukan ini."
+      },
+      "items": {
+        "title": "Harga Showcase",
+        "hint": "Harga India termasuk GST, lalu harga tetap di sini untuk setiap item. Kosongkan salah satunya untuk memakai harga hasil hitung.",
+        "item": "Item"
+      },
+      "item": {
+        "showcase_site": "Situs Showcase, per bulan",
+        "showcase_multilingual": "Bahasa tambahan, per bulan",
+        "showcase_redesign": "Desain khusus, sekali bayar",
+        "showcase_picture": "Gambar buatan AI",
+        "studio_change": "Perubahan AI setelah perubahan gratis mingguan"
+      },
+      "charge": {
+        "title": "Mata uang yang kami tagihkan",
+        "hint": "Toko di luar negeri membayar dalam mata uangnya sendiri setelah mata uang itu dicentang di sini, harga negaranya dikonfirmasi, dan pembayaran dari luar negeri diaktifkan. Rupee selalu ditagihkan.",
+        "save": "Simpan mata uang",
+        "saved": "Mata uang disimpan"
+      },
+      "founderOnly": "Hanya pendiri yang dapat mengubah ini.",
+      "lut": {
+        "title": "Faktur ekspor",
+        "hint": "Faktur untuk toko di luar negeri diterbitkan dalam mata uangnya, tanpa GST, berdasarkan surat pernyataan (LUT) ini, dengan nilai rupee pada kurs hari itu di sampingnya.",
+        "number": "Nomor LUT",
+        "year": "Tahun buku",
+        "save": "Simpan LUT",
+        "saved": "LUT disimpan",
+        "missing": "Tidak ada LUT untuk {year}: toko di luar negeri tidak menerima faktur sampai LUT dimasukkan."
+      }
+    }
+  },
+  "coupons": {
+    "cost": {
+      "planAndServers": "Ini menghitung paket dan server: {plan} biayanya {amount} per bulan, termasuk GST."
+    },
+    "view": {
+      "pause": "Jeda",
+      "resume": "Lanjutkan"
+    }
+  },
+  "billing": {
+    "overview": {
+      "kpi": {
+        "inOwn": "termasuk {amounts} dengan kurs tiap tagihan"
+      }
+    }
+  },
   "support": {
     "tabs": {
       "inbox": "Kotak masuk",
@@ -245,121 +617,6 @@
         "already": "Percakapan ini sudah ada di insiden #{number}.",
         "openIncident": "Buka #{number}"
       }
-    }
-  },
-  "studioPreview": {
-    "metaTitle": "Pratinjau situs",
-    "yourStore": "Toko Anda",
-    "yourBusiness": "Bisnis Anda",
-    "notDesigned": "{page} akan muncul di sini setelah didesain.",
-    "notPart": "Halaman ini bukan bagian dari situs Anda.",
-    "pageNotDesigned": "Halaman Anda akan muncul di sini setelah didesain.",
-    "bridge": {
-      "move": "↕ Pindahkan",
-      "dragHint": "Seret untuk memindahkan bagian ini",
-      "moving": "Memindahkan {label}",
-      "movingSection": "Memindahkan bagian",
-      "addPicture": "Tambahkan gambar",
-      "changePicture": "Ganti gambar"
-    },
-    "sample": {
-      "pendingTitle": "Sedikit lagi",
-      "join": "Bergabung dengan {store}",
-      "welcomeBack": "Selamat datang kembali",
-      "pendingBody": "Akun dagang Anda sedang ditinjau. Kami akan mengirimkan email kepada Anda segera setelah akun disetujui.",
-      "yourName": "Nama Anda",
-      "emailOrMobile": "Email atau nomor ponsel",
-      "createAccount": "Buat akun",
-      "sendCode": "Kirimkan kode kepada saya",
-      "google": "Lanjutkan dengan Google",
-      "notFoundTitle": "Halaman ini tidak ditemukan",
-      "notFoundBody": "Tautan ini mungkin sudah tidak berlaku. Semua hal lainnya tetap seperti yang Anda tinggalkan.",
-      "backToShop": "Kembali ke toko",
-      "topics": {
-        "whereOrder": "Di mana pesanan saya?",
-        "changeAddress": "Mengubah alamat",
-        "payments": "Pembayaran dan pengembalian dana",
-        "talk": "Hubungi kami",
-        "overview": "Ringkasan",
-        "eligibility": "Kelayakan",
-        "howToStart": "Cara memulai",
-        "refunds": "Jangka waktu pengembalian dana"
-      },
-      "updated": "Baru diperbarui · {store}",
-      "policyText": "Teks kebijakan Anda sendiri ditampilkan di sini. Teks ini dibuat dari detail toko Anda saat toko Anda disiapkan, dan Anda dapat mengubah bagian mana pun nanti.",
-      "view": "Lihat",
-      "addToCart": "Tambah ke keranjang",
-      "hello": "Halo, {name}",
-      "tiles": {
-        "orders": {
-          "title": "Pesanan",
-          "body": "Kelola pesanan Anda."
-        },
-        "quotes": {
-          "title": "Penawaran Harga",
-          "body": "Kelola penawaran harga Anda."
-        },
-        "invoices": {
-          "title": "Faktur",
-          "body": "Kelola faktur Anda."
-        },
-        "addresses": {
-          "title": "Alamat",
-          "body": "Kelola alamat Anda."
-        },
-        "team": {
-          "title": "Tim",
-          "body": "Kelola tim Anda."
-        },
-        "profile": {
-          "title": "Profil",
-          "body": "Kelola profil Anda."
-        },
-        "wishlist": {
-          "title": "Daftar Keinginan",
-          "body": "Kelola daftar keinginan Anda."
-        },
-        "rewards": {
-          "title": "Hadiah",
-          "body": "Kelola hadiah Anda."
-        },
-        "referrals": {
-          "title": "Referal",
-          "body": "Kelola referensi Anda."
-        }
-      },
-      "open": "Buka →",
-      "requestQuote": "Minta penawaran harga",
-      "addAddress": "Tambah alamat",
-      "yourPoints": "Poin Anda",
-      "friendsJoined": "Teman yang bergabung",
-      "howPoints": "Cara kerja poin",
-      "copyLink": "Salin tautan Anda",
-      "addresses": {
-        "home": "Rumah",
-        "office": "Kantor",
-        "parents": "Orang tua",
-        "studio": "Studio"
-      },
-      "states": {
-        "delivered": "Terkirim",
-        "shipped": "Dikirim",
-        "processing": "Diproses",
-        "sent": "Terkirim",
-        "accepted": "Diterima",
-        "draft": "Draf",
-        "default": "Default",
-        "saved": "Tersimpan"
-      }
-    }
-  },
-  "coupons": {
-    "cost": {
-      "planAndServers": "Ini menghitung paket dan server: {plan} biayanya {amount} per bulan, termasuk GST."
-    },
-    "view": {
-      "pause": "Jeda",
-      "resume": "Lanjutkan"
     }
   }
 }

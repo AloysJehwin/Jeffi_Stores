@@ -70,7 +70,8 @@ export default function PurchaseOrdersMobileList({
   const router = useRouter()
   const canWrite = useCanWrite('inventory')
   const [active, setActive] = useState<PO | null>(null)
-  const [actionsOpen, setActionsOpen] = useState(false)
+  // The action sheet takes the details sheet's place: one sheet at a time.
+  const [actionsFor, setActionsFor] = useState<PO | null>(null)
 
   function buildActions(po: PO): MobileAction[] {
     const actions: MobileAction[] = [
@@ -120,7 +121,7 @@ export default function PurchaseOrdersMobileList({
   return (
     <>
       {pos.map(po => (
-        <MobileListCard key={po.id} ariaLabel={t('purchaseOrders.mobile.open', { number: po.po_number })} onTap={() => setActive(po)}>
+        <MobileListCard key={po.id} ownId={po.id} ariaLabel={t('purchaseOrders.mobile.open', { number: po.po_number })} onTap={() => setActive(po)}>
           <div className="min-w-0 space-y-1">
             <div className="flex items-center justify-between gap-2">
               <span className="min-w-0 font-mono font-medium text-foreground text-sm [overflow-wrap:anywhere]"><Ltr>{po.po_number}</Ltr></span>
@@ -152,7 +153,10 @@ export default function PurchaseOrdersMobileList({
           active && (
             <button
               type="button"
-              onClick={() => setActionsOpen(true)}
+              onClick={() => {
+                setActionsFor(active)
+                setActive(null)
+              }}
               className="w-full bg-secondary-500 hover:bg-secondary-600 text-white text-sm font-semibold py-3 max-md:min-h-control rounded-lg transition-colors"
             >
               {t('purchaseOrders.mobile.actions')}
@@ -189,10 +193,10 @@ export default function PurchaseOrdersMobileList({
       </MobileDetailSheet>
 
       <MobileActionSheet
-        open={actionsOpen && !!active}
-        onClose={() => setActionsOpen(false)}
-        title={active?.po_number}
-        actions={active ? buildActions(active) : []}
+        open={!!actionsFor}
+        onClose={() => setActionsFor(null)}
+        title={actionsFor?.po_number}
+        actions={actionsFor ? buildActions(actionsFor) : []}
       />
     </>
   )

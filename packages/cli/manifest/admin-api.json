@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "07120f5b1f2ffd77975dbbf47de90f5cff69dd69b106a75a056dc21c5e67b6d9",
+ "manifestHash": "2bc6a9e4e2d023753b01cbec741ca6a9843245561af9edb2c16f2faf9176b0f7",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -8979,6 +8979,55 @@
       "type": "object",
       "properties": {
        "action": {
+        "const": "ids",
+        "type": "string"
+       },
+       "batch": {
+        "type": "string",
+        "pattern": "^[\\d :.+-]{19,40}$"
+       },
+       "ids": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "format": "uuid"
+        },
+        "minItems": 1,
+        "maxItems": 5000
+       },
+       "filter": {
+        "type": "string",
+        "maxLength": 8000
+       },
+       "moved": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "channel": {
+           "type": "string"
+          },
+          "batch": {
+           "type": "string",
+           "pattern": "^[\\d :.+-]{19,40}$"
+          }
+         },
+         "required": [
+          "channel",
+          "batch"
+         ]
+        },
+        "maxItems": 100
+       }
+      },
+      "required": [
+       "action"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "action": {
         "const": "rule",
         "type": "string"
        },
@@ -9365,11 +9414,7 @@
     {
      "name": "stock",
      "schema": {
-      "type": "string",
-      "enum": [
-       "low",
-       "out"
-      ]
+      "type": "string"
      }
     },
     {
@@ -16613,7 +16658,17 @@
     {
      "name": "channel",
      "schema": {
-      "type": "string"
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      ]
      }
     },
     {
@@ -16661,20 +16716,13 @@
      "schema": {
       "anyOf": [
        {
-        "type": "string",
-        "enum": [
-         "open"
-        ]
+        "type": "string"
        },
        {
-        "type": "string",
-        "enum": [
-         "unmatched",
-         "suggested",
-         "partial",
-         "matched",
-         "ignored"
-        ]
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
        }
       ]
      }
@@ -30751,6 +30799,108 @@
    "body": null,
    "summary": "GET /api/admin/labels/serial/products?q= — serialized products with in-stock serials, for the Serial-label product picker. One row per product/variant grain that actually has in-stock serials, with the count.",
    "command": "labels-serial products"
+  },
+  {
+   "id": "admin GET /api/admin/list-columns",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/list-columns",
+   "gatewayPath": "/v1/admin/list-columns",
+   "file": "admin-service/src/app/api/(admin)/admin/list-columns/route.ts",
+   "pathParams": [],
+   "query": [
+    "list"
+   ],
+   "queryParams": [
+    {
+     "name": "list",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "List list columns",
+   "command": "list-columns get"
+  },
+  {
+   "id": "admin PUT /api/admin/list-columns",
+   "host": "admin",
+   "method": "PUT",
+   "path": "/api/admin/list-columns",
+   "gatewayPath": "/v1/admin/list-columns",
+   "file": "admin-service/src/app/api/(admin)/admin/list-columns/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "list": {
+      "type": "string"
+     },
+     "columns": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "{ list, columns }: the columns in order (`-key` hidden, `+key` an extra one); null brings the standard back.",
+   "command": "list-columns update"
+  },
+  {
+   "id": "admin POST /api/admin/list-columns/values",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/list-columns/values",
+   "gatewayPath": "/v1/admin/list-columns/values",
+   "file": "admin-service/src/app/api/(admin)/admin/list-columns/values/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "list": {
+      "type": "string"
+     },
+     "keys": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "The extra columns of the rows a list shows: { list, keys, ids } → { values: id → key → value }. Read-only; POST only because of the id list. Rows outside the list's own limits come back empty.",
+   "command": "list-columns values"
   },
   {
    "id": "admin POST /api/admin/logout",
@@ -60084,15 +60234,30 @@
    ],
    "query": [
     "count",
+    "dir",
+    "keys",
     "limit",
     "page",
     "pick",
     "q",
+    "sort",
     "suggested"
    ],
    "queryParams": [
     {
      "name": "count",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "dir",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "keys",
      "schema": {
       "type": "string"
      }
@@ -60122,6 +60287,12 @@
      }
     },
     {
+     "name": "sort",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
      "name": "suggested",
      "schema": {
       "type": "string"
@@ -60136,7 +60307,7 @@
    "guard": "auth",
    "platform": null,
    "body": null,
-   "summary": "One page of the supplier's products (?page, ?limit, ?q). ?count=1 answers how many there are, ?suggested=1 those to order again now, ?pick=1 a page of all products for choosing new ones.",
+   "summary": "One page of the supplier's products (?page, ?limit, ?q). ?count=1 answers how many there are, ?suggested=1 those to order again now, ?keys=1 every product that matches ?q.",
    "command": "suppliers products"
   },
   {
@@ -60165,6 +60336,10 @@
    "body": {
     "type": "object",
     "properties": {
+     "remove": {
+      "type": "array",
+      "items": {}
+     },
      "items": {
       "type": "array",
       "items": {}
@@ -60173,7 +60348,7 @@
    },
    "bodySource": "inferred",
    "bodyContentType": "application/json",
-   "summary": "Puts products on the supplier's list: { items: [{ product_id, variant_id, sub_variant_id }] }.",
+   "summary": "Puts products on the supplier's list: { items: [{ product_id, variant_id, sub_variant_id }] }; { remove: [...] } takes them off it, as DELETE does one.",
    "command": "suppliers products-create"
   },
   {

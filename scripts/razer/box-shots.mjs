@@ -9,6 +9,7 @@ import path from 'node:path'
 import { createRequire } from 'node:module'
 import { slot, ROOT, SECRET, TOOLS, EDGE, ROOT_DOMAIN, SLUG, ABROAD, HOSTS, hostsOf, MAILPIT, OWNER, RUNNER, PLAYWRIGHT, log, die, sleep, sh, ok, slugOf, readJson, writeJson, mins, checkBranch, lockOrSay, previewAlive, previewDied, tombOf, previewFile, touchPreview, previews } from './box-lib.mjs'
 import { phoneFacts } from './box-audit.mjs'
+import { walkPage, walksOf } from './box-steps.mjs'
 
 // ── the local edge: https for the test store's hosts on the box, as live's edge would, cert header included ─────────
 export function edgeTls() {
@@ -417,9 +418,10 @@ export async function cmdShots(a) {
   const hosts = o.abroad ? hostsOf(ABROAD) : HOSTS
   if (!hosts[app]) die(`--app is one of: ${Object.keys(hosts).join(', ')}`)
   if (o.abroad && o.base) die("--abroad shoots the deployed German store; a preview runs on the Indian one's settings")
-  if (!o.paths) die('--paths /a,/b is needed')
+  if (!o.paths && !o.steps) die('--paths /a,/b (or --steps <file>) is needed')
   const widths = o.widths.split(',').map(Number)
-  const paths = o.paths.split(',').map(p => (p.startsWith('/') ? p : `/${p}`))
+  const paths = (o.paths ?? '').split(',').filter(Boolean).map(p => (p.startsWith('/') ? p : `/${p}`))
+  const walks = o.steps ? walksOf(Buffer.from(o.steps, 'base64').toString()) : []
   const email = (o.as || RUNNER).toLowerCase()
   // The storefront's pages are public: a shopper signs in only when --as names one.
   if (app === 'storefront' && !o.as) o.guest = true
@@ -435,7 +437,7 @@ export async function cmdShots(a) {
   const dir = `${ROOT}/shots/${o.dest.replace(/[^A-Za-z0-9._-]/g, '')}`
   fs.mkdirSync(dir, { recursive: true })
   // Pictures of a preview start in less room: a console preview's own share leaves 1.8 GB, and a queue would outlast its idle time.
-  const freeSlot = await slot(`${app} ${o.paths.slice(0, 60)}`, 'shots', o.base?.startsWith('preview:') ? { gb: 1.5, why: '' } : undefined)
+  const freeSlot = await slot(`${app} ${(o.paths ?? walks.map(x => x.name).join(',')).slice(0, 60)}`, 'shots', o.base?.startsWith('preview:') ? { gb: 1.5, why: '' } : undefined)
   if (o['deployed-api'] && !Object.keys(routes).length) die('--deployed-api goes with --base preview:<branch>')
   // The business app's own API is only /api/health and /ready: its sign-in and data calls are served by the store's
   // other services, which a preview doesn't run.
@@ -517,7 +519,7 @@ export async function cmdShots(a) {
         list.push(`${await consoleText(m)}${at}`.slice(0, 4000))
       }).on('pageerror', e => { if (errors.length < 20) errors.push(`uncaught: ${String(e.stack || e.message || e)}`.slice(0, 4000)) })
       let asRead = null
-      for (const { p, rtl } of paths.flatMap(p => (turned ? [{ p }, { p, rtl: true }] : [{ p }]))) {
+      for (const { p, rtl, walk } of [...paths.flatMap(p => (turned ? [{ p }, { p, rtl: true }] : [{ p }])), ...walks.map(walk => ({ p: walk.path, walk }))]) {
         const page = rtl ? turned : straight
         errors = []
         const name = `${app}${p === '/' ? '_home' : p.replace(/[^A-Za-z0-9]+/g, '_').replace(/_$/, '')}-${w}${rtl ? '-rtl' : ''}.png`
@@ -533,6 +535,14 @@ export async function cmdShots(a) {
             res = await page.goto(base + p, { waitUntil: 'load', timeout: 90000 })
           }
           await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {})
+          if (walk) {
+            await sleep(Number(o.wait || 400))
+            const list = errors
+            const done = await walkPage(page, walk, { file: s => name.replace(`-${w}.png`, `__${s}-${w}.png`), dir, width: w, status: res?.status() ?? null, errors: () => list, audit: !!o.audit, pictures: !o['no-pictures'] })
+            results.push(...done)
+            for (const r of done) log(`${String(r.status).padEnd(4)} ${r.file.padEnd(60)} open: ${r.layers.join(' + ') || '-'}${r.layers.length > 1 ? '  MORE THAN ONE' : ''}${r.overflowX || r.wide.length ? `  too wide: ${r.overflowX ?? r.wide[0]}` : ''}${r.error ? `  ERR ${r.error}` : ''}`)
+            continue
+          }
           const info = await page.evaluate(async () => {
             // Lazy sections load as they scroll into view; then back to the top.
             const step = innerHeight * 0.8

@@ -536,7 +536,8 @@
     "filters": {
       "exportFailed": "એક્સપોર્ટ નિષ્ફળ",
       "invalidField": "અમાન્ય ફીલ્ડ",
-      "valuesFailed": "કિંમતો લોડ કરી શકાઈ નહીં"
+      "valuesFailed": "કિંમતો લોડ કરી શકાઈ નહીં",
+      "tooManyValues": "એક ફિલ્ટર વધુમાં વધુ {max} મૂલ્યો લે છે; આમાં {count} છે."
     },
     "heroSlides": {
       "slideNotFound": "સ્લાઇડ મળી નથી",
@@ -2272,6 +2273,13 @@
       "noEmail": "{count} પાસે ઇમેઇલ નથી",
       "missing": "{count} માં ઇમેઇલમાં વપરાતા ટોકન માટે મૂલ્ય નથી",
       "failed": "{count} નિષ્ફળ"
+    },
+    "details": {
+      "message": "સંદેશ",
+      "sent": "મોકલ્યાનો સમય",
+      "addresses": "પ્રાપ્તકર્તા અને મોકલનાર",
+      "record": "રેકોર્ડ",
+      "template": "ટેમ્પ્લેટ"
     }
   },
   "dataSource": {

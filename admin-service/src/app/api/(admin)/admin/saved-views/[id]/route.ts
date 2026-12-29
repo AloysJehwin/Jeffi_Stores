@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { getEntity } from '@/lib/filters/registry'
+import { filterLimitAnswer } from '@/lib/filters/limit-answer'
 import { mayRead } from '@/lib/filters/scopes'
 import {
   MAX_QUERY_LENGTH,
@@ -73,6 +74,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     }
     return updated ? NextResponse.json({ view: updated }) : notFound()
   } catch (err) {
+    const limit = await filterLimitAnswer(err)
+    if (limit) return limit
     console.error('[saved-views] update', err)
     const t = await getTranslations('admin.core')
     return NextResponse.json({ error: t('api.savedViews.updateFailed') }, { status: 500 })

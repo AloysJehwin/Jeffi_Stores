@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { controllerPageArea } from '@/lib/controller-auth/page'
-import { PageHeader } from '@/components/admin/kit/layout'
+import { DetailHeader } from '@/components/admin/kit/actions'
 import { Badge, TabLinks } from '@/components/admin/kit/core'
 import { getTenant } from '@/lib/tenant-registry'
 import { parsePeriod } from '@/lib/overview/period'
@@ -38,17 +38,13 @@ export default async function StoreSpendPage({ params, searchParams }: { params:
   const tabs = SPEND_TABS.map(k => ({ id: k, label: isSpendCategory(k) ? categoryText(t, k) : t('spend.tabs.overview'), href: k === 'overview' ? `/spend/${id}` : `/spend/${id}?tab=${k}` }))
   return (
     <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4">
-      <PageHeader
+      <DetailHeader
         back={{ href: spendHref('/spend', q), label: t('nav.spend') }}
         title={tenant.display_name || tenant.slug}
-        description={t('spend.object.description')}
-        badges={
-          <>
-            {flagship && <Badge tone="blue">{t('spend.flagship')}</Badge>}
-            <TenantStatus status={tenant.status} />
-          </>
-        }
+        subtitle={t('spend.object.description')}
+        status={flagship && <Badge tone="blue">{t('spend.flagship')}</Badge>}
         actions={<SpendLinks id={id} />}
+        states={<TenantStatus status={tenant.status} />}
       />
       <TabLinks
         tabs={tabs}

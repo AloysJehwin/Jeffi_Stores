@@ -7,6 +7,7 @@ import { GroupLabel, PctBadge } from '@/components/admin/kit/stats'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { delta, ratio } from '@/lib/overview/period'
 import type { ChannelCard, ChannelMetric } from '@controller/lib/outreach/kpis/report'
+import { TAB_AREAS, type AreaOf } from './areas'
 import MetricInfo from './MetricInfo'
 
 const WORSE_WHEN_UP = new Set(['failed', 'optedOut'])
@@ -48,12 +49,12 @@ export function ChannelStat({ metric: m }: { metric: ChannelMetric }) {
 
 // i18n-keys: controller.workflows.kpis.channels.names.*, controller.workflows.kpis.channels.measured.*, controller.workflows.kpis.channels.improve.*
 /** WhatsApp, SMS, email, Showcase and store sign-ups for the same filters. */
-export default function ChannelKpis({ channels }: { channels: ChannelCard[] }) {
+export default function ChannelKpis({ channels, area = TAB_AREAS }: { channels: ChannelCard[]; area?: AreaOf }) {
   const t = useTranslations('controller.workflows.kpis')
   return (
     <section className="space-y-2">
       <GroupLabel title={t('sections.channels')} hint={t('sections.channelsHint')} />
-      <WidgetArea area="console.workflows.kpis.channels" kind="blocks" cols={3} className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <WidgetArea area={area('channels')} kind="blocks" cols={3} className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {channels.map(c => {
           const name = t(`channels.names.${c.channel}`)
           return (

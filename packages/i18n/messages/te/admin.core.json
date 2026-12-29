@@ -536,7 +536,8 @@
     "filters": {
       "exportFailed": "ఎక్స్‌పోర్ట్ విఫలమైంది",
       "invalidField": "చెల్లని ఫీల్డ్",
-      "valuesFailed": "విలువలను లోడ్ చేయలేకపోయాం"
+      "valuesFailed": "విలువలను లోడ్ చేయలేకపోయాం",
+      "tooManyValues": "ఒక ఫిల్టర్ గరిష్ఠంగా {max} విలువలు తీసుకుంటుంది; ఇందులో {count} ఉన్నాయి."
     },
     "heroSlides": {
       "slideNotFound": "స్లైడ్ దొరకలేదు",
@@ -2272,6 +2273,13 @@
       "noEmail": "{count}కు ఇమెయిల్ లేదు",
       "missing": "{count}లో ఇమెయిల్ ఉపయోగించే టోకెన్‌కు విలువ లేదు",
       "failed": "{count} విఫలం"
+    },
+    "details": {
+      "message": "సందేశం",
+      "sent": "పంపిన సమయం",
+      "addresses": "గ్రహీత మరియు పంపినవారు",
+      "record": "రికార్డు",
+      "template": "టెంప్లేట్"
     }
   },
   "dataSource": {

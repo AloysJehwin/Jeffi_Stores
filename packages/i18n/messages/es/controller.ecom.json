@@ -2301,7 +2301,9 @@
         "walletTopup": "Recarga del monedero",
         "siteDesign": "Diseño del sitio"
       },
-      "view": "Ver"
+      "view": "Ver",
+      "held": "Aún no emitida",
+      "heldWhy": "Las facturas a tiendas fuera de la India se emiten con nuestra carta de compromiso para exportaciones (LUT), que aún no está registrada. Tu factura llegará por correo electrónico en cuanto lo esté."
     },
     "close": {
       "title": "Cerrar tienda",
@@ -2379,7 +2381,8 @@
     "secure": {
       "title": "Pago seguro con UPI",
       "note": "Tu PIN de UPI solo lo introduces en tu propia app de UPI. Nunca te lo pediremos."
-    }
+    },
+    "breakdownOwn": "Pagas <strong>{total}</strong>. La factura se envía por correo electrónico tras el pago."
   },
   "ledger": {
     "title": "Registro de liquidaciones",

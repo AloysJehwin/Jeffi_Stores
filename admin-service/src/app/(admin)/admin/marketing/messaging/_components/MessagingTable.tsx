@@ -193,6 +193,8 @@ export default function MessagingTable({
       cols={cols}
       rowKey={c => c.id}
       exportKey="messaging"
+      ownColumns={{ list: 'messaging' }}
+      cardHead={{ title: 'title', status: 'status' }}
       total={total}
       page={page}
       pageSize={pageSize}

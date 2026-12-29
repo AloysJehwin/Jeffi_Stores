@@ -1,6 +1,7 @@
 import type { FieldKeys, FieldSql, FilterEntity } from '@jeffi/list-filters'
 import { REVIEW_FORM_FIELDS } from '../fields/review-forms'
 import { col, containsSearch, localTime, nullableTs, yesNo } from './shared'
+import { changedBy, createdBy, lc } from './columns'
 
 type ReviewFormKey = FieldKeys<typeof REVIEW_FORM_FIELDS>
 
@@ -21,6 +22,11 @@ export const REVIEW_FORMS_ENTITY: FilterEntity<ReviewFormKey> = {
   noun: 'Forms',
   root: 'review_forms',
   alias: 'rf',
+  columns: [
+    lc('created', 'rf.created_at', 'datetime', { label: 'created_at' }),
+    createdBy(['review_forms', 'review_form'], 'rf.id'),
+    changedBy(['review_forms', 'review_form'], 'rf.id'),
+  ],
   base: ['rf.is_draft = false'],
   fields: REVIEW_FORM_FIELDS,
   sql: SQL,

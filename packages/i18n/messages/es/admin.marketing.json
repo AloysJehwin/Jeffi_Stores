@@ -4999,6 +4999,12 @@
       "failed": "{count, plural, one {No se pudo enviar {shown}. {reason}} many {No se pudieron enviar {shown}. {reason}} other {No se pudieron enviar {shown}. {reason}}}",
       "started": "{count, plural, one {Se está enviando {shown} producto. El historial de cambios muestra el resultado.} many {Se están enviando {shown} productos. El historial de cambios muestra el resultado.} other {Se están enviando {shown} productos. El historial de cambios muestra el resultado.}}"
     },
+    "run": {
+      "choosingOn": "{count, plural, one {Eligiendo {shown} producto para {channel}…} many {Eligiendo {shown} productos para {channel}…} other {Eligiendo {shown} productos para {channel}…}}",
+      "choosingOff": "{count, plural, one {Quitando {shown} producto de {channel}…} many {Quitando {shown} productos de {channel}…} other {Quitando {shown} productos de {channel}…}}",
+      "failed": "{count, plural, one {No se pudo enviar {shown} publicación.} many {No se pudieron enviar {shown} publicaciones.} other {No se pudieron enviar {shown} publicaciones.}}",
+      "held": "{count, plural, one {{shown} de ellos es de una marca que {channel} no ha aprobado, así que no se envía allí.} many {{shown} de ellos son de una marca que {channel} no ha aprobado, así que no se envían allí.} other {{shown} de ellos son de una marca que {channel} no ha aprobado, así que no se envían allí.}}"
+    },
     "rule": {
       "title": "Productos nuevos",
       "toggle": "Elegir los productos nuevos automáticamente",

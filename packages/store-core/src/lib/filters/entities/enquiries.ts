@@ -2,6 +2,7 @@ import { escapeLike, type FieldKeys, type FieldSql, type FilterEntity } from '@j
 import { ENQUIRY_SOURCES, WAITING_HOURS } from '@/lib/enquiries/sources'
 import { ENQUIRY_FIELDS, ENQUIRY_KIND_OPTIONS, ENQUIRY_STATUS_OPTIONS } from '../fields/enquiries'
 import { col, localTime, worded } from './shared'
+import { changedBy, lc } from './columns'
 
 // Enquiries of IndiaMART, TradeIndia and JustDial (channel_enquiries e).
 
@@ -41,6 +42,17 @@ export const ENQUIRIES_ENTITY: FilterEntity<EnquiryKey> = {
   noun: 'Enquiries',
   root: 'channel_enquiries',
   alias: 'e',
+  columns: [
+    lc('city', 'e.buyer_city'),
+    lc('state', 'e.buyer_state'),
+    lc('pincode', 'e.buyer_pincode'),
+    lc('country', 'e.buyer_country'),
+    lc('email', 'e.buyer_email'),
+    lc('quantity', 'e.quantity', 'number'),
+    lc('replied', 'e.replied_at', 'datetime', { label: 'replied_at' }),
+    lc('updated_at', 'e.updated_at', 'datetime'),
+    changedBy(['channel_enquiries'], 'e.id'),
+  ],
   fields: ENQUIRY_FIELDS,
   sql: SQL,
   period: 'received',

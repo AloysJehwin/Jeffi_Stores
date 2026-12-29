@@ -14,5 +14,11 @@ export function readScopes(list: Scoped, exporting = false): string | string[] {
   return list.alsoScopes?.length ? [own, ...list.alsoScopes] : own
 }
 
+/** The admin's scopes as a check, for what a column of a list takes besides the list's. */
+export const grantsOf =
+  (admin: { role: string; scopes: string[] }) =>
+  (scope: string): boolean =>
+    hasScope(admin.role, admin.scopes, scope)
+
 export const mayRead = (admin: { role: string; scopes: string[] }, list: Scoped) =>
   [readScopes(list)].flat().every(s => hasScope(admin.role, admin.scopes, s))

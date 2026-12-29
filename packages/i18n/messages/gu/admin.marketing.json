@@ -4512,6 +4512,12 @@
       "failed": "{count, plural, one {{shown} મોકલી શકાયું નહીં. {reason}} other {{shown} મોકલી શકાયાં નહીં. {reason}}}",
       "started": "{count, plural, one {{shown} પ્રોડક્ટ મોકલાઈ રહી છે. પરિણામ ફેરફારના ઇતિહાસમાં દેખાશે.} other {{shown} પ્રોડક્ટ મોકલાઈ રહી છે. પરિણામ ફેરફારના ઇતિહાસમાં દેખાશે.}}"
     },
+    "run": {
+      "choosingOn": "{count, plural, one {{channel} માટે {shown} પ્રોડક્ટ પસંદ થઈ રહી છે…} other {{channel} માટે {shown} પ્રોડક્ટ પસંદ થઈ રહી છે…}}",
+      "choosingOff": "{count, plural, one {{channel} પરથી {shown} પ્રોડક્ટ દૂર થઈ રહી છે…} other {{channel} પરથી {shown} પ્રોડક્ટ દૂર થઈ રહી છે…}}",
+      "failed": "{count, plural, one {{shown} લિસ્ટિંગ મોકલી શકાયું નહીં.} other {{shown} લિસ્ટિંગ મોકલી શકાયાં નહીં.}}",
+      "held": "{count, plural, one {આમાંથી {shown} ની બ્રાન્ડને {channel} એ મંજૂરી આપી નથી, તેથી તે ત્યાં મોકલાતી નથી.} other {આમાંથી {shown} ની બ્રાન્ડને {channel} એ મંજૂરી આપી નથી, તેથી તે ત્યાં મોકલાતી નથી.}}"
+    },
     "rule": {
       "title": "નવી પ્રોડક્ટ",
       "toggle": "નવી પ્રોડક્ટ આપમેળે પસંદ કરો",

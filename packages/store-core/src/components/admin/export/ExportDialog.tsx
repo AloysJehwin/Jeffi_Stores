@@ -28,6 +28,7 @@ import {
   type FilterValues,
 } from '@/lib/export/types'
 import { useExportRowsSnapshot } from './export-rows'
+import { useShownColumnKeys } from '@/components/admin/kit/own-columns'
 import SheetsExport from './SheetsExport'
 
 export interface ExportDialogProps {
@@ -78,6 +79,9 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
   const toast = useActionToast()
   const confirm = useConfirm()
   const rows = useExportRowsSnapshot(exportKey)
+  const tk = useTranslations('admin.kit')
+  // "My columns": the list's columns as the person shows them, where the export has them.
+  const shownKeys = useShownColumnKeys(exportKey)
   const [schema, setSchema] = useState<ExportSchema | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [opts, setOpts] = useState<ExportOptions | null>(null)
@@ -230,6 +234,7 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
   const byKey = new Map(cols.map(c => [c.key, c]))
   const picked = opts ? opts.columns.filter(k => byKey.has(k)) : []
   const ordered = opts ? [...picked, ...cols.map(c => c.key).filter(k => !picked.includes(k))] : []
+  const mine = shownKeys?.filter(k => byKey.has(k)) ?? []
   const move = (from: number, to: number) => {
     if (!opts || to < 0 || to >= ordered.length || from === to) return
     const next = [...ordered]
@@ -456,6 +461,11 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
               <button type="button" className="inline-flex items-center gap-1 text-accent-600 hover:underline" onClick={() => set({ columns: defaultColumns(cols) })}>
                 <RotateCcw className="h-3 w-3" /> {t('shared.export.resetOrder')}
               </button>
+              {mine.length > 0 && (
+                <button type="button" className="text-accent-600 hover:underline" onClick={() => set({ columns: mine })}>
+                  {tk('listTools.columns.myColumns')}
+                </button>
+              )}
             </div>
             <ul className="max-h-64 space-y-1 overflow-y-auto pe-1">
               {ordered.map((k, i) => {

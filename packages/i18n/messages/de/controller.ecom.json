@@ -2301,7 +2301,9 @@
         "walletTopup": "Guthaben-Aufladung",
         "siteDesign": "Website-Design"
       },
-      "view": "Ansehen"
+      "view": "Ansehen",
+      "held": "Noch nicht ausgestellt",
+      "heldWhy": "Rechnungen an Shops außerhalb Indiens stellen wir unter unserer Verpflichtungserklärung für Exporte (LUT) aus, die noch nicht vorliegt. Ihre Rechnung folgt per E-Mail, sobald sie vorliegt."
     },
     "close": {
       "title": "Shop schließen",
@@ -2379,7 +2381,8 @@
     "secure": {
       "title": "Sichere UPI-Zahlung",
       "note": "Ihre UPI-PIN geben Sie nur in Ihrer eigenen UPI-App ein. Wir fragen nie danach."
-    }
+    },
+    "breakdownOwn": "Sie zahlen <strong>{total}</strong>. Nach der Zahlung erhalten Sie die Rechnung per E-Mail."
   },
   "ledger": {
     "title": "Auszahlungsabrechnungen",

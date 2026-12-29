@@ -11,7 +11,7 @@ controller-service/src/app/(ecom)/ecom/apps/_demos/MailerDemo.tsx time  # sample
 controller-service/src/app/(ecom)/ecom/apps/_demos/kit.tsx money time  # sample Indian store
 controller-service/src/app/(ecom)/ecom/dashboard/billing/AdFreeCard.tsx money time  # Jeffi's own billing, always in rupees and on Indian time
 controller-service/src/app/(ecom)/ecom/dashboard/billing/BillingClient.tsx money time  # Jeffi's own billing, always in rupees and on Indian time
-controller-service/src/app/(ecom)/ecom/dashboard/billing/Invoices.tsx time  # Jeffi's own billing, always in rupees and on Indian time
+controller-service/src/app/(ecom)/ecom/dashboard/billing/Invoices.tsx time  # Jeffi's own billing, dated on Indian time
 controller-service/src/app/(ecom)/ecom/dashboard/billing/MessagingAddonCard.tsx money time  # Jeffi's own billing, always in rupees and on Indian time
 controller-service/src/app/(ecom)/ecom/dashboard/billing/subscribe/page.tsx money time  # Jeffi's own billing, always in rupees and on Indian time
 controller-service/src/app/(ecom)/ecom/onboard/OnboardWizard.tsx time  # a returning owner's old backup: when Jeffi took it and how long Jeffi keeps it, on Indian time

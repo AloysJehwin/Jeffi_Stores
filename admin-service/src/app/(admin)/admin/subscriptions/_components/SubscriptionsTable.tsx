@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
 import { DataTable, StatusBadge, type DataCol, type LoadPage } from '@/components/admin/kit'
+import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import { useUnitWord } from '@/components/shared/UnitLabel'
 import { countText, formatters, intervalText, statusMap } from '../_status'
 import type { AdminSubscriptionListItem as SubscriptionRow } from '@/lib/queries/subscriptions'
@@ -55,7 +56,7 @@ export default function SubscriptionsTable({
 
   const cols: DataCol<SubscriptionRow>[] = [
     {
-      key: 'customer',
+      key: 'customer', exportKey: 'email',
       label: t('subscriptions.cols.customer'),
       sortParam: 'customer',
       render: s => (
@@ -79,7 +80,7 @@ export default function SubscriptionsTable({
       ),
     },
     {
-      key: 'plan',
+      key: 'plan', exportKey: 'interval',
       label: t('subscriptions.cols.plan'),
       sortParam: 'plan',
       hideBelow: 'lg',
@@ -91,8 +92,8 @@ export default function SubscriptionsTable({
       ),
     },
     { key: 'amount', label: t('subscriptions.cols.perCycle'), num: true, sortParam: 'amount', render: s => inr(s.amount) },
-    { key: 'cycle', label: t('subscriptions.cols.cycle'), sortParam: 'cycle', sortType: 'number', hideBelow: 'lg', render: s => (s.totalCycles ? t('subscriptions.table.cycleOf', { current: s.currentCycle, total: s.totalCycles }) : `${s.currentCycle}`) },
-    { key: 'next', label: t('subscriptions.cols.nextCharge'), sortParam: 'next', sortType: 'date', hideBelow: 'xl', render: s => (s.status === 'active' && !s.cancelAtCycleEnd ? fmtDate(s.currentEnd) : '—') },
+    { key: 'cycle', exportKey: 'current_cycle', label: t('subscriptions.cols.cycle'), sortParam: 'cycle', sortType: 'number', hideBelow: 'lg', render: s => (s.totalCycles ? t('subscriptions.table.cycleOf', { current: s.currentCycle, total: s.totalCycles }) : `${s.currentCycle}`) },
+    { key: 'next', exportKey: 'next_renewal', label: t('subscriptions.cols.nextCharge'), sortParam: 'next', sortType: 'date', hideBelow: 'xl', render: s => (s.status === 'active' && !s.cancelAtCycleEnd ? fmtDate(s.currentEnd) : '—') },
     { key: 'status', label: t('subscriptions.cols.status'), sortParam: 'status', render: s => <Status s={s} /> },
   ]
 
@@ -104,13 +105,15 @@ export default function SubscriptionsTable({
       cols={cols}
       rowKey={s => s.id}
       exportKey="subscriptions"
+      ownColumns={{ list: 'subscriptions' }}
+      cardHead={{ title: 'customer', status: 'status', amount: 'amount' }}
       total={total}
       page={page}
       pageSize={pageSize}
       pageHref={pageHref}
       empty={t('subscriptions.table.empty')}
       mobileCard={s => (
-        <Link href={href(s)} className="block rounded-xl border border-border-default bg-surface-elevated p-4">
+        <MobileListCard href={href(s)} ownId={s.id} ariaLabel={[s.customerName, s.productName].filter(Boolean).join(' · ')}>
           <div className="flex justify-between gap-2">
             <p className="min-w-0 break-words font-medium text-foreground">{s.customerName}</p>
             <div className="shrink-0 text-end">
@@ -123,7 +126,7 @@ export default function SubscriptionsTable({
               ? t('subscriptions.table.mobileMetaOf', { plan: plan(s), amount: inr(s.amount), current: s.currentCycle, total: s.totalCycles })
               : t('subscriptions.table.mobileMeta', { plan: plan(s), amount: inr(s.amount), current: s.currentCycle })}
           </p>
-        </Link>
+        </MobileListCard>
       )}
     />
   )

@@ -29,7 +29,8 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { fmtQty } from '@/lib/shared/number-display'
 import { RETURN_FIELDS, REQUEST_SEARCH } from '@/lib/filters/fields/returns'
 import RequestCardsLoading from './_components/RequestCardsLoading'
-import Ltr from '@/components/ui/Ltr'
+import { useCardDetails, type CardDetail } from '@/components/admin/kit/card-details'
+import { RequestDetails, useRequestDetails } from './_components/request-details'
 
 interface ReturnRow {
   id: string
@@ -101,12 +102,7 @@ const CONDITION_OPTIONS = [
 
 const DMY = { day: 'numeric', month: 'numeric', year: 'numeric' } as const
 
-function customerName(row: ReturnRow, unknown: string) {
-  const full = `${row.first_name || ''} ${row.last_name || ''}`.trim()
-  return full || row.customer_name || unknown
-}
-
-function ReturnCard({ row, onValuated }: { row: ReturnRow; onValuated: () => void }) {
+function ReturnCard({ row, details, onValuated }: { row: ReturnRow; details: CardDetail<ReturnRow>[]; onValuated: () => void }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const f = useStoreFormatters()
@@ -174,41 +170,7 @@ function ReturnCard({ row, onValuated }: { row: ReturnRow; onValuated: () => voi
 
       <div className="p-4 space-y-4">
         {/* Customer + reason */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm [&>*]:min-w-0">
-          <div>
-            <p className="text-foreground-secondary text-xs mb-0.5">{t('returns.cols.customer')}</p>
-            <p className="font-medium text-foreground">{customerName(row, t('returns.card.unknown'))}</p>
-            <p className="text-foreground-muted text-xs break-words">{row.user_email || row.customer_email || ''}</p>
-          </div>
-          <div>
-            <p className="text-foreground-secondary text-xs mb-0.5">{t('returns.cols.reason')}</p>
-            {/* i18n-keys: admin.commerce.returns.reason.* */}
-            <p className="font-medium text-foreground">{REASON_KEYS[row.reason] ? t(`returns.reason.${REASON_KEYS[row.reason]}`) : row.reason}</p>
-          </div>
-          {row.rvp_awb_number && (
-            <div>
-              <p className="text-foreground-secondary text-xs mb-0.5">RVP AWB</p>{/* i18n-ignore */}
-              <p className="font-mono text-sm text-foreground break-all"><Ltr>{row.rvp_awb_number}</Ltr></p>
-              {row.rvp_created_at && (
-                <p className="text-xs text-foreground-muted">
-                  {f.date(row.rvp_created_at, DMY)}
-                </p>
-              )}
-            </div>
-          )}
-          {row.return_tracking_number && (
-            <div>
-              <p className="text-foreground-secondary text-xs mb-0.5">{t('returns.card.returnTracking')}</p>
-              <p className="font-mono text-sm text-foreground break-words"><Ltr>{row.return_tracking_number}</Ltr></p>
-            </div>
-          )}
-          {row.received_at && (
-            <div>
-              <p className="text-foreground-secondary text-xs mb-0.5">{t('returns.card.receivedAt')}</p>
-              <p className="font-medium text-foreground">{f.date(row.received_at, DMY)}</p>
-            </div>
-          )}
-        </div>
+        <RequestDetails row={row} details={details} />
 
         {/* Returned items */}
         {row.items && row.items.length > 0 && (
@@ -373,6 +335,7 @@ const STATUS_TABS = [
 
 const OUTCOMES = ['all', 'approved', 'rejected']
 const PAGE_SIZE = 20
+const rowId = (r: ReturnRow) => String(r.id)
 
 export default function AdminReturnsClient() {
   const t = useTranslations('admin.commerce')
@@ -408,6 +371,7 @@ export default function AdminReturnsClient() {
   })
   const returns = list.rows
   useExportRows('returns', returns.map(r => String(r.id)))
+  const details = useCardDetails({ list: 'returns', details: useRequestDetails<ReturnRow>(REASON_KEYS), rows: returns, id: rowId })
 
   return (
     <div className="space-y-4">
@@ -477,7 +441,7 @@ export default function AdminReturnsClient() {
       ) : (
         <div className="space-y-3" data-tour="returns.list">
           {returns.map(row => (
-            <ReturnCard key={row.id} row={row} onValuated={list.reload} />
+            <ReturnCard key={row.id} row={row} details={details} onValuated={list.reload} />
           ))}
         </div>
       )}

@@ -1,4 +1,4 @@
-import { buildWhere, type FilterQuery } from '@jeffi/list-filters'
+import { buildWhere, columnSorts, type FilterQuery } from '@jeffi/list-filters'
 import {
   queryOne,
   queryMany,
@@ -210,7 +210,7 @@ export function productListOrder(by: { search?: string; sort?: string; dir?: str
     )
   const term = by.search?.trim()
   // Sorted by a column, the match has no say, and a value the statement doesn't use would fail it.
-  if (!term || (by.sort && Object.hasOwn(PRODUCTS_ENTITY.sorts ?? {}, by.sort))) return { orderBy: order('0::int'), params: [] }
+  if (!term || (by.sort && Object.hasOwn({ ...columnSorts(PRODUCTS_ENTITY), ...PRODUCTS_ENTITY.sorts }, by.sort))) return { orderBy: order('0::int'), params: [] }
   const rk = buildProductSearchRank(term, 'p.name', 'p.search_vector', startIdx, 'p.sku')
   const exact = `$${rk.nextIdx}`
   // An exact name or SKU (what picking a suggestion searches for) always leads.

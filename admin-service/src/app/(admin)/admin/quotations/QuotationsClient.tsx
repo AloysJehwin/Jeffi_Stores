@@ -8,8 +8,8 @@ import { formatNumber } from '@jeffi/i18n'
 import { quotationParties } from '@jeffi/gst/src/states'
 import { AlertCircle, Check, CheckCircle2, Download, Eye, FileCheck, FilePen, Plus, ScanBarcode } from 'lucide-react'
 import { QUOTATION_ALIASES, QUOTATION_FIELDS, QUOTATION_SEARCH } from '@jeffi/list-filters/fields'
-import { TabAction, TabActionsPortal, PageHeader, QUOTATION_STATUS, StatusBadge, badgeCls, Dialog, DraftLockBadge, DraftLockBanner, EmptyState, LockedFieldset, FormFooter, FormButton, fieldInputCls, useActionToast, InfiniteFooter, ListBusy, ListFilters, SortTh, fetchJson, useFilterQuery, useInfiniteList, useListSort, type SortCol, Pager, usePagedList, EMBEDDED_PAGE_SIZE, useStoreDay } from '@/components/admin/kit'
-import { LoadingForm, LoadingTable } from '@/components/admin/kit/skeleton'
+import { TabAction, TabActionsPortal, PageHeader, QUOTATION_STATUS, StatusBadge, badgeCls, Dialog, DraftLockBanner, LockedFieldset, FormFooter, FormButton, fieldInputCls, useActionToast, ListFilters, fetchJson, useFilterQuery, useInfiniteList, useListSort, usePagedList, EMBEDDED_PAGE_SIZE, useStoreDay } from '@/components/admin/kit'
+import { LoadingForm } from '@/components/admin/kit/skeleton'
 import { useDraftLock } from '@/hooks/useDraftLock'
 import { lockHeaders } from '@/lib/client/draft-lock-client'
 import { useToast } from '@/contexts/ToastContext'
@@ -21,7 +21,6 @@ import CountryPhoneInput from '@admin/app/(admin)/admin/warehouses/CountryPhoneI
 import { addressFormat, postcodeLabel } from '@/lib/shared/address-formats'
 import { moneyText } from '@/lib/orders/store-money'
 import { indianMobileDigits, storedPhone } from '@/lib/shared/phone'
-import RowActions from '@/components/admin/RowActions'
 import AdminSelect from '@/components/admin/AdminSelect'
 import GoogleDocsActions from '@/components/admin/google-docs/GoogleDocsActions'
 import { ap } from '@/lib/shared/admin-path'
@@ -49,24 +48,12 @@ import SerialEntryModal, {
   SerialPicker,
 } from '@/components/admin/SerialEntryModal'
 import DatePicker from '@/components/ui/DatePicker'
-import HoverCard from '@/components/ui/HoverCard'
 import Popover from '@/components/ui/Popover'
 import Toggle from '@/components/ui/Toggle'
 import { lineItemExGst } from '@/lib/catalog/pricing'
-import QuotationsMobileList from './_components/QuotationsMobileList'
-import { MobileSort } from '@/components/admin/kit/list-sort'
+import QuotationsTable from './_components/QuotationsTable'
 import { round2 } from '@/lib/catalog/gst'
 import Ltr from '@/components/ui/Ltr'
-
-// Sort column labels are catalog keys, translated at render.
-// i18n-keys: admin.commerce.quotations.cols.*
-const QUOTE_SORT_COLS: SortCol[] = [
-  { key: 'quote_number', label: 'quoteNo' },
-  { key: 'quote_date', label: 'date', type: 'date' },
-  { key: 'consignee_name', label: 'consignee' },
-  { key: 'total_amount', label: 'total', type: 'number' },
-  { key: 'status', label: 'status' },
-]
 
 export interface Quotation {
   id: string
@@ -145,8 +132,6 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
   // Abroad a saved number loads whole, in its saved (E.164) form.
   const loadedPhone = (raw: string) => (india ? raw.replace(/^\+?91/, '').replace(/\D/g, '').slice(-10) : storedPhone(raw, region?.country ?? 'IN') ?? raw)
   const phoneCountry = region?.country ?? 'IN'
-  // i18n-keys: admin.commerce.quotations.cols.*
-  const quoteCols = QUOTE_SORT_COLS.map(c => ({ ...c, label: t(`quotations.cols.${c.label}`) }))
   // The convert dialog's payment choices (values go to the server).
   const convertOptions = [
     { value: 'cash', label: t('quotations.payment.cash'), desc: t('quotations.payment.cashDesc') },
@@ -338,9 +323,6 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
     key: section === 'drafts' ? listKey : null,
     fetchPage: (p, signal) => fetchQuotes(p, signal, EMBEDDED_PAGE_SIZE),
   })
-  const quotations = section === 'drafts' ? draftList.rows : list.rows
-  const sortedQuotations = quotations
-  const loading = section === 'drafts' ? draftList.loading : list.loading
   const loadList = section === 'drafts' ? draftList.reload : list.reload
 
   function newQuotation() {
@@ -961,140 +943,20 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
           </div>
         )}
 
-        <ListBusy busy={loading || (section === 'drafts' && draftList.pager.loading)} dim={!loading}>
-        {loading ? (
-          <LoadingTable columns={[...quoteCols.map(c => c.label), '']} numeric={quoteCols.filter(c => c.type === 'number').map(c => c.label)} />
-        ) : quotations.length === 0 ? (
-          section === 'drafts' ? (
-            <EmptyState title={t('quotations.list.noDrafts')} />
-          ) : (
-            <EmptyState title={t('quotations.list.emptyTitle')} body={t('quotations.list.emptyBody')} />
-          )
-        ) : (
-          <>
-            <div data-tour="quotations.table" className="hidden overflow-hidden rounded-xl border border-border-default bg-surface-elevated md:block">
-              <div className="relative overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">
-                      {quoteCols.map(c => (
-                        <SortTh key={c.key} col={c} align={c.type === 'number' ? 'right' : 'left'} className="px-3 py-2.5 font-medium" />
-                      ))}
-                      <th className="px-3 py-2.5 text-end font-medium">
-                        <span className="sr-only">{t('quotations.cols.actions')}</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {sortedQuotations.map(q => (
-                      <tr key={q.id} className="cursor-pointer border-b border-border-default/60 last:border-0 hover:bg-surface-secondary/60" onClick={() => setSelectedQuote(q)}>
-                        <td className="px-3 py-2.5 font-mono font-semibold" onClick={e => e.stopPropagation()}>
-                          <HoverCard
-                            trigger={
-                              <a href={ap(`/admin/quotations/${q.id}/view`)} className="text-accent-500 hover:text-accent-600 hover:underline">
-                                {q.quote_number}
-                              </a>
-                            }
-                            align="left"
-                            side="bottom"
-                            width="260px"
-                          >
-                            <div className="space-y-2 p-3">
-                              <p className="font-mono text-sm font-semibold text-foreground"><Ltr>{q.quote_number}</Ltr></p>
-                              <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 font-sans text-xs font-normal">
-                                <span className="text-foreground-muted">{t('quotations.cols.customer')}</span>
-                                <span className="truncate font-medium text-foreground" title={q.consignee_name || undefined}>{q.consignee_name || '—'}</span>
-                                {q.consignee_phone && (
-                                  <>
-                                    <span className="text-foreground-muted">{t('quotations.cols.phone')}</span>
-                                    <span className="text-foreground"><Ltr>{q.consignee_phone}</Ltr></span>
-                                  </>
-                                )}
-                                {q.consignee_city && (
-                                  <>
-                                    <span className="text-foreground-muted">{t('quotations.cols.city')}</span>
-                                    <span className="text-foreground">
-                                      {q.consignee_city}
-                                      {q.consignee_state ? `, ${q.consignee_state}` : ''}
-                                    </span>
-                                  </>
-                                )}
-                                <span className="text-foreground-muted">{t('quotations.cols.date')}</span>
-                                <span className="text-foreground">{fmtDate(q.quote_date, locale, d => f.date(d))}</span>
-                                <span className="text-foreground-muted">{t('quotations.cols.total')}</span>
-                                <span className="font-semibold text-foreground">{cur(q.total_amount)}</span>
-                                <span className="text-foreground-muted">{t('quotations.cols.status')}</span>
-                                <span>
-                                  <StatusBadge status={q.status} map={QUOTATION_STATUS} />
-                                </span>
-                              </div>
-                            </div>
-                          </HoverCard>
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-2.5 text-foreground-secondary">{fmtDate(q.quote_date, locale, d => f.date(d))}</td>
-                        <td className="px-3 py-2.5 text-foreground">{q.consignee_name || '—'}</td>
-                        <td className="whitespace-nowrap px-3 py-2.5 text-end font-semibold tabular-nums text-foreground">{cur(q.total_amount)}</td>
-                        <td className="px-3 py-2.5">
-                          <StatusBadge status={q.status} map={QUOTATION_STATUS} />
-                          {q.lock && <span className="ms-1.5"><DraftLockBadge lock={q.lock} mine={q.lock.mine} /></span>}
-                        </td>
-                        <td className="px-3 py-2.5" onClick={e => e.stopPropagation()}>
-                          <div className="flex items-center justify-end gap-1">
-                            <RowActions
-                              size="sm"
-                              actions={[
-                                { key: 'edit', kind: 'edit', label: tc('actions.edit'), hidden: q.status !== 'draft' || q.from_rfq || !canWrite, onSelect: () => editQuotation(q.id) },
-                                { key: 'view', kind: 'open', label: t('quotations.list.viewDetail'), href: ap(`/admin/quotations/${q.id}/view`) },
-                                { key: 'download', kind: 'download', label: t('quotations.downloadPdf'), href: `/api/admin/quotations/${q.id}/pdf`, target: '_blank' },
-                                {
-                                  key: 'email',
-                                  kind: 'email',
-                                  label: t('quotations.list.sendEmailTo', { email: String(q.consignee_email) }),
-                                  hidden: q.status !== 'final' || !q.consignee_email,
-                                  busy: sendingEmailId === q.id,
-                                  onSelect: () => sendQuoteEmail(q.id),
-                                },
-                              ]}
-                            />
-                            {q.status === 'final' && !q.converted_order_id && canWrite && (
-                              <button onClick={() => startConvert(q)} title={t('quotations.convert.title')} className="control-sm whitespace-nowrap bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-50">
-                                {t('quotations.list.toInvoice')}
-                              </button>
-                            )}
-                            {q.status === 'final' && q.converted_order_id && (
-                              <a href={ap(`/admin/invoices/${q.converted_order_id}/view`)} className={`${badgeCls('blue')} hover:opacity-80`}>
-                                {t('quotations.list.invoicedLink')}
-                              </a>
-                            )}
-                            <RowActions
-                              size="sm"
-                              actions={[
-                                {
-                                  key: 'delete',
-                                  kind: 'delete',
-                                  label: tc('actions.delete'),
-                                  hidden: q.status !== 'draft' || !canWrite,
-                                  onSelect: () => deleteQuote(q.id),
-                                  confirm: { title: t('quotations.list.deleteTitle'), message: t('quotations.list.deleteMessage'), confirmLabel: tc('actions.delete'), variant: 'danger' },
-                                },
-                              ]}
-                            />
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-            <div className="md:hidden">
-              <MobileSort cols={quoteCols} className="mb-2" />
-              <QuotationsMobileList quotations={sortedQuotations} canWrite={canWrite} sendingEmailId={sendingEmailId} onSendEmail={sendQuoteEmail} onDelete={deleteQuote} onConvert={startConvert} />
-            </div>
-          </>
-        )}
-        </ListBusy>
-        {section === 'drafts' ? <Pager control={draftList.pager} noun={t('quotations.draftsNoun')} /> : <InfiniteFooter shown={quotations.length} control={list} noun={t('quotations.nounLower')} />}
+        <QuotationsTable
+          section={section}
+          list={list}
+          drafts={draftList}
+          canWrite={canWrite}
+          cur={cur}
+          date={d => fmtDate(d, locale, x => f.date(x))}
+          sendingEmailId={sendingEmailId}
+          onOpen={setSelectedQuote}
+          onEdit={editQuotation}
+          onSendEmail={sendQuoteEmail}
+          onConvert={startConvert}
+          onDelete={deleteQuote}
+        />
         <QuotationDetailModal q={selectedQuote} onClose={() => setSelectedQuote(null)} />
         <QrPaymentDialog intent={qrIntent} onClose={() => setQrIntent(null)} onDone={qrDone} onNewQr={newQr} />
         <Dialog

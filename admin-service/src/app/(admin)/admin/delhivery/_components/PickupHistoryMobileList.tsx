@@ -51,7 +51,8 @@ export default function PickupHistoryMobileList({
   const pickupDate = (s: string) => formatters.date(s, { day: '2-digit', month: 'short', year: 'numeric' })
   const requestedAt = (s: string) => formatters.date(s, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
   const [active, setActive] = useState<PickupRequest | null>(null)
-  const [actionsOpen, setActionsOpen] = useState(false)
+  // The action sheet takes the details sheet's place: one sheet at a time.
+  const [actionsFor, setActionsFor] = useState<PickupRequest | null>(null)
 
   function buildActions(req: PickupRequest): MobileAction[] {
     const actions: MobileAction[] = []
@@ -78,10 +79,7 @@ export default function PickupHistoryMobileList({
           key: `status-${opt.value}`,
           label: t('delhivery.mobile.mark', { status: opt.label }),
           disabled: updatingId === req.id,
-          onSelect: () => {
-            setActive(null)
-            onStatusChange(req, opt.value)
-          },
+          onSelect: () => onStatusChange(req, opt.value),
         })
       }
     }
@@ -95,6 +93,7 @@ export default function PickupHistoryMobileList({
         return (
           <MobileListCard
             key={req.id}
+            ownId={req.id}
             ariaLabel={t('delhivery.mobile.openPickup', { id: req.pickup_id ?? req.id.slice(0, 8) })}
             onTap={() => setActive(req)}
           >
@@ -126,7 +125,10 @@ export default function PickupHistoryMobileList({
           active && buildActions(active).length > 0 ? (
             <button
               type="button"
-              onClick={() => setActionsOpen(true)}
+              onClick={() => {
+                setActionsFor(active)
+                setActive(null)
+              }}
               className="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold py-3 max-md:min-h-control rounded-lg transition-colors"
             >
               {t('delhivery.history.actions')}
@@ -163,10 +165,10 @@ export default function PickupHistoryMobileList({
       </MobileDetailSheet>
 
       <MobileActionSheet
-        open={actionsOpen && !!active}
-        onClose={() => setActionsOpen(false)}
-        title={active ? t('delhivery.mobile.pickupTitle', { id: active.pickup_id ?? active.id.slice(0, 8) }) : undefined}
-        actions={active ? buildActions(active) : []}
+        open={!!actionsFor}
+        onClose={() => setActionsFor(null)}
+        title={actionsFor ? t('delhivery.mobile.pickupTitle', { id: actionsFor.pickup_id ?? actionsFor.id.slice(0, 8) }) : undefined}
+        actions={actionsFor ? buildActions(actionsFor) : []}
       />
     </>
   )

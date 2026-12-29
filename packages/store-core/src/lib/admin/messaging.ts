@@ -1,10 +1,10 @@
-import { buildWhere, sortClause, type FilterQuery, type SortDef } from '@jeffi/list-filters'
+import { buildWhere, sortClause, withColumnSorts, type FilterQuery, type SortDef } from '@jeffi/list-filters'
 import type { QueryResultRow } from 'pg'
 import { queryCount, queryMany } from '@/lib/shared/db'
 import { MESSAGING_ENTITY } from '@/lib/filters/entities/messaging'
 
 // One page of messaging broadcasts over the list's filters, newest first.
-const SORT: SortDef = {
+const SORT: SortDef = withColumnSorts({
   sorts: {
     title: 'c.title',
     template: 'c.template_key',
@@ -15,7 +15,7 @@ const SORT: SortDef = {
   },
   defaultSql: 'c.created_at DESC',
   tiebreak: 'c.id DESC',
-}
+}, MESSAGING_ENTITY)
 
 export async function listCampaigns<T extends QueryResultRow>(q: FilterQuery, page: number, pageSize: number, sort?: { get(name: string): string | null }) {
   const w = buildWhere(MESSAGING_ENTITY, q)

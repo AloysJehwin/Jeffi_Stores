@@ -2301,7 +2301,9 @@
         "walletTopup": "Isi saldo dompet",
         "siteDesign": "Desain situs"
       },
-      "view": "Lihat"
+      "view": "Lihat",
+      "held": "Belum diterbitkan",
+      "heldWhy": "Faktur untuk toko di luar India diterbitkan dengan surat pernyataan ekspor (LUT) kami, yang belum terdaftar. Faktur Anda dikirim lewat email begitu terdaftar."
     },
     "close": {
       "title": "Tutup toko",
@@ -2379,7 +2381,8 @@
     "secure": {
       "title": "Pembayaran UPI yang aman",
       "note": "Anda hanya memasukkan PIN UPI di aplikasi UPI Anda sendiri. Kami tidak pernah memintanya."
-    }
+    },
+    "breakdownOwn": "Anda membayar <strong>{total}</strong>. Faktur dikirim lewat email setelah pembayaran."
   },
   "ledger": {
     "title": "Buku besar penyelesaian dana",

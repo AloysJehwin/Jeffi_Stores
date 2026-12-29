@@ -14,7 +14,7 @@ import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { aiFeatureText } from '@/lib/ai/feature-labels'
 import { walletChannelText, walletEntryLabel, walletStatusText, walletUnitsText } from '@/lib/admin/wallet-entry-text'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { Banner, Card, DataTable, FormButton, FormField, Kpi, ListFilters, PageBody, PageHeader, TabActionsHost, TabLinks, badgeCls, fieldInputCls, useActionToast, useFilterQuery, type DataCol, type LoadPage } from '@/components/admin/kit'
+import { Banner, Card, DataTable, FormButton, FormField, Kpi, ListFilters, OwnCardBody, PageBody, PageHeader, TabActionsHost, TabLinks, badgeCls, fieldInputCls, useActionToast, useFilterQuery, type DataCol, type LoadPage } from '@/components/admin/kit'
 import { WALLET_FIELDS, WALLET_SEARCH } from '@/lib/filters/fields/wallet'
 import type { WalletEntryDetail } from '@/lib/admin/wallet-entry-detail'
 import { ap } from '@/lib/shared/admin-path'
@@ -277,19 +277,23 @@ export default function WalletClient({
               cols={cols}
               rowKey={e => e.id}
               exportKey="wallet"
+              ownColumns={{ list: 'wallet' }}
+              cardHead={{ title: 'what', amount: 'amount' }}
               empty={t('wallet.noEntries')}
               mobileCard={e => {
                 const cell = (key: string) => cols.find(c => c.key === key)!.render(e)
                 return (
                   <div className="mx-3 space-y-1.5 rounded-xl border border-border-default bg-surface-elevated px-3 py-3 text-sm">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0 [overflow-wrap:anywhere]">{cell('what')}</div>
-                      <span className="shrink-0 whitespace-nowrap tabular-nums">{cell('amount')}</span>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-                      {cell('date')}
-                      {cell('cat')}
-                    </div>
+                    <OwnCardBody id={e.id}>
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0 [overflow-wrap:anywhere]">{cell('what')}</div>
+                        <span className="shrink-0 whitespace-nowrap tabular-nums">{cell('amount')}</span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                        {cell('date')}
+                        {cell('cat')}
+                      </div>
+                    </OwnCardBody>
                   </div>
                 )
               }}

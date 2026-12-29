@@ -112,7 +112,7 @@ export default function ReviewFormsMobileList({ forms, backUrl, formsBase }: Pro
     <div className="space-y-2">
       {forms.map(f => (
         <div key={f.id}>
-          <MobileListCard ariaLabel={t('reviewForms.mobile.open', { title: f.title })} onTap={() => setSelected(f)}>
+          <MobileListCard ownId={f.id} ariaLabel={t('reviewForms.mobile.open', { title: f.title })} onTap={() => setSelected(f)}>
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-semibold text-foreground truncate" title={f.title}>{f.title}</div>
