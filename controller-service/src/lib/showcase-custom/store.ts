@@ -77,6 +77,26 @@ export async function latestCustom(siteId: string): Promise<CustomDesign | null>
   return r.rows[0] ? toCustom(r.rows[0]) : null
 }
 
+/** Designs in a background stage no live worker holds, the longest waiting first: the sweep goes on with them. */
+export async function stalledCustoms(limit = 10): Promise<CustomDesign[]> {
+  const r = await pool().query(
+    `SELECT ${COLS} FROM showcase_site_revisions WHERE kind = 'custom' AND stage IN ('openings', 'building', 'checking', 'changing') AND NOT ${LIVE}
+      ORDER BY updated_at LIMIT $1`,
+    [limit]
+  )
+  return r.rows.map(toCustom)
+}
+
+/** Failed designs paid for and not yet paid back, the oldest first. */
+export async function unrefundedCustoms(limit = 20): Promise<CustomDesign[]> {
+  const r = await pool().query(
+    `SELECT ${COLS} FROM showcase_site_revisions WHERE kind = 'custom' AND stage = 'failed' AND charged_amount > 0 AND refunded_at IS NULL
+      ORDER BY updated_at LIMIT $1`,
+    [limit]
+  )
+  return r.rows.map(toCustom)
+}
+
 /**
  * A new custom design asking for wishes. It replaces a redesign from a call still open; null when the site has an
  * open custom design (or another click made one at the same moment).

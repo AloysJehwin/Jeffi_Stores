@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 // Money already paid on a custom design, over the stand-ins of flow.test.ts: a try whose price was taken never goes
-// back to the wishes, a taken try found at a new confirm goes on or is paid back first, and a price taken without both
-// openings is paid back.
+// back to the wishes, a taken try found at a new confirm goes on or is paid back first, and the controller's sweep goes
+// on with paid stages and pays back failed designs without the owner looking, also with the switch off.
 
 const w = vi.hoisted(() => ({ balance: 1000, currency: 'INR', ledger: new Map<string, number>(), holds: new Map<string, Record<string, any>>(), usage: [] as { price: number; walletRef: string }[] }))
 const prices = vi.hoisted(() => ({ now: { amount: 199, currency: 'INR' } as { amount: number; currency: string } | null }))
@@ -58,7 +58,8 @@ vi.mock('@/lib/payments/wallet', () => ({
   }),
 }))
 
-import { confirmCustom, customState, startCustom } from '@controller/lib/showcase-custom/flow'
+import { chooseOpening, confirmCustom, customState, startCustom } from '@controller/lib/showcase-custom/flow'
+import { sweepCustoms } from '@controller/lib/showcase-custom/worker'
 import { meterAiCost } from '@/lib/ai/cost-meter'
 
 const INR = { amount: 199, currency: 'INR' }
@@ -66,7 +67,9 @@ const INR = { amount: 199, currency: 'INR' }
 const OWNER = { id: '0a0a0a0a-0000-4000-8000-000000000002' } as any
 const OPENING = (name: string) => ({ name, idea: `${name} idea`, direction: {}, theme: {}, page: { blocks: [] } })
 const MADE = { page: { blocks: [] }, theme: {}, business: {}, content: {}, studio: {} }
+const hang = () => new Promise<never>(() => {})
 const latest = () => db.rows.at(-1)!
+const later = () => void (db.clock.now += 11 * 60_000)
 const paidRows = () => w.usage.filter(u => u.price > 0)
 
 /** Runs every queued job and what it queues; a job that hangs is a process that died. */
@@ -151,7 +154,7 @@ describe('custom design: money already paid', () => {
     expect(w.balance).toBe(1000)
   })
 
-  it('fails a design whose price was taken without both openings, and pays it back once the wallet can take it', async () => {
+  it('fails a design whose price was taken without both openings, and the sweep pays it back once the wallet can take it', async () => {
     await startCustom(OWNER, site)
     db.die.fail = m => m.to === 'choose'
     await confirmCustom(site, INR)
@@ -162,11 +165,29 @@ describe('custom design: money already paid', () => {
     await customState(site)
     await drain()
     expect(latest()).toMatchObject({ stage: 'failed', error: 'cannot_make', charged: INR, refundedAt: null })
+    expect(await sweepCustoms()).toEqual({ resumed: 0, refunded: 0, waiting: 1 })
     expect(w.balance).toBe(801)
 
     w.currency = 'INR'
-    await customState(site)
+    expect(await sweepCustoms()).toEqual({ resumed: 0, refunded: 1, waiting: 0 })
     expect(latest().refundedAt).toBeTruthy()
     expect(w.balance).toBe(1000)
+    expect(await sweepCustoms()).toEqual({ resumed: 0, refunded: 0, waiting: 0 })
+  })
+
+  it('goes on with a paid stage whose worker died, nobody looking and the switch off; nothing waiting, nothing done', async () => {
+    expect(await sweepCustoms()).toEqual({ resumed: 0, refunded: 0, waiting: 0 })
+    await toChoose()
+    engine.rest.mockImplementationOnce(hang)
+    await chooseOpening(site, 0)
+    await drain()
+    process.env.SHOWCASE_CUSTOM_DESIGN = 'off'
+    expect(await sweepCustoms()).toEqual({ resumed: 0, refunded: 0, waiting: 0 })
+    later()
+    expect(await sweepCustoms()).toEqual({ resumed: 1, refunded: 0, waiting: 0 })
+    await drain()
+    expect(latest()).toMatchObject({ stage: 'ready', charged: INR })
+    expect(engine.rest).toHaveBeenCalledTimes(2)
+    expect(w.balance).toBe(801)
   })
 })

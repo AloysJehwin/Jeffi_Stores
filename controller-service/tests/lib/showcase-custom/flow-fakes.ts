@@ -77,6 +77,8 @@ export function fakeRevisions() {
       return true
     },
     keepPrior: async () => true,
+    stalledCustoms: async () => rows.filter(r => r.kind === 'custom' && ['openings', 'building', 'checking', 'changing'].includes(r.stage) && !live(r)).map(view),
+    unrefundedCustoms: async () => rows.filter(r => r.kind === 'custom' && r.stage === 'failed' && r.charged?.amount > 0 && !r.refundedAt).map(view),
   }
   return { rows, clock, die, api }
 }

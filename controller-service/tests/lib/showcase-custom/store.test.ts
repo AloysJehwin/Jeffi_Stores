@@ -16,7 +16,7 @@ const rec = vi.hoisted(() => {
 
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => rec.pool }))
 
-import { insertCustom, markRefunded, move, statusOf, takenCustoms } from '@controller/lib/showcase-custom/store'
+import { insertCustom, markRefunded, move, stalledCustoms, statusOf, takenCustoms, unrefundedCustoms } from '@controller/lib/showcase-custom/store'
 import { emptyWishes } from '@controller/lib/showcase-custom/wishes'
 
 const ID = 'c0000000-0000-4000-8000-000000000001'
@@ -87,5 +87,14 @@ describe('custom design rows', () => {
     expect(last().text).toContain("stage = 'taken' OR (stage = 'changing' AND custom->'changes'->>'from' = 'taken')")
     rec.answer.rows = [{ ...rec.answer.rows[0], charged_amount: '0', charged_currency: null }]
     expect((await takenCustoms('site-1'))[0].charged).toBeNull()
+  })
+
+  it('finds for the sweep the background stages no live worker holds and the failed designs not yet paid back', async () => {
+    await stalledCustoms()
+    expect(last().text).toMatch(/kind = 'custom' AND stage IN \('openings', 'building', 'checking', 'changing'\) AND NOT \(worker_at IS NOT NULL AND worker_at > now\(\) - make_interval\(secs => 600\)\) ORDER BY updated_at LIMIT \$1$/)
+    expect(last().params).toEqual([10])
+    await unrefundedCustoms()
+    expect(last().text).toMatch(/kind = 'custom' AND stage = 'failed' AND charged_amount > 0 AND refunded_at IS NULL ORDER BY updated_at LIMIT \$1$/)
+    expect(last().params).toEqual([20])
   })
 })

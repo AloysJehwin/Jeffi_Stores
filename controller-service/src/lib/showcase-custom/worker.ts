@@ -6,7 +6,7 @@ import { afterResponse } from '@/lib/shared/after-response'
 import { siteAiKnownDown } from '@/lib/site/ai-status'
 import { customEngine } from './engine'
 import { holdState, payForOpenings, refundOnce, runOnBudget, settleDeadTry } from './money'
-import { getCustom, heartbeat, move } from './store'
+import { getCustom, heartbeat, move, stalledCustoms, unrefundedCustoms } from './store'
 import { customPrice, inCurrency, walletCurrency } from './price'
 import { CHANGES_RESERVE_INR, LOOK_RESERVE_INR, MAX_TRIES } from './switch'
 import { applyDesign, keepShowing } from './apply'
@@ -14,10 +14,10 @@ import type { CustomDesign, CustomStage } from './types'
 
 // The stages that run in the background: openings (paid), building, checking and changing. Each holds the design's
 // lease (worker_id), says it is alive every minute and writes only while it holds it. A worker that died is resumed by
-// the next look at the design (resumeStage): its lease is taken over and the stage goes on, a try counted. Openings
-// whose run died are settled by what was saved: both openings there, the price is taken; else it is given back. Once
-// the price is taken a try never goes back to the wishes. While Claude is down a paid stage waits: the try is not
-// counted, and it goes on at the first look after the outage. The switch does not stop any of this.
+// the next look at the design or by the controller's sweep (resumeStage): its lease is taken over and the stage goes on,
+// a try counted. Openings whose run died are settled by what was saved: both openings there, the price is taken; else it
+// is given back. Once the price is taken a try never goes back to the wishes. While Claude is down a paid stage waits:
+// the try is not counted, and it goes on at the first look after the outage. The switch does not stop any of this.
 
 const errText = (err: unknown) => ((err as Error)?.message || String(err) || 'unknown error').slice(0, 300)
 const aiDown = (err: unknown) => (err as Error)?.name === 'StudioAiDownError'
@@ -233,6 +233,18 @@ export async function resumeStage(d: CustomDesign): Promise<boolean> {
     await RUN[taken.stage]?.(taken.id, worker)
   })
   return true
+}
+
+/** The controller's sweep (ai_hold_sweep, every 15 min): paid stages no worker holds go on, failed designs are paid back. */
+export async function sweepCustoms(): Promise<{ resumed: number; refunded: number; waiting: number }> {
+  const out = { resumed: 0, refunded: 0, waiting: 0 }
+  for (const d of await stalledCustoms()) if (await resumeStage(d)) out.resumed++
+  for (const d of await unrefundedCustoms()) {
+    const r = await refundOnce(d).catch(() => 'failed' as const)
+    if (r === 'failed') out.waiting++
+    else if (r !== 'nothing') out.refunded++
+  }
+  return out
 }
 
 /** Starts a stage's worker after the answer. */

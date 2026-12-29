@@ -3,7 +3,8 @@
 // DB-backed (jeffi_test): a custom design's row on the real table, beside the call's redesigns. A new one sets an open
 // redesign aside (one left from before) and, while it is open, no second one starts; each change of stage is a
 // compare-and-set that only one of two at once gets through; a live lease keeps an owner's click off a running stage;
-// the payment is marked given back once; the table's checks keep kind and stage together.
+// the payment is marked given back once; the sweep finds stages no live worker holds and failed designs not yet paid
+// back; the table's checks keep kind and stage together.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import crypto from 'crypto'
 import { API_DB_ENABLED, requireTestDb } from '../../../packages/store-core/integration-tests/db/harness'
@@ -84,6 +85,20 @@ describe.skipIf(!API_DB_ENABLED)('custom design rows (real DB)', () => {
     expect((await store.getCustom(d.id))?.readyAt).toBeTruthy()
     // A redesign function never takes it: it is not theirs to publish.
     expect(await revisions.readyRevision(siteId)).toBeNull()
+  })
+
+  it('finds for the sweep a stage no live worker holds and a failed design not yet paid back', async () => {
+    const d = (await store.latestCustom(siteId))!
+    const ids = async (list: Promise<{ id: string }[]>) => (await list).map(x => x.id)
+    await store.move(d.id, { from: ['ready'], to: 'changing', by: 'free', worker, status: null })
+    expect(await ids(store.stalledCustoms(1000))).not.toContain(d.id)
+    await cp.query(`UPDATE showcase_site_revisions SET worker_at = now() - interval '11 minutes' WHERE id = $1`, [d.id])
+    expect(await ids(store.stalledCustoms(1000))).toContain(d.id)
+    await store.move(d.id, { from: ['changing'], to: 'failed', by: 'any', worker: null })
+    expect(await ids(store.unrefundedCustoms(1000))).not.toContain(d.id)
+    await cp.query(`UPDATE showcase_site_revisions SET refunded_at = NULL WHERE id = $1`, [d.id])
+    expect(await ids(store.unrefundedCustoms(1000))).toContain(d.id)
+    expect(await ids(store.stalledCustoms(1000))).not.toContain(d.id)
   })
 
   it('refuses a stage on a redesign and a custom design without one, and an amount paid without its currency', async () => {
