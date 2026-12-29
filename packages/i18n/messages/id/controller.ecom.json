@@ -4303,9 +4303,11 @@
     "addWhenPaying": "Tambahkan saat Anda membayar situs: centang di langkah di atas.",
     "confirmTitle": "Nonaktifkan bahasa tambahan?",
     "confirmMessage": "Footer bahasa dan terjemahan tetap aktif hingga akhir bulan yang telah dibayar, setelah itu situs Anda akan ditampilkan dalam satu bahasa.",
+    "confirmMessageNow": "Footer bahasa dan terjemahan dimatikan sekarang, dan situs Anda ditampilkan dalam satu bahasa. Belum ada biaya yang ditagih untuk itu.",
     "confirmLabel": "Nonaktifkan",
     "added": "Bahasa tambahan telah ditambahkan ke pembayaran bulanan Anda.",
     "removed": "Bahasa tambahan berakhir pada akhir bulan tagihan ini.",
+    "removedNow": "Bahasa tambahan sudah dimatikan. Tidak ada biaya yang ditagih untuk itu.",
     "error": "Tidak dapat mengubah bahasa. Silakan coba lagi."
   },
   "showcase": {

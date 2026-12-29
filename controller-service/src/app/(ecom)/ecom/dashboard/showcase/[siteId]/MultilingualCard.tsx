@@ -46,6 +46,9 @@ export default function MultilingualCard({
   const [busy, setBusy] = useState(false)
   const price = t('price', { amount: inr(s.priceInr) })
 
+  // Still in the free days: taken out, they end at once.
+  const free = s.lineStatus === 'trial'
+
   async function act(action: 'add' | 'remove') {
     setBusy(true)
     let leaving = false
@@ -67,7 +70,7 @@ export default function MultilingualCard({
       }
       setS(data)
       onChange?.(data)
-      showToast(action === 'add' ? t('added') : t('removed'), 'success')
+      showToast(action === 'add' ? t('added') : free ? t('removedNow') : t('removed'), 'success')
     } catch {
       showToast(t('error'), 'error')
     } finally {
@@ -77,7 +80,7 @@ export default function MultilingualCard({
 
   async function change(next: boolean) {
     if (next) return act('add')
-    const ok = await confirm({ title: t('confirmTitle'), message: t('confirmMessage'), confirmLabel: t('confirmLabel'), variant: 'danger' })
+    const ok = await confirm({ title: t('confirmTitle'), message: free ? t('confirmMessageNow') : t('confirmMessage'), confirmLabel: t('confirmLabel'), variant: 'danger' })
     if (ok) await act('remove')
   }
 

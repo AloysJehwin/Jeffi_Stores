@@ -4303,9 +4303,11 @@
     "addWhenPaying": "Adicione ao pagar pelo seu site: marque no passo acima.",
     "confirmTitle": "Desativar mais idiomas?",
     "confirmMessage": "O rodapé de idiomas e a tradução continuam até o fim do mês pago. Depois disso, seu site será exibido em um único idioma.",
+    "confirmMessageNow": "O rodapé de idiomas e a tradução são desativados agora, e seu site passa a ser exibido em um único idioma. Nada foi cobrado por eles.",
     "confirmLabel": "Desativar",
     "added": "Mais idiomas adicionados ao seu pagamento mensal.",
     "removed": "Os idiomas extras terminam com este mês de cobrança.",
+    "removedNow": "Os idiomas extras foram desativados. Nada foi cobrado por eles.",
     "error": "Não foi possível alterar os idiomas. Tente novamente."
   },
   "showcase": {

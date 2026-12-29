@@ -257,8 +257,11 @@ export function planChange(tenantId: string, lines: readonly BillingLine[], curr
     if (!l) continue
     removed.push(l)
     const trialLeft = l.status === 'trial' && (ms(l.trialEndsAt) ?? 0) > now
+    // Languages taken out in their free days never charged: they end at once (taken out with their site, they run out with it).
+    const siteToo = (change.remove ?? []).some(x => x.kind === 'showcase_site' && (x.ref ?? '') === l.ref)
+    if (trialLeft && l.kind === 'showcase_multilingual' && !siteToo) Object.assign(l, { status: 'ended' as LineStatus, endsAt: nowIso })
     // A running trial just leaves the bill (it pauses at its end); a paid line runs to the end of the cycle.
-    if (trialLeft) Object.assign(l, { subscriptionId: null })
+    else if (trialLeft) Object.assign(l, { subscriptionId: null })
     else if (wasOnCurrent.has(l.id)) Object.assign(l, { status: 'ending' as LineStatus, endsAt: knownCycle ? new Date(cycleEnd!).toISOString() : null })
     else Object.assign(l, { status: 'ended' as LineStatus, endsAt: nowIso })
   }

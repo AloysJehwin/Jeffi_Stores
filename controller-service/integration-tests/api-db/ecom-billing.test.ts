@@ -365,6 +365,10 @@ describe.skipIf(!API_DB_ENABLED)('controller ecom billing API (real DB, owner se
       expect(rz.cancelled).toContainEqual({ id: first.id, cancel_at_cycle_end: 0 })
       expect((await cp.query(`SELECT status, is_current FROM billing_subscriptions WHERE razorpay_subscription_id = $1`, [first.id])).rows[0]).toEqual({ status: 'abandoned', is_current: false })
       expect((await cp.query(`SELECT status, subscription_id FROM billing_lines WHERE tenant_id = $1 AND kind = 'showcase_site'`, [ws])).rows[0]).toEqual({ status: 'trial', subscription_id: null })
+      // In their free days they never charged: they end at once, and the switch is off.
+      expect((await cp.query(`SELECT status FROM billing_lines WHERE tenant_id = $1 AND kind = 'showcase_multilingual'`, [ws])).rows).toEqual([{ status: 'ended' }])
+      const { multilingualState } = await import('@controller/lib/ecom/multilingual-state')
+      expect((await multilingualState((await getShowcaseById(siteId))!)).lineStatus).toBeNull()
       const after = await state()
       expect(after).toMatchObject({ monthlyInr: 200, checkoutUrl: null })
       expect(nextStep(after)).toBe('pay')

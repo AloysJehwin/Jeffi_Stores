@@ -4303,9 +4303,11 @@
     "addWhenPaying": "Añádelo cuando pagues tu sitio: márcalo en el paso de arriba.",
     "confirmTitle": "¿Desactivar más idiomas?",
     "confirmMessage": "El pie de página de idiomas y la traducción se mantienen hasta el final del mes pagado; después, tu sitio se mostrará en un solo idioma.",
+    "confirmMessageNow": "El pie de página de idiomas y la traducción se desactivan ahora y tu sitio se muestra en un solo idioma. No se ha cobrado nada por ellos.",
     "confirmLabel": "Desactivar",
     "added": "Se añadieron más idiomas a tu pago mensual.",
     "removed": "Los idiomas adicionales terminan con este mes de facturación.",
+    "removedNow": "Los idiomas adicionales están desactivados. No se cobró nada por ellos.",
     "error": "No se pudieron cambiar los idiomas. Inténtalo de nuevo."
   },
   "showcase": {

@@ -4303,9 +4303,11 @@
     "addWhenPaying": "Ajoutez-le en payant votre site : cochez-le à l’étape ci-dessus.",
     "confirmTitle": "Désactiver les autres langues ?",
     "confirmMessage": "Le pied de page de langues et la traduction restent actifs jusqu'à la fin du mois payé, puis votre site s'affichera dans une seule langue.",
+    "confirmMessageNow": "Le pied de page de langues et la traduction s’arrêtent maintenant, et votre site s’affiche dans une seule langue. Rien n’a été facturé pour eux.",
     "confirmLabel": "Désactiver",
     "added": "Autres langues ajoutées à votre paiement mensuel.",
     "removed": "Les autres langues prennent fin avec ce mois de facturation.",
+    "removedNow": "Les autres langues sont désactivées. Rien n’a été facturé pour elles.",
     "error": "Impossible de modifier les langues. Veuillez réessayer."
   },
   "showcase": {

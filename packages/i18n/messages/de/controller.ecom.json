@@ -4303,9 +4303,11 @@
     "addWhenPaying": "Fügen Sie es hinzu, wenn Sie für Ihre Website bezahlen: Haken Sie es im Schritt oben an.",
     "confirmTitle": "Weitere Sprachen ausschalten?",
     "confirmMessage": "Sprachauswahl und Übersetzung bleiben bis zum Ende des bezahlten Monats aktiv. Danach wird Ihre Website nur in einer Sprache angezeigt.",
+    "confirmMessageNow": "Sprachauswahl und Übersetzung werden sofort abgeschaltet, Ihre Website wird nur in einer Sprache angezeigt. Dafür wurde nichts berechnet.",
     "confirmLabel": "Deaktivieren",
     "added": "Weitere Sprachen zu Ihrer monatlichen Zahlung hinzugefügt.",
     "removed": "Die weiteren Sprachen enden mit diesem Abrechnungsmonat.",
+    "removedNow": "Die weiteren Sprachen sind abgeschaltet. Dafür wurde nichts berechnet.",
     "error": "Die Sprachen konnten nicht geändert werden. Bitte versuchen Sie es erneut."
   },
   "showcase": {

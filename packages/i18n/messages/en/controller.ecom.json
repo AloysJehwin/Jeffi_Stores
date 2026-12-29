@@ -4303,9 +4303,11 @@
     "addWhenPaying": "Add it when you pay for your site: tick it in the step above.",
     "confirmTitle": "Turn off more languages?",
     "confirmMessage": "The language footer and translation stay until the end of the paid month, then your site shows in a single language.",
+    "confirmMessageNow": "The language footer and translation go off now, and your site shows in a single language. Nothing has been charged for them.",
     "confirmLabel": "Turn off",
     "added": "More languages added to your monthly payment.",
     "removed": "More languages end with this billing month.",
+    "removedNow": "More languages are off. Nothing was charged for them.",
     "error": "Could not change the languages. Please try again."
   },
   "showcase": {
