@@ -1,4 +1,68 @@
 [
- {"path":"/warehouses","name":"warehouse","do":[{"wait":2500},{"tap":"Add warehouse"},{"wait":800},{"to":"Opens at"},{"shot":"form"},{"tap":"Opens at"},{"wait":400},{"shot":"opens-open"}]},
- {"path":"/controls?category_id=00000000-0000-4000-9000-000000000012","name":"controls","do":[{"wait":3000},{"tap":"Choose operation…"},{"wait":400},{"shot":"operations"},{"tap":"Set Launch Date"},{"wait":500},{"shot":"date"},{"tap":"Value"},{"wait":400},{"shot":"calendar"}]}
+ {
+  "path": "/warehouses?view=warehouses",
+  "name": "warehouse",
+  "do": [
+   {
+    "wait": 2500
+   },
+   {
+    "tap": "Add warehouse"
+   },
+   {
+    "wait": 800
+   },
+   {
+    "to": "Opens at"
+   },
+   {
+    "shot": "form"
+   },
+   {
+    "tap": "Opens at"
+   },
+   {
+    "wait": 400
+   },
+   {
+    "shot": "opens-open"
+   }
+  ]
+ },
+ {
+  "path": "/controls?category_id=00000000-0000-4000-9000-000000000012",
+  "name": "controls",
+  "do": [
+   {
+    "wait": 3000
+   },
+   {
+    "tap": "Operation"
+   },
+   {
+    "wait": 400
+   },
+   {
+    "shot": "operations"
+   },
+   {
+    "tap": "Set Launch Date"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "date"
+   },
+   {
+    "tap": "Value"
+   },
+   {
+    "wait": 400
+   },
+   {
+    "shot": "calendar"
+   }
+  ]
+ }
 ]
