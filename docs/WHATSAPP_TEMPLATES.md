@@ -40,6 +40,13 @@ header image — see the **WhatsApp message** panel in Marketing → Campaigns w
 ## Standard templates (email, SMS, WhatsApp)
 The Library templates every store sends from are owned by the controller (**Templates** at controller.jeffistores.in), not by each store.
 - **The controller owns the standards.** It lists, drafts, edits and publishes them (rows under the platform tenant in messaging-service's `template_family`, space `store`).
+- **Only marked templates reach the stores.** "Publish to stores" on a template (`template.stores`, one mark per channel) decides it:
+  - `private`: the controller's own. No store lists it, sends it or loses its slug to it. A new controller template starts here.
+  - `published`: every store lists and sends it.
+  - `withdrawn`: taken back. Stores no longer list it; what already sends it by its slug goes on, so no order message breaks.
+  - A store's own template that is older than the mark (`published_at`) keeps its slug in that store.
+  - Catalogue entries for the platform's own mail are seeded `private` (`platformOwn` in `messaging-service/seed/catalog.ts`).
+  - The controller's campaign and workflow pickers list all of them (`every=1`, internal calls of the platform only).
 - **Publish is live everywhere.** Publishing changes the standard's current version; every store and the flagship read it at once (read-time merge, nothing is copied). A WhatsApp body edit goes to Meta first and stores keep sending the approved text until it clears; an SMS must match its DLT template.
 - **Stores can't edit a standard.** The store admin shows it read-only ("Standard template · managed by Jeffi"); a write returns 409 `standard_template`. A store makes its own template with "Make my own copy" (new slug) or "New template". Its own templates stay its own.
 - **`flagship_only = true` is the flagship's own.** A family under the platform tenant with this flag is the flagship store's own template: not a standard, never offered to another store or the API space. Existing rows are `false`, so they are the standards.

@@ -26,6 +26,7 @@ vi.mock('@/components/admin/messaging-templates/TemplateEditor', () => ({
       <button onClick={() => p.onSave(false)}>save-draft</button>
       <button onClick={() => p.onSave(true)}>save-publish</button>
       <button onClick={p.onCancel}>close-editor</button>
+      <p>main:{p.saveLabel ?? 'Publish'}</p>
     </div>
   ),
 }))
@@ -175,12 +176,69 @@ describe('TemplatesClient', () => {
     await screen.findByText('Order confirmed')
     fireEvent.click(screen.getByRole('button', { name: /New template/ }))
     fireEvent.change(screen.getByPlaceholderText('e.g. order/confirmed'), { target: { value: 'my/slug' } })
+    fireEvent.click(screen.getByRole('switch', { name: 'Publish to stores' }))
     fireEvent.click(screen.getByRole('button', { name: 'save-publish' }))
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Published. Every store and the flagship use it now.', 'success'))
     const [url, init] = fetchMock.mock.calls.find(c => c[1]?.method === 'POST')!
     expect(url).toBe('/api/admin/ecom/templates')
-    expect(JSON.parse(init.body)).toMatchObject({ slug: 'my/slug', publish: true })
+    expect(JSON.parse(init.body)).toMatchObject({ slug: 'my/slug', publish: true, in_stores: true })
     expect(replace).toHaveBeenCalledWith('?slug=my%2Fslug', { scroll: false })
+  })
+
+  it('a new template stays in the controller until it is marked for the stores', async () => {
+    fetchMock.mockImplementation(async (url: string, init?: any) =>
+      init?.method === 'POST' ? json(true, { id: 'new1', slug: 'my/slug', channel: 'email', name: '', in_stores: false }) : json(true, { items })
+    )
+    render(<TemplatesClient />)
+    await screen.findByText('Order confirmed')
+    fireEvent.click(screen.getByRole('button', { name: /New template/ }))
+    expect(screen.getByRole('switch', { name: 'Publish to stores' })).toHaveAttribute('aria-checked', 'false')
+    expect(screen.getByText('main:Save')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'save-publish' }))
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Saved. Only the controller uses it.', 'success'))
+    expect(JSON.parse(fetchMock.mock.calls.find(c => c[1]?.method === 'POST')![1].body).in_stores).toBe(false)
+  })
+
+  it('marks a saved one in the list and keeps the edits on screen', async () => {
+    sp = new URLSearchParams('slug=diwali')
+    const own = { id: 't4', slug: 'diwali', channel: 'email', name: 'Diwali', category: 'offers', in_stores: false }
+    fetchMock.mockImplementation(async (url: string) => (url.includes('?channel=') ? json(true, { items: [...items, own] }) : json(true, own)))
+    render(<TemplatesClient />)
+    await screen.findByText(/^editor:email:diwali:Diwali:/)
+    expect(await screen.findAllByText('Controller only')).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'edit-name' }))
+    fireEvent.click(screen.getByRole('switch', { name: 'Publish to stores' }))
+    await waitFor(() => expect(screen.queryByText('Controller only')).not.toBeInTheDocument())
+    expect(fetchMock.mock.calls.at(-1)![0]).toBe('/api/admin/ecom/templates/t4/stores')
+    expect(screen.getByText(/^editor:email:diwali:Edited:/)).toBeInTheDocument()
+    expect(screen.getByText('main:Publish')).toBeInTheDocument()
+  })
+
+  it('shows what the stores have or what stays in the controller', async () => {
+    const own = { id: 't4', slug: 'diwali', channel: 'email', name: 'Diwali', category: 'offers', in_stores: false }
+    fetchMock.mockImplementation(async () => json(true, { items: [...items, own] }))
+    const { unmount } = render(<TemplatesClient />)
+    await screen.findByText('Diwali')
+    fireEvent.click(screen.getByRole('combobox', { name: 'Show' }))
+    expect(screen.getAllByRole('option').map(o => o.textContent)).toEqual(['All templates (4)', 'In stores (3)', 'Controller only (1)'])
+    fireEvent.click(screen.getByRole('option', { name: 'Controller only (1)' }))
+    expect(replace).toHaveBeenCalledWith('?show=controller', { scroll: false })
+    unmount()
+    sp = new URLSearchParams('show=controller')
+    render(<TemplatesClient />)
+    expect(await screen.findByText('Diwali')).toBeInTheDocument()
+    expect(screen.queryByText('Order confirmed')).not.toBeInTheDocument()
+  })
+
+  it('says when the stores have none, or all', async () => {
+    sp = new URLSearchParams('show=controller')
+    const { unmount } = render(<TemplatesClient />)
+    expect(await screen.findByText('Every Email template is published to the stores')).toBeInTheDocument()
+    unmount()
+    sp = new URLSearchParams('show=stores&channel=sms')
+    fetchMock.mockImplementation(async () => json(true, { items: [{ id: 's1', slug: 'x', channel: 'sms', name: 'X', in_stores: false }] }))
+    render(<TemplatesClient />)
+    expect(await screen.findByText('No SMS template is published to the stores')).toBeInTheDocument()
   })
 
   it('saving an existing template as a draft PUTs to its id', async () => {

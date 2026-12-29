@@ -76,7 +76,14 @@ describe('WhatsApp template library routes', () => {
     const res = await app.inject({ method: 'POST', url: '/wa/library', headers: auth({ tenantId: 't2' }), payload: picks })
     expect(res.statusCode).toBe(200)
     expect(res.json()).toEqual({ installed: 1, queued: 1, skipped: [] })
-    expect(lib.addLibrary).toHaveBeenCalledWith('t2', picks)
+    expect(lib.addLibrary).toHaveBeenCalledWith('t2', picks, false)
+  })
+
+  it('tells the controller from the flagship store', async () => {
+    const add = (claims = {}) => app.inject({ method: 'POST', url: '/wa/library', headers: auth({ tenantId: tplv2.PLATFORM_TENANT_ID, ...claims }), payload: picks })
+    await add()
+    await add({ standards: true })
+    expect(vi.mocked(lib.addLibrary).mock.calls.slice(-2).map(c => c[2])).toEqual([false, true])
   })
 
   it('DELETE /wa/library takes picks off the queue', async () => {

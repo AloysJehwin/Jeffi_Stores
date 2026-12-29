@@ -10,6 +10,12 @@ import campaignCatalog from './campaign-catalog.json' with { type: 'json' }
 
 export type TemplateSeed = Omit<UpsertInput, 'publish' | 'dlt_template_id'> & { tags?: string[]; /** SMS: India DLT content template id. */ dltTemplateId?: string }
 
+/** What the platform sends for itself, to its leads, the store owners and its own team: made without the stores' mark
+ *  (template.stores). The controller can still mark one. */
+export const platformOwn = (t: { slug: string; tags?: string[] | null }) =>
+  /^(outreach|owner|ops|demo|lead|signup)\//.test(t.slug) || t.slug === 'support/help_start' || t.slug === 'store/live'
+  || !!t.tags?.some(x => x === 'outreach' || x === 'platform-only')
+
 // Short helpers to keep the catalog readable.
 const email = (slug: string, name: string, category: string, subject: string, preheader: string, body: string, tags?: string[]): TemplateSeed =>
   ({ slug, channel: 'email', name, category, subject, preheader, body, blocks_format: 'tiptap-html', tags })

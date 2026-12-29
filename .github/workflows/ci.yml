@@ -774,13 +774,13 @@ jobs:
           npx next start business-service -p 3012 > business.log 2>&1 &
           npx tsx scripts/dev-router.ts > router.log 2>&1 &
           for i in $(seq 1 60); do curl -fsS -o /dev/null http://localhost:3000/ && break; sleep 2; done
-          curl -fsS -o /dev/null http://localhost:3000/ || { tail -50 storefront.log router.log; exit 1; }
+          curl -fsS -o /dev/null http://localhost:3000/ || { tail -n 50 storefront.log router.log; exit 1; }
       - run: npm run sweep:responsive
       - name: Summary
         if: always()
         run: |
           [ -f tests/responsive/output/summary.md ] && cat tests/responsive/output/summary.md >> "$GITHUB_STEP_SUMMARY"
-          tail -30 storefront.log business.log 2>/dev/null || true
+          tail -n 30 storefront.log business.log 2>/dev/null || true
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -851,11 +851,11 @@ jobs:
           npx next start admin-service -p 3011 > admin.log 2>&1 &
           npx tsx scripts/dev-router.ts > router.log 2>&1 &
           for i in $(seq 1 60); do curl -fsS -o /dev/null http://localhost:3000/ && break; sleep 2; done
-          curl -fsS -o /dev/null http://localhost:3000/ || { tail -50 storefront.log router.log; exit 1; }
+          curl -fsS -o /dev/null http://localhost:3000/ || { tail -n 50 storefront.log router.log; exit 1; }
       - run: npx playwright test --config playwright.ui.config.ts storefront-service/ui-tests/site-editor admin-service/ui-tests/site-editor
       - name: Logs
         if: failure()
-        run: tail -60 storefront.log admin.log router.log 2>/dev/null || true
+        run: tail -n 60 storefront.log admin.log router.log 2>/dev/null || true
       - if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

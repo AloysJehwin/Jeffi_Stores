@@ -4,6 +4,9 @@ import { handleCancelledAnimations } from './helpers/web-animations'
 
 handleCancelledAnimations()
 
+// The limit is for a test that hangs. Some render whole sites, and one CI machine is half as fast as the next.
+vi.setConfig({ testTimeout: 20_000 })
+
 // Reset all mocks between tests
 beforeEach(() => {
   vi.clearAllMocks()

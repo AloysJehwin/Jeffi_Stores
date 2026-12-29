@@ -118,12 +118,14 @@ pod_up() { # <backup|live>
   pod_files
   pod_pgpass
 }
-# A resumed step finds this run's pod again (of that source, when given), or starts it anew: it ends after 6 hours.
+# A resumed step finds this run's pod again (of that source, when given), or starts it anew: it ends after 6 hours. A
+# read that fails is tried again, never taken for a missing pod (pod_up would send the scripts into a running copy).
+pod_info() { kget pod "$POD" --ignore-not-found -o 'jsonpath={.status.phase} {.metadata.labels.jeffi\.io/pg-managed-run} {.metadata.labels.jeffi\.io/pg-managed-source}'; }
 ensure_pod() { # [backup|live]
+  local p
   $APPLY || return 0
-  if [ "$(pod_phase)" = Running ] && [ "$(pod_label run)" = "$RUN_ID" ] && { [ -z "${1:-}" ] || [ "$(pod_label source)" = "$1" ]; }; then
-    return 0
-  fi
+  p=$(again pod_info) || die "the cluster did not say whether $POD runs"
+  case "$p " in "Running $RUN_ID ${1:-}"*) return 0 ;; esac
   pod_up "${1:-live}"
 }
 pod_down() {
@@ -135,9 +137,10 @@ pod_files() {
   rm -rf "$d"; mkdir -p "$d"
   cp "$HERE"/pod/run.sh "$HERE"/pod/*.pl "$HERE"/pod/*.sql "$d/"
   cp "$REPO/deploy/k8s/overlays/azure/azure-db-roots.crt" "$d/azure-roots.crt"
-  # End with output: kubectl may drop a short stdin when the command prints nothing.
+  # End with output: kubectl may drop a short stdin when the command prints nothing. --no-same-owner: the pod
+  # runs without CAP_CHOWN, so root's default of keeping this Mac's uid fails.
   n=$(COPYFILE_DISABLE=1 tar -C "$d" -cf - . |
-    kc exec -i "$POD" -c pg -- sh -c 'tar --warning=no-unknown-keyword -C /work -xf - && ls /work/*.sh /work/*.pl /work/*.sql /work/*.crt | wc -l')
+    kc exec -i "$POD" -c pg -- sh -c 'tar --no-same-owner --warning=no-unknown-keyword -C /work -xf - && ls /work/*.sh /work/*.pl /work/*.sql /work/*.crt | wc -l')
   [ "$n" -ge 6 ] || die "the scripts did not reach $POD ($n files)"
 }
 # pgpass: each admin keyed by its host, the services' logins for any host (the move copies their verifiers).
@@ -183,10 +186,11 @@ pod_sql() {
 
 # Runs pod/run.sh detached (it survives a lost connection; a re-run finds it again) and follows its log. A copy this
 # run already finished is not repeated unless FORCE_COPY=1. Results land in RUN_DIR/<label>/. Args: <label> VAR=value...
+pod_status() { kc exec "$POD" -c pg -- sh -c 'cd /work; if [ -s done ]; then echo "done $(cat done)"; elif [ -s run.pid ] && kill -0 "$(cat run.pid)" 2>/dev/null; then echo running; else echo idle; fi'; }
 pod_copy() {
   local label=$1 st n=0 out i
   shift
-  st=$(kc exec "$POD" -c pg -- sh -c 'cd /work; if [ -s done ]; then echo "done $(cat done)"; elif [ -s run.pid ] && kill -0 "$(cat run.pid)" 2>/dev/null; then echo running; else echo idle; fi')
+  st=$(again pod_status)
   case $st in
     'done 0') if [ "${FORCE_COPY:-0}" != 1 ]; then echo "   the copy already finished in this pod (FORCE_COPY=1 repeats it)"; st=finished; fi ;;
   esac
@@ -194,8 +198,11 @@ pod_copy() {
     finished) ;;
     running) echo "   the copy is still running: following it" ;;
     *)
-      kc exec "$POD" -c pg -- env "$@" LOGIN_CHECK="$(cat "$RUN_DIR/login-check.txt" 2>/dev/null || true)" sh -c \
-        "cd /work && rm -f $(echo $RESULTS | tr ' ' '\n' | grep -vx source.name | tr '\n' ' ')"' && { nohup bash run.sh > run.log 2>&1 & echo $! > run.pid; } && echo started' >/dev/null
+      if ! kc exec "$POD" -c pg -- env "$@" LOGIN_CHECK="$(cat "$RUN_DIR/login-check.txt" 2>/dev/null || true)" sh -c \
+        "cd /work && rm -f $(echo $RESULTS | tr ' ' '\n' | grep -vx source.name | tr '\n' ' ')"' && { nohup bash run.sh > run.log 2>&1 & echo $! > run.pid; } && echo started' >/dev/null; then
+        # The answer may be what was lost: the pod's state decides, never a second start.
+        case $(again pod_status) in running|'done '*) ;; *) die "the copy did not start in $POD" ;; esac
+      fi
       echo "   started in $POD (up to $COPY_TIMEOUT_MIN min)" ;;
   esac
   for i in $(seq 1 $((COPY_TIMEOUT_MIN * 6))); do
@@ -209,9 +216,10 @@ pod_copy() {
   [ -n "$st" ] || die "the copy did not finish in $COPY_TIMEOUT_MIN min ($POD kept; re-run the step to follow it again)"
   [ "$st" = 0 ] || die "the copy stopped at its $st stage (log: $RUN_DIR/$label/run.log)"
 }
+pod_results_get() { kc exec "$POD" -c pg -- sh -c "cd /work && ls $(echo $RESULTS) 2>/dev/null | tar -cf - -T -" | tar -C "$RUN_DIR/$1" -xf -; }
 pod_results() { # <label>
   mkdir -p "$RUN_DIR/$1"
-  kc exec "$POD" -c pg -- sh -c "cd /work && ls $(echo $RESULTS) 2>/dev/null | tar -cf - -T -" | tar -C "$RUN_DIR/$1" -xf -
+  again pod_results_get "$1"
   chmod 600 "$RUN_DIR/$1"/* 2>/dev/null || true
 }
 # Copy SRC -> DST, then compare.py on the results. Args: <label> <pod|managed> <db> <pod|managed> <db> <mode> <mark> [VAR=value...]

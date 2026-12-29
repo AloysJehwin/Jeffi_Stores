@@ -49,26 +49,29 @@ step_pod() {
 }
 
 step_freeze() {
-  if frozen; then echo "   already frozen by this run ($(state frozen_at)); applying its record again"; refreeze "$RUN_DIR/freeze-state.txt"; return 0; fi
+  local st=$RUN_DIR/freeze-state.txt
+  if frozen; then echo "   already frozen by this run ($(state frozen_at)): completing it"; finish_freeze "$st"; return 0; fi
   if dry "would stop every writer: the jeffi Deployments but Redis, every store's, and the jeffi CronJobs (freeze.sh)"; then return 0; fi
   confirm_typed freeze "stop every writer for about 15 minutes: the platform, every store and the CronJobs"
   note frozen_at "$(date -u +%FT%TZ)"
-  freeze on
+  freeze on || { echo "   freeze.sh stopped half way: completing it" >&2; finish_freeze "$st"; }
 }
 
+read_only_on() { printf '%s\n' "ALTER SYSTEM SET default_transaction_read_only = on;" "SELECT pg_reload_conf();" | pod_sql pod postgres >/dev/null; }
 step_read_only() {
-  local i left
+  local i left ro
   if dry "would set default_transaction_read_only on the pod and wait up to ${GATE_WAIT}s for its sessions to end"; then return 0; fi
   frozen || die "not frozen: run --from freeze"
   ensure_pod
-  printf '%s\n' "ALTER SYSTEM SET default_transaction_read_only = on;" "SELECT pg_reload_conf();" | pod_sql pod postgres >/dev/null
-  [ "$(pod_q pod jeffi_stores 'SHOW default_transaction_read_only')" = on ] || die "the pod did not turn read-only"
+  again read_only_on
+  ro=$(again pod_q pod jeffi_stores 'SHOW default_transaction_read_only') || die "the pod did not answer"
+  [ "$ro" = on ] || die "the pod did not turn read-only"
   note read_only_at "$(date -u +%FT%TZ)"
   echo "   the pod is read-only"
-  left=$(pod_q pod postgres "SELECT count(*) $others_sql") i=0
+  left=$(again pod_q pod postgres "SELECT count(*) $others_sql") i=0
   while [ "$left" != 0 ] && [ $i -lt "$GATE_WAIT" ]; do
     sleep 5; i=$((i + 5))
-    left=$(pod_q pod postgres "SELECT count(*) $others_sql")
+    left=$(again pod_q pod postgres "SELECT count(*) $others_sql")
   done
   if [ "$left" != 0 ] && [ "${TERMINATE:-0}" = 1 ]; then
     pod_q pod postgres "SELECT count(pg_terminate_backend(pid)) $others_sql" | sed 's/^/   terminated: /'
@@ -83,28 +86,36 @@ step_read_only() {
 }
 
 step_copy() {
+  local ro
   if $APPLY; then
     frozen || die "not frozen: run --from freeze"
     ensure_pod
-    [ "$(pod_q pod jeffi_stores 'SHOW default_transaction_read_only')" = on ] || die "the pod is not read-only: run --from read-only"
+    ro=$(again pod_q pod jeffi_stores 'SHOW default_transaction_read_only') || die "the pod did not answer"
+    [ "$ro" = on ] || die "the pod is not read-only: run --from read-only"
   fi
   copy_and_compare switch pod jeffi_stores managed jeffi_stores live restoring
 }
 
+# The backup's login at the managed server. A password read that fails stops it: printf "$(...)" sent an empty one.
+backup_secret() {
+  local pw
+  pw=$(kv_value pg-managed-admin-password) && [ -n "$pw" ] || return 1
+  printf %s "$pw" | kc create secret generic flagship-db-backup --from-literal=host="$MANAGED_HOST" \
+    --from-literal=username="$ADMIN" --from-file=password=/dev/stdin --dry-run=client -o yaml |
+    kc apply --server-side --field-manager=pg-managed --force-conflicts -f - >/dev/null
+}
 step_point() {
   if $APPLY; then
     grep -q '^PASSED' "$RUN_DIR/switch/compare.txt" 2>/dev/null || die "the copy has not passed its compare: run --from copy"
     confirm_typed point "point Key Vault at the managed server ($MANAGED_HOST): the target, the services' URLs and the backup"
   fi
   if $APPLY; then kv_set_target managed; else echo "   would set $FLAGSHIP_DB_SECRET=managed (now: $(kv_target))"; fi
-  kv_sync_db managed | sed 's/^/   /'
+  if $APPLY; then kv_point_db managed | sed 's/^/   /'; else kv_sync_db managed | sed 's/^/   /'; fi
   if dry "would point the backup CronJob at the managed server (Secret flagship-db-backup) and mark jeffi_stores there live"; then return 0; fi
   ensure_pod
-  printf %s "$(kv_value pg-managed-admin-password)" | kc create secret generic flagship-db-backup --from-literal=host="$MANAGED_HOST" \
-    --from-literal=username="$ADMIN" --from-file=password=/dev/stdin --dry-run=client -o yaml |
-    kc apply --server-side --field-manager=pg-managed --force-conflicts -f - >/dev/null
+  again backup_secret
   echo "   flagship-db-backup: the 4-hourly backup dumps $MANAGED_HOST"
-  pod_q managed postgres "COMMENT ON DATABASE jeffi_stores IS 'pg-managed: live $RUN_ID'"
+  again pod_q managed postgres "COMMENT ON DATABASE jeffi_stores IS 'pg-managed: live $RUN_ID'"
   note pointed_at "$(date -u +%FT%TZ)"
 }
 
@@ -113,12 +124,14 @@ step_thaw() {
   if dry "would start the platform (it reads the new URLs at boot), re-apply each store's copied secrets, then start the stores and CronJobs"; then return 0; fi
   [ -s "$st" ] || st=$(ls -t "$RUN_DIR"/freeze-state.txt.done-* 2>/dev/null | head -1 || true)
   [ -n "$st" ] || die "no freeze record in $RUN_DIR"
-  [ "$(kv_target)" = managed ] || die "Key Vault does not point at the managed server: run --from point"
+  # A point cut half way leaves the target set and some services' URLs not: only a finished point lets thaw start.
+  step_done point || die "point has not finished in this run: run --from point"
+  again kv_is managed || die "Key Vault does not point at the managed server: run --from point"
   confirm_typed thaw "start everything on the managed server; from now on going back means a second freeze (back.sh)"
   [ -n "$(state thaw_started_at)" ] || note thaw_started_at "$(date -u +%FT%TZ)"
   thaw_platform "$st"
   reconcile_stores
-  if frozen; then freeze off; fi
+  if frozen; then again freeze off; fi
   note thawed_at "$(date -u +%FT%TZ)"
   from=$(state frozen_at) to=$(state thawed_at)
   echo "   writes stopped at $from, back at $to"
@@ -136,7 +149,7 @@ step_smoke() {
     pod_q pod postgres "SELECT usename || ' ' || coalesce(nullif(application_name, ''), '-') || ' ' || coalesce(host(client_addr), 'socket') $services_sql" | sed 's/^/   still on the pod: /'
     bad=1
   fi
-  pod_q pod postgres "SELECT usename || ' ' || coalesce(nullif(application_name, ''), '-') || ': ' || count(*) $others_sql AND usename NOT IN ('jeffi_app', 'app_user') GROUP BY 1" | sed 's/^/   (other sessions on the pod, read-only: /; s/$/)/'
+  pod_q pod postgres "SELECT usename || ' ' || coalesce(nullif(application_name, ''), '-') || ': ' || count(*) $others_sql AND usename NOT IN ('jeffi_app', 'app_user') GROUP BY usename, application_name" | sed 's/^/   (other sessions on the pod, read-only: /; s/$/)/'
   kget job "$job" -o name >/dev/null 2>&1 || kc create job "$job" --from=cronjob/flagship-postgres-backup >/dev/null
   if kc wait --for=condition=complete "job/$job" --timeout=900s >/dev/null; then
     kc logs "job/$job" -c upload --tail=2 | sed 's/^/   backup: /'

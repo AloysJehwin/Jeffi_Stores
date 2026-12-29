@@ -118,7 +118,7 @@ async function translatedCopies(tenantId: string, channel: string, slug: string,
   const settings = space === 'api' && tenantId !== tpl.PLATFORM_TENANT_ID ? await gov.getSettings(tenantId) : null
   for (const key of locale === 'hi' && !slug.endsWith('_hi') ? [slug, `${slug}_hi`] : [slug]) {
     const sources = [() => tpl.findBySlugWithDefaults(pools, tenantId, channel, key, locale, space)]
-    if (channel === 'whatsapp' && tenantId !== tpl.PLATFORM_TENANT_ID) sources.push(() => tpl.findBySlug(pools.platform, tpl.PLATFORM_TENANT_ID, channel, key, locale, 'store', true))
+    if (channel === 'whatsapp' && tenantId !== tpl.PLATFORM_TENANT_ID) sources.push(async () => tpl.given(await tpl.findBySlug(pools.platform, tpl.PLATFORM_TENANT_ID, channel, key, locale, 'store', true)))
     for (const source of sources) {
       const t = await source()
       // A lookup without this language hands back the English variant: not a copy.
@@ -156,7 +156,7 @@ async function englishTemplate(tenantId: string, channel: string, slug: string, 
   // WhatsApp only delivers approved templates: a tenant copy that isn't approved yet falls back to the
   // standard approved one, and an edited-but-unapproved version sends the approved text it replaces.
   if (channel === 'whatsapp' && t && !tpl.refFor(t.variant, waProvider) && tenantId !== tpl.PLATFORM_TENANT_ID)
-    t = (await tpl.findBySlug(pools.platform, tpl.PLATFORM_TENANT_ID, channel, slug, 'en', 'store', true)) ?? t
+    t = tpl.given(await tpl.findBySlug(pools.platform, tpl.PLATFORM_TENANT_ID, channel, slug, 'en', 'store', true)) ?? t
   return t?.version ? contentOf(t, pools, channel, waProvider) : null
 }
 

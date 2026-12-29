@@ -19,11 +19,12 @@ describe('inbox template set', () => {
     expect(inboxCatalog().every(t => t.meta_category === 'UTILITY')).toBe(true)
   })
 
-  it('the store set adds OTP and marketing, and outreach only on the platform number', () => {
+  it('the store set adds OTP and marketing, and what the platform sends for itself only on its own number', () => {
     const store = storeCatalog('t1').map(t => t.slug)
-    expect(store).toEqual(expect.arrayContaining(['otp/verify', 'cart/abandoned', ...inboxCatalog().map(t => t.slug)]))
-    expect(store.some(s => s.startsWith('outreach/'))).toBe(false)
-    expect(storeCatalog(PLATFORM_TENANT_ID).some(t => t.slug.startsWith('outreach/'))).toBe(true)
+    expect(store).toEqual(expect.arrayContaining(['otp/verify', 'cart/abandoned', 'order/cod_confirm', 'invoice/due_reminder', 'feedback/nps_request']))
+    const own = storeCatalog(PLATFORM_TENANT_ID).map(t => t.slug).filter(s => !store.includes(s))
+    expect([...new Set(own.map(s => s.split('/')[0]))].sort()).toEqual(['demo', 'lead', 'ops', 'outreach', 'owner', 'signup', 'support'])
+    expect(own.filter(s => s.startsWith('support/'))).toEqual(['support/help_start'])
   })
 
   it.each(['invoice/document', 'quotation/document', 'order/document', 'payment/request', 'chat/followup', 'chat/start'])('%s passes the Meta checks', slug => {
