@@ -11,7 +11,7 @@ import { moveSection, recipeOf, setWord, showSection, siteTrade, useDesign, useS
 import { PALETTE_WORDS, STYLE_WORDS } from './look-words'
 import { pickDesign, siteKind } from './pick'
 import { customDesignOn } from '@controller/lib/showcase-custom/switch'
-import { changePhoto } from './change-photo'
+import { changePhoto, removePhoto } from './change-photo'
 import { rewriteWord } from './write-words'
 import { startShowcaseStudio } from './studio'
 
@@ -50,7 +50,7 @@ export type Route =
   | { action: 'look' }
   | { action: 'section' | 'hide' | 'show'; kind: SectionKind }
   | { action: 'move'; kind: SectionKind; to: Place }
-  | { action: 'photo'; subject: string }
+  | { action: 'photo'; subject: string; remove?: true }
   | { action: 'text'; key: WordKey; text?: string }
   | { action: 'detail'; field: DetailField; value: string }
   | { action: 'form' }
@@ -97,7 +97,11 @@ const KIND_WORDS: [SectionKind, RegExp][] = [
 const PLURAL: SectionKind[] = ['services', 'why', 'numbers', 'work', 'reviews', 'steps', 'questions']
 const be = (k: SectionKind) => (PLURAL.includes(k) ? 'are' : 'is')
 
-const HIDE = /\b(remove|hide|take (?:it |them )?(?:out|off|away)|drop|delete|get rid of|no need for)\b|\b(?:don'?t|do not) (?:show|want|need)\b/i
+const HIDE = /\b(remove|hide|take (?:it |them )?(?:out|off|away)|delete|get rid of|no need for)\b|\b(?:don'?t|do not) (?:show|want|need)\b/i
+// Words that name nothing but the section: a hide wish with any other word names one of its items (a review, a question).
+const ONLY_SECTION = /\b(a|an|the|our|my|your|their|this|that|these|those|all|whole|entire|section|part|block|page|site|website|from|of|on|at|for|please|just|i|we|it|them|can|could|would|you|like|to|any|more|anymore|now|completely|altogether)\b/gi
+// A photo wish that says what goes in the taken picture's place asks for another one.
+const REPLACE = /\b(use|with|instead|replace|swap|put|show)\b/i
 const SHOW = /\b(show|bring back|put back|add back|include)\b/i
 const ADD = /\b(add|want|need|have)\b/i
 const MOVE = /\b(move|put|place|shift|bring)\b/i
@@ -115,6 +119,15 @@ const RESTYLE = /\b(differently|(?:another|different|other|new) (?:version|way|s
 const FILLER = /\b(a|an|the|of|to|for|with|in|on|our|my|their|your|use|put|change|new|another|different|please|photo|photos|picture|pictures|image|images|pic|pics|main|top|opening|instead|show|add|make|it|this|that)\b/gi
 
 const kindIn = (wish: string) => KIND_WORDS.find(([, re]) => re.test(wish))?.[0]
+const all = (re: RegExp) => new RegExp(re.source, 'gi')
+// What a hide wish says besides the removal, the section and words that name nothing.
+const besidesSection = (wish: string, kind: SectionKind) =>
+  wish
+    .replace(all(HIDE), ' ')
+    .replace(all(KIND_WORDS.find(([k]) => k === kind)![1]), ' ')
+    .replace(ONLY_SECTION, ' ')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
 // The kinds a wish names, in the order it names them.
 const kindsIn = (wish: string) =>
   KIND_WORDS.map(([k, re]) => ({ k, at: wish.search(re) }))
@@ -146,9 +159,14 @@ export function routeByRules(wish: string, ctx: { look: string | null; shown: Se
     const key = textKey(kind ?? 'opening', wish)
     return key ? { action: 'text', key, ...(quoted ? { text: quoted } : {}) } : null
   }
-  if (PHOTO.test(wish)) return !kind || kind === 'opening' ? { action: 'photo', subject: photoSubject(wish) } : null
+  if (PHOTO.test(wish) && (!kind || kind === 'opening')) {
+    if (HIDE.test(wish) && !REPLACE.test(wish)) return { action: 'photo', subject: '', remove: true }
+    return { action: 'photo', subject: photoSubject(wish.replace(all(HIDE), ' ')) }
+  }
   if (kind) {
-    if (HIDE.test(wish)) return { action: 'hide', kind }
+    // By rule a section comes off only when the wish names nothing but it; one of its items is the model's.
+    if (HIDE.test(wish)) return besidesSection(wish, kind) ? null : { action: 'hide', kind }
+    if (PHOTO.test(wish)) return null
     const kinds = kindsIn(wish)
     const to = placeIn(wish, kinds)
     if (to) return { action: 'move', kind: kinds[0], to }
@@ -182,7 +200,7 @@ async function routeByModel(site: ShowcaseSiteRow, wish: string, ctx: { look: st
   const palettes = ctx.look ? LOOK_PALETTES[ctx.look as keyof typeof LOOK_PALETTES].map(p => p.id) : []
   const others = SECTION_KINDS.filter(k => !ctx.shown.includes(k) && !ctx.hidden.includes(k))
   const out = await askJson<Record<string, unknown>>(
-    `You sort one wish about a one-page website into one action. Actions: "colours" (another colour set; "colours" one of: ${palettes.join(', ') || 'none'}), "look" (another design or style for the whole page), "section" (another version of one section on the page, "kind"), "hide" (take a section out, "kind"), "show" (bring a hidden section back or add one of the other kinds, "kind"), "move" (move a section, "kind"; "where" one of up, down, top, bottom, before, after; "other": the kind it goes before or after), "photo" (a new or other picture, "subject" in a few words), "text" (change one text, "key"; "text" only when they dictate the exact words), "detail" (a business detail: "field" one of ${DETAILS.join(', ')}, "value" as they said it), "form" (another detail: phone, email, social links, the list of services, prices, reviews, photos of their work), "none" (what a ready-made page cannot do: a kind of section not listed here, booking, a shop, animation, music, a chat). Kinds on the page: ${ctx.shown.join(', ')}. Hidden: ${ctx.hidden.join(', ') || 'none'}. Others it can add: ${others.join(', ') || 'none'}.
+    `You sort one wish about a one-page website into one action. Actions: "colours" (another colour set; "colours" one of: ${palettes.join(', ') || 'none'}), "look" (another design or style for the whole page), "section" (another version of one section on the page, "kind"), "hide" (take a whole section out, "kind"), "show" (bring a hidden section back or add one of the other kinds, "kind"), "move" (move a section, "kind"; "where" one of up, down, top, bottom, before, after; "other": the kind it goes before or after), "photo" (a new or other picture, "subject" in a few words; "subject" "none" when they want no picture), "text" (change one text, "key"; "text" only when they dictate the exact words), "detail" (a business detail: "field" one of ${DETAILS.join(', ')}, "value" as they said it), "form" (another detail: phone, email, social links, the list of services, prices, reviews, photos of their work; one service, review or question to add, change or take out), "none" (what a ready-made page cannot do: a kind of section not listed here, booking, a shop, animation, music, a chat). Kinds on the page: ${ctx.shown.join(', ')}. Hidden: ${ctx.hidden.join(', ') || 'none'}. Others it can add: ${others.join(', ') || 'none'}.
 Return JSON: {"action": "", "kind": "", "where": "", "other": "", "key": "", "text": "", "colours": "", "subject": "", "field": "", "value": ""}`,
     `The wish: ${wish.slice(0, 500)}
 Texts on the page (key: text):
@@ -202,7 +220,7 @@ ${keys.map(k => `${k}: ${words[k]}`).join('\n')}`,
     const to: Place | null = where === 'up' ? -1 : where === 'down' ? 1 : where === 'top' ? 'first' : where === 'bottom' ? 'last' : side
     if (to) return { action, kind, to }
   }
-  if (action === 'photo') return { action, subject: photoSubject(s(out?.subject) || wish) }
+  if (action === 'photo') return s(out?.subject).toLowerCase() === 'none' ? { action, subject: '', remove: true } : { action, subject: photoSubject(s(out?.subject) || wish) }
   if (action === 'text' && (WORD_KEYS as string[]).includes(s(out?.key))) return { action, key: s(out?.key) as WordKey, ...(s(out?.text) ? { text: s(out?.text) } : {}) }
   if (action === 'detail' && (DETAILS as readonly string[]).includes(s(out?.field)) && s(out?.value)) return { action, field: s(out?.field) as DetailField, value: s(out?.value) }
   if (action === 'form' || action === 'none') return { action }
@@ -313,7 +331,7 @@ async function act(site: ShowcaseSiteRow, route: Route, wish: string, from: Wish
     case 'move':
       return fromDesign(await moveSection(site, route.kind, route.to), 'section', SECTION_NAMES[route.kind], `${cap(SECTION_NAMES[route.kind])} ${be(route.kind)} ${placeWords(route.to)} now.`)
     case 'photo':
-      return changePhoto(site, route.subject)
+      return route.remove ? removePhoto(site) : changePhoto(site, route.subject)
     case 'text': {
       const label = wordLabel(route.key)
       const now = wordsView(site.content.words, site.business, siteTrade(site))[route.key]

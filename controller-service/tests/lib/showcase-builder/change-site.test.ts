@@ -139,6 +139,17 @@ describe('routeByRules', () => {
     expect(routeByRules('add an online booking calendar', ctx)).toBeNull()
   })
 
+  it('takes a section off only for a wish that names nothing but it; one item, a pickup and drop or a photo is not that', () => {
+    expect(routeByRules("I don't want the reviews", ctx)).toEqual({ action: 'hide', kind: 'reviews' })
+    expect(routeByRules('remove the work photos section', ctx)).toEqual({ action: 'hide', kind: 'work' })
+    for (const wish of ['Remove cookies from our services', 'Delete the review from Ravi', 'Remove the question about parking', 'Add our pickup and drop service']) {
+      expect(routeByRules(wish, ctx)?.action).not.toBe('hide')
+    }
+    expect(routeByRules('Remove the photo', ctx)).toEqual({ action: 'photo', subject: '', remove: true })
+    expect(routeByRules('I do not want a photo at the top', ctx)).toEqual({ action: 'photo', subject: '', remove: true })
+    expect(routeByRules('remove this photo and use one of fresh bread', ctx)).toMatchObject({ action: 'photo', subject: expect.stringContaining('fresh bread') })
+  })
+
   it('tells a section added or moved, and the opening hours from the opening', () => {
     expect(routeByRules('can we add a reviews section', ctx)).toEqual({ action: 'show', kind: 'reviews' })
     expect(routeByRules('we want the steps too', ctx)).toEqual({ action: 'show', kind: 'steps' })
@@ -181,6 +192,18 @@ describe('changeSite', () => {
     const none = await changeSite(h.site, 'use a photo of a bicycle', 'call')
     expect(none.done).toMatchObject({ what: 'photo', ok: false })
     expect(h.site.content.pictures[0].image).toBe('https://cdn.example.com/stock/pexels-2.jpg')
+    expect(h.calls).toHaveLength(0)
+  })
+
+  it('takes the opening\'s own photo out, and leaves a work photo there to the owner\'s details', async () => {
+    h.site.content.pictures = [{ image: 'https://cdn.example.com/stock/pexels-2.jpg', at: 0 }]
+    const r = await changeSite(h.site, 'Remove the photo', 'portal')
+    expect(r.done).toMatchObject({ what: 'photo', ok: true, said: 'The opening photo is taken out.' })
+    expect(h.site.content.pictures ?? []).toHaveLength(0)
+    h.site.content.work = [{ image: 'https://cdn.example.com/u/cake.jpg', title: 'A cake' }]
+    const work = await changeSite(h.site, 'Remove the photo', 'portal')
+    expect(work.done).toMatchObject({ what: 'photo', ok: false })
+    expect(h.site.content.work).toHaveLength(1)
     expect(h.calls).toHaveLength(0)
   })
 
