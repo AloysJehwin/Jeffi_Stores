@@ -70,7 +70,7 @@ found on the page (`<a href>`, every width).
 **After some taps.** `--steps <file.json>` holds walks: `[{ "path": "/orders", "name": "filters", "do": ["Filters", { "shot": "sheet" },
 "Status", { "shot": "status" }] }]`. A string taps what a screen reader calls so (the top layer first), or a Playwright selector
 (`css=…`, `text=…`, `role=…`). Other steps: `{ "type": "abc", "into": "Search" }`, `{ "key": "Escape" }`, `{ "back": true }`,
-`{ "to": "…" }` (scroll to it), `{ "wait": 800 }`, `{ "shot": "name" }`, `{ "tap": "…", "maybe": true }` (only if it is there) and
+`{ "to": "…" }` (scroll to it), `{ "hold": "…" }` (a long press), `{ "wait": 800 }`, `{ "shot": "name" }`, `{ "tap": "…", "maybe": true }` (only if it is there) and
 `{ "tap": "…", "or": ["…", "…"] }` (else these taps). The pictures show the screen, not the full page; each
 result lists the open `layers` (more than one pop-up at a time is a fault) and what stands out sideways. A step that finds
 nothing is photographed as it stands, with its `error`. Taps are real: only on the test store.

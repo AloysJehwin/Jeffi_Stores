@@ -55,6 +55,17 @@ async function find(page, what, ms = 8000) {
   }
 }
 
+// A finger that stays: Playwright has taps only.
+async function hold(page, target, ms = 800) {
+  await target.scrollIntoViewIfNeeded({ timeout: 5000 })
+  const b = await target.boundingBox()
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: Math.round(b.x + b.width / 2), y: Math.round(b.y + Math.min(b.height / 2, 60)) }] })
+  await sleep(ms)
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await cdp.detach()
+}
+
 async function step(page, s) {
   if (s.wait) return sleep(s.wait)
   if (s.key) await page.keyboard.press(s.key)
@@ -67,6 +78,7 @@ async function step(page, s) {
     if (!t) return
     await t.tap({ timeout: 6000 }).catch(() => t.click({ timeout: 6000 }))
   }
+  else if (s.hold) await hold(page, await find(page, s.hold), s.ms)
   else throw new Error(`unknown step ${JSON.stringify(s)}`)
   await page.waitForLoadState('networkidle', { timeout: 4000 }).catch(() => {})
   await sleep(450) // a sheet's way up
