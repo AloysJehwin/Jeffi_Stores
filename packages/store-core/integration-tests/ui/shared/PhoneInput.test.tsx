@@ -33,7 +33,15 @@ describe('PhoneInput', () => {
     const { input } = setup({ inputClassName: 'text-xs', selectClassName: 'w-28' })
     expect(input).toHaveClass('ui-input', 'text-xs')
     expect(country()).toHaveClass('ui-input', 'w-28')
-    expect(country()).not.toHaveClass('w-36')
+    expect(country()).not.toHaveClass('w-32')
+  })
+
+  it('shows the country as its two letters, which no phone cuts off, and says its name to a screen reader', () => {
+    setup({ value: '+971501234567' })
+    const seen = country().cloneNode(true) as HTMLElement
+    for (const el of seen.querySelectorAll('.sr-only')) el.remove()
+    expect(seen).toHaveTextContent(/^AE \+971$/)
+    expect(country().querySelector('.sr-only')).toHaveTextContent('United Arab Emirates')
   })
 
   it("emits E.164 for the store's country, without its trunk 0", () => {

@@ -45,7 +45,7 @@ export interface PhoneInputProps {
 }
 
 const selectClass =
-  'w-36 px-3 py-3 max-md:h-control max-md:py-0 border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500'
+  'w-32 px-3 py-3 max-md:h-control max-md:py-0 border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500'
 const inputClass =
   'min-w-0 flex-1 px-4 py-3 max-md:h-control max-md:py-0 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500'
 
@@ -130,7 +130,7 @@ export default function PhoneInput({
             value={iso}
             onChange={pick}
             options={options
-              .map(c => ({ value: c.iso, label: nameOf(c), suffix: ltrText(`+${c.code}`, locale), search: countryWords(c.iso) }))
+              .map(c => ({ value: c.iso, label: nameOf(c), short: c.iso, suffix: ltrText(`+${c.code}`, locale), search: countryWords(c.iso) }))
               .sort((a, b) => a.label.localeCompare(b.label, locale))}
             searchable={options.length >= SEARCH_FROM}
             autoComplete="tel-country-code"
