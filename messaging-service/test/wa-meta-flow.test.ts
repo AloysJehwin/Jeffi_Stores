@@ -14,7 +14,7 @@ import { messagingProvider } from '../src/providers/policy'
 import { tenantSender } from '../src/providers/senders'
 import * as meta from '../src/providers/meta'
 import * as tpl from '../src/templates-v2'
-import { AUTO_SUBMIT_BATCH, FAILED_RETRY_MS, inboxCatalog, inboxTemplates, storeCatalog, listStoreTemplates, startMetaTemplateSync, submitStoreTemplates, syncStoreTemplates } from '../src/wa-meta'
+import { AUTO_SUBMIT_BATCH, FAILED_RETRY_MS, inboxCatalog, inboxTemplates, numberCatalog, storeCatalog, listStoreTemplates, startMetaTemplateSync, submitStoreTemplates, syncStoreTemplates } from '../src/wa-meta'
 
 const sender = { provider: 'meta', config: { access_token: 't', waba_id: 'w', phone_number_id: 'p' } }
 let rows: any[]
@@ -37,6 +37,40 @@ beforeEach(() => {
   vi.mocked(tenantSender).mockReset().mockResolvedValue(sender as any)
   vi.mocked(poolsForTenant).mockReset().mockResolvedValue({ pools: { tenant: pool } } as any)
   vi.mocked(messagingProvider).mockReset().mockResolvedValue('twilio')
+  marked()
+})
+// The standards' marks in the flagship DB (template.stores).
+const marked = (...list: any[]) => vi.mocked(db.query).mockReset().mockResolvedValue({ rows: list } as any)
+const mark = (slug: string, stores: string, over: any = {}) => ({ slug, name: slug, category: 'transactional', tags: [], stores, published_at: null, locale: 'en', meta_category: 'UTILITY', approved: true, body: null, blocks: null, ...over })
+const later = (slug: string, over: any = {}) => mark(slug, 'published', { published_at: '2026-12-30T00:00:00Z', body: 'Eid Mubarak {{1}}, our shop is open today.\n— from {{brand_name}} team', blocks: { variables: { 1: 'Asha' } }, ...over })
+
+describe('numberCatalog', () => {
+  it('a store\'s number gets what the controller has marked: nothing it keeps, and what it gave out later once Meta approved it', async () => {
+    const all = storeCatalog('t1').map(t => t.slug)
+    expect((await numberCatalog('t1')).map(t => t.slug)).toEqual(all)
+    marked(mark('order/shipped', 'withdrawn'), mark('owner/welcome', 'published'), mark('ops/daily_digest', 'private'), later('festive/eid'), later('festive/new', { approved: false }))
+    const got = (await numberCatalog('t1')).map(t => t.slug)
+    expect(got).not.toContain('order/shipped')
+    expect(got).not.toContain('ops/daily_digest')
+    expect(got).toEqual(expect.arrayContaining(['order/confirmed', 'owner/welcome', 'festive/eid']))
+    expect(got).not.toContain('festive/new')
+  })
+
+  it('the platform\'s own number gets the whole catalog whatever the marks say', async () => {
+    marked(mark('ops/daily_digest', 'private'))
+    const own = await numberCatalog(tpl.PLATFORM_TENANT_ID)
+    expect(own).toEqual(storeCatalog(tpl.PLATFORM_TENANT_ID))
+    expect(own.map(t => t.slug)).toEqual(expect.arrayContaining(['ops/daily_digest', 'outreach/claim']))
+  })
+
+  it('submits a template given out later with its text and sample', async () => {
+    marked(later('festive/eid'))
+    rows = storeCatalog('t1').map(e => rowFor(e))
+    expect(await submitStoreTemplates('t1')).toEqual([{ slug: 'festive/eid', status: 'pending' }])
+    const def = vi.mocked(meta.createTemplate).mock.calls[0][1] as any
+    expect(def).toMatchObject({ name: 'festive_eid_v1', category: 'UTILITY', language: 'en' })
+    expect(JSON.stringify(def.components)).toContain('Asha')
+  })
 })
 
 describe('listStoreTemplates', () => {
@@ -227,6 +261,19 @@ describe('inboxTemplates', () => {
     expect(out.templates.map(t => t.approved)).toEqual([true, false])
   })
 
+  it('offers a store nothing the controller keeps, and what it gave out later; the platform\'s own numbers offer all', async () => {
+    vi.mocked(tenantSender).mockResolvedValue(sender as any)
+    const cat = inboxCatalog()
+    rows = [rowFor(cat[0]), rowFor(cat[1]), { ...rowFor(cat[0]), slug: 'festive/eid', body: 'Eid' }]
+    marked(mark(cat[1].slug, 'withdrawn'), later('festive/eid', { name: 'Eid wishes' }))
+    const slugs = async (tenant: string, audience?: any) => (await inboxTemplates(tenant, audience)).templates.map(t => t.slug)
+    expect(await slugs('t1')).toEqual([cat[0].slug, 'festive/eid'])
+    // a store asking as the platform's team gets no more
+    expect(await slugs('t1', 'team')).toEqual([cat[0].slug, 'festive/eid'])
+    expect(await slugs(tpl.PLATFORM_TENANT_ID)).toEqual([cat[0].slug, 'festive/eid'])
+    expect(await slugs(tpl.PLATFORM_TENANT_ID, 'ecom')).toEqual([cat[0].slug, cat[1].slug, 'festive/eid'])
+  })
+
   it('lists a library template once, by its best copy (approved, then English)', async () => {
     vi.mocked(tenantSender).mockResolvedValue(sender as any)
     const cat = inboxCatalog()
@@ -257,11 +304,15 @@ describe('inboxTemplates', () => {
     vi.mocked(messagingProvider).mockResolvedValue('aws')
     await inboxTemplates('t1')
     expect(tpl.approvedOn).toHaveBeenLastCalledWith(expect.anything(), 'aws')
+    expect(vi.mocked(tpl.listTemplatesWithDefaults).mock.lastCall![4]).toEqual({ withBody: true, every: false })
+    await inboxTemplates(tpl.PLATFORM_TENANT_ID, 'team')
+    expect(vi.mocked(tpl.listTemplatesWithDefaults).mock.lastCall![4]).toEqual({ withBody: true, every: true })
   })
 })
 
 describe('startMetaTemplateSync', () => {
-  beforeEach(() => { vi.useFakeTimers(); vi.mocked(db.query).mockReset() })
+  beforeEach(() => { vi.useFakeTimers(); vi.mocked(db.query).mockReset().mockResolvedValue({ rows: [] } as any) })
+  const stores = (...ids: string[]) => vi.mocked(db.query).mockImplementation((async (sql: string) => ({ rows: sql.includes('tenant_messaging_senders') ? ids.map(tenant_id => ({ tenant_id })) : [] })) as any)
   afterEach(() => { vi.useRealTimers(); delete process.env.WA_APPROVAL_SYNC_MS })
 
   it('does nothing when disabled', async () => {
@@ -273,7 +324,7 @@ describe('startMetaTemplateSync', () => {
 
   it('syncs each in-scope store then submits its missing templates, logging per-store failures and the count', async () => {
     const log = vi.fn()
-    vi.mocked(db.query).mockResolvedValue({ rows: [{ tenant_id: 'a' }, { tenant_id: 'b' }, { tenant_id: 'c' }] } as any)
+    stores('a', 'b', 'c')
     vi.mocked(tenantSender).mockImplementation(async id => { if (id === 'a') throw new Error('bad creds'); return sender as any })
     startMetaTemplateSync(log, { tenantId: null, skipStoreTenants: false } as any)
     await vi.advanceTimersByTimeAsync(20_000)
@@ -302,7 +353,7 @@ describe('startMetaTemplateSync', () => {
 
   it('only asks for the scoped tenant and logs a failed sweep', async () => {
     const log = vi.fn()
-    vi.mocked(db.query).mockResolvedValueOnce({ rows: [{ tenant_id: 'b' }] } as any)
+    stores('b')
     startMetaTemplateSync(log, { tenantId: 'b', skipStoreTenants: false } as any)
     await vi.advanceTimersByTimeAsync(20_000)
     expect(vi.mocked(db.query).mock.calls[0]).toEqual([expect.stringContaining('tenant_messaging_senders.tenant_id = $1'), ['b']])

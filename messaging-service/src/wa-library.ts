@@ -140,19 +140,25 @@ function copiesOf(body: unknown) {
   return copies
 }
 
-// A store's own template never shadows a standard, and the flagship's own never takes a standard's slug.
-async function clash(pools: tpl.Pools, flagship: boolean, slug: string): Promise<string | null> {
-  if (!flagship) return (await tpl.isStandard(pools, 'whatsapp', slug)) ? 'standard' : null
+/** Who adds: a store, the flagship as a store, or the controller for the platform. */
+type Adder = 'store' | 'flagship' | 'controller'
+
+// A store's own template never shadows a standard, the flagship's own never takes a standard's slug, and the controller
+// adds a language to its own library template but never writes over another one.
+async function clash(pools: tpl.Pools, by: Adder, slug: string): Promise<string | null> {
+  if (by === 'store') return (await tpl.isStandard(pools, 'whatsapp', slug)) ? 'standard' : null
   const fam = await tpl.flagshipFamily(pools, slug)
-  return fam && !fam.flagship_only ? 'standard' : null
+  if (!fam) return null
+  return (by === 'flagship' ? fam.flagship_only : !fam.flagship_only && fam.tags?.includes('library')) ? null : 'standard'
 }
 
-/** Installs the picked copies as the store's own WhatsApp templates (the flagship's own on the platform, never standards)
- *  and queues each for its Meta number. Idempotent: an installed copy is not written again, a submitted one not queued. */
-export async function addLibrary(tenantId: string, body: unknown) {
+/** Installs the picked copies as the store's own WhatsApp templates and queues each for its Meta number. The controller's
+ *  picks (`master`) stay in the controller until they are marked for the stores. Idempotent: an installed copy is not
+ *  written again, a submitted one not queued. */
+export async function addLibrary(tenantId: string, body: unknown, master = false) {
   const copies = copiesOf(body)
   const { pool, pools } = await poolsForTenant(tenantId)
-  const flagship = tenantId === tpl.PLATFORM_TENANT_ID
+  const by: Adder = tenantId !== tpl.PLATFORM_TENANT_ID ? 'store' : master ? 'controller' : 'flagship'
   const { installed, meta } = await statesOf(pool, tenantId)
   const skipped: Array<{ slug: string; locale: string; reason: string }> = []
   const clashes = new Map<string, string | null>()
@@ -161,13 +167,14 @@ export async function addLibrary(tenantId: string, body: unknown) {
     const item = library().bySlug.get(c.slug)
     const seed = item && visible(item, tenantId) ? librarySeedFor(c.slug, c.locale) : null
     if (!seed) { skipped.push({ ...c, reason: item && visible(item, tenantId) ? 'no_language' : 'unknown' }); continue }
-    if (!clashes.has(c.slug)) clashes.set(c.slug, await clash(pools, flagship, c.slug))
+    if (!clashes.has(c.slug)) clashes.set(c.slug, await clash(pools, by, c.slug))
     const why = clashes.get(c.slug)
     if (why) { skipped.push({ ...c, reason: why }); continue }
     const k = key(c.slug, c.locale)
     if (!installed.has(k)) {
       const { dltTemplateId: _dlt, ...rest } = seed
-      await tpl.upsertTemplate(pool, tenantId, { ...rest, publish: true }, 'store', flagship ? { flagshipOnly: true } : {})
+      await tpl.upsertTemplate(pool, tenantId, { ...rest, publish: true }, 'store',
+        by === 'store' ? {} : by === 'flagship' ? { flagshipOnly: true } : { flagshipOnly: false, stores: 'private' })
       added++
     }
     // Already at Meta (any state but a failed try): nothing to submit.
