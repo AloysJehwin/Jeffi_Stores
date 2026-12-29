@@ -22,12 +22,13 @@ import { ToastProvider } from '@/contexts/ToastContext'
 import { stateChoices } from '@controller/app/(controller)/controller/workflows/shops/shop-text'
 import ShopsClient from '@controller/app/(controller)/controller/workflows/shops/ShopsClient'
 import { CONTACT_RULES } from '@controller/lib/outreach/shops/contact-rules'
+import { MAIL_WORKFLOWS_API } from '@controller/lib/outreach/mail/model'
 import { SHOPS_API, type ShopRow } from '@controller/lib/outreach/shops/model'
 import { takeStartValues } from '@controller/lib/outreach/shops/start-form'
 
 const shop = (o: Partial<ShopRow> = {}): ShopRow => ({
   id: 'b1', ref: 'node/1', name: 'Mala Silks', trade: 'clothes', country: 'IN', region: 'IN-TN', city: 'Madurai', address: '4 East Street, 625001', language: 'ta',
-  phone: '+919876543210', email: null, website: null, social: null, hours: null, way: 'call', listedAt: '2026-11-02T00:00:00.000Z', status: 'found', createdAt: '2026-12-28T00:00:00.000Z', ...o,
+  phone: '+919876543210', email: null, website: null, social: null, hours: null, way: 'call', listedAt: '2026-11-02T00:00:00.000Z', status: 'found', createdAt: '2026-12-28T00:00:00.000Z', seen: null, mail: null, ...o,
 })
 const empty = { chain: 0, unfit: 0, website: 0, noWay: 0, repeat: 0, known: 0 }
 
@@ -47,7 +48,8 @@ beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET'
     calls.push({ method, url, body: init?.body ? JSON.parse(String(init.body)) : null })
-    const res = method === 'GET' ? { status: 200, body: { rows, total: rows.length, page: 1, pageSize: 25 } } : answer
+    const read = url === MAIL_WORKFLOWS_API ? { workflows: [{ id: 'w1', name: 'Store preview by email' }] } : { rows, total: rows.length, page: 1, pageSize: 25 }
+    const res = method === 'GET' ? { status: 200, body: read } : answer
     return { ok: res.status < 400, status: res.status, json: async () => res.body } as Response
   }))
 })
@@ -156,11 +158,30 @@ describe('ShopsClient', () => {
     expect(await screen.findByText('https://ecom.example/store-preview/x')).toBeTruthy()
   })
 
+  it('has an email written only for a shop that may get one and has none yet', async () => {
+    const mailed = { phone: null, way: 'mail' as const, country: 'US', region: 'US-NY' }
+    rows = [
+      shop(), shop({ ...mailed, id: 'b2', name: 'Ravi Books', email: 'ravi@books.example' }), shop({ ...mailed, id: 'b3', name: 'Paper Lane', email: 'hi@paperlane.example', mail: 'sent' }),
+      shop({ ...mailed, id: 'b4', name: 'Atlas Maps', email: 'hi@atlas.example', way: 'mail_check', country: 'AU', region: 'AU-VIC', seen: { note: 'Contact page', by: 'x', at: '2026-12-29T00:00:00.000Z' } }),
+    ]
+    show()
+    const row = (name: string) => within(screen.getAllByText(name).map(e => e.closest('tr')).find(Boolean)!)
+    await screen.findAllByText('Mala Silks')
+    for (const [name, may] of [['Mala Silks', false], ['Ravi Books', true], ['Paper Lane', false], ['Atlas Maps', true]] as const) expect(!!row(name).queryByRole('button', { name: 'Write an email' }), name).toBe(may)
+    expect(row('Paper Lane').getByText('Waiting for an answer')).toBeTruthy()
+    expect(row('Atlas Maps').getByText('Email, page seen')).toBeTruthy()
+    // Of the ticked ones only those that may get one.
+    fireEvent.click(screen.getAllByRole('checkbox')[0])
+    fireEvent.click(await screen.findByRole('button', { name: 'Write emails' }))
+    expect(within(await screen.findByRole('dialog')).getByText('2 shops')).toBeTruthy()
+    expect(sent('POST')).toEqual([])
+  })
+
   it('only shows the list to somebody who may not write', async () => {
     nav.write = false
     show()
     await screen.findAllByText('Mala Silks')
-    for (const name of ['Find shops', 'Take off the list', 'Make a preview', 'Start a call']) expect(screen.queryByRole('button', { name }), name).toBeNull()
+    for (const name of ['Find shops', 'Take off the list', 'Make a preview', 'Start a call', 'Write an email']) expect(screen.queryByRole('button', { name }), name).toBeNull()
   })
 })
 
@@ -195,6 +216,19 @@ describe('ShopsClient on a phone', () => {
     fireEvent.click(sheet.getByRole('button', { name: 'Start a call' }))
     await waitFor(() => expect(nav.push).toHaveBeenCalledWith('/workflows?tab=executions'))
     expect(takeStartValues()).toMatchObject({ business_name: 'Mala Silks', source: 'open_map' })
+  })
+
+  it('opens the writing of an email from the details, one window at a time, and says what was seen on their page', async () => {
+    rows = [shop({ phone: null, email: 'mala@silks.example', way: 'mail_check', country: 'AU', region: 'AU-VIC', city: 'Melbourne', seen: { note: 'Contact page: orders here', by: 'x', at: '2026-12-29T00:00:00.000Z' } })]
+    show()
+    fireEvent.click(within(await waitFor(() => card('Mala Silks'))).getByRole('button'))
+    const sheet = within(await screen.findByRole('dialog'))
+    expect(sheet.getByText('Contact page: orders here')).toBeTruthy()
+    fireEvent.click(sheet.getByRole('button', { name: 'Write an email' }))
+    await waitFor(() => expect(screen.getAllByRole('dialog')).toHaveLength(1))
+    // Their page was looked at already, so nothing is asked again.
+    expect(((await screen.findByRole('button', { name: 'Write drafts' })) as HTMLButtonElement).disabled).toBe(false)
+    expect(screen.queryByLabelText(/What you saw there/)).toBeNull()
   })
 
   it('takes one off from its details, or several ticked cards at once', async () => {

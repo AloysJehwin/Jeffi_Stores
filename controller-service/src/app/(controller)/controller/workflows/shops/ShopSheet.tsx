@@ -7,6 +7,7 @@ import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import Ltr from '@/components/ui/Ltr'
 import { dateIN } from '@controller/components/admin/ecom/cells'
 import { mapUrl, type ShopRow } from '@controller/lib/outreach/shops/model'
+import { MailStatus } from '../mails/mail-text'
 import { LANGUAGE_LABEL, maskPhone } from '../shared'
 import ShopHours from './ShopHours'
 import { shopPlace, siteHost, WAY_TONE } from './shop-text'
@@ -14,7 +15,7 @@ import { shopPlace, siteHost, WAY_TONE } from './shop-text'
 const linkCls = 'inline-flex min-h-11 items-center gap-1.5 text-accent-600 dark:text-accent-400'
 
 /** One shop on a phone, where the list shows a card of it: what the table's columns say, and what can be done with it. */
-export default function ShopSheet({ shop, onClose, moveLabel, onMove, onPreview, onCall }: {
+export default function ShopSheet({ shop, onClose, moveLabel, onMove, onPreview, onCall, onWrite }: {
   shop: ShopRow | null
   onClose: () => void
   moveLabel: string
@@ -23,6 +24,8 @@ export default function ShopSheet({ shop, onClose, moveLabel, onMove, onPreview,
   onPreview?: (s: ShopRow) => void
   /** Fills the start form of a call. Only for a shop that may be called. */
   onCall?: (s: ShopRow) => void
+  /** Has a mail written. Only for a shop that may get one. */
+  onWrite?: (s: ShopRow) => void
 }) {
   const t = useTranslations('controller.console')
   const locale = useLocale()
@@ -42,8 +45,9 @@ export default function ShopSheet({ shop, onClose, moveLabel, onMove, onPreview,
       footer={shop && onMove && (
         <ButtonRow>
           <button type="button" onClick={then(onMove)} className={onPreview ? btnGhost : btnPrimary}>{moveLabel}</button>
-          {onPreview && <button type="button" onClick={then(onPreview)} className={onCall ? btnGhost : btnPrimary}>{t('outreach.previews.makeFor')}</button>}
+          {onPreview && <button type="button" onClick={then(onPreview)} className={onCall || onWrite ? btnGhost : btnPrimary}>{t('outreach.previews.makeFor')}</button>}
           {onCall && <button type="button" onClick={then(onCall)} className={btnPrimary}>{t('outreach.shops.startCall')}</button>}
+          {onWrite && <button type="button" onClick={then(onWrite)} className={btnPrimary}>{t('outreach.mails.write')}</button>}
         </ButtonRow>
       )}
     >
@@ -59,6 +63,8 @@ export default function ShopSheet({ shop, onClose, moveLabel, onMove, onPreview,
                 </span>
               }
             />
+            {shop.mail && <Field label={t('outreach.shops.ways.mail')} value={<MailStatus mail={{ state: shop.mail }} />} />}
+            {shop.seen && <Field label={t('outreach.mails.seenOn')} value={shop.seen.note} />}
             <Field label={t('outreach.shops.cols.language')} value={LANGUAGE_LABEL[shop.language] ?? shop.language} />
             {shop.address && <Field label={t('outreach.shops.cols.place')} value={shop.address} />}
             {shop.hours && <Field label={t('outreach.shops.cols.hours')} value={<ShopHours text={shop.hours} />} />}

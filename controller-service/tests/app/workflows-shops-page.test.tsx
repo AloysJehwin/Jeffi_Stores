@@ -29,6 +29,7 @@ describe('controller/workflows/shops', () => {
     expect(html).toContain('the list of IN-TN and IN-KL')
     expect(html).toContain('/workflows?tab=lists')
     expect(html).toContain('/workflows/previews')
+    expect(html).toContain('/workflows/mails')
   })
 
   it('shows the list without its states when they cannot be read, and its shape while it loads', async () => {

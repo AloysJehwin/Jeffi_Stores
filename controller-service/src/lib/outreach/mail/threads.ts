@@ -4,7 +4,7 @@ import { outreachPool, type Queryable } from '../db'
 import { recordEvent } from '../events'
 import type { SubjectType } from '../workflows/types'
 import { mailSettings } from './settings'
-import { DOMAIN_CHECK_DAYS, OPEN_STATES, TEXT_DAYS, type AddressCheck, type EndReason, type MailState } from './model'
+import { DOMAIN_CHECK_DAYS, OPEN_STATES, TEXT_DAYS, UNSENT_ENDS, type AddressCheck, type EndReason, type MailState } from './model'
 
 // The mails of one business, from the draft to how it ended (outreach_mail_threads, outreach_mails). The row is the truth;
 // the workflow step that waits on it only hears that something happened, and reads it here.
@@ -59,9 +59,6 @@ export const threadByMessage = (messageIds: string[]) => one('WHERE id = (SELECT
 /** The last one written to at this address. */
 export const threadByAddress = (address: string) => one(`WHERE address = $1 AND state NOT IN ('draft', 'queued') ORDER BY is_test, created_at DESC`, [address])
 
-/** Ends that left without a mail sent and without a no: the business may be written to after all. */
-const UNSENT = ['staff', 'run_ended', 'not_released', 'not_sent']
-
 /** Writes the drafts. Null when this business has got a mail before; a step that runs again after a crash gets its own back. */
 export async function createThread(t: NewThread): Promise<Thread | null> {
   const client = await outreachPool().connect()
@@ -71,7 +68,7 @@ export async function createThread(t: NewThread): Promise<Thread | null> {
       await client.query(
         `DELETE FROM outreach_mail_threads t WHERE (t.address = $1 OR t.shop_id = $2::uuid) AND NOT t.is_test AND t.reason = ANY($3::text[])
             AND NOT EXISTS (SELECT 1 FROM outreach_mails m WHERE m.thread_id = t.id AND m.claimed_at IS NOT NULL)`,
-        [t.address, t.shopId, UNSENT]
+        [t.address, t.shopId, UNSENT_ENDS]
       )
     const r = await client.query(
       `INSERT INTO outreach_mail_threads (token, address, name, country, zone, shop_id, found_on, seen_on, address_check, preview_url, is_test, wait_days, run_id, run_key, workflow_id)
@@ -101,7 +98,7 @@ export async function createThread(t: NewThread): Promise<Thread | null> {
 
 export class MailsError extends Error {
   status = 409
-  constructor(public code: 'off' | 'not_live' | 'not_draft') {
+  constructor(public code: 'off' | 'not_live' | 'not_draft' | 'no_workflow' | 'nobody') {
     super(`Mails refused (${code})`)
     this.name = 'MailsError'
   }

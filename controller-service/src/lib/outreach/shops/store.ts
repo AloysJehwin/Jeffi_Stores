@@ -1,6 +1,7 @@
 import 'server-only'
 import { outreachPool } from '../db'
 import { recordEvent } from '../events'
+import { UNSENT_ENDS } from '../mail/model'
 import { refusedAmong } from '../mail/no-contact'
 import { CONTACT_RULES, type ShopWay } from './contact-rules'
 import {
@@ -92,6 +93,10 @@ export interface ShopFilter {
   pageSize?: number
 }
 
+/** Where our mails to a listed shop stand. Drafts that were given up before one was sent don't count: it may be written to again. */
+const MAIL_STATE = `(SELECT t.state FROM outreach_mail_threads t WHERE t.shop_id = outreach_shops.id AND NOT t.is_test
+    AND (COALESCE(t.reason, '') NOT IN (${UNSENT_ENDS.map(r => `'${r}'`).join(', ')}) OR EXISTS (SELECT 1 FROM outreach_mails m WHERE m.thread_id = t.id AND m.claimed_at IS NOT NULL)))`
+
 const iso = (d: unknown) => (d == null ? null : new Date(d as string).toISOString())
 const toRow = (r: Record<string, any>): ShopRow => ({
   id: r.id, ref: r.source_ref, name: r.name, trade: r.trade, country: r.country, region: r.region, city: r.city, address: r.address,
@@ -122,10 +127,16 @@ export async function listShops(f: ShopFilter = {}): Promise<ShopList> {
   const w = where.join(' AND ')
   const db = outreachPool()
   const [rows, count] = await Promise.all([
-    db.query(`SELECT *, (SELECT t.state FROM outreach_mail_threads t WHERE t.shop_id = outreach_shops.id AND NOT t.is_test) AS mail_state FROM outreach_shops WHERE ${w} ORDER BY (website IS NULL) DESC, listed_at DESC NULLS LAST, id LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`, params),
+    db.query(`SELECT *, ${MAIL_STATE} AS mail_state FROM outreach_shops WHERE ${w} ORDER BY (website IS NULL) DESC, listed_at DESC NULLS LAST, id LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`, params),
     db.query(`SELECT count(*)::int AS n FROM outreach_shops WHERE ${w}`, params),
   ])
   return { rows: rows.rows.map(toRow), total: count.rows[0]?.n ?? 0, page, pageSize }
+}
+
+/** Those of them that are still on the list. */
+export async function shopsByIds(ids: string[]): Promise<ShopRow[]> {
+  const r = await outreachPool().query(`SELECT *, ${MAIL_STATE} AS mail_state FROM outreach_shops WHERE id = ANY($1::uuid[]) AND status = 'found' AND name <> ''`, [ids])
+  return r.rows.map(toRow)
 }
 
 /** The states that have shops, taken-off ones included. */

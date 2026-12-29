@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest, NextResponse } from 'next/server'
 
-const m = vi.hoisted(() => ({ find: vi.fn(), list: vi.fn(), status: vi.fn() }))
+const m = vi.hoisted(() => ({ find: vi.fn(), list: vi.fn(), status: vi.fn(), seen: vi.fn() }))
 vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ isPlatformAdmin: vi.fn() }))
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: vi.fn() }))
-vi.mock('@controller/lib/outreach/shops/store', async orig => ({ ...(await orig<object>()), findShops: m.find, listShops: m.list, setShopStatus: m.status }))
+vi.mock('@controller/lib/outreach/shops/store', async orig => ({ ...(await orig<object>()), findShops: m.find, listShops: m.list, setShopStatus: m.status, noteSeen: m.seen }))
 
 import { GET, PATCH, POST } from '@controller/app/api/(admin)/admin/ecom/outreach/shops/route'
 import { ShopMapError } from '@controller/lib/outreach/shops/open-map'
@@ -27,6 +27,7 @@ beforeEach(() => {
   m.find.mockResolvedValue({ found: 3, added: 2 })
   m.list.mockResolvedValue({ rows: [], total: 0, page: 1, pageSize: 25 })
   m.status.mockResolvedValue(1)
+  m.seen.mockResolvedValue(true)
 })
 
 describe('/api/admin/ecom/outreach/shops', () => {
@@ -91,5 +92,15 @@ describe('/api/admin/ecom/outreach/shops', () => {
     expect(m.status).toHaveBeenCalledWith([ID], 'dropped', 'admin:a1')
     for (const body of [{ ids: [], status: 'dropped' }, { ids: ['1'], status: 'dropped' }, { ids: [ID], status: 'contacted' }]) expect((await send('PATCH', body)).status).toBe(400)
     expect(m.status).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps what a person saw on the shop’s own page', async () => {
+    expect(await (await send('PATCH', { id: ID, seen: ' Contact page: orders here ' })).json()).toEqual({ changed: 1 })
+    expect(m.seen).toHaveBeenCalledWith(ID, 'Contact page: orders here', 'admin:a1')
+    m.seen.mockResolvedValue(false)
+    expect(await (await send('PATCH', { id: ID, seen: 'Contact page: orders here' })).json()).toEqual({ changed: 0 })
+    for (const body of [{ id: ID, seen: 'yes' }, { id: '1', seen: 'Contact page: orders here' }, { id: ID }]) expect((await send('PATCH', body)).status).toBe(400)
+    expect(m.seen).toHaveBeenCalledTimes(2)
+    expect(m.status).not.toHaveBeenCalled()
   })
 })

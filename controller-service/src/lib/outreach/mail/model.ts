@@ -1,9 +1,11 @@
 import type { ShopWay } from '../shops/contact-rules'
+import type { ShopRow } from '../shops/model'
 
 // Mails to businesses that never asked (docs/SHOP_EMAILS.md). Client-safe: no DB, no env.
 
 export const MAILS_API = '/api/admin/ecom/outreach/mails'
 export const MAIL_SETTINGS_API = `${MAILS_API}/settings`
+export const MAIL_WORKFLOWS_API = `${MAILS_API}/workflows`
 export const MAILS_PAGE_SIZE = 25
 /** Their kind in the log of all mails (email_logs). */
 export const MAIL_LOG = 'outreach_mail'
@@ -20,10 +22,19 @@ export const OPEN_STATES: readonly MailState[] = ['draft', 'queued', 'sent']
 /** Why one ended. The first five are a no: nothing reaches the business again, on any way. */
 export const END_REASONS = ['said_no', 'link', 'preview', 'other_way', 'complaint', 'signed_up', 'bounced', 'staff', 'run_ended', 'not_released', 'not_sent'] as const
 export type EndReason = (typeof END_REASONS)[number]
+/** Ends that left without a mail sent and without a no: the business may be written to after all. */
+export const UNSENT_ENDS: readonly EndReason[] = ['staff', 'run_ended', 'not_released', 'not_sent']
 
 /** Follow-ups a business gets at most; docs/SHOP_CONTACT_RULES.md. */
 export const FOLLOW_UPS_MAX = 2
 export const DAILY_LIMIT_MAX = 100
+export const GAP_MINUTES_MAX = 240
+/** Shops one press of "Write emails" takes: a day of releasing them by hand. */
+export const WRITE_MAX = 50
+/** What a person writes about a shop's own page is at least this long. */
+export const SEEN_MIN = 10
+export const SUBJECT_MAX = 200
+export const BODY_MAX = 5000
 export const TEST_ADDRESSES_MAX = 10
 /** A draft nobody released is given up after this long. */
 export const DRAFT_DAYS = 30
@@ -81,6 +92,8 @@ export interface MailText {
   step: number
   subject: string
   body: string
+  /** Days after the mail before it. */
+  afterDays: number
   dueAt: string | null
   sentAt: string | null
   error: string | null
@@ -103,11 +116,15 @@ export interface MailRow {
 }
 
 export interface MailDetail extends MailRow {
-  shopId: string | null
+  /** Where the address is public, as the mail says it. */
+  foundOn: string | null
   /** What a person saw on the business's own page before we wrote. */
   seenOn: string | null
+  previewUrl: string | null
   check: { role: boolean; free: boolean; mailHost: string | null; checkedAt: string } | null
   mails: MailText[]
+  /** What stands under the words of every one; the link to stop them is left out. */
+  foot: string
   answer: string | null
   repliedAt: string | null
   conversationId: string | null
@@ -121,5 +138,16 @@ export interface MailList {
   pageSize: number
 }
 
+/** A published workflow that writes to businesses. */
+export interface MailWorkflow {
+  id: string
+  name: string
+}
+
 /** The ways that are a mail; mail_check needs what a person saw. */
 export const isMailWay = (way: ShopWay): boolean => way === 'mail' || way === 'mail_check'
+
+type Listed = Pick<ShopRow, 'status' | 'way' | 'email' | 'mail' | 'seen'>
+/** A listed shop that has got no mail from us yet and may get one, if somebody looks at its own page first where that is asked. */
+export const unwritten = (s: Listed): boolean => s.status === 'found' && isMailWay(s.way) && !!s.email && !s.mail
+export const mayWrite = (s: Listed): boolean => unwritten(s) && (s.way === 'mail' || !!s.seen)

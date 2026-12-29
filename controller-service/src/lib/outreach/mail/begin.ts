@@ -4,7 +4,7 @@ import { CONTACT_RULES } from '../shops/contact-rules'
 import { countryCode } from '../shops/country'
 import { readAddress } from './address'
 import { checkAddress } from './check'
-import { isMailWay, type AddressFault } from './model'
+import { isMailWay, SEEN_MIN, type AddressFault } from './model'
 import { refusedAmong } from './no-contact'
 import { mailSettings } from './settings'
 import { createThread, type NewThread, type Thread } from './threads'
@@ -44,7 +44,6 @@ export type NotWritten =
 export type Begun = { thread: Thread } | { refused: NotWritten; /** The domain meant, for a typing mistake. */ meant?: string }
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
-const SEEN_MIN = 10
 
 interface Listed {
   status: string

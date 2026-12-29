@@ -2,7 +2,7 @@ import { headers } from 'next/headers'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
-import { Store } from 'lucide-react'
+import { Mail, Store } from 'lucide-react'
 import { PageBody, PageHeader } from '@/components/admin/kit'
 import { phoneIcon } from '@/components/admin/kit/phone-icon'
 import { controllerPageArea } from '@/lib/controller-auth/page'
@@ -28,10 +28,16 @@ export default async function ShopsPage() {
         description={t('outreach.shops.description')}
         back={{ href: `${BASE}?tab=lists`, label: t('outreach.shops.back') }}
         actions={
-          <Link href={`${BASE}/previews`} aria-label={t('outreach.previews.title')} className={linkCls}>
-            <Store className="h-4 w-4 md:hidden" />
-            {t('outreach.previews.title')}
-          </Link>
+          <>
+            <Link href={`${BASE}/previews`} aria-label={t('outreach.previews.title')} className={linkCls}>
+              <Store className="h-4 w-4 md:hidden" />
+              {t('outreach.previews.title')}
+            </Link>
+            <Link href={`${BASE}/mails`} aria-label={t('outreach.mails.title')} className={linkCls}>
+              <Mail className="h-4 w-4 md:hidden" />
+              {t('outreach.mails.title')}
+            </Link>
+          </>
         }
       />
       <ShopsClient states={states} />

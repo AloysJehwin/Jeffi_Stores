@@ -34,6 +34,7 @@ export const CONTROLLER_PAGE_TABS: Record<string, AdminPageTab[]> = {
     { id: 'lists', label: 'Lists' },
     { id: 'skills', label: 'Agents', keywords: ['skills', 'ai caller', 'prompts'] },
     { id: 'contacts', label: 'Contacts', keywords: ['leads', 'prospects'] },
+    { id: 'mails', label: 'Emails to shops', href: '/workflows/mails', keywords: ['cold email', 'drafts', 'follow-ups', 'stop link'] },
     { id: 'suppressions', label: 'Suppressions', keywords: ['dnd', 'opt out', 'blocked'] },
   ],
   '/support': [

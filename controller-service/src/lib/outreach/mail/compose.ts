@@ -41,12 +41,15 @@ const linked = (s: string) =>
   s.split(/(https?:\/\/[^\s<>"]+[^\s<>".,;:!?)])/g).map((part, i) => (i % 2 ? link(part, part.replace(/^https?:\/\//, '')) : esc(part))).join('').replace(/\n/g, '<br>')
 const oneLine = (s: string) => s.split(/\s*\n\s*/).filter(Boolean).join(', ')
 
+const whyOf = (foundOn: string | null, s: Sender) => `This is an offer from ${s.fromName}.${foundOn ? ` We found this address on ${foundOn}.` : ''}`
+const NO = 'Not for you? One click here and you will not hear from us again:'
+/** What stands under the words of every mail, as plain text. */
+export const footText = (foundOn: string | null, s: Sender, stop: string): string => [s.fromName, s.postalAddress.trim(), '', '--', whyOf(foundOn, s), NO, stop].join('\n')
+
 export function composeMail(m: MailWords, s: Sender): ComposedMail {
   const body = m.body.replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
   const stop = unsubscribeUrl(m.token)
-  const why = `This is an offer from ${s.fromName}.${m.foundOn ? ` We found this address on ${m.foundOn}.` : ''}`
-  const no = 'Not for you? One click here and you will not hear from us again:'
-  const text = `${body}\n\n${s.fromName}\n${s.postalAddress.trim()}\n\n--\n${why}\n${no}\n${stop}\n`
+  const text = `${body}\n\n${footText(m.foundOn, s, stop)}\n`
 
   const picture = m.previewUrl && PREVIEW_LINK.test(m.previewUrl) ? m.previewUrl : null
   const paragraphs = body.split('\n\n').map(p => {
@@ -58,7 +61,7 @@ export function composeMail(m: MailWords, s: Sender): ComposedMail {
   const html = `<!doctype html><html lang="en"><body style="margin:0;padding:16px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#111827"><div style="max-width:560px">
 ${paragraphs.join('\n')}
 <p style="margin:0 0 20px">${esc(s.fromName)}</p>
-<p style="margin:0;padding-top:12px;border-top:1px solid #e5e7eb;font-size:12px;color:#6b7280">${esc(oneLine(s.postalAddress))}<br>${esc(why)}<br>${esc(no)} ${link(stop, 'stop these emails')}</p>
+<p style="margin:0;padding-top:12px;border-top:1px solid #e5e7eb;font-size:12px;color:#6b7280">${esc(oneLine(s.postalAddress))}<br>${esc(whyOf(m.foundOn, s))}<br>${esc(NO)} ${link(stop, 'stop these emails')}</p>
 </div></body></html>`
 
   return {

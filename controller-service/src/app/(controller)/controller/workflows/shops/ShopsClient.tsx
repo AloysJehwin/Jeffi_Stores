@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { ExternalLink, MapPinned, Phone, Search, Store, Trash2, Undo2 } from 'lucide-react'
+import { ExternalLink, Mail, MapPinned, Phone, Search, Store, Trash2, Undo2 } from 'lucide-react'
 import { countryName } from '@jeffi/i18n'
 import { splitFilterValues, type FilterField } from '@jeffi/list-filters/client'
 import { api, Badge, DataTable, ListFilters, TabAction, useFilterQuery, type DataCol } from '@/components/admin/kit'
@@ -13,10 +13,13 @@ import MobilePickCard from '@/components/admin/mobile/MobilePickCard'
 import Ltr from '@/components/ui/Ltr'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { dateIN } from '@controller/components/admin/ecom/cells'
+import { unwritten } from '@controller/lib/outreach/mail/model'
 import { callValues } from '@controller/lib/outreach/shops/call-values'
 import { OPEN_COUNTRIES, SHOP_WAYS } from '@controller/lib/outreach/shops/contact-rules'
 import { MAP_CREDIT, SHOP_KEEP_DAYS, SHOPS_API, SHOPS_PAGE_SIZE, TRADES, mapUrl, type ShopList, type ShopRow, type ShopStatus } from '@controller/lib/outreach/shops/model'
 import { handToStartForm } from '@controller/lib/outreach/shops/start-form'
+import { MailStatus } from '../mails/mail-text'
+import WriteMails from '../mails/WriteMails'
 import MakePreview from '../previews/MakePreview'
 import { BASE, LANGUAGE_LABEL, maskPhone } from '../shared'
 import FindShops from './FindShops'
@@ -40,6 +43,7 @@ export default function ShopsClient({ states }: {
   const [shown, setShown] = useState<ShopRow | null>(null)
   const [previewed, setPreviewed] = useState<ShopRow | null>(null)
   const [making, setMaking] = useState(false)
+  const [writing, setWriting] = useState<ShopRow[] | null>(null)
   const dropped = sp.get('dropped') === 'true'
   const region = sp.get('region')
 
@@ -82,6 +86,7 @@ export default function ShopsClient({ states }: {
     setMaking(true)
   }
   const callable = (s: ShopRow) => canWrite && !dropped && s.way === 'call'
+  const writable = (s: ShopRow) => canWrite && unwritten(s)
   // Fills the start form only: the workflow is picked and started there.
   function call(s: ShopRow) {
     handToStartForm(callValues(s))
@@ -89,7 +94,7 @@ export default function ShopsClient({ states }: {
   }
 
   const trade = (s: ShopRow) => t(`outreach.shops.trades.${s.trade}`)
-  const way = (s: ShopRow) => <Badge tone={WAY_TONE[s.way]}>{t(`outreach.shops.ways.${s.way}`)}</Badge>
+  const way = (s: ShopRow) => (s.mail ? <MailStatus mail={{ state: s.mail }} /> : s.seen ? <Badge tone="green">{t('outreach.mails.looked')}</Badge> : <Badge tone={WAY_TONE[s.way]}>{t(`outreach.shops.ways.${s.way}`)}</Badge>)
   const language = (s: ShopRow) => LANGUAGE_LABEL[s.language] ?? s.language
   const moveLabel = t(dropped ? 'outreach.shops.putBack' : 'outreach.shops.drop')
 
@@ -149,9 +154,13 @@ export default function ShopsClient({ states }: {
         noun={t('outreach.shops.noun')}
         selectable={canWrite}
         selection={{ selected: picked, onChange: setPicked }}
-        bulkActions={[{ key: 'status', scope: 'ecom_outreach:write', onRun: move, label: moveLabel, icon: dropped ? <Undo2 className="h-4 w-4" /> : <Trash2 className="h-4 w-4" /> }]}
+        bulkActions={[
+          ...(list.rows.some(s => picked.has(s.id) && writable(s)) ? [{ key: 'mail', scope: 'ecom_outreach:write', onRun: (rows: ShopRow[]) => setWriting(rows.filter(writable)), label: t('outreach.mails.writeMany'), icon: <Mail className="h-4 w-4" /> }] : []),
+          { key: 'status', scope: 'ecom_outreach:write', onRun: move, label: moveLabel, icon: dropped ? <Undo2 className="h-4 w-4" /> : <Trash2 className="h-4 w-4" /> },
+        ]}
         rowActions={s => canWrite ? [
           { key: 'call', hidden: !callable(s), onSelect: () => call(s), label: t('outreach.shops.startCall'), icon: Phone },
+          { key: 'mail', hidden: !writable(s), onSelect: () => setWriting([s]), label: t('outreach.mails.write'), icon: Mail },
           { key: 'preview', hidden: dropped, onSelect: () => preview(s), label: t('outreach.previews.makeFor'), icon: Store },
           { key: 'status', onSelect: () => move([s]), label: moveLabel, icon: dropped ? Undo2 : Trash2, variant: dropped ? 'default' : 'danger' },
         ] : []}
@@ -185,6 +194,16 @@ export default function ShopsClient({ states }: {
           }}
         />
       )}
+      {writing && (
+        <WriteMails
+          shops={writing}
+          onClose={() => setWriting(null)}
+          onStarted={() => {
+            setPicked(new Set())
+            list.reload()
+          }}
+        />
+      )}
       {previewed && <MakePreview key={previewed.id} shop={previewed} open={making} onClose={() => setMaking(false)} />}
       <ShopSheet
         shop={shown}
@@ -193,6 +212,7 @@ export default function ShopsClient({ states }: {
         onMove={canWrite ? s => void move([s]) : undefined}
         onPreview={canWrite && !dropped ? preview : undefined}
         onCall={shown && callable(shown) ? call : undefined}
+        onWrite={shown && writable(shown) ? s => setWriting([s]) : undefined}
       />
     </div>
   )
