@@ -26,6 +26,8 @@ export type PlanKey = { slug: string; size: string } | null
 /** A monthly rupee price of the Indian list as the store's subscription charges it: the smallest unit of its currency. */
 export function lineMinor(m: StoreMoney, kind: LineKind, inr: number, plan: PlanKey = null): number {
   if (m.terms.currency === RUPEE) return Math.round(inr * 100)
+  // Free stays free in every currency (an own price never makes a line that costs nothing cost something).
+  if (!(inr > 0)) return 0
   const id = OWN_ID[kind]
   const amount = (id ? m.money.own(id) : null) ?? m.money.month(inr, plan ?? undefined)
   return minorUnits(toMoney(amount, m.terms.currency))
