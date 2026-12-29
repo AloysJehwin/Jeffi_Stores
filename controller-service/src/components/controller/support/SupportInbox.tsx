@@ -9,6 +9,7 @@ import { ChatAppShell, ChatEmptyState, ChatListHeader } from '@/components/admin
 import WaAvatar from '@/components/admin/whatsapp/app/avatar'
 import { InfiniteFooter, type InfiniteControl } from '@/components/admin/kit/infinite'
 import type { Tone } from '@/components/admin/kit/tones'
+import ClosableNote from '@/components/ui/ClosableNote'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { INBOX_BASE, INBOX_CHANNELS, INBOX_VIEWS, type InboxCounts, type InboxListResponse, type InboxPerson, type InboxView, type PersonDetail } from '@controller/lib/owner-support/inbox-types'
@@ -185,28 +186,34 @@ export default function SupportInbox({ me, meName, initialId, onOpenCanned, onOp
         avatar={<span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-500/15 text-primary-700 dark:text-primary-300"><LifeBuoy className="h-5 w-5" aria-hidden /></span>}
         title={t('support.title')}
         subtitle={t('support.inbox.subtitle', { count: counts.open ?? 0 })}
+        primary={
+          canWrite ? (
+            <button type="button" onClick={() => setStarting(true)} aria-label={t('support.start.title')} title={t('support.start.title')} className={iconBtn}>
+              <MessageSquarePlus className="h-5 w-5" aria-hidden />
+            </button>
+          ) : undefined
+        }
         actions={
-          <>
-            {canWrite && (
-              <button type="button" onClick={() => setStarting(true)} aria-label={t('support.start.title')} title={t('support.start.title')} className={iconBtn}>
-                <MessageSquarePlus className="h-5 w-5" aria-hidden />
-              </button>
-            )}
-            {onOpenCanned && (
-              <button type="button" onClick={onOpenCanned} aria-label={t('support.cannedReplies')} title={t('support.cannedReplies')} className={iconBtn}>
-                <BookText className="h-5 w-5" aria-hidden />
-              </button>
-            )}
-          </>
+          onOpenCanned && (
+            <button type="button" onClick={onOpenCanned} aria-label={t('support.cannedReplies')} title={t('support.cannedReplies')} className={iconBtn}>
+              <BookText className="h-5 w-5" aria-hidden />
+            </button>
+          )
         }
       />
       {noNumber && (
-        <div role="status" className="shrink-0 border-b border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
-          <p>{t('teamWa.inbox.noNumber')}</p>
-          <Link href={number.bindHref} className="mt-0.5 inline-block font-medium text-primary-600 hover:underline dark:text-primary-400 max-md:inline-flex max-md:min-h-control max-md:items-center">
-            {t('teamWa.inbox.bindNumber')}
-          </Link>
-        </div>
+        <ClosableNote
+          id="support-team-number"
+          tone="amber"
+          className="mx-3 mt-2 shrink-0"
+          actions={
+            <Link href={number.bindHref} className="font-medium text-primary-600 hover:underline dark:text-primary-400 max-md:inline-flex max-md:min-h-control max-md:items-center">
+              {t('teamWa.inbox.bindNumber')}
+            </Link>
+          }
+        >
+          {t('teamWa.inbox.noNumber')}
+        </ClosableNote>
       )}
       <div className="shrink-0 space-y-2 border-b border-border-default p-3">
         <div className="relative">
@@ -224,7 +231,9 @@ export default function SupportInbox({ me, meName, initialId, onOpenCanned, onOp
             </button>
           )}
         </div>
-        <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5" role="group" aria-label={t('support.inbox.filterViews')}>
+        {/* On phones the views and the channels share one line that scrolls sideways. */}
+        <div className="max-md:-mx-3 max-md:flex max-md:gap-3 max-md:overflow-x-auto max-md:px-3 max-md:py-1 md:space-y-2">
+        <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5 max-md:m-0 max-md:shrink-0 max-md:overflow-visible max-md:p-0" role="group" aria-label={t('support.inbox.filterViews')}>
           {/* "Mine" needs a controller user id. */}
           {INBOX_VIEWS.filter(v => v !== 'mine' || me).map(v => {
             const n = (counts as Partial<Record<InboxView, number>>)[v] ?? 0
@@ -236,12 +245,13 @@ export default function SupportInbox({ me, meName, initialId, onOpenCanned, onOp
             )
           })}
         </div>
-        <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5" role="group" aria-label={t('support.inbox.filterChannel')}>
+        <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5 max-md:m-0 max-md:shrink-0 max-md:overflow-visible max-md:border-s max-md:border-border-default max-md:p-0 max-md:ps-3" role="group" aria-label={t('support.inbox.filterChannel')}>
           {(['', ...INBOX_CHANNELS] as const).map(c => (
             <button key={c || 'all'} type="button" aria-pressed={channel === c} onClick={() => setChannel(c)} className={chip(channel === c)}>
               {c ? channelText(t, c) : t('support.inbox.allChannels')}
             </button>
           ))}
+        </div>
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
