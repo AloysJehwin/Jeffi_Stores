@@ -30,6 +30,7 @@ export function httpMock(m: Mocks) {
     studioSiteOf,
     studioOf,
     aiUnavailable,
+    showcaseElsewhere: () => fail('A Showcase is designed from its ready-made designs.', 410, { code: 'design_step' }),
     studioAiAvailable: async (opts?: unknown) => m.aiUp?.('platform', opts),
     aiDownFrom: (err: unknown) => ((err as Error)?.name === 'StudioAiDownError' ? fail('AI is down.', 503, { code: 'ai_unavailable' }) : null),
     readJson: async (r: NextRequest) => {

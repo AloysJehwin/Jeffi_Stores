@@ -48,6 +48,7 @@
   "aVerificationCodeHasBeenSentTo": "आपके ईमेल पर वेरिफ़िकेशन कोड भेज दिया गया है।",
   "tenantNotFound": "टेनेंट नहीं मिला",
   "invalidWorkflowId": "अमान्य वर्कफ़्लो आईडी",
+  "notesEmpty": "पहले नोट्स लिखें या पेस्ट करें",
   "invalidRunId": "अमान्य रन आईडी",
   "invalidAgentId": "अमान्य एजेंट आईडी",
   "unknownProgram": "अज्ञात प्रोग्राम",

@@ -32,6 +32,8 @@ function readRows(value: unknown): WorkflowInput[] {
     ...(typeof x.example === 'string' && x.example ? { example: x.example } : {}),
     ...(Array.isArray(x.options) ? { options: x.options.map(String) } : {}),
     ...(x.default !== undefined && x.default !== '' && x.default !== null ? { default: x.default as WorkflowInput['default'] } : {}),
+    ...(typeof x.group === 'string' && x.group ? { group: x.group } : {}),
+    ...(x.highlight === true ? { highlight: true } : {}),
   }))
 }
 
@@ -98,8 +100,9 @@ export default function InputsSchemaField({ value, config, graph = EMPTY_GRAPH, 
     push(rows.map((x, j) => {
       if (j !== i) return x
       const m = { ...x, ...p }
-      for (const k of ['label', 'description', 'example', 'default'] as const) if (m[k] === '' || m[k] === undefined) delete m[k]
+      for (const k of ['label', 'description', 'example', 'default', 'group'] as const) if (m[k] === '' || m[k] === undefined) delete m[k]
       if (!m.required) delete m.required
+      if (!m.highlight) delete m.highlight
       if (m.type !== 'select' || !m.options?.length) delete m.options
       return m
     }))
@@ -172,6 +175,10 @@ export default function InputsSchemaField({ value, config, graph = EMPTY_GRAPH, 
                 <TextInput aria-label={t('params.inputs.exampleAria', { label, number: i + 1 })} placeholder={t('params.inputs.examplePlaceholder')} disabled={disabled} value={r.example ?? ''} onChange={e => patch(i, { example: e.target.value })} />
                 {r.type === 'select' && <OptionsText label={t('params.inputs.optionsAria', { label, number: i + 1 })} options={r.options ?? []} disabled={disabled} onChange={v => patch(i, { options: v })} />}
                 <TextInput aria-label={t('params.inputs.defaultAria', { label, number: i + 1 })} placeholder={t('params.inputs.defaultPlaceholder')} disabled={disabled} value={r.default === undefined ? '' : String(r.default)} onChange={e => patch(i, { default: defaultOf(r.type, e.target.value) })} />
+                <TextInput aria-label={t('params.inputs.grouping.aria', { label, number: i + 1 })} placeholder={t('params.inputs.grouping.placeholder')} maxLength={60} disabled={disabled} value={r.group ?? ''} onChange={e => patch(i, { group: e.target.value })} />
+                <div className="flex min-h-8 min-w-0 items-center">
+                  <Toggle label={t('params.inputs.grouping.highlight')} checked={!!r.highlight} disabled={disabled} onChange={v => patch(i, { highlight: v })} />
+                </div>
               </div>
             )}
           </div>

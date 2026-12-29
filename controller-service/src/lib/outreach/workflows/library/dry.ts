@@ -1,4 +1,5 @@
 import { attachedAgent } from '../attach'
+import { askKind, askOptions } from '../ask-keys'
 import { buttonLabels } from '../nodes/channels'
 import { safeTarget, secretNames } from '../nodes/connector-hosts'
 import { channelPlan } from '../nodes/message-send'
@@ -94,6 +95,23 @@ export const DRY: Record<string, DryFn> = {
     if (type === 'buttons') return wa('buttons', () => ({ body: str(ctx.config.text, 1024), buttons: buttonLabels(ctx.config.buttons) }))(ctx)
     if (type === 'text') return wa('text', () => ({ text: str(ctx.config.text, 4000) }))(ctx)
     return wa(type, () => ({ url: str(ctx.config.url), caption: str(ctx.config.caption, 1000), filename: str(ctx.config.filename, 100) }))(ctx)
+  },
+  'whatsapp.ask': ctx => {
+    const kind = askKind(ctx.config.answerType)
+    const options = askOptions(kind, ctx.config.options)
+    const template = str(ctx.config.template, 100) || null
+    return {
+      channel: 'whatsapp',
+      kind: 'ask',
+      to: toOf(ctx),
+      question: str(ctx.config.question, 1024),
+      answer: kind,
+      ...(options.length ? { buttons: options } : {}),
+      template,
+      templateAsks: ctx.config.templateAsks === true && !!template,
+      minutes: ctx.config.timeoutMinutes ?? null,
+      remindAfter: ctx.config.remindAfterMinutes || null,
+    }
   },
   sms: templated('sms'),
   send_email: ctx => ({ channel: 'email', to: str(ctx.config.to, 200), subject: str(ctx.config.subject, 200), body: str(ctx.config.body, 5000) }),

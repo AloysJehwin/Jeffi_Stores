@@ -129,13 +129,19 @@ describe('detectRequirements', () => {
       nodes: [
         { id: 't', type: 'trigger.list', config: { listId: 'May leads' }, position: pos },
         { id: 'a', type: 'ai.agent', config: { skillId: 'lead-qualifier' }, position: pos },
-        { id: 'w', type: 'whatsapp.template', config: { template: 'details_needed', variables: {} }, position: pos },
+        { id: 'w', type: 'whatsapp.template', config: { template: 'lead/welcome', variables: {} }, position: pos },
+        { id: 'q', type: 'whatsapp.ask', config: { template: 'details_needed' }, position: pos },
         { id: 's', type: 'sms.template', config: { template: 'otp_sms' }, position: pos },
         { id: 'f', type: 'flow.subworkflow', config: { workflowId: 'error-handler' }, position: pos },
         { id: 'h', type: 'http.request', config: { url: 'https://x.test', headers: '{"authorization": "Bearer {{secrets.CRM_TOKEN}}"}' }, position: pos },
       ],
       edges: [],
     }
-    expect(detectRequirements(graph as any).map(reqKey)).toEqual(['agent:lead-qualifier', 'list:May leads', 'whatsapp_template:details_needed', 'sms_template:otp_sms', 'workflow:error-handler', 'secret:CRM_TOKEN'])
+    expect(detectRequirements(graph as any).map(reqKey)).toEqual(['agent:lead-qualifier', 'list:May leads', 'whatsapp_template:lead/welcome', 'sms_template:otp_sms', 'workflow:error-handler', 'secret:CRM_TOKEN'])
+  })
+
+  it('a bare lead template the outreach tool fills is nothing to install', () => {
+    const graph = { nodes: [{ id: 'q', type: 'whatsapp.ask', config: { template: 'details_needed' }, position: pos }], edges: [] }
+    expect(detectRequirements(graph as any)).toEqual([])
   })
 })

@@ -1,5 +1,6 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { btnGhost } from '@/components/admin/kit/core'
@@ -12,9 +13,9 @@ const labelOf = (i: WorkflowInput) => i.label ?? humanize(i.name)
 
 /**
  * One row per subject, one typed column per input the trigger declares. `issues` are the server's per-row refusals:
- * per-field problems show under their field, the rest under the table.
+ * per-field problems show under their field, the rest under the table. `below` adds a row's line under its subject field.
  */
-export default function InputsGrid({ inputs, rows, onChange, maxRows, issues = [], disabled }: { inputs: WorkflowInput[]; rows: InputRow[]; onChange: (rows: InputRow[]) => void; maxRows?: number; issues?: RowIssue[]; disabled?: boolean }) {
+export default function InputsGrid({ inputs, rows, onChange, maxRows, issues = [], disabled, subject, below }: { inputs: WorkflowInput[]; rows: InputRow[]; onChange: (rows: InputRow[]) => void; maxRows?: number; issues?: RowIssue[]; disabled?: boolean; subject?: string | null; below?: (row: number) => ReactNode }) {
   const ti = useTranslations('controller.workflows.executions.inputs')
   const set = (i: number, name: string, v: unknown) => onChange(rows.map((r, n) => (n === i ? { ...r, [name]: v } : r)))
   const atMax = maxRows !== undefined && rows.length >= maxRows
@@ -50,6 +51,7 @@ export default function InputsGrid({ inputs, rows, onChange, maxRows, issues = [
                   {inputs.map(f => (
                     <td key={f.name} className={`${f.type === 'long_text' || f.type === 'json' ? 'min-w-60' : 'min-w-44'} px-2 py-1.5`}>
                       <TypedInput compact input={{ ...f, label: ti('rowLabel', { label: labelOf(f), number: i + 1 }) }} value={r[f.name]} onChange={v => set(i, f.name, v)} error={fieldError(bad, f.name)} disabled={disabled} />
+                      {f.name === subject && below?.(i)}
                     </td>
                   ))}
                   <td className="px-1 py-1.5">

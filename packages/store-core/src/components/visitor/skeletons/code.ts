@@ -225,6 +225,7 @@ export const PARTS: Record<string, Part> = {
   Business: () => EMPTY,
   HeroPicture: (p, cls) => picture(cls, p.aspect ?? '4:5'),
   BusinessPicture: (p, cls) => picture(cls, p.aspect ?? '4:5'),
+  BusinessMark: (_p, cls) => h('span', withCls(cls ?? lit('h-10 w-10 rounded-lg'), 'block overflow-hidden'), block('h-full w-full')),
   Category: (_p, cls) => h('div', cls, line('h-9 w-56 max-w-full'), line('mt-3 h-4 w-80 max-w-full'), block('mt-6 aspect-[3/1] w-full rounded-[var(--radius-card,0.75rem)]')),
   Brand: (_p, cls) => h('div', cls, h('div', 'flex items-center gap-4', block('h-16 w-16 shrink-0 rounded-lg'), h('div', 'flex-1 space-y-2', line('h-9 w-56 max-w-full'), line('h-4 w-80 max-w-full')))),
   SearchQuery: (_p, cls) => h('div', cls, line('h-8 w-64 max-w-full')),

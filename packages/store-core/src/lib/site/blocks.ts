@@ -376,6 +376,8 @@ export const CodeSectionProps = z.object({
   compiled: z.unknown().nullable().default(null),
   /** v2: the visual editor's tree (code/ids.ts), rebuilt by the compile on save; absent on v1 sections. */
   tree: z.unknown().optional(),
+  /** The ready-made Showcase section it was made from (`glass/opening.photo`, themes/showcase). */
+  version: z.string().max(80).optional(),
 })
 export const CODE_BLOCKS = [
   defineBlock<z.infer<typeof CodeSectionProps>>({

@@ -8,6 +8,14 @@
       "again": "Hello! मी {name} बोलतेय परत, Jeffi Stores मधून. हा call record होतोय, बरं का. आत्ता वेळ आहे का बोलायला?",
       "called": "Hello! मी {name} बोलतेय, Jeffi Stores मधून. हा call record होतोय, बरं का. बोला ना, काय help हवीय?"
     },
+    "opening": {
+      "owner": "Hello {owner}! मी {name} बोलतेय, Jeffi Stores मधून, सगळं मजेत असेल अशी आशा आहे. हा call record होतोय, बरं का. आम्ही ना, इथल्या दुकानांसाठी free मध्ये website बनवून देतो, {business} साठी पण एक बनवून दाखवायची आहे. याच number वर WhatsApp करू का link?",
+      "business": "Hello, {business}! मी {name} बोलतेय, Jeffi Stores मधून, सगळं मजेत असेल अशी आशा आहे. हा call record होतोय, बरं का. आम्ही ना, इथल्या दुकानांसाठी free मध्ये website बनवून देतो, तुमच्या दुकानासाठी पण एक बनवून दाखवायची आहे. याच number वर WhatsApp करू का link?",
+      "name": "Hello {owner}! मी {name} बोलतेय, Jeffi Stores मधून, सगळं मजेत असेल अशी आशा आहे. हा call record होतोय, बरं का. आम्ही ना, इथल्या दुकानांसाठी free मध्ये website बनवून देतो, तुमच्या दुकानासाठी पण एक बनवायची आहे. तुमच्या दुकानाचं नाव काय?",
+      "nobody": "Hello! मी {name} बोलतेय, Jeffi Stores मधून, सगळं मजेत असेल अशी आशा आहे. हा call record होतोय, बरं का. आम्ही ना, इथल्या दुकानांसाठी free मध्ये website बनवून देतो, तुमच्या दुकानासाठी पण एक बनवायची आहे. तुमच्या दुकानाचं नाव काय?",
+      "sent": "Hello, {business}! मी {name} बोलतेय, Jeffi Stores मधून, सगळं मजेत असेल अशी आशा आहे. हा call record होतोय, बरं का. तुमच्या दुकानाची free website WhatsApp वर पाठवली होती. बघायला वेळ मिळाला का?",
+      "cutOff": "Hello! मी {name} बोलतेय परत, Jeffi Stores मधून, sorry, call कट झाला. हा call record होतोय, बरं का. जिथे थांबलो तिथून पुढे बोलूया का?"
+    },
     "hello": {
       "morning": "Good morning",
       "afternoon": "Good afternoon",
@@ -72,5 +80,32 @@
     "whatsapp": "तुमच्या स्टोअरला WhatsApp जोडा: {url}",
     "domains": "तुमचे डोमेन: {url}",
     "support": "Jeffi Stores टीमकडून मदत: {url}"
+  },
+  "work": {
+    "thing": {
+      "photo": "photo",
+      "text": "text",
+      "look": "design",
+      "section": "section",
+      "detail": "details",
+      "any": "तो"
+    },
+    "now": {
+      "first": "आता {thing} change करतेय.",
+      "second": "बस काही seconds, {thing} change करतेय."
+    },
+    "next": "आता {thing} change करतेय, एक second हं.",
+    "still": {
+      "first": "{thing} change अजून चालू आहे, थोडं थांबा हं.",
+      "second": "अजून काही seconds, {thing} change चालू आहे.",
+      "third": "{thing} change करतेच आहे, एक मिनिट हं."
+    },
+    "applied": {
+      "first": "हे बघा, {thing} change आता तुमच्या page वर आहे. वेळ मिळेल तेव्हा बघा.",
+      "second": "{thing} change झाला, page वर आलाय. Free असाल तेव्हा बघा."
+    },
+    "partly": "{thing} change थोडाच झाला, तेवढा page वर आहे.",
+    "failed": "Sorry हं, {thing} change आत्ता नाही झाला माझ्याकडून.",
+    "longer": "याला अजून थोडा वेळ लागेल. पूर्ण झालं की WhatsApp वर पाठवते. Thank you, bye!"
   }
 }

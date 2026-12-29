@@ -69,6 +69,8 @@ export interface StudioSession {
   error: string | null
   /** Platform-funded AI spend so far, ₹. */
   spent_inr: number
+  /** A Showcase's spend before its site budget (2026-12-29 migration), set aside by it; null for a later one. */
+  spent_before_inr?: number | null
   free_used_at: string | null
   generated_at: string | null
   tweaks_today: number
@@ -96,7 +98,7 @@ const NEVER_PAID = '31 days'
 
 const COLS = `id, owner_id, product, site_id, status, answers, brief, plan, directions, direction, catalog, pages, theme, progress, error,
   spent_inr::float8 AS spent_inr, free_used_at, generated_at, tweaks_today, to_char(tweaks_day, 'YYYY-MM-DD') AS tweaks_day, tenant_id, installed_at,
-  design_paid_at, design_kind, design_payments, free_promised_at, created_at, updated_at,
+  design_paid_at, design_kind, design_payments, free_promised_at, spent_before_inr::float8 AS spent_before_inr, created_at, updated_at,
   COALESCE((SELECT c.used FROM site_studio_corrections c WHERE c.owner_id = site_studio_sessions.owner_id
     AND c.day = ${CORRECTIONS_WEEK_SQL}), 0) AS corrections_week,
   (product = 'showcase' AND free_used_at IS NULL AND EXISTS (SELECT 1 FROM showcase_sites o

@@ -22,6 +22,7 @@ from .provider_config import ProviderConfigSource, VoiceConfig
 from .routing import ADVERTISE_EVERY_S, Directory
 from .transports import PlaceRequest, Transport, TransportError, build_transport
 from .transports.twilio import allowed_test_number
+from .work import Change
 
 log = get_logger("voice.service")
 
@@ -316,6 +317,15 @@ class CallService:
             return False
         rt.pipeline_rt.queue_result(tool, text)
         return True
+
+    def inject_change(self, call_id: str, change: Change) -> bool:
+        """A change they asked for on a live call moved on (work.py); False when this pod has no media stream for it, or the
+        call is ending. It is kept even then: an end can be called off."""
+        rt = self.runtimes.get(call_id)
+        if self.registry.get(call_id) is None or rt is None or rt.pipeline_rt is None:
+            return False
+        rt.pipeline_rt.on_change(change)
+        return rt.pipeline_rt.end is None
 
     # ── someone calls us ──
 

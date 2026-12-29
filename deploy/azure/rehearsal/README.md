@@ -28,6 +28,7 @@ The rehearsal runs the whole platform on a copy of production data, with no live
 | `ENABLE_RAZORPAY`, `ENABLE_UPI` | `false` | defaults of the payment Site Controls flags |
 | `IN_PROCESS_CRON` | `false` | the controller's in-app interval scheduler (`instrumentation.ts`) does not start |
 | `POOL_AUTOSCALE_ENABLED` | `false` | pool autoscale stays in dry-run |
+| `SHOWCASE_CUSTOM_DESIGN` | `off` | the paid custom Showcase design is not offered and makes nothing (`lib/showcase-custom/switch.ts`) |
 | `REHEARSAL_SAFE_MODE` | `true` | a marker |
 
 The code reads these as `=== 'true'`, so the value is `true`, not `1`. The grep over `packages/store-core`, `messaging-service`, `controller-service` and the other apps found no other `*_DISABLED`, dry-run or kill-switch variable. **There is no env switch** for push notifications, Google Ads uploads, Razorpay calls, Delhivery, Flipkart/Myntra/AJIO, or voice and outreach calls. They are covered by the CronJobs, the database scrub and the credential blanking below, not by a flag.

@@ -48,6 +48,7 @@
   "aVerificationCodeHasBeenSentTo": "Un code de vérification a été envoyé à votre adresse e-mail.",
   "tenantNotFound": "Locataire introuvable",
   "invalidWorkflowId": "Identifiant de workflow non valide",
+  "notesEmpty": "Saisissez ou collez d'abord les notes",
   "invalidRunId": "Identifiant d'exécution non valide",
   "invalidAgentId": "Identifiant d'agent non valide",
   "unknownProgram": "Programme inconnu",

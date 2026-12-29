@@ -38,6 +38,7 @@ import { useFlowViewport } from './canvas/viewport'
 import { NODE_WIDTH, COL_GAP, placeSubNodes, SUB_WIDTH, subExtra, tidyLayout } from './canvas/layout'
 import NodeSearch from './canvas/NodeSearch'
 import RunOverlay, { nodeRunsFrom, pinsFromSteps, useRunOverlay } from './canvas/RunOverlay'
+import TakeOverButton from './TakeOverButton'
 import { isTextTarget, matchShortcut } from './canvas/shortcuts'
 import StickyNoteNode, { DEFAULT_NOTE_SIZE, newNote, type StickyNoteData } from './canvas/StickyNote'
 import { useHistory } from './canvas/useHistory'
@@ -957,6 +958,13 @@ function Editor({ workflowId }: { workflowId: string }) {
     toast.success(tw('editor.restored'))
   }
 
+  async function reloadAfterTakeOver() {
+    rev.current = 0
+    await load()
+    setSave('saved')
+    toast.success(tw('takeOver.made'))
+  }
+
   // The test form's pinned data lives on the trigger's config.sample and goes out through the draft's own save.
   const triggerNode = triggerOf(graph)
   const testSample = Array.isArray(triggerNode?.config?.sample) ? (triggerNode!.config!.sample as Record<string, unknown>[]) : undefined
@@ -1057,6 +1065,7 @@ function Editor({ workflowId }: { workflowId: string }) {
           <div className="flex items-center gap-1">
             <IconButton icon={Settings} label={tw('workflowSettings.title')} onClick={() => setSide(p => (p === 'settings' ? null : 'settings'))} />
             <IconButton icon={History} label={tw('versions.title')} onClick={() => setSide(p => (p === 'versions' ? null : 'versions'))} />
+            <TakeOverButton workflowId={workflowId} disabled={dis} draftRev={revOf(wf)} onDone={reloadAfterTakeOver} />
             <IconButton icon={BarChart3} label={tw('kpis.open')} href={`/workflows/${workflowId}/kpis`} />
             <IconButton icon={Sparkles} label={tw('assistant.title')} onClick={() => setSide(p => (p === 'assistant' ? null : 'assistant'))} />
             <IconButton icon={FlaskConical} label={tw('editor.testRun')} onClick={() => setPanel(p => (p === 'test' ? null : 'test'))} />

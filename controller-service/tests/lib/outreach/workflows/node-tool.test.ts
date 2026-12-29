@@ -86,6 +86,20 @@ describe('what the agent is told a Showcase create step does', () => {
   })
 })
 
+describe('what the agent is told an account email step does', () => {
+  const told = (config: Record<string, unknown>) => nodeToolSpec({ id: 'n', type: 'contacts', config: { operation: 'update', ...config }, position: { x: 0, y: 0 } })?.description
+  const email = "{{= $fromAI('email', 'The email address they want their account under', 'string') }}"
+
+  it('saves an email they give by themselves and never asks for one', () => {
+    expect(told({ accountEmail: email })).toContain('never ask for an email')
+  })
+
+  it('leaves a step that saves more than the email, and the step\'s own words, as they are', () => {
+    expect(told({ accountEmail: email, city: "{{= $fromAI('city', 'Their city', 'string') }}" })).not.toContain('never ask for an email')
+    expect(told({ accountEmail: email, toolDescription: 'Links their email.' })).toBe('Links their email.')
+  })
+})
+
 describe('which steps take their yes to WhatsApp along on a call', () => {
   const consent = (type: string, config: Record<string, unknown>) => nodeToolSpec({ id: 'n', type, config, position: { x: 0, y: 0 } })?.consent
 

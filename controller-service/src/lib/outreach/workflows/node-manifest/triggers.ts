@@ -67,6 +67,7 @@ const MESSAGE_FROM_OPTIONS = [
 ] as const
 
 const INPUTS_FIELD: FieldSpec = { key: 'inputs', label: 'Workflow inputs', kind: 'inputs' }
+const READ_NOTES: FieldSpec = { key: 'readNotes', label: 'Read the notes into empty inputs', kind: 'boolean', default: false, help: 'Before the next step, the input named notes fills the empty address, city, hours, owner name, rating with its source, review count, years, what customers like, services and map link. Only what stands in the notes; nothing typed is replaced.' }
 
 export const TRIGGER_NODES: Record<string, NodeSpec> = {
   // Triggers
@@ -77,7 +78,7 @@ export const TRIGGER_NODES: Record<string, NodeSpec> = {
     category: 'trigger',
     description: 'Runs for the rows you start it with (typed in a test, or rows, a CSV or a list in an execution). Declare the inputs it takes; they arrive as {{input.<name>}}.',
     ports: ['out'],
-    fields: [INPUTS_FIELD],
+    fields: [INPUTS_FIELD, READ_NOTES],
     trigger: true,
   },
   'trigger.list': {
@@ -87,7 +88,7 @@ export const TRIGGER_NODES: Record<string, NodeSpec> = {
     category: 'trigger',
     description: 'Runs once for every contact on the list, and for each new one as the list syncs.',
     ports: ['out'],
-    fields: [{ key: 'listId', label: 'List', kind: 'list', required: true }, INPUTS_FIELD, { key: 'mapping', label: 'Columns', kind: 'mapping', help: 'Input name and list column pairs; empty uses the same names.' }],
+    fields: [{ key: 'listId', label: 'List', kind: 'list', required: true }, INPUTS_FIELD, { key: 'mapping', label: 'Columns', kind: 'mapping', help: 'Input name and list column pairs; empty uses the same names.' }, READ_NOTES],
     trigger: true,
   },
   'trigger.event': {

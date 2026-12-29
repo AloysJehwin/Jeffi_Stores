@@ -9,9 +9,8 @@ import type { StudioAnswers, StudioBrief } from './types'
 import { uiStyle } from './ui-styles'
 import { aBusiness, placeOf, wordsIn } from './place'
 
-// The studio for a Showcase (lib/showcase): a business's one-page site. Same steps as a store's (brief, plan,
-// directions, build), worded for a business and its clients; the plan is plan-showcase.ts and the section rules
-// prompts.ts showcaseSystem. The brief's `kind` tells the shared prompts which site they are writing.
+// A Showcase's brief, starter services and questions and its mood pictures (the free page itself comes from the
+// ready-made designs: lib/site/themes/showcase); the paid custom design's brief and plan (plan-showcase.ts) start here.
 
 const TIERS = ['value', 'mid', 'premium', 'luxury'] as const
 
@@ -65,24 +64,6 @@ ${uiStyle(a.uiStyle) ? `Design style they picked: ${uiStyle(a.uiStyle)!.rules}\n
     ...(stockQueries.length ? { stockQueries } : {}),
     kind: 'showcase',
   }
-}
-
-const QUESTIONS: Record<string, string> = {
-  sell: 'what the business does (its work and services)',
-  audience: 'who their clients are and why they come to them',
-  mood: 'the mood and look the site should have',
-  notes: 'anything else that makes the business special',
-}
-
-/** "Help me answer" for a Showcase's brief. */
-export async function suggestShowcaseAnswer(question: string, so: StudioAnswers | Record<string, unknown>): Promise<string> {
-  const { contact: _contact, socials: _socials, country, ...a } = cleanAnswers(so)
-  const out = await askJson<{ answer?: unknown }>(
-    `You help ${country ? `a business owner in ${placeOf({ country }).country}` : 'an Indian business owner'} describe their business for its one-page website. Suggest a short answer (1-2 sentences, their voice, no emoji) to the question about ${QUESTIONS[question] ?? question}. Return JSON {"answer": "..."}.`,
-    `What they have said so far: ${JSON.stringify(a)}`,
-    { maxTokens: 300, temperature: 0.9, modelHint: 'copy' }
-  )
-  return str(out?.answer, 400)
 }
 
 /**

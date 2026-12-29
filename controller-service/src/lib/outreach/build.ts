@@ -3,9 +3,11 @@ import { mintPreview } from '@/lib/showcase/preview-token'
 import { getShowcaseById, updateShowcase, type ShowcaseSiteRow } from '@/lib/showcase/store'
 import type { ShowcaseBusiness } from '@/lib/showcase/types'
 import { publishOwnerShowcase } from '@controller/lib/showcase-builder/publish'
+import { styleSite, type DetailField } from '@controller/lib/showcase-builder/change-site'
+import { recipeOf } from '@controller/lib/showcase-builder/design'
+import { firstDesign } from '@controller/lib/showcase-builder/pick'
 import { syncShowcaseStudio } from '@controller/lib/showcase-builder/studio'
-import { applyTheme } from '@controller/lib/site-studio/themes'
-import { buildRunning, getStudioSession } from '@controller/lib/site-studio/sessions'
+import { getStudioSession } from '@controller/lib/site-studio/sessions'
 import { siteAiKnownDown } from '@/lib/site/ai-status'
 import { isSystemOwnerEmail } from '@/lib/auth/system-owners'
 import { findOrCreateOwnerByContact } from '@/lib/tenant-registry'
@@ -14,22 +16,24 @@ import { getContact } from './contacts'
 import { recordEvent } from './events'
 import { canTransition, transition } from './state'
 import type { ContactStatus, OutreachContact } from './types'
-import { briefHash, businessWith, mergeBriefs, missingOf, readBrief, readInferred, readyToBuild, siteLanguageCode, type LeftOut, type OutreachBrief, type StoredBrief } from './build/brief'
-import { designOf, isRunning, MAX_BUILDS, planRun, readBuild, withContact, writeExtra, type BuildState, type DesignState } from './build/state'
-import { applySketch, createOutreachDraft, pickTheme, wornTheme } from './build/sketch'
+import { businessWith, mergeBriefs, missingOf, readBrief, readInferred, readyToBuild, siteLanguageCode, wordsHash, type LeftOut, type OutreachBrief, type StoredBrief } from './build/brief'
+import { designOf, isRunning, MAX_BUILDS, planRun, readBuild, withContact, writeExtra, type BuildState, type DesignState, type Wish } from './build/state'
+import { createOutreachDraft } from './build/sketch'
 import { startRun } from './build/run'
-import { dropSketchPhotos, fillSketch, startPictures } from './build/sketch-content'
-import { contactFacts, currentFacts, factStatsOf, heldBrief, mergeFacts, readFacts, writeFactStats, type BuildFacts } from './build/facts'
-import { corrections, joinPlans, nameOf, otherName, personSaid, planFacts, tradeOf, withPlan, writeFacts, type FactSource, type LeadFacts } from './lead-facts'
-import { applyChange, noteChange, SORRY, type ChangeResult } from './build/change'
+import { dropSketchPhotos, fillSketch, startPictures, writeFirstLink } from './build/sketch-content'
+import { contactFacts, currentFacts, dropReviews, factStatsOf, heldBrief, mergeFacts, pastedReviews, readFacts, refreshFactStats, type BuildFacts } from './build/facts'
+import { leadOf, type BriefPatch, type BuildSeed } from './build/patch'
+import { corrections, joinPlans, nameOf, otherName, personSaid, planFacts, readStamps, tradeOf, withPlan, writeFacts, type FactSource } from './lead-facts'
+import { changePage, SORRY, together, type ChangeResult } from './build/change'
+import { newWish, tellWish, tellWishes, asWish } from './build/wishes'
 import { askedBack, besides, takenOff } from './build/leave-out'
-import { requestRevision, type RevisionAsk } from './build/revision'
+import { pinLater, pinnedNow } from './build/map-pin'
 
 // The in-call Showcase build (OUTREACH_AND_ECOM_ADS_PLAN.md §2–3), behind the call tools and the WhatsApp bot:
-//   startDraft    a draft held by the outreach owner, wearing a ready-made theme at once (the sketch), and its preview link
-//   mergeBrief    the progressive brief (outreach_contacts.extra.brief); the sketch's details follow it at once, and the
-//                 full generation starts in the background once the brief is enough (build/run.ts)
-//   requestChange a change through the studio's revise paths (build/change.ts)
+//   startDraft    a draft held by the outreach owner, wearing its one ready-made design at once, and its preview link
+//   mergeBrief    the progressive brief (outreach_contacts.extra.brief); the page's details follow it at once, and its
+//                 words are written in the background once a person says what they do (build/run.ts)
+//   requestChange a change done on the page by the design engine, as the portal's are (build/change.ts)
 //   publish       live (the 7-day trial starts, preview links drop to 30 minutes) plus a claim link; a yes before the design
 //                 is done waits (publishOrQueue) and goes out when the build ends (build/auto-publish.ts)
 //   linkOwner     an email given on the call: the ecom account it names (found or made) takes the site at once
@@ -50,46 +54,15 @@ export class OutreachBuildError extends Error {
   }
 }
 
-/** What a workflow's parameters or an agent's job give: inputs, so they fill what the contact lacks and replace nothing (lead-facts.ts). */
-export interface BuildSeed {
-  businessName?: string
-  whatTheyDo?: string
-  city?: string
-  address?: string
-  hours?: string
-  highlights?: string[]
-  language?: string
-  /** Real data from the lead (see build/facts.ts): Google rating and review count, years running, the map link, notes about the business. */
-  rating?: number | string
-  reviewCount?: number | string
-  yearsRunning?: number | string
-  mapsUrl?: string
-  notes?: string
-}
-
 const seedText = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
 
-/** A brief update, with the corrections only a person gives (name, owner, place). */
-export type BriefPatch = OutreachBrief & Pick<LeadFacts, 'businessName' | 'ownerName' | 'city'>
-
-const leadOf = (p: BriefPatch): LeadFacts => ({
-  businessName: p.businessName,
-  ownerName: p.ownerName,
-  city: p.city,
-  whatTheyDo: p.whatTheyDo,
-  address: p.address,
-  hours: p.hours,
-  siteLanguage: p.language,
-  audience: p.audience,
-  style: p.style,
-  contact: p.contact,
-  highlights: p.highlights,
-})
+export type { BriefPatch, BuildSeed } from './build/patch'
 
 /** The seed's brief fields (those with a value). */
 function seedBrief(seed?: BuildSeed): OutreachBrief {
   const out: OutreachBrief = {}
-  for (const k of ['whatTheyDo', 'address', 'hours', 'language'] as const) if (seedText(seed?.[k])) out[k] = seedText(seed?.[k])
+  // Its `language` is the call's: the site is English (mergeBrief).
+  for (const k of ['whatTheyDo', 'address', 'hours'] as const) if (seedText(seed?.[k])) out[k] = seedText(seed?.[k])
   const hl = (seed?.highlights ?? []).map(seedText).filter(Boolean)
   if (hl.length) out.highlights = hl
   return out
@@ -168,7 +141,7 @@ export async function startDraft(contactId: string, input: { businessName: strin
     const existing = c.showcase_site_id ? await getShowcaseById(c.showcase_site_id) : null
     if (existing) return { site: existing, created: false, contact: c }
     const held = heldBrief(c)
-    const business = cleanBusiness({ name: nameFor(c), profession: trade && (c.category || ''), city: c.city || '', address: held.address, hours: held.hours, mapUrl: facts.mapsUrl || '' })
+    const business = pinnedNow(cleanBusiness({ name: nameFor(c), profession: trade && (c.category || ''), city: c.city || '', address: held.address, hours: held.hours, mapUrl: facts.mapsUrl || '' }))
     if (business.name.length < 2) throw new OutreachBuildError('details', 'I need the name of the business to start the site.')
     const site = await createOutreachDraft(holderId, business, c.city)
     await writeExtra(tx, c.id, { build: { ...readBuild(c.extra), callLanguage: input.language } }, { showcaseSiteId: site.id })
@@ -181,18 +154,27 @@ export async function startDraft(contactId: string, input: { businessName: strin
     const business = withHeld(name.length >= 2 ? { ...site.business, name } : site.business, site, made.contact)
     if (JSON.stringify(business) !== JSON.stringify(site.business)) site = (await updateShowcase(site.id, { business })) ?? site
   }
-  // The sketch: new, or one that never landed (a crash between the draft and its theme).
+  // The first link is complete without AI: the listing's numbers, pasted reviews and the everyday questions at once.
+  const undesigned = ours && !readBuild(made.contact.extra).builtAt
+  if (undesigned) {
+    await writeFirstLink(site.id, site.business, facts, made.contact.city, siteLanguageCode(readBrief(made.contact.extra)))
+    site = (await getShowcaseById(site.id)) ?? site
+  }
+  // Its one design: new, or one that never landed (a crash between the draft and its design). Picked for what the site
+  // has, in the colours of the look they named or that suit their kind of business, unlike the last sites of its trade.
   let theme: string | null = null
   if (ours && !site.page) {
-    theme = await applySketch(holderId, site, pickTheme(readBrief(made.contact.extra).style, contactId)).catch(err => {
-      console.warn(`[outreach-build] sketch failed for ${contactId}: ${errText(err)}`)
-      return null
-    })
-    if (!theme) await recordEvent(contactId, 'sketch_failed', { actor: 'build', data: { site_id: site.id } }).catch(() => {})
+    const b0 = readBrief(made.contact.extra)
+    const worn = await firstDesign(site, { wish: b0.style }).catch(err => ({ ok: false as const, error: errText(err) }))
+    const recipe = worn.ok ? recipeOf(worn.session) : null
+    if (recipe) theme = `${recipe.id}.${recipe.colours}`
+    else {
+      console.warn(`[outreach-build] no design for ${contactId}: ${worn.ok ? 'none worn' : worn.error}`)
+      await recordEvent(contactId, 'sketch_failed', { actor: 'build', data: { site_id: site.id } }).catch(() => {})
+    }
   }
-  // The listing's numbers show on the sketch at once ("4.6★ on Google"), where the site has none yet.
-  const undesigned = ours && !readBuild(made.contact.extra).builtAt
-  if (undesigned) await writeFactStats(site.id, factStatsOf(facts, made.contact.city || site.business.city, siteLanguageCode(readBrief(made.contact.extra)))).catch(() => {})
+  // A short map link is followed after the answer; the page shows the map once its place is known.
+  if (ours) void pinLater(site.id, site.business)
   // Nothing waits for its pictures. mergeBrief starts them itself, once what they said is saved (`photos: false`).
   if (undesigned && opts?.photos !== false) startPictures(site, readBrief(made.contact.extra), { id: contactId, category: tradeOf(made.contact, seedText(seed?.whatTheyDo)), city: made.contact.city })
   const preview = await mintPreview(site.id)
@@ -205,14 +187,16 @@ export async function startDraft(contactId: string, input: { businessName: strin
   return { siteId: site.id, previewUrl: preview.url }
 }
 
-/** The sketch follows the brief: details (shown live by the page), the studio's answers, and the look before the full design. */
-export async function updateSketch(c: OutreachContact, brief: StoredBrief, build: BuildState, seed?: BuildSeed, opts?: { photos?: boolean; starting?: boolean }): Promise<void> {
+/** The page follows the brief: its details (shown live), the studio's answers, and until the words are written the sketch's own. */
+export async function updateSketch(c: OutreachContact, brief: StoredBrief, build: BuildState, seed?: BuildSeed, opts?: { photos?: boolean }): Promise<void> {
   const stale = corrections(c)
   const category = tradeOf(c, seedText(seed?.whatTheyDo))
   const city = c.city || seedText(seed?.city) || null
   const site = c.showcase_site_id ? await getShowcaseById(c.showcase_site_id) : null
   // A claimed site is the owner's, held under their account like one they gave an email for: never touched from here.
   if (!site || c.status === 'claimed' || site.ownerId !== (await siteHolderId(c))) return
+  // Reviews pasted for the lead are another business's once they name another business or trade.
+  if (stale.name || stale.trade) await dropReviews(site.id, pastedReviews(c, seed)).catch(err => console.warn(`[outreach-build] reviews not dropped for ${c.id}: ${errText(err)}`))
   const inferred = readInferred(c.extra, brief)
   let business = businessWith(site.business, brief, category, inferred)
   // The input's address, hours and map are of another place or business than the one they said, its trade of another business.
@@ -221,15 +205,14 @@ export async function updateSketch(c: OutreachContact, brief: StoredBrief, build
   const fresh = JSON.stringify(business) === JSON.stringify(site.business) ? site : ((await updateShowcase(site.id, { business })) ?? site)
   const session = await getStudioSession(site.ownerId, 'showcase', site.id)
   if (!session) return
-  const synced = await syncShowcaseStudio(session, fresh)
-  // Filled until a design exists (a run takes minutes, and the caller watches the sketch meanwhile); a finished design is never touched.
-  if (build.builtAt) return
+  await syncShowcaseStudio(session, fresh)
+  // Filled until the words are written (the caller watches the page meanwhile); then the words and the design stay, and
+  // only the numbers follow what is known now (a correction they gave beats the start form).
+  if (build.builtAt) {
+    await refreshFactStats(fresh, factStatsOf(factsFor(c, seed), city || fresh.business.city, siteLanguageCode(brief))).catch(err => console.warn(`[outreach-build] numbers not refreshed for ${c.id}: ${errText(err)}`))
+    return
+  }
   await fillSketch(fresh, brief, { id: c.id, category, city, inferred }, factsFor(c, seed), { photos: opts?.photos }).catch(err => console.warn(`[outreach-build] sketch not filled for ${c.id}: ${errText(err)}`))
-  // Before the run now starting (`starting`) begins: it keeps the look worn then.
-  if (!brief.style || (isRunning(build) && !opts?.starting) || buildRunning(synced)) return
-  const worn = wornTheme(synced.direction)
-  const want = pickTheme(brief.style, c.id, worn)
-  if (want !== worn) await applyTheme(synced, want, { replace: true })
 }
 
 /** The owner claimed the site: it is theirs, and nothing from outreach changes or rebuilds it. */
@@ -242,15 +225,15 @@ async function ownedSite(c: OutreachContact): Promise<boolean> {
 /**
  * `partial` is what its `source` says (an input unless an agent tool names the caller or the chat); `seed` fills gaps.
  * `hold` saves the brief without starting the design and `sketch: false` leaves the sketch alone: the Business facts step (build/steps.ts).
- * On a site its owner claimed the brief is saved and the change logged for the team (change_for_owner); what they say on
- * a call or chat is built as a new version beside the site for them to publish from their dashboard (build/revision.ts,
- * `revision`), never onto it.
+ * On a site its owner claimed the brief is saved and the change logged for the team (change_for_owner), never put
+ * onto the site: its owner changes it in the dashboard.
  */
-export async function mergeBrief(contactId: string, partial: BriefPatch, seed?: BuildSeed, opts?: { unlimited?: boolean; hold?: boolean; sketch?: boolean; source?: FactSource }): Promise<{ building: boolean; missing: (keyof OutreachBrief)[]; design: DesignState; aiDown: boolean; owned: boolean; needsName?: boolean; revision?: RevisionAsk | null }> {
+export async function mergeBrief(contactId: string, partial: BriefPatch, seed?: BuildSeed, opts?: { unlimited?: boolean; hold?: boolean; sketch?: boolean; source?: FactSource }): Promise<{ building: boolean; missing: (keyof OutreachBrief)[]; design: DesignState; aiDown: boolean; owned: boolean; needsName?: boolean }> {
   const contact = await contactOrThrow(contactId)
   const language = (personSaid(contact, 'language') && contact.language) || seedText(seed?.language) || contact.language || 'en'
   const owned = await ownedSite(contact)
-  const said = Object.fromEntries(Object.entries(partial ?? {}).filter(([, v]) => v != null)) as BriefPatch
+  // A Showcase is made in English (other languages through the Multilingual add-on): a site language said now is not taken.
+  const said = Object.fromEntries(Object.entries(partial ?? {}).filter(([k, v]) => v != null && k !== 'language')) as BriefPatch
   // On a call or chat the seed only fills gaps: the log names what they told us.
   const source = opts?.source ?? 'input'
   const person = source !== 'input'
@@ -271,31 +254,44 @@ export async function mergeBrief(contactId: string, partial: BriefPatch, seed?: 
     const filled = planFacts(c, { ...leadOf(seedBrief(seed)), whatTheyDo: trade, category: trade, businessName: seed?.businessName, city: seed?.city }, 'input')
     const told = planFacts(withPlan(c, filled), leadOf(said), source, { refresh: true })
     const facts = joinPlans(filled, told)
-    const row = withPlan(c, facts)
+    // The site's language is one a person chose (call, chat, staff); one an input set before is the call's and goes.
+    const chosen = readBrief(withPlan(c, facts).extra)
+    if (chosen.language && !personSaid(withPlan(c, facts), 'siteLanguage')) facts.brief = { ...chosen, language: undefined }
+    // The years they say beat the start form's everywhere, numbers band too (contactFacts reads them last).
+    const years = person ? readFacts({ yearsRunning: said.yearsRunning }).yearsRunning : undefined
+    const saidFacts = years ? { ...rec(rec(c.extra).saidFacts), yearsRunning: years } : null
+    const planned = withPlan(c, facts)
+    const row = saidFacts ? { ...planned, extra: { ...rec(planned.extra), saidFacts } } : planned
     const brief = readBrief(row.extra)
     const build = readBuild(c.extra)
-    // While the site AI is known down no run is started: the design waits on it (the sketch stays on the preview).
-    const plan = hasSite && !opts?.hold && !owned && readyToBuild(brief) ? planRun(build, briefHash(brief), Date.now(), siteAiKnownDown(), opts?.unlimited ? Infinity : MAX_BUILDS) : { action: 'none' as const, next: build }
-    await writeFacts(tx, c.id, facts, { brief, build: plan.next })
+    const renamed = told.changed.includes('businessName') && corrections(row).name && !personSaid(row, 'whatTheyDo')
+    const newTrade = !!(told.newTrade || renamed)
+    // The words are written once a person has spoken (the call answered, or a chat), and again only for another trade
+    // they name; nothing else starts a run. Before anyone spoke the ready-made page goes out as it is (wordsWait).
+    // While the site AI is known down none starts: the page keeps its ready-made words.
+    const spoke = person || Object.values(readStamps(row.extra)).some(st => !!st && st.source !== 'input')
+    const due = hasSite && !opts?.hold && !owned && readyToBuild(brief) && (newTrade || (!build.builtAt && !isRunning(build)))
+    const run = due && spoke ? planRun(build, wordsHash(brief), Date.now(), siteAiKnownDown(), opts?.unlimited ? Infinity : MAX_BUILDS) : { action: 'none' as const, next: due && !build.builtAt ? { ...build, wordsWait: true } : build }
+    const plan = run.action === 'start' ? { ...run, next: { ...run.next, wordsWait: undefined } } : run
+    await writeFacts(tx, c.id, facts, { brief, build: plan.next, ...(saidFacts ? { saidFacts } : {}) })
     await recordEvent(c.id, 'brief_updated', { actor: 'build', data: { keys: given } }, tx)
     if (owned && given.length) await recordEvent(c.id, 'change_for_owner', { actor: 'build', data: { keys: given, site_id: c.showcase_site_id } }, tx)
     if (plan.next.waitingOnAi && !build.waitingOnAi) await recordEvent(c.id, 'build_waiting_ai', { actor: 'build' }, tx)
     if (plan.action !== 'none') await recordEvent(c.id, plan.action === 'start' ? 'build_started' : 'build_queued', { actor: 'build', data: { build: plan.next.builds } }, tx)
-    const renamed = told.changed.includes('businessName') && corrections(row).name && !personSaid(row, 'whatTheyDo')
-    return { contact: row, brief, plan, newTrade: told.newTrade || renamed }
+    await tellWishes(c.id, plan.told, tx)
+    return { contact: row, brief, plan, newTrade }
   })
   // The sketch's photos were searched for the old trade (a claimed site's new version drops them instead).
   if (r.newTrade && !owned && !r.plan.next.builtAt && r.contact.showcase_site_id) await dropSketchPhotos(r.contact.showcase_site_id).catch(err => console.warn(`[outreach-build] old photos not dropped for ${contactId}: ${errText(err)}`))
-  if (opts?.sketch !== false && !owned) await updateSketch(r.contact, r.brief, r.plan.next, seed, { starting: r.plan.action === 'start' }).catch(err => console.warn(`[outreach-build] sketch not updated for ${contactId}: ${errText(err)}`))
+  if (opts?.sketch !== false && !owned) await updateSketch(r.contact, r.brief, r.plan.next, seed).catch(err => console.warn(`[outreach-build] sketch not updated for ${contactId}: ${errText(err)}`))
+  // A look they describe goes onto the design they have: its colours, or another design of that look.
+  const siteId = r.contact.showcase_site_id
+  if (person && said.style && !owned && siteId) {
+    const site = await getShowcaseById(siteId).catch(() => null)
+    if (site) await styleSite(site, said.style).catch(err => console.warn(`[outreach-build] look not changed for ${contactId}: ${errText(err)}`))
+  }
   if (r.plan.action === 'start') startRun(contactId, r.plan.next.runId!)
-  const asked = owned && !opts?.hold && (opts?.source === 'call' || opts?.source === 'chat')
-  const revision = asked
-    ? await requestRevision(contactId, opts?.source).catch(err => {
-        console.warn(`[outreach-build] new version not started for ${contactId}: ${errText(err)}`)
-        return null
-      })
-    : null
-  return { building: isRunning(r.plan.next), missing: missingOf({ ...heldBrief(r.contact), ...(person ? {} : r.brief) }), design: designOf(r.plan.next), aiDown: !!r.plan.next.waitingOnAi || siteAiKnownDown(), owned, ...(hasSite || owned ? {} : { needsName: true }), ...(owned ? { revision } : {}) }
+  return { building: isRunning(r.plan.next), missing: missingOf({ ...heldBrief(r.contact), ...(person ? {} : r.brief) }), design: designOf(r.plan.next), aiDown: !!r.plan.next.waitingOnAi || siteAiKnownDown(), owned, ...(hasSite || owned ? {} : { needsName: true }) }
 }
 
 const detailNames = (keys: LeftOut[]) => keys.map(k => (k === 'hours' ? 'opening hours' : k)).join(' and ')
@@ -308,11 +304,11 @@ async function takeOff(contactId: string, leaveOut: LeftOut[]): Promise<ChangeRe
     const kept = Object.fromEntries(leaveOut.filter(k => before[k]).map(k => [k, before[k]]))
     const extra = { brief: mergeBriefs(before, { leaveOut }), leftOut: { ...rec(rec(c0.extra).leftOut), ...kept } }
     await writeExtra(tx, c0.id, extra)
-    await recordEvent(c0.id, 'change_applied', { actor: 'build', data: { leftOut: leaveOut } }, tx)
+    await recordEvent(c0.id, 'details_left_out', { actor: 'build', data: { leftOut: leaveOut } }, tx)
     return { ...c0, extra: { ...rec(c0.extra), ...extra } }
   })
   await updateSketch(c, readBrief(c.extra), readBuild(c.extra))
-  return { ok: true, summary: `Done. The ${detailNames(leaveOut)} won't show on your website.` }
+  return { ok: true, changed: true, summary: `Done. The ${detailNames(leaveOut)} won't show on your website.` }
 }
 
 /** Details they had taken off, wanted again: shown as we last had them. */
@@ -331,33 +327,33 @@ async function putBack(contactId: string, keys: LeftOut[]): Promise<ChangeResult
     }
     const brief = mergeBriefs(shown, back)
     await writeExtra(tx, c0.id, { brief })
-    if (Object.keys(back).length) await recordEvent(c0.id, 'change_applied', { actor: 'build', data: { shownAgain: Object.keys(back) } }, tx)
+    if (Object.keys(back).length) await recordEvent(c0.id, 'details_shown_again', { actor: 'build', data: { shownAgain: Object.keys(back) } }, tx)
     return { c: { ...c0, extra: { ...rec(c0.extra), brief } }, lost: keys.filter(k => !back[k]) }
   })
   await updateSketch(c, readBrief(c.extra), readBuild(c.extra))
   if (lost.length) return { ok: false, tell: true, summary: `We no longer have their ${detailNames(lost)}: ask, then save the answer with addDetails.` }
-  return { ok: true, summary: `Done. The ${detailNames(keys)} will show on your website again.` }
+  return { ok: true, changed: true, summary: `Done. The ${detailNames(keys)} will show on your website again.` }
 }
 
-/** The parts of one request told as one: what was taken off or shown again stands, whatever becomes of the rest. */
-function together(a: ChangeResult | null, b: ChangeResult): ChangeResult {
-  if (!a) return b
-  const shows = (r: ChangeResult) => !!r.changed || (r.ok && !r.tell)
-  const plain = [a, b].every(r => r.ok && !r.tell)
-  return { ok: a.ok || b.ok, summary: `${a.summary} ${b.summary}`, ...(plain ? {} : { tell: true, changed: shows(a) || shows(b) }) }
-}
-
+/** One change asked for, told as a wish (build/wishes.ts): its id comes back with the answer. */
 export async function requestChange(contactId: string, instruction: string, opts?: { unlimited?: boolean }): Promise<ChangeResult> {
-  let text = (typeof instruction === 'string' ? instruction : '').replace(/\s+/g, ' ').trim().slice(0, 300)
+  const text = (typeof instruction === 'string' ? instruction : '').replace(/\s+/g, ' ').trim().slice(0, 300)
   if (text.length < 3) return { ok: false, summary: 'What would you like me to change on the site?' }
+  const wish = newWish(text)
+  await tellWish(contactId, 'change_requested', wish).catch(() => {})
+  return { ...(await changeFor(contactId, wish, opts)), changeId: wish.id }
+}
+
+async function changeFor(contactId: string, wish: Wish, opts?: { unlimited?: boolean }): Promise<ChangeResult> {
+  let text = wish.asked
   let done: ChangeResult | null = null
+  const no = async (r: ChangeResult, why: string) => (await tellWish(contactId, 'change_failed', wish, { reason: why }).catch(() => {}), r)
   try {
     const contact = await getContact(contactId)
-    if (contact && (contact.opted_out_at || STOPPED.includes(contact.status))) return { ok: false, summary: 'Nothing more can be changed for this business.', ...(contact.opted_out_at || contact.status !== 'dnd' ? { error: 'opted_out' } : {}) }
-    let site = contact?.showcase_site_id ? await getShowcaseById(contact.showcase_site_id) : null
-    if (!contact || !site) return { ok: false, summary: "I haven't started your site yet. Let me do that first." }
-    if (contact.status === 'claimed' || site.ownerId !== (await siteHolderId(contact))) return { ok: false, summary: 'The site is yours now, so you can change it from your dashboard.' }
-    await recordEvent(contactId, 'change_requested', { actor: 'build', data: { instruction: text } })
+    if (contact && (contact.opted_out_at || STOPPED.includes(contact.status))) return no({ ok: false, summary: 'Nothing more can be changed for this business.', ...(contact.opted_out_at || contact.status !== 'dnd' ? { error: 'opted_out' } : {}) }, 'stopped')
+    const site = contact?.showcase_site_id ? await getShowcaseById(contact.showcase_site_id) : null
+    if (!contact || !site) return no({ ok: false, summary: "I haven't started your site yet. Let me do that first." }, 'no site yet')
+    if (contact.status === 'claimed' || site.ownerId !== (await siteHolderId(contact))) return no({ ok: false, summary: 'The site is yours now, so you can change it from your dashboard.' }, 'claimed')
     const off = takenOff(text)
     if (off.length) {
       done = await takeOff(contactId, off)
@@ -368,22 +364,26 @@ export async function requestChange(contactId: string, instruction: string, opts
       done = together(done, await putBack(contactId, back))
       text = besides(text, 'back')
     }
-    if (done && !text) return done
-    if (done) site = (await getShowcaseById(site.id)) ?? site
-    const build = readBuild(contact.extra)
-    const session = await getStudioSession(site.ownerId, 'showcase', site.id)
-    // Before the full design, or while one runs, the change goes into it.
-    if (!build.builtAt || isRunning(build) || !session || buildRunning(session)) return together(done, await noteChange(contactId, text, opts))
-    return together(done, await applyChange(contactId, site, session, text, opts))
+    if (done && !text) return (await tellWishes(contactId, [{ kind: 'change_started', wish: asWish(wish, 'detail', 'the details') }, { kind: done.ok ? 'change_applied' : 'change_failed', wish: asWish(wish, 'detail', 'the details'), ...(done.ok ? {} : { reason: 'that detail is not known yet' }) }]).catch(() => {}), done)
+    const rest = done?.ok ? { ...wish, partly: true } : wish
+    // Onto the page at once, while its words are written too: the engine changes only what the wish names.
+    return together(done, await changePage(contactId, site.id, rest, text, (field, value) => saveCallDetail(contactId, field, value, opts)))
   } catch (err) {
     console.warn(`[outreach-build] change failed for ${contactId}: ${errText(err)}`)
-    await recordEvent(contactId, 'change_failed', { actor: 'build', data: { error: errText(err) } }).catch(() => {})
+    await tellWish(contactId, 'change_failed', wish, { reason: errText(err) }).catch(() => {})
     return together(done, SORRY)
   }
 }
 
-/** The full design is not coming soon: its run failed, the site AI is down, or the budget is spent. The sketch can go live as it is. */
-export const sketchWillDo = (b: BuildState, maxBuilds = MAX_BUILDS) => b.state === 'failed' || !!b.waitingOnAi || b.builds >= maxBuilds || siteAiKnownDown()
+/** A detail asked for as a change goes into the brief, which the site's details follow (updateSketch); the others onto the site. */
+async function saveCallDetail(contactId: string, field: DetailField, value: string, opts?: { unlimited?: boolean }): Promise<boolean | null> {
+  if (field !== 'hours' && field !== 'address' && field !== 'city') return null
+  await mergeBrief(contactId, { [field]: value }, undefined, { source: 'call', unlimited: opts?.unlimited })
+  return true
+}
+
+/** The words are not coming soon: their run failed, the site AI is down, the runs are spent, or they wait for a person to speak. The page can go live as it is. */
+export const sketchWillDo = (b: BuildState, maxBuilds = MAX_BUILDS) => b.state === 'failed' || !!b.waitingOnAi || b.builds >= maxBuilds || !!b.wordsWait || siteAiKnownDown()
 
 /** Pictures on the site that are not sketch placeholders; null when there is no such site. */
 export async function sitePictures(siteId: string, withSketch = false): Promise<number | null> {
@@ -448,11 +448,12 @@ async function queuePublish(contactId: string, opts?: { unlimited?: boolean }): 
   const r = await withContact(contactId, async (c, tx) => {
     const brief = readBrief(c.extra)
     const build = readBuild(c.extra)
-    const plan = isRunning(build) ? { action: 'none' as const, next: build } : readyToBuild(brief) ? planRun(build, briefHash(brief), Date.now(), siteAiKnownDown(), opts?.unlimited ? Infinity : MAX_BUILDS) : null
+    const plan = isRunning(build) ? { action: 'none' as const, next: build } : readyToBuild(brief) ? planRun(build, wordsHash(brief), Date.now(), siteAiKnownDown(), opts?.unlimited ? Infinity : MAX_BUILDS) : null
     if (!plan || (plan.action === 'none' && !isRunning(plan.next))) return null
     await writeExtra(tx, c.id, { build: { ...plan.next, publishWhenReady: true } })
     await recordEvent(c.id, 'publish_queued', { actor: 'build', data: { build_running: plan.action === 'none' } }, tx)
     if (plan.action !== 'none') await recordEvent(c.id, plan.action === 'start' ? 'build_started' : 'build_queued', { actor: 'build', data: { build: plan.next.builds, publish: true } }, tx)
+    await tellWishes(c.id, plan.told, tx)
     return plan
   })
   if (!r) return null

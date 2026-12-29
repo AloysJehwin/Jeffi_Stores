@@ -2,6 +2,7 @@ import { createHash } from 'crypto'
 import { cleanBusiness } from '@/lib/showcase/clean'
 import type { ShowcaseBusiness } from '@/lib/showcase/types'
 import type { StudioFacts, StudioInferred } from '@/lib/site/studio'
+import { wrongScript } from '@/lib/site/studio/script-check'
 import { clashes, kindText, sketchCopy, speaks, uiStyleFor } from './sketch-copy'
 
 // The progressive brief a call fills in, kept on the contact (outreach_contacts.extra.brief) so a language-switch
@@ -137,6 +138,26 @@ export const briefHash = (b: StoredBrief) =>
     .digest('hex')
     .slice(0, 16)
 
+/** The notes the words are written with (write-words.ts): what they said, the listing's notes, then the check's guesses, marked. */
+export function wordsNotesOf(b: StoredBrief, o: { notes?: string | null; inferred?: InferredBrief } = {}): string {
+  const i = o.inferred ?? {}
+  const guessed = [!b.audience && i.audience ? `who they serve: ${i.audience}` : '', i.standout?.length ? `what stands out: ${i.standout.join('; ')}` : '', i.offerings?.length ? `what they offer: ${i.offerings.map(x => x.title).join(', ')}` : ''].filter(Boolean)
+  return [
+    b.whatTheyDo ? `What they do, in their words: ${b.whatTheyDo}.` : '',
+    b.audience ? `Who they serve: ${b.audience}.` : '',
+    b.highlights?.length ? `What stands out, in the owner's words: ${b.highlights.join('; ')}.` : '',
+    b.changes?.length ? `The owner asked for: ${b.changes.join('; ')}.` : '',
+    b.style ? `The look they like: ${b.style}.` : '',
+    o.notes ? `From their listing: ${o.notes}` : '',
+    guessed.length ? `Guessed from the call, never said, so only a hint: ${guessed.join('; ')}.` : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+}
+
+/** What the words are written from: what they do. Another trade writes them again (mergeBrief); the other details show where the page shows them. */
+export const wordsHash = (b: StoredBrief) => createHash('sha256').update((b.whatTheyDo ?? '').trim().toLowerCase()).digest('hex').slice(0, 16)
+
 const LANGUAGE_NAMES: Record<string, string> = { hi: 'Hindi', ta: 'Tamil', te: 'Telugu', kn: 'Kannada', ml: 'Malayalam', mr: 'Marathi', bn: 'Bengali', gu: 'Gujarati', pa: 'Punjabi' }
 
 /** The site's language by name, null for English. Accepts a code or a name. */
@@ -209,9 +230,17 @@ export function studioAnswersOf(b: StoredBrief, o?: { seed?: string; category?: 
  * person gave them. `category` is the contact's: a string (or null for none) lets the sketch's profession replace the one
  * shown, undefined only fills an empty one; a profession that names another kind of business than what they said goes
  * either way. `inferred` gives the tagline, and the about when their words give none; on a site in another language only
- * what is written in it, and an English tagline from before goes.
+ * what is written in it, and an English tagline from before goes. A tagline, about or profession written in the site's
+ * language (written before) stays rather than give way to one in another script, or to none on such a site.
  */
 export function businessWith(current: ShowcaseBusiness, b: StoredBrief, category?: string | null, inferred: InferredBrief = {}): ShowcaseBusiness {
+  const next = businessFrom(current, b, category, inferred)
+  const code = siteLanguageCode(b)
+  const kept = (['tagline', 'about', 'profession'] as const).filter(k => current[k] && !wrongScript(current[k], code) && (next[k] ? wrongScript(next[k], code) : !!code))
+  return kept.length ? { ...next, ...Object.fromEntries(kept.map(k => [k, current[k]])) } : next
+}
+
+function businessFrom(current: ShowcaseBusiness, b: StoredBrief, category?: string | null, inferred: InferredBrief = {}): ShowcaseBusiness {
   const c = b.contact ?? {}
   const city = b.said?.city || current.city
   const english = siteLanguage(b) === null
@@ -233,6 +262,7 @@ export function businessWith(current: ShowcaseBusiness, b: StoredBrief, category
     ...(c.whatsapp ? { whatsapp: c.whatsapp } : {}),
     ...(b.hours || left.includes('hours') ? { hours: b.hours ?? '' } : {}),
     ...(b.address ? { address: b.address } : left.includes('address') ? { address: '', mapUrl: '' } : {}),
-    ...(siteLanguageCode(b) ? { language: siteLanguageCode(b)! } : {}),
+    // English unless a person chose another: a language from before goes with the choice.
+    language: siteLanguageCode(b) ?? '',
   })
 }

@@ -1,10 +1,10 @@
 import 'server-only'
-import { controlPlanePool, getOwnerById, getOwnerTenants } from '@/lib/tenant-registry'
+import { controlPlanePool, getOwnerById } from '@/lib/tenant-registry'
 import { ROOT_DOMAIN } from '@/lib/tenant-registry/shared'
 import { sendShowcaseEmail } from '@/lib/shared/ecom-emails'
 import { mailFor } from '@/lib/email/recipient'
 import { getShowcaseById, resumeShowcase, tenantIsUnbilled, type ShowcaseSiteRow } from '@/lib/showcase/store'
-import { ensureShowcaseWorkspace } from '@/lib/showcase/workspace'
+import { businessWorkspace, ensureShowcaseWorkspace } from '@/lib/showcase/workspace'
 import { showcaseHost } from '@/lib/showcase/host'
 import { SHOWCASE_MULTILINGUAL_PRICE_INR, SHOWCASE_PRICE_INR } from '@/lib/showcase/types'
 import { getOpenLine, type BillingLine } from '@controller/lib/billing/lines'
@@ -21,11 +21,11 @@ const DAY_MS = 86_400_000
 const CONSOLE = `https://ecom.${ROOT_DOMAIN}/dashboard`
 const day = (d: Date | string) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })
 
-/** The workspace whose subscription pays: the site's own, else the owner's active one. */
-export async function showcaseWalletTenant(site: Pick<ShowcaseSiteRow, 'tenantId' | 'ownerId'>): Promise<string | null> {
+/** The workspace that pays for a site: its own, else the owner's workspace of the same business, never another
+ *  business's; null when it has none yet (ensureShowcaseWorkspace makes it when needed). */
+export async function showcaseWalletTenant(site: Pick<ShowcaseSiteRow, 'tenantId' | 'ownerId' | 'business'>): Promise<string | null> {
   if (site.tenantId) return site.tenantId
-  const tenants = await getOwnerTenants(site.ownerId).catch(() => [])
-  return tenants.find(t => t.status === 'active')?.id ?? null
+  return businessWorkspace(site.ownerId, site.business?.name).catch(() => null)
 }
 
 export interface ShowcaseBilling {

@@ -114,6 +114,44 @@ describe('a Showcase template with only a name and a phone', () => {
       expect(root.querySelector('svg.lucide-star')).toBeNull()
     }, 60_000)
 
+    it(`${style}: a pasted review shows its initials, source and date, and no stars it was not given`, async () => {
+      const content = { ...emptyShowcaseContent(), reviews: [{ name: 'Asha Raman', quote: 'Lovely candid photos.', source: 'Google', date: '2 months ago' }] }
+      const { root } = await drawPage(sources, bare(content))
+      const reviews = root.querySelector('#reviews')
+      expect(reviews?.textContent).toContain('Lovely candid photos.')
+      expect(reviews?.textContent).toContain('2 months ago')
+      expect([...(reviews?.querySelectorAll('span, div') ?? [])].some(e => e.textContent?.trim() === 'AR'), 'the initials').toBe(true)
+      expect(reviews?.textContent).not.toContain('★')
+      expect(reviews?.querySelector('svg.lucide-star')).toBeNull()
+    }, 60_000)
+
+    it(`${style}: a map link that names the place shows it with directions; on a site in Europe it waits for a tap`, async () => {
+      const link = 'https://www.google.com/maps/place/Latte/@13.0827,80.2707,17z/data=!3m1!4b1!8m2!3d13.0831!4d80.2712'
+      const business = { ...BARE, address: '12 Main Rd', city: 'Chennai', mapUrl: link, mapPin: { from: link, lat: 13.0831, lng: 80.2712 } }
+      const view = (country: string) => ({ business, content: emptyShowcaseContent(), leadEndpoint: '/api/leads', country })
+      const india = (await drawPage(sources, view('IN'))).root
+      expect(india.querySelector('#contact iframe')?.getAttribute('src')).toBe('https://www.google.com/maps?q=13.0831%2C80.2712&z=16&output=embed')
+      expect(india.querySelector('#contact a[href^="https://www.google.com/maps/dir/"]')?.textContent).toContain('Directions')
+      const europe = (await drawPage(sources, view('DE'))).root
+      expect(europe.querySelector('iframe')).toBeNull()
+      expect([...europe.querySelectorAll('#contact button')].some(b => b.textContent?.includes('Show the map'))).toBe(true)
+      const none = (await drawPage(sources, bare())).root
+      expect(none.querySelector('iframe')).toBeNull()
+      expect(none.textContent).not.toContain('Show the map')
+    }, 60_000)
+
+    it(`${style}: without a logo the top bar and footer draw the mark, two letters of the name, and the bar still links to the top; a logo replaces it`, async () => {
+      const { root } = await drawPage(sources, bare())
+      const marks = [...root.querySelectorAll('span[aria-hidden="true"] > svg')].filter(m => m.textContent === 'La')
+      expect(marks.length).toBeGreaterThanOrEqual(2)
+      expect(root.querySelector('a[href="#top"] svg')?.textContent).toBe('La')
+      const ids = [...root.querySelectorAll('linearGradient[id^="mark-"]')].map(g => g.id)
+      expect(new Set(ids).size).toBe(ids.length)
+      const logo = (await drawPage(sources, { ...bare(), business: { ...BARE, logo: 'https://cdn.example.com/logo.png' } })).root
+      expect([...logo.querySelectorAll('svg')].some(m => m.textContent === 'La')).toBe(false)
+      expect(logo.querySelector('img[src*="logo.png"]')).not.toBeNull()
+    }, 60_000)
+
     it(`${style}: with starter services and questions their sections draw and the links to them stay`, async () => {
       const content = { ...emptyShowcaseContent(), ...starterFill(emptyShowcaseContent(), { services: [{ title: 'Filter coffee', ai: true }, { title: 'Fresh bakes', ai: true }], faqs: [] }, BARE) }
       const { root } = await drawPage(sources, bare(content as ShowcaseContent))
@@ -716,6 +754,59 @@ describe('the business as the page reads it', () => {
     expect(pictureView(BARE, content, 0)).toEqual({ kind: 'work', image: 'https://cdn.example.com/w.webp', alt: 'Wedding' })
     expect(pictureView(BARE, content, 1)).toMatchObject({ kind: 'mood', image: 'https://cdn.example.com/m.webp' })
     expect(pictureView(BARE, content, 2)).toEqual({ kind: 'none', image: null, alt: 'Latte' })
+  })
+})
+
+describe('a picture place without a picture', () => {
+  const placesSection = `export default function Section() {
+  return (
+    <section id="places">
+      <Services className="grid grid-cols-1 md:grid-cols-3">
+        {s => (
+          <article>
+            <Image src={s.image} alt={s.title} aspect="4:3" />
+            <h3>{s.title}</h3>
+          </article>
+        )}
+      </Services>
+      <BusinessPicture index={1} aspect="4:5" />
+      <Stats className="grid grid-cols-2 md:grid-cols-4">{s => <p>{s.value} {s.label}</p>}</Stats>
+    </section>
+  )
+}`
+  const photographer = (stats: ShowcaseContent['stats'] = []): ShowcaseView => ({
+    business: { ...BARE, name: 'Lens & Light', profession: 'Wedding photographer' },
+    content: { ...emptyShowcaseContent(), services: [{ title: 'Candid shoots' }, { title: 'Albums' }], stats },
+    leadEndpoint: null,
+  })
+
+  it('draws the trade’s sign on shapes in the site’s colours, never one letter', async () => {
+    const { root } = await drawPage([placesSection], photographer())
+    const fills = [...root.querySelectorAll('[data-picture-fallback]')]
+    expect(fills).toHaveLength(3)
+    for (const f of fills) {
+      expect(f.querySelector('text'), 'no letter').toBeNull()
+      expect(f.querySelector('[class*="fill-primary-200"]'), 'shapes in the theme’s tints').not.toBeNull()
+      expect(f.querySelector('svg[class*="lucide-"]'), 'the trade’s sign').not.toBeNull()
+    }
+    expect(root.querySelector('svg.lucide-camera')).not.toBeNull()
+    expect(fills.map(f => f.getAttribute('aria-label'))).toEqual(['Candid shoots', 'Albums', 'Lens & Light'])
+  })
+
+  it('leaves no half-empty row and shows a number given twice once', async () => {
+    const { root } = await drawPage([placesSection], photographer([{ value: '15+', label: 'Years in business' }, { value: '15 +', label: 'years of trust' }]))
+    const classes = (el: Element) => [...el.classList].filter(c => !c.startsWith('cs-'))
+    const band = root.querySelector('p')!.parentElement!
+    expect(classes(band)).toEqual(['grid', 'grid-cols-1', 'md:grid-cols-1'])
+    expect(band.textContent).toBe('15+ Years in business')
+    expect(classes(root.querySelector('#places > div')!)).toEqual(['grid', 'grid-cols-1', 'md:grid-cols-2'])
+  })
+
+  it('keeps a store’s fill as it was: the initial, no sign', async () => {
+    const { ImagePlaceholder } = await import('@/components/visitor/site/code/common/tiles')
+    const html = renderToStaticMarkup(createElement(ImagePlaceholder, { label: 'Kurta' }))
+    expect(html).toContain('>K</text>')
+    expect(html).not.toContain('lucide-')
   })
 })
 

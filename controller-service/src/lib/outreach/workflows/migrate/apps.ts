@@ -173,6 +173,7 @@ const siteDetails = (): Cfg => ({
   hours: ai('hours', 'Opening hours', 'string', ''),
   address: ai('address', 'The business address', 'string', ''),
   style: ai('style', 'A look they like', 'string', ''),
+  yearsRunning: ai('years_running', 'How many years the business has run, when they say or correct it', 'number', 0),
 })
 
 const TOOLS: Record<string, Upgrade> = {

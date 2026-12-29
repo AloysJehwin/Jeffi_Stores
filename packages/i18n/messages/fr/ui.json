@@ -845,6 +845,32 @@
     "services": "Services",
     "testimonials": "Témoignages",
     "numbers": "Chiffres",
+    "map": {
+      "title": "Carte : {name}",
+      "show": "Afficher la carte",
+      "consent": "Charge Google Maps, qui peut déposer des cookies.",
+      "directions": "Itinéraire"
+    },
+    "labels": {
+      "call": "Appeler",
+      "whatsapp": "WhatsApp",
+      "email": "E-mail",
+      "directions": "Itinéraire",
+      "hours": "Horaires",
+      "address": "Adresse",
+      "phone": "Téléphone",
+      "backToTop": "Haut de page",
+      "sections": "Sections",
+      "viewProject": "Voir le projet",
+      "follow": "Suivez-nous",
+      "rated": "Note",
+      "about": "À propos",
+      "services": "Services",
+      "gallery": "Galerie",
+      "reviews": "Avis",
+      "questions": "Questions",
+      "contact": "Contact"
+    },
     "leadForm": {
       "name": "Votre nom",
       "phone": "Téléphone",

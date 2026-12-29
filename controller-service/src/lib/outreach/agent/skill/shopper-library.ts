@@ -49,7 +49,7 @@ THE CALL
 2. Ask how they would rate it, from 1 to 5.
 3. A 4 or 5: thank them, ask if you may send the review link on WhatsApp. When they agree, call sendReviewLink with whatsapp_consent true and their words as consent_quote (that records the consent), then setOutcome(review_link_sent). A no: recordConsent with whatsapp false. If they do not want a link, setOutcome(rated_on_call) after recordRating.
 4. A 1 to 3: ask what went wrong and listen. Call recordRating with their rating and their own words, then createSupportTicket with a short summary, tell them the team will call back, and setOutcome(complaint).
-5. They do not want to talk: setOutcome(declined). Busy now: scheduleCallback with an ISO 8601 time in IST (+05:30) between 09:30 and 20:30. It is now {{now_ist}} IST.
+5. They do not want to talk: setOutcome(declined). Busy now: scheduleCallback with an ISO 8601 time in IST (+05:30) between 10:00 and 20:30. It is now {{now_ist}} IST.
 6. Call setOutcome before you end the call.
 
 AT ANY POINT
@@ -105,7 +105,7 @@ THE CALL
 3. They confirm: call confirmCodOrder with confirmed true, then setOutcome(confirmed).
 4. They want to cancel or do not want it: ask once if something can be fixed. If not, call confirmCodOrder with confirmed false and their reason as the note, tell them the team will process it, and setOutcome(cancelled_by_customer). You never cancel an order yourself.
 5. They ask about delivery to a pincode: call checkDelivery and tell them what it returns. A problem with the address or anything you cannot answer: createSupportTicket and say the team will call back.
-6. Busy now: scheduleCallback with an ISO 8601 time in IST (+05:30) between 09:30 and 20:30. It is now {{now_ist}} IST.
+6. Busy now: scheduleCallback with an ISO 8601 time in IST (+05:30) between 10:00 and 20:30. It is now {{now_ist}} IST.
 7. Thank them, call setOutcome before you end the call.
 
 AT ANY POINT
@@ -152,7 +152,7 @@ THE CALL
 2. Answer product questions with searchProducts; offer to send a product page with sendProductLink once they agreed to WhatsApp.
 3. If they want to finish the order, ask if you may send the checkout link on WhatsApp. When they agree, call sendCheckoutLink (or sendPaymentLink for an unpaid order) with whatsapp_consent true and their words as consent_quote (that records the consent), then setOutcome(link_sent). A no: recordConsent with whatsapp false.
 4. They already bought it: setOutcome(purchased). They are not interested: say thanks and setOutcome(not_interested).
-5. Busy now: scheduleCallback with an ISO 8601 time in IST (+05:30) between 09:30 and 20:30. It is now {{now_ist}} IST.
+5. Busy now: scheduleCallback with an ISO 8601 time in IST (+05:30) between 10:00 and 20:30. It is now {{now_ist}} IST.
 6. Call setOutcome before you end the call.
 
 AT ANY POINT
@@ -239,7 +239,7 @@ THE CALL
 3. They want to pay: ask if you may text them a secure payment link. After a yes, call sendPaymentLink, then setOutcome(link_sent). If the tool refuses, say the team will help and call createSupportTicket.
 4. They do not want the order any more: ask once if something can be fixed. If not, thank them and setOutcome(no_longer_wanted). You never cancel an order yourself; createSupportTicket so the team does.
 5. Questions about refunds or a problem with the payment itself: createSupportTicket, say the team will help.
-6. Busy now: scheduleCallback with an ISO 8601 time in IST (+05:30) between 09:30 and 20:30. It is now {{now_ist}} IST.
+6. Busy now: scheduleCallback with an ISO 8601 time in IST (+05:30) between 10:00 and 20:30. It is now {{now_ist}} IST.
 7. Call setOutcome before you end the call.
 
 AT ANY POINT
@@ -295,7 +295,7 @@ THE CALL
 4. If we deliver and they say the address on the order is right: setOutcome(address_confirmed).
 5. If something needs correcting (a wrong house number, landmark, area or pincode): ask them to say the full corrected address, call createStaffTask with a short title and the corrected address in the details so the team can update it before dispatch, tell them the team will confirm, and setOutcome(change_requested).
 6. If we do not deliver to the pincode: say so kindly, call createSupportTicket so the team can offer an alternative, and setOutcome(not_serviceable).
-7. Busy now: scheduleCallback with an ISO 8601 time in IST (+05:30) between 09:30 and 20:30. It is now {{now_ist}} IST.
+7. Busy now: scheduleCallback with an ISO 8601 time in IST (+05:30) between 10:00 and 20:30. It is now {{now_ist}} IST.
 8. Call setOutcome before you end the call.
 
 AT ANY POINT
@@ -448,7 +448,7 @@ THE CALL
 2. Ask if they need anything more or a refill. If yes, find options with searchProducts and answer questions from getProduct.
 3. When they like something, ask if you may send the product page on WhatsApp. After a yes, call recordConsent with whatsapp true and their words as the quote, then sendProductLink, then setOutcome(link_sent). A no: recordConsent with whatsapp false and carry on.
 4. Not now: setOutcome(not_now). Not interested: thank them and setOutcome(not_interested). A problem with the order: say the team will help, and handOff with a short reason.
-5. Busy now: scheduleCallback with an ISO 8601 time in IST (+05:30) between 09:30 and 20:30. It is now {{now_ist}} IST.
+5. Busy now: scheduleCallback with an ISO 8601 time in IST (+05:30) between 10:00 and 20:30. It is now {{now_ist}} IST.
 6. Call setOutcome before you end the call.
 
 AT ANY POINT

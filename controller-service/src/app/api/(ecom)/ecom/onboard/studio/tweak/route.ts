@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { tweakSection } from '@/lib/site/studio'
-import { aiDownFrom, aiUnavailable, fail, readJson, studioOf, studioView } from '@controller/lib/site-studio/http'
+import { aiDownFrom, aiUnavailable, fail, readJson, showcaseElsewhere, studioOf, studioView } from '@controller/lib/site-studio/http'
 import { buildRunning, saveStudioPage } from '@controller/lib/site-studio/sessions'
 import { BUDGET_INR, COST } from '@controller/lib/site-studio/allowance'
 import { reload, studioCtx } from '@controller/lib/site-studio/build'
@@ -17,6 +17,7 @@ export async function POST(request: NextRequest) {
   const ctx = await studioOf(request)
   if (ctx instanceof NextResponse) return ctx
   const { session } = ctx
+  if (session.product === 'showcase') return showcaseElsewhere()
   const body = await readJson(request)
   const key = typeof body?.page === 'string' ? body.page : ''
   const blockId = typeof body?.blockId === 'string' ? body.blockId : ''

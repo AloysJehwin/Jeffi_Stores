@@ -48,6 +48,7 @@
   "aVerificationCodeHasBeenSentTo": "A verification code has been sent to your email.",
   "tenantNotFound": "Tenant not found",
   "invalidWorkflowId": "Invalid workflow id",
+  "notesEmpty": "Write or paste the notes first",
   "invalidRunId": "Invalid run id",
   "invalidAgentId": "Invalid agent id",
   "unknownProgram": "Unknown program",

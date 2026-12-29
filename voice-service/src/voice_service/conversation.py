@@ -114,10 +114,18 @@ class TurnState:
     filler_speaking: bool = False  # the bot audio now playing is a filler, not the reply
     check_ins: int = 0
     ending: bool = False
+    work_open: bool = False  # a change they asked for is being made: their silence is no reason to check in or end
     _bot_started_at: float = 0.0
 
     def start(self, now: float) -> None:
         self.last_activity = now
+
+    def on_work(self, open_: bool, now: float) -> None:
+        """Whether a change they asked for is still being made. Once none is, the silence is counted from then."""
+        if self.work_open and not open_:
+            self.last_activity = max(self.last_activity, now)
+            self.check_ins = 0
+        self.work_open = open_
 
     def on_filler_queued(self) -> None:
         """The next bot audio is a filler: it must not count as the reply."""
@@ -185,6 +193,8 @@ class TurnState:
                 self.filler_pending = True
                 return Action.FILLER
             return None
+        if self.work_open:
+            return None  # the lines on the work fill the silence (work.py)
         if now - self.last_activity >= self.silence_s:
             self.last_activity = now
             if self.check_ins == 0:

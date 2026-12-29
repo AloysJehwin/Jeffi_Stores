@@ -34,9 +34,24 @@ function seedOf(config: Record<string, unknown>): build.BuildSeed {
     address: str(config.address, 300),
     hours: str(config.hours, 160),
     language: str(config.language, 20),
+    mapsUrl: str(config.google_maps_url, 500),
     ...(highlights.length ? { highlights } : {}),
+    ...pasted(config.reviews),
+    ...ratedOn(config),
   }
   return seed
+}
+
+/** Reviews pasted on the start form, as typed: the build reads them (build/facts.ts). A spread, so the seed takes it before and after BuildSeed names it. */
+const pasted = (v: unknown): { reviews?: string } => {
+  const reviews = str(v, 20000)
+  return reviews ? { reviews } : {}
+}
+
+/** Where the rating is from (the start form's rating_source; none: Google). A spread, as pasted. */
+const ratedOn = (src: Record<string, unknown>): { ratingSource?: string } => {
+  const ratingSource = str(src.rating_source ?? src.ratingSource, 60)
+  return ratingSource ? { ratingSource } : {}
 }
 
 /** Items joined as sentences, each once: one that another already contains (any case) is dropped. At most `max` characters. */
@@ -62,18 +77,27 @@ async function pictureCheck(siteId: unknown): Promise<Record<string, unknown>> {
   return { pictures: 0, warning: 'no_pictures' }
 }
 
-/** The listing's facts from the run's trigger data (google_rating, review_count, years_running, address, hours, google_maps_url), as the build's seed takes them. */
+/** The listing's facts from the run's trigger data (google_rating, review_count, years_running, address, hours, google_maps_url, reviews), as the build's seed takes them: field by field, as the build reads facts in its own shapes. */
 const triggerFacts = (data: unknown): build.BuildSeed => {
   const src = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>
-  const { notes: _notes, ...facts } = readFacts(src)
+  const f = readFacts(src)
   const hours = str(src.hours ?? src.opening_hours, 160)
-  return { ...facts, ...(hours ? { hours } : {}) }
+  return {
+    ...(f.rating !== undefined ? { rating: f.rating } : {}),
+    ...(f.reviewCount !== undefined ? { reviewCount: f.reviewCount } : {}),
+    ...(f.yearsRunning !== undefined ? { yearsRunning: f.yearsRunning } : {}),
+    ...(f.address ? { address: f.address } : {}),
+    ...(f.mapsUrl ? { mapsUrl: f.mapsUrl } : {}),
+    ...(hours ? { hours } : {}),
+    ...pasted(src.reviews),
+    ...ratedOn(src),
+  }
 }
 
 /** The brief and seed a node's details make: the category, the lead's notes and what is stored as one account of the business (the planner reads it all); seed.whatTheyDo stays the short kind of business, the draft's profession line. Once they have said what they do, that account stands as it is. */
 function briefOf(ctx: Parameters<NodeExecutor['execute']>[0]): { seed: build.BuildSeed; whatTheyDo: string | undefined } {
   const own = seedOf(ctx.config)
-  const seed: build.BuildSeed = { ...own, ...triggerFacts(ctx.run.context?.trigger?.data), ...(own.address ? { address: own.address } : {}), ...(own.hours ? { hours: own.hours } : {}) }
+  const seed: build.BuildSeed = { ...own, ...triggerFacts(ctx.run.context?.trigger?.data), ...(own.address ? { address: own.address } : {}), ...(own.hours ? { hours: own.hours } : {}), ...(own.mapsUrl ? { mapsUrl: own.mapsUrl } : {}), ...pasted(ctx.config.reviews), ...ratedOn(ctx.config) }
   const kind = tradeOf(ctx.contact, seed.whatTheyDo) ?? ''
   const learned = readBrief(ctx.contact.extra).whatTheyDo
   const whatTheyDo = personSaid(ctx.contact, 'whatTheyDo') ? undefined : composeAbout([kind, seed.notes || contactFacts(ctx.contact).notes, learned]) || undefined

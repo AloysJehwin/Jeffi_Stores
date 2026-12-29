@@ -74,7 +74,7 @@ vi.mock('@controller/lib/site-studio/sessions', () => ({
 vi.mock('@controller/lib/showcase-builder/publish', () => ({ copyStudioPage: h.copyStudioPage }))
 vi.mock('@controller/lib/showcase-builder/studio', () => ({ startShowcaseStudio: h.startShowcaseStudio, syncShowcaseStudio: h.syncShowcaseStudio }))
 
-import { createRevision, discardRevision, finishRevision, getRevision, publishRevision, revisedSite } from '@controller/lib/showcase-builder/revisions'
+import { discardRevision, publishRevision, revisedSite } from '@controller/lib/showcase-builder/revisions'
 
 const OLD = { order: ['old'], blocks: { old: {} } }
 const NEW = { order: ['hero'], blocks: { hero: {} } }
@@ -156,6 +156,13 @@ describe('publishRevision', () => {
     expect(h.updateShowcase).not.toHaveBeenCalled()
   })
 
+  it('leaves a custom design to its own code', async () => {
+    h.rows.set('rev-c', ready({ id: 'rev-c', kind: 'custom' }))
+    expect(await publishRevision(OWNER, site() as never, 'rev-c')).toMatchObject({ ok: false, status: 404 })
+    expect(h.rows.get('rev-c').status).toBe('ready')
+    expect(h.copyStudioPage).not.toHaveBeenCalled()
+  })
+
   it('a page that does not compile leaves the site as it was and the version ready to try again', async () => {
     h.rows.set('rev-r', ready())
     h.copyStudioPage.mockResolvedValueOnce(false)
@@ -180,19 +187,7 @@ describe('discardRevision', () => {
   })
 })
 
-describe('making a version', () => {
-  it('a new request replaces the open one, and only a version still being made is finished', async () => {
-    h.rows.set('rev-r', ready())
-    const id = await createRevision({ siteId: SITE, contactId: 'c-1', source: 'chat', briefHash: 'def', request: { style: 'festive' } })
-    expect(id).toBeTruthy()
-    expect(h.rows.get('rev-r').status).toBe('discarded')
-    expect(await getRevision(id!)).toMatchObject({ status: 'building', source: 'chat', briefHash: 'def', request: { style: 'festive' } })
-    const made = { page: NEW, theme: THEME, business: {}, content: {}, studio: { answers: {}, brief: {}, plan: {}, direction: DIRECTION } }
-    expect(await finishRevision(id!, made as never)).toBe(true)
-    expect(await getRevision(id!)).toMatchObject({ status: 'ready', page: NEW })
-    expect(await finishRevision('rev-r', made as never)).toBe(false)
-  })
-
+describe('a version\'s content', () => {
   it('a version that changes no content leaves the site\'s as it is', () => {
     const s = site()
     expect(revisedSite(s as never, { business: { tagline: 'Fresh daily' }, content: {} }).content).toBe(s.content)

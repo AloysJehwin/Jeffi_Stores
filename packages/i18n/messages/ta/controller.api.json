@@ -48,6 +48,7 @@
   "aVerificationCodeHasBeenSentTo": "சரிபார்ப்புக் குறியீடு உங்கள் மின்னஞ்சலுக்கு அனுப்பப்பட்டுள்ளது.",
   "tenantNotFound": "டெனன்ட் கிடைக்கவில்லை",
   "invalidWorkflowId": "தவறான பணிப்பாய்வு அடையாளம்",
+  "notesEmpty": "முதலில் குறிப்புகளை எழுதவும் அல்லது ஒட்டவும்",
   "invalidRunId": "தவறான ரன் அடையாளம்",
   "invalidAgentId": "தவறான முகவர் அடையாளம்",
   "unknownProgram": "தெரியாத நிரல்",

@@ -66,5 +66,20 @@ CREATE TABLE IF NOT EXISTS public.showcase_site_revisions (
     updated_at   timestamp with time zone NOT NULL DEFAULT now(),
     ready_at     timestamp with time zone,
     decided_at   timestamp with time zone,                -- published or discarded (or replaced by a newer request)
-    decided_by   uuid                                     -- the owner who decided; null when a newer request replaced it
+    decided_by   uuid,                                    -- the owner who decided; null when a newer request replaced it
+    -- A custom design (kind custom) is made from its owner's wishes for a price (controller-service/src/lib/showcase-custom).
+    kind         character varying(16) NOT NULL DEFAULT 'redesign', -- redesign (asked on a call or chat) | custom
+    stage        character varying(16),                   -- custom: wishes|openings|choose|building|checking|ready|changing|taken|failed|dropped
+    owner_id     uuid,                                    -- custom: who ordered it
+    tenant_id    uuid,                                    -- custom: whose wallet pays
+    wishes       jsonb,                                   -- custom: what the owner asked for
+    custom       jsonb,                                   -- custom: plan, the two openings, the choice, look check, changes round
+    prior        jsonb,                                   -- custom: the site's page and look before it was taken over
+    charge_ref   character varying(64),                   -- custom: wallet ref of the payment's hold (one per try)
+    charged_amount   numeric(12,2) NOT NULL DEFAULT 0,    -- custom: what the owner paid, in charged_currency
+    charged_currency character(3),                        -- custom: ISO 4217 code of the payment; a refund gives back the same
+    refunded_at  timestamp with time zone,                -- custom: paid back, once, when it could not be made
+    attempts     smallint NOT NULL DEFAULT 0,             -- custom: tries of the running stage
+    worker_id    uuid,                                    -- custom: the process running the stage
+    worker_at    timestamp with time zone                 -- custom: when that process last said it was alive
 );

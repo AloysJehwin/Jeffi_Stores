@@ -11,6 +11,7 @@ import { contentLocaleForRequest } from '@/lib/i18n/content/overlay'
 import { localizeStorefrontContent, shopperStorefrontContent } from '@/lib/i18n/content/site-content'
 import { cssVarsRule, googleFontsHref, themeCssVars } from '@jeffi/site-blocks'
 import { getPublishedTheme, getSiteDraft } from '@/lib/site/store'
+import { markDataUrl, monogram } from '@/lib/site/monogram'
 import { adminUsesSiteTheme } from '@/lib/site/admin-theme'
 import { verifyHomepagePreviewToken } from '@/lib/catalog/homepage-preview-token'
 import { normalizeTheme } from '@jeffi/site-blocks'
@@ -46,6 +47,14 @@ import { ecomOrigin } from '@/lib/google-ads/ecom-presets'
 import { PATH_HEADER } from '@jeffi/i18n'
 import { brandContrastCss } from '@/lib/a11y/brand-css'
 
+const storeTheme = async () => {
+  try {
+    return await getPublishedTheme('store')
+  } catch {
+    return null
+  }
+}
+
 export async function generateMetadata() {
   const identity = await getStoreIdentity()
   const content = await shopperStorefrontContent()
@@ -58,10 +67,11 @@ export async function generateMetadata() {
   const tagline = content.metaTagline?.trim()
   const description = content.metaDescription?.trim()
 
-  // The store's favicon (else its logo) is the tab icon; /icon.png is the platform's.
-  // favicon.ico lives in public/ (not app/) so Next doesn't inject it ahead of the tenant's icon.
+  // The store's favicon (else its logo) is the tab icon; without either, its mark (two letters of its name in its
+  // theme's colours), and the platform's /icon.png only for a store without a name. favicon.ico lives in public/ (not
+  // app/) so Next doesn't inject it ahead of the tenant's icon.
   const logo = identity.faviconUrl?.trim() || identity.logoUrl?.trim()
-  const icon = logo || [{ url: '/favicon.ico', sizes: '32x32' }, { url: '/icon.png' }]
+  const icon = logo || (monogram(identity.name || '') ? [{ url: markDataUrl(identity.name, await storeTheme()), type: 'image/svg+xml' }] : [{ url: '/favicon.ico', sizes: '32x32' }, { url: '/icon.png' }])
 
   // hreflang for storefront pages, only when the store offers more than one language.
   const path = (await headers()).get(PATH_HEADER)

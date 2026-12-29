@@ -845,6 +845,32 @@
     "services": "સેવાઓ",
     "testimonials": "ગ્રાહકોના અભિપ્રાય",
     "numbers": "આંકડા",
+    "map": {
+      "title": "નકશો: {name}",
+      "show": "નકશો બતાવો",
+      "consent": "Google Maps લોડ થશે, જે કૂકીઝ રાખી શકે છે.",
+      "directions": "દિશાઓ"
+    },
+    "labels": {
+      "call": "કૉલ કરો",
+      "whatsapp": "WhatsApp",
+      "email": "ઇમેઇલ",
+      "directions": "રસ્તો જુઓ",
+      "hours": "સમય",
+      "address": "સરનામું",
+      "phone": "ફોન",
+      "backToTop": "ઉપર જાઓ",
+      "sections": "વિભાગો",
+      "viewProject": "કામ જુઓ",
+      "follow": "અમને ફૉલો કરો",
+      "rated": "રેટિંગ",
+      "about": "અમારા વિશે",
+      "services": "સેવાઓ",
+      "gallery": "ગેલેરી",
+      "reviews": "રિવ્યૂ",
+      "questions": "પ્રશ્નો",
+      "contact": "સંપર્ક"
+    },
     "leadForm": {
       "name": "તમારું નામ",
       "phone": "ફોન",

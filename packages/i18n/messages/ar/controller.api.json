@@ -48,6 +48,7 @@
   "aVerificationCodeHasBeenSentTo": "تم إرسال رمز التحقق إلى بريدك الإلكتروني.",
   "tenantNotFound": "المستأجر غير موجود",
   "invalidWorkflowId": "معرّف سير العمل غير صالح",
+  "notesEmpty": "اكتب الملاحظات أو الصقها أولًا",
   "invalidRunId": "معرّف التشغيل غير صالح",
   "invalidAgentId": "معرّف الوكيل غير صالح",
   "unknownProgram": "برنامج غير معروف",

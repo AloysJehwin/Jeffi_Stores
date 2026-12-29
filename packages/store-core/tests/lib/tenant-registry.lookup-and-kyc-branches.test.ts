@@ -331,6 +331,16 @@ describe('tenant-registry (data layer, extended)', () => {
       expect(clientRelease).toHaveBeenCalled()
     })
 
+    it('starts the wallet at 0 with no ledger line when the welcome credit is off', async () => {
+      const mod = await importRegistry()
+      queueRows({ rows: [{ id: 'plan-1' }] }, { rows: [] })
+      queueClient({ rows: [] }, { rows: [{ id: 'new-t' }] }, { rows: [] }, { rows: [] }, { rows: [] })
+      expect(await mod.createTenant({ slug: 'acme', displayName: 'Acme', planSlug: 'services', welcomeCredit: false })).toEqual({ ok: true, tenantId: 'new-t', slug: 'acme' })
+      const sql = clientQuery.mock.calls.map((c: any) => String(c[0])).join('\n')
+      expect(sql).toMatch(/INSERT INTO tenant_wallets .* VALUES \(\$1, 0\)/)
+      expect(sql).not.toMatch(/wallet_ledger/)
+    })
+
     it('applies status/billingInterval defaults when omitted', async () => {
       const mod = await importRegistry()
       queueRows({ rows: [{ id: 'plan-1' }] }, { rows: [] })

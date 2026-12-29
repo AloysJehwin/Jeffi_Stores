@@ -132,4 +132,41 @@ describe('call.place with the recipient', () => {
     expect(await callPlace.execute(ctx({ skillId: AGENT_ID }, { phone: '' }))).toEqual({ kind: 'next', port: 'failed', output: { error: 'no_recipient' } })
     expect(h.createJob).not.toHaveBeenCalled()
   })
+
+  it('a number not cleared for an advertising call ends the run quietly with the reason in words, the job released', async () => {
+    const unchecked = 'Not called: this number is not checked against the do-not-disturb list yet'
+    h.cancelJob.mockResolvedValue(undefined)
+    h.dialJobCall.mockResolvedValue({ fail: 'dnd_unchecked' })
+    expect(await callPlace.execute(ctx({ skillId: AGENT_ID }))).toEqual({ kind: 'end', outcome: 'dnd_unchecked', output: { reason: unchecked }, result: { reason: unchecked } })
+    expect(h.cancelJob).toHaveBeenCalledWith('job1', 'workflow:w1', 'dial_dnd_unchecked', NOW)
+    h.dialJobCall.mockResolvedValue({ fail: 'dnd' })
+    expect(await callPlace.execute(ctx({ skillId: AGENT_ID }))).toMatchObject({ kind: 'end', outcome: 'dnd', result: { reason: 'Not called: this number is on the do-not-disturb list' } })
+  })
+})
+
+describe('call.place when the call ends', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    h.query.mockResolvedValue({ rows: [] })
+    h.completeJob.mockResolvedValue(undefined)
+    h.failJob.mockResolvedValue(undefined)
+  })
+  const ended = (data: Record<string, unknown>) => ({ kind: 'call.ended', subjectType: 'contact', subjectId: 'c1', data: { callId: 'call1', ...data } }) as any
+  const waiting = () => {
+    const c = ctx({ skillId: AGENT_ID })
+    c.run.context.nodes.n = { callId: 'call1', jobId: 'job1' }
+    return c
+  }
+
+  it('marks a call cut off when the line went, on their side or ours, before it reached an outcome', async () => {
+    const r1: any = await callPlace.resume!(waiting(), ended({ answered: true, status: 'completed', hangupBy: 'caller', endReason: 'remote_hangup' }))
+    expect(r1.output).toMatchObject({ answered: true, outcome: null, cutOff: true })
+    const r2: any = await callPlace.resume!(waiting(), ended({ answered: true, status: 'failed', hangupBy: 'system', endReason: 'restart' }))
+    expect(r2.output.cutOff).toBe(true)
+    // The agent ended it, it reached an outcome, or nobody picked up: not cut off.
+    for (const d of [{ answered: true, status: 'completed', hangupBy: 'agent' }, { answered: true, status: 'completed', hangupBy: 'caller', outcome: 'not_interested' }, { answered: false, status: 'no_answer', hangupBy: 'caller' }]) {
+      const r: any = await callPlace.resume!(waiting(), ended(d))
+      expect(r.output).not.toHaveProperty('cutOff')
+    }
+  })
 })

@@ -10,6 +10,7 @@ import Toggle from '@/components/ui/Toggle'
 import type { PinnedOutput, WorkflowGraph, WorkflowStepRow } from '@controller/lib/outreach/workflows/types'
 import { runHighlights } from '../run-highlights'
 import { RUN_STATUS_TONE, WF_API, type RunDetail, type RunListRow } from '../types'
+import { versionName } from '../version-name'
 
 type Step = Pick<WorkflowStepRow, 'node_id' | 'status' | 'port' | 'output' | 'error' | 'started_at' | 'finished_at' | 'attempt'>
 
@@ -161,7 +162,7 @@ export default function RunOverlay({
           {/* i18n-keys: controller.workflows.canvas.runStatus.* */}
           <Badge tone={RUN_STATUS_TONE[detail.run.status] ?? 'muted'}>{tw.has(`canvas.runStatus.${detail.run.status}`) ? tw(`canvas.runStatus.${detail.run.status}`) : detail.run.status}</Badge>
           <span className="text-foreground-muted">
-            {detail.workflow ? tw('canvas.runOverlay.startedVersion', { time, steps, version: detail.workflow.version }) : tw('canvas.runOverlay.started', { time, steps })}
+            {detail.workflow ? tw('canvas.runOverlay.startedVersion', { time, steps, version: versionName(detail.workflow.version, tw) }) : tw('canvas.runOverlay.started', { time, steps })}
           </span>
         </>
       )}

@@ -5,12 +5,17 @@ import { defineCodeComponent, type RenderCtx } from '../registry'
 import { MAX_EACH } from '../allow'
 import type { SiteData } from '../../data/types'
 import { emptyShowcaseContent, type ShowcaseView } from '@/lib/showcase/types'
-import { businessView, faqViews, pictureView, serviceViews, statViews, testimonialViews, workViews } from '@/lib/showcase/views'
+import { businessView, faqViews, mapView, pictureView, serviceViews, statViews, testimonialViews, workViews } from '@/lib/showcase/views'
 import { ASPECTS, CodeImage, ItemsLayout, TESTIMONIAL_SLIDE, markSpot } from '@/components/visitor/site/code/common/tiles'
+import { motifFor } from '@/lib/showcase/motif'
 import { layoutProps } from './common'
 import { spotId } from '@/lib/showcase/spots'
+import { LABEL_KEYS, WORDS_BINDING, wordsRecord, type WordLabels } from '@/lib/showcase/words'
 import { FaqList, ServiceCard, StatTile, TestimonialCard, WorkTile } from '@/components/visitor/site/code/parts/showcase/tiles'
 import LeadFormPart, { type LeadField } from '@/components/visitor/site/code/parts/showcase/LeadFormPart'
+import MapFrame from '@/components/visitor/site/code/parts/showcase/MapFrame'
+import BusinessMark from '@/components/visitor/site/code/parts/showcase/BusinessMark'
+import { monogram } from '@/lib/site/monogram'
 
 // The Showcase parts: a business's one-page site reads its details and content (services, work, reviews, stats, FAQs)
 // through these, from SiteData.showcase() (lib/showcase/site-data.ts), and takes leads with LeadForm. Only the
@@ -34,7 +39,7 @@ defineCodeComponent({
     profession: 'what they do, e.g. "Wedding photographer" (may be empty)',
     about: 'about text (may be empty)',
     logo: 'logo URL or null',
-    initial: "the name's first letter, for a mark when there is no logo",
+    initial: "the name's first letter (for their mark where there is no logo, use <BusinessMark />)",
     phone: 'phone as written (may be empty)',
     phoneUrl: 'tel: link for the phone, or empty',
     whatsapp: 'WhatsApp number (may be empty)',
@@ -49,6 +54,7 @@ defineCodeComponent({
     fullAddress: 'address, city, state and PIN on one line (may be empty)',
     hours: 'opening hours (may be empty)',
     mapUrl: 'map link for the address, or empty',
+    hasMap: 'true when <BusinessMap /> shows their place: guard its wrapper with it ({b.hasMap && …})',
     socials: 'array of { network, href, label } (may be empty)',
     year: 'the current year',
     facts: 'only the details the business gave, as rows: array of { key ("hours", "address", "phone", "whatsapp" or "email"), label, value, href (a link, empty for hours), icon (an Icon name) }; {b.facts.map(f => …)} draws hours, address and contact rows with no row for a missing one',
@@ -59,6 +65,54 @@ defineCodeComponent({
     if (!ctx.renderItem) return null
     const v = await view(ctx.data)
     return v ? ctx.renderItem(businessView(v.business), 0) : null
+  },
+})
+
+defineCodeComponent({
+  name: 'BusinessMap',
+  pages: PAGES,
+  props: z.object({}),
+  describe:
+    "The business's place on Google's map with a link for directions, from the map link they gave; nothing without one (their address rows stay the way to find them). It belongs in the contact section; className styles its frame (border, rounding, background).",
+  count: async (_props, data) => {
+    const v = await view(data)
+    return v && mapView(v.business, v.country) ? 1 : 0
+  },
+  async render(props, ctx) {
+    const v = await view(ctx.data)
+    const map = v ? mapView(v.business, v.country) : null
+    if (!v || !map) return null
+    const t = await getTranslations('ui.showcaseParts.map')
+    return <MapFrame {...map} title={t('title', { name: v.business.name })} showLabel={t('show')} consentNote={t('consent')} directionsLabel={t('directions')} className={str(props.className)} />
+  },
+})
+
+defineCodeComponent({
+  name: 'BusinessMark',
+  pages: PAGES,
+  props: z.object({}),
+  describe:
+    "The business's own mark where it has no logo: the first two letters of its name on the theme's colours, the same drawing as its browser tab icon. In the top bar and footer: {b.logo ? <Image src={b.logo} … /> : <BusinessMark className=\"h-10 w-10 shrink-0 rounded-lg\" />}. It fills the box className gives it (size and rounding).",
+  async render(props, ctx) {
+    const v = await view(ctx.data)
+    return v ? <BusinessMark letters={monogram(v.business.name)} className={str(props.className)} /> : null
+  },
+})
+
+defineCodeComponent({
+  name: 'Words',
+  pages: PAGES,
+  props: z.object({}),
+  binding: WORDS_BINDING,
+  describe:
+    "The page's words, once: <Words>{w => <h2>{w.services_title}</h2>}</Words>. Every heading, sentence and button text comes from here and always has a text; the short labels from w.label, the section links from w.nav, the first way to reach the business from w.reach. A section writes no words of its own.",
+  async render(_props, ctx) {
+    if (!ctx.renderItem) return null
+    const v = await view(ctx.data)
+    if (!v) return null
+    // i18n-keys: ui.showcaseParts.labels.*
+    const t = await getTranslations('ui.showcaseParts.labels')
+    return ctx.renderItem(wordsRecord(v, Object.fromEntries(LABEL_KEYS.map(k => [k, t(k)])) as WordLabels), 0)
   },
 })
 
@@ -86,7 +140,8 @@ defineCodeComponent({
     const pic = pictureView(v?.business ?? { name: '' }, v?.content ?? emptyShowcaseContent(), p.index)
     const spot = ctx.spots ? spotId('page', p.index) : null
     if (ctx.renderItem) return ctx.renderItem(spot ? { ...pic, spot } : pic, 0)
-    return <CodeImage edit={spot ? { ...ctx.edit, ...markSpot(spot, !pic.image) } : ctx.edit} src={pic.image} alt={pic.alt} aspect={p.aspect} fit={p.fit} sizes={p.sizes ?? '(min-width: 1024px) 50vw, 100vw'} priority={p.priority || ctx.claimPriority()} className={str(props.className)} />
+    const motif = pic.image ? undefined : motifFor(v?.business ?? { name: '' }, v?.content)
+    return <CodeImage edit={spot ? { ...ctx.edit, ...markSpot(spot, !pic.image) } : ctx.edit} src={pic.image} alt={pic.alt} aspect={p.aspect} fit={p.fit} sizes={p.sizes ?? '(min-width: 1024px) 50vw, 100vw'} priority={p.priority || ctx.claimPriority()} className={str(props.className)} motif={motif} />
   },
 })
 
@@ -108,33 +163,46 @@ defineCodeComponent({
     if (!list.length) return null
     const t = await getTranslations('ui.showcaseParts')
     return (
-      <ItemsLayout layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName} label={t('services')} fallbackGrid="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <ItemsLayout fit layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName} label={t('services')} fallbackGrid="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {items(marked(list, 'service', ctx), ctx, (s, i) => <ServiceCard key={i} s={s} aspect={p.aspect} />)}
       </ItemsLayout>
     )
   },
 })
 
-const WorkProps = z.object({ limit: z.number().int().min(1).max(24).default(12), aspect: z.enum(ASPECTS).optional().describe('picture shape of the default tiles (default 1:1)'), ...layoutProps })
+const WorkProps = z.object({
+  limit: z.number().int().min(1).max(24).default(12),
+  aspect: z.enum(ASPECTS).optional().describe('picture shape of the default tiles (default 1:1)'),
+  skipFirst: z.number().int().min(0).max(5).default(0).describe("how many of the page's first pictures the opening above shows: their work is left out while three or more others remain"),
+  ...layoutProps,
+})
+/** The work a gallery shows: without what the page's first `skip` pictures already show, while three or more remain. */
+function gallery<T extends { image: string | null }>(v: ShowcaseView, list: T[], skip: number | undefined): T[] {
+  if (!skip) return list
+  const above = new Set(Array.from({ length: skip }, (_, i) => pictureView(v.business, v.content, i).image).filter(Boolean))
+  const rest = list.filter(w => !above.has(w.image))
+  return rest.length >= 3 ? rest : list
+}
 defineCodeComponent({
   name: 'Work',
   pages: PAGES,
   props: WorkProps,
   binding: { title: 'title (may be empty)', description: 'short description (may be empty)', image: 'picture URL (always set)', link: 'https link to the project, or empty', number: '"01", "02"…' },
-  describe: "Work samples: only the owner's own uploads (a portfolio gallery), so a section built on it hides, with the links to it, until they add some; never fill a gallery with <BusinessPicture>. Without a render function each shows as a picture tile with its caption.",
+  describe: "Work samples: only the owner's own uploads (a portfolio gallery), so a section built on it hides, with the links to it, until they add some; never fill a gallery with <BusinessPicture>. Without a render function each shows as a picture tile with its caption. skipFirst={n} when the opening shows the page's first n pictures, so the gallery does not repeat them.",
   count: async (props, data) => {
     const v = await view(data)
-    return v ? Math.min(workViews(v.content).length, (props as z.infer<typeof WorkProps>).limit) : 0
+    const p = props as z.infer<typeof WorkProps>
+    return v ? Math.min(gallery(v, workViews(v.content), p.skipFirst).length, p.limit) : 0
   },
   async render(props, ctx) {
     const p = props as z.infer<typeof WorkProps>
     const v = await view(ctx.data)
-    const list = v ? workViews(v.content).slice(0, p.limit) : []
+    const list = v ? gallery(v, marked(workViews(v.content), 'work', ctx), p.skipFirst).slice(0, p.limit) : []
     if (!list.length) return null
     const t = await getTranslations('ui.showcaseParts')
     return (
-      <ItemsLayout layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName} label={t('ourWork')} fallbackGrid="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
-        {items(marked(list, 'work', ctx), ctx, (w, i) => <WorkTile key={i} w={w} aspect={p.aspect} priority={i === 0 && ctx.claimPriority()} />)}
+      <ItemsLayout fit layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName} label={t('ourWork')} fallbackGrid="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
+        {items(list, ctx, (w, i) => <WorkTile key={i} w={w} aspect={p.aspect} priority={i === 0 && ctx.claimPriority()} />)}
       </ItemsLayout>
     )
   },
@@ -145,7 +213,7 @@ defineCodeComponent({
   name: 'Testimonials',
   pages: PAGES,
   props: TestimonialsProps,
-  binding: { name: "client's name", quote: 'what they said', rating: '1–5 or null', stars: 'the rating as "★★★★★", or empty', source: 'where it was said, e.g. "Google" (may be empty)', avatar: 'photo URL or null', initial: "the name's first letter" },
+  binding: { name: "client's name", quote: 'what they said', rating: '1–5 or null', stars: 'the rating as "★★★★★", or empty', source: 'where it was said, e.g. "Google" (may be empty)', date: 'when it was written, as the review says ("2 months ago"), or empty', avatar: 'photo URL or null', initial: "the name's first letter", initials: 'the name\'s initials ("AR"), for a circle when there is no photo' },
   describe: "What clients say about the business: only the reviews the owner added, so a section built on it hides until there are some; never write a quote, a name or a rating yourself. Without a render function each shows as a quote card.",
   count: async (props, data) => {
     const p = props as z.infer<typeof TestimonialsProps>
@@ -160,7 +228,7 @@ defineCodeComponent({
     const t = await getTranslations('ui.showcaseParts')
     // The slide width is for the carousel only: on a grid's items it shrank each card to a third of its cell.
     return (
-      <ItemsLayout layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName || (p.layout === 'carousel' ? TESTIMONIAL_SLIDE : undefined)} label={t('testimonials')} fallbackGrid="grid gap-5 md:grid-cols-3">
+      <ItemsLayout fit layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName || (p.layout === 'carousel' ? TESTIMONIAL_SLIDE : undefined)} label={t('testimonials')} fallbackGrid="grid gap-5 md:grid-cols-3">
         {items(list, ctx, (t, i) => <TestimonialCard key={i} t={t} />)}
       </ItemsLayout>
     )
@@ -185,7 +253,7 @@ defineCodeComponent({
     if (!list.length) return null
     const t = await getTranslations('ui.showcaseParts')
     return (
-      <ItemsLayout layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName} label={t('numbers')} fallbackGrid="grid grid-cols-2 gap-6 md:grid-cols-4">
+      <ItemsLayout fit layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName} label={t('numbers')} fallbackGrid="grid grid-cols-2 gap-6 md:grid-cols-4">
         {items(list, ctx, (s, i) => <StatTile key={i} s={s} />)}
       </ItemsLayout>
     )

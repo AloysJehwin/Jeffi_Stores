@@ -845,6 +845,32 @@
     "services": "சேவைகள்",
     "testimonials": "வாடிக்கையாளர் கருத்துகள்",
     "numbers": "எண்களில்",
+    "map": {
+      "title": "வரைபடம்: {name}",
+      "show": "வரைபடத்தைக் காட்டு",
+      "consent": "Google Maps ஏற்றப்படும்; அது குக்கீகளை வைக்கலாம்.",
+      "directions": "திசைகள்"
+    },
+    "labels": {
+      "call": "அழைக்கவும்",
+      "whatsapp": "WhatsApp",
+      "email": "மின்னஞ்சல்",
+      "directions": "வழி காண்க",
+      "hours": "நேரம்",
+      "address": "முகவரி",
+      "phone": "தொலைபேசி",
+      "backToTop": "மேலே செல்ல",
+      "sections": "பகுதிகள்",
+      "viewProject": "பணியைப் பார்க்க",
+      "follow": "எங்களைப் பின்தொடருங்கள்",
+      "rated": "மதிப்பீடு",
+      "about": "எங்களைப் பற்றி",
+      "services": "சேவைகள்",
+      "gallery": "படங்கள்",
+      "reviews": "கருத்துகள்",
+      "questions": "கேள்விகள்",
+      "contact": "தொடர்பு"
+    },
     "leadForm": {
       "name": "உங்கள் பெயர்",
       "phone": "தொலைபேசி",

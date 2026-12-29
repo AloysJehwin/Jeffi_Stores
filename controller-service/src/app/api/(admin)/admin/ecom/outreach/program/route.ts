@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { outreachGuard, firstIssue, serverError } from '@controller/lib/outreach/guard'
 import { getProgram, listPrograms } from '@controller/lib/outreach/programs/_registry'
-import { getProgramState, updateProgramState, ProgramStateError } from '@controller/lib/outreach/program-state'
+import { getProgramState, updateProgramState, ProgramStateError, WINDOW_MIN } from '@controller/lib/outreach/program-state'
 import { statusCounts } from '@controller/lib/outreach/contacts'
 import { controllerApi } from '@/lib/i18n/api-text'
 
@@ -37,7 +37,8 @@ const PatchSchema = z.object({
   default_skill_id: z.string().uuid().nullable().optional(),
 })
 
-// PATCH → enable/disable, daily cap, concurrency, calling window (09:30-20:30 IST at most), test numbers, the default skill.
+// PATCH → enable/disable, daily cap, concurrency, calling window (10:00-20:30 IST at most), test numbers, the default skill.
+// A start before 10:00 is saved as 10:00 and `note` says so; it is never refused.
 export async function PATCH(req: NextRequest) {
   const admin = await outreachGuard(req, 'write')
   if (admin instanceof NextResponse) return admin
@@ -46,7 +47,9 @@ export async function PATCH(req: NextRequest) {
   const { program, ...patch } = parsed.data
   if (!getProgram(program)) return NextResponse.json({ error: await controllerApi('unknownProgram') }, { status: 404 })
   try {
-    return NextResponse.json({ state: await updateProgramState(program, patch, admin) })
+    const state = await updateProgramState(program, patch, admin)
+    const raised = !!patch.window_start && patch.window_start < WINDOW_MIN
+    return NextResponse.json({ state, ...(raised ? { note: `Calls start at ${WINDOW_MIN} at the earliest, so the window starts at ${WINDOW_MIN}.` } : {}) })
   } catch (e) {
     if (e instanceof ProgramStateError) return NextResponse.json({ error: e.message }, { status: 400 })
     return serverError(e)

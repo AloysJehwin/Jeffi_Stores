@@ -48,6 +48,7 @@
   "aVerificationCodeHasBeenSentTo": "Kode verifikasi telah dikirim ke email Anda.",
   "tenantNotFound": "Tenant tidak ditemukan",
   "invalidWorkflowId": "ID alur kerja tidak valid",
+  "notesEmpty": "Tulis atau tempel catatannya dulu",
   "invalidRunId": "ID run tidak valid",
   "invalidAgentId": "ID agen tidak valid",
   "unknownProgram": "Program tidak dikenal",

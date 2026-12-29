@@ -2,13 +2,16 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 // The sketch's pictures: every place is looked for at the same time and each picture is saved as it lands. A place stock
-// left empty gets one made by the platform (at most 3 per site ever, each counted first), else a stock photo meant for
-// another place. Nothing is saved over a list the search did not write itself.
+// left empty gets one made on the site's budget (at most 3 per site ever, each counted first), else a stock photo meant
+// for another place. Nothing is saved over a list the search did not write itself; the worn design is drawn again.
 
 const h = vi.hoisted(() => ({
   stock: vi.fn(),
   pictureFor: vi.fn(),
-  funded: [] as { label: string; budget: number }[],
+  funded: [] as { site: string }[],
+  inFunded: false,
+  left: 10,
+  refit: vi.fn(async (_site: { id: string }) => false),
   made: 0,
   countFails: false,
   /** The site's pictures as the database holds them, whether more are marked as coming, and every list a search saved. */
@@ -17,10 +20,21 @@ const h = vi.hoisted(() => ({
   saves: [] as any[][],
 }))
 vi.mock('@/lib/ai/stock', () => ({ seedOf: () => 7, stockPicture: h.stock, pictureFor: h.pictureFor }))
-vi.mock('@/lib/ai/billing', () => ({
-  platformFunding: () => ({ remainingInr: 10, spentInr: 0 }),
-  runPlatformFunded: (label: string, budget: number, fn: () => unknown) => (h.funded.push({ label, budget }), fn()),
+vi.mock('@/lib/ai/billing', () => ({ platformFunding: () => (h.inFunded ? { remainingInr: 10, spentInr: 0 } : undefined) }))
+vi.mock('@controller/lib/showcase-builder/budget', () => ({
+  left: async () => h.left,
+  siteFunded: async (site: { id: string }, fn: () => Promise<unknown>) => {
+    h.funded.push({ site: site.id })
+    h.inFunded = true
+    try {
+      return await fn()
+    } finally {
+      h.inFunded = false
+    }
+  },
 }))
+vi.mock('@controller/lib/showcase-builder/design', () => ({ recipeOf: () => null, refitDesign: h.refit }))
+vi.mock('@controller/lib/showcase-builder/pick', () => ({ firstDesign: vi.fn() }))
 vi.mock('@controller/lib/outreach/db', () => ({
   outreachPool: () => ({
     query: async (_sql: string, p: any[]) => {
@@ -47,12 +61,11 @@ vi.mock('@/lib/tenant-registry', () => ({
     },
   }),
 }))
-vi.mock('@/lib/showcase/store', () => ({ getShowcaseById: vi.fn(), updateShowcase: vi.fn() }))
+vi.mock('@/lib/showcase/store', () => ({ getShowcaseById: async (id: string) => ({ id, ownerId: 'o-1' }), updateShowcase: vi.fn() }))
 vi.mock('@controller/lib/showcase-builder/studio', () => ({ syncShowcaseStudio: vi.fn() }))
-vi.mock('@controller/lib/site-studio/themes', () => ({ applyTheme: vi.fn() }))
-vi.mock('@controller/lib/site-studio/sessions', () => ({ buildRunning: () => false, getStudioSession: vi.fn() }))
+vi.mock('@controller/lib/site-studio/sessions', () => ({ getStudioSession: vi.fn() }))
 
-import { AI_BUDGET_INR, AI_FEATURE, AI_LIMIT_MS, AI_PICTURE_CAP, dropSketchPhotos, findPhotos, searchPictures, startPictures, STOCK_LIMIT_MS } from '@controller/lib/outreach/build/sketch-content'
+import { AI_FEATURE, AI_LIMIT_MS, AI_PICTURE_CAP, dropSketchPhotos, findPhotos, searchPictures, startPictures, STOCK_LIMIT_MS } from '@controller/lib/outreach/build/sketch-content'
 
 const PLAN = [['a'], ['b'], ['c'], ['d']]
 const CTX = { contactId: 'c-1', kind: 'bakery', city: 'Pune' }
@@ -71,6 +84,9 @@ beforeEach(() => {
   h.stock.mockReset().mockResolvedValue(null)
   h.pictureFor.mockReset().mockResolvedValue(null)
   h.funded.length = 0
+  h.inFunded = false
+  h.left = 10
+  h.refit.mockClear()
   h.saves.length = 0
   h.made = 0
   h.countFails = false
@@ -84,19 +100,22 @@ afterEach(() => {
 })
 
 describe('searchPictures', () => {
-  it('looks for all four at once, shows each as it lands and keeps it in its place', async () => {
+  it('looks two at a time, hands each turn on, shows each picture as it lands and keeps it in its place', async () => {
     const waits: Record<string, ReturnType<typeof later>> = { a: later(), b: later(), c: later(), d: later() }
     h.stock.mockImplementation((r: any) => waits[own(r)!].p)
     const s = searchPictures('site-1', PLAN, CTX)
-    expect(h.stock).toHaveBeenCalledTimes(4)
+    const asked = () => h.stock.mock.calls.map(c => own(c[0]))
+    expect(asked()).toEqual(['a', 'b'])
     waits.b.done(stockPic('b'))
     await vi.waitFor(() => expect(h.saves).toHaveLength(1))
     // Past an empty first place it names its own, so it does not jump when that one is filled.
     expect(h.stored).toEqual([{ image: 'https://s/b.jpg', alt: 'b', credit: { name: 'P', source: 'pexels' }, sketch: true, at: 1 }])
     expect(h.going).toBe(true)
+    await vi.waitFor(() => expect(asked()).toEqual(['a', 'b', 'c']))
     waits.a.done(stockPic('a'))
     await vi.waitFor(() => expect(h.saves).toHaveLength(2))
     expect(h.stored!.map(p => [p.image, p.at])).toEqual([['https://s/a.jpg', undefined], ['https://s/b.jpg', undefined]])
+    await vi.waitFor(() => expect(asked()).toEqual(['a', 'b', 'c', 'd']))
     waits.d.done(stockPic('d'))
     waits.c.done(stockPic('c'))
     await s.done
@@ -108,13 +127,28 @@ describe('searchPictures', () => {
     expect(h.pictureFor).not.toHaveBeenCalled()
   })
 
-  it('makes the first three places stock left empty side by side, in one platform-paid run', async () => {
+  it('runs two stock searches at a time for a site, every place looking in its own words and then in the others\'', async () => {
+    let now = 0
+    let most = 0
+    h.stock.mockImplementation(async () => {
+      most = Math.max(most, ++now)
+      await new Promise(r => setTimeout(r, 1))
+      now--
+      return null
+    })
+    await searchPictures('site-1', PLAN, CTX).done
+    expect([most, h.stock.mock.calls.length]).toEqual([2, 8])
+  })
+
+  it('makes the first three places stock left empty side by side, in one run on the site budget', async () => {
     const waits: Record<number, ReturnType<typeof later>> = { 1344: later(), 768: later(), 1024: later() }
-    h.pictureFor.mockImplementation((r: any) => waits[r.ai.width].p)
+    const allowed: boolean[] = []
+    h.pictureFor.mockImplementation((r: any) => (allowed.push(r.aiAllowed()), waits[r.ai.width].p))
     const s = searchPictures('site-1', PLAN, CTX)
     // All three are under way before the first is ready.
     await vi.waitFor(() => expect(h.pictureFor).toHaveBeenCalledTimes(AI_PICTURE_CAP))
-    expect(h.funded).toEqual([{ label: 'outreach', budget: AI_BUDGET_INR }])
+    expect(h.funded).toEqual([{ site: 'site-1' }])
+    expect(allowed).toEqual([true, true, true])
     const first = h.pictureFor.mock.calls.map(c => c[0]).find(r => r.ai.width === 1344)
     expect(first.stock).toBeNull()
     expect(first.ai).toMatchObject({ feature: AI_FEATURE, quality: 'draft', skipGallery: true, width: 1344, height: 768 })
@@ -279,6 +313,22 @@ describe('startPictures', () => {
     expect([h.stored!.some(p => 'at' in p), h.going]).toEqual([false, false])
     // The owner's pictures are never a half-filled list.
     expect(startPictures(site('s-5', { pictures: [{ image: 'https://owner/1.jpg' }], picturesAt: '2026-11-24T10:00:00.000Z' }), {}, LEAD)).toBeNull()
+  })
+
+  it('with nothing left of the site budget the empty places still look for stock photos, and none is made or counted', async () => {
+    h.left = 0
+    await searchPictures('site-1', PLAN, CTX).done
+    expect(h.funded).toEqual([])
+    expect(h.pictureFor).not.toHaveBeenCalled()
+    expect(h.made).toBe(0)
+    expect(h.stock.mock.calls.filter(c => !own(c[0]))).toHaveLength(4)
+  })
+
+  it('draws the worn design again for the pictures: once the stock ones are in, and at the end', async () => {
+    h.stock.mockImplementation(async (r: any) => stockPic(r.shape))
+    await startPictures(site('s-6'), {}, LEAD)!.done
+    await vi.waitFor(() => expect(h.refit).toHaveBeenCalledTimes(2))
+    expect(h.refit.mock.calls.map(c => c[0].id)).toEqual(['s-6', 's-6'])
   })
 
   it('starts none for a site that has pictures, or a business nobody has described', () => {

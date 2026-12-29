@@ -1,5 +1,6 @@
 import { mergeVoiceSettings, VOICE_PROVIDERS, type VoiceProviderName, type VoiceSettings } from '@/lib/providers/voice-settings'
 import { outreachPool } from './db'
+import { normalizeTurns } from './turns'
 import type { AgentLlm, CallSpeech, LlmToolSchema, VoiceEngine } from './agent/types'
 import type { OutreachCall, OutreachContact, OutreachLanguage } from './types'
 
@@ -57,6 +58,37 @@ export async function previewLinkSent(contactId: string, callId: string | null =
     [contactId, callId]
   )
   return r.rows.length > 0
+}
+
+/** A call cut off in the last hour: the line went, on their side or ours, before it reached an outcome. */
+export interface CutOff {
+  callId: string
+  minutesAgo: number
+  /** Its last turns, "You: …" and "They: …". */
+  lastTurns: string[]
+}
+
+const CUT_OFF_WINDOW_MS = 60 * 60_000
+
+/** The latest answered call before this one, when it was cut off in the last hour: the next call, ours or theirs, carries on from it. */
+export async function cutOffCall(contactId: string, exceptCallId: string | null, now: Date): Promise<CutOff | null> {
+  const r = await outreachPool().query(
+    `SELECT c.id, c.ended_at, c.outcome, c.transcript,
+            (SELECT e.data->>'hangupBy' FROM outreach_events e WHERE e.call_id = c.id AND e.data ? 'hangupBy' ORDER BY e.id DESC LIMIT 1) AS hangup_by
+       FROM outreach_calls c
+      WHERE c.contact_id = $1 AND c.id IS DISTINCT FROM $2 AND c.answered_at IS NOT NULL AND c.ended_at IS NOT NULL
+      ORDER BY c.ended_at DESC LIMIT 1`,
+    [contactId, exceptCallId]
+  )
+  const row = r.rows[0] as { id: string; ended_at: string | Date; outcome: string | null; transcript: unknown; hangup_by: string | null } | undefined
+  if (!row || row.outcome || (row.hangup_by !== 'caller' && row.hangup_by !== 'system')) return null
+  const ago = now.getTime() - new Date(row.ended_at).getTime()
+  if (!(ago >= 0 && ago <= CUT_OFF_WINDOW_MS)) return null
+  const lastTurns = normalizeTurns(row.transcript)
+    .filter(t => !t.fixed)
+    .slice(-6)
+    .map(t => `${t.role === 'agent' ? 'You' : 'They'}: ${t.text.slice(0, 300)}`)
+  return { callId: row.id, minutesAgo: Math.max(1, Math.round(ago / 60_000)), lastTurns }
 }
 
 /** An earlier answered call with this contact (other than `exceptCallId`). */

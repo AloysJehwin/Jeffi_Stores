@@ -4,7 +4,7 @@ vi.mock('@/lib/shared/db', () => ({ query: vi.fn(), queryOne: vi.fn(), queryMany
 
 import { cardSystem, sectionSystem } from '@/lib/site/studio/prompts'
 import { cleanAnswers } from '@/lib/site/studio/brief'
-import { factPhrases, factStats, isFactLabel } from '@/lib/site/studio/facts'
+import { cleanFacts, factPhrases, factStats, isFactLabel, OTHER_SOURCE } from '@/lib/site/studio/facts'
 import { onePage, placeOf, withCountry, wordsIn } from '@/lib/site/studio/place'
 
 // A studio site names where its store sells: India's prompts word for word, any other country by name.
@@ -51,6 +51,17 @@ describe('studio place', () => {
       }
     }
     expect(['Happy customers', 'Branches', 'years', ''].filter(isFactLabel)).toEqual([])
+  })
+
+  it('names the place a rating was given as it is written, and none it cannot name', () => {
+    expect(cleanFacts({ rating: 4.5, reviewCount: 40, source: 'Just Dial' })).toMatchObject({ source: 'Justdial' })
+    expect(cleanFacts({ rating: 4.5, source: 'google maps' })?.source).toBeUndefined()
+    expect(factPhrases(cleanFacts({ rating: 4.5, reviewCount: 40, source: 'the local guide' }))).toEqual(['4.5★ rating', '40 reviews'])
+    for (const l of ['hi', 'ta', 'te', 'kn', 'ml', 'mr', 'bn', 'gu', 'pa']) {
+      for (const s of factStats({ rating: 4.5, reviewCount: 40, source: OTHER_SOURCE }, l)) {
+        expect({ l, words: /google|\b(rating|reviews?)\b/i.test(s.label), known: isFactLabel(s.label) }).toEqual({ l, words: false, known: true })
+      }
+    }
   })
 
   it('offers a store abroad parts described without Indian words', () => {

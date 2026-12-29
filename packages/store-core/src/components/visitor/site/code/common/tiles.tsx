@@ -6,7 +6,8 @@ import { ShoppingBag, Star } from 'lucide-react'
 import ProductCard from '@/components/visitor/ProductCard'
 import SectionCarousel from '@/components/visitor/SectionCarousel'
 import { safeHref, safeSrc } from '@/lib/site/code/allow'
-import type { BrandView, CategoryView, OfferView, ProductView, ReviewView } from '@/lib/site/data/types'
+import type { BrandView, CategoryView, OfferView, ProductView, ReviewView, SiteData } from '@/lib/site/data/types'
+import { motifFor } from '@/lib/showcase/motif'
 import { responsiveImg } from '@/lib/shared/image-url'
 import { portalHere } from '@/lib/site/portal'
 import { CODE_ICONS } from './icons'
@@ -34,12 +35,57 @@ const initialOf = (label?: string) => {
   return /[\p{L}\p{N}]/u.test(ch) ? ch.toUpperCase() : ''
 }
 
+/** A small stable number from a text: each picture place gets its own arrangement of shapes and sign. */
+const seedOf = (s: string) => [...s].reduce((h, ch) => (h * 31 + (ch.codePointAt(0) ?? 0)) >>> 0, 7)
+
+/** The trade's signs for a Showcase's picture place without a picture (lib/showcase/motif.ts); none on a store. */
+export async function motifOf(data: SiteData, src: unknown): Promise<string[] | undefined> {
+  if (safeSrc(src) || !data.showcase) return undefined
+  const v = await data.showcase().catch(() => null)
+  return v ? motifFor(v.business, v.content) : undefined
+}
+
+// Three arrangements of the theme's tints, each also mirrored, so neighbouring places differ.
+function Shapes({ seed }: { seed: number }) {
+  return (
+    <svg aria-hidden viewBox="0 0 120 90" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full">
+      <g transform={(seed >>> 2) % 2 ? 'scale(-1 1) translate(-120 0)' : undefined}>
+        {seed % 3 === 0 ? (
+          <>
+            <circle cx="16" cy="12" r="34" className="fill-primary-200" />
+            <circle cx="106" cy="82" r="24" className="fill-accent-200" />
+            <circle cx="106" cy="82" r="33" fill="none" strokeWidth="0.8" className="stroke-accent-300" />
+            {[0, 1, 2, 3].flatMap(x => [0, 1, 2].map(y => <circle key={`${x}-${y}`} cx={82 + x * 6} cy={10 + y * 6} r="1.2" className="fill-primary-300" />))}
+          </>
+        ) : seed % 3 === 1 ? (
+          <>
+            <circle cx="98" cy="20" r="11" className="fill-accent-200" />
+            <path d="M0 60 C28 48 58 74 120 56 V90 H0 Z" className="fill-primary-200" />
+            <path d="M0 74 C36 64 74 88 120 70 V90 H0 Z" className="fill-accent-200" />
+            <path d="M0 50 C30 40 62 62 120 46" fill="none" strokeWidth="0.8" className="stroke-primary-300" />
+          </>
+        ) : (
+          <>
+            <rect x="-20" y="18" width="160" height="14" rx="7" transform="rotate(-24 60 45)" className="fill-primary-200" />
+            <rect x="-20" y="50" width="160" height="9" rx="4.5" transform="rotate(-24 60 45)" className="fill-accent-200" />
+            <circle cx="18" cy="74" r="8" className="fill-accent-300" />
+            <circle cx="102" cy="14" r="5" fill="none" strokeWidth="0.8" className="stroke-primary-300" />
+          </>
+        )}
+      </g>
+    </svg>
+  )
+}
+
 /**
- * A picture that isn't there yet, designed rather than missing: the theme's tints with the item's initial (a store
- * mark when it has no name), never a "no image" glyph. Its letter scales with the box (an SVG).
+ * A picture that isn't there yet, designed rather than missing: the theme's tints with the trade's drawn sign on
+ * shapes (motif, a Showcase's), else the item's initial (a store mark when it has no name); never a "no image" glyph.
+ * Sign and letter scale with the box.
  */
-export function ImagePlaceholder({ label, className = '', edit }: { label?: string; className?: string; edit?: Record<string, string> | null }) {
+export function ImagePlaceholder({ label, className = '', edit, motif }: { label?: string; className?: string; edit?: Record<string, string> | null; motif?: readonly string[] }) {
   const initial = initialOf(label)
+  const seed = seedOf(`${label ?? ''}|${className}`)
+  const Sign = motif?.length ? (CODE_ICONS[motif[seed % motif.length]] ?? CODE_ICONS.sparkles) : null
   return (
     <div
       {...edit}
@@ -47,16 +93,27 @@ export function ImagePlaceholder({ label, className = '', edit }: { label?: stri
       data-picture-fallback=""
       className={`relative isolate overflow-hidden bg-gradient-to-br from-primary-100 via-surface-secondary to-accent-100 ${className}`}
     >
-      <span aria-hidden className="absolute -start-1/4 -top-1/4 h-3/4 w-3/4 rounded-full bg-primary-200/60 blur-3xl" />
-      <span aria-hidden className="absolute -bottom-1/4 -end-1/4 h-3/4 w-3/4 rounded-full bg-accent-200/60 blur-3xl" />
-      {initial ? (
-        <svg aria-hidden viewBox="0 0 100 100" className="absolute inset-0 h-full w-full text-primary-700/20">
-          <text x="50" y="50" textAnchor="middle" dominantBaseline="central" fill="currentColor" className="font-display" fontSize="52" fontWeight="600">
-            {initial}
-          </text>
-        </svg>
+      {Sign ? (
+        <>
+          <Shapes seed={seed} />
+          <span aria-hidden className="absolute left-1/2 top-1/2 flex aspect-square w-1/4 min-w-9 max-w-28 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-primary-50/90 ui-raised shadow-lg shadow-primary-900/10 ring-1 ring-primary-200">
+            <Sign aria-hidden strokeWidth={1.5} className="h-1/2 w-1/2 text-primary-700" />
+          </span>
+        </>
       ) : (
-        <ShoppingBag aria-hidden strokeWidth={1.25} className="absolute left-1/2 top-1/2 h-1/4 max-h-12 w-1/4 max-w-12 -translate-x-1/2 -translate-y-1/2 text-primary-700/25" />
+        <>
+          <span aria-hidden className="absolute -start-1/4 -top-1/4 h-3/4 w-3/4 rounded-full bg-primary-200/60 blur-3xl" />
+          <span aria-hidden className="absolute -bottom-1/4 -end-1/4 h-3/4 w-3/4 rounded-full bg-accent-200/60 blur-3xl" />
+          {initial ? (
+            <svg aria-hidden viewBox="0 0 100 100" className="absolute inset-0 h-full w-full text-primary-700/20">
+              <text x="50" y="50" textAnchor="middle" dominantBaseline="central" fill="currentColor" className="font-display" fontSize="52" fontWeight="600">
+                {initial}
+              </text>
+            </svg>
+          ) : (
+            <ShoppingBag aria-hidden strokeWidth={1.25} className="absolute left-1/2 top-1/2 h-1/4 max-h-12 w-1/4 max-w-12 -translate-x-1/2 -translate-y-1/2 text-primary-700/25" />
+          )}
+        </>
       )}
     </div>
   )
@@ -72,6 +129,7 @@ export function CodeImage({
   priority = false,
   className = '',
   edit,
+  motif,
 }: {
   src?: unknown
   hoverSrc?: unknown
@@ -83,12 +141,14 @@ export function CodeImage({
   className?: string
   /** The editor's canvas only (RenderCtx.edit). */
   edit?: Record<string, string> | null
+  /** The trade's signs for the fill while there is no picture (motifOf). */
+  motif?: readonly string[]
 }) {
   const url = safeSrc(src)
   const hover = safeSrc(hoverSrc)
   const box = ASPECT[aspect] ?? ''
   const objectFit = fit === 'contain' ? 'object-contain' : 'object-cover'
-  if (!url) return <ImagePlaceholder label={alt} className={`${box || 'aspect-[4/3]'} ${className}`} edit={edit} />
+  if (!url) return <ImagePlaceholder label={alt} className={`${box || 'aspect-[4/3]'} ${className}`} edit={edit} motif={motif} />
   if (!box && !hover)
     // eslint-disable-next-line @next/next/no-img-element
     return <img {...edit} {...responsiveImg(url, sizes)} {...loadAttrs(priority)} alt={alt} className={`${objectFit} ${className}`} />
@@ -284,12 +344,30 @@ function withClass(node: ReactNode, cls: string, key: number): ReactNode {
  * or a plain stack. itemClassName goes on each item (grid spans, slide widths), whatever drew it: a default tile or what
  * a render function returned.
  */
+// Every class a fitted grid may take, literal so the apps' Tailwind build has them.
+const COLUMNS: Record<string, string[]> = {
+  '': ['grid-cols-1', 'grid-cols-2', 'grid-cols-3'],
+  'sm:': ['sm:grid-cols-1', 'sm:grid-cols-2', 'sm:grid-cols-3'],
+  'md:': ['md:grid-cols-1', 'md:grid-cols-2', 'md:grid-cols-3'],
+  'lg:': ['lg:grid-cols-1', 'lg:grid-cols-2', 'lg:grid-cols-3'],
+  'xl:': ['xl:grid-cols-1', 'xl:grid-cols-2', 'xl:grid-cols-3'],
+}
+
+/** A grid with more columns than items leaves no half-empty row: at each width it takes as many columns as items. */
+export function fitColumns(className: string, count: number): string {
+  if (count < 1 || count > 3) return className
+  return className.replace(/(^|\s)(sm:|md:|lg:|xl:)?grid-cols-(\d+)(?=\s|$)/g, (all, lead: string, bp: string | undefined, n: string) =>
+    Number(n) > count ? `${lead}${COLUMNS[bp ?? ''][count - 1]}` : all
+  )
+}
+
 export function ItemsLayout({
   layout,
   className,
   itemClassName,
   label,
   fallbackGrid,
+  fit,
   children,
 }: {
   layout: 'grid' | 'carousel' | 'list' | 'mosaic'
@@ -297,6 +375,8 @@ export function ItemsLayout({
   itemClassName?: string
   label: string
   fallbackGrid: string
+  /** A Showcase's lists: a grid fits its columns to the items (fitColumns). */
+  fit?: boolean
   children: ReactNode[]
 }) {
   if (layout === 'carousel')
@@ -313,5 +393,6 @@ export function ItemsLayout({
   }
   const items = itemClassName ? children.map((c, i) => withClass(c, itemClassName, i)) : children
   if (layout === 'list') return <div className={className || 'flex flex-col gap-4'}>{items}</div>
-  return <div className={className || fallbackGrid}>{items}</div>
+  const grid = className || fallbackGrid
+  return <div className={fit ? fitColumns(grid, Children.toArray(items).length) : grid}>{items}</div>
 }

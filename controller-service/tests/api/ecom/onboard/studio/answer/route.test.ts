@@ -25,10 +25,7 @@ vi.mock('@/lib/site/studio', () => ({
   cleanAnswers: (a: Record<string, unknown>) => a,
   brief: m.brief,
   plan: m.plan,
-  planShowcase: vi.fn(),
-  showcaseBrief: vi.fn(),
   suggestAnswer: m.suggest,
-  suggestShowcaseAnswer: vi.fn(),
 }))
 vi.mock('@controller/lib/site-studio/sessions', () => ({ getStudioSession: m.session, updateStudioSession: m.update, spendTweaks: m.spend, refundTweaks: m.refund }))
 vi.mock('@controller/lib/site-studio/allowance', () => ({ allowanceOf: () => ({ free: 'available' }), COST: { help: 1, directions: 2 }, HELP_PER_DAY: 30 }))
@@ -61,6 +58,15 @@ describe('POST /api/ecom/onboard/studio/answer', () => {
     m.owner.mockResolvedValue({ id: 'o-1' })
     m.session.mockResolvedValue(null)
     expect((await post({})).status).toBe(404)
+  })
+
+  it('refuses a Showcase: no brief, help or plan runs for it', async () => {
+    m.session.mockResolvedValue({ ...SESSION, product: 'showcase' })
+    const res = await post({ answers: { sell: 'Cakes' }, finish: true })
+    expect(res.status).toBe(410)
+    expect((await res.json()).code).toBe('design_step')
+    expect(m.update).not.toHaveBeenCalled()
+    expect(m.brief).not.toHaveBeenCalled()
   })
 
   it('rejects an unknown help question, a bad body and a locked design', async () => {

@@ -189,6 +189,7 @@ const REPLY_OUTPUTS = [
   { key: 'hasMedia', type: 'boolean', help: 'True when the reply carried media.' },
   { key: 'messageId', type: 'string', help: 'The provider message id of the reply.' },
   { key: 'sent', type: 'boolean', help: 'Whether the question went out (false: held back, the run takes "timeout").' },
+  { key: 'error', type: 'string', help: 'On the error exit: why our message did not arrive, in plain words (not on WhatsApp, phone off…).' },
 ] as const
 
 const WA_OPERATIONS: readonly OperationSpec[] = [
@@ -252,6 +253,14 @@ const WHATSAPP: NodeSpec = {
       displayOptions: forOps(['send_template']),
     },
     { key: 'timeoutMinutes', label: 'Time out after (minutes)', kind: 'minutes', required: true, default: 1440, displayOptions: forOps(['send_and_wait', 'wait_reply']) },
+    {
+      key: 'endIfUndelivered',
+      label: 'End if our message does not arrive',
+      kind: 'boolean',
+      default: false,
+      help: 'When on: if the message this step is about fails, or still shows only "sent" an hour later, the step takes the error exit and says why. For "Wait for reply" that is the last message sent to them.',
+      displayOptions: forOps(['send_and_wait', 'wait_reply']),
+    },
     ...TOOL_FIELDS,
   ],
 }
@@ -316,7 +325,60 @@ const SEND_EMAIL: NodeSpec = {
   ],
 }
 
-Object.assign(MESSAGE_NODES, needContact({ whatsapp: WHATSAPP, sms: SMS }), { send_email: SEND_EMAIL })
+// One question and its answer, an exit for each way the wait can end (nodes/ask.ts).
+const ASK_KINDS = [
+  { value: 'free', label: 'Free answer' },
+  { value: 'buttons', label: 'Reply buttons (up to 3)' },
+  { value: 'list', label: 'List (up to 10)' },
+] as const
+const forKinds = (kinds: string[]) => ({ show: { answerType: kinds } })
+
+const ASK: NodeSpec = {
+  label: 'Ask on WhatsApp and wait',
+  category: 'message',
+  description:
+    'Asks one question on WhatsApp (a free answer, reply buttons or a list) and waits for the answer. Answered, no answer in time, stopped (they opted out) and failed (it could not be asked, or it did not arrive) each have their own exit. The answer is kept on the contact.',
+  app: 'WhatsApp',
+  icon: 'brand-whatsapp',
+  ports: ['answered', 'no_answer', 'stopped', 'failed'],
+  waits: true,
+  channel: true,
+  outputs: [
+    { key: 'answer', type: 'string', help: 'The answer: the picked option, else what they wrote. Empty for a voice note or picture without words.' },
+    { key: 'option', type: 'string', help: 'The option they picked; empty when the answer is not one of them.' },
+    { key: 'index', type: 'number', help: 'The number of the picked option, 1 for the first; 0 for none.' },
+    { key: 'hasMedia', type: 'boolean', help: 'True when the answer was a voice note, a picture or another file.' },
+    { key: 'messageId', type: 'string', help: 'The id of the answer.' },
+    { key: 'question', type: 'string', help: 'The question as it went.' },
+    { key: 'via', type: 'string', help: '"question", or "template" when the chat was closed and the template went.' },
+    { key: 'reminded', type: 'boolean', help: 'True when the reminder went.' },
+    { key: 'reason', type: 'string', help: 'Why it stopped: opted_out, suppressed or taken_over; "timeout" on no answer.' },
+    { key: 'error', type: 'string', help: 'Why it could not ask, or why the question did not arrive, in plain words (failed exit).' },
+  ],
+  fields: [
+    TO,
+    FROM,
+    { key: 'question', label: 'Question', kind: 'textarea', required: true, help: 'Up to 1024 characters, in the language the person speaks.' },
+    { key: 'answerType', label: 'Answer', kind: 'select', required: true, default: 'free', options: ASK_KINDS },
+    { key: 'options', label: 'Options', kind: 'labels', required: true, help: 'Buttons: one to three, up to 20 characters each. List: up to ten, up to 24 characters each.', displayOptions: forKinds(['buttons', 'list']) },
+    { key: 'listButton', label: 'List button', kind: 'text', default: 'Choose', help: 'The text on the button that opens the list, up to 20 characters.', displayOptions: forKinds(['list']) },
+    {
+      key: 'template',
+      label: 'Template when the chat is closed',
+      kind: 'select',
+      loadOptions: 'wa_templates',
+      help: 'WhatsApp lets a business write first only with an approved template. When the person has not written in the last 24 hours this template goes, and the question follows their reply. Without one the step takes "failed" then.',
+    },
+    { key: 'params', label: 'Template values', kind: 'params', loadOptions: 'wa_template_params', dependsOn: ['template'], help: 'One value for each {{n}} of the template, its header media and its button link.' },
+    { key: 'templateAsks', label: 'The template asks the question', kind: 'boolean', default: false, help: 'On: the template goes every time, in the language of the person, and their reply to it is the answer.' },
+    { key: 'timeoutMinutes', label: 'Wait for the answer (minutes)', kind: 'minutes', required: true, default: 1440 },
+    { key: 'remindAfterMinutes', label: 'Remind after (minutes)', kind: 'minutes', help: 'Empty or 0: no reminder. Shorter than the wait.' },
+    { key: 'reminder', label: 'Reminder', kind: 'textarea', help: 'Empty: the question again. When the chat is closed by then, the template goes again instead.' },
+    { key: 'saveAs', label: 'Keep the answer as', kind: 'text', help: 'The name the answer is kept under on the contact, like opening_hours. Empty: the id of this step.' },
+  ],
+}
+
+Object.assign(MESSAGE_NODES, needContact({ whatsapp: WHATSAPP, 'whatsapp.ask': ASK, sms: SMS }), { send_email: SEND_EMAIL })
 
 // Retired here: kept so saved graphs and parked runs still work, upgraded on load (migrate/messaging.ts).
 const RETIRED: Record<string, string> = {

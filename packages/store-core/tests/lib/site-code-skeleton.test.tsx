@@ -28,6 +28,13 @@ const count = (html: string, re: RegExp) => (html.match(re) ?? []).length
 const BAR = /<span class="sk inline-block h-\[0\.7em\][^"]*"><\/span>/g
 
 describe('code section skeletons', () => {
+  it("draws a Showcase site's mark as a block filling the box the section gives it", () => {
+    const r = checkSection(wrap('<header><BusinessMark className="h-9 w-9 rounded-sm" /></header>', "import { BusinessMark } from '@site/ui'"), { page: 'showcase' })
+    if (!r.ok) throw new Error(JSON.stringify(r.issues))
+    const html = draw({ ast: r.ast, skeleton: codeSkeleton(r.ast) })
+    expect(html).toMatch(/<span class="h-9 w-9 rounded-sm block overflow-hidden[^"]*"><span class="sk block bg-border-default\/50 h-full w-full[^"]*"><\/span><\/span>/)
+  })
+
   it('keeps the layout and draws text as bars, pictures as blocks and buttons as pills', () => {
     const ast = astOf(`import { Image, Link, Icon } from '@site/ui'
 export default function Section() {

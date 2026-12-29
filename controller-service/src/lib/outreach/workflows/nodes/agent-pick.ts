@@ -17,14 +17,17 @@ export interface PickedAgent {
 /** The cleaned list a multi-agent field holds. */
 export const agentRefs = (v: unknown, max = 8): string[] => [...new Set((Array.isArray(v) ? v : []).filter((x): x is string => typeof x === 'string' && x.trim() !== '').map(x => x.trim()))].slice(0, max)
 
+/** The stored id of an agent named by id or by slug (the flagship's); null when no agent has the slug. */
+export async function agentIdOf(ref: string): Promise<string | null> {
+  if (UUID.test(ref)) return ref
+  const r = await outreachPool().query(`SELECT id FROM outreach_skills WHERE slug = $1 AND tenant_id IS NULL AND archived_at IS NULL ORDER BY created_at LIMIT 1`, [ref])
+  return (r.rows[0]?.id as string | undefined) ?? null
+}
+
 /** An agent by slug (the flagship's) or id; null when it is gone or archived. */
 export async function resolveAgent(ref: string): Promise<PickedAgent | null> {
-  let id = ref
-  if (!UUID.test(ref)) {
-    const r = await outreachPool().query(`SELECT id FROM outreach_skills WHERE slug = $1 AND tenant_id IS NULL AND archived_at IS NULL ORDER BY created_at LIMIT 1`, [ref])
-    id = r.rows[0]?.id
-    if (!id) return null
-  }
+  const id = await agentIdOf(ref)
+  if (!id) return null
   const a = await getAgent(id)
   if (!a || a.archived) return null
   const meta = a.resolved.skill.meta

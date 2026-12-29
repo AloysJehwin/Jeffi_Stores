@@ -73,10 +73,13 @@ describe('startPreview off a call', () => {
 })
 
 describe('requestChange', () => {
-  it('says "done" only for a change they can see; one only noted, or with something to ask, the agent words itself', async () => {
+  it('says "done" only for a change they can see; one only noted, still being made, or with something to ask, the agent words itself', async () => {
     const ask = (instruction: string) => requestChange.run(ctx({ channel: 'voice' }), { instruction })
-    h.requestChange.mockResolvedValueOnce({ ok: true, summary: 'Done.' })
+    h.requestChange.mockResolvedValueOnce({ ok: true, changed: true, summary: 'Done.' })
     expect(await ask('Make the headline bigger')).toMatchObject({ ok: true, say: LINES.en.changeDone })
+    const making = "I'm changing the hours section now. It will show on your preview in a few seconds."
+    h.requestChange.mockResolvedValueOnce({ ok: true, summary: making })
+    expect(await ask('Put the hours in bold')).toEqual({ ok: true, data: { changed: false, note: making }, detail: { summary: making } })
     h.requestChange.mockResolvedValueOnce({ ok: true, tell: true, summary: 'Noted for the full design.' })
     expect(await ask('Show the hours at the top')).toEqual({ ok: true, data: { changed: false, note: 'Noted for the full design.' }, detail: { summary: 'Noted for the full design.' } })
     h.requestChange.mockResolvedValueOnce({ ok: true, tell: true, changed: true, summary: 'The address is off. The rest is noted.' })
@@ -186,6 +189,19 @@ describe('startPreview twice', () => {
     expect(previewSeed({ context: { facts } }, { business_name: 'Ravi Stores' })).toEqual({ address: '12 Anna Salai', hours: '9-9', mapsUrl: 'https://maps.google.com/?cid=1' })
     expect(previewSeed({ context: { facts } }, { business_name: 'Sri Ganesh Sweets' })).toBeUndefined()
   })
+
+  it('hands it what customers like as highlights, one per line and at most six, unless they are another business\'s', () => {
+    const customers_like = ' fresh ghee sweets \n\nquick service\n' + ['a', 'b', 'c', 'd', 'e'].join('\n')
+    const inputs = { business_name: 'Ravi Stores', customers_like, rating_source: 'Justdial' }
+    expect(previewSeed({ inputs }, { business_name: 'Ravi Stores' })?.highlights).toEqual(['fresh ghee sweets', 'quick service', 'a', 'b', 'c', 'd'])
+    expect(previewSeed({ inputs }, { business_name: 'Sri Ganesh Sweets' })).toBeUndefined()
+  })
+
+  it('hands it the services the start form names, one per line and each once, unless they are another business\'s', () => {
+    const inputs = { business_name: 'Ravi Stores', services: ' Sweet boxes \n\nWedding orders\n- sweet boxes\nFestival hampers' }
+    expect(previewSeed({ inputs }, { business_name: 'Ravi Stores' })?.services).toEqual(['Sweet boxes', 'Wedding orders', 'Festival hampers'])
+    expect(previewSeed({ inputs }, { business_name: 'Sri Ganesh Sweets' })).toBeUndefined()
+  })
 })
 
 describe('startPreview on a later call', () => {
@@ -266,31 +282,40 @@ describe('a call about another business than the lead row', () => {
     expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { hours: '9-9' }, { rating: 4.6 }, opts)
   })
 
+  it('their years in business are saved as said, a spoken number too, and win over what we had', async () => {
+    h.mergeBrief.mockResolvedValue({ building: false, missing: [], design: 'designing' })
+    const a = addDetails.args.parse({ years_running: '14' })
+    await addDetails.run(ctx({ channel: 'voice' }), a)
+    expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { yearsRunning: 14 }, undefined, opts)
+    for (const v of [0, 151, 2.5, 'many']) expect(addDetails.args.safeParse({ years_running: v }).success, String(v)).toBe(false)
+    expect(addDetails.inputSchema.properties).toHaveProperty('years_running')
+  })
+
   it('startPreview saves the confirmed name even when the link cannot go', async () => {
     const r = await startPreview.run(ctx({ channel: 'voice', job }, { ...sweets, consent_whatsapp_at: null }), { business_name: 'Apple Store' })
     expect(r).toMatchObject({ ok: false, error: 'no_whatsapp_consent' })
     expect(h.query.mock.calls.some(([sql, p]) => /UPDATE outreach_contacts SET[\s\S]*business_name =/.test(sql) && (p as unknown[]).includes('Apple Store'))).toBe(true)
   })
 
-  it('on a site its owner claimed, the agent is told a new version is made for them to review and publish from their dashboard', async () => {
-    h.mergeBrief.mockResolvedValue({ building: false, missing: [], design: 'ready', owned: true, revision: 'started' })
+  it('on a site its owner claimed, nothing is redesigned from the call: what they said is saved, the ready-made designs are free on their dashboard', async () => {
+    h.mergeBrief.mockResolvedValue({ building: false, missing: [], design: 'ready', owned: true })
     const r = await addDetails.run(ctx({ channel: 'voice' }), { what_they_do: 'Sweets across Karnataka' })
-    expect(r.data).toMatchObject({ designNote: expect.stringContaining('A new version of it is being made') })
-    expect((r.data as { designNote: string }).designNote).toMatch(/does not go live by itself.*Showcase dashboard.*publish it or discard it/)
-    expect(r.detail).toMatchObject({ revision: 'started' })
-    h.mergeBrief.mockResolvedValue({ building: false, missing: [], design: 'ready', owned: true, revision: 'ready' })
-    expect((await addDetails.run(ctx({ channel: 'voice' }), { style: 'bright' })).data).toMatchObject({ designNote: expect.stringContaining('is ready on their Showcase dashboard') })
+    const note = (r.data as { designNote: string }).designNote
+    expect(note).toMatch(/does not change from this call.*saved for the team.*switch to any ready-made design and colours, free/)
+    expect(note).toMatch(/Do not promise a redesign from the call\.$/)
+    expect(note).not.toMatch(/is being made|costs/)
+    expect(r.detail).not.toHaveProperty('revision')
   })
 
-  it('on a claimed site where no new version can be made, the agent promises none', async () => {
-    for (const revision of ['limit', 'ai_down', null]) {
-      h.mergeBrief.mockResolvedValue({ building: false, missing: [], design: 'ready', owned: true, revision })
+  it('names the price of a design made just for them only while the custom design is on', async () => {
+    h.mergeBrief.mockResolvedValue({ building: false, missing: [], design: 'ready', owned: true })
+    process.env.SHOWCASE_CUSTOM_DESIGN = 'on'
+    try {
       const note = ((await addDetails.run(ctx({ channel: 'voice' }), { style: 'bright' })).data as { designNote: string }).designNote
-      expect(note).toContain('Do not promise a redesign')
-      expect(note).not.toContain('is being made')
+      expect(note).toMatch(/A design made just for them costs ₹[\d,]+\. Do not promise a redesign from the call\.$/)
+    } finally {
+      delete process.env.SHOWCASE_CUSTOM_DESIGN
     }
-    h.mergeBrief.mockResolvedValue({ building: false, missing: [], design: 'ready', owned: true, revision: 'discarded' })
-    expect((await addDetails.run(ctx({ channel: 'voice' }), { style: 'bright' })).data).toMatchObject({ designNote: expect.stringContaining('set aside a new version') })
   })
 })
 

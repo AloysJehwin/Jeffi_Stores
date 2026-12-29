@@ -13,7 +13,7 @@ import {
   spokenTime,
   withRecordingNotice,
 } from '@controller/lib/outreach/prompt'
-import { announcesRecording } from '@controller/lib/outreach/recording-notice'
+import { announcesRecording, saysRecorded } from '@controller/lib/outreach/recording-notice'
 import { LANGUAGES } from '@controller/lib/outreach/types'
 
 describe('the showcase-offer script', () => {
@@ -24,7 +24,7 @@ describe('the showcase-offer script', () => {
       expect(Object.keys(LINES[l]).sort(), l).toEqual(keys)
       expect(PERSONA_NAMES[l], l).toBeTruthy()
       for (const [k, v] of Object.entries(LINES[l])) {
-        const s = k === 'greeting' ? LINES[l].greeting('Priya', { business: 'Ravi Stores', owner: 'Ravi' }) : typeof v === 'function' ? (v as (x: string) => string)('Priya') : v
+        const s = k === 'greeting' || k === 'opening' ? LINES[l][k]('Priya', { business: 'Ravi Stores', owner: 'Ravi' }) : typeof v === 'function' ? (v as (x: string) => string)('Priya') : v
         expect(String(s).trim().length, `${l}.${k}`).toBeGreaterThan(5)
       }
     }
@@ -72,11 +72,49 @@ describe('the showcase-offer script', () => {
     const FORMAL = /வணக்கம்|நன்றி|नमस्कार|नमस्ते|धन्यवाद|నమస్కారం|ధన్యవాద|ನಮಸ್ಕಾರ|ಧನ್ಯವಾದ|നമസ്കാരം|നന്ദി|নমস্কার|ধন্যবাদ|નમસ્તે|નમસ્કાર|આભાર/
     for (const l of LANGUAGES) {
       for (const [k, v] of Object.entries(LINES[l])) {
-        const s = k === 'greeting' ? LINES[l].greeting('X', { business: 'B', owner: 'O' }) : typeof v === 'function' ? (v as (x: string) => string)('X') : v
+        const s = k === 'greeting' || k === 'opening' ? LINES[l][k]('X', { business: 'B', owner: 'O' }) : typeof v === 'function' ? (v as (x: string) => string)('X') : v
         expect(String(s), `${l}.${k}`).not.toMatch(FORMAL)
       }
     }
     expect(LINES.ta.handedOff).toContain('Thank you')
+  })
+
+  it('the offer opens in one breath: name, persona, recording notice, the reason and one question at the end', () => {
+    for (const l of LANGUAGES) {
+      const variants = {
+        owner: greeting({ language: l, personaName: 'Priya', business: 'Biz', owner: 'Ravi', continuing: false, opening: true }),
+        business: greeting({ language: l, personaName: 'Priya', business: 'Biz', continuing: false, opening: true }),
+        name: greeting({ language: l, personaName: 'Priya', business: '', owner: 'Ravi', continuing: false, opening: true }),
+        nobody: greeting({ language: l, personaName: 'Priya', business: '', continuing: false, opening: true }),
+        sent: greeting({ language: l, personaName: 'Priya', business: 'Biz', continuing: false, opening: true, sent: true }),
+      }
+      for (const [k, g] of Object.entries(variants)) {
+        expect(g, `${l}.${k}`).toContain('Priya')
+        expect(g, `${l}.${k}`).toContain('Jeffi Stores')
+        expect(saysRecorded(g), `${l}.${k}`).toBe(true)
+        expect(g, `${l}.${k}`).not.toMatch(/[{}]|\s-/)
+        // One question, and it is the last thing said: nothing waits on "how are you".
+        expect(g.match(/\?/g)?.length, `${l}.${k}`).toBe(1)
+        expect(g.trim().endsWith('?'), `${l}.${k}`).toBe(true)
+      }
+      for (const k of ['owner', 'business', 'sent'] as const) expect(variants[k], `${l}.${k}`).toContain('Biz')
+      for (const k of ['owner', 'name'] as const) expect(variants[k], `${l}.${k}`).toContain('Ravi')
+      // The offer's question is the WhatsApp link; with the link out already it asks about the site instead.
+      expect(variants.business, l).toContain('WhatsApp')
+      expect(variants.business, l).not.toBe(variants.sent)
+      expect(greeting({ language: l, personaName: 'Priya', business: 'Biz', continuing: false }), l).not.toBe(variants.business)
+    }
+  })
+
+  it('a call back, a caller and a dropped call keep their own first line, offer or not', () => {
+    for (const l of LANGUAGES) {
+      expect(greeting({ language: l, personaName: 'Priya', business: 'Biz', continuing: true, opening: true }), l).toBe(LINES[l].greetingAgain('Priya'))
+      expect(greeting({ language: l, personaName: 'Priya', business: 'Biz', continuing: false, called: true, opening: true }), l).toBe(LINES[l].greetingCalled('Priya'))
+      const cut = greeting({ language: l, personaName: 'Priya', business: 'Biz', continuing: true, opening: true, cutOff: true })
+      expect(cut, l).toBe(LINES[l].openingCutOff('Priya'))
+      expect(saysRecorded(cut), l).toBe(true)
+      expect(cut.trim().endsWith('?'), l).toBe(true)
+    }
   })
 
   it('a caller who rang us is thanked for calling, with the recording notice', () => {

@@ -40,4 +40,4 @@ export async function siteOrigin(): Promise<string> {
 }
 
 /** What the page's parts read, live. */
-export const liveView = (site: ShowcaseSiteRow): ShowcaseView => ({ business: site.business, content: site.content, leadEndpoint: '/api/leads' })
+export const liveView = (site: ShowcaseSiteRow): ShowcaseView => ({ business: site.business, content: site.content, leadEndpoint: '/api/leads', country: site.country ?? null })

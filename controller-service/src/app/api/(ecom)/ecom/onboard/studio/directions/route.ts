@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { directions, newDirection, shuffleColours, type DesignDirection, type StudioBrief } from '@/lib/site/studio'
-import { aiDownFrom, aiUnavailable, fail, readJson, studioOf, studioView } from '@controller/lib/site-studio/http'
+import { aiDownFrom, aiUnavailable, fail, readJson, showcaseElsewhere, studioOf, studioView } from '@controller/lib/site-studio/http'
 import { refundTweaks, spendTweaks, updateStudioSession } from '@controller/lib/site-studio/sessions'
 import { COST, HELP_PER_DAY } from '@controller/lib/site-studio/allowance'
 import { funded, preBuildBudget } from '@controller/lib/site-studio/funded'
@@ -17,6 +17,7 @@ export async function POST(request: NextRequest) {
   const ctx = await studioOf(request)
   if (ctx instanceof NextResponse) return ctx
   const { session } = ctx
+  if (session.product === 'showcase') return showcaseElsewhere()
   const b = session.brief as StudioBrief | null
   if (!b || !session.plan) return fail('Answer the questions first.', 409)
   const lock = designLocked(session)
