@@ -98,6 +98,19 @@ describe('DataSourceClient', () => {
     expect(replace).toHaveBeenCalledWith('/admin/data-source?tab=import', { scroll: false })
   })
 
+  it('Upload opens the file picker once the tab is there, and not after the page was left', async () => {
+    const find = vi.spyOn(document, 'querySelector')
+    const looked = () => find.mock.calls.filter(([s]) => s === '#ds-upload').length
+    const first = render(asAdmin(<DataSourceClient />))
+    fireEvent.click(await screen.findByRole('button', { name: 'Upload a spreadsheet' }))
+    await waitFor(() => expect(looked()).toBe(1))
+    fireEvent.click(screen.getByRole('button', { name: 'Upload a spreadsheet' }))
+    first.unmount()
+    await new Promise(r => setTimeout(r, 80))
+    expect(looked()).toBe(1)
+    find.mockRestore()
+  })
+
   it('a successful Google connect return toasts once and clears the params', async () => {
     sp = new URLSearchParams('tab=google_sheet&connected=1')
     render(asAdmin(<DataSourceClient />))
