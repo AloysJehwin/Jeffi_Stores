@@ -5,6 +5,7 @@ import { pool } from './suppression'
 
 // WhatsApp and SMS templates a campaign step can use: the messaging library, else the shared DB when
 // messaging-service is not running (locally). WhatsApp ones must be approved on the provider that sends.
+// every=1: also those the controller keeps from the stores.
 
 const MESSAGING_URL = (process.env.MESSAGING_URL || 'http://localhost:3101').replace(/\/$/, '')
 const PLATFORM_TENANT = '00000000-0000-0000-0000-000000000000'
@@ -25,7 +26,7 @@ type Row = Record<string, any>
 async function fromService(channel: 'whatsapp' | 'sms'): Promise<Row[] | null> {
   try {
     const { tenantId, slug } = await messagingTenant()
-    const r = await resilientFetch('messaging', `${MESSAGING_URL}/v2/templates?channel=${channel}&with_body=1`, {
+    const r = await resilientFetch('messaging', `${MESSAGING_URL}/v2/templates?channel=${channel}&with_body=1&every=1`, {
       headers: { authorization: `Bearer ${serviceToken(tenantId, slug)}` },
       cache: 'no-store',
     })

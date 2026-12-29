@@ -11,6 +11,10 @@ import { tokenKeys, withStoreCurrency } from './render.js'
 // own templates are rows under PLATFORM_TENANT_ID with flagship_only = true. The 'api' space keeps the old order
 // (tenant row shadows the platform default). flagship_only exists only where the DDL ran: read it on the flagship DB only.
 // See listTemplatesWithDefaults/findBySlugWithDefaults.
+//
+// The controller marks which standards the stores get (template.stores, flagship DB only): a published one is listed and
+// sent by every store; a withdrawn one is gone from their lists while what already sends it by slug goes on; a private
+// one does not exist for them. The platform's own sends and the controller's pickers use all three.
 
 export const PLATFORM_TENANT_ID = '00000000-0000-0000-0000-000000000000'
 
@@ -27,9 +31,13 @@ export interface FamilyRow {
   category: string | null; description: string | null; tags: string[]
   created_by: string | null; created_at: string; updated_at: string
 }
+export type StoresState = 'published' | 'withdrawn' | 'private'
 export interface TemplateRow {
   id: string; family_id: string; tenant_id: string; channel: string
   current_variant_id: string | null; status: string
+  stores?: StoresState
+  /** When the controller first gave a private one to the stores: a store's older template of that slug stays its own. */
+  published_at?: string | null
   created_at: string; updated_at: string
 }
 export interface DltRow { dlt_template_id: string; dlt_header: string; dlt_route: string }
@@ -85,7 +93,7 @@ export const listFamilies = (e: Executor, tenantId: string, channel?: string, ca
 export const listTemplates = (e: Executor, tenantId: string, channel?: string, space: Space = 'store', withBody = false, flagship?: 'exclude' | 'include') =>
   rows(e,
     `SELECT t.id, t.family_id, t.channel, t.status, t.current_variant_id, t.tenant_id,
-            f.slug, f.name, f.category, f.tags${flagship === 'include' ? ', f.flagship_only' : ''},
+            f.slug, f.name, f.category, f.tags${flagship === 'include' ? ', f.flagship_only' : ''}${flagship ? ', t.stores, t.published_at' : ''},
             v.id AS variant_id, v.locale, v.provider_ref, v.approval_status, v.aws_ref, v.aws_approval_status, v.review_status, v.review_note, v.meta_category,
             ver.version AS current_version, ver.subject, ver.preheader,
             CASE WHEN $4 THEN ver.body END AS body, CASE WHEN $4 THEN ver.layout END AS layout
@@ -101,8 +109,8 @@ export const listTemplates = (e: Executor, tenantId: string, channel?: string, s
 // (42P01) just yields no own rows. master = the controller listing the standards only.
 const noTable = (e: any) => e?.code === '42P01'
 // opts.tag keeps the templates shown on a page ('page:order'); in the api space a tenant copy saved before tags
-// existed inherits its default's tags.
-export async function listTemplatesWithDefaults(p: Pools, tenantId: string, channel?: string, space: Space = 'store', opts: { tag?: string; withBody?: boolean; master?: boolean } = {}) {
+// existed inherits its default's tags. opts.every (flagship): the controller's pickers, standards kept from the stores too.
+export async function listTemplatesWithDefaults(p: Pools, tenantId: string, channel?: string, space: Space = 'store', opts: { tag?: string; withBody?: boolean; master?: boolean; every?: boolean } = {}) {
   const tagged = (list: any[]) => (opts.tag ? list.filter(r => (r.tags ?? []).includes(opts.tag)) : list)
   const byName = (list: any[]) => list.sort((a, b) => a.name.localeCompare(b.name) || a.channel.localeCompare(b.channel))
   if (tenantId === PLATFORM_TENANT_ID) {
@@ -110,55 +118,81 @@ export async function listTemplatesWithDefaults(p: Pools, tenantId: string, chan
       const own = await listTemplates(p.tenant, tenantId, channel, space, opts.withBody).catch(e => { if (noTable(e)) return []; throw e })
       return tagged(own.map(r => ({ ...r, source: 'platform', standard: false })))
     }
-    if (opts.master) return tagged((await listTemplates(p.tenant, tenantId, channel, space, opts.withBody, 'exclude')).map(r => ({ ...r, source: 'platform', standard: true })))
-    const all = await listTemplates(p.tenant, tenantId, channel, space, opts.withBody, 'include')
-    return tagged(all.map(r => (r.flagship_only ? { ...r, source: 'tenant', standard: false } : { ...r, source: 'platform', standard: true })))
+    if (opts.master) return tagged((await listTemplates(p.tenant, tenantId, channel, space, opts.withBody, 'exclude')).map(r => ({ ...unmarked(r), in_stores: r.stores === 'published', source: 'platform', standard: true })))
+    const all = (await listTemplates(p.tenant, tenantId, channel, space, opts.withBody, 'include')).filter(r => opts.every || r.flagship_only || r.stores === 'published')
+    return tagged(all.map(r => (r.flagship_only ? { ...unmarked(r), source: 'tenant', standard: false } : { ...unmarked(r), source: 'platform', standard: true })))
   }
   const own = await listTemplates(p.tenant, tenantId, channel, space, opts.withBody).catch(e => { if (noTable(e)) return []; throw e })
-  const defaults = await listTemplates(p.platform, PLATFORM_TENANT_ID, channel, 'store', opts.withBody, 'exclude')
+  const defaults = (await listTemplates(p.platform, PLATFORM_TENANT_ID, channel, 'store', opts.withBody, 'exclude')).filter(r => r.stores !== 'private')
   const key = (r: any) => `${r.slug}|${r.channel}`
-  if (space === 'store') {
-    const std = new Set(defaults.map(key))
-    return tagged(byName([
-      ...own.filter(r => !std.has(key(r))).map(r => ({ ...r, source: 'tenant', standard: false })),
-      ...defaults.map(r => ({ ...r, source: 'platform', standard: true })),
-    ]))
-  }
   const byKey = new Map(defaults.map(r => [key(r), r]))
-  const seen = new Set(own.map(key))
+  // Store space: a standard hides the store's row of its slug, unless the row is older than the day the standard was given out.
+  const mine = space === 'store' ? own.filter(r => !byKey.has(key(r)) || byKey.get(key(r))!.published_at) : own
+  const seen = new Set(mine.map(key))
   return tagged(byName([
-    ...own.map(r => ({ ...r, tags: r.tags?.length ? r.tags : (byKey.get(key(r))?.tags ?? []), source: 'tenant', standard: false })),
-    ...defaults.filter(r => !seen.has(key(r))).map(r => ({ ...r, source: 'platform', standard: false })),
+    ...mine.map(r => ({ ...r, ...(space === 'store' || r.tags?.length ? {} : { tags: byKey.get(key(r))?.tags ?? [] }), source: 'tenant', standard: false })),
+    ...defaults.filter(r => r.stores === 'published' && !seen.has(key(r))).map(r => ({ ...unmarked(r), source: 'platform', standard: space === 'store' })),
   ]))
 }
+const unmarked = ({ stores: _s, published_at: _p, ...r }: any) => r
 
-// Store space: the standard first, else the store's own. Api space: the tenant copy first, else the platform default.
-// Never a flagship-only row for anyone but the flagship itself (master: standards only).
+/** A standard as a store may use it: null for one it was never given. */
+export const given = <T extends FullTemplate>(t: T | null) => (t?.template.stores === 'private' ? null : t)
+
+// Store space: the standard first, else the store's own (its own first where it is older than a standard given out later).
+// Api space: the tenant copy first, else the platform default. Never a flagship-only row for anyone but the flagship
+// itself (master: standards only), never a private standard for a store.
 export async function findBySlugWithDefaults(p: Pools, tenantId: string, channel: string, slug: string, locale = 'en', space: Space = 'store', opts: { master?: boolean } = {}): Promise<FullTemplate | null> {
   if (tenantId === PLATFORM_TENANT_ID)
     return findBySlug(p.tenant, tenantId, channel, slug, locale, space, !!opts.master && space === 'store').catch(e => { if (noTable(e)) return null; throw e })
   const own = () => findBySlug(p.tenant, tenantId, channel, slug, locale, space).catch(e => { if (noTable(e)) return null; throw e })
-  if (space === 'store') return (await findBySlug(p.platform, PLATFORM_TENANT_ID, channel, slug, locale, 'store', true)) ?? own()
-  return (await own()) ?? findBySlug(p.platform, PLATFORM_TENANT_ID, channel, slug, locale, 'store', true)
+  if (space !== 'store') return (await own()) ?? findPlatformBySlug(p, channel, slug, locale)
+  const std = await findPlatformBySlug(p, channel, slug, locale)
+  return !std || std.template.published_at ? (await own()) ?? std : std
 }
 
-/** Whether this slug+channel is a standard template (flagship DB), i.e. read-only for stores and the flagship's own admin. */
-export async function isStandard(p: Pools, channel: string, slug: string): Promise<boolean> {
+/** Whether this slug+channel is a standard template (flagship DB), i.e. read-only for stores and the flagship's own admin.
+ *  own: asked about a template the store already has; a standard given out later under its slug does not take it over. */
+export async function isStandard(p: Pools, channel: string, slug: string, own = false): Promise<boolean> {
   return !!(await first(p.platform,
     `SELECT 1 FROM template_family f JOIN template t ON t.family_id=f.id
-      WHERE f.tenant_id=$1 AND f.space='store' AND f.flagship_only=false AND f.slug=$2 AND t.channel=$3 AND t.status <> 'archived'`,
+      WHERE f.tenant_id=$1 AND f.space='store' AND f.flagship_only=false AND f.slug=$2 AND t.channel=$3 AND t.status <> 'archived'
+        AND t.stores <> 'private'${own ? ' AND t.published_at IS NULL' : ''}`,
     [PLATFORM_TENANT_ID, slug, channel]))
 }
 
+/** The controller's mark. Taking a published one back only hides it: what stores already send with it goes on. */
+export const setInStores = (e: Executor, templateId: string, on: boolean) =>
+  first<{ stores: StoresState }>(e,
+    `UPDATE template SET stores = CASE WHEN $2::boolean THEN 'published' WHEN stores = 'private' THEN 'private' ELSE 'withdrawn' END,
+            published_at = CASE WHEN $2::boolean AND stores = 'private' THEN now() ELSE published_at END, updated_at = now()
+      WHERE id=$1 AND tenant_id=$3 RETURNING stores`, [templateId, on, PLATFORM_TENANT_ID])
+
+export interface WaStandard {
+  slug: string; name: string; category: string | null; tags: string[]; stores: StoresState; published_at: string | null
+  locale: string; meta_category: 'MARKETING' | 'UTILITY' | 'AUTHENTICATION' | null; approved: boolean
+  /** Only of one given to the stores later: the catalog has the others. */
+  body: string | null; blocks: any
+}
+/** Every WhatsApp standard with its mark, one row per language. */
+export const waStandards = (e: Executor) =>
+  rows<WaStandard>(e,
+    `SELECT f.slug, f.name, f.category, f.tags, t.stores, t.published_at, v.locale, v.meta_category,
+            'approved' IN (v.approval_status, v.aws_approval_status) AS approved,
+            CASE WHEN t.published_at IS NOT NULL THEN ver.body END AS body, CASE WHEN t.published_at IS NOT NULL THEN ver.blocks END AS blocks
+       FROM template t JOIN template_family f ON f.id=t.family_id
+       JOIN template_variant v ON v.template_id=t.id JOIN template_version ver ON ver.id=v.current_version_id
+      WHERE f.tenant_id=$1 AND f.space='store' AND f.flagship_only=false AND t.channel='whatsapp' AND t.status <> 'archived'`, [PLATFORM_TENANT_ID])
+
 /** The flagship's family row for a slug (store space), if any: a new template must not collide with it. */
 export const flagshipFamily = (p: Pools, slug: string) =>
-  first<{ id: string; flagship_only: boolean }>(p.platform,
-    `SELECT id, flagship_only FROM template_family WHERE tenant_id=$1 AND space='store' AND slug=$2`, [PLATFORM_TENANT_ID, slug])
+  first<{ id: string; flagship_only: boolean; tags: string[] | null }>(p.platform,
+    `SELECT id, flagship_only, tags FROM template_family WHERE tenant_id=$1 AND space='store' AND slug=$2`, [PLATFORM_TENANT_ID, slug])
 
 // Platform default only (skip tenant override). Used by "Reset to platform default" to show the
 // baseline body alongside the tenant copy — the diff dialog gates the overwrite.
-export const findPlatformBySlug = (p: Pools, channel: string, slug: string, locale = 'en') =>
-  findBySlug(p.platform, PLATFORM_TENANT_ID, channel, slug, locale, 'store', true)
+export const findPlatformBySlug = async (p: Pools, channel: string, slug: string, locale = 'en') =>
+  given(await findBySlug(p.platform, PLATFORM_TENANT_ID, channel, slug, locale, 'store', true))
 
 /** Body/subject of the version Meta approved (the one the live ref of that provider points at). */
 export const liveVersion = (e: Executor, variantId: string, providerRef: string, provider: WaProvider = 'twilio') =>
@@ -251,8 +285,9 @@ export interface UpsertInput {
   tags?: string[]
 }
 
-// opts.flagshipOnly (flagship DB callers only): the flag a new family is created with; an existing family keeps its own.
-export async function upsertTemplate(pool: pg.Pool, tenantId: string, i: UpsertInput, space: Space = 'store', opts: { flagshipOnly?: boolean } = {}): Promise<FullTemplate> {
+// opts (flagship DB callers only): the flag a new family and the mark a new template are created with; existing ones keep
+// theirs, a deleted one made again starts over. No opts.stores: the column's default, every store has it.
+export async function upsertTemplate(pool: pg.Pool, tenantId: string, i: UpsertInput, space: Space = 'store', opts: { flagshipOnly?: boolean; stores?: StoresState } = {}): Promise<FullTemplate> {
   const c = await pool.connect()
   try {
     await c.query('BEGIN')
@@ -268,11 +303,18 @@ export async function upsertTemplate(pool: pg.Pool, tenantId: string, i: UpsertI
       [tenantId, i.slug, i.name, i.category ?? null, i.description ?? null, space, i.tags ?? null, ...(opts.flagshipOnly === undefined ? [] : [opts.flagshipOnly])])).rows[0]
 
     const template = (await c.query<TemplateRow>(
-      `INSERT INTO template (family_id, tenant_id, channel, status)
-       VALUES ($1,$2,$3,'active')
-       ON CONFLICT (family_id, channel) DO UPDATE SET status='active', updated_at=now()
-       RETURNING *`,
-      [family.id, tenantId, i.channel])).rows[0]
+      opts.stores
+        ? `INSERT INTO template (family_id, tenant_id, channel, status, stores, published_at)
+           VALUES ($1,$2,$3,'active',$4::text,CASE WHEN $4::text='published' THEN now() END)
+           ON CONFLICT (family_id, channel) DO UPDATE SET status='active', updated_at=now(),
+             stores=CASE WHEN template.status='archived' THEN EXCLUDED.stores ELSE template.stores END,
+             published_at=CASE WHEN template.status='archived' THEN EXCLUDED.published_at ELSE template.published_at END
+           RETURNING *`
+        : `INSERT INTO template (family_id, tenant_id, channel, status)
+           VALUES ($1,$2,$3,'active')
+           ON CONFLICT (family_id, channel) DO UPDATE SET status='active', updated_at=now()
+           RETURNING *`,
+      [family.id, tenantId, i.channel, ...(opts.stores ? [opts.stores] : [])])).rows[0]
 
     const locale = i.locale ?? 'en'
     // Media-type immutability: once a variant is approved, Meta locks the header
@@ -382,6 +424,8 @@ function defaultBlocksFormat(channel: 'email' | 'sms' | 'whatsapp') {
 export const inCurrency = <R extends { subject?: string | null; preheader?: string | null; body?: string | null }>(r: R, currency?: string | null): R =>
   ({ ...r, subject: withStoreCurrency(r.subject, currency), preheader: withStoreCurrency(r.preheader, currency), body: withStoreCurrency(r.body, currency) })
 
+const isStandardRow = (t: FullTemplate) => t.family.tenant_id === PLATFORM_TENANT_ID && (t.family.space ?? 'store') === 'store' && !t.family.flagship_only
+
 export const toApi = (t: FullTemplate, currency?: string | null) => ({
   id: t.template.id,
   family_id: t.family.id,
@@ -391,7 +435,9 @@ export const toApi = (t: FullTemplate, currency?: string | null) => ({
   description: t.family.description,
   tags: t.family.tags ?? [],
   // A standard: a store-space flagship-DB family that is not the flagship's own. Read-only for everyone but the master.
-  standard: t.family.tenant_id === PLATFORM_TENANT_ID && (t.family.space ?? 'store') === 'store' && !t.family.flagship_only,
+  standard: isStandardRow(t),
+  /** A standard every store gets; false = the controller keeps it. Absent on every other template. */
+  in_stores: isStandardRow(t) ? t.template.stores === 'published' : undefined,
   channel: t.template.channel,
   status: t.template.status,
   locale: t.variant?.locale,

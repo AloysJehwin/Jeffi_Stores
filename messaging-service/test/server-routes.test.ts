@@ -34,6 +34,7 @@ vi.mock('../src/templates-v2.js', async orig => ({
   listTemplatesWithDefaults: vi.fn(async () => [{ slug: 's', channel: 'email', source: 'platform' }]),
   listVersions: vi.fn(async () => []), upsertTemplate: vi.fn(async () => ({ template: { id: 't' }, variant: { id: 'v' }, family: { slug: 's' } })),
   publishVersion: vi.fn(async () => true), archiveTemplate: vi.fn(async () => true), setApprovalStatus: vi.fn(),
+  setInStores: vi.fn(async (_e: any, _id: string, on: boolean) => ({ stores: on ? 'published' : 'withdrawn' })),
   toApi: (t: any) => ({ api: true, id: t?.template?.id }),
 }))
 vi.mock('../src/governance.js', () => ({
@@ -338,7 +339,7 @@ describe('standard templates: who may write', () => {
     it('409s creating, publishing, deleting and submitting a standard; saves its own templates', async () => {
       vi.mocked(tplv2.isStandard).mockResolvedValue(true)
       const post = await app.inject({ method: 'POST', url: '/v2/templates', headers: store(), payload: body })
-      expect([post.statusCode, post.json()]).toEqual([409, expect.objectContaining(standardBody)])
+      expect([post.statusCode, post.json()]).toEqual([409, { ...standardBody, message: 'That slug belongs to a standard template. Pick another for your own.' }])
       vi.mocked(tplv2.findById).mockResolvedValue(row())
       expect((await app.inject({ method: 'POST', url: '/v2/templates/t1/publish', headers: store(), payload: { versionId: 'v' } })).statusCode).toBe(409)
       expect((await app.inject({ method: 'DELETE', url: '/v2/templates/email/order_shipped', headers: store() })).statusCode).toBe(409)
@@ -354,9 +355,17 @@ describe('standard templates: who may write', () => {
       expect(vi.mocked(tplv2.upsertTemplate).mock.calls[0].slice(3)).toEqual(['store', {}])
     })
 
-    it('lists and reads without the master flag', async () => {
-      await app.inject({ url: '/v2/templates', headers: store() })
-      expect(vi.mocked(tplv2.listTemplatesWithDefaults).mock.calls[0][4]).toMatchObject({ master: false })
+    it('lists and reads without the master flag, and never what the controller keeps', async () => {
+      await app.inject({ url: '/v2/templates?every=1', headers: store() })
+      expect(vi.mocked(tplv2.listTemplatesWithDefaults).mock.calls[0][4]).toMatchObject({ master: false, every: false })
+    })
+
+    it('keeps editing its own template when a standard of that slug is given out later', async () => {
+      vi.mocked(tplv2.findById).mockResolvedValue(row())
+      const res = await app.inject({ method: 'PUT', url: '/v2/templates/t1', headers: store(), payload: { name: 'x' } })
+      expect(res.statusCode).toBe(200)
+      // asked as the owner of the row, which such a standard does not take over
+      expect(vi.mocked(tplv2.isStandard).mock.calls[0].slice(1)).toEqual(['email', 'order_shipped', true])
     })
 
     it('api space is unchanged: a first save forks the platform default into the tenant', async () => {
@@ -366,6 +375,34 @@ describe('standard templates: who may write', () => {
       expect(tplv2.upsertTemplate).toHaveBeenCalled()
       expect(vi.mocked(tplv2.upsertTemplate).mock.calls[0][3]).toBe('api')
       expect(tplv2.isStandard).not.toHaveBeenCalled()
+    })
+  })
+
+  it('only a server call of the platform lists every standard; its admin page does not', async () => {
+    await app.inject({ url: '/v2/templates?channel=sms&every=1', headers: flagship() })
+    await app.inject({ url: '/v2/templates?channel=sms&every=1', headers: auth({ tenantId: PLATFORM, internal: true, adminId: 'a1' }) })
+    await app.inject({ url: '/v2/templates?channel=sms', headers: flagship() })
+    expect(vi.mocked(tplv2.listTemplatesWithDefaults).mock.calls.map(c => (c[4] as any).every)).toEqual([true, false, false])
+  })
+
+  describe('the mark for the stores', () => {
+    const put = (headers: any, payload: any = { in_stores: true }) => app.inject({ method: 'PUT', url: '/v2/templates/t1/stores', headers, payload })
+
+    it('is the controller\'s: on and off', async () => {
+      vi.mocked(tplv2.findById).mockResolvedValue(row({ flagship_only: false }))
+      expect((await put(master())).json()).toEqual({ in_stores: true })
+      expect((await put(master(), { in_stores: false })).json()).toEqual({ in_stores: false })
+      expect(vi.mocked(tplv2.setInStores).mock.calls.map(c => c.slice(1))).toEqual([['t1', true], ['t1', false]])
+    })
+
+    it('403s a store and the flagship\'s own admin, 404s a template that is no standard, 400s a missing answer', async () => {
+      expect((await put(store())).statusCode).toBe(403)
+      expect((await put(flagship())).statusCode).toBe(403)
+      vi.mocked(tplv2.findById).mockResolvedValue(row({ flagship_only: true }))
+      expect((await put(master())).statusCode).toBe(404)
+      vi.mocked(tplv2.findById).mockResolvedValue(row({ flagship_only: false }))
+      expect((await put(master(), {})).statusCode).toBe(400)
+      expect(tplv2.setInStores).not.toHaveBeenCalled()
     })
   })
 
@@ -426,7 +463,10 @@ describe('standard templates: who may write', () => {
     it('creates and edits standards (flagship_only = false) and publishes', async () => {
       const post = await app.inject({ method: 'POST', url: '/v2/templates', headers: master(), payload: body })
       expect(post.statusCode).toBe(200)
-      expect(vi.mocked(tplv2.upsertTemplate).mock.calls[0].slice(3)).toEqual(['store', { flagshipOnly: false }])
+      // a new one stays in the controller until it is marked, or is made with the mark
+      expect(vi.mocked(tplv2.upsertTemplate).mock.calls[0].slice(3)).toEqual(['store', { flagshipOnly: false, stores: 'private' }])
+      await app.inject({ method: 'POST', url: '/v2/templates', headers: master(), payload: { ...body, in_stores: true } })
+      expect(vi.mocked(tplv2.upsertTemplate).mock.calls[1].slice(3)).toEqual(['store', { flagshipOnly: false, stores: 'published' }])
       vi.mocked(tplv2.findById).mockResolvedValue(row({ flagship_only: false }))
       expect((await app.inject({ method: 'PUT', url: '/v2/templates/t1', headers: master(), payload: { name: 'x' } })).statusCode).toBe(200)
       expect((await app.inject({ method: 'POST', url: '/v2/templates/t1/publish', headers: master(), payload: { versionId: 'v' } })).json()).toEqual({ ok: true })

@@ -9,7 +9,7 @@ import type pg from 'pg'
 import { db } from '../src/db.js'
 import { poolsForTenant } from '../src/pools.js'
 import { PLATFORM_TENANT_ID, upsertTemplate } from '../src/templates-v2.js'
-import { CATALOG, type TemplateSeed } from '../seed/catalog.js'
+import { CATALOG, platformOwn, type TemplateSeed } from '../seed/catalog.js'
 import before from '../seed/email-catalog-v1.json' with { type: 'json' }
 
 const APPLY = process.argv.includes('--apply')
@@ -41,7 +41,8 @@ async function rowsFor(pool: pg.Pool, tenantId: string) {
 }
 
 const write = (pool: pg.Pool, tenantId: string, s: TemplateSeed) =>
-  upsertTemplate(pool, tenantId, { ...s, note: 'refresh-email-catalog: updated standard content', publish: true })
+  upsertTemplate(pool, tenantId, { ...s, note: 'refresh-email-catalog: updated standard content', publish: true },
+    'store', tenantId === PLATFORM_TENANT_ID && platformOwn(s) ? { stores: 'private' } : {})
 
 if (process.argv[1] && /refresh-email-catalog\.ts$/.test(process.argv[1])) {
   const tenants = (await db.query<{ id: string; slug: string }>(
