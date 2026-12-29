@@ -7,7 +7,8 @@ SET search_path = pg_catalog;
 SET timezone = 'UTC';
 SET datestyle = 'ISO';
 \set user_ns 'n.nspname NOT IN (''pg_catalog'', ''information_schema'') AND n.nspname !~ ''^pg_(toast|temp)'''
-\set azure '''azure_pg_admin'', ''azuresu'', ''azure_superuser'', ''replication'', ''localadmin'''
+-- pgqs_secure_reader: on the managed server, not in Azure's docs; Query Store's by its name (pg_qs).
+\set azure '''azure_pg_admin'', ''azuresu'', ''azure_superuser'', ''replication'', ''localadmin'', ''pgqs_secure_reader'''
 
 SELECT format('database|-|owner=%s encoding=%s collate=%s ctype=%s provider=%s acl=%s', pg_get_userbyid(d.datdba),
        pg_encoding_to_char(d.encoding), d.datcollate, d.datctype, d.datlocprovider,
