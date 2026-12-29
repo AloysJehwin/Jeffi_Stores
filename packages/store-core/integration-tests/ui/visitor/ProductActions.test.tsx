@@ -32,7 +32,7 @@ vi.mock('@/components/shared/InCartQtyHint', async (orig: () => Promise<any>) =>
 vi.mock('@/components/visitor/pdp/StickyAddToCartBar', () => ({ default: ({ name, adding, unitLabel }: any) => <div data-testid="sticky" data-unit={unitLabel ?? ''}>{`${name}:${adding}`}</div> }))
 vi.mock('@/components/subscriptions/SubscribeOption', () => ({ default: ({ isSubscription }: any) => <div data-testid="subscribe">{String(isSubscription)}</div> }))
 
-import ProductActions, { useProductPurchase, PurchaseButtons, PurchaseNotices, PurchasePrice } from '@/components/visitor/ProductActions'
+import ProductActions, { useProductPurchase, PurchaseButtons, PurchaseNotices, PurchaseOptions, PurchasePrice } from '@/components/visitor/ProductActions'
 import { resolveEdd } from '@/lib/shipping/edd-cache'
 
 const fetchMock = vi.fn()
@@ -317,6 +317,22 @@ describe('ProductActions', () => {
     expect(screen.queryByRole('button', { name: 'Var v14' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Show all 15 options' }))
     expect(screen.getByRole('button', { name: 'Var v14' })).toBeInTheDocument()
+  })
+
+  it('as a dropdown the options are a list of our own, one sold out named so, a long one with a search', () => {
+    const Options = (props: any) => <PurchaseOptions s={useProductPurchase(props)} style="dropdown" />
+    const field = () => screen.getByRole('combobox', { name: 'Select Size' })
+    const few = render(<Options {...base({ variants: [variant('a'), variant('b', { stock_status: 'Out of Stock' })] })} />)
+    expect(field()).toHaveTextContent('Var a')
+    fireEvent.click(field())
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('option', { name: 'Var b (Out of Stock)' }))
+    expect(field()).toHaveTextContent('Var b (Out of Stock)')
+    few.unmount()
+    render(<Options {...base({ variants: Array.from({ length: 12 }, (_, i) => variant(`v${i}`)) })} />)
+    fireEvent.click(field())
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'v11' } })
+    expect(screen.getAllByRole('option')).toHaveLength(1)
   })
 
   it('passes the subscription flag and the product name to the sticky bar', () => {

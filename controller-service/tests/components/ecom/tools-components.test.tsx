@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 
 vi.mock('next-intl', () => ({ useLocale: () => 'en', useTranslations: () => (key: string) => key }))
 
@@ -26,6 +26,19 @@ describe('free tool components', () => {
     render(<InvoiceGenerator />)
     expect(screen.getByLabelText('tools.invoice.number')).toBeTruthy()
     expect(screen.getByLabelText('tools.invoice.preview')).toBeTruthy()
+  })
+
+  it('InvoiceGenerator puts the state found by typing and the day picked on the invoice', () => {
+    render(<InvoiceGenerator />)
+    const preview = screen.getByLabelText('tools.invoice.preview')
+    fireEvent.click(screen.getAllByRole('combobox', { name: 'tools.invoice.state' })[1])
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'tamil' } })
+    fireEvent.click(screen.getByRole('option', { name: 'Tamil Nadu (33)' }))
+    expect(preview.textContent).toContain('Tamil Nadu (33)')
+    fireEvent.click(screen.getByRole('button', { name: 'tools.invoice.date' }))
+    const day = document.querySelector<HTMLElement>('[data-day$="-10"]')!
+    fireEvent.click(day)
+    expect(preview.textContent).toContain(`tools.invoice.date: ${day.dataset.day}`)
   })
 
   it('MarginCalculator asks for cost and price', () => {

@@ -85,7 +85,8 @@ describe('AccountTransactions', () => {
     expect(screen.getByText('Order #JS-1002')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'All' }))
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Razorpay' } })
+    fireEvent.click(screen.getByRole('combobox', { name: 'All Methods' }))
+    fireEvent.click(screen.getByRole('option', { name: 'Razorpay' }))
     expect(screen.getByText('Order #JS-1001')).toBeInTheDocument()
     expect(screen.getByText('Order #JS-1003')).toBeInTheDocument()
     expect(screen.queryByText('Order #JS-1002')).toBeNull()

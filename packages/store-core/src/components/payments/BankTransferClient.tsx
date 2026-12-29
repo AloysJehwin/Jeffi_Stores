@@ -7,6 +7,7 @@ import { DEFAULT_CURRENCY, TIME_ZONE, readTypedAmount, typedAmount, zonedToday }
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import LocaleLink from '@/components/i18n/LocaleLink'
+import DatePicker from '@/components/ui/DatePicker'
 
 /** GET /api/orders/[id]/bank-transfer. */
 export interface BankTransferView {
@@ -299,18 +300,19 @@ export default function BankTransferClient({ orderId, orderHref, headers }: { or
             <input id={`${uid}-utr`} value={utr} onChange={e => setUtr(e.target.value.replace(/\s+/g, ''))} maxLength={35} autoComplete="off" autoCapitalize="characters" spellCheck={false} aria-describedby={`${uid}-utr-hint`} className={`ui-input ${field} font-mono`} />
             <p id={`${uid}-utr-hint`} className="mt-1 text-xs text-foreground-muted">{t('bankTransfer.utrHint')}</p>
           </div>
-          <div className="grid grid-cols-2 items-end gap-3">
-            <div>
+          {/* Side by side while the date's words fit ("26 de dez. de 2026"), else one below the other. */}
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="min-w-[8rem] flex-1">
               <label htmlFor={`${uid}-amount`} className={label}>
                 {t('bankTransfer.amountField')}
               </label>
               <input id={`${uid}-amount`} value={amount ?? plain} onChange={e => setAmount(e.target.value)} inputMode="decimal" autoComplete="off" className={`ui-input ${field} tabular-nums`} />
             </div>
-            <div>
+            <div className="min-w-fit flex-1">
               <label htmlFor={`${uid}-date`} className={label}>
                 {t('bankTransfer.dateLabel')}
               </label>
-              <input id={`${uid}-date`} type="date" value={paidOn} max={today()} onChange={e => setPaidOn(e.target.value)} className={`ui-input ${field}`} />
+              <DatePicker id={`${uid}-date`} className="w-full" triggerClassName={`ui-input ${field} max-md:text-[16px]`} value={paidOn} max={today()} onChange={setPaidOn} />
             </div>
           </div>
 

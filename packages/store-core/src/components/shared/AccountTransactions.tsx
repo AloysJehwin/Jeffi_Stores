@@ -12,6 +12,7 @@ import AccountMobileHeader from '@/components/visitor/AccountMobileHeader'
 import BusinessAccountMobileHeader from '@/components/business/AccountMobileHeader'
 import { useInfiniteList, InfiniteFooter } from '@/components/admin/kit/infinite'
 import { TransactionsSkeleton } from '@/components/visitor/skeletons/account'
+import Select from '@/components/ui/Select'
 
 interface Transaction {
   id: string
@@ -158,18 +159,14 @@ function AccountTransactions({ isBusiness }: { isBusiness: boolean }) {
               ))}
             </div>
             {availableMethods.length > 1 && (
-              <select
+              <Select
+                aria-label={tt('allMethods')}
+                inheritColor
+                triggerClassName="ui-input flex items-center justify-between text-start text-xs px-3 py-2 max-md:h-control sm:py-1 rounded-full border border-border-default bg-surface-elevated text-foreground-secondary focus:outline-none focus:ring-1 focus:ring-accent-500"
                 value={filterMethod}
-                onChange={e => setFilterMethod(e.target.value)}
-                className="ui-input text-xs px-3 py-2 max-md:h-control sm:py-1 rounded-full border border-border-default bg-surface-elevated text-foreground-secondary focus:outline-none focus:ring-1 focus:ring-accent-500"
-              >
-                <option value="all">{tt('allMethods')}</option>
-                {availableMethods.map(m => (
-                  <option key={m} value={m}>
-                    {methodLabel(m)}
-                  </option>
-                ))}
-              </select>
+                onChange={setFilterMethod}
+                options={[{ value: 'all', label: tt('allMethods') }, ...availableMethods.map(m => ({ value: m, label: methodLabel(m) }))]}
+              />
             )}
           </div>
         )}

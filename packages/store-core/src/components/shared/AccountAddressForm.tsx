@@ -3,8 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import CustomSelect from '@/components/visitor/CustomSelect'
 import PhoneInput from '@/components/shared/PhoneInput'
+import Select, { SEARCH_FROM } from '@/components/ui/Select'
 import { useLocale, useTranslations } from 'next-intl'
-import { COUNTRIES } from '@jeffi/i18n'
+import { COUNTRIES, countryWords } from '@jeffi/i18n'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { indianMobileDigits } from '@/lib/shared/phone'
 import {
@@ -54,9 +55,10 @@ export function formCountryFields(code: string, storeCountry: string, currentNam
 
 const fieldClass =
   'w-full px-4 py-2 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500'
+const selectClass = `ui-input flex items-center justify-between text-start ${fieldClass}`
 const labelClass = 'block text-sm font-medium text-foreground-secondary mb-2'
 
-/** Every country, named in the page's language. */
+/** Every country, named in the page's language; the search takes its English name and code too. */
 export function CountrySelect({ id, value, onChange }: { id: string; value: string; onChange: (code: string) => void }) {
   const ta = useTranslations('account')
   const locale = useLocale()
@@ -68,21 +70,27 @@ export function CountrySelect({ id, value, onChange }: { id: string; value: stri
       names = null
     }
     return Object.values(COUNTRIES)
-      .map(c => ({ code: c.code, name: names?.of(c.code) ?? c.english }))
-      .sort((a, b) => a.name.localeCompare(b.name, locale))
+      .map(c => ({ value: c.code, label: names?.of(c.code) ?? c.english, search: countryWords(c.code) }))
+      .sort((a, b) => a.label.localeCompare(b.label, locale))
   }, [locale])
   return (
     <div>
       <label htmlFor={id} className={labelClass}>
         {ta('addressFormat.required', { label: ta('addressFormat.country') })}
       </label>
-      <select id={id} autoComplete="country" value={value} onChange={e => onChange(e.target.value)} className={`ui-input ${fieldClass}`} required>
-        {options.map(o => (
-          <option key={o.code} value={o.code}>
-            {o.name}
-          </option>
-        ))}
-      </select>
+      <Select
+        id={id}
+        className="w-full"
+        triggerClassName={selectClass}
+        value={value}
+        // The same country again leaves the state and the postcode as they are.
+        onChange={code => code !== value && onChange(code)}
+        options={options}
+        searchable
+        required
+        autoComplete="country"
+        fromAutofill={countryCodeFor}
+      />
     </div>
   )
 }
@@ -168,21 +176,18 @@ export function IntlAddressFields({
                 {label(regionText, field)}
               </label>
               {format.regions ? (
-                <select
+                <Select
                   id={`${idPrefix}state`}
-                  autoComplete="address-level1"
+                  className="w-full"
+                  triggerClassName={selectClass}
                   value={regionOf(format, value.state)?.name ?? ''}
-                  onChange={e => onChange({ state: e.target.value })}
-                  className={`ui-input ${fieldClass}`}
+                  onChange={state => onChange({ state })}
+                  options={[{ value: '', label: ta('addressFormat.choose') }, ...format.regions.map(r => ({ value: r.name, label: r.name, search: r.code }))]}
+                  searchable={format.regions.length >= SEARCH_FROM}
                   required={needs(field)}
-                >
-                  <option value="">{ta('addressFormat.choose')}</option>
-                  {format.regions.map(r => (
-                    <option key={r.code} value={r.name}>
-                      {r.name}
-                    </option>
-                  ))}
-                </select>
+                  autoComplete="address-level1"
+                  fromAutofill={text => regionOf(format, text)?.name}
+                />
               ) : (
                 <input
                   id={`${idPrefix}state`}

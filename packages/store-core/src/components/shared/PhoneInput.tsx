@@ -2,12 +2,13 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useLocale } from 'next-intl'
-import { ltrText } from '@jeffi/i18n'
+import { countryWords, ltrText } from '@jeffi/i18n'
+import Select, { SEARCH_FROM } from '@/components/ui/Select'
 import { PHONE_COUNTRIES, dropTrunkPrefix, phoneCountry, splitPhone, type PhoneCountry } from '@/lib/shared/phone'
 
-// A country picker and a national number, kept as E.164 ('+4915123456789'). The default picker is a native select drawn
-// like the address form's country field; the controller wizard passes its own picker and error line. No words of its
-// own: callers pass the picker's name and any message.
+// A country picker and a national number, kept as E.164 ('+4915123456789'). The default picker is the kit's Select with
+// its search, drawn like the address form's country field; the controller wizard passes its own picker and error line.
+// No words of its own: callers pass the picker's name and any message.
 
 export interface PhonePickerProps {
   value: string
@@ -30,19 +31,21 @@ export interface PhoneInputProps {
   className?: string
   /** Classes for the number input, to match the surrounding form. */
   inputClassName?: string
+  /** The same for the default picker, its width included. */
+  selectClassName?: string
   /** Accessible name of the default picker. */
   countryLabel?: string
   /** The country's sample number as the placeholder. */
   showExample?: boolean
   describedBy?: string
-  /** Draws the picker in place of the native select. */
+  /** Draws the picker in place of the default one. */
   picker?: (p: PhonePickerProps) => ReactNode
   /** Shown under the field while the number's length is wrong for its country. */
   lengthError?: (country: PhoneCountry, name: string) => ReactNode
 }
 
 const selectClass =
-  'w-36 shrink-0 px-3 py-3 max-md:h-control max-md:py-0 border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500'
+  'w-36 px-3 py-3 max-md:h-control max-md:py-0 border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500'
 const inputClass =
   'min-w-0 flex-1 px-4 py-3 max-md:h-control max-md:py-0 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500'
 
@@ -73,6 +76,7 @@ export default function PhoneInput({
   autoFocus,
   className = '',
   inputClassName,
+  selectClassName,
   countryLabel,
   showExample,
   describedBy,
@@ -119,22 +123,19 @@ export default function PhoneInput({
         {picker ? (
           picker({ value: iso, onChange: pick, countries: options, nameOf })
         ) : (
-          <select
+          <Select
             aria-label={countryLabel}
-            autoComplete="tel-country-code"
+            className="shrink-0"
+            triggerClassName={`ui-input flex items-center justify-between text-start ${selectClassName ?? selectClass}`}
             value={iso}
-            onChange={e => pick(e.target.value)}
-            className={`ui-input ${selectClass}`}
-          >
-            {options
-              .map(c => ({ iso: c.iso, label: `${nameOf(c)} ${ltrText(`+${c.code}`, locale)}` }))
-              .sort((a, b) => a.label.localeCompare(b.label, locale))
-              .map(o => (
-                <option key={o.iso} value={o.iso}>
-                  {o.label}
-                </option>
-              ))}
-          </select>
+            onChange={pick}
+            options={options
+              .map(c => ({ value: c.iso, label: nameOf(c), suffix: ltrText(`+${c.code}`, locale), search: countryWords(c.iso) }))
+              .sort((a, b) => a.label.localeCompare(b.label, locale))}
+            searchable={options.length >= SEARCH_FROM}
+            autoComplete="tel-country-code"
+            fromAutofill={text => splitPhone(`+${text.replace(/\D/g, '')}`, iso).country.iso}
+          />
         )}
         <input
           id={id}
