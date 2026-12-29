@@ -208,6 +208,17 @@ describe('afterCall', () => {
     expect([...events, ...none]).toEqual([])
   })
 
+  it('somebody who said no after asking for a change gets no link, and the team no bell', async () => {
+    const events = world()
+    h.contact = { ...lead, status: 'not_interested' }
+    expect(await afterCall('k1', 'change_applied', done, noWait)).toBeNull()
+    expect(await afterCall('k1', 'change_failed', failed, noWait)).toBeNull()
+    expect(h.send).not.toHaveBeenCalled()
+    expect(h.notify).not.toHaveBeenCalled()
+    expect(h.draft).not.toHaveBeenCalled()
+    expect(events).toEqual([])
+  })
+
   it('keeps a link that may not go on the timeline: the program off, the templates spent, WhatsApp refused; a test number goes', async () => {
     const events = world()
     h.program.mockResolvedValue({ enabled: false, test_numbers: [] })

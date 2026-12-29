@@ -112,8 +112,9 @@ async function endsSlow(callId: string, wait: (ms: number) => Promise<unknown>):
   return false
 }
 
+// Opted out, suppressed, or said no since asking: no link, and no bell for the team.
 const stopped = async (c: Pick<OutreachContact, 'status' | 'opted_out_at' | 'phone'>) =>
-  !!c.opted_out_at || c.status === 'opted_out' || c.status === 'suppressed' || (await isSuppressed(c.phone))
+  !!c.opted_out_at || c.status === 'opted_out' || c.status === 'suppressed' || c.status === 'not_interested' || (await isSuppressed(c.phone))
 
 /** Takes the change's end under the contact's lock, which also waits out a build's transaction; null if taken already, rolled back, or they may not be reached. */
 async function claim(contactId: string, kind: string, changeId: string, callId: string, asked?: string): Promise<OutreachContact | null> {
