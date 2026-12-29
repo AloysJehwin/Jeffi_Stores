@@ -84,6 +84,21 @@ describe('saveShowcaseDetails, a copy older than the site', () => {
   })
 })
 
+describe('saveShowcaseDetails, their own words', () => {
+  it('shows a tagline, About or profession changed here at once: the page word stored over it goes, the others stay', async () => {
+    const SITE = 'ad4f2c52-1b7e-4a39-9a4f-0d6c0b7c2d15'
+    const business = { name: 'Sample Bakes', tagline: 'Bakes for every table', about: 'We bake.', profession: 'Bakery' }
+    m.getOwnedShowcase.mockResolvedValue({ id: SITE, slug: 'bakes', business, content: { services: [], work: [], reviews: [], stats: [], faqs: [], words: { headline: 'Fresh bakes daily', story_text: 'We bake for families.', cta: 'Order a cake' } } })
+    m.updateShowcase.mockImplementation(async (_id: string, patch: object) => ({ id: SITE, slug: 'bakes', ...patch }))
+    await saveShowcaseDetails('owner-1', SITE, { business: { ...business, tagline: 'Bread the way my grandmother made it' } })
+    const words = m.updateShowcase.mock.calls[0][1].content.words
+    expect(words).toMatchObject({ story_text: 'We bake for families.', cta: 'Order a cake' })
+    expect(words.headline).toBeUndefined()
+    await saveShowcaseDetails('owner-1', SITE, { business: { ...business, hours: '8 to 8' } })
+    expect(m.updateShowcase.mock.calls[1][1].content).toBeUndefined()
+  })
+})
+
 describe('saveShowcaseDetails, the map link', () => {
   const SITE = '6f0f1c52-1b7e-4a39-9a4f-0d6c0b7c2d11'
   const PLACE = 'https://www.google.com/maps/place/Lens/@13.05,80.25,17z/data=!3m1!4b1!8m2!3d13.0512!4d80.2489'

@@ -3,8 +3,10 @@ import { businessWorkspace } from '@/lib/showcase/workspace'
 import { createShowcaseDraft, getOwnedShowcase, updateShowcase, type ShowcaseSiteRow } from '@/lib/showcase/store'
 import { setShowcaseSlug } from '@/lib/showcase/builder-data'
 import { cleanBusiness, cleanContent } from '@/lib/showcase/clean'
+import { cleanWords, tradeOf, type ShowcaseWords } from '@/lib/showcase/words'
 import { withMapPin } from '@/lib/showcase/map-link'
-import type { ShowcaseView } from '@/lib/showcase/types'
+import type { ShowcaseBusiness, ShowcaseView } from '@/lib/showcase/types'
+import { OWN_FIELDS, ownWordKeys } from './own-words'
 
 // A Showcase as the builder (signup and dashboard editor) works on it: an owner may have several; each builder page
 // names its site (?site=, /dashboard/showcase/[siteId]), and a new one is created as a draft by the first save of the
@@ -55,6 +57,16 @@ function untouched<T extends object>(sent: T, base: object, now: object): T {
   return out as T
 }
 
+/** The page words without the ones stored over a tagline, About or profession the owner changed: theirs show at once. */
+function freedWords(site: ShowcaseSiteRow, after: ShowcaseBusiness): ShowcaseWords | null {
+  const changed = OWN_FIELDS.filter(f => after[f] && !same(after[f], site.business[f]))
+  const words = cleanWords(site.content?.words)
+  const keys = changed.length ? ownWordKeys(after, words.trade ?? tradeOf(after.profession, site.content?.services), changed).filter(k => words[k]) : []
+  if (!keys.length) return null
+  for (const k of keys) delete words[k]
+  return words
+}
+
 /**
  * The Details step (or the editor's forms) saved for `siteId`, or, without one, a new draft created on the first save
  * that has a name and an address. `content` is left as it is when not sent. A draft's address may change; a live
@@ -83,7 +95,9 @@ export async function saveShowcaseDetails(ownerId: string, siteId: unknown, inpu
     return created.ok ? created : { ...created, field: 'slug' }
   }
   // The details save even when the new address can't be taken; the answer says why it wasn't.
-  const saved = await updateShowcase(site.id, { business, ...(content ? { content } : {}) })
+  const freed = freedWords(site, business)
+  const next = freed ? cleanContent({ ...(content ?? site.content), words: freed }) : content
+  const saved = await updateShowcase(site.id, { business, ...(next ? { content: next } : {}) })
   if (!saved) return done(null)
   await refit(saved)
   if (typeof input.slug === 'string' && input.slug.trim() && input.slug.trim().toLowerCase() !== saved.slug) {

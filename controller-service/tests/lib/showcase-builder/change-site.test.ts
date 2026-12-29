@@ -379,6 +379,14 @@ describe('writeWords', () => {
     expect(h.session.spent_inr).toBe(8)
   })
 
+  it('never writes over their own tagline, About or profession: those stay the headline, the story and the line above', async () => {
+    h.site.business = { ...h.site.business, tagline: 'Bread the way my grandmother made it', about: 'We bake the bread our grandmother taught us.' }
+    h.answers.push({ words: { headline: 'Bakes for every table', story_text: 'We bake for families.', eyebrow: 'Fresh bakes', lead: 'Cakes and breads, baked fresh in Madurai.' }, services: [], questions: [] })
+    expect((await writeWords(h.site)).ok).toBe(true)
+    expect(h.site.content.words).toMatchObject({ lead: 'Cakes and breads, baked fresh in Madurai.' })
+    for (const k of ['headline', 'story_text', 'eyebrow']) expect(h.site.content.words).not.toHaveProperty(k)
+  })
+
   it('a word set while the words were written wins', async () => {
     h.during = () => (h.site = { ...h.site, content: { ...h.site.content, words: { cta: 'Call us today' } } })
     h.answers.push({ words: { cta: 'Order a cake', headline: 'Fresh from the oven' } })

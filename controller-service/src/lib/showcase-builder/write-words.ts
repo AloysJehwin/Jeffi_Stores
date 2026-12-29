@@ -7,6 +7,7 @@ import type { ShowcaseService } from '@/lib/showcase/types'
 import { cleanWords, fitWord, wordSpec, WORDS, type WordKey } from '@/lib/showcase/words'
 import { siteFunded } from './budget'
 import { siteTrade } from './design'
+import { ownWordKeys } from './own-words'
 
 // The site's words, its services' descriptions and its questions in ONE call (at most 3,500 tokens out) on what is left
 // of the site's one budget; the business's kind and story are read from the notes in the same call when it has none.
@@ -87,7 +88,9 @@ function describedServices(have: ShowcaseService[], suggested: ReturnType<typeof
 export async function writeWords(site: ShowcaseSiteRow, o: { notes?: string | null; fresh?: boolean; keep?: readonly string[] } = {}): Promise<WordsResult> {
   const own = cleanWords(site.content.words)
   // `fresh` writes again every text but the ones in `keep` (the person's own), as for another trade.
-  const open = WORDS.map(w => w.key).filter(k => !own[k] || (o.fresh && !o.keep?.includes(k)))
+  // Their own tagline, About and profession stay on the page: the words those fill are never written.
+  const theirs = ownWordKeys(site.business, siteTrade(site))
+  const open = WORDS.map(w => w.key).filter(k => !theirs.includes(k) && (!own[k] || (o.fresh && !o.keep?.includes(k))))
   const notes = (o.notes ?? '').replace(/\s+/g, ' ').trim().slice(0, NOTES_MAX)
   try {
     const out = await siteFunded(site, () => ask(site, open, notes))
