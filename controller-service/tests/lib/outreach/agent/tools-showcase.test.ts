@@ -202,6 +202,14 @@ describe('startPreview twice', () => {
     expect(previewSeed({ inputs }, { business_name: 'Ravi Stores' })?.services).toEqual(['Sweet boxes', 'Wedding orders', 'Festival hampers'])
     expect(previewSeed({ inputs }, { business_name: 'Sri Ganesh Sweets' })).toBeUndefined()
   })
+
+  it('hands it the reviews pasted on the start form as text, at most 20,000 characters, unless they are another business\'s', () => {
+    const reviews = ' Fresh sweets every day. ★★★★★\n\nQuick service and fair prices. ★★★★ '
+    const inputs = { business_name: 'Ravi Stores', reviews }
+    expect(previewSeed({ inputs }, { business_name: 'Ravi Stores' })).toEqual({ reviews: reviews.trim() })
+    expect(previewSeed({ inputs: { ...inputs, reviews: 'x'.repeat(20500) } }, { business_name: 'Ravi Stores' })?.reviews).toHaveLength(20000)
+    expect(previewSeed({ inputs }, { business_name: 'Sri Ganesh Sweets' })).toBeUndefined()
+  })
 })
 
 describe('startPreview on a later call', () => {
