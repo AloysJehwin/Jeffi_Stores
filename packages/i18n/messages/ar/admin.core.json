@@ -2289,7 +2289,10 @@
       "sent": "وقت الإرسال",
       "addresses": "المستلم والمرسل",
       "record": "السجل",
-      "template": "القالب"
+      "template": "القالب",
+      "when": "الوقت",
+      "ip": "عنوان IP",
+      "changes": "التغييرات"
     }
   },
   "dataSource": {

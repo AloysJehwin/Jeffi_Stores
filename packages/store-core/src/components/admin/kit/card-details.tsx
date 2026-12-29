@@ -14,6 +14,8 @@ export interface CardDetail<T> {
   render: (r: T) => ReactNode
   /** An extra column the person added: its value as text. */
   extra?: boolean
+  /** An added column that holds a number: a table sets it to the end. */
+  num?: boolean
 }
 
 /** The details as the person chose them for the list (its registry key); the given ones, in their order, until then. */
@@ -21,7 +23,7 @@ export function useCardDetails<T>({ list, details, rows, id }: { list: string; d
   const cols = useMemo(() => details.map((d): DataCol<T> => ({ key: d.key, label: d.label, render: d.render })), [details])
   const own = useOwnColumns({ list }, cols, id, false)
   useAskValues(own.need, rows)
-  return useMemo(() => own.cols.map(c => ({ key: c.key, label: String(c.label), render: c.render, extra: c.key.startsWith('+') })), [own.cols])
+  return useMemo(() => own.cols.map(c => ({ key: c.key, label: String(c.label), render: c.render, extra: c.key.startsWith('+'), ...(c.num ? { num: true } : {}) })), [own.cols])
 }
 
 /** Once the person chose the list's columns: the chosen details a card does not show by itself, in the chosen order. */

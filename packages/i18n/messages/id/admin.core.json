@@ -2289,7 +2289,10 @@
       "sent": "Terkirim",
       "addresses": "Kepada dan dari",
       "record": "Catatan",
-      "template": "Templat"
+      "template": "Templat",
+      "when": "Waktu",
+      "ip": "Alamat IP",
+      "changes": "Perubahan"
     }
   },
   "dataSource": {

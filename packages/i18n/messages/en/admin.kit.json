@@ -383,6 +383,7 @@
         "note": "Note",
         "asin": "ASIN",
         "parent_sku": "Parent SKU",
+        "sku_prefix": "SKU prefix",
         "price": "Price",
         "issues": "Issues",
         "synced_at": "Synced",
@@ -392,7 +393,11 @@
         "cc": "Cc",
         "bcc": "Bcc",
         "delivery": "Delivery status",
-        "provider": "Provider"
+        "provider": "Provider",
+        "date_time": "Date and time",
+        "record_id": "Record ID",
+        "changed_fields": "Changed fields",
+        "user_agent": "User agent"
       },
       "retry": "Couldn't load. Try again",
       "notLoaded": "Couldn't load",

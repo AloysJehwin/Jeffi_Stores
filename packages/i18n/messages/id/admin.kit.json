@@ -383,6 +383,7 @@
         "note": "Catatan",
         "asin": "ASIN",
         "parent_sku": "SKU induk",
+        "sku_prefix": "Prefiks SKU",
         "price": "Harga",
         "issues": "Masalah",
         "synced_at": "Disinkronkan",
@@ -392,7 +393,11 @@
         "cc": "Cc",
         "bcc": "Bcc",
         "delivery": "Status pengiriman",
-        "provider": "Penyedia"
+        "provider": "Penyedia",
+        "date_time": "Tanggal dan waktu",
+        "record_id": "ID catatan",
+        "changed_fields": "Kolom yang diubah",
+        "user_agent": "Agen pengguna"
       },
       "retry": "Gagal memuat. Coba lagi",
       "notLoaded": "Gagal memuat",

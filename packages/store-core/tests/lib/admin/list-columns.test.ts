@@ -17,7 +17,7 @@ import { query, queryMany } from '@/lib/shared/db'
 const root = path.resolve(__dirname, '../../../../..')
 const MESSAGES = path.join(root, 'packages/i18n/messages')
 const labelsOf = (locale: string): Record<string, string> => JSON.parse(fs.readFileSync(path.join(MESSAGES, locale, 'admin.kit.json'), 'utf8')).listTools.columns.label
-const OWN_LISTS = ['orders', 'products', 'customers', 'coupons', 'brands', 'suppliers', 'business_customers', 'business_rfqs', 'enquiries', 'messaging', 'review_forms', 'subscriptions', 'wallet', 'amazon.listings', 'quotations', 'purchase-orders', 'cash_sale', 'packing_slips', 'pickups', 'returns', 'replacements', 'reviews', 'logs.email', 'logs.sms', 'logs.whatsapp']
+const OWN_LISTS = ['orders', 'products', 'customers', 'coupons', 'brands', 'categories', 'suppliers', 'business_customers', 'business_rfqs', 'enquiries', 'messaging', 'review_forms', 'subscriptions', 'wallet', 'amazon.listings', 'quotations', 'purchase-orders', 'cash_sale', 'packing_slips', 'pickups', 'returns', 'replacements', 'reviews', 'logs.email', 'logs.sms', 'logs.whatsapp', 'audit']
 // Every extra column of a list, also those that take a scope of their own.
 const all = (e: FilterEntity) => listColumnsOf(e, () => true)
 const lists = Object.values(FILTER_ENTITIES).filter(e => all(e).length)

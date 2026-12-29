@@ -383,6 +383,7 @@
         "note": "గమనిక",
         "asin": "ASIN",
         "parent_sku": "పేరెంట్ SKU",
+        "sku_prefix": "SKU ప్రిఫిక్స్",
         "price": "ధర",
         "issues": "సమస్యలు",
         "synced_at": "సింక్ అయింది",
@@ -392,7 +393,11 @@
         "cc": "Cc",
         "bcc": "Bcc",
         "delivery": "డెలివరీ స్థితి",
-        "provider": "ప్రొవైడర్"
+        "provider": "ప్రొవైడర్",
+        "date_time": "తేదీ మరియు సమయం",
+        "record_id": "రికార్డు ID",
+        "changed_fields": "మారిన ఫీల్డ్‌లు",
+        "user_agent": "యూజర్ ఏజెంట్"
       },
       "retry": "లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి",
       "notLoaded": "లోడ్ కాలేదు",
