@@ -173,7 +173,7 @@ export async function wearDesign(site: ShowcaseSiteRow, session: StudioSession, 
     progress: { done: [SHOWCASE_PAGE_KEY], failed: [], total: 1, message: `Made from the ${drawn.direction.name} design`, at: new Date().toISOString() },
     error: null,
   })
-  if (!saved) return { ok: false, status: 404, error: 'Your site could not be found. Reload the page.' }
+  if (!saved) return { ok: false, status: 404, error: 'Your site could not be found. Reload the page.', code: 'gone' }
   if (site.status === 'draft') await copyStudioPage(site, saved).catch(err => console.warn('[showcase design] page not copied:', (err as Error).message))
   // A paid design leaving or coming back keeps what the owner left on it (showcase-custom/own.ts).
   if (!was.startsWith(CUSTOM_DESIGN) && !recipe.id.startsWith(CUSTOM_DESIGN)) return { ok: true, site, session: saved }
@@ -198,7 +198,7 @@ export async function useDesign(site: ShowcaseSiteRow, designId: string, o: { co
   const session = await startShowcaseStudio(site.ownerId, site)
   if (designId.startsWith(CUSTOM_DESIGN)) return wearDesign(site, session, { id: designId, colours: '' })
   const design = showcaseDesign(designId)
-  if (!design) return { ok: false, status: 404, error: 'That design does not exist.' }
+  if (!design) return { ok: false, status: 404, error: 'That design does not exist.', code: 'no_such_design' }
   const now = recipeOf(session)
   const worn = now ? showcaseDesign(now.id) : null
   const palette = lookPalette(design.look, o.colours) ?? (worn?.look === design.look ? lookPalette(design.look, now!.colours) : null) ?? LOOK_PALETTES[design.look][0]
@@ -222,13 +222,13 @@ export async function useSection(site: ShowcaseSiteRow, kind: SectionKind, versi
   const all = versionsFor(w.design.look, kind, whatItHas(site))
   const now = shownVersion(w.session.pages?.[SHOWCASE_PAGE_KEY], kind)?.id
   const pick = version === 'next' ? all[(all.findIndex(v => v.id === now) + 1) % Math.max(1, all.length)] : all.find(v => v.id === version)
-  if (!pick) return { ok: false, status: 404, error: 'That section does not fit this site yet.' }
+  if (!pick) return { ok: false, status: 404, error: 'That section does not fit this site yet.', code: 'not_fit' }
   return wearDesign(site, w.session, { ...w.recipe, use: { ...w.recipe.use, [kind]: pick.id }, hide: (w.recipe.hide ?? []).filter(k => k !== kind) })
 }
 
 /** A kind out of the page or back in; the header, the opening and the contact section always show. */
 export async function showSection(site: ShowcaseSiteRow, kind: SectionKind, shown: boolean): Promise<DesignResult> {
-  if (!shown && KEPT_KINDS.includes(kind)) return { ok: false, status: 400, error: 'This section always shows.' }
+  if (!shown && KEPT_KINDS.includes(kind)) return { ok: false, status: 400, error: 'This section always shows.', code: 'always_shows' }
   const w = await worn(site)
   if (!w) return NO_DESIGN
   const hide = (w.recipe.hide ?? []).filter(k => k !== kind)
@@ -258,7 +258,7 @@ export async function moveSection(site: ShowcaseSiteRow, kind: SectionKind, to: 
   const w = await worn(site)
   if (!w) return NO_DESIGN
   const order = placed(sectionRows(w.design, w.recipe, w.session.pages?.[SHOWCASE_PAGE_KEY], whatItHas(site)).map(r => r.kind), kind, to)
-  if (!order) return { ok: false, status: 400, error: 'That section cannot move there.' }
+  if (!order) return { ok: false, status: 400, error: 'That section cannot move there.', code: 'cannot_move' }
   return wearDesign(site, w.session, { ...w.recipe, order })
 }
 
