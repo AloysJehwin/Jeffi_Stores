@@ -1,0 +1,71 @@
+# Coroot's settings and alert rules. Its CRD comes with the operator (50-observability.yaml), so this is not in the
+# kustomization: apply-platform.sh installs it, and every release applies it (rollout.sh platform prep).
+apiVersion: coroot.com/v1
+kind: Coroot
+metadata: { name: coroot, namespace: observability }
+spec:
+  metricsRefreshInterval: 15s
+  # Retention: ClickHouse drops logs/traces/profiles older than 14 days (TTL), so storage stays bounded.
+  logsTTL: 14d
+  tracesTTL: 14d
+  profilesTTL: 14d
+  storage: { size: 5Gi }
+  prometheus:
+    retention: 7d
+    storage: { size: 10Gi }
+    resources: { requests: { memory: 256Mi }, limits: { memory: 768Mi } }
+  clickhouse:
+    shards: 1
+    replicas: 1
+    storage: { size: 15Gi }
+    resources: { requests: { memory: 512Mi }, limits: { memory: 1536Mi } }
+  resources: { requests: { memory: 128Mi }, limits: { memory: 512Mi } }
+  nodeAgent:
+    resources: { requests: { cpu: 50m, memory: 128Mi }, limits: { memory: 1Gi } }
+  # A rule needs its `selector`: without one Coroot closes its alerts again at every check. No dollar sign in here:
+  # Coroot replaces it with an environment variable. The waiting time stands in the expression, as `for` also counts two
+  # short peaks half an hour apart.
+  projects:
+    - name: default # the name Coroot gives its first project; another name here would make a second, empty one
+      # The agents send no key, which Coroot takes for its only project. The operator makes this one, as it asks for one.
+      apiKeys: [{ description: agents, keySecret: { name: coroot-project-key, key: api-key } }]
+      alertingRules:
+        # One empty answer is enough for it, so only where an app of ours asked: the cluster's name server passes on
+        # everyone's questions.
+        - { id: dns-nxdomain-errors, selector: { type: applications, applicationIdPatterns: ['jeffi:*', 'tenant-*:*'] } }
+        # Reports the one disk once per app on it, and at 80%.
+        - { id: storage-space, enabled: false }
+        - id: disk-nearly-full
+          name: Disk nearly full
+          severity: warning
+          selector: { type: all }
+          keepFiringFor: 10m
+          source:
+            type: promql
+            promql:
+              expression: >-
+                100 * min_over_time((max by (hostname, device) (
+                container_resources_disk_used_bytes / container_resources_disk_size_bytes
+                * on (machine_id, system_uuid) group_left (hostname) max by (machine_id, system_uuid, hostname) (node_info)
+                ))[15m:1m]) > 85
+          templates:
+            summary: 'Disk {{ .device }} on {{ .hostname }} is {{ printf "%.0f" .value }}% full'
+            description: Over 85% for 15 minutes, so clearing out old images no longer helps. Pods are evicted from 90%.
+        # Its limit of 10 ms is meant for one data centre; the stores' server in the US is 190 ms away.
+        - { id: network-rtt, enabled: false }
+        - id: node-link-slow
+          name: Slow link between the servers
+          severity: warning
+          selector: { type: all }
+          keepFiringFor: 10m
+          source:
+            type: promql
+            promql:
+              expression: >-
+                1000 * min_over_time((max by (node) (
+                label_join(container_net_latency_seconds, "internal_ip", "", "destination_ip")
+                * on (internal_ip) group_left (node) max by (internal_ip, node) (kube_node_info)
+                ))[10m:1m]) > 400
+          templates:
+            summary: 'The way to server {{ .node }} takes {{ printf "%.0f" .value }} ms'
+            description: Over 400 ms for 10 minutes; India to the US takes about 190 ms.

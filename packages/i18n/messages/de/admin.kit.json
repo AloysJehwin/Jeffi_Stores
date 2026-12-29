@@ -240,6 +240,9 @@
   "actions": {
     "noWriteAccess": "Sie haben keine Schreibberechtigung",
     "copy": "Kopieren",
+    "details": "Details",
+    "moreChips": "+{count}",
+    "moreChipsLabel": "Details: {count} weitere",
     "done": "Fertig.",
     "failed": "Etwas ist schiefgelaufen.",
     "kind": {

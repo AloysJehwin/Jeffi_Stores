@@ -23,6 +23,18 @@ describe('SupportInfoPane', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
+  it("holds the chat's facts the phone's top leaves out: channel, ticket, reply window, own number, language", () => {
+    const bus = renderHook(() => useSupportBus()).result.current
+    const waWindowExpiresAt = new Date(Date.now() + 5 * 3_600_000).toISOString()
+    render(<SupportInfoPane session={{ ...session, channel: 'whatsapp', ticket: 'T-7', waProvider: 'meta', customerLang: 'hi', waWindowExpiresAt }} bus={bus} onClose={vi.fn()} />)
+    const facts = document.querySelector('[data-chat-facts]') as HTMLElement
+    expect(facts.textContent).toContain('WhatsApp')
+    expect(facts.textContent).toContain('T-7')
+    expect(facts.textContent).toMatch(/Reply window open until/)
+    expect(facts.textContent).toContain('Your number')
+    expect(facts.textContent).toContain('Customer writes in Hindi')
+  })
+
   it('has no account link for an unmatched customer', () => {
     const bus = renderHook(() => useSupportBus()).result.current
     render(<SupportInfoPane session={{ ...session, customer: { ...session.customer, id: null } }} bus={bus} onClose={vi.fn()} />)

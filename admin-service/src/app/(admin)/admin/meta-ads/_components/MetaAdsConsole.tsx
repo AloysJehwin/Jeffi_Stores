@@ -519,7 +519,7 @@ function Body({ tab, d, status, range, onChanged }: { tab: MadsTab; d: any; stat
       const p = d.previous
       return (
         <div className="space-y-5 max-md:space-y-4">
-          <WidgetArea area="meta_ads.console.kpis">
+          <WidgetArea area="meta_ads.console.kpis" period={range}>
             <Kpi label={t('metaAds.cols.spend')} value={money(k.spend)} delta={change(k.spend, p.spend)} invert />
             <Kpi
               label={t('metaAds.overview.purchasesMeta')}
@@ -537,7 +537,7 @@ function Body({ tab, d, status, range, onChanged }: { tab: MadsTab; d: any; stat
             <Kpi label={t('metaAds.overview.reach')} value={count(k.reach)} sub={t('metaAds.overview.impressionsSub', { impressions: count(k.impressions) })} />
             <Kpi label={t('metaAds.cols.costPerPurchase')} value={price(k.cpa)} sub={t('metaAds.overview.cpcSub', { cpc: money(k.cpc, 2) })} />
           </WidgetArea>
-          <WidgetArea area="meta_ads.console.trend" kind="blocks" cols={1}>
+          <WidgetArea area="meta_ads.console.trend" period={range} kind="blocks" cols={1}>
           <Section title={t('metaAds.overview.byDay')}>
             {d.daily.length ? (
               <TrendChart
@@ -697,7 +697,8 @@ function CapiView({ d, status, onChanged }: { d: any; status: any; onChanged: ()
   const sent = Number(c.sent ?? 0)
   return (
     <div className="space-y-5 max-md:space-y-4">
-      <WidgetArea area="meta_ads.console.kpis_2">
+      {/* The send counts are the last 30 days, whatever range the reports have. */}
+      <WidgetArea area="meta_ads.console.kpis_2" period={lastDays(30)}>
         <Kpi label={t('metaAds.capi.sent30')} value={count(sent)} highlight />
         <Kpi label={t('metaAds.capi.failed')} value={count(Number(c.failed ?? 0))} />
         <Kpi

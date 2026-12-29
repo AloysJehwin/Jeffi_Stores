@@ -5,15 +5,16 @@ import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { wholeMoney, type AnalyticsData } from './analytics'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import type { Period } from '@/lib/overview/period'
 
-export function AnalyticsKpis({ totals }: { totals: AnalyticsData['totals'] }) {
+export function AnalyticsKpis({ totals, period }: { totals: AnalyticsData['totals']; period?: Period | null }) {
   const t = useTranslations('admin.commerce')
   const india = useStoreIsIndia()
   const f = useStoreFormatters()
   const cur = useStoreConfig().region?.currency
   const sold = { count: totals.quantitySold, shown: numStr(totals.quantitySold, cur) }
   return (
-    <WidgetArea area="products.detail.analytics.kpis">
+    <WidgetArea area="products.detail.analytics.kpis" period={period}>
       <Kpi label={t('products.analytics.views')} value={numStr(totals.views, cur)} sub={t('products.analytics.unique', { count: numStr(totals.uniqueViewers, cur) })} />
       <Kpi label={t('products.analytics.cartAdds')} value={numStr(totals.cartAdds, cur)} sub={totals.activeCarts > 0 ? t('products.analytics.activeNow', { count: totals.activeCarts }) : undefined} />
       <Kpi label={t('products.analytics.orders')} value={numStr(totals.orders, cur)} sub={t('products.analytics.unitsSold', sold)} />

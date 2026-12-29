@@ -104,7 +104,7 @@ export default function MessageList({ messages, isMine, labelFor, showTicks, onR
   }
 
   return (
-    <div className={`relative min-h-0 flex-1 ${className}`}>
+    <div data-content="" className={`relative min-h-0 flex-1 ${className}`}>
       <div ref={box} onScroll={onScroll} className="absolute inset-0 overflow-y-auto overscroll-contain px-3 sm:px-4 py-3 space-y-1.5">
         {ready && <OlderHistory {...history} hasMore={hasMore} />}
         {messages.length === 0 && empty}

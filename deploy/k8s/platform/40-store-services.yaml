@@ -18,6 +18,9 @@ spec:
     metadata:
       labels: { app: storefront-service, jeffi.io/service: storefront, jeffi.io/tenant: jeffi-stores }
     spec:
+      # Names with two dots or more (outside hosts, full cluster names) are asked as written, not first with the
+      # cluster's four search endings (ndots 5): four to eight lookups fewer per connection. Short names still get them.
+      dnsConfig: { options: [{ name: ndots, value: '2' }] }
       automountServiceAccountToken: false
       priorityClassName: jeffi-platform-core
       nodeSelector: { jeffi.io/role: core }
@@ -142,6 +145,7 @@ spec:
     metadata:
       labels: { app: admin-service, jeffi.io/service: admin, jeffi.io/tenant: jeffi-stores }
     spec:
+      dnsConfig: { options: [{ name: ndots, value: '2' }] }
       automountServiceAccountToken: false
       priorityClassName: jeffi-platform-core
       nodeSelector: { jeffi.io/role: core }
@@ -267,6 +271,7 @@ spec:
     metadata:
       labels: { app: business-service, jeffi.io/service: business, jeffi.io/tenant: jeffi-stores }
     spec:
+      dnsConfig: { options: [{ name: ndots, value: '2' }] }
       automountServiceAccountToken: false
       priorityClassName: jeffi-platform-core
       nodeSelector: { jeffi.io/role: core }

@@ -66,3 +66,8 @@ export const PALETTE: Record<string, string> = {
 export const PALETTE_KEYS = Object.keys(PALETTE)
 
 export const colorOf = (c: string | undefined, i: number) => (c ? (PALETTE[c] ?? c) : PALETTE[PALETTE_KEYS[i % PALETTE_KEYS.length]])
+
+/** Several values on one chart, in an order told apart also by those who see colours differently, light and dark (checked
+ * with the dataviz palette check); a value's own colour wins. */
+export const SERIES_COLORS = ['#2563eb', '#ea580c', '#059669', '#9333ea', '#ca8a04', '#db2777']
+export const seriesColor = (own: string | undefined, i: number) => (own ? colorOf(own, i) : SERIES_COLORS[i % SERIES_COLORS.length])

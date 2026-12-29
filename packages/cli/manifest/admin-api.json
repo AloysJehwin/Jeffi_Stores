@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "df5713ba4213b510635b19f21cf760d01bdf3e5fc2cb98e4a2d4dc15abf2297d",
+ "manifestHash": "7ea16bed124da0549259c2fd355119ed83c8bdfd12f8623edf60ff9171e15da0",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -3622,8 +3622,20 @@
    "gatewayPath": "/v1/admin/analytics/dashboards",
    "file": "admin-service/src/app/api/(admin)/admin/analytics/dashboards/route.ts",
    "pathParams": [],
-   "query": [],
-   "queryParams": [],
+   "query": [
+    "pages"
+   ],
+   "queryParams": [
+    {
+     "name": "pages",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "1"
+      ]
+     }
+    }
+   ],
    "scope": "dashboard:read",
    "scopeSource": "literal",
    "scopes": [
@@ -3632,7 +3644,7 @@
    "guard": "auth",
    "platform": null,
    "body": null,
-   "summary": "Analytics dashboards the caller owns or that were shared with them.",
+   "summary": "Analytics dashboards the caller owns or that were shared with them; ?pages=1: the boards of page sections instead.",
    "command": "analytics-dashboards list"
   },
   {
@@ -3661,6 +3673,15 @@
      "description": {
       "type": "string"
      },
+     "area": {
+      "type": "string"
+     },
+     "kind": {
+      "type": "string",
+      "examples": [
+       "kpis"
+      ]
+     },
      "layout": {
       "type": "object",
       "properties": {
@@ -3672,6 +3693,9 @@
         "items": {
          "type": "string"
         }
+       },
+       "page": {
+        "type": "string"
        }
       }
      },
@@ -3726,7 +3750,7 @@
    },
    "bodySource": "inferred",
    "bodyContentType": "application/json",
-   "summary": "A new dashboard of the caller's own: blank, from a template, or a copy of one they can see.",
+   "summary": "A new dashboard of the caller's own: blank, from a template, or a copy of one they can see. With `area`, a board of that page section; a template then keeps only the kinds of cards the section shows (`kind`: KPI tiles or all).",
    "command": "analytics-dashboards create"
   },
   {
@@ -3800,6 +3824,9 @@
         "items": {
          "type": "string"
         }
+       },
+       "page": {
+        "type": "string"
        }
       }
      },
@@ -3843,6 +3870,10 @@
         "description": "type assumed from the field name"
        }
       }
+     },
+     "updatedAt": {
+      "type": "string",
+      "format": "date-time"
      },
      "teamAccess": {
       "type": "string",
@@ -4024,6 +4055,9 @@
         "items": {
          "type": "string"
         }
+       },
+       "page": {
+        "type": "string"
        }
       }
      },
@@ -4123,7 +4157,8 @@
        "quarter",
        "year",
        "weekday",
-       "hour_of_day"
+       "hour_of_day",
+       "weekday_hour"
       ]
      },
      "from": {
@@ -60381,6 +60416,22 @@
      },
      "autoTranslate": {
       "type": "boolean"
+     },
+     "noteClosed": {
+      "type": "object",
+      "properties": {
+       "sessionId": {
+        "type": "string"
+       },
+       "handoffAt": {
+        "type": "string",
+        "format": "date-time"
+       }
+      },
+      "required": [
+       "sessionId",
+       "handoffAt"
+      ]
      }
     }
    },
@@ -76314,6 +76365,113 @@
    "command": "platform outreach program-update"
   },
   {
+   "id": "platform GET /api/admin/ecom/outreach/shops",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/shops",
+   "gatewayPath": "/v1/platform/ecom/outreach/shops",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/shops/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET ?country&region&trade&way&website&dropped&q&page → the shops on the list, or with dropped=true those taken off it. country, region, trade and way take several values (\"IN-TN|IN-KL\").",
+   "command": "platform outreach shops"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/shops",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/shops",
+   "gatewayPath": "/v1/platform/ecom/outreach/shops",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/shops/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "region": {
+      "type": "string"
+     },
+     "trades": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1
+     },
+     "withoutWebsite": {
+      "type": "boolean",
+      "default": true
+     }
+    },
+    "required": [
+     "region",
+     "trades"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "POST { region, trades, withoutWebsite } → searches the open map (free) and puts the shops on the list. Contacts nobody.",
+   "command": "platform outreach shops-create"
+  },
+  {
+   "id": "platform PATCH /api/admin/ecom/outreach/shops",
+   "host": "platform",
+   "method": "PATCH",
+   "path": "/api/admin/ecom/outreach/shops",
+   "gatewayPath": "/v1/platform/ecom/outreach/shops",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/shops/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "ids": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "minItems": 1,
+      "maxItems": 500
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "found",
+       "dropped"
+      ]
+     }
+    },
+    "required": [
+     "ids",
+     "status"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "PATCH { ids, status } → takes shops off the list (dropped) or puts them back (found).",
+   "command": "platform outreach shops-update"
+  },
+  {
    "id": "platform GET /api/admin/ecom/outreach/skills",
    "host": "platform",
    "method": "GET",
@@ -76620,6 +76778,159 @@
    "bodyContentType": "application/json",
    "summary": "POST { content } → the validation (errors, warnings, tools) without saving; the admin UI calls it as you type.",
    "command": "platform outreach-skills validate"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/outreach/store-previews",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/store-previews",
+   "gatewayPath": "/v1/platform/ecom/outreach/store-previews",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/store-previews/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET ?state&trade&country&q&page → the previews, newest first. state, trade and country take several values (\"made|opened\").",
+   "command": "platform outreach store-previews"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/store-previews",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/store-previews",
+   "gatewayPath": "/v1/platform/ecom/outreach/store-previews",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/store-previews/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 200
+     },
+     "trade": {
+      "type": "string"
+     },
+     "country": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 2
+     },
+     "city": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "language": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 10
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "colours": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "products": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 6000
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "shop": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "name",
+     "trade",
+     "country"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "POST { name, trade, country, … } → makes a preview and answers its address. Free, and contacts nobody.",
+   "command": "platform outreach store-previews-create"
+  },
+  {
+   "id": "platform DELETE /api/admin/ecom/outreach/store-previews",
+   "host": "platform",
+   "method": "DELETE",
+   "path": "/api/admin/ecom/outreach/store-previews",
+   "gatewayPath": "/v1/platform/ecom/outreach/store-previews",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/store-previews/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "ids": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "minItems": 1,
+      "maxItems": 200
+     }
+    },
+    "required": [
+     "ids"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "DELETE { ids } → takes previews back. No opt-out: the shop may get another.",
+   "command": "platform outreach store-previews-delete"
   },
   {
    "id": "platform GET /api/admin/ecom/outreach/suppressions",

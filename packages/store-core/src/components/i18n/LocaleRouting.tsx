@@ -11,6 +11,8 @@ export type LocaleRoutingValue = {
   enabled: Locale[]
   /** True on the storefront only. */
   prefixed: boolean
+  /** The path a store's pages stand under when they are shown inside another site (a store preview's link). */
+  base?: string
 }
 
 // Without a provider everything behaves as an English-only app.
@@ -22,18 +24,24 @@ export function LocaleRoutingProvider({ value, children }: { value: LocaleRoutin
   // A refresh sends an equal value as a new object; consumers keep the old one.
   const enabled = value.enabled.join(',')
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const kept = useMemo(() => value, [value.locale, value.defaultLocale, value.prefixed, enabled])
+  const kept = useMemo(() => value, [value.locale, value.defaultLocale, value.prefixed, value.base, enabled])
   return <LocaleRoutingContext.Provider value={kept}>{children}</LocaleRoutingContext.Provider>
 }
 
 export const useLocaleRouting = () => useContext(LocaleRoutingContext)
 
-/** A same-site href in the current language. */
+/** `/cart` as `<base>/cart`; other sites, anchors and a path that already stands there stay as they are. */
+function under(base: string, href: string) {
+  if (!/^\/(?![/\\])/.test(href) || href === base || href.startsWith(`${base}/`)) return href
+  return href === '/' ? base : base + href
+}
+
+/** A same-site href in the current language, or under the path the pages are shown at. */
 export function useLocalizedHref() {
-  const { locale, defaultLocale, prefixed } = useLocaleRouting()
+  const { locale, defaultLocale, prefixed, base } = useLocaleRouting()
   return useCallback(
-    (href: string) => (prefixed ? localizeHref(href, locale, defaultLocale) : href),
-    [locale, defaultLocale, prefixed],
+    (href: string) => (prefixed ? localizeHref(href, locale, defaultLocale) : base ? under(base, href) : href),
+    [locale, defaultLocale, prefixed, base],
   )
 }
 

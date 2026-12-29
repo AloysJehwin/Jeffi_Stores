@@ -15,6 +15,7 @@
     "filters": "Filtres",
     "goal": "Objectif",
     "name": "Nom et taille",
+    "boards": "Tableaux",
     "cards": "Toutes les cartes"
   },
   "preview": "Aperçu",
@@ -53,6 +54,108 @@
     "indigo": "Indigo"
   },
   "tint": "Colorer aussi l'arrière-plan",
+  "cardKit": {
+    "types": {
+      "combo": "Barres et ligne",
+      "multi": "Petits graphiques",
+      "gauge": "Jauge",
+      "heat": "Carte de chaleur de la semaine",
+      "map": "Carte des États"
+    },
+    "less": "Moins",
+    "more": "Plus",
+    "offMap": "Hors de la carte : {names}",
+    "others": "Autres",
+    "most": "Maximum : {name} · {value}",
+    "vsYear": "par rapport à l'an dernier",
+    "derived": {
+      "div": "{a} par {b}",
+      "pct": "{a} en % de {b}",
+      "sub": "{a} moins {b}",
+      "add": "{a} plus {b}"
+    },
+    "deriveLabel": "Calculé à partir des deux premiers",
+    "deriveHint": "Une valeur tirée des deux premières, comme les ventes par commande.",
+    "derive": {
+      "none": "Les montrer telles quelles",
+      "div": "Premier ÷ second",
+      "pct": "Premier en % du second",
+      "sub": "Premier − second",
+      "add": "Premier + second"
+    },
+    "calcLabel": "Chaque étape montre",
+    "calc": {
+      "none": "Sa propre valeur",
+      "cum": "Total cumulé",
+      "avg": "Moyenne récente",
+      "share": "Part du total"
+    },
+    "othersToggle": "Ajouter le reste comme Autres",
+    "stackLabel": "Barres",
+    "stack": {
+      "auto": "Automatique",
+      "stack": "Empilées",
+      "group": "Côte à côte"
+    },
+    "labels": "Nombres sur le graphique",
+    "legend": "Légende des couleurs",
+    "defNote": "C'est le chiffre propre à la page. Choisissez un graphique, des dates, des filtres ou un objectif et la carte trace le même chiffre avec les données de la boutique.",
+    "notify": "Me prévenir dans le panneau quand cela arrive",
+    "alert": {
+      "below": "{name} est passé sous {limit}",
+      "above": "{name} a dépassé {limit}",
+      "message": "Valeur actuelle : {value}, du {from} au {to}."
+    },
+    "limit": {
+      "below": "Sous {limit}",
+      "above": "Au-dessus de {limit}"
+    },
+    "download": {
+      "label": "Télécharger",
+      "picture": "Image (PNG)",
+      "table": "Tableau (CSV)",
+      "failed": "Le fichier n'a pas pu être créé. Enregistrez la carte, puis réessayez.",
+      "name": "Nom",
+      "value": "Valeur",
+      "comparison": "{name} (comparaison)"
+    },
+    "boards": {
+      "label": "Tableaux",
+      "standard": "Standard",
+      "copyName": "{name} (copie)",
+      "hint": "Un tableau est un ensemble nommé de cartes pour cette section. Choisissez-en un au-dessus des cartes ; les autres voient les cartes standard jusqu'à ce qu'ils en choisissent un.",
+      "current": "Ce tableau",
+      "name": "Nom",
+      "newName": "Nom du nouveau tableau",
+      "rename": "Renommer",
+      "viewOnly": "Partagé avec vous par {name}. Les modifications que vous enregistrez deviennent un tableau à vous.",
+      "team": "Votre équipe",
+      "teamHint": "Qui d'autre dans l'équipe peut voir ou modifier ce tableau.",
+      "access": {
+        "none": "Moi seul",
+        "view": "Peut le voir",
+        "edit": "Peut le modifier"
+      },
+      "delete": "Supprimer le tableau",
+      "deleteConfirm": "Supprimer le tableau « {name} » ? Les personnes avec qui vous l'avez partagé le perdront aussi.",
+      "new": "Nouveau tableau",
+      "startFrom": "Partir de",
+      "fromCards": "Ces cartes",
+      "fromBoard": "Une copie de {name}",
+      "fromNone": "Aucune carte",
+      "fromSet": "{name}, {role}",
+      "defaultName": "Tableau {n}",
+      "create": "Créer le tableau",
+      "roles": {
+        "owner": "pour les propriétaires",
+        "warehouse": "pour l'emballage et l'expédition",
+        "support": "pour le service client",
+        "marketing": "pour le marketing",
+        "accounts": "pour la comptabilité",
+        "catalogue": "pour le stock et le catalogue"
+      }
+    }
+  },
   "size": "Taille de la valeur",
   "sizes": {
     "s": "Petit",
@@ -141,8 +244,11 @@
   "reset": "Réinitialiser",
   "resetCard": "Réinitialiser cette carte",
   "resetAll": "Réinitialiser toute la section",
+  "resetAllConfirm": "Votre propre disposition de cette section sera supprimée. Vous verrez de nouveau celle de l'équipe, ou les cartes propres à la page.",
   "more": "Plus",
   "discard": "Supprimer vos modifications ?",
+  "newer": "Quelqu'un d'autre a enregistré ces cartes entre-temps. Chargez sa version : vos modifications sont conservées.",
+  "loadNewer": "Charger la version la plus récente",
   "discardYes": "Supprimer",
   "keepEditing": "Continuer à modifier"
 }

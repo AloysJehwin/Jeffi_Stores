@@ -1,11 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const { aiChat, planGate, reader } = vi.hoisted(() => ({
+const { aiChat, planGate, reader, queryOne } = vi.hoisted(() => ({
   aiChat: vi.fn(),
   planGate: vi.fn(),
   reader: { locale: 'en' },
+  queryOne: vi.fn(),
 }))
 vi.mock('@/lib/shared/ai-client', () => ({ aiChat }))
+vi.mock('@/lib/shared/db', () => ({ queryOne }))
 vi.mock('@/lib/auth/plan-gate', () => ({ currentTenantPlanGate: planGate }))
 // English catalogs as everywhere, with the request's language under the test's control.
 vi.mock('next-intl/server', async () => ({ ...(await import('../../helpers/next-intl')).server, getLocale: async () => reader.locale }))
@@ -18,6 +20,41 @@ describe('storefront AI lines', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     reader.locale = 'en'
+  })
+
+  it('keeps a line by prompt and language, and answers the next ask from the store', async () => {
+    reader.locale = 'hi'
+    queryOne.mockResolvedValueOnce(null).mockResolvedValueOnce(null)
+    aiChat.mockResolvedValue({ content: '{"pitch":"एक मज़बूत ड्रिल"}' })
+    expect(await (await storefrontAiField('Pitch: Drill', 'pitch', 'storefront_pitch', { keep: true })).json()).toEqual({ pitch: 'एक मज़बूत ड्रिल' })
+    const [[read, readArgs], [write, writeArgs]] = queryOne.mock.calls
+    expect(read).toMatch(/FROM ai_lines WHERE feature = \$1 AND prompt_hash = \$2/)
+    expect(write).toMatch(/INSERT INTO ai_lines .* ON CONFLICT \(feature, prompt_hash\) DO NOTHING/)
+    expect(writeArgs).toEqual(['storefront_pitch', readArgs[1], 'एक मज़बूत ड्रिल'])
+    expect(readArgs[1]).toMatch(/^[0-9a-f]{64}$/)
+
+    aiChat.mockClear()
+    queryOne.mockResolvedValueOnce({ line: 'एक मज़बूत ड्रिल' })
+    expect(await (await storefrontAiField('Pitch: Drill', 'pitch', 'storefront_pitch', { keep: true })).json()).toEqual({ pitch: 'एक मज़बूत ड्रिल' })
+    expect(aiChat).not.toHaveBeenCalled()
+    expect(queryOne.mock.calls[2][1][1]).toBe(readArgs[1])
+  })
+
+  it('keeps each language apart, and still answers when the store cannot keep', async () => {
+    queryOne.mockRejectedValue(new Error('relation "ai_lines" does not exist'))
+    aiChat.mockResolvedValue({ content: '{"pitch":"A sturdy drill."}' })
+    expect(await (await storefrontAiField('Pitch: Drill', 'pitch', 'storefront_pitch', { keep: true })).json()).toEqual({ pitch: 'A sturdy drill.' })
+    reader.locale = 'ta'
+    await storefrontAiField('Pitch: Drill', 'pitch', 'storefront_pitch', { keep: true })
+    const keys = queryOne.mock.calls.filter(([sql]) => /^SELECT/.test(sql)).map(([, args]) => args[1])
+    expect(new Set(keys).size).toBe(2)
+    queryOne.mockReset()
+  })
+
+  it('never stores a line that is not kept', async () => {
+    aiChat.mockResolvedValue({ content: '{"text":"Your cart"}' })
+    await storefrontAiField('Describe the cart.', 'text', 'storefront_cart_insight')
+    expect(queryOne).not.toHaveBeenCalled()
   })
 
   it('asks for the line in the shopper language', async () => {

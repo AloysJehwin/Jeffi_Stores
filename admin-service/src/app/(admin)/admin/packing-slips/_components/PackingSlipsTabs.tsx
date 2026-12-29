@@ -1,10 +1,12 @@
 'use client'
 
 import { useTransition } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Tabs } from '@/components/admin/channels/ui'
 import { ListBusy, ListFilters, PageHeader, TabActionsHost, useFilterQuery, useHoldListBusy } from '@/components/admin/kit'
 import { isListUrl } from '@/lib/admin/filter-url'
+import { listCardProps } from '@/lib/filters/card-filters'
 import { PACKING_FIELDS, PACKING_SEARCH } from '@/lib/filters/fields/packing-slips'
 import { OverviewPanel, useTab } from '../../orders/_components/overview-shared'
 import PackingSlipsClient from '../PackingSlipsClient'
@@ -23,6 +25,12 @@ export default function PackingSlipsTabs() {
   useHoldListBusy(tabPending)
   const setTab = (next: Tab) => startTab(() => replaceTab(next))
   const filters = useFilterQuery(PACKING_FIELDS, { omit: ['from', 'to'] })
+  // Changed cards: the period bar's dates, the slip filters as the catalogue's or by name.
+  const tc = useTranslations('common')
+  const cardFilters = listCardProps('packing_slips', PACKING_FIELDS, useSearchParams(), {
+    date: PACKING_FIELDS.find(f => f.key === 'created'),
+    search: { param: PACKING_SEARCH.param, label: tc('actions.search') },
+  })
   const tabs: { id: Tab; label: string }[] = [
     { id: 'overview', label: t('packingSlips.tabs.overview') },
     { id: 'slips', label: t('packingSlips.tabs.slips') },
@@ -55,6 +63,7 @@ export default function PackingSlipsTabs() {
         endpoint="/api/admin/packing-slips/overview"
         fallback="7d"
         query={filters}
+        cardFilters={cardFilters}
         kpis={kpis}
         filters={
           <ListFilters entity="packing_slips" fields={PACKING_FIELDS} search={PACKING_SEARCH} period noun={t('packingSlips.ordersNoun')} tab="overview" exportable />

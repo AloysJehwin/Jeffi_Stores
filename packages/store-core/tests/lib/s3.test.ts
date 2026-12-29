@@ -28,7 +28,10 @@ vi.mock('@aws-sdk/client-s3', () => {
   const HeadObjectCommand = vi.fn().mockImplementation(function (input: unknown) {
     return { input, _t: 'Head' }
   })
-  return { S3Client, PutObjectCommand, DeleteObjectCommand, CopyObjectCommand, HeadObjectCommand }
+  const DeleteObjectsCommand = vi.fn().mockImplementation(function (input: unknown) {
+    return { input, _t: 'DeleteMany' }
+  })
+  return { S3Client, PutObjectCommand, DeleteObjectCommand, DeleteObjectsCommand, CopyObjectCommand, HeadObjectCommand }
 })
 
 vi.mock('sharp', () => {
@@ -61,8 +64,11 @@ import {
   uploadReviewImage,
   uploadAvatarImage,
   deleteGalleryImage,
+  deleteObjectKey,
 } from '@/lib/shared/s3'
-import { DeleteObjectCommand, CopyObjectCommand } from '@aws-sdk/client-s3'
+import { DeleteObjectCommand, DeleteObjectsCommand, CopyObjectCommand } from '@aws-sdk/client-s3'
+import { picturePath, readPicturePath } from '@/lib/shared/image-url'
+import { sizeKey } from '@/lib/shared/picture-keys'
 import { query } from '@/lib/shared/db'
 
 function makeFile(type = 'image/jpeg', size = 1024): File {
@@ -153,6 +159,18 @@ describe('deleteProductImage', () => {
   it('deletes both image and thumbnail', async () => {
     await deleteProductImage('products/p1/img.jpg', 'products/p1/thumbnails/img.jpg')
     expect(vi.mocked(DeleteObjectCommand)).toHaveBeenCalledTimes(2)
+  })
+
+  it('deletes the sizes /pic kept of it, and a file that is no picture has none', async () => {
+    vi.mocked(DeleteObjectsCommand).mockClear()
+    await deleteProductImage('products/p1/img.jpg', 'products/p1/thumbnails/img.jpg')
+    const gone = vi.mocked(DeleteObjectsCommand).mock.calls.flatMap(c => c[0].Delete!.Objects!.map(o => o.Key))
+    const shown = readPicturePath(...(picturePath(await getS3Url('products/p1/img.jpg'), 640).slice(5).split('/') as [string, string]))!
+    expect(gone.some(k => k!.endsWith(sizeKey(shown.src, shown.width, shown.quality)))).toBe(true)
+    expect(gone.every(k => k!.includes('_pic/v1/'))).toBe(true)
+    vi.mocked(DeleteObjectsCommand).mockClear()
+    await deleteObjectKey('invoices/1.pdf')
+    expect(DeleteObjectsCommand).not.toHaveBeenCalled()
   })
 })
 

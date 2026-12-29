@@ -4003,6 +4003,12 @@
       "takeOverPlaceholder": "Reply to take over from the assistant…",
       "replyPlaceholder": "Type a reply"
     },
+    "handoffNote": {
+      "title": "Handover from the assistant",
+      "more": "More",
+      "less": "Less",
+      "close": "Close note"
+    },
     "info": {
       "close": "Close customer panel",
       "title": "Customer info",

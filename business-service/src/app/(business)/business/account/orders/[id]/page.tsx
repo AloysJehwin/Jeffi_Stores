@@ -15,6 +15,8 @@ import BusinessAccountMobileHeader from '@/components/business/AccountMobileHead
 import DelhiveryTracking from '@/components/DelhiveryTracking'
 import { DeliveryPromise } from '@/components/shared/DeliverySpeed'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
+import RecordTop from '@/components/shared/RecordTop'
+import ClosableNote from '@/components/ui/ClosableNote'
 import OrderAddressChange, { type AddressChangeInfo } from '@/components/shared/OrderAddressChange'
 import OrderChangeCard, { type PendingOrderChange } from '@/components/shared/OrderChangeCard'
 import { bp } from '@/lib/shared/business-path'
@@ -23,7 +25,7 @@ import { BankTransferCard, ManualPayCard, PaymentSections, UpiManualDialog, razo
 import { watchBankTransfer } from '@/components/payments/razorpay-bank'
 import { useToast } from '@/contexts/ToastContext'
 import { AddonLineList } from '@/components/shared/CartLineAddons'
-import { FileText, Vault, X } from 'lucide-react'
+import { CheckCircle2, Clock, FileText, Info, Vault, X } from 'lucide-react'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreCurrency } from '@/components/business/store-money'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
@@ -599,10 +601,10 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
       <div className="container mx-auto px-4 pb-8">
         <div className="py-4 sm:py-6 space-y-4 sm:space-y-6">
           {/* Order Header */}
-          <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h2 className="ui-heading text-xl font-bold text-foreground break-words">{t('order.detail.heading', { number: order.orderNumber })}</h2>
+          <RecordTop
+            title={t('order.detail.heading', { number: order.orderNumber })}
+            facts={
+              <>
                 {order.originalOrderId && order.originalOrderNumber && (
                   <p className="text-sm text-blue-600 dark:text-blue-400 mt-0.5">
                     {t.rich('order.detail.replacementFor', {
@@ -624,9 +626,10 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                     time: fmt.date(order.createdAt, { hour: '2-digit', minute: '2-digit' }),
                   })}
                 </p>
-              </div>
-              {/* Page actions: icons on phones, labelled from sm */}
-              <div className="flex shrink-0 items-center gap-2">
+              </>
+            }
+            icons={
+              <>
                 {order.hasDigital && order.vaultUrl && (
                   <a
                     href={order.vaultUrl}
@@ -653,9 +656,10 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                     <span className="hidden sm:inline">{t('order.detail.viewInvoice')}</span>
                   </a>
                 )}
-              </div>
-            </div>
-            <div className="mt-3 flex flex-wrap items-center gap-2">
+              </>
+            }
+            chips={
+              <>
               <span
                 className={`ui-badge inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${getStatusColor(order.status)}`}
               >
@@ -671,13 +675,16 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                     : order.paymentStatus,
                 })}
               </span>
-            </div>
+              </>
+            }
+            actions={
+              <>
             {CANCELLABLE_STATUSES.includes(order.status) && !order.hasDigital && (
               <button
                 type="button"
                 onClick={handleCancelOrder}
                 disabled={isCancelling}
-                className="mt-4 w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-control md:min-h-0 px-4 sm:px-3 sm:py-1.5 rounded-lg text-sm sm:text-xs font-semibold bg-red-500 hover:bg-red-600 text-white shadow-sm transition-colors disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-1.5 min-h-control md:min-h-0 px-4 sm:px-3 sm:py-1.5 rounded-lg text-sm sm:text-xs font-semibold bg-red-500 hover:bg-red-600 text-white shadow-sm transition-colors disabled:opacity-50"
               >
                 <X className="w-4 h-4 sm:w-3.5 sm:h-3.5" aria-hidden />
                 {order.status === 'pending' && order.paymentStatus === 'unpaid'
@@ -685,30 +692,15 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                   : t('order.requestCancellation')}
               </button>
             )}
-          </div>
+              </>
+            }
+          />
 
           {/* Status banners */}
           {order.status === 'cancel_requested' && (
-            <div className="bg-orange-50 dark:bg-orange-900/30 border border-orange-200 dark:border-orange-800 rounded-lg p-4">
-              <div className="flex gap-3">
-                <svg
-                  className="w-5 h-5 text-orange-600 dark:text-orange-400 flex-shrink-0 mt-0.5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
-                </svg>
-                <p className="text-orange-800 dark:text-orange-300 text-sm">
-                  {t('order.detail.cancelPending')}
-                </p>
-              </div>
-            </div>
+            <ClosableNote id={`order-cancel-requested:${order.id}`} tone="orange" icon={<Clock />}>
+              {t('order.detail.cancelPending')}
+            </ClosableNote>
           )}
 
           {order.pendingAdjustment && (
@@ -729,26 +721,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
             <ManualPayCard key={`manual-${order.totalAmount}`} orderId={order.id} headers={PH} href={bp(`/business/pay/manual/${order.id}`)} />
           )}
           {order.paymentStatus === 'paid' && (
-            <div className="bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-800 rounded-lg p-4">
-              <div className="flex gap-3">
-                <svg
-                  className="w-5 h-5 text-green-600 dark:text-green-400 flex-shrink-0 mt-0.5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
-                </svg>
-                <p className="text-green-800 dark:text-green-300 text-sm font-medium">
-                  {t('order.pay.received')}
-                </p>
-              </div>
-            </div>
+            <ClosableNote id={`order-paid:${order.id}`} tone="green" icon={<CheckCircle2 />} title={t('order.pay.received')} />
           )}
 
           {order.paymentStatus === 'unpaid' &&
@@ -819,26 +792,9 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
             !canPayOnline &&
             order.status !== 'cancelled' &&
             order.status !== 'cancel_requested' && (
-              <div className="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
-                <div className="flex gap-3">
-                  <svg
-                    className="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                    />
-                  </svg>
-                  <p className="text-blue-800 dark:text-blue-300 text-sm">
-                    {t('order.pay.contact')}
-                  </p>
-                </div>
-              </div>
+              <ClosableNote id={`order-unpaid:${order.id}`} tone="blue" icon={<Info />}>
+                {t('order.pay.contact')}
+              </ClosableNote>
             )}
 
           {order.paymentStatus === 'failed' &&

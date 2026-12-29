@@ -4003,6 +4003,12 @@
       "takeOverPlaceholder": "Répondez pour prendre le relais de l’assistant…",
       "replyPlaceholder": "Saisissez une réponse"
     },
+    "handoffNote": {
+      "title": "Transfert de l’assistant",
+      "more": "Plus",
+      "less": "Moins",
+      "close": "Fermer la note"
+    },
     "info": {
       "close": "Fermer le panneau client",
       "title": "Informations client",

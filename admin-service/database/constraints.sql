@@ -1568,6 +1568,9 @@ ALTER TABLE ONLY public.support_message_attachments
 ALTER TABLE ONLY public.support_ai_actions
     ADD CONSTRAINT support_ai_actions_pkey PRIMARY KEY (id);
 
+ALTER TABLE ONLY public.support_note_closes
+    ADD CONSTRAINT support_note_closes_pkey PRIMARY KEY (admin_id, session_id);
+
 ALTER TABLE public.support_ai_actions
     ADD CONSTRAINT support_ai_actions_status_check CHECK (status IN ('pending','confirmed','declined','done','failed','expired'));
 
@@ -2266,6 +2269,9 @@ ALTER TABLE ONLY public.analytics_dashboards ADD CONSTRAINT analytics_dashboards
 ALTER TABLE ONLY public.analytics_dashboards ADD CONSTRAINT analytics_dashboards_name_check CHECK ((char_length(btrim((name)::text)) >= 1));
 ALTER TABLE ONLY public.analytics_dashboards ADD CONSTRAINT analytics_dashboards_team_access_check CHECK (((team_access)::text = ANY ((ARRAY['none'::character varying, 'view'::character varying, 'edit'::character varying])::text[])));
 ALTER TABLE ONLY public.analytics_dashboards ADD CONSTRAINT analytics_dashboards_layout_check CHECK (((jsonb_typeof(layout) = 'object'::text) AND (pg_column_size(layout) <= 131072)));
+ALTER TABLE ONLY public.analytics_dashboards ADD CONSTRAINT analytics_dashboards_area_key_check CHECK (((area_key IS NULL) OR ((area_key)::text ~ '^[a-z][a-z0-9_]*(\.[a-z0-9_]+){1,4}$'::text)));
+ALTER TABLE ONLY public.admin_card_alert_states ADD CONSTRAINT admin_card_alert_states_pkey PRIMARY KEY (admin_id, card_key);
+ALTER TABLE ONLY public.analytics_dashboard_watchers ADD CONSTRAINT analytics_dashboard_watchers_pkey PRIMARY KEY (dashboard_id, card_id, rule, admin_id);
 ALTER TABLE ONLY public.analytics_dashboard_shares ADD CONSTRAINT analytics_dashboard_shares_pkey PRIMARY KEY (dashboard_id, admin_id);
 ALTER TABLE ONLY public.analytics_dashboard_shares ADD CONSTRAINT analytics_dashboard_shares_access_check CHECK (((access)::text = ANY ((ARRAY['view'::character varying, 'edit'::character varying])::text[])));
 

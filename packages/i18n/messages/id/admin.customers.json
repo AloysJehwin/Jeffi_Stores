@@ -4003,6 +4003,12 @@
       "takeOverPlaceholder": "Balas untuk mengambil alih dari asisten…",
       "replyPlaceholder": "Ketik balasan"
     },
+    "handoffNote": {
+      "title": "Serah terima dari asisten",
+      "more": "Selengkapnya",
+      "less": "Lebih sedikit",
+      "close": "Tutup catatan"
+    },
     "info": {
       "close": "Tutup panel pelanggan",
       "title": "Info pelanggan",

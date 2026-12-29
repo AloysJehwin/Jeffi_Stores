@@ -35,7 +35,8 @@ export function BackLink({ href, label }: { href: string; label: string }) {
   )
 }
 
-/** Title, one-line description, optional back link, status badges and an action slot. */
+/** Title, one-line description, optional back link, status badges and an action slot. On phones the badges are one
+ * status line under the title (sideways when long) and the actions fold behind "…" beside the page's main one. */
 export function PageHeader({ title, description, back, badges, actions, meta, media, share }: PageHeaderProps) {
   return (
     <header className={headerRow}>
@@ -49,7 +50,11 @@ export function PageHeader({ title, description, back, badges, actions, meta, me
         <div className={headerText}>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
             <h1 className={headerH1}>{title}</h1>
-            {badges}
+            {badges && (
+              <div data-status-line="" className="contents max-md:flex max-md:min-w-0 max-md:basis-full max-md:flex-nowrap max-md:items-center max-md:gap-1.5 max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:[&>*]:shrink-0">
+                {badges}
+              </div>
+            )}
           </div>
           {description && <p className="mt-0.5 break-words text-sm text-foreground-muted max-md:hidden">{description}</p>}
           {meta && <div className="mt-1 break-words text-xs text-foreground-muted">{meta}</div>}

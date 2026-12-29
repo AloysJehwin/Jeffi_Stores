@@ -57,7 +57,11 @@ large size on phones. The number stands once, in `packages/store-core/tailwind.p
 2. **Header line**, at least 32: icon, title, and at most two buttons, the main action (icon-only when it has an icon)
    and "…". `PageHeader` and `DetailHeader` fold their other actions behind "…" (`ActionCorner`), a menu that works by
    keyboard. The main action takes the header's primary slot (`TabAction`, or `PrimarySlot` around an `ActionButton` or
-   an outside link), so it is never folded; from md up it stands after Share.
+   an outside link), so it is never folded; from md up it stands after Share. Under it at most one **status line**
+   (`data-status-line`): `PageHeader`'s badges, on one line that scrolls sideways when long, or `DetailHeader`'s one chip
+   that matters now (the first state, else the first status) and "+n". Facts leave the top: a page's description is
+   hidden; a record's other chips, subtitle and identifiers wait in a "Details" sheet, opened by "+n" or a row of "…"
+   (`DetailHeader` chooses its phone layout on the client, as the fold does).
 3. **Tabs** (`TabStrip`, `Tabs`, `TabLinks`). A tab's tools (`TabActionsPortal`) go on the line under them. A stepper
    (the studios' Brief, Pages, Look, Build) shows its steps as numbers on phones, the current one with its name, with no
    connectors: one line in every language.
@@ -82,6 +86,37 @@ Buttons that end a form or a card (`ButtonRow`, dialog footers):
 Dialogs (`Dialog`, `ConfirmDialog`, `Sheet`) are bottom sheets, with the main button on the last line. A notice that
 floats in a corner from md up (the wizard's welcome gift) stands in the page on phones, so it covers no button.
 
+One pop-up at a time, on every width (`useOnePopup`):
+- a menu or popover that opens closes the others; a list inside one (a select in the share form) leaves it open;
+- a dialog or sheet closes them too, and is never closed by one;
+- a row chosen in a "…" menu closes the menu, and what it opened hangs on "…" and gives the focus back to it;
+- Esc, a tap outside or a tap on "…" closes it. The phone's back gesture leaves the page as before: pop-ups add no
+  history entry.
+
+A chat's top on phones (`admin/support/ChatTop.tsx`) is one line:
+- back, picture, then the name over one status line with what matters now: closed, waiting for an agent, the reply window
+  gone or ending within 3 hours, else who has the chat;
+- tapping the name opens the details sheet, which holds what the top leaves out (number, channel, ticket, reply window,
+  own number, the customer's language);
+- then the one main action ("Join chat") and "…" with the rest (the chat language and the assignment are rows there).
+
+A chat list's top (`ChatListHeader`) keeps its main action (`primary`: a new chat, message or meeting) and folds the others
+behind "…"; under the search, the support inbox's views and channels share one line that scrolls sideways.
+
+A note the assistant leaves at a handover takes two lines, opens with "More" and closes with "×", for this staff member
+and this handover on every device; the full text stays in the details.
+
+### Notes
+
+Every coloured note is `ClosableNote` (`components/ui`): two lines at most, "More" for the rest, "×" to close. A closed
+note stays closed on this device (`id`: one per note and record, e.g. `order-paid:<id>`, so a new state shows a new note);
+the support handover note is the one kept per staff member on every device. A note that stops the work itself (a failed
+payment, a change waiting for an answer) is `blocking`: no "×". Pay cards, forms and errors after an action are no notes.
+
+A shopper's record page (an order, a quote) starts with `RecordTop` (`components/shared`), the shop's own `DetailHeader`:
+the title and its icons, then one status line with the chip that matters now, "+n" and the main action; the facts under
+the title and the other chips open under "+n" (or "Details"). Wider screens show everything, as before.
+
 ## Checks
 
 - `node scripts/phone-controls.mjs [--write] [<file or folder>…]` finds buttons, links styled as buttons and fields
@@ -97,6 +132,9 @@ floats in a corner from md up (the wizard's welcome gift) stands in the page on 
   - Then `node scripts/mobile-audit.mjs <dir>/shots.json…` prints, per page, what breaks which rule, with the
     control's text and place, plus totals per rule (`--json`, `--rule`).
   - `--compare <before> <after>` shows what moved between two runs. At 1280 the answer must be nothing.
+  - The top of a page: its content (the first list, table, card, chat log or `data-content` area) starts within 35% of
+    the screen (`top`), under two rows of buttons, fields or chips at most, tabs not counted (`top-rows`). A coloured
+    note higher than three lines has a close button (`note`).
   - `scripts/mobile-audit-exceptions.json` holds the accepted exceptions, each with its reason.
   - In the shop and the business portal the store's theme sets the corners and the shop's container the edge (16 or
     more, the same both sides), and titles have no page icon. A store's own design (`cs-` blocks, `data-site-design`)

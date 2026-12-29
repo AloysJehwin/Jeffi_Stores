@@ -1539,6 +1539,8 @@ CREATE INDEX idx_support_message_attachments_message ON public.support_message_a
 
 CREATE INDEX idx_support_ai_actions_session ON public.support_ai_actions USING btree (session_id, created_at DESC);
 
+CREATE INDEX idx_support_note_closes_session ON public.support_note_closes USING btree (session_id);
+
 CREATE INDEX idx_support_ai_actions_awaiting_admin ON public.support_ai_actions USING btree (created_at DESC) WHERE (((awaiting)::text = 'admin'::text) AND ((status)::text = 'pending'::text));
 
 CREATE INDEX idx_support_ai_actions_entity ON public.support_ai_actions USING btree (entity_type, entity_id) WHERE (entity_id IS NOT NULL);
@@ -2118,7 +2120,9 @@ CREATE UNIQUE INDEX idx_admin_widget_layouts_admin_area ON public.admin_widget_l
 CREATE UNIQUE INDEX idx_admin_widget_layouts_store_area ON public.admin_widget_layouts USING btree (area_key) WHERE (admin_id IS NULL);
 CREATE INDEX idx_analytics_dashboards_owner ON public.analytics_dashboards USING btree (owner_id, updated_at DESC);
 CREATE INDEX idx_analytics_dashboards_team ON public.analytics_dashboards USING btree (updated_at DESC) WHERE ((team_access)::text <> 'none'::text);
+CREATE INDEX idx_analytics_dashboards_area ON public.analytics_dashboards USING btree (area_key, updated_at DESC) WHERE (area_key IS NOT NULL);
 CREATE INDEX idx_analytics_dashboard_shares_admin ON public.analytics_dashboard_shares USING btree (admin_id);
+CREATE INDEX idx_analytics_dashboard_watchers_admin ON public.analytics_dashboard_watchers USING btree (admin_id);
 CREATE INDEX idx_bank_statement_imports_account ON public.bank_statement_imports USING btree (account_id, imported_at DESC);
 CREATE UNIQUE INDEX uq_bank_statement_imports_file ON public.bank_statement_imports USING btree (account_id, file_sha256) WHERE ((status)::text = 'imported'::text);
 CREATE INDEX idx_bank_transactions_account_date ON public.bank_transactions USING btree (account_id, txn_date DESC, line_index);

@@ -5,9 +5,12 @@ import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import { X } from 'lucide-react'
 import { useIsMobile } from '@/hooks/useIsMobile'
+import { OnePopupScope, useOnePopup } from '@/hooks/useOnePopup'
+import { shownTrigger } from '@/lib/shared/anchor'
 import { ownWay } from '@/components/ui/Ltr'
 import { kitWordId } from './word-id'
 import { fitLabel } from './fit-label'
+import { useKeyboardFit, type KeyboardFit } from './keyboard-inset'
 
 /**
  * A kit word storefront and business draw too (see kitWordId), or today's English until their catalog has it.
@@ -70,7 +73,9 @@ export function useFocusTrap(open: boolean, panel: React.RefObject<HTMLDivElemen
     return () => {
       clearTimeout(t)
       el.removeEventListener('keydown', onKey)
-      if (back && typeof back.focus === 'function' && document.contains(back)) back.focus()
+      // A trigger folded behind "…" since (the menu closed when it opened this) gives the focus to "…".
+      const to = back && document.contains(back) ? (shownTrigger(back) as HTMLElement) : null
+      if (to && typeof to.focus === 'function') to.focus()
     }
   }, [open, panel])
 }
@@ -101,6 +106,9 @@ export interface DialogProps {
 // classes; carry the scope so a dialog on the ecom host looks like the page that opened it.
 const portalScope = () => (document.querySelector('.ecom-scope') ? ' ecom-scope' : '')
 const portalStyle = { backgroundColor: 'transparent' } // .ecom-scope paints a surface; the backdrop child does the dimming
+/** A phone's keyboard open over a field of the sheet: the sheet ends where the keyboard begins. */
+const overStyle = (fit: KeyboardFit | null) => (fit ? { ...portalStyle, bottom: fit.bottom } : portalStyle)
+const panelStyle = (fit: KeyboardFit | null) => (fit ? { maxHeight: fit.height - 8 } : undefined)
 
 /** Centred modal: backdrop click and Esc close it, focus is trapped and page scroll locked. On phones a sheet from the
  * bottom, full width, its main (last) button filling the last line (`.dialog-footer`, globals.css). */
@@ -111,11 +119,14 @@ export function Dialog({ open, onClose, title, description, size = 'md', footer,
   const tc = useTranslations('common')
   useScrollLock(open)
   useFocusTrap(open, panel)
+  const one = useOnePopup(open, onClose, 'dialog')
+  const fit = useKeyboardFit(panel, open)
   if (!open || typeof document === 'undefined') return null
   return createPortal(
+    <OnePopupScope value={one}>
     <div
       className={`fixed inset-0 ${zIndex} flex items-end justify-center md:items-center md:p-4${portalScope()}`}
-      style={portalStyle}
+      style={overStyle(fit)}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
@@ -133,6 +144,7 @@ export function Dialog({ open, onClose, title, description, size = 'md', footer,
       <div
         ref={panel}
         tabIndex={-1}
+        style={panelStyle(fit)}
         className={`admin-dialog relative flex max-h-[90vh] w-full ${SIZES[size]} ${size === 'full' ? 'max-h-[90dvh]' : ''} max-md:max-h-[92dvh] max-md:max-w-none flex-col rounded-xl border border-border-default bg-surface-elevated shadow-2xl outline-none animate-fade-in-up max-md:rounded-b-none max-md:rounded-t-2xl max-md:border-x-0 max-md:border-b-0`}
         onClick={e => e.stopPropagation()}
       >
@@ -157,7 +169,8 @@ export function Dialog({ open, onClose, title, description, size = 'md', footer,
         {children != null && <div className={size === 'full' ? 'flex min-h-0 flex-1 flex-col overflow-hidden' : 'min-h-0 flex-1 overflow-y-auto p-5'}>{children}</div>}
         {footer && <div className="dialog-footer flex flex-wrap items-center justify-end gap-2 border-t border-border-default px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</div>}
       </div>
-    </div>,
+    </div>
+    </OnePopupScope>,
     document.body
   )
 }
@@ -252,11 +265,14 @@ export function Sheet({ open, onClose, title, description, footer, children }: S
   const tc = useTranslations('common')
   useScrollLock(open)
   useFocusTrap(open, panel)
+  const one = useOnePopup(open, onClose, 'dialog')
+  const fit = useKeyboardFit(panel, open)
   if (!open || typeof document === 'undefined') return null
   return createPortal(
+    <OnePopupScope value={one}>
     <div
       className={`fixed inset-0 z-[1000] flex items-end justify-center md:items-center md:p-4${portalScope()}`}
-      style={portalStyle}
+      style={overStyle(fit)}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
@@ -271,6 +287,7 @@ export function Sheet({ open, onClose, title, description, footer, children }: S
       <div
         ref={panel}
         tabIndex={-1}
+        style={panelStyle(fit)}
         className="admin-dialog relative flex max-h-[85vh] w-full max-md:max-h-[85dvh] flex-col rounded-t-2xl border border-border-default bg-surface-elevated shadow-2xl outline-none animate-fade-in-up max-md:border-x-0 max-md:border-b-0 md:max-w-md md:rounded-xl"
         onClick={e => e.stopPropagation()}
       >
@@ -289,7 +306,8 @@ export function Sheet({ open, onClose, title, description, footer, children }: S
         {children != null && <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-4">{children}</div>}
         {footer && <div className="dialog-footer flex flex-wrap items-center justify-end gap-2 border-t border-border-default px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</div>}
       </div>
-    </div>,
+    </div>
+    </OnePopupScope>,
     document.body
   )
 }

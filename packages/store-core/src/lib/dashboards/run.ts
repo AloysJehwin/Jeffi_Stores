@@ -52,7 +52,7 @@ export function checkQuery(raw: unknown, caller: Caller, today?: string): Widget
     const cube = CATALOG.cubes[CATALOG.measures[s.measure].cube]
     if (s.filters?.some((f) => !okFilter(cube, f))) throw new QueryError('bad_request')
   }
-  const filters = checkFilters(r.filters).filter((f) => cubes.some((c) => c.dims[f.dim] && okFilter(c, f)))
+  const filters = checkFilters(r.filters).filter((f) => cubes.some((c) => fits(c, f) && okFilter(c, f)))
 
   let dim: string | undefined
   if (typeof r.dim === 'string' && r.dim) {
@@ -85,7 +85,7 @@ function groupSeries(q: WidgetQuery, india: boolean): Group[] {
   q.series.forEach((s, index) => {
     const measure = CATALOG.measures[s.measure]
     const cube = india ? CATALOG.cubes[measure.cube] : cubeAbroad(CATALOG.cubes[measure.cube])
-    const filters = [...(q.filters ?? []).filter((f) => cube.dims[f.dim]), ...(s.filters ?? [])]
+    const filters = [...(q.filters ?? []).filter((f) => fits(cube, f)), ...(s.filters ?? [])]
     const key = `${cube.id}|${measure.time}|${JSON.stringify(filters)}`
     if (!groups.has(key)) groups.set(key, { cube, time: measure.time, filters, items: [] })
     groups.get(key)!.items.push({ index, measure })
@@ -94,6 +94,9 @@ function groupSeries(q: WidgetQuery, india: boolean): Group[] {
 }
 
 type Row = Record<string, unknown>
+/** A card's filter applies where its field exists; one of a list only to its own cube. */
+const fits = (cube: Cube, f: FilterSpec) => !!cube.dims[f.dim] && (!f.cube || f.cube === cube.id)
+
 type Exec = (text: string, values: unknown[]) => Promise<Row[]>
 
 async function runGroup(exec: Exec, g: Group, period: Period, opts: { grain?: Step; dim?: string; keys?: string[]; limit?: number }) {
@@ -137,7 +140,7 @@ export async function runQuery(q: WidgetQuery, exec: Exec, india = true): Promis
       const cur = await runGroup(exec, g, period, { dim: q.dim, keys, limit: q.limit })
       if (!keys) keys = cur.rows.map((r) => String(r.k))
       for (const r of cur.rows) if (r.nm != null && String(r.nm) !== String(r.k)) names[String(r.k)] = String(r.nm)
-      const prev = cmp && g.time ? await runGroup(exec, g, cmp, { dim: q.dim, keys }) : null
+      const prev = cmp && g.time ? await runGroup(exec, g, cmp, { dim: q.dim, keys, limit: q.limit }) : null
       for (const [j, it] of g.items.entries()) {
         const at = (rows: Row[]) => keys!.map((k) => num(rows.find((r) => String(r.k) === k)?.[`m${j}`]))
         out[it.index] = {
@@ -166,6 +169,8 @@ export async function runQuery(q: WidgetQuery, exec: Exec, india = true): Promis
     const keys = top.rows.map((r) => String(r.k))
     const nameOf = (k: string) => String(top.rows.find((r) => String(r.k) === k)?.nm ?? '')
     const cur = await runGroup(exec, g, period, { grain, dim: q.dim, keys })
+    // Each step's whole, the groups past the top ones too: what a share of the step is of.
+    const whole = await runGroup(exec, g, period, { grain })
     const series = keys.map((k, i) => ({
       key: `s0:${i}`,
       measure: it.measure.id,
@@ -176,7 +181,7 @@ export async function runQuery(q: WidgetQuery, exec: Exec, india = true): Promis
       compareTotal: null,
       values: labels.map((b) => num(cur.rows.find((r) => String(r.k) === b && String(r.s) === k)?.m0)),
     }))
-    return { ...base, kind: 'time', grain, labels, series }
+    return { ...base, kind: 'time', grain, labels, series, ...(whole.bucketed && { wholes: align(whole.rows, labels, 'm0') }) }
   }
 
   for (const g of groups) {
@@ -196,12 +201,27 @@ export async function runQuery(q: WidgetQuery, exec: Exec, india = true): Promis
 }
 
 /** Every statement in one read-only transaction with a time limit, so a heavy widget cannot hold the database. */
+/** The currency of a card's money when all of it is in one source's own (an ads account's): undefined is the store's,
+ * also when the card puts it beside the store's own money. */
+export async function ownCurrency(q: WidgetQuery, exec: Exec): Promise<string | undefined> {
+  const cubes = new Set(q.series.map((s) => CATALOG.measures[s.measure]).flatMap((m) => (m?.format === 'money' ? [m.cube] : [])))
+  const sqls = new Set([...cubes].map((c) => CATALOG.cubes[c]?.currency))
+  if (!cubes.size || sqls.has(undefined)) return undefined
+  const codes = new Set<unknown>()
+  for (const sql of sqls) codes.add(Object.values((await exec(sql!, []))[0] ?? {})[0])
+  const [code] = codes
+  return codes.size === 1 && typeof code === 'string' && /^[A-Z]{3}$/.test(code) ? code : undefined
+}
+
 export async function runWidgetQuery(raw: unknown, caller: Caller): Promise<WidgetResult> {
   const { isIndia, timeZone } = await getStoreRegion().catch(() => INDIA_REGION)
   const q = checkQuery(raw, caller, istToday(new Date(), timeZone))
   return withTransaction(async (client: PoolClient) => {
     await client.query('SET TRANSACTION READ ONLY')
     await client.query(`SET LOCAL statement_timeout = '15s'`)
-    return runQuery(q, async (text, values) => (await client.query(text, values)).rows, isIndia)
+    const exec: Exec = async (text, values) => (await client.query(text, values)).rows
+    const r = await runQuery(q, exec, isIndia)
+    const currency = await ownCurrency(q, exec)
+    return currency ? { ...r, currency } : r
   })
 }

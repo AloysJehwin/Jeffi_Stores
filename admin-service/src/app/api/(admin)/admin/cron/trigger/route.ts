@@ -23,6 +23,7 @@ const JOB_ROUTE_IMPORTS: Record<string, () => Promise<Record<string, any>>> = {
   run_campaigns: () => import('@admin/app/api/(internal)/cron/run-campaigns/route'),
   compute_health: () => import('@admin/app/api/(internal)/cron/compute-health/route'),
   daily_briefing: () => import('@admin/app/api/(internal)/cron/daily-briefing/route'),
+  card_alerts: () => import('@admin/app/api/(internal)/cron/card-alerts/route'),
   publish_social_posts: () => import('@admin/app/api/(internal)/cron/publish-social-posts/route'),
   customer_notes_digest: () => import('@admin/app/api/(internal)/cron/customer-notes-digest/route'),
   loyalty_reconcile: () => import('@admin/app/api/(internal)/cron/loyalty-reconcile/route'),

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, useEffect, useCallback } from 'react'
+import { useState, useRef, useEffect, useCallback, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import Popover from '@/components/ui/Popover'
 import { Check, ChevronDown } from 'lucide-react'
@@ -32,6 +32,8 @@ export interface SelectProps<T extends string | number> extends BaseProps {
   options: Option<T>[]
   /** The value and chevron take the trigger's text colour (a trigger on a dark bar). */
   inheritColor?: boolean
+  /** Before the value in the trigger, such as an icon and the setting's name (a row of a "…" menu). */
+  prefix?: ReactNode
 }
 
 export interface MultiSelectProps<T extends string | number> extends BaseProps {
@@ -89,6 +91,7 @@ export default function Select<T extends string | number>({
   size = 'md',
   'aria-label': ariaLabel,
   inheritColor = false,
+  prefix,
 }: SelectProps<T>) {
   const t = useTranslations('ui.select')
   const placeholder = placeholderProp ?? t('placeholder')
@@ -178,6 +181,7 @@ export default function Select<T extends string | number>({
         onKeyDown={onKey}
         className={triggerClassName ? `${triggerClassName} ${open ? 'ring-2 ring-accent-500 dark:ring-accent-400' : ''}` : defaultTriggerCls(open, disabled, size)}
       >
+        {prefix}
         <span
           title={selected?.label || placeholder}
           lang={selected?.lang}

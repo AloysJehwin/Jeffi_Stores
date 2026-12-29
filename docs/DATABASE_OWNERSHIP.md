@@ -17,7 +17,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 
 | Owner | Store tables | Control-plane tables |
 | --- | ---: | ---: |
-| admin-service | 235 | 0 |
+| admin-service | 236 | 0 |
 | business-service | 3 | 0 |
 | controller-service | 9 | 52 |
 | document-service | 27 | 0 |
@@ -46,6 +46,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `admin_agent_proposed_tools` | `tables/ai.sql` | writes: admin 2 |
 | `admin_audit_log` | `tables/logs.sql` | close call (document 1, admin 1); logs.sql is mostly admin-service |
 | `admin_auth_policy` | `platform-only/tables/auth-policy.sql` | writes: controller 1 (the platform sign-in policy) |
+| `admin_card_alert_states` | `tables/dashboards.sql` | writes: admin (card limit messages) |
 | `admin_certificates` | `tables/users.sql` | writes: admin 3, controller 2 |
 | `admin_export_presets` | `tables/users.sql` | writes: admin 1 |
 | `admin_list_columns` | `tables/users.sql` | writes: admin 1 (own columns on a list) |
@@ -99,6 +100,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `amazon_settlements` | `tables/amazon.sql` | writes: admin 1 |
 | `amazon_sync_log` | `tables/amazon.sql` | writes: admin 1 |
 | `analytics_dashboard_shares` | `tables/dashboards.sql` | writes: admin (custom dashboards) |
+| `analytics_dashboard_watchers` | `tables/dashboards.sql` | writes: admin (who asked for a board card's limit messages) |
 | `analytics_dashboards` | `tables/dashboards.sql` | writes: admin (custom dashboards) |
 | `auth_session_keys` | `tables/auth.sql` | writes: admin 2 |
 | `auth_sessions` | `tables/auth.sql` | writes: admin 11 |
@@ -263,6 +265,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `support_message_attachments` | `tables/support.sql` | writes: admin 1 |
 | `support_message_parts` | `tables/support.sql` | WhatsApp inbox: one row per WhatsApp message of a reply |
 | `support_messages` | `tables/support.sql` | writes: admin 7, controller 2 |
+| `support_note_closes` | `tables/support.sql` | new (the assistant's handover note a staff member closed) |
 | `support_sessions` | `tables/support.sql` | writes: admin 6 |
 | `tax_rates` | `tables/tax.sql` | what a store outside India charges (Settings > Taxes) |
 | `template_variables` | `tables/marketing.sql` | writes: admin 3 |
@@ -469,6 +472,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `address_change_requests` | `tables/orders.sql` | close call (admin 2, storefront 2); orders.sql is mostly storefront-service |
 | `addresses` | `tables/users.sql` | writes: storefront 7, document 5, admin 2 |
 | `ai_feedback` | `tables/ai.sql` | writes: storefront 2 |
+| `ai_lines` | `tables/ai.sql` | writes: storefront 1 |
 | `ai_queries` | `tables/ai.sql` | writes: storefront 1 |
 | `back_in_stock_notify` | `tables/orders.sql` | close call (storefront 1, admin 1); orders.sql is mostly storefront-service |
 | `cart_items` | `tables/orders.sql` | writes: storefront 11, admin 4 |

@@ -70,7 +70,7 @@ const trendSeries = (t: Tr): SeriesDef[] => [
 
 const PALETTE = ['#3b82f6', '#22c55e', '#f59e0b', '#a855f7', '#ef4444', '#14b8a6']
 
-export function OverviewView({ d, currency }: { d: OverviewData; currency: string }) {
+export function OverviewView({ d, currency, range }: { d: OverviewData; currency: string; range?: { from: string; to: string } }) {
   const t = useTranslations('admin.marketing')
   const sf = useStoreFormatters()
   const k = d.kpis
@@ -86,7 +86,7 @@ export function OverviewView({ d, currency }: { d: OverviewData; currency: strin
   }))
   return (
     <div className="space-y-5 max-md:space-y-4">
-      <WidgetArea area="google_ads.reports.kpis" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      <WidgetArea area="google_ads.reports.kpis" period={range} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         <Kpi label={t('googleAds.kpi.spend')} value={money(k.cost, currency)} delta={change(k.cost, p.cost)} invert />
         <Kpi label={t('googleAds.kpi.impressions')} value={count(k.impressions)} delta={change(k.impressions, p.impressions)} />
         <Kpi label={t('googleAds.kpi.clicks')} value={count(k.clicks)} delta={change(k.clicks, p.clicks)} />
@@ -103,7 +103,7 @@ export function OverviewView({ d, currency }: { d: OverviewData; currency: strin
         />
       </WidgetArea>
 
-      <WidgetArea area="google_ads.reports.attention" kind="blocks" cols={1} className="space-y-5 max-md:space-y-4" outside>
+      <WidgetArea area="google_ads.reports.attention" period={range} kind="blocks" cols={1} className="space-y-5 max-md:space-y-4" outside>
       <AlertsPanel />
 
       <Section title={t('googleAds.sections.ordersFromAds')}>
@@ -111,7 +111,7 @@ export function OverviewView({ d, currency }: { d: OverviewData; currency: strin
           <p className="text-sm text-foreground-muted">{t('googleAds.reports.noClickTracking')}</p>
         ) : (
           <div className="space-y-3">
-            <WidgetArea area="google_ads.reports.orders.kpis" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            <WidgetArea area="google_ads.reports.orders.kpis" period={range} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
               <Kpi label={t('googleAds.kpi.orders')} value={count(d.orders.orders)} />
               <Kpi label={t('googleAds.kpi.netRevenue')} value={money(d.returns.netRevenue, currency)} sub={d.orders.refunds ? t('googleAds.reports.afterRefunds', { amount: money(d.orders.refunds, currency) }) : undefined} />
               <Kpi label={t('googleAds.kpi.trueRoas')} value={ratio(d.returns.trueRoas)} highlight sub={t('googleAds.reports.subTrueRoas')} />
@@ -125,13 +125,13 @@ export function OverviewView({ d, currency }: { d: OverviewData; currency: strin
       </Section>
       </WidgetArea>
 
-      <WidgetArea area="google_ads.reports.trend" kind="blocks" cols={1}>
+      <WidgetArea area="google_ads.reports.trend" period={range} kind="blocks" cols={1}>
       <Section title={t('googleAds.sections.trend')}>
         <TrendChart points={points} series={trendSeries(t)} ariaLabel={t('googleAds.reports.trendAria')} />
       </Section>
       </WidgetArea>
 
-      <WidgetArea area="google_ads.reports.charts" kind="blocks" cols={3} className="grid grid-cols-1 gap-5 max-md:gap-4 md:grid-cols-3">
+      <WidgetArea area="google_ads.reports.charts" period={range} kind="blocks" cols={3} className="grid grid-cols-1 gap-5 max-md:gap-4 md:grid-cols-3">
         <Section title={t('googleAds.sections.byNetwork')}>
           <DonutSplit
             segments={d.byNetwork.map((r, i) => ({ label: humanize(r.network), value: Math.round(r.cost), color: PALETTE[i % PALETTE.length] }))}
@@ -361,7 +361,7 @@ export function ProductsView({ d, currency, range }: { d: { items: ProductRow[];
   const flagged = d.items.filter(i => i.flags.some(f => f !== 'unmatched'))
   return (
     <div className="space-y-5 max-md:space-y-4">
-      <WidgetArea area="google_ads.reports.products.kpis" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <WidgetArea area="google_ads.reports.products.kpis" period={range} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Kpi label={t('googleAds.kpi.outOfStockSpend')} value={money(d.items.filter(i => i.flags.includes('out_of_stock')).reduce((s, i) => s + i.cost, 0), currency)} />
         <Kpi label={t('googleAds.kpi.lossSpend')} value={money(d.items.filter(i => i.flags.includes('negative_margin') || i.flags.includes('unprofitable')).reduce((s, i) => s + i.cost, 0), currency)} />
         <Kpi label={t('googleAds.kpi.flaggedItems')} value={count(flagged.length)} />
@@ -397,7 +397,7 @@ export function ProductsView({ d, currency, range }: { d: { items: ProductRow[];
         />
         <p className="text-xs text-foreground-muted mt-2">{t('googleAds.reports.priceNote')}</p>
       </Section>
-      <WidgetArea area="google_ads.reports.products.missing" kind="blocks" cols={1}>
+      <WidgetArea area="google_ads.reports.products.missing" period={range} kind="blocks" cols={1}>
       <Section title={t('googleAds.sections.bestSellersMissing')}>
         {d.bestsellersWithoutImpressions.length === 0 ? (
           <Empty msg={t('googleAds.reports.allGotImpressions')} />

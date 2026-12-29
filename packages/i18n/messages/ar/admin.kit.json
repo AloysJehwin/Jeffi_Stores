@@ -240,6 +240,9 @@
   "actions": {
     "noWriteAccess": "ليست لديك صلاحية التعديل",
     "copy": "نسخ",
+    "details": "التفاصيل",
+    "moreChips": "+{count}",
+    "moreChipsLabel": "التفاصيل: {count} أخرى",
     "done": "تم.",
     "failed": "حدث خطأ ما.",
     "kind": {

@@ -42,9 +42,11 @@ describe('POST /api/ai-pitch', () => {
   it('builds the prompt from the product context and returns the pitch', async () => {
     const res = await post({ productName: ' Drill ', brand: 'Bosch', category: null })
     expect(await res.json()).toEqual({ pitch: 'A sturdy drill.' })
-    const [prompt, field, feature] = storefrontAiField.mock.calls[0]
+    const [prompt, field, feature, opts] = storefrontAiField.mock.calls[0]
     expect(field).toBe('pitch')
     expect(feature).toBe('storefront_pitch')
+    // A product's pitch names no shopper: kept, so it is written once per store and language.
+    expect(opts).toEqual({ keep: true })
     expect(prompt).toContain('Product: Drill, Bosch')
   })
 

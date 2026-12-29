@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Bookmark, Link2, PackageOpen } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { benchSealProblems, matchScan } from '@/lib/packing/logic'
@@ -21,6 +21,7 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { TrackingDialog } from '@admin/app/(admin)/admin/orders/[id]/_components/ManualTracking'
 import Ltr from '@/components/ui/Ltr'
+import ClosableNote from '@/components/ui/ClosableNote'
 
 // i18n-keys: admin.packing.seal.problems.*
 // i18n-keys: admin.packing.status.*
@@ -53,6 +54,8 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
   // Abroad nothing is booked: the order page's tracking dialog, which needs order access.
   const canTrack = useCanWrite('orders:write')
   const [tracking, setTracking] = useState(false)
+  const [moreFor, setMoreFor] = useState<string | null>(null)
+  const moreId = useId()
   const [queue, setQueue] = useState<QueueRow[]>([])
   const [bins, setBins] = useState<PickBin[]>([])
   const [loaded, setLoaded] = useState(false)
@@ -337,6 +340,17 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
 
   const locked = !bench || bench.session.status !== 'packing'
   const nextNumber = queue.find(q => q.id !== bench?.order.id)?.orderNumber ?? null
+  // On phones the top keeps the packing status; the place and the order's flags wait behind "+n".
+  const place = bench ? [bench.order.city, bench.warehouse?.name].filter(Boolean).join(' · ') : ''
+  const flags = bench
+    ? [
+        bench.order.isCod && <span key="cod" className={headChip('amber')}>{t('badge.codAmount', { amount: bench.order.codAmount })}</span>,
+        bench.order.unpaid && <span key="unpaid" className={headChip('amber')}>{kt('status.payment.unpaid')}</span>,
+        bench.order.hasGift && <span key="gift" className={headChip('green')}>{t('badge.gift')}</span>,
+      ].filter(Boolean)
+    : []
+  const more = !!bench && moreFor === bench.order.id
+  const moreLabel = flags.length ? kt('actions.moreChipsLabel', { count: flags.length }) : kt('actions.details')
 
   // Same split as the message templates page: the queue scrolls on its own, the open order fills the rest.
   return (
@@ -353,7 +367,7 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
             <div className="admin-pane flex-1 space-y-5 max-md:space-y-4 p-4 sm:p-5">
               <header className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{[bench.order.city, bench.warehouse?.name].filter(Boolean).join(' · ')}</p>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted max-md:hidden">{place}</p>
                   <p className="flex flex-wrap items-baseline gap-x-2 text-lg font-semibold text-foreground">
                     <span className="font-mono"><Ltr>{bench.order.orderNumber}</Ltr></span>
                     <span className="truncate font-normal text-foreground-secondary">{bench.order.customerName}</span>
@@ -366,18 +380,31 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
                     </button>
                   )}
                   {bench.session.status === 'packing' && canWrite && (
-                    <button type="button" onClick={saveDraft} className={`${headBtn} gap-1.5 px-2.5`}>
+                    <button type="button" onClick={saveDraft} aria-label={t('bench.saveDraft')} title={t('bench.saveDraft')} className={`${headBtn} gap-1.5 px-2.5 max-md:w-control max-md:px-0`}>
                       <Bookmark className="h-4 w-4" />
-                      {t('bench.saveDraft')}
+                      <span className="max-md:hidden">{t('bench.saveDraft')}</span>
                     </button>
                   )}
-                  {bench.order.isCod && <span className={headChip('amber')}>{t('badge.codAmount', { amount: bench.order.codAmount })}</span>}
-                  {bench.order.unpaid && <span className={headChip('amber')}>{kt('status.payment.unpaid')}</span>}
-                  {bench.order.hasGift && <span className={headChip('green')}>{t('badge.gift')}</span>}
+                  <span className="contents max-md:hidden">{flags}</span>
                   <span className={headChip(bench.session.status === 'on_hold' ? 'amber' : bench.session.status === 'packing' ? 'blue' : 'green')}>{t(`status.${bench.session.status}`)}</span>
+                  {(flags.length > 0 || !!place) && (
+                    <button type="button" onClick={() => setMoreFor(more ? null : bench.order.id)} aria-expanded={more} aria-controls={moreId} aria-label={moreLabel} title={moreLabel} className={`${headBtn} relative hit-44 px-2.5 md:hidden`}>
+                      {flags.length ? kt('actions.moreChips', { count: flags.length }) : kt('actions.details')}
+                    </button>
+                  )}
                 </div>
+                {more && (
+                  <div id={moreId} className="flex basis-full flex-wrap items-center gap-1.5 md:hidden">
+                    {place && <span className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{place}</span>}
+                    {flags}
+                  </div>
+                )}
               </header>
-              {bench.order.notes && <p className="rounded-lg border border-blue-500/30 bg-blue-500/5 px-3 py-2 text-sm text-foreground-secondary break-words">{bench.order.notes}</p>}
+              {bench.order.notes && (
+                <ClosableNote id={`bench-note:${bench.order.id}`} tone="blue">
+                  {bench.order.notes}
+                </ClosableNote>
+              )}
               <div className="grid gap-5 max-md:gap-4 2xl:grid-cols-[minmax(0,1fr)_20rem] 2xl:items-start">
                 {/* The box counter heads the items column, so the box panel starts right under the header. */}
                 <div className="min-w-0 space-y-5 max-md:space-y-4">
