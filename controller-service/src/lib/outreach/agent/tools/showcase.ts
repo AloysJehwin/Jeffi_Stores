@@ -59,6 +59,8 @@ export function previewSeed(job: { inputs?: unknown; context?: unknown } | null,
     address: i.address,
     mapsUrl: i.google_maps_url ?? i.maps_url ?? i.mapsUrl,
     ratingSource: i.rating_source ?? i.ratingSource,
+    // What they sell, one per line (the start form's "Services or products"): they lead the site's services.
+    services: i.services,
   })
   const city = text(i.city, 80)
   const category = text(i.category, 120)

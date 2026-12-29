@@ -196,6 +196,12 @@ describe('startPreview twice', () => {
     expect(previewSeed({ inputs }, { business_name: 'Ravi Stores' })?.highlights).toEqual(['fresh ghee sweets', 'quick service', 'a', 'b', 'c', 'd'])
     expect(previewSeed({ inputs }, { business_name: 'Sri Ganesh Sweets' })).toBeUndefined()
   })
+
+  it('hands it the services the start form names, one per line and each once, unless they are another business\'s', () => {
+    const inputs = { business_name: 'Ravi Stores', services: ' Sweet boxes \n\nWedding orders\n- sweet boxes\nFestival hampers' }
+    expect(previewSeed({ inputs }, { business_name: 'Ravi Stores' })?.services).toEqual(['Sweet boxes', 'Wedding orders', 'Festival hampers'])
+    expect(previewSeed({ inputs }, { business_name: 'Sri Ganesh Sweets' })).toBeUndefined()
+  })
 })
 
 describe('startPreview on a later call', () => {
