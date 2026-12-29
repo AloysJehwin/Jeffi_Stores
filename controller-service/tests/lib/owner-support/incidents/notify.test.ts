@@ -59,11 +59,11 @@ describe('pickChannel', () => {
 })
 
 describe('planNotice', () => {
-  it('reaches each person once, however many of their conversations reported it', async () => {
+  it('reaches each person once, however many of their conversations reported it; told with one, told', async () => {
     store.listReports.mockResolvedValue([report({ id: 'r1' }), report({ id: 'r2', conversationId: 'c2', notify: told }), lead({ id: 'r3' })])
     const plan = await planNotice('i1')
     expect(plan.map(publicTarget)).toEqual([
-      { conversationId: 'c1', name: 'Test Owner', channel: 'chat', via: 'text', refusal: null, reports: 2, told: false },
+      { conversationId: 'c1', name: 'Test Owner', channel: 'chat', via: 'text', refusal: null, reports: 2, told: true },
       { conversationId: 'w1', name: 'Lead Person', channel: 'whatsapp', via: 'text', refusal: null, reports: 1, told: false },
     ])
     expect(plan[0].reportIds).toEqual(['r1', 'r2'])
@@ -128,6 +128,13 @@ describe('sendNotice', () => {
     expect(store.markNotified).toHaveBeenLastCalledWith(['r1'], 'failed', 'send_failed')
     expect(store.addEvent).toHaveBeenCalledTimes(3)
     expect(store.markIncidentNotified).not.toHaveBeenCalled()
+  })
+
+  it('sends nothing to somebody told already when another of their conversations is added', async () => {
+    store.listReports.mockResolvedValue([report({ id: 'r1', notify: told }), report({ id: 'r2', conversationId: 'c2' })])
+    expect(await sendNotice('i1', 'Fixed', author)).toEqual({ sent: 0, failed: 0, refused: 0 })
+    expect(store.claimReports).not.toHaveBeenCalled()
+    expect(reply.replyToPerson).not.toHaveBeenCalled()
   })
 
   it('writes nothing when everyone was told', async () => {

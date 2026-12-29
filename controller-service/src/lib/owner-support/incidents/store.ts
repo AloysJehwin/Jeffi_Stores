@@ -260,7 +260,8 @@ export interface ReportInput {
 
 /**
  * Adds a conversation's report (once per incident) and moves the first report back if this one is older. The owner it
- * names comes from the conversation (reportOwner), never from the inbox's guess by number.
+ * names comes from the conversation (reportOwner), never from the inbox's guess by number. A person already told of the
+ * fix is told with it too.
  */
 export async function addReport(incidentId: string, rep: ReportInput, actor: Actor): Promise<IncidentReport | null> {
   const r = await pool().query(
@@ -275,6 +276,10 @@ export async function addReport(incidentId: string, rep: ReportInput, actor: Act
     `UPDATE support_incidents SET first_reported_at = LEAST(first_reported_at, (SELECT reported_at FROM support_incident_reports WHERE id = $2)) WHERE id = $1`,
     [incidentId, r.rows[0].id]
   )
+  const all = await listReports(incidentId)
+  const me = all.find(x => x.id === String(r.rows[0].id))
+  const told = me && all.find(x => x.id !== me.id && x.reporter === me.reporter && x.notify?.state === 'sent')
+  if (told) await pool().query(`UPDATE support_incident_reports SET notify_state = 'sent', notify_error = NULL, notified_at = $2 WHERE id = $1`, [me.id, told.notify!.at])
   const added = await pool().query(`${REPORT_SELECT} WHERE r.id = $1`, [r.rows[0].id])
   return added.rows[0] ? toReport(added.rows[0]) : null
 }

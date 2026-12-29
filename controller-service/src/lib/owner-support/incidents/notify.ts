@@ -52,7 +52,8 @@ export async function planNotice(incidentId: string): Promise<Planned[]> {
       name: person?.name ?? r.name,
       ...pickChannel(person, r.channel),
       reports: rs.length,
-      told: rs.every(x => x.notify?.state === 'sent'),
+      // Told of this fix once is told: a reopen clears it.
+      told: rs.some(x => x.notify?.state === 'sent'),
       person,
       reportIds: rs.map(x => x.id),
     }

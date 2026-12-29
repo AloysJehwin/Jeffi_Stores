@@ -299,6 +299,47 @@ describe.skipIf(!API_DB_ENABLED)('owner support (real DB)', () => {
     }
   })
 
+  it('somebody told of the fix is told with a conversation of theirs added later, and gets no second message', async () => {
+    const incidents = await import('@controller/lib/owner-support/incidents/store')
+    const notify = await import('@controller/lib/owner-support/incidents/notify')
+    const actor = { id: agentId, name: 'Test Member' }
+    const o = crypto.randomUUID()
+    const mail = `apitest-sup-${tag}-told@jeffi.test`
+    const convs: string[] = []
+    const inc = await incidents.createIncident({ title: `apitest-${tag} told`, area: 'checkout', detail: null, severity: 'major', ownerId: null }, actor)
+    try {
+      await cp.query(`INSERT INTO owners (id, email, name) VALUES ($1, $2, 'Told Reporter')`, [o, mail])
+      for (const [channel, contact] of [['chat', null], ['email', mail]]) {
+        const c = await cp.query(
+          `INSERT INTO owner_support_conversations (owner_id, tenant_id, channel, contact_email, reply_token) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+          [o, tenantId, channel, contact, crypto.randomBytes(12).toString('hex')]
+        )
+        convs.push(String(c.rows[0].id))
+      }
+      const rep = (i: number) => ({ source: 'owner' as const, conversationId: convs[i], tenantId, channel: (i ? 'email' : 'chat') as 'email' | 'chat', excerpt: 'Checkout fails', media: [], reportedAt: null })
+      deliver.deliverReply.mockReset()
+      deliver.deliverReply.mockResolvedValue({ ok: true, error: null, provider: 'chat', providerMessageId: null })
+      await incidents.addReport(inc.id, rep(0), actor)
+      await incidents.updateIncident(inc.id, { status: 'fixed' }, actor)
+      expect(await notify.sendNotice(inc.id, 'It is fixed', actor)).toEqual({ sent: 1, failed: 0, refused: 0 })
+
+      const later = await incidents.addReport(inc.id, rep(1), actor)
+      expect(later?.notify?.state).toBe('sent')
+      expect(await incidents.getIncident(inc.id)).toMatchObject({ reports: 2, untold: 0 })
+      expect((await notify.planNotice(inc.id)).map(t => [t.reports, t.told])).toEqual([[2, true]])
+      expect(await notify.sendNotice(inc.id, 'It is fixed', actor)).toEqual({ sent: 0, failed: 0, refused: 0 })
+      expect(deliver.deliverReply).toHaveBeenCalledTimes(1)
+    } finally {
+      deliver.deliverReply.mockReset()
+      await cp.query(`DELETE FROM support_incident_reports WHERE incident_id = $1`, [inc.id])
+      await cp.query(`DELETE FROM support_incident_events WHERE incident_id = $1`, [inc.id])
+      await cp.query(`DELETE FROM support_incidents WHERE id = $1`, [inc.id])
+      await cp.query(`DELETE FROM owner_support_messages WHERE conversation_id = ANY($1::uuid[])`, [convs]).catch(() => {})
+      await cp.query(`DELETE FROM owner_support_conversations WHERE id = ANY($1::uuid[])`, [convs]).catch(() => {})
+      await cp.query(`DELETE FROM owners WHERE id = $1`, [o]).catch(() => {})
+    }
+  })
+
   it('two notices sent at once tell every reporter once, and a send cut off ten minutes ago is free again', async () => {
     const incidents = await import('@controller/lib/owner-support/incidents/store')
     const notify = await import('@controller/lib/owner-support/incidents/notify')
