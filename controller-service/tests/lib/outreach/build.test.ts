@@ -693,14 +693,23 @@ describe('requestChange', () => {
     expect(h.site.business.hours).toBe('Mon to Sat, 9 am to 7 pm')
   })
 
-  it('a live site takes another look or section by publishing again; texts, photos and details show without it', async () => {
+  it('a live site takes a page drawn again by publishing again, a photo wish\'s too; a text shows without it', async () => {
     h.site.status = 'live'
-    h.changeSite.mockImplementationOnce(async (site: any) => ({ site, done: { what: 'look', label: 'the colours', ok: true, said: 'The site is in Lagoon colours now.' } }))
+    h.changeSite.mockImplementationOnce(async (site: any) => ({ site, done: { what: 'look', label: 'the colours', ok: true, said: 'The site is in Lagoon colours now.', drawn: true } }))
     expect(await requestChange(CONTACT, 'can it be blue instead')).toEqual({ ...id, ok: true, changed: true, summary: 'Done. The site is in Lagoon colours now.' })
     expect(h.pushPage).toHaveBeenCalledTimes(1)
+    h.changeSite.mockImplementationOnce(async (site: any) => ({ site, done: { what: 'photo', label: 'the photos', ok: true, said: 'There is a picture at the top now.', drawn: true } }))
+    await requestChange(CONTACT, 'put a photo of the shop at the top')
+    expect(h.pushPage).toHaveBeenCalledTimes(2)
     await requestChange(CONTACT, 'change the headline to "Fresh every morning"')
-    expect(h.pushPage).toHaveBeenCalledTimes(1)
+    expect(h.pushPage).toHaveBeenCalledTimes(2)
     expect(h.startRun).not.toHaveBeenCalled()
+  })
+
+  it('keeps a text they gave as theirs while the page does not show it yet', async () => {
+    h.changeSite.mockImplementationOnce(async (site: any) => ({ site, done: { what: 'text', label: 'the headline', ok: false, said: 'The headline is saved; this design does not show it.', key: 'headline' } }))
+    await requestChange(CONTACT, 'change the headline to "Fresh every morning"')
+    expect(row().extra.build.ownWords).toEqual(['headline'])
   })
 
   it('says sorry and records what it was working on when a change fails', async () => {

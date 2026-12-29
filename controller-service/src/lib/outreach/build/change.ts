@@ -57,11 +57,12 @@ async function applyWish(contactId: string, siteId: string, wish: Wish, text: st
       await tellWish(contactId, 'change_started', told).catch(() => {})
     }
     const r = await changeSite(site, text, 'call', { started, ...(saveDetail ? { saveDetail } : {}) })
-    // A live site (still the outreach owner's) takes a new page by publishing again; words, photos and details show at once.
-    if (r.done.ok && r.site.status === 'live' && (r.done.what === 'look' || r.done.what === 'section')) {
+    // A live site (still the outreach owner's) takes a page drawn again by publishing again; a text shows at once.
+    if (r.site.status === 'live' && r.done.drawn) {
       await pushPage(r.site, await getStudioSession(r.site.ownerId, 'showcase', r.site.id)).catch(err => console.warn(`[outreach-build] live page not updated for ${contactId}: ${errText(err)}`))
     }
-    if (r.done.ok && r.done.key) await ownWord(contactId, r.done.key).catch(err => console.warn(`[outreach-build] own text not kept for ${contactId}: ${errText(err)}`))
+    // A text they gave stays theirs, also while the page does not show it yet.
+    if (r.done.key) await ownWord(contactId, r.done.key).catch(err => console.warn(`[outreach-build] own text not kept for ${contactId}: ${errText(err)}`))
     const w: Wish = told ?? asWish(wish, r.done.what, r.done.label)
     await tellWish(contactId, r.done.ok ? 'change_applied' : 'change_failed', w, r.done.ok ? undefined : { reason: r.done.said.slice(0, 300), ...(r.done.noted ? { noted: true } : {}) }).catch(() => {})
     return answer(r.done)
