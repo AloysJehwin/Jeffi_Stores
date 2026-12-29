@@ -1,7 +1,8 @@
 import 'server-only'
 import { RUPEE, debitInrFor, minorUnits, type Money, type WalletRate } from '@jeffi/pricing'
+import { holdPriceVersion } from '@/lib/billing/price-version'
 import { getWalletBalance } from '@/lib/payments/wallet'
-import { holdWalletRate, walletRateOf, type OwnRate } from '@controller/lib/billing/wallet-currency'
+import { walletRateOf, type OwnRate } from '@controller/lib/billing/wallet-currency'
 import { storeTerms } from '@controller/lib/region/country-prices'
 
 // What a price takes from a workspace's wallet. The ledger is in rupees: a rupee price is taken as it is, a price in the
@@ -36,12 +37,12 @@ export async function walletCharge(tenantId: string, price: Money): Promise<Wall
   return { ok: true, inr: debitInrFor(w.balance, minorUnits(price), rate), rate, first }
 }
 
-/** Right before the debit. False when the wallet can't be kept in the price's currency: nothing may be charged then. */
+/** Right before the debit: a first payment fixes the price version. False when the wallet can't be kept in the price's
+ *  currency, or another version (another rate) was fixed meanwhile: nothing may be charged then. */
 export async function holdCharge(tenantId: string, charge: WalletCharge): Promise<boolean> {
   if (!charge.first) return true
   try {
-    await holdWalletRate(tenantId, charge.first)
-    return true
+    return (await holdPriceVersion(tenantId, charge.first.setId)) === charge.first.setId
   } catch (err) {
     console.error(`[showcase] wallet of ${tenantId} not set to ${charge.first.currency}:`, err instanceof Error ? err.message : err)
     return false

@@ -49,7 +49,7 @@ vi.mock('@jeffi/wallet', () => ({
   },
 }))
 vi.mock('@controller/lib/region/item-price', () => ({ itemPriceFor: vi.fn(async () => prices.now) }))
-vi.mock('@controller/lib/region/country-prices', () => ({ storeTerms: vi.fn(), fixTenantPrices: vi.fn() }))
+vi.mock('@controller/lib/region/country-prices', () => ({ storeTerms: vi.fn() }))
 vi.mock('@/lib/payments/wallet', () => wallet)
 
 import { askChanges, chooseOpening, confirmCustom, customState, goBackToOld, priceFor, saveCustomWishes, startCustom, takeNewDesign } from '@controller/lib/showcase-custom/flow'

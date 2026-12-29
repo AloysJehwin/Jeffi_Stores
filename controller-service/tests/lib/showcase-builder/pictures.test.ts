@@ -1,13 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const { findStock, copyStock, generateImage, runPaid, canPay, inWallet, setRate, priceFor, storeTerms, fixPrices, walletTenant, workspace, creditDue, PaidError } = vi.hoisted(() => {
+const { findStock, copyStock, generateImage, runPaid, canPay, inWallet, holdVersion, priceFor, storeTerms, walletTenant, workspace, creditDue, PaidError } = vi.hoisted(() => {
   class PaidError extends Error {
     constructor(public code: string, public status: number, public balanceInr = 0, public neededInr = 0) {
       super(code)
     }
   }
   return {
-    findStock: vi.fn(), copyStock: vi.fn(), generateImage: vi.fn(), runPaid: vi.fn(), canPay: vi.fn(), inWallet: vi.fn(), setRate: vi.fn(), priceFor: vi.fn(), storeTerms: vi.fn(), fixPrices: vi.fn(),
+    findStock: vi.fn(), copyStock: vi.fn(), generateImage: vi.fn(), runPaid: vi.fn(), canPay: vi.fn(), inWallet: vi.fn(), holdVersion: vi.fn(), priceFor: vi.fn(), storeTerms: vi.fn(),
     walletTenant: vi.fn(), workspace: vi.fn(), creditDue: vi.fn(async () => true), PaidError,
   }
 })
@@ -15,9 +15,10 @@ vi.mock('server-only', () => ({}))
 vi.mock('@/lib/ai/stock', () => ({ findStock, copyStock }))
 vi.mock('@/lib/ai/media', () => ({ generateImage }))
 vi.mock('@/lib/ai/paid-generation', () => ({ runPaidGeneration: runPaid, PaidGenerationError: PaidError }))
-vi.mock('@/lib/payments/wallet', () => ({ walletCanPay: canPay, getWalletBalance: inWallet, setWalletRate: setRate }))
+vi.mock('@/lib/payments/wallet', () => ({ walletCanPay: canPay, getWalletBalance: inWallet }))
+vi.mock('@/lib/billing/price-version', () => ({ holdPriceVersion: holdVersion }))
 vi.mock('@controller/lib/region/item-price', () => ({ itemPriceFor: priceFor }))
-vi.mock('@controller/lib/region/country-prices', () => ({ storeTerms, fixTenantPrices: fixPrices }))
+vi.mock('@controller/lib/region/country-prices', () => ({ storeTerms }))
 vi.mock('@/lib/site/studio/element-ai', () => ({ SIZE: { wide: [1536, 864], landscape: [1344, 1008], portrait: [960, 1200], square: [1024, 1024] } }))
 vi.mock('@/lib/showcase/workspace', () => ({ ensureShowcaseWorkspace: workspace, welcomeCreditDue: creditDue }))
 vi.mock('@/lib/tenant-registry/tenants', () => ({ SIGNUP_CREDIT_INR: 100 }))
@@ -38,7 +39,6 @@ beforeEach(() => {
   creditDue.mockResolvedValue(true)
   canPay.mockResolvedValue({ ok: true, balance: 100, floor: 0, unlimited: false, shortInr: 0 })
   inWallet.mockResolvedValue({ balance: 100, minBalance: 0, currency: 'INR', unlimited: false })
-  setRate.mockResolvedValue({ ok: true, moved: 0 })
   priceFor.mockResolvedValue({ amount: 20, currency: 'INR' })
   runPaid.mockImplementation(async (_o: unknown, fn: () => Promise<unknown>) => ({ result: await fn(), chargedInr: 20 }))
   generateImage.mockResolvedValue({ images: [{ url: 'https://cdn.test/made.webp' }] })
@@ -143,8 +143,7 @@ describe('a picture made by AI', () => {
     storeTerms.mockResolvedValue({ currency: 'INR', perInr: null, inrRate: 1, set: null })
     expect(await makePicture(site, 'cake', 'wide', { amount: 20, currency: 'INR' })).toMatchObject({ ok: true, chargedInr: 20, charged: rupees(20) })
     expect(runPaid.mock.calls[0][0]).toMatchObject({ capInr: 20 })
-    expect(setRate).not.toHaveBeenCalled()
-    expect(fixPrices).not.toHaveBeenCalled()
+    expect(holdVersion).not.toHaveBeenCalled()
   })
 
   it('fails inside the paid run, which gives the money back, when no picture comes', async () => {

@@ -102,10 +102,6 @@ export const fakeWallet = (w: Wallet) => ({
     w.balance += inr
     return { ok: true, credited: true, balance: w.balance }
   }),
-  setWalletRate: vi.fn(async (_t: string, r: WalletRate) => {
-    w.shown = { currency: r.currency, perInr: r.perInr }
-    return { ok: true, moved: 0 }
-  }),
 })
 
 /** ai_wallet_holds and ai_usage, for the hold helpers and the charge rows. */

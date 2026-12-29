@@ -8,10 +8,9 @@ const m = vi.hoisted(() => ({
   poolQuery: vi.fn(async (_sql: string, _params?: unknown[]) => ({ rows: [] })),
   getOwnerTenants: vi.fn(),
   getWalletBalance: vi.fn(),
-  setWalletRate: vi.fn(),
+  holdPriceVersion: vi.fn(),
   itemPriceFor: vi.fn(),
   storeTerms: vi.fn(),
-  fixTenantPrices: vi.fn(),
   draftRegion: vi.fn(),
   site: vi.fn(),
   walletTenant: vi.fn(),
@@ -32,7 +31,6 @@ const client = {
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => ({ connect: async () => client, query: m.poolQuery }), getOwnerTenants: m.getOwnerTenants }))
 vi.mock('@/lib/payments/wallet', () => ({
   getWalletBalance: async (id: string) => m.getWalletBalance(id),
-  setWalletRate: m.setWalletRate,
   walletCanPay: async (id: string, amount: number) => {
     const w = await m.getWalletBalance(id)
     return { ok: w.balance - amount >= w.minBalance, balance: w.balance, floor: w.minBalance, unlimited: false, shortInr: Math.max(0, Math.round((amount + w.minBalance - w.balance) * 100) / 100) }
@@ -40,7 +38,8 @@ vi.mock('@/lib/payments/wallet', () => ({
 }))
 vi.mock('@/lib/ai/paid-generation', () => ({ runPaidGeneration: m.runPaidGeneration }))
 vi.mock('@controller/lib/region/item-price', () => ({ itemPriceFor: m.itemPriceFor }))
-vi.mock('@controller/lib/region/country-prices', () => ({ storeTerms: m.storeTerms, fixTenantPrices: m.fixTenantPrices }))
+vi.mock('@/lib/billing/price-version', () => ({ holdPriceVersion: m.holdPriceVersion }))
+vi.mock('@controller/lib/region/country-prices', () => ({ storeTerms: m.storeTerms }))
 vi.mock('@controller/lib/region/draft-region', () => ({ ownerDraftRegion: m.draftRegion }))
 vi.mock('@controller/lib/region/showcase-prices', () => ({ showcasePrices: vi.fn() }))
 vi.mock('@/lib/showcase/workspace', () => ({ ensureShowcaseWorkspace: m.workspace }))
@@ -62,7 +61,7 @@ beforeEach(() => {
   m.getWalletBalance.mockReset().mockResolvedValue({ balance: 100, minBalance: 0, currency: 'INR' })
   m.itemPriceFor.mockReset().mockResolvedValue({ amount: CORRECTION_PRICE_INR, currency: 'INR' })
   m.draftRegion.mockReset().mockResolvedValue(null)
-  m.setWalletRate.mockReset().mockResolvedValue({ ok: true, moved: 0 })
+  m.holdPriceVersion.mockReset()
 })
 
 describe('claimCorrection', () => {
@@ -159,8 +158,7 @@ describe('claimCorrection', () => {
     m.storeTerms.mockResolvedValue({ currency: 'INR', perInr: null, inrRate: 1, set: null })
     const r = await claimCorrection(session, 1, { amount: CORRECTION_PRICE_INR, currency: 'INR' })
     expect(r).toEqual({ ok: true, correction: { sessionId: 's1', ownerId: 'o1', free: 0, chargeInr: CORRECTION_PRICE_INR, tenantId: 't1' } })
-    expect(m.setWalletRate).not.toHaveBeenCalled()
-    expect(m.fixTenantPrices).not.toHaveBeenCalled()
+    expect(m.holdPriceVersion).not.toHaveBeenCalled()
   })
 })
 

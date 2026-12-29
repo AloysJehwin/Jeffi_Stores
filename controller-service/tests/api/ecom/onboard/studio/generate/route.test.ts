@@ -17,10 +17,9 @@ const m = vi.hoisted(() => ({
   walletTenant: vi.fn(),
   workspace: vi.fn(),
   balance: vi.fn(),
-  setRate: vi.fn(),
+  holdVersion: vi.fn(),
   price: vi.fn(),
   terms: vi.fn(),
-  fixPrices: vi.fn(),
   paidBuild: vi.fn(),
   storeBuild: vi.fn(),
   claim: vi.fn(),
@@ -49,11 +48,11 @@ vi.mock('@controller/lib/showcase-builder/site', () => ({ sessionShowcase: m.sit
 vi.mock('@controller/lib/showcase/billing', () => ({ showcaseWalletTenant: m.walletTenant }))
 vi.mock('@/lib/showcase/workspace', () => ({ ensureShowcaseWorkspace: m.workspace }))
 vi.mock('@controller/lib/region/item-price', () => ({ itemPriceFor: m.price }))
-vi.mock('@controller/lib/region/country-prices', () => ({ storeTerms: m.terms, fixTenantPrices: m.fixPrices }))
+vi.mock('@/lib/billing/price-version', () => ({ holdPriceVersion: m.holdVersion }))
+vi.mock('@controller/lib/region/country-prices', () => ({ storeTerms: m.terms }))
 vi.mock('@controller/lib/site-studio/prices', () => ({ studioPrices: async () => undefined }))
 vi.mock('@/lib/payments/wallet', () => ({
   getWalletBalance: async (id: string) => m.balance(id),
-  setWalletRate: m.setRate,
   walletCanPay: async (id: string, amount: number) => {
     const w = await m.balance(id)
     return { ok: w.balance - amount >= w.minBalance, balance: w.balance, floor: w.minBalance, unlimited: false, shortInr: Math.max(0, Math.round((amount + w.minBalance - w.balance) * 100) / 100) }
@@ -99,7 +98,6 @@ beforeEach(() => {
   m.walletTenant.mockResolvedValue(TENANT)
   m.workspace.mockResolvedValue(null)
   m.balance.mockResolvedValue({ balance: 500, minBalance: 0, currency: 'INR' })
-  m.setRate.mockResolvedValue({ ok: true, moved: 0 })
   m.price.mockResolvedValue({ amount: 199, currency: 'INR' })
   m.claimBuild.mockImplementation(async (id: string) => ({ ...designed(), id, status: 'building' }))
   m.claimPaidBuild.mockImplementation(async (id: string) => ({ ...designed(), id, status: 'building' }))
@@ -233,8 +231,7 @@ describe('POST /api/ecom/onboard/studio/generate (a Showcase redesign)', () => {
     m.terms.mockResolvedValue({ currency: 'INR', perInr: null, inrRate: 1, set: null })
     await (await post(generate, 'generate', { expect: 'paid', price: { amount: 199, currency: 'INR' } })).text()
     expect(m.paidBuild).toHaveBeenCalledWith(expect.anything(), expect.anything(), expect.any(Function), pays(199, 'INR', 199))
-    expect(m.setRate).not.toHaveBeenCalled()
-    expect(m.fixPrices).not.toHaveBeenCalled()
+    expect(m.holdVersion).not.toHaveBeenCalled()
   })
 
   it('says so when Claude is unreachable, before any price or wallet', async () => {

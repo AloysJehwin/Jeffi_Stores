@@ -12,7 +12,8 @@ const q = vi.hoisted(() => ({ jobs: [] as (() => Promise<unknown>)[], errors: []
 const engine = vi.hoisted(() => ({ openings: vi.fn(), rest: vi.fn(), look: vi.fn(), changes: vi.fn() }))
 const apply = vi.hoisted(() => vi.fn())
 const keep = vi.hoisted(() => vi.fn())
-const country = vi.hoisted(() => ({ storeTerms: vi.fn(), fixTenantPrices: vi.fn() }))
+const country = vi.hoisted(() => ({ storeTerms: vi.fn() }))
+const hold = vi.hoisted(() => vi.fn())
 const site = vi.hoisted(() => ({ id: '5a5a5a5a-0000-4000-8000-000000000001', content: { wishes: [{ from: 'call', text: 'Warm, and quick to book a table', at: '2026-12-28T09:00:00Z' }] } }) as any)
 
 const db = await vi.hoisted(async () => (await import('./flow-fakes')).fakeRevisions())
@@ -53,6 +54,7 @@ vi.mock('@jeffi/wallet', () => ({
 vi.mock('@controller/lib/region/item-price', () => ({ itemPriceFor: vi.fn(async () => prices.now) }))
 vi.mock('@controller/lib/region/country-prices', () => country)
 vi.mock('@/lib/payments/wallet', () => wallet)
+vi.mock('@/lib/billing/price-version', () => ({ holdPriceVersion: hold }))
 
 import { chooseOpening, confirmCustom, customState, startCustom } from '@controller/lib/showcase-custom/flow'
 import { sweepCustoms } from '@controller/lib/showcase-custom/worker'
@@ -195,6 +197,10 @@ describe('custom design: paid in the store’s own currency', () => {
   const sells = (price: typeof USD, perInr: number) => {
     prices.now = price
     country.storeTerms.mockResolvedValue({ currency: price.currency, perInr, inrRate: 1 / perInr, set: { id: 'set-1', country: 'US', rateAsOf: '2026-12-01' } })
+    hold.mockReset().mockImplementation(async (_tenant: string, setId: string) => {
+      w.shown = { currency: price.currency, perInr }
+      return setId
+    })
   }
   async function pay(price: typeof USD) {
     await startCustom(OWNER, site)
@@ -217,7 +223,7 @@ describe('custom design: paid in the store’s own currency', () => {
     expect(itemPriceFor).toHaveBeenCalledWith('showcase_redesign', { tenantId: '11111111-1111-4111-8111-111111111111' })
     expect(latest()).toMatchObject({ stage: 'choose', charged: USD, custom: { price: USD } })
     // The store's first payment in dollars fixes its prices and its wallet's rate: $13.20 less $2.49 is $10.71.
-    expect(country.fixTenantPrices).toHaveBeenCalledWith('11111111-1111-4111-8111-111111111111', 'US', null, 'set-1')
+    expect(hold).toHaveBeenCalledWith('11111111-1111-4111-8111-111111111111', 'set-1')
     expect(w.shown).toEqual({ currency: 'USD', perInr: 0.0132 })
     expect(w.balance).toBeCloseTo(811.36)
     expect(paidRows()).toEqual([{ price: 188.64, walletRef: `aigen:showcase-custom:${latest().id}:1` }])
@@ -253,7 +259,7 @@ describe('custom design: paid in the store’s own currency', () => {
 
   it('takes nothing when the wallet can’t be kept in the price’s currency, and counts no try', async () => {
     sells(USD, 0.0132)
-    country.fixTenantPrices.mockRejectedValueOnce(new Error('these prices are gone'))
+    hold.mockRejectedValueOnce(new Error('these prices are gone'))
     await pay(USD)
     expect(latest()).toMatchObject({ stage: 'wishes', attempts: 0, error: 'openings_failed', charged: null })
     expect(engine.openings).not.toHaveBeenCalled()
@@ -267,6 +273,6 @@ describe('custom design: paid in the store’s own currency', () => {
     expect(latest()).toMatchObject({ charged: INR, custom: { price: INR } })
     expect(w.balance).toBe(801)
     expect(w.shown).toBeUndefined()
-    expect(country.fixTenantPrices).not.toHaveBeenCalled()
+    expect(hold).not.toHaveBeenCalled()
   })
 })

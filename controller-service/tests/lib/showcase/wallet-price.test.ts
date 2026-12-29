@@ -2,9 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // What a price takes from the rupee ledger: rupees as they are, a country's own price at the rate the wallet is shown at.
 
-const m = vi.hoisted(() => ({ wallet: vi.fn(), setRate: vi.fn(), terms: vi.fn(), fix: vi.fn() }))
-vi.mock('@/lib/payments/wallet', () => ({ getWalletBalance: m.wallet, setWalletRate: m.setRate }))
-vi.mock('@controller/lib/region/country-prices', () => ({ storeTerms: m.terms, fixTenantPrices: m.fix }))
+const m = vi.hoisted(() => ({ wallet: vi.fn(), terms: vi.fn(), hold: vi.fn() }))
+vi.mock('@/lib/payments/wallet', () => ({ getWalletBalance: m.wallet }))
+vi.mock('@/lib/billing/price-version', () => ({ holdPriceVersion: m.hold }))
+vi.mock('@controller/lib/region/country-prices', () => ({ storeTerms: m.terms }))
 
 import { storeTermsOf, type Money, type TermsInput } from '@jeffi/pricing'
 import { holdCharge, rupeeCharge, walletCharge, type WalletCharge } from '@controller/lib/showcase/wallet-price'
@@ -28,8 +29,7 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
   m.wallet.mockReset().mockResolvedValue(wallet())
   m.terms.mockReset().mockResolvedValue(terms())
-  m.fix.mockReset().mockResolvedValue('set-us')
-  m.setRate.mockReset().mockResolvedValue({ ok: true, moved: 0 })
+  m.hold.mockReset().mockResolvedValue('set-us')
 })
 
 describe('walletCharge', () => {
@@ -53,8 +53,7 @@ describe('walletCharge', () => {
   it('reads the rate of the version a store pays before its first payment in its currency', async () => {
     const c = await charge(DOLLARS)
     expect(c).toMatchObject({ inr: 188.64, rate: { currency: 'USD' }, first: { currency: 'USD', setId: 'set-us', country: 'US' } })
-    expect(m.fix).not.toHaveBeenCalled()
-    expect(m.setRate).not.toHaveBeenCalled()
+    expect(m.hold).not.toHaveBeenCalled()
   })
 
   it('takes rupees, and no other price, from a store abroad while billing there is off', async () => {
@@ -78,25 +77,29 @@ describe('walletCharge', () => {
 
 describe('holdCharge', () => {
   it('fixes the store’s version and shows its wallet at it, once, before that first payment', async () => {
-    const c = await charge(DOLLARS)
-    expect(await holdCharge('t1', c)).toBe(true)
-    expect(m.fix).toHaveBeenCalledWith('t1', 'US', null, 'set-us')
-    expect(m.setRate).toHaveBeenCalledWith('t1', c.first, { first: true })
+    expect(await holdCharge('t1', await charge(DOLLARS))).toBe(true)
+    expect(m.hold).toHaveBeenCalledTimes(1)
+    expect(m.hold).toHaveBeenCalledWith('t1', 'set-us')
   })
 
   it('has nothing to fix for rupees or a wallet already shown in its currency', async () => {
     expect(await holdCharge('t1', rupeeCharge(199))).toBe(true)
     m.wallet.mockResolvedValue(wallet({ shown: SHOWN }))
     expect(await holdCharge('t1', await charge(DOLLARS))).toBe(true)
-    expect(m.fix).not.toHaveBeenCalled()
-    expect(m.setRate).not.toHaveBeenCalled()
+    expect(m.hold).not.toHaveBeenCalled()
   })
 
   it('stops the charge when the wallet can’t be kept in that currency', async () => {
     const c = await charge(DOLLARS)
-    m.setRate.mockResolvedValue({ ok: false, error: 'wallet: an amount in USD where EUR is due; refused, not converted' })
+    m.hold.mockRejectedValue(new Error('wallet: an amount in USD where EUR is due; refused, not converted'))
     expect(await holdCharge('t1', c)).toBe(false)
-    m.fix.mockRejectedValue(new Error('db'))
+    m.hold.mockResolvedValue(null)
+    expect(await holdCharge('t1', c)).toBe(false)
+  })
+
+  it('stops the charge when another version, at another rate, was fixed meanwhile', async () => {
+    const c = await charge(DOLLARS)
+    m.hold.mockResolvedValue('set-us-new')
     expect(await holdCharge('t1', c)).toBe(false)
   })
 })
