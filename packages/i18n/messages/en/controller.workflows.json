@@ -251,6 +251,78 @@
         }
       }
     },
+    "emailOutreach": {
+      "label": "Email a business and wait",
+      "description": "Writes the first mail to a business that never asked, and up to two follow-ups, as drafts. A person releases them; they then go out in its working hours, inside the daily limit. Every mail names the sender and has a link to stop. Waits for an answer.",
+      "outputs": {
+        "state": "How it ended: replied, no_answer, stopped or failed.",
+        "reason": "Why: signed_up when they took the store; said_no, link, preview, other_way or complaint when they want nothing more; no_contact when they had said so before.",
+        "answer": "What they wrote. The whole conversation is in Support.",
+        "address": "The address it was written to.",
+        "error": "Why nothing was written: country_closed, not_seen, written_before, an address_… fault, and on a test not_a_test_address."
+      },
+      "fields": {
+        "to": {
+          "label": "To (email)",
+          "help": "The address the business itself made public."
+        },
+        "name": {
+          "label": "Business name"
+        },
+        "country": {
+          "label": "Country",
+          "help": "Its two letters (US, AU) or its English name."
+        },
+        "region": {
+          "label": "State",
+          "help": "Like US-TX. Mails arrive in the working hours there."
+        },
+        "foundOn": {
+          "label": "Where the address was found",
+          "help": "Every mail says it, like openstreetmap.org."
+        },
+        "seen": {
+          "label": "What a person saw on their page",
+          "help": "Needed in Australia: the address stands on their own page, with no wish against such mails."
+        },
+        "shopId": {
+          "label": "Shop on the list",
+          "help": "The id of its entry under Shops, when it has one."
+        },
+        "preview": {
+          "label": "Link to their preview",
+          "help": "Its picture is shown under the link in the mail."
+        },
+        "subject": {
+          "label": "Subject",
+          "help": "Says what the mail is about. The follow-ups keep it."
+        },
+        "body": {
+          "label": "First mail",
+          "help": "Name, postal address, where we found them and the link to stop are added by themselves."
+        },
+        "followUp1": {
+          "label": "Follow-up 1",
+          "help": "Goes only when nobody answered. Empty: none."
+        },
+        "followUp1Days": {
+          "label": "Days before follow-up 1",
+          "help": "Counted from the mail before it."
+        },
+        "followUp2": {
+          "label": "Follow-up 2",
+          "help": "Goes only when nobody answered. Empty: none."
+        },
+        "followUp2Days": {
+          "label": "Days before follow-up 2",
+          "help": "Counted from the mail before it."
+        },
+        "waitDays": {
+          "label": "Wait for an answer (days)",
+          "help": "Counted from the last mail."
+        }
+      }
+    },
     "messageSend": {
       "label": "Send message (best channel)",
       "description": "Tries the channels in order and stops at the first that goes out. A channel with nothing to send (no SMS template, no email, no phone) is skipped.",
@@ -1523,6 +1595,48 @@
         "note": {
           "label": "Note",
           "help": "Their reason in their own words, like '{{nodes.last_reply.text}}'."
+        }
+      }
+    },
+    "storePreview": {
+      "label": "Make a store preview",
+      "description": "Makes a page that shows a business how its own online store would look: its name, its kind of goods, its colours and products. Only who has the link sees it; it is deleted after 30 days.",
+      "outputs": {
+        "url": "The link to the preview.",
+        "ownProducts": "How many products are theirs; the others are examples.",
+        "expiresAt": "When it is deleted.",
+        "error": "Why there is none: trade when nobody can tell what they sell, removed when they want none."
+      },
+      "fields": {
+        "name": {
+          "label": "Business name"
+        },
+        "category": {
+          "label": "What the business sells",
+          "help": "In their words, like \"textile shop\"."
+        },
+        "products": {
+          "label": "Their products",
+          "help": "One per line or with commas between them; a price at the end is shown. Empty: examples of their trade."
+        },
+        "city": {
+          "label": "City"
+        },
+        "country": {
+          "label": "Country",
+          "help": "Its two letters or its English name. Empty: India."
+        },
+        "language": {
+          "label": "Language",
+          "help": "Like en or ta. Empty: English."
+        },
+        "colours": {
+          "label": "Their colours",
+          "help": "In words, like \"dark red and gold\"."
+        },
+        "shopId": {
+          "label": "Shop on the list",
+          "help": "The id of its entry under Shops, when it has one. A second preview for it adds to the first."
         }
       }
     },
@@ -2826,6 +2940,7 @@
     "done": "done",
     "answered": "answered",
     "noAnswer": "no_answer",
+    "stopped": "stopped",
     "true": "true",
     "false": "false",
     "default": "default",
@@ -2834,6 +2949,7 @@
     "first": "first",
     "repeat": "repeat",
     "reply": "reply",
+    "replied": "replied",
     "event": "event",
     "handedOff": "handed_off",
     "other": "other",
