@@ -3,22 +3,22 @@ import { inr, pctOf, plural, profitHref } from '@controller/app/(controller)/con
 
 describe('inr', () => {
   it('rounds to whole rupees from 100 up', () => {
-    expect(inr(125000)).toBe('Rs 1,25,000')
-    expect(inr(100)).toBe('Rs 100')
-    expect(inr(100.4)).toBe('Rs 100')
+    expect(inr(125000)).toBe('₹1,25,000')
+    expect(inr(100)).toBe('₹100')
+    expect(inr(100.4)).toBe('₹100')
   })
 
   it('keeps paise below 100, and whole numbers plain', () => {
-    expect(inr(99.5)).toBe('Rs 99.50')
-    expect(inr(0.456)).toBe('Rs 0.46')
-    expect(inr(5)).toBe('Rs 5')
-    expect(inr(0)).toBe('Rs 0')
+    expect(inr(99.5)).toBe('₹99.50')
+    expect(inr(0.456)).toBe('₹0.46')
+    expect(inr(5)).toBe('₹5')
+    expect(inr(0)).toBe('₹0')
   })
 
   it('uses a real minus sign for negatives, never for a zero that rounds away', () => {
-    expect(inr(-250)).toBe('−Rs 250')
-    expect(inr(-12.5)).toBe('−Rs 12.50')
-    expect(inr(-0.004)).toBe('Rs 0.00')
+    expect(inr(-250)).toBe('−₹250')
+    expect(inr(-12.5)).toBe('−₹12.50')
+    expect(inr(-0.004)).toBe('₹0.00')
   })
 
   it('is a dash for null, undefined and NaN', () => {

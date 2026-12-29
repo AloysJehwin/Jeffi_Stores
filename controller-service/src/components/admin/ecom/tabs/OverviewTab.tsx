@@ -12,6 +12,7 @@ import { ADDON_INFO, isAddonId } from '@/lib/billing/addons'
 import { dateIn, dateTimeIn, known } from './tabs-text'
 import RegionCard from './RegionCard'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import ClosableNote from '@/components/ui/ClosableNote'
 import Ltr from '@/components/ui/Ltr'
 import type { CustomerBusiness } from '@controller/lib/customers/types'
 import BusinessLinks from '../BusinessLinks'
@@ -175,12 +176,9 @@ export function ApiOverview({ tenant: t, owners, others, approvals }: { tenant: 
   const statusOf = (s: string) => approvals.find(a => a.service === s)?.status ?? 'approved'
   return (
     <div className="space-y-5 sm:space-y-6 max-md:space-y-4 min-w-0">
-      <div className="rounded-xl border border-sky-500/40 bg-sky-500/5 p-4 sm:p-5">
-        <span className="font-semibold text-foreground">{tr('tenantTabs.overview.apiWorkspace')}</span>
-        <span className="ms-2 text-sm text-foreground-muted">
-          {tr('tenantTabs.overview.apiWorkspaceNote')}
-        </span>
-      </div>
+      <ClosableNote id="api-workspace" tone="blue" title={tr('tenantTabs.overview.apiWorkspace')}>
+        {tr('tenantTabs.overview.apiWorkspaceNote')}
+      </ClosableNote>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 max-md:gap-4">
         <Section title={tr('tenantTabs.overview.workspace')}>
           <FieldGrid>

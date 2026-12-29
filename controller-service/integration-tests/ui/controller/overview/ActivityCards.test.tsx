@@ -43,8 +43,8 @@ describe('ActivityCard', () => {
     expect(row(/Acme signed up on acme\.test/)).toHaveAttribute('href', '/tenants/t1')
     expect(row(/Bolt signed up/)).toHaveAttribute('href', '/tenants/t2')
     expect(row(/Cove finished provisioning/)).toHaveAttribute('href', '/tenants/t3?tab=provisioning')
-    expect(row(/Dune paid a subscription charge of Rs 1,999/)).toHaveAttribute('href', '/billing/t4')
-    expect(row(/Echo topped up the wallet by Rs 500/)).toHaveAttribute('href', '/billing/t5')
+    expect(row(/Dune paid a subscription charge of ₹1,999/)).toHaveAttribute('href', '/billing/t4')
+    expect(row(/Echo topped up the wallet by ₹500/)).toHaveAttribute('href', '/billing/t5')
     expect(screen.getByRole('link', { name: 'All stores' })).toHaveAttribute('href', '/tenants?tab=list')
   })
 
@@ -63,7 +63,7 @@ describe('ActivityCard', () => {
 
   it('treats a missing amount as zero', () => {
     render(<ActivityCard rows={[{ ...activity[3], amount: null }]} />)
-    expect(screen.getByRole('link', { name: /paid a subscription charge of Rs 0/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /paid a subscription charge of ₹0/ })).toBeInTheDocument()
   })
 })
 
@@ -72,7 +72,7 @@ describe('TopStoresCard', () => {
     render(<TopStoresCard top={top} />)
     expect(screen.getByText('By revenue')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Alpha' })).toHaveAttribute('href', '/billing/r1')
-    expect(screen.getByText('Rs 9,000')).toBeInTheDocument()
+    expect(screen.getByText('₹9,000')).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('↑ 50.0%')
     expect(screen.getByText('By usage')).toBeInTheDocument()
     const beta = screen.getByRole('link', { name: 'Beta' })

@@ -137,6 +137,8 @@ describe('DetailHeader on a phone', () => {
     expect(corner.getAttribute('data-fold')).toBe('menu')
     expect(within(corner.querySelector('[data-fold-primary]') as HTMLElement).getByRole('button', { name: 'Refund' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    // First in the menu, so an action that deletes stays last.
+    expect(screen.getAllByRole('menuitem')[0]).toHaveTextContent('Details')
     fireEvent.click(screen.getByRole('menuitem', { name: 'Details' }))
     const sheet = screen.getByRole('dialog', { name: 'Details' })
     expect(within(sheet).getByText('Payment: Paid')).toBeTruthy()

@@ -67,7 +67,7 @@ describe('KpisSection', () => {
     expect(d.getSpend).toHaveBeenCalledWith('2026-11-01', '2026-11-07', '')
     expect(d.getStoreOptions).not.toHaveBeenCalled()
     expect(screen.getByText('Income')).toBeInTheDocument()
-    expect(screen.getByText('Rs 1,25,000')).toBeInTheDocument()
+    expect(screen.getByText('₹1,25,000')).toBeInTheDocument()
   })
 
   it('looks up the store name only when a tenant is set', async () => {
@@ -81,13 +81,13 @@ describe('KpisSection', () => {
     d.getStoreProfit.mockResolvedValue([{ ...storeRows[0], overhead: 5000 }, { ...storeRows[1], overhead: 900 }])
     render(await KpisSection({ period, tenant: STORE_A }))
     expect(d.getStoreProfit).toHaveBeenCalledWith('2026-11-01', '2026-11-07')
-    expect(screen.getByText('Rs 78,000 after Rs 5,000 overhead')).toBeInTheDocument()
+    expect(screen.getByText('₹78,000 after ₹5,000 overhead')).toBeInTheDocument()
   })
 
   it('does not load the per-store split for all stores', async () => {
     render(await KpisSection(p))
     expect(d.getStoreProfit).not.toHaveBeenCalled()
-    expect(screen.getByText('was Rs 63,600')).toBeInTheDocument()
+    expect(screen.getByText('was ₹63,600')).toBeInTheDocument()
   })
 
   it('shows no overhead when the store is not in the split or the split fails', async () => {

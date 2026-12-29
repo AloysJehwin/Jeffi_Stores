@@ -18,7 +18,7 @@ describe('SourceTile', () => {
     expect(screen.getByText('AWS')).toBeInTheDocument()
     expect(screen.getByText('Cost Explorer: servers, databases, storage')).toBeInTheDocument()
     expect(screen.getByText('Connected')).toBeInTheDocument()
-    expect(screen.getByText(/Synced .*: 42 rows, Rs 18,500 for 2026-11-01 to 2026-11-06/)).toBeInTheDocument()
+    expect(screen.getByText(/Synced .*: 42 rows, ₹18,500 for 2026-11-01 to 2026-11-06/)).toBeInTheDocument()
     expect(screen.getByText('Reads Cost Explorer with the platform role.')).toBeInTheDocument()
     expect(screen.queryByText('Needs:')).toBeNull()
   })
@@ -106,10 +106,10 @@ describe('BillsCard', () => {
   it('shows the rupee amount, and the original amount under a foreign-currency bill only', () => {
     card()
     const inr = rowOf('Sarvam')
-    expect(inr.getByText('Rs 2,500')).toBeInTheDocument()
+    expect(inr.getByText('₹2,500')).toBeInTheDocument()
     expect(inr.queryByText(/INR /)).toBeNull()
     const usd = rowOf('Google')
-    expect(usd.getByText('Rs 1,050')).toBeInTheDocument()
+    expect(usd.getByText('₹1,050')).toBeInTheDocument()
     expect(usd.getByText('USD 12.5')).toBeInTheDocument()
   })
 

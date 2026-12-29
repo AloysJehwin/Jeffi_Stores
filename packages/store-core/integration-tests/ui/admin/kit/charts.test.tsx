@@ -58,7 +58,7 @@ describe('TrendLines', () => {
     expect(hit).toHaveLength(3)
     fireEvent.mouseEnter(hit[1])
     expect(screen.getByText('Week of 1 Feb 2026')).toBeInTheDocument()
-    expect(screen.getByText('Rs 250')).toBeInTheDocument()
+    expect(screen.getByText('₹250')).toBeInTheDocument()
     fireEvent.mouseLeave(hit[1])
     expect(screen.queryByText('Week of 1 Feb 2026')).toBeNull()
   })
@@ -82,8 +82,8 @@ describe('TrendLines', () => {
 
 describe('cards', () => {
   it('MixDonutCard shows the donut with the centre total, or an empty message', () => {
-    const { rerender } = render(<MixDonutCard title="Payment mode" total="Rs 10" totalLabel="collected" segments={[{ label: 'UPI', value: 3, color: 'red' }, { label: 'COD', value: 1, color: 'blue' }]} />)
-    expect(screen.getByText('Rs 10')).toBeInTheDocument()
+    const { rerender } = render(<MixDonutCard title="Payment mode" total="₹10" totalLabel="collected" segments={[{ label: 'UPI', value: 3, color: 'red' }, { label: 'COD', value: 1, color: 'blue' }]} />)
+    expect(screen.getByText('₹10')).toBeInTheDocument()
     expect(screen.getByText('collected')).toBeInTheDocument()
     expect(screen.getByText('75%')).toBeInTheDocument()
     rerender(<MixDonutCard title="Payment mode" total="" totalLabel="" segments={[]} />)
@@ -151,14 +151,14 @@ describe('TrendChart', () => {
     render(<TrendChart points={points} ariaLabel="Orders over time" />)
     const chart = screen.getByRole('img', { name: /Orders over time/ })
     fireEvent.keyDown(chart, { key: 'ArrowRight' })
-    expect(screen.getByText('Rs 1,000')).toBeInTheDocument()
+    expect(screen.getByText('₹1,000')).toBeInTheDocument()
     fireEvent.keyDown(chart, { key: 'ArrowRight' })
-    expect(screen.getByText('Rs 2,500')).toBeInTheDocument()
+    expect(screen.getByText('₹2,500')).toBeInTheDocument()
     expect(within(chart).getByText('9')).toBeInTheDocument()
     fireEvent.keyDown(chart, { key: 'ArrowLeft' })
-    expect(screen.getByText('Rs 1,000')).toBeInTheDocument()
+    expect(screen.getByText('₹1,000')).toBeInTheDocument()
     fireEvent.keyDown(chart, { key: 'Escape' })
-    expect(screen.queryByText('Rs 1,000')).toBeNull()
+    expect(screen.queryByText('₹1,000')).toBeNull()
   })
 
   it('tells you to turn a series on when all are off', () => {
@@ -221,10 +221,10 @@ describe('DonutSplit', () => {
 
 describe('RankedBars', () => {
   it('ranks items with a unit, or a sub label when given', () => {
-    render(<RankedBars items={[{ name: 'Shirt', value: 1200 }, { name: 'Shoes', value: 300, sub: 'Rs 5,000' }]} unit="pcs" />)
+    render(<RankedBars items={[{ name: 'Shirt', value: 1200 }, { name: 'Shoes', value: 300, sub: '₹5,000' }]} unit="pcs" />)
     expect(screen.getByText('1')).toBeInTheDocument()
     expect(screen.getByText('1,200 pcs')).toBeInTheDocument()
-    expect(screen.getByText('Rs 5,000')).toBeInTheDocument()
+    expect(screen.getByText('₹5,000')).toBeInTheDocument()
   })
 
   it('shows an empty message', () => {

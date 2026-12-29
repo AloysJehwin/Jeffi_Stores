@@ -162,9 +162,9 @@ export function DetailHeader({ title, subtitle, status, identifiers, media, back
   const facts = phone && (rest.length > 0 || !!subtitle || !!identifiers?.length)
   const corner = (primary || secondary?.length || actions || facts) && (
     <ActionCorner className={headerActions(!!back)} primary={primary && <ActionButton action={{ ...primary, compact: primary.compact ?? !!primary.icon }} variant="primary" primaryAction />}>
+      {facts && <ActionButton action={{ label: t('actions.details'), icon: Info, onClick: () => setDetails(true) }} />}
       {secondary?.map(a => <ActionButton key={a.key ?? a.label} action={a} />)}
       {actions}
-      {facts && <ActionButton action={{ label: t('actions.details'), icon: Info, onClick: () => setDetails(true) }} />}
     </ActionCorner>
   )
   return (

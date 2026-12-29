@@ -14,14 +14,14 @@ describe('StoreProfitCard', () => {
   it('shows income, spend by kind, profit and margin for a profitable store', () => {
     render(<StoreProfitCard rows={storeRows} period={period} />)
     const row = within(screen.getByRole('link', { name: 'Halo Audio' }).closest('tr') as HTMLElement)
-    for (const v of ['Rs 10,000', 'Rs 1,000', 'Rs 2,000', 'Rs 500', 'Rs 0', 'Rs 3,500', 'Rs 6,500', '65%']) expect(row.getAllByText(v).length).toBeGreaterThan(0)
+    for (const v of ['₹10,000', '₹1,000', '₹2,000', '₹500', '₹0', '₹3,500', '₹6,500', '65%']) expect(row.getAllByText(v).length).toBeGreaterThan(0)
   })
 
   it('shows the payment fees in their own column', () => {
     render(<StoreProfitCard rows={storeRows} period={period} />)
     expect(screen.getByRole('columnheader', { name: 'Fees' })).toBeInTheDocument()
     const loss = within(screen.getByRole('link', { name: 'Glass Mint' }).closest('tr') as HTMLElement)
-    expect(loss.getByText('Rs 250')).toBeInTheDocument()
+    expect(loss.getByText('₹250')).toBeInTheDocument()
   })
 
   it("shows each store's share of overhead in its own column, and a footnote on how it is shared", () => {
@@ -32,27 +32,27 @@ describe('StoreProfitCard', () => {
     render(<StoreProfitCard rows={rows} period={period} />)
     expect(screen.getByRole('columnheader', { name: 'Overhead' })).toBeInTheDocument()
     const halo = within(screen.getByRole('link', { name: 'Halo Audio' }).closest('tr') as HTMLElement)
-    expect(halo.getByText('Rs 1,234')).toBeInTheDocument()
-    expect(halo.getByText('Rs 4,734')).toBeInTheDocument()
+    expect(halo.getByText('₹1,234')).toBeInTheDocument()
+    expect(halo.getByText('₹4,734')).toBeInTheDocument()
     expect(screen.getByText(/Overhead: spend not tied to a store/)).toBeInTheDocument()
     expect(screen.getByText(/shared by each store's share of income/)).toBeInTheDocument()
   })
 
   it('counts a missing overhead figure as zero', () => {
     render(<StoreProfitCard rows={[{ ...storeRows[0], overhead: undefined } as unknown as (typeof storeRows)[number]]} period={period} />)
-    expect(screen.getAllByText('Rs 0').length).toBeGreaterThanOrEqual(3)
+    expect(screen.getAllByText('₹0').length).toBeGreaterThanOrEqual(3)
   })
 
   it('counts a missing fees figure as zero', () => {
     render(<StoreProfitCard rows={[{ ...storeRows[0], fees: undefined } as unknown as (typeof storeRows)[number]]} period={period} />)
-    expect(screen.getAllByText('Rs 0').length).toBeGreaterThanOrEqual(2)
+    expect(screen.getAllByText('₹0').length).toBeGreaterThanOrEqual(2)
   })
 
   it('marks a loss-making store with a minus and the red tone', () => {
     render(<StoreProfitCard rows={storeRows} period={period} />)
-    const loss = screen.getByText('−Rs 4,750')
+    const loss = screen.getByText('−₹4,750')
     expect(loss).toHaveClass('text-red-600')
-    expect(screen.getByText('Rs 6,500')).not.toHaveClass('text-red-600')
+    expect(screen.getByText('₹6,500')).not.toHaveClass('text-red-600')
   })
 
   it('shows a dash for a margin it could not compute', () => {

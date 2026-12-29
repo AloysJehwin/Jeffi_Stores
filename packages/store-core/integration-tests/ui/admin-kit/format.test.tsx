@@ -5,17 +5,17 @@ import { rs, rsCompact, numStr, pctStr, hoursStr, daysStr, changeStr, delta, sig
 
 describe('rs / rsCompact / numStr', () => {
   it('rounds and groups rupees in Indian digits', () => {
-    expect(rs(1234567)).toBe('Rs 12,34,567')
-    expect(rs(99.6)).toBe('Rs 100')
+    expect(rs(1234567)).toBe('₹12,34,567')
+    expect(rs(99.6)).toBe('₹100')
   })
 
   it('rsCompact uses Cr above 1e7 and L above 1e5', () => {
-    expect(rsCompact(25000000)).toBe('Rs 2.50 Cr')
-    expect(rsCompact(250000)).toBe('Rs 2.50 L')
-    expect(rsCompact(5000)).toBe('Rs 5,000')
+    expect(rsCompact(25000000)).toBe('₹2.50 Cr')
+    expect(rsCompact(250000)).toBe('₹2.50 L')
+    expect(rsCompact(5000)).toBe('₹5,000')
   })
 
-  it('writes a currency with its sign, rupees too; only without one it reads Rs', () => {
+  it('writes a currency with its sign, rupees too, and rupees when none is given', () => {
     expect(rs(1234567, 'INR')).toBe('₹12,34,567')
     expect(rsCompact(25000000, 'INR')).toBe('₹2.50 Cr')
     expect(rsCompact(250000, 'INR')).toBe('₹2.50 L')

@@ -1,5 +1,5 @@
-// Money and number strings shared by the dashboard and the kit charts (plain module, server-safe). A currency, rupees
-// too, is written with its sign; called without one, as the platform's own cards do, money reads "Rs" in lakh grouping.
+// Money and number strings shared by the dashboard and the kit charts (plain module, server-safe). Money is written with
+// its currency's sign; called without a currency, as the platform's own cards do, it is rupees in lakh grouping.
 import { DEFAULT_CURRENCY, DEFAULT_LOCALE, currencySymbol, numberTagFor } from '@jeffi/i18n'
 
 const rupees = (currency?: string) => !currency || currency === DEFAULT_CURRENCY
@@ -12,16 +12,12 @@ export const signLabel = (label: string, currency?: string) => label.split(signO
 export const signed = (n: number, currency?: string, options: Intl.NumberFormatOptions = { maximumFractionDigits: 2 }) =>
   `${signOf(currency)}${n.toLocaleString(tagOf(currency), options)}`
 
-export const rs = (n: number, currency?: string) => {
-  const amount = Math.round(n).toLocaleString(tagOf(currency))
-  return currency ? `${signOf(currency)}${amount}` : `Rs ${amount}`
-}
+export const rs = (n: number, currency?: string) => `${signOf(currency)}${Math.round(n).toLocaleString(tagOf(currency))}`
 export const rsCompact = (n: number, currency?: string) => {
   if (!rupees(currency)) return new Intl.NumberFormat(tagOf(currency), { style: 'currency', currency, notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 1 }).format(n)
   const a = Math.abs(n)
   const short = a >= 1e7 ? `${(n / 1e7).toFixed(2)} Cr` : a >= 1e5 ? `${(n / 1e5).toFixed(2)} L` : ''
-  if (!short) return rs(n, currency)
-  return currency ? `${signOf(currency)}${short}` : `Rs ${short}`
+  return short ? `${signOf(currency)}${short}` : rs(n, currency)
 }
 export const numStr = (n: number, currency?: string) => n.toLocaleString(tagOf(currency))
 export const pctStr = (v: number | null, digits = 1) => (v == null ? 'n/a' : `${v.toFixed(digits)}%`)
