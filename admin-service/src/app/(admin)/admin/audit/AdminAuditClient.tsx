@@ -1115,7 +1115,7 @@ export default function AdminAuditClient() {
                                 <button
                                   type="button"
                                   onClick={() => setExpandedGroupId(isExpanded ? null : r.id)}
-                                  className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 transition-colors flex items-center gap-1"
+                                  className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 transition-colors flex items-center gap-1 max-md:relative max-md:hit-44"
                                 >
                                   {isExpanded ? '−' : '+'}
                                   {t('audit.diff.cascading', { count: sideEffects })}
@@ -1259,7 +1259,7 @@ export default function AdminAuditClient() {
                                 <button
                                   type="button"
                                   onClick={() => setExpandedGroupId(isExpanded ? null : r.id)}
-                                  className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 transition-colors flex items-center gap-1"
+                                  className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 transition-colors flex items-center gap-1 max-md:relative max-md:hit-44"
                                 >
                                   {isExpanded ? '−' : '+'}
                                   {t('audit.diff.cascading', { count: sideEffects })}

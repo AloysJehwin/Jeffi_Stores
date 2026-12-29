@@ -94,7 +94,8 @@ export function BusinessStep({ value: k, onChange, renderDoc }: StepProps) {
                 cardClassName="px-3 py-2.5 text-sm"
                 value={k.entityType || null}
                 onChange={setEntity}
-                options={ENTITY_TYPES.map(e => ({ value: e.id, label: <span className="font-medium break-words">{t(`onboard.entityType.${camel(e.id)}`)}</span> }))}
+                // Only the first line makes room for the ✓, so a long word has the whole narrow card.
+                options={ENTITY_TYPES.map(e => ({ value: e.id, label: <span className="-me-6 block font-medium break-words before:float-end before:h-5 before:w-5">{t(`onboard.entityType.${camel(e.id)}`)}</span> }))}
               />
             </div>
           </div>
