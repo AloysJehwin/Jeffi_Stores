@@ -101,6 +101,24 @@
    },
    {
     "shot": "campaign"
+   },
+   {
+    "tap": "Test"
+   },
+   {
+    "wait": 1200
+   },
+   {
+    "tap": "Run dry run"
+   },
+   {
+    "wait": 2500
+   },
+   {
+    "to": "Dry run"
+   },
+   {
+    "shot": "dry-run"
    }
   ]
  },
@@ -128,6 +146,15 @@
    },
    {
     "shot": "coupon-open"
+   },
+   {
+    "tap": "css=[role=option]:has-text(\"TESTWELCOME20\")"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "coupon-picked"
    }
   ]
  }
