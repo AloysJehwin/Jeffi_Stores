@@ -63,4 +63,10 @@ describe('POST /api/ecom/support/incidents', () => {
     expect(store.addEvent).toHaveBeenCalledWith(IID, { kind: 'owner_note', body: 'Still broken on mobile', actor: { id: null, name: 'owner@example.test' }, ownerId: 'o1' })
     expect(inbound.handleOwnerChat).toHaveBeenCalledWith({ id: 'o1', email: 'owner@example.test', name: '' }, 't1', '#7: Still broken on mobile')
   })
+
+  it('writes to the Help chat of the store the report was for, not the one open', async () => {
+    mine.ownerReported.mockResolvedValue({ number: 7, status: 'investigating', tenantId: 't2' })
+    expect((await post({ incidentId: IID, text: 'Still broken' })).status).toBe(201)
+    expect(inbound.handleOwnerChat).toHaveBeenCalledWith({ id: 'o1', email: 'owner@example.test', name: '' }, 't2', '#7: Still broken')
+  })
 })

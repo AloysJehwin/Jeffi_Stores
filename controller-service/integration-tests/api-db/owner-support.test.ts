@@ -238,7 +238,7 @@ describe.skipIf(!API_DB_ENABLED)('owner support (real DB)', () => {
       await cp.query(`UPDATE support_incident_reports SET owner_id = $1 WHERE incident_id = $2`, [ownerId, a.id])
       expect((await portal.ownerIncidents(ownerId)).map(i => i.id)).toEqual([b.id])
       expect(await portal.ownerReported(ownerId, a.id)).toBeNull()
-      expect(await portal.ownerReported(ownerId, b.id)).toMatchObject({ number: b.number })
+      expect(await portal.ownerReported(ownerId, b.id)).toMatchObject({ number: b.number, tenantId })
       // The number and the owner are two people for the fix notice.
       const reports = await incidents.listReports(b.id)
       expect(reports.map(r => r.reporter).sort()).toEqual([`o:${ownerId}`, `p:${other.slice(1)}`])

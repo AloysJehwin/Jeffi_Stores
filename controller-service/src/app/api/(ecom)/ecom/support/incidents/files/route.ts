@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
   if (!stored.ok) return NextResponse.json({ error: await controllerApi(stored.error) }, { status: stored.status })
   const { file } = stored
   await addEvent(id, { kind: 'owner_note', file, actor: { id: null, name: g.owner.name || g.owner.email }, ownerId: g.owner.id })
-  await handleOwnerChat({ id: g.owner.id, email: g.owner.email, name: g.owner.name }, g.tenant.id, `#${mine.number}`, [{ name: file.name, mime: file.mime, size: file.size }])
+  await handleOwnerChat({ id: g.owner.id, email: g.owner.email, name: g.owner.name }, mine.tenantId ?? g.tenant.id, `#${mine.number}`, [{ name: file.name, mime: file.mime, size: file.size }])
   return NextResponse.json({ incidents: await ownerIncidents(g.owner.id) } satisfies OwnerIncidentsResponse, { status: 201 })
 }
 

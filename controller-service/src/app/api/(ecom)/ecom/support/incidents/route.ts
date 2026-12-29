@@ -29,6 +29,7 @@ export async function POST(request: NextRequest) {
   if (!mine) return NextResponse.json({ error: await controllerApi('incidents.notFound') }, { status: 404 })
   if (mine.status === 'closed') return NextResponse.json({ error: await controllerApi('incidents.closed'), code: 'closed' }, { status: 409 })
   await addEvent(parsed.data.incidentId, { kind: 'owner_note', body: parsed.data.text, actor: { id: null, name: g.owner.name || g.owner.email }, ownerId: g.owner.id })
-  await handleOwnerChat({ id: g.owner.id, email: g.owner.email, name: g.owner.name }, g.tenant.id, `#${mine.number}: ${parsed.data.text}`)
+  // The Help chat of the store the report was for; the open store only when it names none.
+  await handleOwnerChat({ id: g.owner.id, email: g.owner.email, name: g.owner.name }, mine.tenantId ?? g.tenant.id, `#${mine.number}: ${parsed.data.text}`)
   return NextResponse.json({ incidents: await ownerIncidents(g.owner.id) } satisfies OwnerIncidentsResponse, { status: 201 })
 }

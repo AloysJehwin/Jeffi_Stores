@@ -78,10 +78,17 @@ export async function ownerFileCount(ownerId: string, incidentId: string): Promi
 }
 
 /** Whether the owner reported this incident (they may add to it). */
-export async function ownerReported(ownerId: string, incidentId: string): Promise<{ number: number; status: IncidentStatus } | null> {
+/** Their report on this incident: number, state, and the store it was reported for while that store is still theirs. */
+export async function ownerReported(ownerId: string, incidentId: string): Promise<{ number: number; status: IncidentStatus; tenantId: string | null } | null> {
   const r = await pool().query(
-    `SELECT i.number, i.status FROM support_incidents i WHERE i.id = $2 AND EXISTS (SELECT 1 FROM support_incident_reports r WHERE r.incident_id = i.id AND ${theirs('r', '$1')})`,
+    `SELECT i.number, i.status,
+            (SELECT r.tenant_id FROM support_incident_reports r
+              WHERE r.incident_id = i.id AND ${theirs('r', '$1')}
+                AND EXISTS (SELECT 1 FROM owner_tenants ot WHERE ot.owner_id = $1 AND ot.tenant_id = r.tenant_id)
+              ORDER BY r.reported_at, r.id LIMIT 1) AS tenant_id
+       FROM support_incidents i WHERE i.id = $2 AND EXISTS (SELECT 1 FROM support_incident_reports r WHERE r.incident_id = i.id AND ${theirs('r', '$1')})`,
     [ownerId, incidentId]
   )
-  return r.rows[0] ? { number: Number(r.rows[0].number), status: r.rows[0].status as IncidentStatus } : null
+  const x = r.rows[0]
+  return x ? { number: Number(x.number), status: x.status as IncidentStatus, tenantId: x.tenant_id ? String(x.tenant_id) : null } : null
 }

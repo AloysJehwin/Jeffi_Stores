@@ -86,6 +86,12 @@ describe('POST /api/ecom/support/incidents/files', () => {
     expect(e.file).toEqual({ name: 'voice_note.ogg', mime: 'audio/ogg', size: 512, key: expect.stringMatching(new RegExp(`^support-incidents/${IID}/owner/[0-9a-f-]{36}-voice_note\\.ogg$`)) })
     expect(inbound.handleOwnerChat).toHaveBeenCalledWith({ id: 'o1', email: 'owner@example.test', name: 'Test Owner' }, 't1', '#7', [{ name: 'voice_note.ogg', mime: 'audio/ogg', size: 512 }])
   })
+
+  it('names the file in the Help chat of the store the report was for', async () => {
+    mine.ownerReported.mockResolvedValue({ number: 7, status: 'investigating', tenantId: 't2' })
+    expect((await upload(voice())).status).toBe(201)
+    expect(inbound.handleOwnerChat.mock.calls[0][1]).toBe('t2')
+  })
 })
 
 describe('GET /api/ecom/support/incidents/files', () => {
