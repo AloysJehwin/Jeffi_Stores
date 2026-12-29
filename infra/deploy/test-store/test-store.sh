@@ -39,7 +39,9 @@ set -a; . $ETC/config; set +a
 ABROAD="$SLUG-de"
 CURRENT=$(cat $DATA/current 2>/dev/null || echo none)
 # Each commit has its own settings, so one that fails half way leaves the current one's alone.
-at() { export SHA=$1 OUT=$DATA/out/$1; }
+# The commit's deploy folder (deploy before the move, infra/deploy after): from its source at build, then its note,
+# which the tools container can write, so it chooses between the two and nothing else.
+at() { export SHA=$1 OUT=$DATA/out/$1; DEPLOY_DIR=deploy; [ "$(cat "$OUT/deploy-dir" 2>/dev/null)" != infra/deploy ] || DEPLOY_DIR=infra/deploy; }
 at "$CURRENT"
 say() { printf '\n== %s\n' "$*"; }
 dc() { docker compose -f $LIB/compose.yml "$@"; }
@@ -89,31 +91,32 @@ do_build() {
   SRC=$DATA/src; rm -rf $SRC; mkdir -p $SRC
   curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors --max-time 300 -o $DATA/src.tgz "$SOURCE/$SHA"
   tar -xzf $DATA/src.tgz -C $SRC --strip-components=1 --no-same-owner; rm -f $DATA/src.tgz
+  DEPLOY_DIR=deploy; [ ! -d $SRC/infra/deploy ] || DEPLOY_DIR=infra/deploy
   local f
-  for f in compose.yml identity.mjs; do cmp -s $SRC/infra/deploy/test-store/$f $LIB/$f || echo "note: $f differs from the installed one; run setup.sh again to take it"; done
-  cmp -s $SRC/infra/deploy/test-store/test-store.sh $SELF || echo "note: test-store.sh differs from the installed one; run setup.sh again to take it"
+  for f in compose.yml identity.mjs; do cmp -s $SRC/$DEPLOY_DIR/test-store/$f $LIB/$f || echo "note: $f differs from the installed one; run setup.sh again to take it"; done
+  cmp -s $SRC/$DEPLOY_DIR/test-store/test-store.sh $SELF || echo "note: test-store.sh differs from the installed one; run setup.sh again to take it"
 
   say "Images"
   # A builder up for days holds 1.7 GB of the ceiling itself; it starts again with its cache at the next build.
   docker buildx stop jeffi-test >/dev/null 2>&1 || true
   named() { sed -n "s/^$1=//p" $ETC/cloud.env; }
-  local next=(-f "$SRC/infra/deploy/next-app.Dockerfile" --build-arg NEXT_BUILD_HEAP_MB=8192 --build-arg NEXT_BUILD_CHECKS=off --build-arg SKIP_DB_CHECK=true --build-arg JWT_SECRET=build-only
+  local next=(-f "$SRC/$DEPLOY_DIR/next-app.Dockerfile" --build-arg NEXT_BUILD_HEAP_MB=8192 --build-arg NEXT_BUILD_CHECKS=off --build-arg SKIP_DB_CHECK=true --build-arg JWT_SECRET=build-only
     --build-arg DATABASE_URL=postgresql://build:build@localhost:5432/build --build-arg "NEXT_PUBLIC_GIT_SHA=$SHA"
     --build-arg "NEXT_PUBLIC_APP_VERSION=$(jq -r .version $SRC/package.json)" --build-arg NEXT_PUBLIC_ENABLE_RAZORPAY=true --build-arg NEXT_PUBLIC_ENABLE_GST=true
     --build-arg "NEXT_PUBLIC_BASE_URL=$SCHEME://$SLUG.$ROOT_DOMAIN" --build-arg "NEXT_PUBLIC_APP_URL=$SCHEME://$SLUG.$ROOT_DOMAIN"
     --build-arg "PLATFORM_ROOT_DOMAIN=$ROOT_DOMAIN" --build-arg "CLOUDFRONT_URL=$(named CDN_URL)"
     --build-arg "S3_BUCKET_NAME=$(named MEDIA_BUCKET)" --build-arg "VAULT_S3_BUCKET=$(named PRIVATE_BUCKET)")
-  build tools -f $SRC/infra/deploy/test-store/tools.Dockerfile
-  build messaging -f $SRC/infra/deploy/services.Dockerfile --target messaging
-  build documents -f $SRC/infra/deploy/services.Dockerfile --target documents
+  build tools -f $SRC/$DEPLOY_DIR/test-store/tools.Dockerfile
+  build messaging -f $SRC/$DEPLOY_DIR/services.Dockerfile --target messaging
+  build documents -f $SRC/$DEPLOY_DIR/services.Dockerfile --target documents
   for f in controller storefront admin business; do build $f "${next[@]}" --build-arg "APP=$f-service"; done
   rm -rf $SRC
 
   say "Settings"
-  mkdir -p "$OUT"; chmod 700 $DATA/out "$OUT"
+  mkdir -p "$OUT"; chmod 700 $DATA/out "$OUT"; echo "$DEPLOY_DIR" > "$OUT/deploy-dir"
   for f in store-db redis $SERVICES; do [ -e "$OUT/$f.env" ] || install -m 600 /dev/null "$OUT/$f.env"; done
   dc up -d --wait --wait-timeout 120 tokens
-  tool "$SLUG" npx tsx infra/deploy/test-store/settings.ts
+  tool "$SLUG" npx tsx $DEPLOY_DIR/test-store/settings.ts
   touch "$OUT/.build"
 }
 
@@ -122,7 +125,7 @@ db_platform() {
   [ ! -e "$OUT/.platform" ] || { echo "platform database: already at ${SHA:0:12}"; return; }
   say "Platform database"
   dc up -d --wait --wait-timeout 180 platform-db store-db redis mail
-  tool "$SLUG" bash infra/deploy/test-store/db.sh
+  tool "$SLUG" bash $DEPLOY_DIR/test-store/db.sh
   touch "$OUT/.platform"
 }
 
@@ -130,18 +133,18 @@ db_platform() {
 # (infra/deploy/k8s/db/40-tenant-fanout.sh): it changes before any service moves.
 store_data() { # <store>
   say "Store database"
-  tool "$1" npx tsx infra/deploy/test-store/store.ts
-  dc run --rm -T --no-deps -e "FANOUT_BODY={\"gitSha\":\"$SHA\",\"slug\":\"$1\"}" controller sh -c '
-    node infra/deploy/load-secrets.mjs >/tmp/app.log 2>&1 & n=0
+  tool "$1" npx tsx $DEPLOY_DIR/test-store/store.ts
+  dc run --rm -T --no-deps -e "DEPLOY_DIR=$DEPLOY_DIR" -e "FANOUT_BODY={\"gitSha\":\"$SHA\",\"slug\":\"$1\"}" controller sh -c '
+    node $DEPLOY_DIR/load-secrets.mjs >/tmp/app.log 2>&1 & n=0
     until wget -q -O /dev/null --header "Host: localhost" http://127.0.0.1:3000/api/health; do
       n=$((n + 1)); [ $n -lt 90 ] || { tail -40 /tmp/app.log; echo "the controller did not start"; exit 1; }; sleep 2
     done
     for c in tenant_schema_fanout:fanout tenant_migration_files:files-fanout; do
       echo "== ${c%%:*}"
-      SPAWN_APP=1 APP_ENTRY=infra/deploy/k8s-cron.mjs APP_CWD=. APP_ARGS="${c%%:*} POST /api/internal/migrations/${c#*:}" CRON_TARGET=http://127.0.0.1:3000 \
-        CRON_BODY="$FANOUT_BODY" CRON_VERBOSE=1 CRON_TIMEOUT_MS=1500000 node infra/deploy/load-secrets.mjs || { tail -40 /tmp/app.log; exit 1; }
+      SPAWN_APP=1 APP_ENTRY=$DEPLOY_DIR/k8s-cron.mjs APP_CWD=. APP_ARGS="${c%%:*} POST /api/internal/migrations/${c#*:}" CRON_TARGET=http://127.0.0.1:3000 \
+        CRON_BODY="$FANOUT_BODY" CRON_VERBOSE=1 CRON_TIMEOUT_MS=1500000 node $DEPLOY_DIR/load-secrets.mjs || { tail -40 /tmp/app.log; exit 1; }
     done'
-  tool "$1" npx tsx infra/deploy/test-store/provision.ts before
+  tool "$1" npx tsx $DEPLOY_DIR/test-store/provision.ts before
 }
 db_store() { db_platform; store_data "$SLUG"; touch "$OUT/.store"; }
 
@@ -163,7 +166,7 @@ do_roll() {
 do_finish() {
   stage "$1"; after store
   say "Going live"
-  tool "$SLUG" npx tsx infra/deploy/test-store/provision.ts after
+  tool "$SLUG" npx tsx $DEPLOY_DIR/test-store/provision.ts after
   say "Smoke test"
   local s; for s in $SERVICES; do
     [ "$(mine --filter "label=com.docker.compose.service=$s" --filter health=healthy --format '{{.Image}}')" = "jeffi-test/$s:$SHA" ] || { echo "$s does not run ${SHA:0:12}" >&2; exit 1; }
@@ -199,7 +202,7 @@ do_abroad() {
       store_data "$ABROAD"
       say "$ABROAD at ${SHA:0:12}"
       dc up -d --no-deps --wait --wait-timeout 420 "${on[@]}" || { dc logs --tail 40 "${on[@]}"; exit 1; }
-      tool "$ABROAD" npx tsx infra/deploy/test-store/provision.ts after
+      tool "$ABROAD" npx tsx $DEPLOY_DIR/test-store/provision.ts after
       for s in $apps; do smoke $s -abroad; done ;;
     down) dc stop "${on[@]}" redis-abroad store-db-abroad ;;
     *) echo "abroad up or down" >&2; exit 2 ;;
@@ -246,8 +249,8 @@ case "${1:-status}" in
     [[ $2 != *-abroad ]] || export COMPOSE_PROFILES=abroad
     dc logs --no-color --no-log-prefix --tail "${3:-200}" "$2" ;;
   job) [[ "${2:-}" =~ ^[a-z0-9_-]+$ ]] || { echo "usage: test-store job <id>" >&2; exit 2; }
-    dc exec -T -e SPAWN_APP=1 -e APP_ENTRY=infra/deploy/k8s-cron.mjs -e APP_CWD=. -e "APP_ARGS=$2 POST /api/cron/fanout" -e "CRON_BODY={\"jobId\":\"$2\"}" -e "CRON_HOST=$ROOT_DOMAIN" \
-      -e CRON_TARGET=http://127.0.0.1:3000 -e CRON_VERBOSE=1 -e CRON_TIMEOUT_MS=1500000 controller node infra/deploy/load-secrets.mjs ;;
+    dc exec -T -e SPAWN_APP=1 -e APP_ENTRY=$DEPLOY_DIR/k8s-cron.mjs -e APP_CWD=. -e "APP_ARGS=$2 POST /api/cron/fanout" -e "CRON_BODY={\"jobId\":\"$2\"}" -e "CRON_HOST=$ROOT_DOMAIN" \
+      -e CRON_TARGET=http://127.0.0.1:3000 -e CRON_VERBOSE=1 -e CRON_TIMEOUT_MS=1500000 controller node $DEPLOY_DIR/load-secrets.mjs ;;
   certificate)
     [ ! -t 1 ] || { echo "send it to a file: test-store certificate > teststore-owner.p12" >&2; exit 2; }
     db=store-db; [ "${2:-}" != abroad ] || { db=store-db-abroad; export COMPOSE_PROFILES=abroad; }
