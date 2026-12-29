@@ -1,5 +1,5 @@
 import 'server-only'
-import { createHash, randomBytes } from 'node:crypto'
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto'
 import { controlPlanePool, normalizeOwnerPhone, ownerPhoneE164 } from '@/lib/tenant-registry'
 import { ecomOrigin } from '@/lib/google-ads/ecom-presets'
 import { smsShortUrl } from '@/lib/messaging/short-links'
@@ -23,6 +23,27 @@ export const signInNext = (next: unknown): string | null =>
   linkNext(next) ?? (typeof next === 'string' && PREVIEW_TAKE.test(next) ? next : null)
 
 const hash = (code: string) => createHash('sha256').update(code).digest('hex')
+
+// A claim link is a bearer credential, so the page to land on is stored sealed with the code, which only the link holds.
+const sealKey = (code: string) => createHash('sha256').update(`next ${code}`).digest()
+
+function seal(code: string, next: string): string {
+  const iv = randomBytes(12)
+  const c = createCipheriv('aes-256-gcm', sealKey(code), iv)
+  return Buffer.concat([iv, c.update(next, 'utf8'), c.final(), c.getAuthTag()]).toString('base64url')
+}
+
+function unseal(code: string, sealed: string | null): string | null {
+  if (!sealed) return null
+  try {
+    const b = Buffer.from(sealed, 'base64url')
+    const d = createDecipheriv('aes-256-gcm', sealKey(code), b.subarray(0, 12))
+    d.setAuthTag(b.subarray(-16))
+    return Buffer.concat([d.update(b.subarray(12, -16)), d.final()]).toString('utf8')
+  } catch {
+    return null
+  }
+}
 
 export interface SignInLink {
   phone: string
@@ -74,7 +95,7 @@ async function saveLink(phone: string, next: string | null): Promise<string> {
   const code = randomBytes(16).toString('base64url')
   await pool.query(
     `INSERT INTO owner_sign_in_links (code_hash, phone, next_path, expires_at) VALUES ($1, $2, $3, now() + make_interval(days => $4))`,
-    [hash(code), phone, next, TTL_DAYS]
+    [hash(code), phone, next && seal(code, next), TTL_DAYS]
   )
   return code
 }
@@ -89,7 +110,7 @@ export async function readSignInLink(code: unknown): Promise<SignInLink | null> 
     )
     .catch(() => null)
   const row = r?.rows[0]
-  return row ? { phone: row.phone, next: linkNext(row.next_path), sends: Number(row.sends) || 0 } : null
+  return row ? { phone: row.phone, next: linkNext(unseal(code, row.next_path)), sends: Number(row.sends) || 0 } : null
 }
 
 /** The number a code may go to through the link, or null when the link is unknown, ended or used up. Counts nothing. */

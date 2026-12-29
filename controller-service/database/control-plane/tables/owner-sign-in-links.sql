@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS public.owner_sign_in_links (
     id          uuid DEFAULT public.uuid_generate_v4() NOT NULL,
     code_hash   character varying(64) NOT NULL,           -- sha256 of the code; the code itself is never stored
     phone       character varying(20) NOT NULL,           -- E.164
-    next_path   character varying(200),                   -- where sign-in lands: /dashboard… or /claim/…
+    next_path   character varying(200),                   -- where sign-in lands (/dashboard… or /claim/…), sealed with the code
     sends       integer NOT NULL DEFAULT 0,               -- codes sent through it; used up at 10
     expires_at  timestamp with time zone NOT NULL,
     created_at  timestamp with time zone NOT NULL DEFAULT now()

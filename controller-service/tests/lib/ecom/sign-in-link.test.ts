@@ -57,14 +57,24 @@ describe('ownerSignInLink', () => {
     const [sql, params] = inserted()
     expect(sql).toContain('owner_sign_in_links')
     // Only the code's hash is kept, never the code.
-    expect(params).toEqual([sha(code), '+919876543210', '/dashboard/showcase/0f8c-41ab', 30])
+    expect(params).toEqual([sha(code), '+919876543210', expect.any(String), 30])
     expect(m.query.mock.calls[0][0]).toMatch(/^DELETE FROM owner_sign_in_links WHERE expires_at < now\(\)/)
   })
 
   it('gives the full address too, for a message that shortens its links itself', async () => {
     expect(await ownerSignInPage({ phone: '9876543210', next: CLAIM })).toMatch(/^https:\/\/ecom\.jeffistores\.in\/signin\?k=[\w-]{22}$/)
-    expect(inserted()[1]).toEqual([expect.any(String), '+919876543210', CLAIM, 30])
     expect(m.short).not.toHaveBeenCalled()
+  })
+
+  it('keeps the page to land on sealed: only the link itself opens it', async () => {
+    const url = await ownerSignInPage({ phone: '9876543210', next: CLAIM })
+    const code = new URL(url).searchParams.get('k')!
+    const [, params] = inserted()
+    expect(JSON.stringify(params)).not.toMatch(/claim|xxxx/)
+    expect(params[2].length).toBeLessThanOrEqual(200)
+    m.query.mockResolvedValue({ rows: [{ phone: '+919876543210', next_path: params[2], sends: 0 }] })
+    expect((await readSignInLink(code))?.next).toBe(CLAIM)
+    expect((await readSignInLink('z'.repeat(22)))?.next).toBeNull()
   })
 
   it('every link gets its own code', async () => {
@@ -96,8 +106,11 @@ describe('reading a link', () => {
   beforeEach(() => vi.clearAllMocks())
 
   it('gives the page the number masked, never whole', async () => {
-    m.query.mockResolvedValue({ rows: [{ phone: '+919876543210', next_path: '/dashboard', sends: 2 }] })
-    const code = 'a'.repeat(22)
+    m.query.mockResolvedValue({ rows: [] })
+    const code = new URL(await ownerSignInPage({ phone: '9876543210', next: '/dashboard' })).searchParams.get('k')!
+    const next_path = inserted()[1][2]
+    m.query.mockReset()
+    m.query.mockResolvedValue({ rows: [{ phone: '+919876543210', next_path, sends: 2 }] })
     const link = await readSignInLink(code)
     expect(link).toEqual({ phone: '+919876543210', next: '/dashboard', sends: 2 })
     expect(m.query.mock.calls[0][0]).toContain('expires_at > now()')
@@ -121,7 +134,7 @@ describe('reading a link', () => {
     expect(m.query).not.toHaveBeenCalled()
   })
 
-  it('a stored page that is no longer ours is dropped', async () => {
+  it('a stored page it did not seal is dropped', async () => {
     m.query.mockResolvedValue({ rows: [{ phone: '+919876543210', next_path: 'https://evil.test', sends: 0 }] })
     expect((await readSignInLink('f'.repeat(22)))?.next).toBeNull()
   })
