@@ -31,14 +31,19 @@ export function verifyClick(token: string, url: string, sig: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b)
 }
 
-/** utm_source/medium/campaign added unless the link already names a source. */
-export function withUtm(url: string, campaign: string, medium = 'email'): string {
+/** utm_content of a campaign's links, its id and step: a sign-up under another address still counts for it (outcomes.ts). */
+export const linkMark = (campaignId: string, step: number) => `${campaignId.slice(0, 8)}.${step + 1}`
+export const MARK_RE = /^[0-9a-f]{8}[.][0-9]{1,2}$/
+
+/** utm_source/medium/campaign (and a mark, linkMark) added unless the link already names a source. */
+export function withUtm(url: string, campaign: string, medium = 'email', mark?: string): string {
   try {
     const u = new URL(url)
     if (!u.searchParams.has('utm_source')) {
       u.searchParams.set('utm_source', 'jeffi_campaign')
       u.searchParams.set('utm_medium', medium)
       u.searchParams.set('utm_campaign', campaign.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'campaign')
+      if (mark) u.searchParams.set('utm_content', mark)
     }
     return u.toString()
   } catch {

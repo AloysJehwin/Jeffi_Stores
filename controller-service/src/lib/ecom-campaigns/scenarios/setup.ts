@@ -2,6 +2,7 @@ import { ecomOrigin } from '@/lib/google-ads/ecom-presets'
 import { cleanCampaign, createCampaign, getCampaign } from '../campaigns'
 import { autoMapping, prepareTable } from '../contacts'
 import { createDataset } from '../datasets'
+import { broughtBy, readOutcomes, type Brought } from '../outcomes'
 import { pool, suppressedAmong } from '../suppression'
 import { listTemplates } from '../templates'
 import type { Campaign, CampaignStatus, Consent } from '../types'
@@ -30,14 +31,14 @@ export interface ScenarioState {
   key: ScenarioKey
   after: number
   template: 'approved' | 'waiting' | 'missing' | null
-  campaign: { id: string; status: CampaignStatus; sent: number; opened: number; clicked: number } | null
+  campaign: { id: string; status: CampaignStatus; sent: number; opened: number; clicked: number; brought: Brought | null } | null
   people: number
   email: number
   whatsapp: number
   error?: string
 }
 
-interface Stored extends NonNullable<ScenarioState['campaign']> {
+interface Stored extends Omit<NonNullable<ScenarioState['campaign']>, 'brought'> {
   scenario: ScenarioKey
 }
 
@@ -64,7 +65,7 @@ async function people(key: ScenarioKey, after: number) {
 }
 
 export async function listScenarios(): Promise<ScenarioState[]> {
-  const [{ campaigns, after: waits }, templates] = await Promise.all([stored(), listTemplates('whatsapp').catch(() => [])])
+  const [{ campaigns, after: waits }, templates, outcomes] = await Promise.all([stored(), listTemplates('whatsapp').catch(() => []), readOutcomes()])
   return Promise.all(
     SCENARIO_KEYS.map(async key => {
       const s = SCENARIOS[key]
@@ -74,7 +75,7 @@ export async function listScenarios(): Promise<ScenarioState[]> {
       const base = {
         key, after,
         template: !s.whatsapp ? null : !found ? 'missing' as const : found.approved ? 'approved' as const : 'waiting' as const,
-        campaign: c ? { id: c.id, status: c.status, sent: c.sent, opened: c.opened, clicked: c.clicked } : null,
+        campaign: c ? { id: c.id, status: c.status, sent: c.sent, opened: c.opened, clicked: c.clicked, brought: broughtBy(outcomes, c.id) } : null,
       }
       try {
         const now = (await people(key, after)).filter(p => !p.unsubscribed)

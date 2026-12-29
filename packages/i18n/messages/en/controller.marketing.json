@@ -607,6 +607,20 @@
       "reasons": "Why messages failed or were skipped",
       "tests": "{n, plural, one {{n} test message is} other {{n} test messages are}} left out of these figures."
     },
+    "brought": {
+      "title": "What the messages brought",
+      "hint": "Within {days} days of a message. Each person counts once, for the last message they clicked, or else the last one they got.",
+      "within": "Within {days} days of a message",
+      "signed_up": "Signed up",
+      "started": "Started the setup",
+      "paid": "Paid a plan",
+      "monthly": "Plan price a month",
+      "back": "Signed in again",
+      "split": "{click} after a click, {sent} without one",
+      "afterClick": "{n} after a click",
+      "bySteps": "What each step brought",
+      "none": "Nobody yet."
+    },
     "recipients": {
       "title": "Recipients",
       "hint": "Every message to every contact, with its result.",

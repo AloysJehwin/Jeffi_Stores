@@ -11,7 +11,9 @@ import ScenarioList from '@controller/app/(controller)/controller/marketing/camp
 
 const API = '/api/controller/marketing/campaigns'
 const row = (key: string, over: Record<string, unknown> = {}) => ({ key, after: 24, template: 'missing', campaign: null, people: 3, email: 3, whatsapp: 0, ...over })
-const running = { id: 'c1', status: 'running', sent: 4, opened: 2, clicked: 1 }
+const none = { click: 0, sent: 0 }
+const brought = { signed_up: none, started: none, paid: { click: 1, sent: 1 }, monthly: { click: 2654, sent: 0 }, back: { click: 0, sent: 3 } }
+const running = { id: 'c1', status: 'running', sent: 4, opened: 2, clicked: 1, brought }
 const person = { name: 'Asha', email: 'asha@example.com', phone: null, company: 'Asha Textiles', city: 'Madurai', consent: 'opted_in', unsubscribed: false, written_at: null }
 
 const serve = (rows: unknown[]) => (c: Call) => {
@@ -52,6 +54,14 @@ describe('ScenarioList', () => {
     await waitFor(() => expect((screen.getByRole('button', { name: 'Pause' }) as HTMLButtonElement).disabled).toBe(false))
     fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
     await waitFor(() => expect(calls.filter(c => c.method === 'POST').at(-1)).toMatchObject({ url: `${API}/c1/action`, body: { action: 'pause' } }))
+  })
+
+  it('says what a scenario brought once it has written to somebody', async () => {
+    stubApi(serve([row('plan_unpaid', { template: 'approved', campaign: running }), row('owner_away')]))
+    render(<ScenarioList canWrite />)
+    expect(await screen.findByText('Within 14 days of a message')).toBeTruthy()
+    expect(screen.getByText('Paid a plan').nextSibling?.textContent).toBe('2')
+    expect(screen.getByText('Signed in again').nextSibling?.textContent).toBe('3')
   })
 
   it('shows the people, follows a new wait and saves it', async () => {

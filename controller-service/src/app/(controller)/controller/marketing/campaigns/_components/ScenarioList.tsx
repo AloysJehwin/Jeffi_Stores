@@ -4,11 +4,13 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Pause, Play, Plus, SquarePen, Users } from 'lucide-react'
-import { ActionButton, Card, CardTable, Dialog, ErrorState, FormButton, FormField, NumberInput, StatusBadge, TableSkeleton, api, count, when, type Col, type KitAction, type StatusMap } from '@/components/admin/kit'
+import { ActionButton, Card, CardTable, Dialog, ErrorState, FormButton, FormField, NumberInput, StatusBadge, TableSkeleton, api, count, money, when, type Col, type KitAction, type StatusMap } from '@/components/admin/kit'
 import { useToast } from '@/contexts/ToastContext'
 import type { Campaign } from '@controller/lib/ecom-campaigns/types'
+import { OUTCOME_DAYS } from '@controller/lib/ecom-campaigns/types'
 import { SCENARIOS } from '@controller/lib/ecom-campaigns/scenarios/catalog'
 import type { ScenarioPerson, ScenarioState } from '@controller/lib/ecom-campaigns/scenarios/setup'
+import { total } from './Brought'
 import { API, HOME, rate, useLoad, useT, type T } from './shared'
 
 // i18n-keys: controller.marketing.campaigns.scenarios.items.*
@@ -129,17 +131,35 @@ function Figures({ s, t }: { s: ScenarioState; t: T }) {
       [t('campaigns.scenarios.figures.clicked'), rate(c.clicked, c.sent)],
     ] as [string, string][]) : []),
   ]
+  const b = c?.brought
   return (
-    <dl className="grid grid-cols-3 gap-3 sm:grid-cols-5">
-      {items.map(([label, value]) => (
-        <div key={label} className="min-w-0">
-          <dt className="break-words text-xs text-foreground-muted">{label}</dt>
-          <dd className="text-lg font-semibold tabular-nums text-foreground">{value}</dd>
+    <>
+      <FigureRow items={items} />
+      {!!c?.sent && b && (
+        <div className="space-y-1">
+          <p className="text-xs text-foreground-muted">{t('campaigns.brought.within', { days: OUTCOME_DAYS })}</p>
+          <FigureRow
+            items={[
+              ...(['signed_up', 'started', 'paid', 'back'] as const).map((k): [string, string] => [t(`campaigns.brought.${k}`), count(total(b[k]))]),
+              [t('campaigns.brought.monthly'), money(total(b.monthly))],
+            ]}
+          />
         </div>
-      ))}
-    </dl>
+      )}
+    </>
   )
 }
+
+const FigureRow = ({ items }: { items: [string, string][] }) => (
+  <dl className="grid grid-cols-3 gap-3 sm:grid-cols-5">
+    {items.map(([label, value]) => (
+      <div key={label} className="min-w-0">
+        <dt className="break-words text-xs text-foreground-muted">{label}</dt>
+        <dd className="text-lg font-semibold tabular-nums text-foreground">{value}</dd>
+      </div>
+    ))}
+  </dl>
+)
 
 /** Who matches now with the details we hold, and the wait that decides it. */
 function People({ s, canWrite, busy, onClose, onSave }: { s: ScenarioState; canWrite: boolean; busy: boolean; onClose: () => void; onSave: (after: number) => void }) {

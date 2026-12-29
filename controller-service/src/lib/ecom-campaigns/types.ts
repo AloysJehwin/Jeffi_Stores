@@ -142,3 +142,6 @@ export const RECIPIENT_STATUSES = ['sending', 'sent', 'failed', 'skipped', 'supp
 export type RecipientStatus = (typeof RECIPIENT_STATUSES)[number]
 
 export const stepChannels = (s: Step): Channel[] => CHANNELS.filter(c => !!s[c])
+
+/** How long after a message a sign-up, a payment or a visit still counts as brought by it. */
+export const OUTCOME_DAYS = 14

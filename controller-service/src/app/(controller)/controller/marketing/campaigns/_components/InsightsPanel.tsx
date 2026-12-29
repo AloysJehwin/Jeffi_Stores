@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl'
 import { Card, ErrorState, Kpi, Table, TrendChart, count, type Col } from '@/components/admin/kit'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import type { Counts, Insights } from '@controller/lib/ecom-campaigns/insights'
+import { BroughtFigures, BroughtSteps } from './Brought'
 import { API, rate, useLoad } from './shared'
 
 type ByChannel = Insights['byChannel'][number]
@@ -33,6 +34,7 @@ export default function InsightsPanel({ id, refresh }: { id: string; refresh: nu
         <Kpi key="returned" label={t('campaigns.insights.returned')} value={count(tot.bounced)} sub={t('campaigns.insights.reported', { n: tot.complained })} />
         <Kpi key="unsubscribed" label={t('campaigns.insights.unsubscribed')} value={count(tot.unsubscribed)} sub={rate(tot.unsubscribed, tot.sent)} />
       </WidgetArea>
+      <BroughtFigures brought={i?.brought ?? null} />
       <WidgetArea area="console.marketing.campaigns.insights.daily" kind="blocks" cols={1}>
         <Card key="daily" title={t('campaigns.insights.daily')} hint={t('campaigns.insights.dailyHint')}>
           <TrendChart
@@ -55,6 +57,13 @@ export default function InsightsPanel({ id, refresh }: { id: string; refresh: nu
           <Table<ByStep> rows={i?.bySteps ?? []} cols={common(r => t('campaigns.step.title', { n: r.step + 1 }))} rowKey={r => String(r.step)} empty={t('campaigns.insights.none')} />
         </Card>
       </WidgetArea>
+      {(i?.bySteps.length ?? 0) > 1 && !!i?.broughtBySteps.length && (
+        <WidgetArea area="console.marketing.campaigns.insights.brought_steps" kind="blocks" cols={1}>
+          <Card key="brought_by_step" title={t('campaigns.brought.bySteps')} flush>
+            <BroughtSteps rows={i.broughtBySteps} />
+          </Card>
+        </WidgetArea>
+      )}
       {!!i?.reasons.length && (
         <WidgetArea area="console.marketing.campaigns.insights.reasons" kind="blocks" cols={1}>
           <Card key="reasons" title={t('campaigns.insights.reasons')}>

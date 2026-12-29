@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { broughtBy, readOutcomes, tally, type Brought } from './outcomes'
 import { pool } from './suppression'
 import { CAMPAIGN_KINDS, STEP_CONDITIONS, type Campaign, type CampaignKind, type CampaignStatus, type Step, type TemplateContent } from './types'
 
@@ -116,10 +117,13 @@ export interface CampaignRow extends Campaign {
   opened: number
   clicked: number
   unsubscribed: number
+  /** What it brought (outcomes.ts); null when that could not be read. */
+  brought: Brought | null
 }
 
-export async function listCampaigns(): Promise<CampaignRow[]> {
-  const r = await pool().query(
+/** Every campaign, and what all of them together brought. */
+export async function listCampaigns(): Promise<{ campaigns: CampaignRow[]; brought: Brought | null }> {
+  const [r, outcomes] = await Promise.all([pool().query(
     `SELECT ${FIELDS.map(f => `c.${f}`).join(', ')}, s.name AS segment_name,
             COALESCE(x.sent, 0) AS sent, COALESCE(x.failed, 0) AS failed, COALESCE(x.opened, 0) AS opened, COALESCE(x.clicked, 0) AS clicked,
             COALESCE(x.unsubscribed, 0) AS unsubscribed
@@ -131,8 +135,8 @@ export async function listCampaigns(): Promise<CampaignRow[]> {
            FROM ecom_campaign_recipients WHERE campaign_id = c.id AND NOT test
        ) x ON true
       ORDER BY c.created_at DESC`
-  )
-  return r.rows
+  ), readOutcomes()])
+  return { campaigns: r.rows.map(c => ({ ...c, brought: broughtBy(outcomes, c.id) })), brought: outcomes && tally(outcomes) }
 }
 
 export async function getCampaign(id: string): Promise<Campaign | null> {

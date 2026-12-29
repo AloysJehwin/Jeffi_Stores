@@ -5,6 +5,7 @@ import { WIZARD_STEPS } from '@controller/app/(ecom)/ecom/onboard/steps'
 import { intlSignupsEnabled } from '@controller/lib/region/intl-signups'
 import { signupAccess } from '@controller/lib/region/signup-countries'
 import { countryName } from '@jeffi/i18n'
+import { REAL_OWNER as REAL } from '../people'
 import { toTable } from '../sources'
 import { pool } from '../suppression'
 import { inHours, type ScenarioKey } from './catalog'
@@ -16,7 +17,6 @@ import { inHours, type ScenarioKey } from './catalog'
 const PERSON = `o.name AS "Name", o.email AS "Email", COALESCE(o.whatsapp_opt_in_phone, o.phone, d.data->'contact'->>'phone', '') AS "Phone",
          CASE WHEN o.whatsapp_opt_in_at IS NOT NULL THEN 'yes' ELSE '' END AS "Consent", COALESCE(d.data->'contact'->>'city', '') AS "City",
          COALESCE(o.preferred_locale, '') AS "Language"`
-const REAL = `o.merged_into IS NULL AND COALESCE(o.email, '') <> '' AND NOT EXISTS (SELECT 1 FROM controller_users cu WHERE lower(cu.email) = lower(o.email))`
 const NO_WORKSPACE = `NOT EXISTS (SELECT 1 FROM owner_tenants ot WHERE ot.owner_id = o.id)`
 const WAITLISTED = `COALESCE(d.data->'region'->>'waitlist', '') = 'true'`
 const waited = (at: string) => `${at} <= now() - make_interval(hours => $1::int)`

@@ -21,9 +21,17 @@ export interface Outcome {
   providerRef?: string | null
 }
 
-export function renderEmail(e: EmailContent, contact: MergeContact, o: { token: string; campaign: string; track: boolean }): Rendered {
+interface RenderOptions {
+  token: string
+  campaign: string
+  /** linkMark of this step, on its links. */
+  mark?: string
+  track: boolean
+}
+
+export function renderEmail(e: EmailContent, contact: MergeContact, o: RenderOptions): Rendered {
   const unsub = unsubscribeUrl(o.token)
-  const cta = e.ctaUrl ? withUtm(renderMerge(e.ctaUrl, mergeVars(contact), false), o.campaign) : ''
+  const cta = e.ctaUrl ? withUtm(renderMerge(e.ctaUrl, mergeVars(contact), false), o.campaign, 'email', o.mark) : ''
   const vars = mergeVars(contact, { unsubscribeUrl: unsub, ctaUrl: cta })
   let html = renderMerge(bodyHtml(e.body), vars, true)
   if (cta && e.ctaLabel) html += ctaButton(renderMerge(e.ctaLabel, vars, false), cta)
@@ -34,14 +42,14 @@ export function renderEmail(e: EmailContent, contact: MergeContact, o: { token: 
   return { subject: renderMerge(e.subject, vars, false), preheader: e.preheader ? renderMerge(e.preheader, vars, false) : undefined, html }
 }
 
-export function renderTemplateVars(t: TemplateContent, contact: MergeContact, o: { token: string; campaign: string; channel: 'whatsapp' | 'sms'; track: boolean }): Rendered {
-  const link = t.buttonUrl ? withUtm(renderMerge(t.buttonUrl, mergeVars(contact), false), o.campaign, o.channel) : ''
+export function renderTemplateVars(t: TemplateContent, contact: MergeContact, o: RenderOptions & { channel: 'whatsapp' | 'sms' }): Rendered {
+  const link = t.buttonUrl ? withUtm(renderMerge(t.buttonUrl, mergeVars(contact), false), o.campaign, o.channel, o.mark) : ''
   const vars = mergeVars(contact, { unsubscribeUrl: unsubscribeUrl(o.token), ctaUrl: link })
   const variables = Object.fromEntries(Object.entries(t.vars).map(([k, v]) => [k, renderMerge(v, vars, false).slice(0, 1000)]))
   return { variables, buttonUrl: link ? (o.track ? clickUrl(o.token, link) : link) : undefined }
 }
 
-export function renderStep(step: Step, channel: Channel, contact: MergeContact, o: { token: string; campaign: string; track: boolean }): Rendered {
+export function renderStep(step: Step, channel: Channel, contact: MergeContact, o: RenderOptions): Rendered {
   if (channel === 'email') return renderEmail(step.email!, contact, o)
   return renderTemplateVars(step[channel]!, contact, { ...o, channel })
 }

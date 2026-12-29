@@ -25,6 +25,8 @@ const campaign = (over: Record<string, unknown> = {}) => ({
   rate_per_minute: 60, daily_limit: null, require_consent: false, scenario: null, last_error: null, last_run_at: null, started_at: null,
   steps: [{ id: 'a', delayHours: 0, when: 'all', email: { subject: 'Hi', body: 'Try ecom' } }], ...over,
 })
+const none = { click: 0, sent: 0 }
+const brought = { signed_up: { click: 2, sent: 1 }, started: none, paid: { click: 1, sent: 0 }, monthly: { click: 2654, sent: 0 }, back: none }
 const zero = { sent: 0, failed: 0, skipped: 0, suppressed: 0, sending: 0, opened: 0, clicked: 0, unsubscribed: 0, bounced: 0, complained: 0 }
 
 beforeEach(() => {
@@ -46,6 +48,15 @@ describe('CampaignsHomeClient', () => {
     expect(name.closest('a')?.getAttribute('href')).toBe('/marketing/campaigns/c1')
     expect(screen.getAllByText('40.0%').length).toBeGreaterThan(0)
     expect(document.querySelector('a[href="/marketing/campaigns/new"]')).toBeTruthy()
+  })
+
+  it('says what the messages brought, in all and per campaign', async () => {
+    stubApi(c => (c.url === API ? { json: { campaigns: [{ ...campaign(), sent: 10, opened: 4, clicked: 1, brought }], brought } } : undefined))
+    render(<CampaignsHomeClient tab="campaigns" />)
+    expect(await screen.findByText('What the messages brought')).toBeTruthy()
+    expect(screen.getByText('2 after a click, 1 without one')).toBeTruthy()
+    expect(screen.getByText('₹2,654')).toBeTruthy()
+    expect(screen.getByText('2 after a click')).toBeTruthy()
   })
 
   it('hides the create action from read-only members', async () => {
@@ -124,6 +135,15 @@ describe('CampaignViewClient', () => {
       return { json: { dryRun: { problems: [], blocked: {}, quietNow: false, first: [{ channel: 'email', reachable: 5, already: 0, opted_out: 1, no_consent: 0, suppressed: 0, duplicates: 0, eligible: 4 }], minutes: 1, preview: { email: { subject: 'Hi', html: '<p>x</p>' } }, sample: 'Asha' } } }
     }
   }
+
+  it('shows in the insights what each step brought', async () => {
+    const insights = { totals: { ...zero, sent: 9, tests: 0 }, byChannel: [], bySteps: [{ ...zero, step: 0 }, { ...zero, step: 1 }], daily: [], reasons: [], brought, broughtBySteps: [{ step: 1, brought }] }
+    stubApi(c => (c.url.startsWith(`${API}/c1/insights`) ? { json: { insights } } : answer('running')(c)))
+    render(<CampaignViewClient id="c1" />)
+    expect(await screen.findByText('What each step brought')).toBeTruthy()
+    expect(screen.getByText('What the messages brought')).toBeTruthy()
+    expect(screen.getAllByText('Paid a plan').length).toBe(2)
+  })
 
   it('lists what blocks sending and sends now after confirming', async () => {
     const calls = stubApi(answer('draft', ['Pick a segment for the campaign']))

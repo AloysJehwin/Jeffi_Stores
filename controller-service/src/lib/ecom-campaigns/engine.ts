@@ -8,7 +8,7 @@ import { deliver, renderStep, type Rendered } from './send'
 import { stopIfFailing } from './stop'
 import { pool, suppressedAmong } from './suppression'
 import { findTemplate } from './templates'
-import { newToken } from './tracking'
+import { linkMark, newToken } from './tracking'
 import { stepChannels, type Campaign, type Channel, type Contact, type Segment } from './types'
 
 // The sender, run every minute by the ecom_campaigns cron. Per campaign and tick: nothing in its quiet hours (IST),
@@ -212,7 +212,7 @@ export async function runCampaign(c: Campaign, budget: number, deadline: number)
           remaining--
           let rendered: Rendered
           try {
-            rendered = renderStep(c.steps[k], ch, x, { token, campaign: c.name, track: true })
+            rendered = renderStep(c.steps[k], ch, x, { token, campaign: c.name, mark: linkMark(c.id, k), track: true })
           } catch (e: any) {
             await finish(id, { status: 'failed', reason: `render: ${e?.message || e}`.slice(0, 300) })
             out.failed++

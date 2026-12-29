@@ -1,3 +1,4 @@
+import { broughtBy, readOutcomes, tally, type Brought } from './outcomes'
 import { pool } from './suppression'
 import { RECIPIENT_STATUSES, CHANNELS, type Channel, type RecipientStatus } from './types'
 
@@ -18,6 +19,9 @@ export interface Counts {
 }
 
 export interface Insights {
+  /** What it brought (outcomes.ts); null when that could not be read. */
+  brought: Brought | null
+  broughtBySteps: { step: number; brought: Brought }[]
   totals: Counts & { tests: number }
   byChannel: (Counts & { channel: Channel })[]
   bySteps: (Counts & { step: number })[]
@@ -33,7 +37,7 @@ const COUNTS = `count(*) FILTER (WHERE status = 'sent')::int AS sent, count(*) F
 
 export async function campaignInsights(id: string, days = 30): Promise<Insights> {
   const q = (sql: string, p: unknown[] = [id]) => pool().query(sql, p).then(r => r.rows)
-  const [totals, byChannel, bySteps, daily, reasons] = await Promise.all([
+  const [totals, byChannel, bySteps, daily, reasons, outcomes] = await Promise.all([
     q(`SELECT ${COUNTS}, (SELECT count(*)::int FROM ecom_campaign_recipients WHERE campaign_id = $1 AND test) AS tests FROM ecom_campaign_recipients WHERE campaign_id = $1 AND NOT test`),
     q(`SELECT channel, ${COUNTS} FROM ecom_campaign_recipients WHERE campaign_id = $1 AND NOT test GROUP BY channel ORDER BY channel`),
     q(`SELECT step, ${COUNTS} FROM ecom_campaign_recipients WHERE campaign_id = $1 AND NOT test GROUP BY step ORDER BY step`),
@@ -49,8 +53,13 @@ export async function campaignInsights(id: string, days = 30): Promise<Insights>
     ),
     q(`SELECT COALESCE(reason, status) AS reason, count(*)::int AS n FROM ecom_campaign_recipients
         WHERE campaign_id = $1 AND NOT test AND status IN ('failed', 'skipped', 'suppressed') GROUP BY 1 ORDER BY 2 DESC LIMIT 10`),
+    readOutcomes(),
   ])
-  return { totals: totals[0], byChannel, bySteps, daily, reasons }
+  const mine = outcomes?.filter(o => o.campaign_id === id) ?? []
+  return {
+    totals: totals[0], byChannel, bySteps, daily, reasons, brought: broughtBy(outcomes, id),
+    broughtBySteps: [...new Set(mine.map(o => o.step))].sort((a, b) => a - b).map(step => ({ step, brought: tally(mine.filter(o => o.step === step)) })),
+  }
 }
 
 export interface RecipientRow {
