@@ -32,6 +32,8 @@ spec:
           command: [node, deploy/cron-runner.mjs]
           ports: [{ name: http, containerPort: 8080 }]
           env:
+            # The image sets 3000, for the web app.
+            - { name: PORT, value: '8080' }
             # A file, not a variable: a changed secret is read without a restart.
             - { name: CRON_SECRET_FILE, value: /secrets/CRON_SECRET }
             - { name: NODE_OPTIONS, value: --max-old-space-size=96 }

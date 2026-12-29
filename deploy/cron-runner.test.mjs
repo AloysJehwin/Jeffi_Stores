@@ -429,6 +429,15 @@ test('the process: up without Redis, waits while its secret is refused, not read
   assert.match(out, /redis is away/)
 })
 
+test('the runner listens where the kubelet and smoke.sh ask it, whatever port its image sets for the web app', () => {
+  const read = file => fs.readFileSync(new URL(file, import.meta.url), 'utf8')
+  const deployment = read('./k8s/platform/45-cron-runner.yaml')
+  const inImage = /^ENV PORT=(\d+)$/m.exec(read('./next-app.Dockerfile'))?.[1]
+  const port = /\{ name: PORT, value: '(\d+)' \}/.exec(deployment)?.[1] ?? inImage ?? '8080'
+  assert.equal(port, /containerPort: (\d+)/.exec(deployment)[1])
+  assert.equal(port, /127\.0\.0\.1:(\d+)\/status/.exec(read('./k8s/bootstrap/smoke.sh'))[1])
+})
+
 test('the claims in a real Redis', async t => {
   const Redis = await import('ioredis').then(m => m.default, () => null)
   if (!Redis || spawnSync('redis-server', ['--version']).status !== 0) return t.skip('needs ioredis and redis-server')
