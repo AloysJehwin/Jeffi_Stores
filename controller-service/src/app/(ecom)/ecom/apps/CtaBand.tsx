@@ -15,7 +15,7 @@ export default function CtaBand({ title, body, note, primary, secondary, after }
 }) {
   return (
     <section className="w-full px-4 sm:px-6 lg:px-12 py-10 sm:py-16">
-      <Reveal className="org-band-burgundy relative overflow-hidden rounded-[2rem] sm:rounded-[2.5rem] px-5 py-12 sm:px-10 sm:py-20 text-center">
+      <Reveal className="org-band-burgundy relative overflow-hidden rounded-3xl px-5 py-12 sm:px-10 sm:py-20 text-center">
         <Zari className="absolute inset-x-8 top-0" />
         <span aria-hidden className="ecom-float-slow absolute -start-16 -top-16 h-44 w-44 rounded-full border border-[var(--org-gold)] opacity-30" />
         <span aria-hidden className="ecom-float absolute -end-10 -bottom-20 h-56 w-56 rounded-full border border-[var(--org-gold)] opacity-30" />

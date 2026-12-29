@@ -257,8 +257,11 @@ export function planChange(tenantId: string, lines: readonly BillingLine[], curr
     if (!l) continue
     removed.push(l)
     const trialLeft = l.status === 'trial' && (ms(l.trialEndsAt) ?? 0) > now
+    // Languages taken out in their free days never charged: they end at once (taken out with their site, they run out with it).
+    const siteToo = (change.remove ?? []).some(x => x.kind === 'showcase_site' && (x.ref ?? '') === l.ref)
+    if (trialLeft && l.kind === 'showcase_multilingual' && !siteToo) Object.assign(l, { status: 'ended' as LineStatus, endsAt: nowIso })
     // A running trial just leaves the bill (it pauses at its end); a paid line runs to the end of the cycle.
-    if (trialLeft) Object.assign(l, { subscriptionId: null })
+    else if (trialLeft) Object.assign(l, { subscriptionId: null })
     else if (wasOnCurrent.has(l.id)) Object.assign(l, { status: 'ending' as LineStatus, endsAt: knownCycle ? new Date(cycleEnd!).toISOString() : null })
     else Object.assign(l, { status: 'ended' as LineStatus, endsAt: nowIso })
   }
@@ -485,6 +488,8 @@ export async function applyChange(tenantId: string, change: Change, payer: Payer
     // Nothing more to charge (the store's included site): it goes straight onto the paying subscription.
     await writeLines(p, paying ? current!.id : null)
     await startFree(tenantId, p, current)
+    // A line taken out of a checkout nobody approved yet: that checkout goes, the next one asks the right amount.
+    await dropCheckouts(tenantId, lines.filter(l => p.removed.some(r => r.id === l.id)))
     return { status: 'unchanged', quote: qt }
   }
   if (p.kind === 'cancel') {
@@ -625,6 +630,25 @@ async function writeLines(p: PlannedChange, subscriptionId: string | null, clien
   for (const l of p.added) {
     const row = await openLine({ tenantId: l.tenantId, kind: l.kind, ref: l.ref, amountPaise: l.amountPaise, status: isFree(l) ? 'active' : l.status, trialEndsAt: l.trialEndsAt }, c)
     if (subscriptionId && (row.status === 'awaiting_payment' || row.status === 'trial' || isFree(l))) await patchLine(row.id, sub, c)
+  }
+}
+
+/** Checkouts nobody approved yet that held one of these lines are abandoned and cancelled at Razorpay, so nobody approves
+ *  more than the page says. A store's first checkout stays (the store waits on it). */
+async function dropCheckouts(tenantId: string, held: readonly BillingLine[]): Promise<void> {
+  const ids = [...new Set(held.map(l => l.subscriptionId).filter((x): x is string => !!x))]
+  if (!ids.length) return
+  const r = await controlPlanePool().query<{ id: string; razorpay_subscription_id: string; held: boolean }>(
+    `UPDATE billing_subscriptions b SET status = 'abandoned', is_current = false, updated_at = now()
+      WHERE b.tenant_id = $1 AND b.id = ANY($2::uuid[]) AND b.status = 'created'
+        AND NOT (b.is_current AND EXISTS (SELECT 1 FROM billing_lines l WHERE l.tenant_id = b.tenant_id AND l.kind = 'store_plan' AND l.status <> 'ended'))
+      RETURNING b.id, b.razorpay_subscription_id, b.coupon IS NOT NULL AS held`,
+    [tenantId, ids]
+  )
+  for (const s of r.rows) {
+    await cancelSubscription(s.razorpay_subscription_id, { cancelAtCycleEnd: false }).catch(() => {})
+    await releaseUnstartedLines(s.id)
+    if (s.held) await releaseBenefits(s.id).catch(() => false)
   }
 }
 

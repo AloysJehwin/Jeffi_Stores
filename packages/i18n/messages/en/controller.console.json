@@ -4832,6 +4832,173 @@
       "needsFile": "Has a file header, so it can't be sent from here.",
       "needsMarketing": "A marketing template: they have to agree to marketing first."
     },
+    "tabs": {
+      "inbox": "Inbox",
+      "incidents": "Incidents"
+    },
+    "incidents": {
+      "title": "Incidents",
+      "new": "New incident",
+      "noun": "incidents",
+      "views": "Incident states",
+      "viewOpen": "Open",
+      "viewAll": "All",
+      "search": "Search title or #number",
+      "filters": "Filters",
+      "showResults": "Show results",
+      "any": "Any",
+      "loadError": "Could not load incidents.",
+      "saveError": "Could not save the incident.",
+      "uploadError": "Could not upload the file.",
+      "emptyOpenTitle": "No open incidents",
+      "emptyOpenBody": "When customers write about something broken, report it from their conversation and it shows up here.",
+      "emptyTitle": "No incidents match",
+      "emptyBody": "Try another state, filter or search.",
+      "edit": "Edit incident",
+      "status": {
+        "new": "New",
+        "investigating": "Looking into it",
+        "fixing": "Being fixed",
+        "fixed": "Fixed",
+        "closed": "Closed"
+      },
+      "severity": {
+        "critical": "Critical",
+        "major": "Major",
+        "minor": "Minor"
+      },
+      "area": {
+        "storefront": "Storefront",
+        "checkout": "Checkout",
+        "payments": "Payments",
+        "orders": "Orders",
+        "admin": "Store admin",
+        "messages": "Messages",
+        "domains": "Domains",
+        "billing": "Billing",
+        "other": "Other"
+      },
+      "span": {
+        "minutes": "{m} min",
+        "hours": "{h} h {m} min",
+        "days": "{d} d {h} h"
+      },
+      "cards": {
+        "open": "Open incidents",
+        "critical": "{count, plural, one {{count} critical} other {{count} critical}}",
+        "toAnswer": "Time to answer",
+        "toFix": "Time to fix",
+        "window": "Median, last 30 days"
+      },
+      "list": {
+        "reports": "{count, plural, one {{count} report} other {{count} reports}}"
+      },
+      "form": {
+        "editTitle": "Edit incident #{number}",
+        "withReports": "{count, plural, one {With {count} report} other {With {count} reports}}",
+        "create": "Create incident",
+        "title": "Title",
+        "titleHint": "People who reported it see this title in their portal.",
+        "titleExample": "For example: Payment fails at checkout",
+        "severity": "How bad",
+        "area": "What is affected",
+        "detail": "Details for the team",
+        "owner": "Owner",
+        "state": "State"
+      },
+      "facts": {
+        "firstReport": "First report",
+        "told": "Reporters told"
+      },
+      "reports": {
+        "title": "Reports ({count})",
+        "empty": "No reports yet. Add one from a conversation in the inbox.",
+        "openConversation": "Open the conversation with {name}",
+        "remove": "Remove the report of {name}",
+        "told": "Told",
+        "sending": "Sending",
+        "failed": "Not delivered"
+      },
+      "timeline": {
+        "title": "Timeline",
+        "empty": "Nothing yet.",
+        "note": "Internal note",
+        "notePlaceholder": "Add an internal note. Customers never see it.",
+        "addNote": "Add note",
+        "attach": "Attach a file",
+        "uploading": "Uploading…",
+        "attachHint": "Pictures and documents up to 10 MB, videos up to 25 MB, voice notes up to 16 MB.",
+        "opened": "{who} opened the incident",
+        "status": "{who} changed the state from {from} to {to}",
+        "severity": "{who} set how bad to {to}",
+        "owner": "{who} made {name} the owner",
+        "ownerNone": "{who} removed the owner",
+        "edit": "{who} edited the {field}",
+        "fields": {
+          "title": "title",
+          "area": "affected area",
+          "detail": "details"
+        },
+        "report": "{who} added the report of {name}",
+        "unreport": "{who} removed the report of {name}",
+        "file": "{who} attached a file",
+        "notify": "{who} told the reporters: {sent} sent, {failed} not delivered, {refused} not reachable",
+        "ownerNote": "{who} added details",
+        "ownerFile": "{who} added a file",
+        "noted": "{who} added a note"
+      },
+      "media": {
+        "title": "What they sent",
+        "include": "{count, plural, one {Add the file they sent} other {Add the {count} files they sent}}",
+        "notKept": "Only its name was kept, not the file.",
+        "open": "Open {name}",
+        "tooLarge": "{name} is too large. Pictures and documents can be up to 10 MB, videos up to 25 MB and voice notes up to 16 MB.",
+        "unsupported": "{name} cannot be added. Use a picture, a video, a voice note, or a PDF, text, CSV, JSON, ZIP, Word or Excel file.",
+        "kind": {
+          "image": "Picture",
+          "video": "Video",
+          "audio": "Audio",
+          "document": "Document"
+        }
+      },
+      "notify": {
+        "open": "Tell reporters",
+        "title": "Tell reporters #{number} is fixed",
+        "intro": "Everyone who reported it gets this message once, on the channel they wrote on. Where the 24 hours on WhatsApp are over, it goes as the approved support template.",
+        "message": "Message",
+        "messageHint": "The same words go to everyone. Edit them before sending.",
+        "defaultText": "Good news: the problem you told us about (#{number} {title}) is fixed. Thank you for reporting it. If you still see it, just reply here.",
+        "who": "Who gets it",
+        "nobody": "Everyone has been told.",
+        "again": "{count, plural, one {Send again to the {count} person already told} other {Send again to the {count} people already told}}",
+        "send": "{count, plural, one {Send to {count} person} other {Send to {count} people}}",
+        "sending": "Sending…",
+        "sendError": "Could not send the message.",
+        "viaTemplate": "{channel} · template (24 hours over)",
+        "unreachable": "No way to reach them",
+        "pending": "{count, plural, one {It is fixed. {count} reporter has not been told yet.} other {It is fixed. {count} reporters have not been told yet.}}",
+        "allTold": "It is fixed and every reporter has been told."
+      },
+      "suggest": {
+        "title": "Several people wrote about the same thing",
+        "line": "{count, plural, one {{count} person wrote about: {words}} other {{count} people wrote about: {words}}}",
+        "show": "Show",
+        "hide": "Hide",
+        "create": "Open incident",
+        "dismiss": "Put this suggestion away"
+      },
+      "report": {
+        "button": "Report as incident",
+        "whatTheyWrote": "What {name} wrote",
+        "excerptHint": "Kept with the report. Shorten it if you like.",
+        "openOnes": "Open incidents, closest first",
+        "noneOpen": "No incident is open. Start a new one.",
+        "addHere": "Add here",
+        "added": "Added to incident #{number}.",
+        "already": "This conversation is already in incident #{number}.",
+        "openIncident": "Open #{number}"
+      }
+    },
     "start": {
       "title": "New conversation",
       "to": "To",

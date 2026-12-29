@@ -104,9 +104,14 @@ export async function handleOwnerEmail(m: OwnerEmailInput): Promise<{ conversati
 }
 
 /** A signed-in owner's Help chat message, about the store they have selected. */
-export async function handleOwnerChat(owner: { id: string; email: string; name: string | null }, tenantId: string, text: string): Promise<{ conversationId: string; message: OwnerMessage }> {
+export async function handleOwnerChat(
+  owner: { id: string; email: string; name: string | null },
+  tenantId: string,
+  text: string,
+  attachments: SupportAttachment[] = []
+): Promise<{ conversationId: string; message: OwnerMessage }> {
   const conv = await openConversation({ ownerId: owner.id, tenantId, channel: 'chat', contactName: owner.name, contactEmail: owner.email })
   // Help chat messages carry no provider id, so they are never deduplicated.
-  const message = await addOwnerMessage({ conversationId: conv.id, channel: 'chat', body: text })
+  const message = await addOwnerMessage({ conversationId: conv.id, channel: 'chat', body: text, attachments })
   return { conversationId: conv.id, message: message! }
 }

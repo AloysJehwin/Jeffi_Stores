@@ -5,11 +5,12 @@ import { getStoreIdentity } from '@/lib/catalog/site-controls'
 import { socialProfiles } from '@controller/lib/ecom/seo'
 import { INDIA_ONLY, TOOLS, isIndiaTool } from './tools/registry'
 import { EcomCookieSettings } from './_visitor/Visitor'
+import EcomLanguage from './EcomLanguage'
+import { SUPPORT_EMAIL } from './_ui/contact'
 
 // The operator and address as published in the legal pages (lib/legals/policies.ts, Grievance Redressal).
 const OPERATOR = 'Jeffi Stores'
 const ADDRESS = 'Sanjay Gandhi Chowk, Station Road, Raipur, CG 490092'
-const SUPPORT_EMAIL = 'support@jeffistores.in'
 
 // /legal is served on this host by the storefront app, so these are plain links, not client-side routes.
 // i18n-keys: controller.ecom.site.footer.*
@@ -45,6 +46,8 @@ export default async function EcomFooter() {
           <nav aria-label={t('site.footer.productAria')} className="mt-4 flex flex-wrap gap-x-4 gap-y-0 sm:gap-y-2">
             <Link href="/pricing" className={link}>{t('site.nav.pricing')}</Link>
             <Link href="/apps" className={link}>{t('site.footer.apps')}</Link>
+            <Link href="/help" className={link}>{t('help.navLabel')}</Link>
+            <Link href="/#apis" className={link}>{t('site.nav.apis')}</Link>
             <Link href="/tools" className={link}>{t('site.footer.tools')}</Link>
             <Link href="/partners" className={link}>{t('site.footer.partners')}</Link>
             <Link href="/signup" className={link}>{t('site.footer.startStore')}</Link>
@@ -86,8 +89,10 @@ export default async function EcomFooter() {
           </ul>
         </div>
       </div>
-      <div className="w-full px-4 sm:px-6 lg:px-12 py-5 border-t border-[rgb(243_228_204/0.15)] text-xs opacity-70">
-        {t('site.footer.rights', { year: String(new Date().getFullYear()), operator: OPERATOR })}
+      {/* Phones: the language on a line of its own at the start; from sm up always at the row's end (its list opens to match). */}
+      <div className="w-full px-4 sm:px-6 lg:px-12 py-4 border-t border-[rgb(243_228_204/0.15)] flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-6 gap-y-2">
+        <p className="text-xs opacity-70 max-sm:basis-full">{t('site.footer.rights', { year: String(new Date().getFullYear()), operator: OPERATOR })}</p>
+        <EcomLanguage onBand className="text-sm" />
       </div>
     </footer>
   )

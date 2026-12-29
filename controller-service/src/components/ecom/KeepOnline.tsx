@@ -7,10 +7,9 @@ import { ArrowRight, Check, Loader2, Store } from 'lucide-react'
 import type { ShowcaseConsoleState, StorePlanOffer } from '@controller/lib/showcase/state'
 import { hostingView } from '@controller/lib/showcase/hosting'
 import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
+import { bookMoney } from '@controller/lib/region/plan-price-book'
 
 const btn = 'inline-flex items-center justify-center gap-1.5 rounded-full px-5 py-2 max-md:min-h-control text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50'
-// Jeffi's prices, in rupees whatever the store's currency.
-const inr = (n: number) => formatPlatformMoney(n, { fractionDigits: 0 })
 
 /** A store plan picked here opens the store application on it (onboard/page.tsx pickedPlan). */
 export const storeOnboardHref = (planSlug: string) => `/onboard?mode=add-store&plan=${encodeURIComponent(planSlug)}`
@@ -94,7 +93,7 @@ export default function KeepOnline({
                   >
                     <span className="min-w-0 font-semibold text-foreground">{p.name}</span>
                     <span className="flex shrink-0 items-center gap-1.5 text-foreground-secondary">
-                      {t('keepOnline.perMonth', { price: inr(p.priceInr) })} <ArrowRight className="h-4 w-4" aria-hidden />
+                      {t('keepOnline.perMonth', { price: bookMoney(p, p.price, locale) })} <ArrowRight className="h-4 w-4" aria-hidden />
                     </span>
                   </Link>
                 </li>

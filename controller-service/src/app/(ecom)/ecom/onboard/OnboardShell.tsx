@@ -95,7 +95,7 @@ export default function OnboardShell({
       </div>
 
       <nav aria-label={t('onboard.shell.stepsAria')} className="-mx-1 flex-1 overflow-y-auto px-1 py-1">
-        <div className="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-widest text-foreground-muted">{groupTitle ?? t('onboard.shell.storeSetup')}</div>
+        <div className="px-3 mb-1.5 text-[11px] font-semibold text-foreground-muted">{groupTitle ?? t('onboard.shell.storeSetup')}</div>
         <div className="relative">
           {/* The thread behind the dots fills as steps are finished; it runs from the first dot's middle to the last's. */}
           {total > 1 && (

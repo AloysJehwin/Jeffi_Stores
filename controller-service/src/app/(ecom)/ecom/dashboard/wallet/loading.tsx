@@ -17,7 +17,7 @@ export default function Loading() {
         <CardLoading title={t('wallet.topUp')}>
           <div className="space-y-5 max-md:space-y-4">
             <div>
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('wallet.amount')}</p>
+              <p className="mb-2 text-xs font-semibold text-foreground-muted">{t('wallet.amount')}</p>
               <div className="flex flex-wrap items-center gap-3">
                 <div className="flex flex-wrap gap-2">
                   {AMOUNTS.map(a => (

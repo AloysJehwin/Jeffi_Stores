@@ -10,7 +10,7 @@ import SitesList from '@controller/app/(ecom)/ecom/dashboard/showcase/SitesList'
 const site = (o: Partial<ShowcaseConsoleState>): ShowcaseConsoleState => ({
   id: 'a1', slug: 'acme', name: 'Acme', status: 'live', pauseReason: null, host: 'site-acme.jeffistores.in', url: 'https://site-acme.jeffistores.in', previewUrl: 'https://site-acme.jeffistores.in?jeffi_preview=1',
   hasPage: true, publishedAt: '2026-11-01T00:00:00Z', paidUntil: '2026-12-01T00:00:00Z', renew: true, lastChargeError: null,
-  unreadLeads: 0, priceInr: 200, free: true, lapsed: false, due: false, pausesOn: null,
+  unreadLeads: 0, priceInr: 200, monthlyInr: 200, free: true, lapsed: false, due: false, pausesOn: null,
   trialEndsAt: '2026-12-01T00:00:00Z', lineStatus: 'trial', onSubscription: false, subscriptionStatus: null,
   autopay: false, checkoutUrl: null, endsAt: null, graceUntil: null, ...o,
 })
@@ -18,14 +18,19 @@ const site = (o: Partial<ShowcaseConsoleState>): ShowcaseConsoleState => ({
 const hrefs = (li: HTMLElement) => within(li).getAllByRole('link').map(a => a.getAttribute('href'))
 
 describe('SitesList', () => {
-  it('shows one row for a single live site, with its per-site links', () => {
+  it('shows one row for a single live site: its next step in the site page’s words, a preview that opens the site, its links', () => {
     render(<SitesList sites={[site({ unreadLeads: 2 })]} tenantSlug="ecom" />)
     const rows = screen.getAllByRole('listitem')
     expect(rows).toHaveLength(1)
     expect(within(rows[0]).getByText('Free until 1 Dec 2026')).toBeTruthy()
-    expect(within(rows[0]).getByRole('link', { name: /Set up autopay/ }).getAttribute('href')).toBe('/dashboard/showcase/a1?tenant=ecom')
+    expect(within(rows[0]).getByRole('link', { name: 'Pay to keep your site live' }).getAttribute('href')).toBe('/dashboard/showcase/a1?tenant=ecom#next-step')
     expect(within(rows[0]).getByText('2 new')).toBeTruthy()
     expect(within(rows[0]).getByRole('link', { name: /site-acme\.jeffistores\.in/ }).getAttribute('href')).toBe('https://site-acme.jeffistores.in?jeffi_preview=1')
+    const open = within(rows[0]).getByRole('link', { name: 'Open Acme in a new tab' })
+    expect(open.getAttribute('href')).toBe('https://site-acme.jeffistores.in?jeffi_preview=1')
+    expect(open.getAttribute('target')).toBe('_blank')
+    // A phone sees only the top of the preview, so the step stays in the first screen.
+    expect(rows[0].querySelector('.max-md\\:max-h-32')).not.toBeNull()
     expect(hrefs(rows[0])).toEqual(
       expect.arrayContaining([
         '/dashboard/showcase/a1/edit?tenant=ecom',
@@ -33,6 +38,7 @@ describe('SitesList', () => {
         '/dashboard/showcase/a1/analytics?tenant=ecom',
         '/dashboard/showcase/a1/domain?tenant=ecom',
         '/dashboard/showcase/a1?tenant=ecom',
+        '/dashboard/showcase/a1?tenant=ecom#next-step',
       ]),
     )
   })
@@ -46,11 +52,13 @@ describe('SitesList', () => {
     )
     const [draft, paused] = screen.getAllByRole('listitem')
     expect(within(draft).getByText('Draft')).toBeTruthy()
+    expect(within(draft).getByRole('link', { name: 'Make your site live' }).getAttribute('href')).toBe('/dashboard/showcase/b2?tenant=ecom#next-step')
+    expect(within(draft).queryByRole('link', { name: /in a new tab/ })).toBeNull()
     expect(within(draft).getByRole('link', { name: /Continue setting up/ }).getAttribute('href')).toBe('/onboard/showcase?site=b2')
     expect(hrefs(draft)).not.toContain('/dashboard/showcase/b2/edit?tenant=ecom')
     expect(within(paused).getByText('Offline · unpaid')).toBeTruthy()
     expect(within(paused).getByText('Free trial ended')).toBeTruthy()
-    expect(within(paused).getByRole('link', { name: /Keep it online/ }).getAttribute('href')).toBe('/dashboard/showcase/a1?tenant=ecom')
+    expect(within(paused).getByRole('link', { name: 'Keep your site live' }).getAttribute('href')).toBe('/dashboard/showcase/a1?tenant=ecom#next-step')
     expect(within(paused).getByRole('link', { name: /Edit/ }).getAttribute('href')).toBe('/dashboard/showcase/a1/edit?tenant=ecom')
   })
 

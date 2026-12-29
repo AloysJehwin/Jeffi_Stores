@@ -47,6 +47,7 @@ export default async function ShowcasePage({ searchParams }: { searchParams: Pro
         eyebrow={t('shared.serviceName.showcase')}
         title={states.length === 1 ? t('showcase.yourSite') : t('showcase.yourSites')}
         description={t('showcase.list.description')}
+        briefOnPhone
         actions={
           <Link href={NEW_SITE} className="inline-flex max-w-full items-center gap-1.5 rounded-full ecom-accent-bg ecom-sheen px-5 py-2 text-sm font-semibold text-white max-md:min-h-control">
             <Plus className="h-4 w-4 shrink-0" /> <Truncate>{t('showcase.list.newSite')}</Truncate>

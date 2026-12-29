@@ -31,12 +31,12 @@ export default function KeyCard({ k, index, totalRequests, onRevoke }: { k: Key;
   const rate = k.rate_limit_per_min
   // Twelve segments of ten requests a minute: the default limit of 120 fills them.
   const lit = rate ? Math.max(1, Math.min(12, Math.round(rate / 10))) : 0
-  const label = 'text-[11px] font-semibold uppercase tracking-wider text-foreground-muted'
+  const label = 'text-[11px] font-semibold text-foreground-muted'
 
   return (
     <motion.li className="min-w-0" initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, delay: Math.min(index, 8) * 0.07, ease: EASE }}>
-      <article data-list-card="" className={`h-full rounded-2xl border border-border-default bg-surface p-4 ${active ? 'ecom-lift' : 'opacity-60'}`}>
+      <article data-list-card="" className={`h-full rounded-2xl max-md:rounded-xl border border-border-default bg-surface p-4 ${active ? 'ecom-lift' : 'opacity-60'}`}>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h3 className="truncate text-sm font-semibold text-foreground" title={k.name}>{k.name}</h3>
@@ -76,7 +76,7 @@ export default function KeyCard({ k, index, totalRequests, onRevoke }: { k: Key;
             <div className={label}>{t('apiKeys.rateLimit', { rate })}</div>
             <div aria-hidden className="mt-1.5 grid grid-cols-12 gap-0.5">
               {Array.from({ length: 12 }, (_, i) => (
-                <motion.span key={i} className={`h-2 rounded-sm ${i < lit ? 'bg-[var(--org-gold)]' : 'org-sand'}`}
+                <motion.span key={i} className={`h-2 rounded ${i < lit ? 'bg-[var(--org-gold)]' : 'org-sand'}`}
                   initial={reduce ? false : { opacity: 0, scaleY: 0.2 }} animate={{ opacity: 1, scaleY: 1 }}
                   transition={{ duration: 0.4, delay: 0.25 + i * 0.04, ease: EASE }} />
               ))}

@@ -539,8 +539,8 @@
     "screenshotComing": "Captura de tela em breve",
     "loading": "Carregando",
     "planFacts": {
-      "from": "{price}/mês + GST",
-      "plansFrom": "Planos a partir de {price}/mês + GST · no ar em 1–2 dias úteis após a análise",
+      "from": "{price}/mês com GST",
+      "plansFrom": "Planos a partir de {price}/mês com GST · no ar em 1–2 dias úteis após a análise",
       "paidPlans": "Planos mensais pagos · no ar em 1–2 dias úteis após a análise"
     },
     "domain": {
@@ -645,7 +645,7 @@
       "seeDemo": "Ver a demonstração",
       "plansFromLabel": "Planos a partir de",
       "pricing": "Preços",
-      "perMonthGst": "/mês + GST",
+      "perMonthGst": "/mês com GST",
       "paidPlans": "Planos mensais pagos",
       "teaserBody": "O plano e o servidor próprio da sua loja em uma única assinatura, no ar em 1 a 2 dias úteis após a análise. Funciona com Razorpay e Delhivery para pagamentos e envio.",
       "comparePlans": "Comparar planos",
@@ -674,6 +674,46 @@
         "bandApps": "Apps da loja",
         "bandGroups": "Áreas atendidas",
         "bandFrom": "Preço mensal a partir de"
+      },
+      "v3": {
+        "start": {
+          "label": "O nome da sua loja",
+          "placeholder": "Por exemplo, Asha Handlooms"
+        },
+        "preview": {
+          "alt": "Prévia de {name}, a loja que você teria",
+          "defaultName": "Sua Loja",
+          "shop": "Loja",
+          "about": "Sobre",
+          "eyebrow": "Novidades da semana",
+          "headline": "Novidades feitas para durar",
+          "shopNow": "Comprar agora",
+          "items": {
+            "mug": "Caneca de barro",
+            "tote": "Sacola de algodão",
+            "lamp": "Luminária de latão"
+          },
+          "newOrder": "Novo pedido #{number}",
+          "orderLine": "{item} · {amount}",
+          "paid": "Pago",
+          "note": "Um exemplo desenhado nesta página. Sua loja mostra seus próprios produtos, fotos e cores."
+        },
+        "proof": {
+          "label": "O que você pode conferir",
+          "storeTitle": "Nossa própria loja roda nela",
+          "storeText": "A Jeffi Stores, nossa própria loja, vende na mesma plataforma que você recebe.",
+          "storeLink": "Visitar a loja",
+          "languagesTitle": "{count, plural, one {{count} idioma} many {{count} idiomas} other {{count} idiomas}}",
+          "languagesText": "Sua loja, o painel dela e este site, no idioma que cada pessoa escolher.",
+          "demoTitle": "Experimente antes de pagar",
+          "demoText": "Navegue por uma loja de demonstração e o painel dela nesta página. Sem cadastro.",
+          "demoLink": "Abrir a demonstração"
+        },
+        "demo": {
+          "eyebrow": "Experimente",
+          "title": "Uma loja e o painel dela, prontos para explorar",
+          "body": "Uma demonstração funcionando nesta página: a vitrine que seus clientes veem e o painel de onde você a administra. Nada para instalar, sem cadastro."
+        }
       }
     },
     "showcaseOffer": {
@@ -709,7 +749,6 @@
     "yourName": "Seu nome",
     "email": "E-mail",
     "sending": "Enviando…",
-    "continueEmail": "Continuar com e-mail",
     "codeSentTo": "Digite o código de 6 dígitos enviado para <b>{to}</b>",
     "codeLabel": "Código de 6 dígitos",
     "signingYouIn": "Entrando…",
@@ -717,7 +756,6 @@
     "signIn": "Entrar",
     "differentEmail": "← Usar outro e-mail",
     "or": "ou",
-    "continuePhone": "Continuar com telefone",
     "haveAccount": "Já tem uma conta?",
     "newHere": "Novo no Jeffi Commerce?",
     "getStarted": "Começar",
@@ -727,12 +765,21 @@
     "continueGoogle": "Continuar com Google",
     "somethingWrong": "Algo deu errado",
     "invalidMobile": "Informe um número de celular válido com 10 dígitos",
-    "mobileNumber": "Número de celular",
+    "abroadNumber": "Por enquanto, os códigos só chegam a números da Índia. Use seu e-mail ou coloque +91 antes de um número da Índia.",
+    "identifierLabel": "E-mail ou número de celular",
+    "enterIdentifier": "Informe seu e-mail ou número de celular",
+    "invalidIdentifier": "Informe um e-mail ou um número de celular com 10 dígitos",
+    "numberEnding": "Número de celular terminado em {last4}",
+    "linkOtherNumber": "Este link é para o número terminado em {last4}.",
+    "useAnother": "Usar outro número ou e-mail",
+    "linkUseNumber": "Entrar com esse número",
+    "linkUseEmail": "Ainda não conseguimos enviar um código para o seu número. Entre com seu e-mail.",
+    "linkStay": "Continuar nesta conta",
+    "linkSendFailed": "Não conseguimos enviar um código para o seu número. Entre com seu e-mail.",
+    "linkEnded": "Este link expirou. Entre com seu número ou e-mail.",
     "sendCode": "Enviar código",
-    "useEmailInstead": "← Usar e-mail",
     "continue": "Continuar",
     "checking": "Verificando…",
-    "differentNumber": "← Usar outro número",
     "numberVerified": "Seu número foi verificado. Adicione um e-mail para concluir — também enviaremos um código para ele.",
     "numberOnAccount": "Este número está vinculado à conta <b>{email}</b>. Digite esse e-mail para entrar nela.",
     "showcaseTitle": "Crie sua conta",
@@ -783,12 +830,10 @@
   },
   "pricing": {
     "metaTitle": "Preços de loja online na Índia",
-    "metaDescription": "Preço mensal de cada plano do Jeffi Commerce sem GST, o que cada plano inclui e quanto custam os complementos. Pague mensalmente ou anualmente e leve 12 meses pelo preço de 10.",
+    "metaDescription": "Preço mensal de cada plano do Jeffi Commerce com GST incluído, o que cada plano inclui e quanto custam os complementos, as mensagens e a IA. Pague mensalmente ou anualmente e leve 12 meses pelo preço de {months}.",
     "title": "Preços",
     "intro": "Todos os planos incluem a loja online completa. À medida que você cresce, desbloqueie mais recursos da plataforma de administração. Mensal ou anual — cancele quando quiser.",
     "loadingAria": "Carregando preços",
-    "fromPerMonthGst": "a partir de {price}/mês + GST",
-    "extraPerMonthGst": "+{price}/mês + GST",
     "perMonth": "{price}/mês",
     "groups": {
       "domain": "Domínio e hospedagem",
@@ -820,23 +865,86 @@
       "title": "Não precisa de loja",
       "body": "Ambos funcionam de forma independente, sem um plano de loja.",
       "showcaseCopy": "Um site de uma página para o seu negócio, com seus trabalhos, avaliações e dados de contato. Os pedidos de informação chegam direto para você.",
-      "showcasePrice": "Teste grátis de {days} dias e depois {price}/mês da sua carteira",
+      "showcaseSite": "Seu site",
+      "showcaseSitePrice": "{days, plural, one {{days} dia grátis} many {{days} dias grátis} other {{days} dias grátis}}, depois {price}/mês",
+      "showcaseLanguages": "Adicionar mais idiomas",
+      "showcaseLanguagesPrice": "+{price}/mês",
+      "showcaseOwnDesign": "Adicionar um design feito só para você",
+      "showcaseOwnDesignPrice": "{price} uma única vez",
       "showcaseCta": "Criar um site Showcase",
       "apiTitle": "API de mensagens e documentos",
       "apiCopy": "Envie e-mails, SMS e mensagens de WhatsApp e gere faturas com GST, orçamentos e etiquetas em PDF a partir do seu próprio app.",
       "apiPrice": "Pague conforme o uso com a sua carteira, com um crédito de boas-vindas de {credit} para começar",
       "apiCta": "Obter uma chave de API"
     },
+    "book": {
+      "perMonth": "/mês",
+      "perYear": "/ano",
+      "perMonthTax": "/mês com {tax}",
+      "perYearTax": "/ano com {tax}",
+      "fromPerMonth": "a partir de {price}/mês",
+      "taxLine": "{net} + {tax} {name}",
+      "yearDeal": "12 meses pelo preço de {months}",
+      "saveMonths": "{count, plural, one {Economize {count} mês} many {Economize {count} meses} other {Economize {count} meses}}",
+      "oneSubscription": "Plano e servidor em uma só assinatura",
+      "oneSubscriptionTax": "Plano e servidor em uma só assinatura, {tax} incluído",
+      "offerTitle": "Código {code}: {off} de desconto no seu plano {months, plural, one {no primeiro mês} many {nos primeiros {months} meses} other {nos primeiros {months} meses}}",
+      "offerEnds": "até {date}",
+      "offerLeft": "{count, plural, one {Resta {count} vaga} many {Restam {count} vagas} other {Restam {count} vagas}}",
+      "offerPrice": "Com {code}: {price} por mês {months, plural, one {no primeiro mês} many {nos primeiros {months} meses} other {nos primeiros {months} meses}}",
+      "offerYear": "Com {code}: {price} no primeiro ano",
+      "sizesTitle": "Preços por tamanho de servidor",
+      "sizesIntro": "Cada loja roda em um servidor próprio. Você escolhe o tamanho ao se cadastrar e pode mudar depois.",
+      "sizesIntroTax": "Cada loja roda em um servidor próprio. Você escolhe o tamanho ao se cadastrar e pode mudar depois. Os preços incluem {tax}.",
+      "sizeCol": "Tamanho do servidor",
+      "ownDbPrice": "{price} com banco de dados próprio",
+      "notOnPlan": "Não disponível neste plano",
+      "dbExtra": "+{price}/mês",
+      "unitsTitle": "Pague pelo que usar",
+      "unitsIntro": "Descontado da carteira da sua loja quando usado. Você não paga pelo que não usa.",
+      "unitsTax": "O {tax} é pago ao recarregar a carteira, não a cada uso.",
+      "designOnceTax": "Pago uma vez ao se cadastrar, {tax} incluído",
+      "unitsNoTax": "Nenhum imposto é adicionado a esses preços.",
+      "designOnce": "Pago uma vez ao se cadastrar",
+      "each": "{price} cada",
+      "freeThenEach": "{count, plural, one {{count} grátis por semana, depois {price} cada} many {{count} grátis por semana, depois {price} cada} other {{count} grátis por semana, depois {price} cada}}",
+      "countryLabel": "Preços para",
+      "faqIncludesAbroad": "Uma única assinatura para o plano e o servidor próprio da sua loja. Fora da Índia nenhum imposto é adicionado: o preço mostrado é o que você paga. O servidor é cobrado pelas nossas tarifas de computação ao vivo, com a margem definida para cada plano. A tabela mostra todos os tamanhos; você escolhe o seu ao se cadastrar. Seu banco de dados roda no seu servidor, ou em um banco de dados gerenciado próprio por um preço mensal maior.",
+      "fallback": "Não conseguimos mostrar os preços agora. Você os verá ao se cadastrar.",
+      "groups": {
+        "messages": "Mensagens",
+        "documents": "Documentos",
+        "design": "Design da loja",
+        "ai": "IA"
+      },
+      "units": {
+        "sms": "SMS",
+        "whatsapp": "Mensagem de WhatsApp",
+        "email": "E-mail",
+        "invoice": "Fatura",
+        "quotation": "Orçamento",
+        "receipt": "Recibo",
+        "packing_slip": "Romaneio",
+        "label": "Etiqueta de envio",
+        "purchase_order": "Pedido de compra",
+        "site_design_ai": "Design da loja feito por IA",
+        "site_design_theme": "Design da loja a partir de um tema",
+        "studio_change": "Alteração com IA no seu site",
+        "showcase_picture": "Imagem criada por IA"
+      }
+    },
     "faq": {
       "title": "Perguntas frequentes",
       "limitedQ": "A loja online é limitada nos planos mais baratos?",
       "limitedA": "Não. Todos os planos, inclusive o Basic, incluem a loja online completa: catálogo completo, carrinho, finalizar compra, lista de desejos, comparação e pagamento na entrega. Os planos diferem apenas no quanto da plataforma administrativa você desbloqueia.",
       "includesQ": "O que está incluído no preço?",
-      "includesA": "Uma única assinatura para o plano e o servidor próprio da sua loja. Os preços são exibidos sem GST; {gst} de GST é adicionado ao finalizar a compra. O servidor tem preço baseado nas nossas tarifas de computação atuais, com a margem definida para cada plano. Os preços exibidos correspondem ao menor tamanho de cada plano; você escolhe o tamanho ao se cadastrar. Seu banco de dados roda no seu servidor, ou você pode movê-lo para um banco de dados gerenciado separado por um preço mensal adicional.",
+      "includesA": "Uma única assinatura para o plano e o servidor próprio da sua loja. Os preços incluem {gst} de GST. O servidor é cobrado pelas nossas tarifas de computação ao vivo, com a margem definida para cada plano. A tabela mostra todos os tamanhos; você escolhe o seu ao se cadastrar. Seu banco de dados roda no seu servidor, ou em um banco de dados gerenciado próprio por um preço mensal maior.",
       "yearlyQ": "Mensal ou anual: qual é a diferença?",
-      "yearlyA": "O plano anual é cobrado uma vez por ano, a 10× o preço mensal, então você tem 12 meses pelo preço de 10. Você pode alternar entre mensal e anual a qualquer momento no seu painel de cobrança. Um downgrade entra em vigor na próxima renovação; um upgrade é aplicado imediatamente com crédito proporcional.",
+      "yearlyA": "O plano anual é cobrado uma vez por ano, a {months}× o preço mensal, então você tem 12 meses pelo preço de {months}. Você pode alternar entre mensal e anual a qualquer momento no seu painel de cobrança. Um downgrade entra em vigor na próxima renovação; um upgrade é aplicado imediatamente com crédito proporcional.",
       "payoutsQ": "Como funcionam os repasses?",
       "payoutsA": "Os pagamentos dos seus clientes são divididos ao finalizar a compra e liquidados na sua conta bancária verificada, descontadas as taxas da plataforma e do gateway. Semanalmente por padrão, ou diariamente por 5% adicionais de cada venda.",
+      "saleFeeQ": "Quanto é cobrado de cada venda?",
+      "saleFeeA": "Ficamos com {fee} de cada venda paga pela nossa conta de pagamentos e de cada pedido com pagamento na entrega recebido pela nossa conta de transportadora; com repasses diários, são {daily}. Nos pagamentos pela nossa conta, a taxa da empresa de pagamentos também é descontada. Não cobramos nada dos pagamentos na sua própria conta de pagamentos, no seu ID UPI ou na sua conta bancária, nem do dinheiro recebido pela sua própria conta de transportadora.",
       "domainQ": "Posso usar meu próprio domínio?",
       "upgradeQ": "Posso fazer upgrade ou downgrade depois?",
       "upgradeA": "A qualquer momento. O upgrade é imediato: você paga a diferença com crédito proporcional. O downgrade entra em vigor na próxima renovação, então você mantém os recursos atuais até lá.",
@@ -846,16 +954,11 @@
     "intervalAria": "Período de cobrança",
     "monthly": "Mensal",
     "yearly": "Anual",
-    "saveTwoMonths": "Economize 2 meses",
     "mostPopular": "Mais popular",
-    "sizedAtSignup": "Tamanho definido no cadastro",
     "from": "a partir de",
-    "perYearGst": "/ano + GST",
-    "perMonthGst": "/mês + GST",
-    "twelveForTen": "12 meses pelo preço de 10",
-    "oneSubscription": "Plano e servidores em uma única assinatura · {gst} de GST adicionado ao finalizar a compra",
     "choose": "Escolher {plan}",
     "billedAnnually": "Cobrança anual. Mude para mensal a qualquer momento no seu painel de cobrança.",
+    "saleFee": "Além do plano: {fee} de cada venda paga pela nossa conta de pagamentos, mais a taxa da empresa de pagamentos. Não cobramos nada dos pagamentos na sua própria conta ou no seu ID UPI.",
     "blurb": {
       "basic": "Tudo para começar: loja online completa + administração essencial.",
       "growth": "Orçamentos, CRM, devoluções, cupons, estoque.",
@@ -1585,6 +1688,86 @@
     "via": "via {channel}",
     "email": "E-mail"
   },
+  "problems": {
+    "eyebrow": "Ajuda",
+    "title": "Problemas relatados",
+    "description": "Os problemas que você nos contou e que nossa equipe acompanha, e em que pé está cada um.",
+    "status": {
+      "new": "Recebido",
+      "investigating": "Em análise",
+      "fixing": "Em correção",
+      "fixed": "Corrigido",
+      "closed": "Fechado"
+    },
+    "meaning": {
+      "new": "Recebemos seu relato e vamos analisá-lo em breve.",
+      "investigating": "Nossa equipe está descobrindo a causa.",
+      "fixing": "Já sabemos a causa e estamos corrigindo.",
+      "fixed": "Está corrigido. Se ainda o vir, adicione detalhes abaixo.",
+      "closed": "Este problema está fechado."
+    },
+    "reportedOn": "Relatado em {date}",
+    "fixedOn": "Corrigido em {date}",
+    "youWrote": "O que você nos contou",
+    "additions": "Detalhes que você adicionou",
+    "addedOn": "Você adicionou em {date}",
+    "openFile": "Abrir {name}",
+    "media": {
+      "image": "Imagem",
+      "video": "Vídeo",
+      "audio": "Áudio",
+      "document": "Documento"
+    },
+    "add": "Adicionar detalhes",
+    "addLabel": "Mais detalhes",
+    "addPlaceholder": "O que mais você notou? Quando e onde acontece?",
+    "attach": "Adicionar arquivos",
+    "attachHint": "Capturas de tela, gravações de tela, mensagens de voz ou documentos. Imagens e documentos de até 10 MB, vídeos de até 25 MB e mensagens de voz de até 16 MB.",
+    "filesToSend": "Arquivos a enviar",
+    "removeFile": "Remover {name}",
+    "fileUnsupported": "Não é possível adicionar {name}. Use uma imagem, um vídeo, uma mensagem de voz ou um documento, como um PDF.",
+    "fileTooLarge": "{name} é grande demais. Imagens e documentos podem ter até 10 MB, vídeos até 25 MB e mensagens de voz até 16 MB.",
+    "tooManyFiles": "Você pode enviar até {count} arquivos de uma vez.",
+    "send": "Enviar",
+    "sending": "Enviando…",
+    "sent": "Enviado. Nossa equipe vê isso junto com o problema, e também está no seu chat de ajuda.",
+    "sendError": "Não foi possível enviar. Tente de novo.",
+    "uploadError": "Não foi possível enviar {name}. Tente de novo.",
+    "loadError": "Não foi possível carregar seus problemas relatados.",
+    "emptyTitle": "Nenhum problema relatado",
+    "emptyBody": "Quando você nos contar algo que não funciona e nós o acompanharmos, ele aparece aqui com o estado."
+  },
+  "help": {
+    "navLabel": "Ajuda",
+    "metaTitle": "Ajuda: perguntas, contato e vídeos do app",
+    "metaDescription": "Respostas às perguntas frequentes sobre a Jeffi Commerce, como falar com nossa equipe e vídeos curtos do app real.",
+    "title": "Como podemos ajudar?",
+    "body": "Respostas, um jeito de falar conosco e vídeos do app funcionando, em uma só página.",
+    "waysLabel": "Formas de conseguir ajuda",
+    "owners": {
+      "title": "Já tem uma loja?",
+      "body": "O chat de ajuda está em todas as páginas do seu painel, e você pode acompanhar cada problema relatado até ser resolvido.",
+      "dashboard": "Abrir seu painel"
+    },
+    "contact": {
+      "title": "Escreva para nós",
+      "body": "Para qualquer outro assunto, mande um e-mail para nossa equipe. Respondemos por e-mail."
+    },
+    "start": {
+      "title": "É novo por aqui?",
+      "body": "Comece pelo nome da sua loja e guiamos você no resto, passo a passo."
+    },
+    "films": {
+      "title": "Veja funcionando",
+      "body": "Vídeos curtos gravados no app real."
+    },
+    "more": {
+      "title": "Mais neste site",
+      "tools": "Calculadoras e geradores gratuitos para vendedores.",
+      "apis": "APIs de WhatsApp, SMS, e-mail e documentos para o seu próprio software.",
+      "partners": "Para contadores, revendedores Tally, agências e criadores que trazem lojistas."
+    }
+  },
   "console": {
     "nav": {
       "overview": "Visão geral",
@@ -1607,6 +1790,7 @@
       "billing": "Faturamento",
       "verification": "Verificação da empresa",
       "licences": "Licenças",
+      "problems": "Problemas relatados",
       "partner": "Parceiro"
     },
     "navGroups": {
@@ -1942,7 +2126,7 @@
     "priceMonth": "{amount}/mês",
     "note": {
       "freeUntil": "Grátis até {date}",
-      "startsOnApproval": "Começa assim que o pagamento for aprovado",
+      "startsOnApproval": "Começa assim que você pagar",
       "endsOn": "Termina em {date}",
       "moveBy": "Transfira para sua assinatura até {date}",
       "move": "Transfira para sua assinatura",
@@ -1952,7 +2136,7 @@
     "toast": {
       "payFailed": "Não foi possível iniciar o pagamento",
       "openingPay": "Abrindo o Razorpay para concluir o pagamento…",
-      "openingApprove": "Abrindo o Razorpay para aprovar o pagamento…",
+      "openingApprove": "Abrindo o Razorpay para pagar…",
       "network": "Erro de rede",
       "cancelFailed": "Não foi possível cancelar",
       "sitesCancelled": "Assinatura cancelada. Seus sites continuam no ar até o fim deste ciclo de cobrança.",
@@ -1982,7 +2166,7 @@
       "monthly": "mensal"
     },
     "notice": {
-      "approveToStart": "Aprove o pagamento no Razorpay para iniciar sua assinatura.",
+      "approveToStart": "Sua assinatura começa assim que você paga no Razorpay. Leva um minuto.",
       "paymentDue": "<strong>Seu último pagamento não foi concluído.</strong> O Razorpay tentará novamente e tudo continua funcionando enquanto isso.",
       "halted": "<strong>Seus pagamentos foram interrompidos.</strong> A Razorpay não conseguiu cobrar seu último pagamento. Pague agora para manter tudo funcionando.",
       "haltedGrace": "<strong>Seus pagamentos foram interrompidos.</strong> A Razorpay não conseguiu cobrar seu último pagamento. Pague agora para manter tudo funcionando — os sites Showcase e os complementos serão desativados em {date} se o pagamento não for feito.",
@@ -1992,7 +2176,7 @@
       "changeFromUpfront": "<strong>Uma alteração aguarda sua aprovação.</strong> Novo total: {total} a partir de {date}, mais {upfront} agora pelo restante deste ciclo.",
       "legacy": "{count, plural, one {Um item ainda é pago com sua carteira. As cobranças mensais estão sendo transferidas para uma única assinatura.} many {{count} itens ainda são pagos com sua carteira. As cobranças mensais estão sendo transferidas para uma única assinatura.} other {{count} itens ainda são pagos com sua carteira. As cobranças mensais estão sendo transferidas para uma única assinatura.}}"
     },
-    "approvePayment": "Aprovar pagamento",
+    "approvePayment": "Pagar agora",
     "updateMethod": "Atualizar forma de pagamento",
     "opening": "Abrindo…",
     "payNow": "Pagar agora",
@@ -2034,7 +2218,7 @@
       "endsOn": "Sem anúncios termina em {date}",
       "removed": "Sem anúncios removido",
       "confirmRemove": "Remover Sem anúncios? Ele continua ativo até o fim do ciclo pago.",
-      "pendingApprove": "Sem anúncios ({price}) está na sua assinatura. Aprove o pagamento para ativar.",
+      "pendingApprove": "Sem anúncios ({price}) foi adicionado à sua assinatura. Pague para ativar.",
       "pendingWait": "Sem anúncios ({price}) está na sua assinatura. Ele será ativado assim que o pagamento for concluído.",
       "until": "Sem anúncios até {date}",
       "ending": "Sem anúncios está terminando",
@@ -2059,7 +2243,7 @@
       "walletText": "Pago com sua carteira. Transfira para sua assinatura para continuar enviando.",
       "activeUntil": "Ativo até {date}. Adicione à sua assinatura para continuar enviando.",
       "addToKeep": "Adicione à sua assinatura para continuar enviando.",
-      "pendingApprove": "SMS e WhatsApp ({price}) está na sua assinatura. Aprove o pagamento para ativá-lo.",
+      "pendingApprove": "SMS e WhatsApp ({price}) foi adicionado à sua assinatura. Pague para ativar.",
       "pendingWait": "SMS e WhatsApp ({price}) está na sua assinatura. Ele será ativado assim que o pagamento for concluído.",
       "numberAssigned": "número atribuído",
       "waitingNumber": "aguardando seu número da Jeffi",
@@ -2073,8 +2257,8 @@
       "loadFailed": "Não foi possível carregar os detalhes da sua assinatura. Tente novamente em instantes.",
       "dueUpfront": "{upfront} hoje pelo restante deste ciclo de cobrança e, depois, {price} a partir de {date}.",
       "dueFrom": "{price} a partir de {date}, sua data de cobrança habitual.",
-      "dueYearly": "{amount} ao aprovar e, depois, todo ano nessa data.",
-      "dueMonthly": "{amount} ao aprovar e, depois, todo mês nessa data.",
+      "dueYearly": "{amount} ao pagar e, depois, todo ano nessa data.",
+      "dueMonthly": "{amount} ao pagar e, depois, todo mês nessa data.",
       "deadline": "<strong>Configure até {date}.</strong> Tudo o que ainda for pago com a carteira depois disso será pausado: os sites Showcase ficam off-line e os complementos são desativados.",
       "onSubscription": "Na sua assinatura",
       "moving": "Saindo da carteira",
@@ -2087,7 +2271,7 @@
       "paymentAbove": "<b>Pagamento:</b> UPI Autopay, cartão ou eMandate. Acima de {limit} por cobrança, o UPI pede que você aprove cada pagamento. Você recebe um lembrete um dia antes de cada cobrança.",
       "walletUsage": "<b>Sua carteira</b> continua pagando apenas pelo uso: mensagens, documentos, IA e envio.",
       "failed": "Não foi possível iniciar a assinatura. Tente novamente.",
-      "opening": "Abrindo o Razorpay para aprovar sua assinatura…",
+      "opening": "Abrindo o Razorpay para pagar sua assinatura…",
       "openingShort": "Abrindo o Razorpay…",
       "continue": "Continuar para o Razorpay"
     },
@@ -2431,8 +2615,7 @@
     "billing": {
       "label": "Período de cobrança",
       "monthly": "Mensal",
-      "yearly": "Anual",
-      "save": "Economize 2 meses"
+      "yearly": "Anual"
     },
     "cost": {
       "monthly": "{price}/mês com GST incluído",
@@ -3237,8 +3420,7 @@
         "intervalAria": "Período de cobrança",
         "monthly": "Mensal",
         "yearly": "Anual",
-        "saveTwo": "Economize 2 meses",
-        "billedYearly": "Cobrança anual: <b>{price}/ano</b> com GST incluso — preço de 10 meses por 12.",
+        "billedYearly": "Cobrança anual: <b>{price}/ano</b> com GST incluso — preço de {months} meses por 12.",
         "addonsFromWallet": "<b>+ {price}/mês em complementos</b>, debitados da carteira — não fazem parte da sua assinatura.",
         "addons": "Adicionais",
         "perMonth": "/mês",
@@ -3537,7 +3719,7 @@
       "agree": "Concordo com o <agreement>Contrato do Lojista</agreement>, os <terms>Termos</terms> e a <privacy>Política de Privacidade</privacy>, incluindo as regras para os produtos que vendo no meu país, e autorizo a geração das páginas legais da minha loja a partir destes dados.",
       "licencesIntro": "Você precisa seguir as regras do seu país para os produtos que vende e ter as licenças que elas exigirem. Consulte a seção 6 do <a>Contrato do Lojista</a>.",
       "plan": {
-        "billedYearly": "Cobrança anual: <b>{price}/ano</b>, 12 meses pelo preço de 10.",
+        "billedYearly": "Cobrança anual: <b>{price}/ano</b>, 12 meses pelo preço de {months}.",
         "priceYearly": "{year}/ano ({month}/mês)"
       },
       "reachBody": "Seu e-mail é exibido no seu site. Seu número de telefone aparece nas suas faturas; em países da UE, ele também aparece nas suas páginas legais.",
@@ -4132,23 +4314,28 @@
     "paidUsed": "Seu design com IA pago já foi usado. Uma nova geração completa fica disponível no Site Builder depois que sua loja estiver no ar, cobrada da sua carteira de IA."
   },
   "showcaseMultilingual": {
-    "heading": "Multilíngue",
-    "offer": "Adicione um rodapé de idiomas ao seu site e traduza a página inteira, incluindo seus próprios textos, para o idioma que cada visitante escolher. {price}, cobrado na sua assinatura.",
-    "toggleAria": "Multilíngue",
+    "heading": "Mostre seu site em mais idiomas",
+    "what": "Os visitantes escolhem o idioma no rodapé do seu site, e a página inteira é traduzida, inclusive seus próprios textos: {languages}.",
+    "offer": "{price}, somado ao seu pagamento mensal.",
+    "toggleAria": "Mostre seu site em mais idiomas",
     "price": "{amount}/mês",
     "on": "Ativado: os visitantes podem trocar o idioma no rodapé, e a página é traduzida para eles.",
     "onUnpaid": "Ativado, mas pausado: o pagamento automático não está funcionando, então o site aparece no idioma original até que o pagamento seja concluído.",
-    "waiting": "Aguardando sua aprovação de {price} na sua assinatura.",
-    "approve": "Aprovar pagamento",
+    "waiting": "Conclua o pagamento de {price} para ativar.",
+    "startsOn": "Começa em {date}, com seu primeiro pagamento.",
+    "approve": "Concluir pagamento",
     "ending": "Termina em {date}. Até lá, o rodapé e a tradução continuam ativados.",
     "endingSoon": "Termina ao fim deste mês de cobrança.",
-    "needAutopay": "Primeiro, configure o pagamento automático para este site: o Multilíngue é cobrado na sua assinatura.",
-    "confirmTitle": "Desativar o Multilíngue?",
+    "needAutopay": "Pode ser adicionado quando o pagamento mensal do seu site estiver ativo.",
+    "addWhenPaying": "Adicione ao pagar pelo seu site: marque no passo acima.",
+    "confirmTitle": "Desativar mais idiomas?",
     "confirmMessage": "O rodapé de idiomas e a tradução continuam até o fim do mês pago. Depois disso, seu site será exibido em um único idioma.",
+    "confirmMessageNow": "O rodapé de idiomas e a tradução são desativados agora, e seu site passa a ser exibido em um único idioma. Nada foi cobrado por eles.",
     "confirmLabel": "Desativar",
-    "added": "Multilíngue adicionado à sua assinatura.",
-    "removed": "O Multilíngue será encerrado ao fim deste mês de cobrança.",
-    "error": "Não foi possível atualizar o Multilíngue. Tente novamente."
+    "added": "Mais idiomas adicionados ao seu pagamento mensal.",
+    "removed": "Os idiomas extras terminam com este mês de cobrança.",
+    "removedNow": "Os idiomas extras foram desativados. Nada foi cobrado por eles.",
+    "error": "Não foi possível alterar os idiomas. Tente novamente."
   },
   "showcase": {
     "yourSite": "Seu site",
@@ -4164,10 +4351,9 @@
       "paused": "Pausada"
     },
     "actions": {
-      "setUpAutopay": "Configurar pagamento automático",
-      "approveAutopay": "Aprovar pagamento automático",
+      "approveAutopay": "Pagar para colocar seu site no ar",
       "keepOnline": "Manter online",
-      "moveToSubscription": "Mover para a assinatura",
+      "moveToSubscription": "Mudar para o pagamento mensal",
       "turnOffAutopay": "Desativar pagamento automático",
       "continueSetup": "Continuar configuração",
       "edit": "Editar",
@@ -4176,32 +4362,30 @@
       "newCount": "{count} novos",
       "analytics": "Análises",
       "domain": "Domínio",
-      "hosting": "Hospedagem",
       "openSite": "Abrir site",
       "open": "Abrir",
-      "allSites": "Todos os sites",
       "site": "Site",
       "sites": "Sites"
     },
     "hosting": {
       "notPublished": "Não publicado",
-      "moveToSubscription": "Mover para sua assinatura",
-      "offlineUnlessMoved": "Ficará offline em {date} se não for movido",
+      "moveToSubscription": "Mudar para o pagamento mensal",
+      "offlineUnlessMoved": "Sai do ar em {date} se não mudar",
       "paymentFailed": "Falha no pagamento",
       "offlineUnlessPaid": "Ficará offline em {date} se não for pago",
-      "payToKeep": "Pague para mantê-lo online",
+      "payToKeep": "Pague para mantê-lo no ar",
       "trialEnded": "Teste gratuito encerrado",
       "unpaid": "Hospedagem não paga",
       "offlineUntilPaid": "Offline até o pagamento",
       "free": "Grátis",
       "freeUntil": "Grátis até {date}",
-      "autopayNotApproved": "Pagamento automático não aprovado",
-      "approveToKeep": "Aprove o pagamento automático para mantê-lo online",
-      "online": "Online",
-      "onlineUntil": "Online até {date}",
+      "autopayNotApproved": "Pagamento não concluído",
+      "approveToKeep": "Conclua o pagamento para mantê-lo no ar",
+      "online": "Sai do ar quando este mês terminar",
+      "onlineUntil": "Sai do ar em {date}",
       "autopayOff": "Pagamento automático desativado",
       "autopaySetAfter": "Pagamento automático configurado · {price}/mês depois",
-      "setUpToKeep": "Configure o pagamento automático para mantê-lo online",
+      "setUpToKeep": "Pague para mantê-lo no ar depois disso",
       "paid": "Pago",
       "paidUntil": "Pago até {date}",
       "autopayOn": "Pagamento automático ativado"
@@ -4220,21 +4404,14 @@
       "copyAria": "Copiar o endereço do site",
       "copy": "Copiar",
       "copied": "Copiado",
-      "trialUntil": "Ative o pagamento automático para manter o site no ar: nada será cobrado até {date}, depois {price}/mês. Sem ele, o site sai do ar quando os dias grátis terminarem.",
-      "trialUntilEnd": "Ative o pagamento automático para manter o site no ar: nada será cobrado até o fim dos dias grátis, depois {price}/mês. Sem ele, o site sai do ar quando os dias grátis terminarem.",
-      "approvePrompt": "Você iniciou o pagamento automático, mas ainda não o aprovou. Aprove no Razorpay para manter o site no ar.",
       "firstCharge": "Pagamento automático ativado: a primeira cobrança de {price}/mês será em {date}.",
       "monthlyCharge": "{price}/mês é cobrado na sua assinatura todo mês.",
-      "endingOn": "Pagamento automático desativado: o site sairá do ar em {date}.",
-      "endingAtMonthEnd": "Pagamento automático desativado: o site sairá do ar quando o mês pago terminar.",
-      "turnAutopayOn": "Reativar pagamento automático",
-      "legacyBy": "A hospedagem ainda é paga pela sua carteira. Transfira-a para sua assinatura até {date} para manter o site no ar.",
-      "legacy": "A hospedagem ainda é paga pela sua carteira. Transfira-a para sua assinatura para manter o site no ar.",
-      "openingRazorpay": "Abrindo o Razorpay para aprovar o pagamento automático…",
+      "openingRazorpay": "Abrindo o Razorpay para concluir seu pagamento…",
       "error": "Algo deu errado. Tente novamente.",
       "offConfirmTitle": "Desativar o pagamento automático?",
       "offConfirmUntil": "{host} ficará no ar até {date} e depois sairá do ar. Sua página e suas mensagens serão mantidas.",
       "offConfirm": "{host} ficará no ar por enquanto e depois sairá do ar. Sua página e suas mensagens serão mantidas.",
+      "offConfirmLanguages": "Os idiomas extras terminam ao mesmo tempo.",
       "autopayOffDone": "Pagamento automático desativado",
       "onSubscription": "Seu site está na sua assinatura",
       "nowLive": "Seu site está no ar",
@@ -4242,17 +4419,12 @@
       "liveAgain": "Seu site está no ar novamente",
       "autopaySet": "Pagamento automático ativado",
       "autopayOn": "Pagamento automático ativado",
-      "autopayWaiting": "Aguardando sua aprovação",
+      "autopayWaiting": "Aguardando seu pagamento",
       "autopayOff": "Desativado",
       "autopayNotSetUp": "Não configurado",
-      "notMade": "Sua página ainda não foi criada. Termine-a no editor e depois publique aqui ou lá.",
-      "finishPage": "Terminar sua página",
-      "notPublished": "Ainda não publicado. Ao publicar, o site fica no ar: {days, plural, one {{days} dia grátis} many {{days} dias grátis} other {{days} dias grátis}}, depois {price}/mês na sua assinatura.",
-      "publish": "Publicar",
       "onlineSince": "No ar desde {date}. As alterações que você publicar no editor aparecem aqui em até um minuto.",
       "online": "No ar. As alterações que você publicar no editor aparecem aqui em até um minuto.",
       "pause": "Pausar site",
-      "offlineUnpaid": "Fora do ar porque a hospedagem não foi paga. Os visitantes veem um aviso curto no lugar da sua página. Sua página e suas mensagens são mantidas.",
       "pausedNote": "Pausado: os visitantes veem um aviso curto no lugar da sua página. Sua página e suas mensagens são mantidas.",
       "goLive": "Colocar no ar novamente",
       "status": "Status",
@@ -4262,16 +4434,84 @@
       "newEnquiries": "{count, plural, one {{count} nova mensagem} many {{count} novas mensagens} other {{count} novas mensagens}} do formulário de contato do seu site.",
       "enquiriesArrive": "As mensagens do formulário de contato do seu site chegam aqui e no seu e-mail.",
       "openEnquiries": "Abrir contatos",
-      "visitors": "Visitantes",
       "visitorsBody": "Quem visita seu site, de onde vem, em que toca e quais visitas geram contatos.",
       "openAnalytics": "Abrir análises",
       "stats": {
-        "title": "Visão geral",
         "newEnquiries": "Novos contatos",
-        "daysPublished": "Dias desde a publicação",
-        "freeDaysLeft": "Dias grátis restantes",
-        "perMonth": "Por mês"
+        "daysPublished": "Dias desde a publicação"
       }
+    },
+    "upgrade": {
+      "title": "Pronto para vender online?",
+      "body": "Com uma loja, os clientes fazem pedidos e pagam online.",
+      "points": {
+        "orders": "Pedidos com carrinho e checkout",
+        "payments": "Pagamentos online",
+        "stock": "Estoque que se atualiza a cada pedido",
+        "delivery": "Entregas que você agenda e acompanha"
+      },
+      "carry": "O nome e os dados do seu negócio vêm junto.",
+      "action": "Ver planos de loja",
+      "from": "A partir de {price}/mês",
+      "hide": "Ocultar esta oferta"
+    },
+    "next": {
+      "openSite": "Abrir {name} em uma nova aba",
+      "price": "{price}/mês",
+      "languages": "Mostrar também em mais idiomas (+{price}/mês)",
+      "languagesHint": "Os visitantes escolhem entre {languages} no rodapé do seu site. Começa com o seu primeiro pagamento.",
+      "finish": {
+        "title": "Seu site ainda não está pronto",
+        "body": "Adicione seus dados e fotos e depois coloque-o no ar.",
+        "action": "Terminar seu site"
+      },
+      "publish": {
+        "title": "Seu site está pronto",
+        "body": "Coloque-o no ar para que os clientes o encontrem: {days, plural, one {{days} dia grátis} many {{days} dias grátis} other {{days} dias grátis}}, depois {price}/mês.",
+        "action": "Colocar seu site no ar"
+      },
+      "pay": {
+        "title": "Seu site está no ar, grátis até {date}",
+        "titleSoon": "Seu site está no ar nos dias grátis",
+        "body": "Configure o pagamento agora e ele continua no ar depois disso. Nada é cobrado até {date}.",
+        "bodySoon": "Configure o pagamento agora e ele continua no ar depois dos dias grátis. Nada é cobrado até eles terminarem.",
+        "action": "Pagar para manter seu site no ar"
+      },
+      "finishPay": {
+        "title": "Seu pagamento não foi concluído",
+        "body": "Você começou a pagar, mas não concluiu. Leva um minuto no Razorpay."
+      },
+      "renew": {
+        "title": "Seu site sai do ar em {date}",
+        "titleSoon": "Seu site sai do ar quando este mês terminar",
+        "body": "Você desativou o pagamento mensal. Ative-o de novo para manter seu site no ar.",
+        "action": "Manter seu site no ar"
+      },
+      "resume": {
+        "title": "Seu site está pausado"
+      },
+      "move": {
+        "title": "Seu site ainda é pago pela sua carteira",
+        "body": "Mude para o pagamento mensal para mantê-lo no ar.",
+        "bodyBy": "Mude para o pagamento mensal até {date} para mantê-lo no ar."
+      },
+      "keep": {
+        "title": "Seu site precisa de um pagamento",
+        "offline": "Seu site está fora do ar",
+        "body": "Escolha acima como mantê-lo: pague pelo seu site ou passe para uma loja."
+      },
+      "share": {
+        "title": "Seu site está no ar",
+        "body": "Compartilhe com seus clientes: no WhatsApp, no Instagram ou no seu cartão de visita.",
+        "bodyFirst": "Seu primeiro pagamento de {price} é em {date}. Agora compartilhe seu site com seus clientes.",
+        "action": "Compartilhar seu site"
+      },
+      "shareCard": "O endereço do seu site",
+      "ownDomain": "Usar seu próprio domínio",
+      "changeCard": "Alterar seu site",
+      "changeBody": "Altere seus textos, fotos e cores quando quiser.",
+      "fromSite": "Do seu site",
+      "paymentCard": "Pagamento"
     },
     "edit": {
       "metaTitle": "Editar seu Showcase",

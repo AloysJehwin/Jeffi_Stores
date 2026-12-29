@@ -866,7 +866,8 @@
       "trialEnding": {
         "subject": "{site}: तुमची मोफत ट्रायल {date} रोजी संपते",
         "title": "तुमची मोफत ट्रायल लवकरच संपणार आहे",
-        "line": "<strong>{site}</strong> ची मोफत ट्रायल <strong>{date}</strong> रोजी संपते. ती ऑनलाइन ठेवण्यासाठी ऑटोपे सेट करा."
+        "line": "<strong>{site}</strong> चे मोफत दिवस <strong>{date}</strong> रोजी संपतात. त्यानंतरही ती लाइव्ह ठेवण्यासाठी पैसे भरा.",
+        "cta": "साइट लाइव्ह ठेवण्यासाठी पैसे भरा"
       },
       "couponTrialEnding": {
         "subject": "{addon}: तुमच्या कूपनमुळे {date} पर्यंत मोफत",

@@ -60,6 +60,7 @@ describe('OnboardWizard plan step with the owner\u2019s coupons', () => {
           plans={[{ slug: 'grow', name: 'Grow', tier: 2, monthly_price_inr: '499' }]}
           addons={[{ id: 'ad_free', priceInr: 299 }]}
           computeEnabled
+          yearlyMonths={10}
           initialDraft={{ current_step: 0, data: { planSlug: 'grow', interval: 'monthly', addons: ['ad_free'] } }}
         />
       </ToastProvider>

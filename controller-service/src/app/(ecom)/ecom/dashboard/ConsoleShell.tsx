@@ -12,6 +12,7 @@ import ConsoleFrame, { ConsoleBrand, ConsoleOwner } from './_components/ConsoleF
 import { ConsolePath } from './_components/Crumbs'
 import AnchorProvider from '@/components/admin/anchors/AnchorProvider'
 import { useIndiaStore } from '@controller/components/ecom/StoreRegion'
+import { CalmMotion } from '../_ui/motion'
 
 interface TenantLite {
   slug: string
@@ -85,7 +86,7 @@ function RailNav({ groups, isActive, folded, onToggle, close, drawer }: {
                 aria-expanded={!shut}
                 aria-controls={listId}
                 onClick={() => onToggle(g.title!)}
-                className="org-square ecom-focus mb-0.5 flex w-full items-center justify-between gap-2 rounded-lg px-3 py-1 max-md:min-h-control max-lg:min-h-11 text-[11px] font-semibold uppercase tracking-widest text-foreground-muted transition-colors hover:text-foreground"
+                className="org-square ecom-focus mb-0.5 flex w-full items-center justify-between gap-2 rounded-lg px-3 py-1 max-md:min-h-control max-lg:min-h-11 text-[11px] font-semibold text-foreground-muted transition-colors hover:text-foreground"
               >
                 <span className="min-w-0 break-words text-start">{t(g.title)}</span>
                 <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform duration-300 motion-reduce:transition-none ${shut ? '-rotate-90' : ''}`} aria-hidden />
@@ -197,8 +198,8 @@ export default function ConsoleShell({ owner, tenants, current, flags = [], chil
   return (
     <ConsolePath.Provider value={pathname}>
       <AnchorProvider endpoint={`/api/ecom/search/anchors?tenant=${encodeURIComponent(current.slug)}`}>
-        <ConsoleFrame rail={rail} title={current.display_name}>
-          {children}
+        <ConsoleFrame rail={rail} title={current.display_name} calm>
+          <CalmMotion>{children}</CalmMotion>
         </ConsoleFrame>
       </AnchorProvider>
     </ConsolePath.Provider>

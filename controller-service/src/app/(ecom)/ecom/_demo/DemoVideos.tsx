@@ -213,7 +213,7 @@ export function HeroFilm({ film }: { film: DemoFilm }) {
   const f = useFilm(film, true)
   const title = t(`demo.films.${film.id}.title`)
   return (
-    <figure className="relative overflow-hidden rounded-[1.25rem] sm:rounded-[2rem] border border-border-secondary org-chrome shadow-2xl shadow-black/[0.12]">
+    <figure className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-border-secondary org-chrome shadow-2xl shadow-black/[0.12]">
       <div className="relative aspect-video bg-black">
         <FilmVideo film={film} f={f} className="absolute inset-0 h-full w-full object-cover" />
         {f.failed ? (
@@ -248,7 +248,7 @@ function FilmTile({ film }: { film: DemoFilm }) {
   const f = useFilm(film)
   const title = t(`demo.films.${film.id}.title`)
   return (
-    <figure className="group flex flex-col overflow-hidden rounded-[1.25rem] border border-border-secondary org-chrome">
+    <figure className="group flex flex-col overflow-hidden rounded-2xl border border-border-secondary org-chrome">
       <div className="relative aspect-video bg-black">
         <FilmVideo film={film} f={f} className="absolute inset-0 h-full w-full cursor-pointer object-cover" />
         {f.failed ? (
@@ -281,10 +281,10 @@ function FilmTile({ film }: { film: DemoFilm }) {
   )
 }
 
-/** The three short films, in one row on desktop. */
-export function FilmRow({ films }: { films: DemoFilm[] }) {
+/** Films in a grid: three to a row on desktop, or two. */
+export function FilmRow({ films, cols = 3 }: { films: DemoFilm[]; cols?: 2 | 3 }) {
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-5">
+    <div className={`grid grid-cols-1 gap-4 sm:gap-5 ${cols === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
       {films.map(film => (
         <FilmTile key={film.id} film={film} />
       ))}

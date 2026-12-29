@@ -8,7 +8,6 @@ import { SandTableLoading } from './Skeleton'
 import Pager from './Pager'
 import { useStoreZone } from '@controller/components/ecom/StoreRegion'
 import { STATUS_PILL, fmt, fmtDate } from './finance'
-import { RISE, rise } from './rise'
 import { useToast } from '@/contexts/ToastContext'
 import { Segmented } from '../../_ui'
 import { ListBusy } from '@/components/admin/kit/list-busy'
@@ -98,9 +97,9 @@ export default function BulkJobs({ base, form, columns, row, refreshKey = 0 }: {
   return (
     <div className="space-y-6 max-md:space-y-4">
       {form}
-      <div className={RISE} style={rise(80)}>
+      <div>
       <div className="mb-3 flex flex-wrap items-center gap-3">
-        <h2 className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('bulkJobs.title')}</h2>
+        <h2 className="text-base font-semibold text-foreground">{t('bulkJobs.title')}</h2>
         {live && (
           <span role="status" className="inline-flex items-center gap-2 rounded-full org-rose org-burgundy-text px-3 py-0.5 text-[11px] font-semibold animate-fade-in">
             <span aria-hidden className="ecom-live-dot" /> {t('bulkJobs.live')}
@@ -112,9 +111,9 @@ export default function BulkJobs({ base, form, columns, row, refreshKey = 0 }: {
           <p className="text-sm text-foreground-secondary">{t('bulkJobs.empty')}</p>
         ) : (
           phone ? (
-          <ul className="-m-6 max-md:-m-4 divide-y divide-border-default overflow-hidden rounded-2xl">
-            {jobs.map((j, i) => (
-              <li key={j.id} className={RISE} style={rise(Math.min(i, 10) * 40)}>
+          <ul className="-m-6 max-md:-m-4 divide-y divide-border-default overflow-hidden rounded-2xl max-md:rounded-xl">
+            {jobs.map(j => (
+              <li key={j.id}>
                 <button type="button" onClick={() => setOpen(j)} className="block w-full px-6 max-md:px-4 py-3 text-start ecom-hover ecom-focus">
                   <span className="flex items-start justify-between gap-3">
                     <span className="min-w-0">
@@ -130,12 +129,12 @@ export default function BulkJobs({ base, form, columns, row, refreshKey = 0 }: {
             ))}
           </ul>
           ) : (
-          <div className="-m-6 max-md:-m-4 overflow-x-auto rounded-2xl">
+          <div className="-m-6 max-md:-m-4 overflow-x-auto rounded-2xl max-md:rounded-xl">
             <table className="w-full min-w-[720px] text-sm">
               <thead className="org-sand text-foreground-secondary"><tr>{headers.map(h => <th key={h} className="px-6 py-2 text-start text-xs font-semibold">{h}</th>)}</tr></thead>
               <tbody className="divide-y divide-border-default">
-                {jobs.map((j, i) => (
-                  <tr key={j.id} onClick={() => setOpen(j)} className={`cursor-pointer ecom-hover transition-colors ${RISE}`} style={rise(Math.min(i, 10) * 40)}>
+                {jobs.map(j => (
+                  <tr key={j.id} onClick={() => setOpen(j)} className="cursor-pointer ecom-hover transition-colors">
                     <td className="whitespace-nowrap px-6 py-2.5 text-foreground-secondary">{fmtDate(j.created_at, locale, zone)}</td>
                     <td className="max-w-[16rem] px-6 py-2.5 text-xs [overflow-wrap:anywhere]">{j.reference ?? <span className="font-mono text-foreground-muted">{j.id.slice(0, 8)}</span>}</td>
                     <td className="px-6 py-2.5"><Pill s={j.status} /></td>
@@ -193,7 +192,7 @@ function JobDetail({ base, job, columns, row, onBack, onAct }: {
   const btn = 'inline-flex max-w-full items-center gap-1.5 rounded-full border border-border-default px-3 py-1.5 max-md:min-h-control text-xs font-semibold transition-colors ecom-hover'
 
   return (
-    <div className={`space-y-4 ${RISE}`} style={rise()}>
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" onClick={onBack} className={btn}><ArrowLeft className="w-3.5 h-3.5" /> {t('bulkJobs.allJobs')}</button>
         <Pill s={job.status} />

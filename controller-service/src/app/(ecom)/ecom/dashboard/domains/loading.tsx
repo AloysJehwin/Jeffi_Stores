@@ -18,7 +18,7 @@ export default function Loading() {
     >
       <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
         {[0, 1, 2].map(i => (
-          <div key={i} className="flex items-start gap-3 rounded-2xl border border-border-default bg-surface-elevated p-4">
+          <div key={i} className="flex items-start gap-3 rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated p-4">
             <Sk className="h-9 w-9 shrink-0 rounded-full" />
             <div className="min-w-0 flex-1 space-y-2">
               <Sk className="h-3.5 w-2/3" />

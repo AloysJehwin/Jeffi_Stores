@@ -82,7 +82,7 @@ export default function QuotationsDemo() {
 
           {step === 'accept' && (
             <div className="grid h-full grid-cols-1 place-items-center">
-              <div className="w-full max-w-sm rounded-[2rem] org-sand p-6 text-center">
+              <div className="w-full max-w-sm rounded-3xl org-sand p-6 text-center">
                 <p className="text-xs uppercase tracking-widest text-foreground-muted">{t('apps.demos.quotations.response')}</p>
                 <Stamp when={beat >= 1} className="mt-5">
                   <span className="block rounded-2xl border-4 border-double ecom-accent-border break-words px-6 py-2 font-display text-2xl font-black uppercase org-burgundy-text">{t('apps.words.accepted')}</span>
@@ -99,7 +99,7 @@ export default function QuotationsDemo() {
               <div className="mx-auto w-full max-w-sm">
                 <Row title="QT-0017 · Meridian Cafés" sub={rs(TOTAL)} right={<Chip tone="ok">{t('apps.words.accepted')}</Chip>} />
                 <Show when={beat >= 1} y={-10} className="my-2 flex justify-center"><ArrowDown aria-hidden className="h-6 w-6 org-gold-text" /></Show>
-                <Show when={beat >= 2} y={-20} className="rounded-[1.125rem] border-2 border-border-secondary">
+                <Show when={beat >= 2} y={-20} className="rounded-2xl border-2 border-border-secondary">
                   <Row title={t('apps.words.orderRef', { id: '#1044' })} sub={`Meridian Cafés · ${rs(TOTAL)}`} right={<Chip tone="bad">{t('apps.words.new')}</Chip>} />
                 </Show>
               </div>

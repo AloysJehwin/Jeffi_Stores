@@ -118,8 +118,8 @@ export default function LeadsClient({ initial, pageSize, siteId, tenantSlug }: {
       <ListBusy nav={false} busy={busy === 'filter'}>
         {shown === 0 ? (
           <Reveal>
-            <section className="flex flex-col items-center gap-3 rounded-[2rem] border border-border-default bg-surface-elevated px-6 max-md:px-4 py-14 text-center">
-              <span className="ecom-float inline-flex h-14 w-14 items-center justify-center rounded-full org-rose org-burgundy-text">
+            <section className="flex flex-col items-center gap-3 rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated px-6 max-md:px-4 py-14 text-center">
+              <span className="inline-flex h-14 w-14 items-center justify-center rounded-full org-rose org-burgundy-text">
                 <Inbox className="h-7 w-7" />
               </span>
               <p className="text-sm text-foreground-secondary">{unreadOnly ? t('showcase.leads.emptyOpen') : t('showcase.leads.empty')}</p>
@@ -168,7 +168,7 @@ export default function LeadsClient({ initial, pageSize, siteId, tenantSlug }: {
 /** One count above the list. Drawn bottom up: what comes first in the markup sits lowest. */
 function SummaryStat({ label, value, tone, sub }: { label: string; value: number; tone: string; sub?: ReactNode }) {
   const { look, attrs } = useOwnCard()
-  const cls = `flex min-w-0 flex-col-reverse justify-end rounded-[1.5rem] p-3 sm:p-5 ${tone}`
+  const cls = `flex min-w-0 flex-col-reverse justify-end rounded-2xl max-md:rounded-xl p-3 sm:p-5 ${tone}`
   const inner = (
     <>
       {look?.after}

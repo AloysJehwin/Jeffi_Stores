@@ -50,6 +50,7 @@ const props = (over: Record<string, unknown> = {}) =>
     plans: [{ slug: 'basic', name: 'Basic' }, { slug: 'pro', name: 'Pro' }],
     featureMatrix: { basic: ['store'], pro: ['store', 'forms'] },
     comparisonRows: [{ group: 'Apps', label: 'Forms builder', scopeKey: 'forms' }, { group: 'Apps', label: 'Store', scopeKey: 'store' }],
+    yearlyMonths: 10,
     ...over,
   }) as any
 // The first card area in a file reads the saved layouts once: leave that call out.

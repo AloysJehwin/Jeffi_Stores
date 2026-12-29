@@ -91,7 +91,7 @@ export default function AppsExplorer({ tags }: { tags: Record<string, string> })
               <Stagger as="ul" className="mt-5 sm:mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
                 {g.apps.map((a, i) => (
                   <StaggerItem as="li" key={a.slug} className={span(i, g.apps.length)}>
-                    <Link href={`/apps/${a.slug}`} className="ecom-lift group relative flex h-full flex-col overflow-hidden rounded-[1.75rem] border border-border-default bg-surface-elevated p-5 sm:p-6">
+                    <Link href={`/apps/${a.slug}`} className="ecom-lift group relative flex h-full flex-col overflow-hidden rounded-3xl border border-border-default bg-surface-elevated p-5 sm:p-6">
                       <span aria-hidden className="ecom-zari absolute inset-x-0 top-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
                       <span className="flex items-start justify-between gap-3">
                         <Medallion name={a.icon} tone={GROUP_TONE[g.group]} />

@@ -18,6 +18,7 @@ import FadeSwap from './domains/FadeSwap'
 import StatusRail from './domains/StatusRail'
 import { DANGER, ERROR_TEXT } from './domains/tones'
 import Ltr from '@/components/ui/Ltr'
+import { cardCls } from './_components/surface'
 
 interface State {
   enabled: boolean
@@ -170,8 +171,8 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
   }
 
   return (
-    <section data-card="" className="rounded-2xl border border-border-default bg-surface-elevated p-6 max-md:p-4">
-      <h2 className="mb-1 text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('domains.buy.title')}</h2>
+    <section data-card="" className={cardCls}>
+      <h2 className="mb-1 text-base font-semibold text-foreground">{t('domains.buy.title')}</h2>
       {siteId ? (
         <p className="mb-4 text-sm text-foreground-secondary">
           {t.rich('domains.buy.siteIntro', { mono })}
@@ -195,7 +196,7 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
             const shortRenewal = r?.status === 'due' && r.last_error === 'wallet balance too low'
             return (
               <Reveal as="li" key={o.id} delay={i * 0.07} y={12}>
-                <div data-list-card="" className="ecom-lift rounded-2xl border border-border-default bg-surface p-4 text-sm">
+                <div data-list-card="" className="ecom-lift rounded-2xl max-md:rounded-xl border border-border-default bg-surface p-4 text-sm">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="min-w-0 break-all font-mono text-base text-foreground"><Ltr>{o.domain}</Ltr></span>
                     <FadeSwap id={o.status}>
@@ -315,7 +316,7 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
               initial={reduce ? false : { opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, ease: [0.2, 0.7, 0.2, 1] }}
-              className="space-y-5 max-md:space-y-4 rounded-2xl border border-[color:var(--org-gold)] bg-surface p-4 sm:p-5"
+              className="space-y-5 max-md:space-y-4 rounded-2xl max-md:rounded-xl border border-[color:var(--org-gold)] bg-surface p-4 sm:p-5"
             >
               <div>
                 <div className="font-mono text-lg text-foreground break-all"><Ltr>{picked.domain}</Ltr></div>

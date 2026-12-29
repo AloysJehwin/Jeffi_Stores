@@ -95,13 +95,13 @@ export default async function OnboardSuccessPage({ searchParams }: { searchParam
         />
       )}
       <div className="w-full min-w-0">
-        <section className="org-band-burgundy relative overflow-hidden rounded-[2rem] px-5 max-md:px-4 py-12 text-center sm:px-10 sm:py-16">
+        <section className="org-band-burgundy relative overflow-hidden rounded-2xl max-md:rounded-xl px-5 max-md:px-4 py-12 text-center sm:px-10 sm:py-16">
           <DrawZari className="absolute inset-x-6 top-4" />
           <DrawZari className="absolute inset-x-12 top-6" delay={0.2} from="right" />
           <DrawZari className="absolute inset-x-6 bottom-4" delay={0.35} from="right" />
           <div className="mx-auto flex max-w-xl flex-col items-center">
             <DrawCheck />
-            <div className="mt-5 text-xs font-bold uppercase tracking-[0.18em] text-[var(--org-gold-soft)]">{t('onboard.success.eyebrow')}</div>
+            <div className="mt-5 text-xs font-bold text-[var(--org-gold-soft)]">{t('onboard.success.eyebrow')}</div>
             <h1 className="mt-2 max-w-full font-display text-3xl font-black leading-tight break-words text-[var(--org-band-text)] sm:text-5xl">{t('onboard.success.title')}</h1>
             <p className="mt-4 max-w-full text-sm break-words sm:text-base">
               {tenantSlug
@@ -117,10 +117,10 @@ export default async function OnboardSuccessPage({ searchParams }: { searchParam
             </Link>
           </div>
         </section>
-        <h2 className="mb-3 mt-8 text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('onboard.success.nextHeading')}</h2>
+        <h2 className="mb-3 mt-8 text-base font-semibold text-foreground">{t('onboard.success.nextHeading')}</h2>
         <Stagger as="ol" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {NEXT.map(({ id, icon: Icon }) => (
-            <StaggerItem as="li" key={id} className="min-w-0 rounded-[1.5rem] max-md:rounded-2xl org-sand p-5 max-md:p-4">
+            <StaggerItem as="li" key={id} className="min-w-0 rounded-2xl max-md:rounded-xl org-sand p-5 max-md:p-4">
               <span className="grid h-10 w-10 place-items-center rounded-full org-burgundy-bg">
                 <Icon className="h-5 w-5" />
               </span>

@@ -310,7 +310,7 @@ export default function CompliancePanel({
       </div>
 
       <section className="space-y-3 rounded-xl org-chrome p-4">
-        <h4 className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('onboard.compliance.everyStore')}</h4>
+        <h4 className="text-xs font-semibold text-foreground-muted">{t('onboard.compliance.everyStore')}</h4>
         {!restrictedOnly && plan.general.map(q => (
           <div key={q.id} className="space-y-3">
             <YesNo ask={askText(q.ask, t)} value={answers[q.id]} onChange={yes => answer(q.id, yes)} />

@@ -64,7 +64,7 @@ export default function OrdersDemo() {
               </div>
               <div className="space-y-2">
                 <Show when={beat >= 2} y={-24}>
-                  <div className="rounded-[1.125rem] border-2 ecom-accent-border">
+                  <div className="rounded-2xl border-2 ecom-accent-border">
                     <Row lead={<Tile kind="headphones" />} title="#1043 · Ananya Iyer" sub={`${item('headphones')} · UPI`} right={<><b className="text-sm tabular-nums text-foreground">{rs(2499)}</b><Chip tone="bad">{t('apps.words.new')}</Chip></>} />
                   </div>
                 </Show>

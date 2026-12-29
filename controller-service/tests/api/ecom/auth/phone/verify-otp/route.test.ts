@@ -9,6 +9,7 @@ const m = vi.hoisted(() => ({
   hint: vi.fn(),
   attach: vi.fn(),
   record: vi.fn(),
+  readLink: vi.fn(),
 }))
 
 vi.mock('@/lib/auth/otp', () => ({ verifyPhoneOTP: m.verifyPhoneOTP }))
@@ -28,6 +29,7 @@ vi.mock('@controller/lib/attribution/persist', () => ({ recordOwnerSignIn: m.rec
 vi.mock('@controller/lib/attribution/fire', () => ({ fireAndForget: (_t: string, fn: () => unknown) => { fn() } }))
 vi.mock('@controller/lib/ecom/phone-auth', () => ({ createPhoneTicket: m.createPhoneTicket, accountHintForPhone: m.hint }))
 vi.mock('@controller/lib/outreach/claim', () => ({ attachOutreachSitesByPhone: m.attach }))
+vi.mock('@controller/lib/ecom/sign-in-link', () => ({ readSignInLink: m.readLink }))
 
 import { POST } from '@controller/app/api/(ecom)/ecom/auth/phone/verify-otp/route'
 
@@ -91,6 +93,23 @@ describe('POST /api/ecom/auth/phone/verify-otp', () => {
     expect(m.issue).toHaveBeenCalledWith({ email: 'o@acme.test', signals: {} })
     expect(m.record).toHaveBeenCalled()
     expect(res.cookies.get('owner_sid')?.value).toBe('sid-1')
+  })
+
+  it("checks a sign-in link's code against the number behind it", async () => {
+    m.readLink.mockResolvedValue({ phone: '+919876543210', next: '/dashboard', sends: 1 })
+    const res = await POST(req({ link: 'k'.repeat(22), code: '123456' }))
+    expect(res.status).toBe(200)
+    expect(m.readLink).toHaveBeenCalledWith('k'.repeat(22))
+    expect(m.verifyPhoneOTP).toHaveBeenCalledWith('9876543210', '123456')
+    expect(JSON.stringify(await res.json())).not.toMatch(/98765/)
+  })
+
+  it('an ended link is a 410 and checks no code', async () => {
+    m.readLink.mockResolvedValue(null)
+    const res = await POST(req({ link: 'k'.repeat(22), phone: '9876543210', code: '123456' }))
+    expect(res.status).toBe(410)
+    expect((await res.json()).linkEnded).toBe(true)
+    expect(m.verifyPhoneOTP).not.toHaveBeenCalled()
   })
 
   it('500s when the session cannot be issued', async () => {

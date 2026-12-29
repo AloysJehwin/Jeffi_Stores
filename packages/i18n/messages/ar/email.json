@@ -866,7 +866,8 @@
       "trialEnding": {
         "subject": "{site}: تنتهي فترتك التجريبية المجانية في {date}",
         "title": "تنتهي فترتك التجريبية المجانية قريبًا",
-        "line": "تنتهي الفترة التجريبية المجانية لـ <strong>{site}</strong> في <strong>{date}</strong>. فعّل الدفع التلقائي لإبقائه متاحًا."
+        "line": "تنتهي الأيام المجانية لـ <strong>{site}</strong> في <strong>{date}</strong>. ادفع لإبقائه متاحًا بعد ذلك.",
+        "cta": "ادفع لإبقاء موقعك متاحًا"
       },
       "couponTrialEnding": {
         "subject": "{addon}: مجاني بقسيمتك حتى {date}",

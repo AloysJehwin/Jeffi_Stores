@@ -67,7 +67,7 @@ export default async function ReferPage() {
             <div className="overflow-x-auto max-sm:hidden">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-border-default text-start text-xs uppercase tracking-widest text-foreground-muted">
+                  <tr className="border-b border-border-default text-start text-xs text-foreground-muted">
                     <th className="px-4 py-3 font-semibold">{t('refer.col.merchant')}</th>
                     <th className="px-4 py-3 font-semibold">{t('refer.col.signedUp')}</th>
                     <th className="px-4 py-3 font-semibold">{t('refer.col.status')}</th>

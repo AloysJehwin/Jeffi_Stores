@@ -63,6 +63,7 @@ export default function ConsoleFrame({
   title,
   trailing = <span className="w-9" />,
   topBarExtra,
+  calm = false,
   children,
 }: {
   rail: (close: () => void, drawer?: boolean) => ReactNode
@@ -70,6 +71,8 @@ export default function ConsoleFrame({
   trailing?: ReactNode
   /** Rendered inside the mobile top bar, e.g. an absolutely positioned progress strip. */
   topBarExtra?: ReactNode
+  /** The dashboard: rows and sections are there at first paint (see ecom.css). */
+  calm?: boolean
   children: ReactNode
 }) {
   const t = useTranslations('controller.ecom')
@@ -86,7 +89,7 @@ export default function ConsoleFrame({
   }, [open])
 
   return (
-    <div className="ecom-console min-h-screen lg:grid lg:grid-cols-[264px_1fr]">
+    <div className={`ecom-console ${calm ? 'ecom-calm ' : ''}min-h-screen lg:grid lg:grid-cols-[264px_1fr]`}>
       <aside className="hidden lg:block sticky top-0 h-screen overflow-y-auto border-e border-border-default bg-surface p-5">{rail(close)}</aside>
 
       {/* Mobile top bar + drawer */}
