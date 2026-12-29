@@ -27,6 +27,8 @@ export interface FakeVoiceOptions {
 const DEFAULT_SCRIPT: CallScript = { turns: [{ caller: 'Hello?' }, { caller: 'Yes, tell me more.', say: 'Thank you for your time.' }] }
 const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
 const asVoiceTurns = (t: TranscriptTurn[]) => t.map(x => ({ role: x.role === 'caller' ? 'user' : 'agent', text: x.text, at: x.at }))
+// What voice-service sends with each tool call (heard_lately): the caller's last four turns, the newest 1,200 characters.
+const heardLately = (t: TranscriptTurn[]) => t.filter(x => x.role === 'caller').map(x => x.text).slice(-4).join(' | ').slice(-1200)
 
 export class FakeVoiceService {
   readonly calls = new Map<string, SimCall>()
@@ -204,7 +206,7 @@ export class FakeVoiceService {
         }
         const toolCallId = `sim_${call.n}_${++this.seq}`
         const t1 = Date.now()
-        const r = await runTool(id, tc.tool, tc.args ?? {}, new Date(), { background: run.background, toolCallId })
+        const r = await runTool(id, tc.tool, tc.args ?? {}, new Date(), { background: run.background, toolCallId, heard: heardLately(call.transcript) })
         run.durationMs = Date.now() - t1
         run.status = r.status
         run.ok = r.body.ok

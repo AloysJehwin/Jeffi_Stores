@@ -313,7 +313,7 @@ describe('buildVoiceSession', () => {
     const s = (await buildVoiceSession(CALL, NOW))!
     expect(s.systemPrompt).toContain('- Preview site: already started; its link went to their WhatsApp 5 minutes ago. Never ask whether you may send it.')
     expect(s.systemPrompt).toContain('- Going live: they already said yes.')
-    expect(s.systemPrompt).toContain('- Design: still being made')
+    expect(s.systemPrompt).toContain('- Design: the one on their link; only its texts and pictures are still being filled in')
     expect(s.greeting).toBe(LINES.en.opening('Priya', { business: 'Ravi Silks', owner: 'Ravi', sent: true }))
     // A link from yesterday's test is one a new test sends again.
     h.query.mockImplementation(async (sql: string, p?: unknown[]) => (sql.includes('max(created_at) AS at FROM outreach_messages') ? { rows: [{ at: new Date(NOW.getTime() - 24 * 3600_000).toISOString() }] } : base(sql, p)))

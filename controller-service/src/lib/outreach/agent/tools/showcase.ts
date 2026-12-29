@@ -46,13 +46,14 @@ const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s
 
 /**
  * What the run was given as the build's seed: the listing's real numbers (google_rating, review_count, years_running),
- * the city, category, address, opening hours, map link and what customers like, without another business's (sameBusinessFacts). Notes stay
- * out: they may be written for the caller. The lead row's own are read by the build from the contact.
+ * the city, category, address, opening hours, map link, what customers like and the reviews pasted on the start form, without another
+ * business's (sameBusinessFacts). Notes stay out: they may be written for the caller. The lead row's own are read by the build from the contact.
  */
 export function previewSeed(job: { inputs?: unknown; context?: unknown } | null, contact?: FactsRow): build.BuildSeed | undefined {
   const given = jobFacts(job)
   const i = contact ? sameBusinessFacts(contact, given) : given
-  const out: build.BuildSeed = readFacts({
+  // No reviews go in, so none come out as a list: the pasted text is passed on below.
+  const { reviews: _none, ...facts } = readFacts({
     rating: i.google_rating ?? i.rating,
     reviewCount: i.review_count ?? i.reviewCount,
     yearsRunning: i.years_running ?? i.yearsRunning,
@@ -62,6 +63,7 @@ export function previewSeed(job: { inputs?: unknown; context?: unknown } | null,
     // What they sell, one per line (the start form's "Services or products"): they lead the site's services.
     services: i.services,
   })
+  const out: build.BuildSeed = facts
   const city = text(i.city, 80)
   const category = text(i.category, 120)
   const hours = text(i.hours ?? i.opening_hours, 160)
@@ -71,6 +73,9 @@ export function previewSeed(job: { inputs?: unknown; context?: unknown } | null,
   // What customers like, one per line (the start form's customers_like): the site's highlights.
   const liked = typeof i.customers_like === 'string' ? i.customers_like.split('\n').map(l => text(l, 200)).filter(Boolean).slice(0, 6) : []
   if (liked.length) out.highlights = liked
+  // Reviews pasted on the start form, as typed and at most 20,000 characters, as the workflow's preview step passes them: the build reads them.
+  const reviews = typeof i.reviews === 'string' ? i.reviews.trim().slice(0, 20000) : ''
+  if (reviews) out.reviews = reviews
   return Object.keys(out).length ? out : undefined
 }
 
@@ -175,14 +180,17 @@ function ownedNote(): string {
   return `${OWNED} What they said is saved for the team. On their Showcase dashboard they can switch to any ready-made design and colours, free and as often as they like, and change the words.${custom} Do not promise a redesign from the call.`
 }
 
+// A run only fills in texts and pictures (build/run.ts): the design they see stays.
+const NO_OTHER_DESIGN = 'Never promise that a different or better design is coming.'
+
 /** What the agent can rely on about the design, in its own words. */
 function designNote(design: string, aiDown: boolean | undefined, needsWhat: boolean, owned?: boolean): string {
   if (owned) return ownedNote()
-  if (design === 'designing') return 'The full design is being made now and will show on the preview.'
-  if (design === 'ready') return 'The full design is on the preview.'
-  if (aiDown) return 'AI design is unavailable right now. The preview shows the ready-made design with their details, which can go live as it is. Do not promise the full design.'
-  if (needsWhat) return 'No full design yet: it starts once you know what their business does.'
-  return 'No full design yet; the preview shows the ready-made design, which can go live as it is.'
+  if (design === 'designing') return `The design is the one on the preview; only its texts and pictures are still being filled in, and they show on the same link when done. ${NO_OTHER_DESIGN}`
+  if (design === 'ready') return `The design is the one on the preview, with its texts and pictures filled in. ${NO_OTHER_DESIGN}`
+  if (aiDown) return `The design is the one on the preview, with their details, and it can go live as it is. Its texts and pictures cannot be filled in right now: do not promise them. ${NO_OTHER_DESIGN}`
+  if (needsWhat) return `The design is the one on the preview; its texts and pictures are filled in once you know what their business does. ${NO_OTHER_DESIGN}`
+  return `The design is the one on the preview, with their details, and it can go live as it is. ${NO_OTHER_DESIGN}`
 }
 
 const addDetailsArgs = z.object({

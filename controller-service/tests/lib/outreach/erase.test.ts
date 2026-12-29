@@ -85,3 +85,33 @@ describe('eraseContact: workflow executions', () => {
     expect(sqlCalls('UPDATE')).toHaveLength(0)
   })
 })
+
+describe('eraseContact: staff bells', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.spyOn(console, 'info').mockImplementation(() => {})
+    h.query.mockImplementation(async (sql: string) => {
+      const s = sql.trimStart()
+      if (s.startsWith('SELECT id, phone, showcase_site_id FROM outreach_contacts')) return { rows: [{ id: 'c1', phone: PHONE, showcase_site_id: null }] }
+      if (s.startsWith('SELECT id, recording_key FROM outreach_calls')) return { rows: [{ id: 'k1', recording_key: null }, { id: 'k2', recording_key: null }] }
+      if (s.startsWith('DELETE FROM workflow_runs')) return { rows: [{ id: 'r1' }, { id: 'r2' }] }
+      return { rows: [], rowCount: 0 }
+    })
+  })
+
+  it('deletes the bells about the contact, its runs and its calls in the same transaction, matching whole ids only', async () => {
+    expect(await eraseContact('c1', 'admin:a1')).toEqual({ siteDeleted: false, executions: 0, recordings: 0, images: 0 })
+    const bells = sqlCalls('DELETE FROM admin_notifications')
+    expect(bells).toEqual([[expect.any(String), [['c1', 'r1', 'r2', 'k1', 'k2']]]])
+    // A step's entity_id is "<run id>:<node>:<step>"; links end in /workflows/runs/<id>, /workflows/contacts/<id> or /outreach/calls/<id>.
+    expect(bells[0][0]).toContain("split_part(entity_id, ':', 1) = ANY($1::text[])")
+    expect(bells[0][0]).toContain("substring(link from '^/(?:workflows/contacts|workflows/runs|outreach/calls)/([^/?#]+)') = ANY($1::text[])")
+    expect(bells[0][0]).not.toMatch(/\bLIKE\b/i)
+    expect(sqlCalls('DELETE FROM workflow_runs')[0][0]).toMatch(/RETURNING id$/)
+    const order = h.query.mock.calls.map(c => String(c[0]).trimStart())
+    const at = (prefix: string) => order.findIndex(s => s.startsWith(prefix))
+    expect(at('BEGIN')).toBeLessThan(at('DELETE FROM workflow_runs'))
+    expect(at('DELETE FROM workflow_runs')).toBeLessThan(at('DELETE FROM admin_notifications'))
+    expect(at('DELETE FROM admin_notifications')).toBeLessThan(at('COMMIT'))
+  })
+})

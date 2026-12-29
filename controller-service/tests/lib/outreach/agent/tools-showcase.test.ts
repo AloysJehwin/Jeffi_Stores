@@ -202,6 +202,14 @@ describe('startPreview twice', () => {
     expect(previewSeed({ inputs }, { business_name: 'Ravi Stores' })?.services).toEqual(['Sweet boxes', 'Wedding orders', 'Festival hampers'])
     expect(previewSeed({ inputs }, { business_name: 'Sri Ganesh Sweets' })).toBeUndefined()
   })
+
+  it('hands it the reviews pasted on the start form as text, at most 20,000 characters, unless they are another business\'s', () => {
+    const reviews = ' Fresh sweets every day. ★★★★★\n\nQuick service and fair prices. ★★★★ '
+    const inputs = { business_name: 'Ravi Stores', reviews }
+    expect(previewSeed({ inputs }, { business_name: 'Ravi Stores' })).toEqual({ reviews: reviews.trim() })
+    expect(previewSeed({ inputs: { ...inputs, reviews: 'x'.repeat(20500) } }, { business_name: 'Ravi Stores' })?.reviews).toHaveLength(20000)
+    expect(previewSeed({ inputs }, { business_name: 'Sri Ganesh Sweets' })).toBeUndefined()
+  })
 })
 
 describe('startPreview on a later call', () => {
@@ -329,10 +337,31 @@ describe('addDetails data', () => {
     expect((await addDetails.run(ctx(), { hours: '9-9' })).data).toMatchObject({ design: 'designing' })
   })
 
-  it('tells the agent on voice too when the AI design is unavailable and the sketch is what they see', async () => {
+  it('tells the agent on voice too when the texts and pictures cannot be filled in and the sketch is what they see', async () => {
     h.mergeBrief.mockResolvedValue({ building: false, missing: [], design: 'sketch', aiDown: true })
     const r = await addDetails.run(ctx({ channel: 'voice' }), { highlights: ['cheap'] })
-    expect(r.data).toMatchObject({ design: 'sketch', designNote: expect.stringContaining('unavailable') })
+    expect(r.data).toMatchObject({ design: 'sketch', designNote: expect.stringContaining('cannot be filled in right now: do not promise them') })
+  })
+
+  it('every design note keeps the design on the preview and never speaks of another one on its way', async () => {
+    const note = async (r: Record<string, unknown>, channel = 'whatsapp') => {
+      h.mergeBrief.mockResolvedValue({ building: false, missing: [], ...r })
+      return ((await addDetails.run(ctx({ channel }), { hours: '9-9' })).data as { designNote: string }).designNote
+    }
+    const notes = [
+      await note({ design: 'designing', building: true }),
+      await note({ design: 'ready' }),
+      await note({ design: 'sketch', aiDown: true }, 'voice'),
+      await note({ design: 'sketch', missing: ['whatTheyDo'] }, 'voice'),
+      await note({ design: 'sketch' }, 'voice'),
+    ]
+    for (const n of notes) {
+      expect(n).toMatch(/^The design is the one on the preview/)
+      expect(n).toMatch(/Never promise that a different or better design is coming\.$/)
+      expect(n).not.toMatch(/full design|being made|AI design|unavailable/i)
+    }
+    expect(notes[0]).toContain('only its texts and pictures are still being filled in')
+    expect(notes[3]).toContain('filled in once you know what their business does')
   })
 
   it('asks for the business name when the site waits for it, and speaks of no preview', async () => {

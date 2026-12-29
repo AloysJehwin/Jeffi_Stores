@@ -195,12 +195,12 @@ export function agoWords(at: string, now: Date): string {
 /** What already happened on earlier calls and messages, so a call starts from there and asks nothing twice. */
 function pastLines(ctx: RenderContext): string[] {
   if (!ctx.previewStarted || ctx.published) return []
-  const design = ctx.design === 'designing' ? '- Design: still being made; it shows on the same link when it is done. Never say it is ready.'
+  const design = ctx.design === 'designing' ? '- Design: the one on their link; only its texts and pictures are still being filled in, and they show there when done. Never say they are ready, and never promise that a different or better design is coming.'
     : ctx.design === 'ready' ? '- Design: ready, on their link.'
     : ctx.design === 'sketch' ? '- Design: the ready-made design with their details is on their link.' : null
   return [
     ...(design ? [design] : []),
-    ...(ctx.liveAsked ? ['- Going live: they already said yes. It goes live by itself as soon as the design is done, and the live link comes on WhatsApp then. Never ask again whether it should go live; asked for the live link, say it comes on WhatsApp the moment it is live.'] : []),
+    ...(ctx.liveAsked ? ['- Going live: they already said yes. It goes live by itself as soon as its texts and pictures are filled in, and the live link comes on WhatsApp then. Never ask again whether it should go live; asked for the live link, say it comes on WhatsApp the moment it is live.'] : []),
   ]
 }
 /** Every Showcase site is made in English: the call speaks their language, the site never asks for one. */
