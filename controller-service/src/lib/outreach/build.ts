@@ -12,6 +12,7 @@ import { siteAiKnownDown } from '@/lib/site/ai-status'
 import { isSystemOwnerEmail } from '@/lib/auth/system-owners'
 import { findOrCreateOwnerByContact } from '@/lib/tenant-registry'
 import { createClaimToken, siteHolderId, transferOutreachSite } from './claim'
+import { claimSignIn } from './dashboard-link'
 import { getContact } from './contacts'
 import { recordEvent } from './events'
 import { canTransition, transition } from './state'
@@ -422,7 +423,7 @@ export async function publish(contactId: string, opts?: { unlimited?: boolean })
     data: { site_id: site.id, slug: r.site.slug, first: r.first, trial_ends_at: r.site.trialEndsAt, liveUrl: r.url, design, claimLinkCreated: !!claim, ...(claim ? { claimExpiresAt: claim.expiresAt } : { owner_id: contact.owner_id }) },
   })
   await advance(contact, 'published', { site_id: site.id })
-  return { liveUrl: r.url, claimUrl: claim?.url ?? null, design }
+  return { liveUrl: r.url, claimUrl: claim && (await claimSignIn(contact.phone, claim.token)), design }
 }
 
 export type PublishOutcome = { queued: false; liveUrl: string; claimUrl: string | null; design: 'design' | 'sketch' } | { queued: true; started: boolean }

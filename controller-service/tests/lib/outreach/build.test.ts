@@ -88,6 +88,7 @@ const h = vi.hoisted(() => {
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => h.pool }))
 vi.mock('@/lib/tenant-registry', async orig => ({ ...(await orig<typeof import('@/lib/tenant-registry')>()), controlPlanePool: () => ({ query: h.cp }) }))
 vi.mock('@/lib/showcase/map-link', async orig => ({ ...(await orig<typeof import('@/lib/showcase/map-link')>()), resolveMapPin: h.resolveMapPin }))
+vi.mock('@controller/lib/outreach/dashboard-link', () => ({ claimSignIn: async (phone: string, token: string) => `https://ecom.jeffistores.in/signin?k=${token}&to=${phone}` }))
 vi.mock('@/lib/ai/stock', () => ({ seedOf: () => 7, stockPicture: h.stock, pictureFor: async () => null }))
 vi.mock('@controller/lib/outreach/claim', () => ({ ensureOutreachSystemOwner: async () => SYSTEM, siteHolderId: async (c: { owner_id?: string | null }) => c.owner_id || SYSTEM.id, transferOutreachSite: vi.fn(), createClaimToken: h.createClaimToken }))
 vi.mock('@/lib/showcase/store', () => ({
@@ -825,13 +826,13 @@ describe('publish', () => {
     h.db.contacts.get(CONTACT).extra.build = { state: 'done', builds: 1, builtAt: '2026-11-24T10:02:00.000Z' }
     h.publishOwnerShowcase.mockResolvedValue({ ok: true, url: 'https://site-lens-light-chennai.jeffistores.in', first: true, site: { ...h.site, status: 'live', slug: 'lens-light-chennai', trialEndsAt: '2026-12-01T10:00:00.000Z' } })
     const r = await publish(CONTACT)
-    expect(r).toEqual({ liveUrl: 'https://site-lens-light-chennai.jeffistores.in', claimUrl: 'https://ecom.jeffistores.in/claim/claim-tok', design: 'design' })
+    expect(r).toEqual({ liveUrl: 'https://site-lens-light-chennai.jeffistores.in', claimUrl: `https://ecom.jeffistores.in/signin?k=claim-tok&to=${contact().phone}`, design: 'design' })
     expect(h.publishOwnerShowcase).toHaveBeenCalledWith(SYSTEM.id, SITE)
     expect(h.createClaimToken).toHaveBeenCalledWith(CONTACT)
     expect(events('published')[0].data).toMatchObject({ liveUrl: r.liveUrl, claimLinkCreated: true, claimExpiresAt: '2026-12-08T00:00:00.000Z', first: true })
     const stored = JSON.stringify([...h.db.events])
     expect(stored).not.toContain('claim-tok')
-    expect(stored).not.toContain('/claim/')
+    expect(stored).not.toMatch(/\/claim\/|claim-tok/)
     expect(row().status).toBe('published')
   })
 
