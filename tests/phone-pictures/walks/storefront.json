@@ -1,0 +1,56 @@
+[
+ {
+  "name": "shop-address",
+  "path": "/account/addresses",
+  "do": [
+   {
+    "wait": 1500
+   },
+   {
+    "shot": "list"
+   },
+   {
+    "tap": "Add New Address"
+   },
+   {
+    "wait": 800
+   },
+   {
+    "shot": "form"
+   }
+  ]
+ },
+ {
+  "name": "shop-transactions",
+  "path": "/account/transactions",
+  "do": [
+   {
+    "wait": 1500
+   },
+   {
+    "shot": "page"
+   },
+   {
+    "tap": "All Methods"
+   },
+   {
+    "wait": 400
+   },
+   {
+    "shot": "methods"
+   }
+  ]
+ },
+ {
+  "name": "shop-account",
+  "path": "/account",
+  "do": [
+   {
+    "wait": 1500
+   },
+   {
+    "shot": "page"
+   }
+  ]
+ }
+]

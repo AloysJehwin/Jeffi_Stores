@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
 import { walksOf, walkPage } from '../../scripts/razer/box-steps.mjs'
 
-const HOSTS = { admin: 'http://admin.localhost:3011', controller: 'http://controller.localhost:3013', portal: 'http://ecom.localhost:3013' }
+const HOSTS = { admin: 'http://admin.localhost:3011', controller: 'http://controller.localhost:3013', portal: 'http://ecom.localhost:3013', storefront: 'http://localhost:3010', 'storefront-abroad': 'http://localhost:3010' }
 const OUT = 'phone-out'
 const W = 375
 // The phone of box-shots.mjs.
@@ -52,7 +52,7 @@ const all = []
 for (const app of apps) {
   const context = await browser.newContext({
     viewport: { width: W, height: 812 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, userAgent: UA,
-    locale: 'en-IN', timezoneId: 'Asia/Kolkata', storageState: `tests/ui-output/${app}-state.json`,
+    locale: 'en-IN', timezoneId: 'Asia/Kolkata', storageState: `tests/ui-output/${app.replace('-abroad', '')}-state.json`,
   })
   // The admin's first-visit tour would cover half the page.
   await context.route(/\/api\/admin\/tours(\?|$)/, r => (r.request().method() === 'GET' ? r.fulfill({ json: { progress: {}, autoStart: false } }) : r.continue()))

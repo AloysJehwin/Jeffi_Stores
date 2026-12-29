@@ -1,0 +1,81 @@
+[
+ {
+  "name": "abroad-address",
+  "path": "/account/addresses",
+  "do": [
+   {
+    "wait": 1500
+   },
+   {
+    "tap": "Add New Address"
+   },
+   {
+    "wait": 800
+   },
+   {
+    "shot": "form"
+   },
+   {
+    "tap": "css=[role=combobox][id]"
+   },
+   {
+    "wait": 400
+   },
+   {
+    "shot": "first-list"
+   },
+   {
+    "type": "uk",
+    "into": "css=[role=searchbox],input[type=search]"
+   },
+   {
+    "wait": 300
+   },
+   {
+    "shot": "found"
+   }
+  ]
+ },
+ {
+  "name": "abroad-state",
+  "path": "/account/addresses",
+  "do": [
+   {
+    "wait": 1500
+   },
+   {
+    "tap": "Add New Address"
+   },
+   {
+    "wait": 800
+   },
+   {
+    "tap": "State"
+   },
+   {
+    "wait": 400
+   },
+   {
+    "shot": "states"
+   }
+  ]
+ },
+ {
+  "name": "guest-abroad-signup",
+  "path": "/signup",
+  "do": [
+   {
+    "wait": 1500
+   },
+   {
+    "tap": "css=[role=combobox]"
+   },
+   {
+    "wait": 400
+   },
+   {
+    "shot": "codes"
+   }
+  ]
+ }
+]

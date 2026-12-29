@@ -19,6 +19,8 @@ jobs:
       matrix:
         include:
           - { app: controller, port: 3013, walks: controller portal } # it serves the owner portal too
+          - { app: admin, port: 3011, walks: admin }
+          - { app: storefront, port: 3010, walks: storefront }
     services:
       postgres:
         image: pgvector/pgvector:pg16
@@ -102,6 +104,12 @@ jobs:
           sudo iptables -t nat -A OUTPUT -d 127.0.0.1 -p tcp --dport 80 -j REDIRECT --to-ports ${{ matrix.port }}
           sudo ip6tables -t nat -A OUTPUT -d ::1 -p tcp --dport 80 -j REDIRECT --to-ports ${{ matrix.port }} || true
           node tests/phone-pictures/shoot.mjs ${{ matrix.walks }} | tee shots.log
+          # The same shop as one in the United States: its country is kept for 30 seconds.
+          if [ "${{ matrix.app }}" = storefront ]; then
+            psql "$DATABASE_URL" -q -c "DELETE FROM site_settings WHERE key IN ('store_country','store_currency','store_time_zone','tax_regime'); INSERT INTO site_settings (key, value) VALUES ('store_country','US'), ('store_currency','USD'), ('store_time_zone','America/New_York'), ('tax_regime','none')"
+            sleep 35
+            node tests/phone-pictures/shoot.mjs storefront-abroad | tee -a shots.log
+          fi
       - if: always()
         name: Logs, with the app's last lines when something failed
         run: |

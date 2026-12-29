@@ -284,6 +284,8 @@ async function sessions() {
   const { sid } = await createSession({ principalType: 'owner', principalId: id(204), ttlSeconds: ttl, scopes: [] })
   const cookie = { name: 'owner_sid', value: sid, domain: 'ecom.localhost', path: '/', expires: Math.floor(Date.now() / 1000) + ttl, httpOnly: true, secure: false, sameSite: 'Lax' }
   fs.writeFileSync(path.join(path.dirname(storageStatePath('admin')), 'portal-state.json'), J({ cookies: [cookie], origins: [] }))
+  const shopper = await createSession({ principalType: 'customer', principalId: id(31), ttlSeconds: ttl, scopes: [] })
+  fs.writeFileSync(path.join(path.dirname(storageStatePath('admin')), 'storefront-state.json'), J({ cookies: [{ ...cookie, name: 'user_sid', value: shopper.sid, domain: 'localhost' }], origins: [] }))
 }
 
 async function main() {
