@@ -3,20 +3,22 @@ import { outreachPool } from '../../db'
 import { recordEvent } from '../../events'
 import { withRefusal } from '../../send-refusal'
 import { askKind, askOf, askOptionId, askOptions, plainAnswer, type AskKind } from '../ask-keys'
-import type { NodeResult, WaitSpec, WorkflowEvent } from '../types'
+import { isMainEdge, type NodeResult, type WaitSpec, type WorkflowEvent } from '../types'
 import { senderOf, since } from './channels'
 import { sendTemplate } from './library-send'
 import { withSender } from './messages'
 import { sendOnce } from './send-once'
 import { actorOf, at, attributeMessage, callTool, errText, minutesOf } from './shared'
 import { stepKey, type KeepWaiting, type NodeContext, type NodeExecutor, type ResumeResult, type ReWait } from './types'
+import { earlierFailure, failedOutput, isOurFailure, MESSAGE_FAILED, seenFailures, seenPart, type FailureScope } from './undelivered'
 import { sendWaChoice, type Choice } from './wa-send'
 import { granted } from './whatsapp'
 
 // "Ask on WhatsApp and wait": one question (a free answer, reply buttons or a list) and a wait with its own exits. Outside the
 // 24-hour window only an approved template may open the chat; without one the step takes "failed" and says why. A tap carries
 // the question's key and a typed option is compared plainly, so with several questions waiting the answer reaches its own
-// (engine/events.ts claimOf). The answer is the step's output and is kept on the contact (extra.answers.<saveAs>).
+// (engine/events.ts claimOf). The answer is the step's output and is kept on the contact (extra.answers.<saveAs>). When the
+// question (or the template before it) does not arrive, the step takes "failed" with the reason (undelivered.ts).
 
 export const ASK_PORTS = ['answered', 'no_answer', 'stopped', 'failed'] as const
 
@@ -40,6 +42,10 @@ export interface Asked {
   /** False while only the opening template has gone: their first reply opens the chat and the question follows. */
   questionSent: boolean
   saveAs: string
+  /** The question's own messages (the template, the question; not the reminder): their failure ends the wait. */
+  sentIds?: string[]
+  /** When such a message went whose id is not known (a text). */
+  sentTimes?: string[]
 }
 
 type Sent = { ok: true; mode: string; messageId: string | null } | { ok: false; error: string }
@@ -74,7 +80,7 @@ export const preferOf = (a: Pick<Asked, 'key' | 'options'>): Record<string, unkn
 
 const waitOf = (a: Asked): Omit<WaitSpec, 'nodeId'> => ({
   event: 'whatsapp.reply',
-  events: ['contact.stopped'],
+  events: ['contact.stopped', MESSAGE_FAILED],
   match: {},
   timeoutAt: a.remindAt && !a.reminded ? a.remindAt : a.deadline,
   ...(a.options.length ? { prefer: preferOf(a) } : {}),
@@ -84,6 +90,34 @@ const summary = (a: Asked) => ({ question: a.question, options: a.options, saveA
 const failed = (error: string, a?: Asked): NodeResult => ({ kind: 'next', port: 'failed', output: { ...(a ? summary(a) : {}), ok: false, sent: false, answer: '', option: '', error } })
 const stopped = (reason: string, a: Asked): ResumeResult => ({ port: 'stopped', output: { ...summary(a), answer: '', option: '', reason } })
 const again = (a: Asked, extra: Record<string, unknown> = {}): ReWait => ({ kind: 'wait', wait: waitOf(a), output: { ...a, sent: true, ...extra } })
+
+/** The question's message, kept so a failure report can be matched to it: by its id, else by when it went. */
+const tracked = (a: Asked, r: Sent, t0: Date): Pick<Asked, 'sentIds' | 'sentTimes'> => {
+  const ids = a.sentIds ?? []
+  const times = a.sentTimes ?? []
+  if (!r.ok || r.mode === 'replayed') return { sentIds: ids, sentTimes: times }
+  return r.messageId ? { sentIds: [...ids, r.messageId], sentTimes: times } : { sentIds: ids, sentTimes: [...times, t0.toISOString()] }
+}
+
+const askScope = (ctx: NodeContext, a: Asked): FailureScope => ({ runId: ctx.run.id, ids: a.sentIds ?? [], sentAt: a.sentTimes ?? [], unattributed: true, whatsappOnly: true })
+const ownFailed = (a: Asked, d: Record<string, unknown>, seen: readonly string[]): ResumeResult => ({ port: 'failed', output: { ...summary(a), ok: false, sent: true, answer: '', option: '', ...failedOutput(d, seen) } })
+
+// Only where "failed" leads somewhere: a workflow published before that branch existed waits on to "no answer", as it did.
+const routed = (ctx: NodeContext): boolean => !!ctx.graph?.edges?.some(e => isMainEdge(e) && e.from === ctx.node.id && e.fromPort === 'failed')
+
+/** A failed message that is the question's own ends the wait through "failed", with the reason in words. */
+function failedMessage(ctx: NodeContext, a: Asked, d: Record<string, unknown>): ResumeResult | KeepWaiting {
+  const seen = seenFailures(ctx.run.context.nodes)
+  return routed(ctx) && isOurFailure(d, askScope(ctx, a), seen) ? ownFailed(a, d, seen) : { keepWaiting: true }
+}
+
+/** At a timeout: a failure of the question's own that the wait missed (it came before the wait was stored and another run heard it). */
+async function missedFailure(ctx: NodeContext, a: Asked): Promise<ResumeResult | null> {
+  if (ctx.dry || !routed(ctx) || !(a.sentIds?.length || a.sentTimes?.length)) return null
+  const seen = seenFailures(ctx.run.context.nodes)
+  const d = await earlierFailure(ctx, askScope(ctx, a), seen)
+  return d ? ownFailed(a, d, seen) : null
+}
 
 function askedOf(v: unknown): Asked | null {
   const a = plain(v)
@@ -188,7 +222,8 @@ async function ask(c: NodeContext): Promise<NodeResult> {
     const r = useTemplate ? await opener(ctx, template) : await putQuestion(ctx, a)
     if (!r.ok) return STOPS.has(r.error) ? { kind: 'next', port: 'stopped', output: stopped(r.error, a).output } : failed(r.error, a)
     await attributeMessage(ctx, t0)
-    return { kind: 'wait', wait: waitOf(a), output: { ...a, sent: true, mode: r.mode, messageId: r.messageId } }
+    const seen = seenPart(seenFailures(ctx.run.context.nodes))
+    return { kind: 'wait', wait: waitOf(a), output: { ...a, ...tracked(a, r, t0), ...seen, sent: true, mode: r.mode, messageId: r.messageId } }
   })
 }
 
@@ -236,7 +271,7 @@ async function follow(ctx: NodeContext, a: Asked, said: string): Promise<ResumeR
   const r = await sendOnceIn(ctx, 'question', () => putQuestion(ctx, a))
   if (!r.ok) return STOPS.has(r.error) ? stopped(r.error, a) : { port: 'failed', output: { ...summary(a), answer: '', option: '', error: r.error } }
   await attributeMessage(ctx, t0).catch(() => {})
-  return again(next, { openerReply: said.slice(0, 300) })
+  return again({ ...next, ...tracked(next, r, t0) }, { openerReply: said.slice(0, 300) })
 }
 
 async function heard(c: NodeContext, event: WorkflowEvent | 'timeout'): Promise<ResumeResult | KeepWaiting | ReWait> {
@@ -262,7 +297,8 @@ async function heard(c: NodeContext, event: WorkflowEvent | 'timeout'): Promise<
   if (event !== 'timeout' && event.kind === 'contact.stopped') return stopped(String(event.data?.reason ?? 'opted_out'), a)
   const stop = stopOf(ctx.contact)
   if (stop) return stopped(stop, a)
-  if (event === 'timeout') return lapsed(ctx, a)
+  if (event === 'timeout') return (await missedFailure(ctx, a)) ?? lapsed(ctx, a)
+  if (event.kind === MESSAGE_FAILED) return failedMessage(ctx, a, event.data ?? {})
   const d = event.data ?? {}
   const text = typeof d.text === 'string' ? d.text.trim() : ''
   const media = !!d.hasMedia

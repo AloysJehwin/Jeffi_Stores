@@ -34,6 +34,8 @@ export const WORKER_PHASES: WorkerPhase[] = [
   { name: 'event-starts', everyMs: 10 * 60_000, budgetMs: 10_000, run: async now => startEventTriggeredRuns(now) },
   { name: 'run-time-limits', everyMs: 0, budgetMs: 5_000, run: async now => failTimedOutRuns(now) },
   { name: 'inbox', everyMs: 0, budgetMs: 10_000, run: async (now, ctx) => drainInbox(now, Math.max(0, Math.min(10_000, ctx.deadline - Date.now()))) },
+  // A WhatsApp failure only messaging-service heard of, or one still showing only "sent" an hour on, tells its waiting step.
+  { name: 'undelivered', everyMs: 5 * 60_000, budgetMs: 5_000, run: async (now, ctx) => (await import('../delivery')).sweepUndelivered(now, { stop: ctx.stop }) },
   { name: 'schedules', everyMs: 0, budgetMs: 10_000, run: async (now, ctx) => fireDueSchedules(now, ctx) },
   // Gmail and Calendar triggers poll; google-poll.ts is loaded only when the phase runs.
   { name: 'google-polls', everyMs: 5 * 60_000, budgetMs: 20_000, run: async (now, ctx) => (await import('./google-poll')).pollGoogleTriggers(now, ctx) },

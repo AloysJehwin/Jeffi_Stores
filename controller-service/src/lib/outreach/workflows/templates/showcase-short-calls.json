@@ -1275,6 +1275,57 @@
             "x": 5864,
             "y": -120
           }
+        },
+        {
+          "id": "arrived",
+          "type": "flow.wait",
+          "label": "Did the link arrive?",
+          "config": {
+            "resume": "events",
+            "events": [
+              "message.failed"
+            ],
+            "timeoutMinutes": 2
+          },
+          "position": {
+            "x": 4672,
+            "y": -220
+          }
+        },
+        {
+          "id": "arrived_by",
+          "type": "logic.switch",
+          "label": "Resumed by",
+          "config": {
+            "value": "{{nodes.arrived.resumedBy}}",
+            "cases": [
+              "message.failed",
+              "timeout"
+            ],
+            "fallback": "none"
+          },
+          "position": {
+            "x": 4944,
+            "y": -280
+          }
+        },
+        {
+          "id": "lost",
+          "type": "team",
+          "label": "Tell the team",
+          "config": {
+            "operation": "notify_staff",
+            "title": "WhatsApp did not reach {{lead.business_name}}",
+            "message": "Why: {{nodes.arrived.reason}}. Call 2 still goes ahead; send the preview another way.",
+            "severity": "warning"
+          },
+          "position": {
+            "x": 4944,
+            "y": -460
+          },
+          "settings": {
+            "onError": "errorOutput"
+          }
         }
       ],
       "edges": [
@@ -1565,10 +1616,10 @@
           "to": "send_alert"
         },
         {
-          "id": "send.ok>settle",
+          "id": "send.ok>arrived",
           "from": "send",
           "fromPort": "out",
-          "to": "settle"
+          "to": "arrived"
         },
         {
           "id": "send.error>send_alert",
@@ -1863,6 +1914,36 @@
           "from": "call2_result",
           "fromPort": "default",
           "to": "merge"
+        },
+        {
+          "id": "e_arrived_out_arrived_by",
+          "from": "arrived",
+          "fromPort": "out",
+          "to": "arrived_by"
+        },
+        {
+          "id": "arrived.message.failed>lost~arrived_by",
+          "from": "arrived_by",
+          "fromPort": "message.failed",
+          "to": "lost"
+        },
+        {
+          "id": "arrived.timeout>settle~arrived_by",
+          "from": "arrived_by",
+          "fromPort": "timeout",
+          "to": "settle"
+        },
+        {
+          "id": "lost.out>settle",
+          "from": "lost",
+          "fromPort": "out",
+          "to": "settle"
+        },
+        {
+          "id": "lost.error>settle",
+          "from": "lost",
+          "fromPort": "error",
+          "to": "settle"
         }
       ],
       "groups": [

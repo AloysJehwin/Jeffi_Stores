@@ -120,8 +120,11 @@ async function store(event: WorkflowEvent, now: Date): Promise<string | 'duplica
   }
 }
 
-/** Kinds every matching wait hears: the call node and a mid-call wait of the same run both need the end of the call. Any other kind wakes one wait. */
-const FAN_OUT = new Set<string>(['call.event', 'call.ended', 'contact.stopped'])
+/**
+ * Kinds every matching wait hears: the call node and a mid-call wait of the same run both need the end of the call; each wait
+ * decides whether a failed message is its own. Any other kind wakes one wait.
+ */
+const FAN_OUT = new Set<string>(['call.event', 'call.ended', 'contact.stopped', 'message.failed'])
 
 type Hit = { run: WorkflowRunRow; leased: boolean; branchId: string | null }
 

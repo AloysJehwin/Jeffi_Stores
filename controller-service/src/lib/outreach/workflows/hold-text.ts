@@ -46,6 +46,7 @@ const WAITS_FOR: Record<string, string> = {
   'workflow.finished': 'the other workflow to finish',
   'approval.decided': "a team member's decision",
   'contact.stopped': 'a stop from them',
+  'message.failed': 'word that our message did not arrive',
   custom: 'the custom event',
 }
 
