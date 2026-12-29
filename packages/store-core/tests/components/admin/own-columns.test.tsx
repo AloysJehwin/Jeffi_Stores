@@ -236,6 +236,59 @@ describe('own columns on a list', () => {
     expect(screen.getByRole('link', { name: /Bravo/ }).textContent).toBe('BravoCity')
   })
 
+  it('sorts a table sorted here by an added column once every row has its value, 200 a request; until then the order stays and the heading shows it loads', async () => {
+    let hold = false
+    const gates: (() => void)[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body))
+        calls.push({ url, method: 'POST', body })
+        if (hold) await new Promise<void>(r => gates.push(r))
+        // The cities run against the rows' order: sorted by city the last row comes first.
+        return json({ values: Object.fromEntries(body.ids.map((id: string) => [id, { city: `c${999 - Number(id.slice(1))}` }])) })
+      })
+    )
+    const many: R[] = Array.from({ length: 250 }, (_, i) => ({ id: `r${i}`, name: `N${i}`, qty: i }))
+    const initial = { choices: { orders: ['name', '+city', '-qty'] }, meta: { orders: [CITY] } }
+    const view = (extra = {}) => (
+      <ListColumnsProvider initial={initial}>
+        <DataTable rows={many} cols={cols} rowKey={r => r.id} ownColumns={{ list: 'orders' }} paged {...extra} />
+      </ListColumnsProvider>
+    )
+    const names = () => screen.getAllByRole('row').slice(1).map(r => within(r).getAllByRole('cell')[0].textContent)
+    const { rerender, unmount } = render(view())
+    await waitFor(() => expect(screen.getAllByRole('row')[1].textContent).toContain('c999'))
+    expect(calls.map(c => c.body.ids.length)).toEqual([10])
+
+    hold = true
+    fireEvent.click(screen.getByRole('columnheader', { name: 'City' }))
+    expect(push).toHaveBeenCalledWith('/admin/orders?sort=%2Bcity&dir=asc', { scroll: false })
+    nav.search = 'sort=%2Bcity&dir=asc'
+    rerender(view())
+    await waitFor(() => expect(calls).toHaveLength(3))
+    expect(calls.slice(1).map(c => c.body.ids.length)).toEqual([200, 40])
+    expect(new Set(calls.flatMap(c => c.body.ids)).size).toBe(250)
+    const head = screen.getByRole('columnheader', { name: /City/ })
+    expect(head.getAttribute('aria-busy')).toBe('true')
+    expect(head.textContent).toContain('Loading the values of all rows for this sort…')
+    expect(names().slice(0, 2)).toEqual(['N0', 'N1'])
+    gates.splice(0).forEach(g => g())
+    await waitFor(() => expect(names().slice(0, 2)).toEqual(['N249', 'N248']))
+    expect(head.getAttribute('aria-busy')).toBeNull()
+    expect(head.getAttribute('aria-sort')).toBe('ascending')
+    unmount()
+
+    media(false)
+    calls.length = 0
+    render(view({ autoCards: true }))
+    await waitFor(() => expect(calls.map(c => c.body.ids.length)).toEqual([200, 50]))
+    expect(screen.getAllByRole('status').map(s => s.textContent)).toContain('Loading the values of all rows for this sort…')
+    gates.splice(0).forEach(g => g())
+    await waitFor(() => expect(screen.getByText('N249')).toBeTruthy())
+    expect(screen.queryAllByRole('status').map(s => s.textContent)).not.toContain('Loading the values of all rows for this sort…')
+  })
+
   it('adds a line per extra column to a phone card', async () => {
     media(false)
     const initial = { choices: { orders: ['+city'] }, meta: { orders: [CITY] } }

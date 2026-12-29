@@ -395,7 +395,8 @@
         "provider": "Provider"
       },
       "retry": "Couldn't load. Try again",
-      "notLoaded": "Couldn't load"
+      "notLoaded": "Couldn't load",
+      "sorting": "Loading the values of all rows for this sort…"
     },
     "run": {
       "progress": "{done} of {total}",

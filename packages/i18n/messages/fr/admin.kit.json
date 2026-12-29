@@ -395,7 +395,8 @@
         "provider": "Fournisseur"
       },
       "retry": "Chargement impossible. Réessayer",
-      "notLoaded": "Chargement impossible"
+      "notLoaded": "Chargement impossible",
+      "sorting": "Chargement des valeurs de toutes les lignes pour ce tri…"
     },
     "run": {
       "progress": "{done} sur {total}",

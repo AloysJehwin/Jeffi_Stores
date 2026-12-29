@@ -178,6 +178,8 @@ export interface OwnColumnsOptions<T> {
 }
 
 type Values = Record<string, Record<string, unknown> | null>
+/** A column the person added from the list's registry (its key is the choice's `+key`). */
+export const isAddedColumn = (key: string) => key.startsWith('+')
 const NONE: ReadonlySet<string> = new Set()
 const without = (s: ReadonlySet<string>, ids: string[]) => {
   if (!ids.some(id => s.has(id))) return s
@@ -362,7 +364,33 @@ export function useOwnColumns<T>(own: OwnColumnsOptions<T> | undefined, cols: Da
     [extras, label, map, failed, show]
   )
 
-  return { cols: shownCols, need, lines: extras.length ? lines : null, idOf: idRef, chosen: !!arranged }
+  // Every row has its values, or a failed request for them: a sort in the browser by an extra column may run.
+  const ready = useCallback(
+    (rows: T[]) =>
+      rows.every(r => {
+        const id = idRef.current(r)
+        return id in map || failed.has(id)
+      }),
+    [map, failed]
+  )
+
+  return { cols: shownCols, need, lines: extras.length ? lines : null, idOf: idRef, chosen: !!arranged, ready }
+}
+
+/** While a sort waits for the values it sorts by, the rows in the order last shown, new ones last; otherwise `rows`. */
+export function useKeptOrder<T>(rows: T[], waiting: boolean, idOf: { current: (r: T) => string }): T[] {
+  const last = useRef<T[] | null>(null)
+  const out = useMemo(() => {
+    const before = last.current
+    if (!waiting || !before) return rows
+    const at = new Map(before.map((x, i) => [idOf.current(x), i] as const))
+    const of = (x: T) => at.get(idOf.current(x)) ?? before.length
+    return [...rows].sort((a, b) => of(a) - of(b))
+  }, [rows, waiting, idOf])
+  useEffect(() => {
+    if (!waiting) last.current = out
+  })
+  return out
 }
 
 /** Asks the extra columns' values of the rows on screen whenever the list hands over row objects not asked for yet:

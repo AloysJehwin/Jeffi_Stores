@@ -395,7 +395,8 @@
         "provider": "Anbieter"
       },
       "retry": "Konnte nicht geladen werden. Erneut versuchen",
-      "notLoaded": "Konnte nicht geladen werden"
+      "notLoaded": "Konnte nicht geladen werden",
+      "sorting": "Die Werte aller Zeilen für diese Sortierung werden geladen…"
     },
     "run": {
       "progress": "{done} von {total}",

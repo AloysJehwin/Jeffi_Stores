@@ -395,7 +395,8 @@
         "provider": "Penyedia"
       },
       "retry": "Gagal memuat. Coba lagi",
-      "notLoaded": "Gagal memuat"
+      "notLoaded": "Gagal memuat",
+      "sorting": "Memuat nilai semua baris untuk urutan ini…"
     },
     "run": {
       "progress": "{done} dari {total}",

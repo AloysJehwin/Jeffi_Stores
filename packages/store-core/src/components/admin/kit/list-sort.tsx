@@ -3,7 +3,7 @@
 import { useCallback, type ReactNode } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, Loader2 } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import type { SortDir } from '@/components/admin/sortOptions'
@@ -72,7 +72,16 @@ export function useListSort(ns?: string): ListSortState {
   return { sort, dir, set, cycle, stateOf }
 }
 
-export function SortArrow({ state }: { state: SortDir | null }) {
+/** `busy`: the sort waits for the values it sorts by. */
+export function SortArrow({ state, busy }: { state: SortDir | null; busy?: boolean }) {
+  const t = useTranslations('admin.kit')
+  if (busy)
+    return (
+      <>
+        <Loader2 aria-hidden className="h-3 w-3 animate-spin" />
+        <span className="sr-only">{t('listTools.columns.sorting')}</span>
+      </>
+    )
   if (state === 'asc') return <ArrowUp className="h-3 w-3" />
   if (state === 'desc') return <ArrowDown className="h-3 w-3" />
   return <ArrowUpDown className="h-3 w-3 opacity-30" />
@@ -89,6 +98,7 @@ export function SortBar({
   count,
   chips,
   wide,
+  busy,
   className = '',
 }: {
   cols: SortCol[]
@@ -99,6 +109,8 @@ export function SortBar({
   /** The list's active filters: after the count, the line scrolling sideways. */
   chips?: ReactNode
   wide?: boolean
+  /** The chosen sort waits for the values of every row. */
+  busy?: boolean
   className?: string
 }) {
   const t = useTranslations('admin.kit')
@@ -134,8 +146,13 @@ export function SortBar({
           onClick={() => onChange(col.key, dir === 'asc' ? 'desc' : 'asc')}
           className="control-md control-icon shrink-0 border border-border-default text-foreground-secondary hover:bg-surface-secondary"
         >
-          <SortArrow state={dir} />
+          <SortArrow state={dir} busy={busy} />
         </button>
+      )}
+      {col && busy && (
+        <span role="status" className="sr-only">
+          {t('listTools.columns.sorting')}
+        </span>
       )}
     </div>
   )

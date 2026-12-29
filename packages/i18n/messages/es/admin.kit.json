@@ -395,7 +395,8 @@
         "provider": "Proveedor"
       },
       "retry": "No se pudo cargar. Reintentar",
-      "notLoaded": "No se pudo cargar"
+      "notLoaded": "No se pudo cargar",
+      "sorting": "Cargando los valores de todas las filas para este orden…"
     },
     "run": {
       "progress": "{done} de {total}",

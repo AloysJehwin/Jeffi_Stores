@@ -15,7 +15,7 @@ import { ListBusy } from './list-busy'
 import { LoadingTable } from './skeleton'
 import { DataToolbar, type FilterDef } from './data-toolbar'
 import { ActionCorner } from './core'
-import { OwnColumnLines, useAskValues, useOwnColumns, type OwnColumnsOptions } from './own-columns'
+import { OwnColumnLines, isAddedColumn, useAskValues, useKeptOrder, useOwnColumns, type OwnColumnsOptions } from './own-columns'
 import { useTakenChips } from './phone-chips'
 import { SelectionBar } from './selection-bar'
 
@@ -234,24 +234,28 @@ export function DataTable<T>(props: DataTableProps<T>) {
     else setOwn(next)
   }, [])
 
-  const shownRows = useMemo(() => {
+  const sortCol = sortKey ? cols.find(c => (c.sortParam ?? c.key) === sortKey) : undefined
+  // Sorted here by an added column: first the values of every row (200 a request); until then the order stays.
+  const allValues = !!sortCol?.sort && isAddedColumn(sortCol.key)
+  const waiting = allValues && !ownCols.ready(rows)
+  const sortedRows = useMemo(() => {
     if (server) return rows
     let r = rows
     if (search?.match && q.trim()) {
       const needle = q.trim().toLowerCase()
       r = r.filter(x => search.match!(x).toLowerCase().includes(needle))
     }
-    const c = sortKey ? cols.find(c => (c.sortParam ?? c.key) === sortKey) : undefined
-    if (c?.sort && !(infinite && c.sortParam)) {
+    if (sortCol?.sort && !(infinite && sortCol.sortParam) && !waiting) {
       r = [...r].sort((a, b) => {
-        const x = c.sort!(a)
-        const y = c.sort!(b)
+        const x = sortCol.sort!(a)
+        const y = sortCol.sort!(b)
         return x < y ? -1 : x > y ? 1 : 0
       })
       if (desc) r.reverse()
     }
     return r
-  }, [server, rows, cols, sortKey, desc, q, search, infinite])
+  }, [server, rows, sortCol, desc, q, search, infinite, waiting])
+  const shownRows = useKeptOrder(sortedRows, waiting, ownCols.idOf)
 
   const sv = useServerPages({ rows: server ? rows : [], page: server ? (props.page ?? 1) : 1, total: server ? (props.total ?? rows.length) : 0, rowKey, pageHref: props.pageHref, loadPage: props.loadPage, pageSize: props.pageSize })
   const reveal = useReveal(shownRows, pageSize, `${q}|${sortKey}|${desc}`)
@@ -305,8 +309,8 @@ export function DataTable<T>(props: DataTableProps<T>) {
     [setSelected]
   )
   const keys = visible.map(rowKey)
-  // The extra columns' values of the rows on screen, asked again when the list hands over new rows.
-  useAskValues(ownCols.lines ? ownCols.need : null, visible)
+  // The extra columns' values of the rows on screen (all rows for a sort by one), asked again on new rows.
+  useAskValues(ownCols.lines ? ownCols.need : null, allValues ? rows : visible)
   const selected = props.selection?.all ? new Set(keys) : (props.selection?.selected ?? own)
   held.current = props.selection && { ...props.selection, selected }
   const allOn = keys.length > 0 && keys.every(k => selected.has(k))
@@ -385,7 +389,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
       <>
         {(mobile || mobileCard) && wide !== true && (
           <div className={`space-y-3 ${lg ? 'lg:hidden' : 'md:hidden'} ${bare && mobileCard === autoCard ? 'px-3' : ''}`}>
-            <SortBar cols={sortCols} sort={sortKey} dir={listSort.dir} onChange={listSort.set} count={countLine} chips={chips} />
+            <SortBar cols={sortCols} sort={sortKey} dir={listSort.dir} onChange={listSort.set} count={countLine} chips={chips} busy={waiting} />
             <OwnColumnLines lines={ownCols.lines} card={card}>
               {typeof mobile === 'function'
                 ? mobile(visible)
@@ -424,16 +428,18 @@ export function DataTable<T>(props: DataTableProps<T>) {
                   {cols.map(c => {
                     const s = sortState(c)
                     const sortable = !!sortParamOf(c)
+                    const busy = waiting && c === sortCol
                     return (
                       <th
                         key={c.key}
                         aria-sort={s === 'asc' ? 'ascending' : s === 'desc' ? 'descending' : undefined}
+                        aria-busy={busy || undefined}
                         className={`whitespace-nowrap px-3 py-2.5 font-medium ${c.num ? 'text-end' : 'text-start'} ${c.hideBelow ? HIDE[c.hideBelow] : ''} ${sortable ? 'cursor-pointer select-none hover:text-foreground' : ''}`}
                         onClick={() => sortable && onHeader(c)}
                       >
                         <span className={`inline-flex items-center gap-1 ${c.num ? 'flex-row-reverse' : ''}`}>
                           {c.label}
-                          {sortable && <SortArrow state={s} />}
+                          {sortable && <SortArrow state={s} busy={busy} />}
                         </span>
                       </th>
                     )
