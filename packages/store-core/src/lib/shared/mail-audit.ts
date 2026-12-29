@@ -45,6 +45,8 @@ export interface SendAuditedMailOptions {
   metadata?: Record<string, unknown> | null
   /** The language the mail was written in: recorded on its log row as metadata.locale. */
   locale?: string
+  /** To somebody who never asked: from a mailbox of its own, so that a complaint never reaches the account of the order mails. */
+  mailbox?: 'outreach'
   // A private mail (a sign-in code, an invite link): email_logs keeps no body and
   // a masked code in the subject, and messaging-service never stores it.
   redactBody?: boolean
@@ -79,6 +81,13 @@ function getTransporter(): MailTransport {
     })
   }
   return transporter
+}
+
+let outreachTransporter: MailTransport | null = null
+function getOutreachTransporter(): MailTransport {
+  const url = process.env.OUTREACH_SMTP_URL?.trim()
+  if (!url) throw new Error('OUTREACH_SMTP_URL is not set')
+  return (outreachTransporter ??= nodemailer.createTransport({ url, connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 30_000 }))
 }
 
 function joinAddrs(v: string | string[] | undefined): string | null {
@@ -218,7 +227,7 @@ export async function sendAuditedMail(input: SendAuditedMailOptions): Promise<{ 
       })
       return {}
     }
-    if (!messagingInline() && !o.redactBody && !o.cc && !o.bcc && !o.amp && !o.attachments?.length && typeof o.to === 'string') {
+    if (!messagingInline() && !o.headers && !o.mailbox && !o.redactBody && !o.cc && !o.bcc && !o.amp && !o.attachments?.length && typeof o.to === 'string') {
       // The HTML is final here: messaging-service must not wrap it in its own layout again.
       const r = await remoteSend({ channel: 'email', to: o.to, from, subject: o.subject, body: o.html ?? o.text ?? '', layout: 'none', reply_to: o.replyTo, in_reply_to: o.inReplyTo, metadata: { kind: o.kind, ...(o.locale && { locale: o.locale }) } })
       await logMail({ to, from, cc, bcc, ...kept, kind: o.kind, entityType: o.entityType ?? null, entityId: o.entityId ?? null, userId: o.userId ?? null, templateName: o.templateName ?? null, metadata: { ...(o.metadata ?? {}), via: 'messaging-service' }, status: r.ok ? 'sent' : 'failed', error: r.error ?? null, messageId: r.providerRef ?? null })
@@ -226,7 +235,7 @@ export async function sendAuditedMail(input: SendAuditedMailOptions): Promise<{ 
       await recordScopedSend({ channel: 'email', emailMessageIds: [r.providerRef && (r.providerRef.includes('@') ? r.providerRef : `${r.providerRef}@email.amazonses.com`)] })
       return { messageId: r.providerRef }
     }
-    const info = await pacedSesSend(() => getTransporter().sendMail({
+    const message = {
       from,
       to: o.to,
       subject: o.subject,
@@ -240,7 +249,8 @@ export async function sendAuditedMail(input: SendAuditedMailOptions): Promise<{ 
       references: o.inReplyTo,
       attachments: o.attachments,
       headers: o.headers,
-    }), sesTierFor(o.kind))
+    }
+    const info = o.mailbox ? await getOutreachTransporter().sendMail(message) : await pacedSesSend(() => getTransporter().sendMail(message), sesTierFor(o.kind))
     await logMail({
       to,
       from,
@@ -257,7 +267,7 @@ export async function sendAuditedMail(input: SendAuditedMailOptions): Promise<{ 
       error: null,
       messageId: info.messageId ?? null,
     })
-    await debitEmailCost(info.messageId)
+    if (!o.mailbox) await debitEmailCost(info.messageId)
     await recordScopedSend({ channel: 'email', emailMessageIds: [info.messageId, sesMessageId(info.response)] })
     return { messageId: info.messageId }
   } catch (err) {

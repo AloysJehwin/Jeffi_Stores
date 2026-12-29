@@ -22,8 +22,9 @@ vi.mock('@/lib/shared/db', () => ({
   withTransaction: vi.fn(),
 }))
 
+import nodemailer from 'nodemailer'
 import * as db from '@/lib/shared/db'
-import { messagingGateAllows } from '@/lib/shared/messaging/billing'
+import { debitEmailCost, messagingGateAllows } from '@/lib/shared/messaging/billing'
 import { sendAuditedMail } from '@/lib/shared/mail-audit'
 
 const mockQueryOne = db.queryOne as ReturnType<typeof vi.fn>
@@ -266,6 +267,31 @@ describe('sendAuditedMail', () => {
       vi.stubEnv('MESSAGING_INLINE', 'false')
       await sendAuditedMail(mail)
       expect(mockSendMail).toHaveBeenCalledOnce()
+    })
+  })
+
+  describe('a mail with its own headers, or to a business that never asked', () => {
+    const headers = { 'List-Unsubscribe': '<https://x.example/u/1>', 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' }
+    const mail = { to: 'shop@example.com', subject: 'A store', html: '<p>Hi</p>', text: 'Hi', kind: 'outreach_mail', headers }
+    afterEach(() => vi.unstubAllEnvs())
+
+    it('keeps its headers when other mail runs through messaging-service, which takes none', async () => {
+      vi.stubEnv('MESSAGING_INLINE', 'false')
+      await sendAuditedMail(mail)
+      expect(mockSendMail.mock.calls[0][0]).toMatchObject({ headers, text: 'Hi' })
+      expect(debitEmailCost).toHaveBeenCalledOnce()
+    })
+
+    it('leaves through the mailbox of its own, never through the account of the order mails', async () => {
+      await expect(sendAuditedMail({ ...mail, mailbox: 'outreach' })).rejects.toThrow('OUTREACH_SMTP_URL is not set')
+      expect(mockSendMail).not.toHaveBeenCalled()
+
+      vi.stubEnv('OUTREACH_SMTP_URL', 'smtps://user:pass@mail.example')
+      vi.mocked(nodemailer.createTransport).mockClear()
+      expect(await sendAuditedMail({ ...mail, mailbox: 'outreach' })).toEqual({ messageId: 'msg-123' })
+      expect(nodemailer.createTransport).toHaveBeenCalledWith(expect.objectContaining({ url: 'smtps://user:pass@mail.example' }))
+      expect(debitEmailCost).not.toHaveBeenCalled()
+      expect(mockQueryOne.mock.calls.at(-1)![1]).toContain('sent')
     })
   })
 })
