@@ -20,7 +20,7 @@ const site = (over: Record<string, unknown> = {}) =>
     autopay: true, checkoutUrl: null, endsAt: null, graceUntil: null, lineStatus: 'active', free: false, lapsed: false, priceInr: 200, trialEndsAt: null, ...over,
   }) as any
 const trial = { lineStatus: 'trial', free: true, autopay: false, trialEndsAt: '2026-11-30T00:00:00Z' }
-const plans = [{ slug: 'basic', name: 'Basic', priceInr: 999 }]
+const plans = [{ slug: 'pro', name: 'Pro', price: 3188, currency: 'INR' }, { slug: 'basic', name: 'Basic', price: 2081, currency: 'INR' }]
 const view = (s: any, p: any = null, more: Record<string, unknown> = {}) =>
   render(
     <ToastProvider>
@@ -202,7 +202,8 @@ describe('ShowcaseClient', () => {
     expect(await screen.findByRole('heading', { name: 'Ready to sell online?' })).toBeInTheDocument()
     expect(screen.getByText('Orders with a cart and checkout')).toBeInTheDocument()
     expect(screen.getByText('Your business name and details come along.')).toBeInTheDocument()
-    expect(screen.getByText('From ₹999/month')).toBeInTheDocument()
+    // The cheapest plan as the pricing page asks it, not its fee alone.
+    expect(screen.getByText('From ₹2,081/month')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'See store plans' })).toHaveAttribute('href', '/onboard?mode=add-store')
     fireEvent.click(screen.getByRole('button', { name: 'Hide this offer' }))
     expect(screen.queryByRole('heading', { name: 'Ready to sell online?' })).toBeNull()

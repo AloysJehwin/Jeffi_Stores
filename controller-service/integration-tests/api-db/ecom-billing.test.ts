@@ -329,4 +329,42 @@ describe.skipIf(!API_DB_ENABLED)('controller ecom billing API (real DB, owner se
       await cp.query(`DELETE FROM tenants WHERE id = $1`, [ws]).catch(() => {})
     }
   })
+
+  // ── the store offer on a Showcase site ────────────────────────────────────
+  it("offers a Showcase owner the store plans at the pricing page's prices, and an owner with a store none", async () => {
+    const owner = crypto.randomUUID()
+    const ws = crypto.randomUUID()
+    const plan = `apitest-offer-${owner.slice(0, 8)}`
+    // A plan whose fee is nothing, on a size the catalogue can price (as ecom-compute.test.ts seeds it).
+    await cp.query(
+      `INSERT INTO plans (slug, name, tier, monthly_price_inr, product, min_preset, default_preset, min_placement, advanced_compute, is_active)
+       VALUES ($1, 'Offer Test Plan', 4, 0, 'store', 'small', 'small', 'dedicated', true, true)`,
+      [plan]
+    )
+    const seeded = await cp.query(
+      `INSERT INTO compute_prices (code, kind, label, vcpu, memory_mib, usd_hourly, usd_gb_month, sellable, sort)
+       VALUES ('ec2:t4g.small', 'ec2', 't4g.small', 2, 2048, 0.0168, NULL, true, 10), ('ebs:gp3', 'ebs', 'gp3', NULL, NULL, NULL, 0.08, true, 90)
+       ON CONFLICT (code) DO NOTHING RETURNING code`
+    )
+    await cp.query(`INSERT INTO owners (id, email, name) VALUES ($1, $2, 'Showcase Owner')`, [owner, `apitest-offer-${owner.slice(0, 8)}@jeffi.test`])
+    await cp.query(`INSERT INTO tenants (id, slug, display_name, status, service_types) VALUES ($1, $2, 'API Test Showcase', 'active', '{showcase}'::text[])`, [ws, `${slug}-offer`])
+    await cp.query(`INSERT INTO owner_tenants (owner_id, tenant_id) VALUES ($1, $2)`, [owner, ws])
+    try {
+      const { storePlanPrices } = await import('@controller/lib/showcase/state')
+      const { planPricesFor } = await import('@controller/lib/region/plan-prices')
+      const { fromAmount } = await import('@controller/lib/region/plan-price-book')
+      const book = await planPricesFor('IN')
+      const offers = await storePlanPrices(owner, ws)
+      expect(offers).toEqual(book.plans.map(p => ({ slug: p.slug, name: p.name, price: fromAmount(p, 'monthly')!.total, currency: 'INR' })))
+      // Server and tax in it: never the fee alone, which here is nothing.
+      expect(offers!.find(o => o.slug === plan)!.price).toBeGreaterThan(0)
+      expect(await storePlanPrices(ownerId, tenantId)).toBeNull()
+    } finally {
+      await cp.query(`DELETE FROM owner_tenants WHERE owner_id = $1`, [owner]).catch(() => {})
+      await cp.query(`DELETE FROM tenants WHERE id = $1`, [ws]).catch(() => {})
+      await cp.query(`DELETE FROM owners WHERE id = $1`, [owner]).catch(() => {})
+      await cp.query(`DELETE FROM plans WHERE slug = $1`, [plan]).catch(() => {})
+      await cp.query(`DELETE FROM compute_prices WHERE code = ANY($1::text[])`, [seeded.rows.map((r: any) => r.code)]).catch(() => {})
+    }
+  })
 })

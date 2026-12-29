@@ -1,10 +1,14 @@
 import 'server-only'
 import { countUnreadShowcaseLeads, listShowcasesByOwner, type ShowcaseSiteRow } from '@/lib/showcase/store'
-import { getOwnerTenants, hasService, listPlans } from '@/lib/tenant-registry'
+import { getOwnerTenants, hasService } from '@/lib/tenant-registry'
 import { showcaseHost, showcasePreviewUrl, showcaseUrl } from '@/lib/showcase/host'
 import type { ShowcaseStatus } from '@/lib/showcase/types'
 import { showcaseBilling, showcaseLine, showcaseWalletTenant, type ShowcaseBilling } from './billing'
 import { couponView, currentSubscription, getBillingSubscription, isPaying, type LineCouponView } from '@controller/lib/billing/subscription'
+import { planPricesFor } from '@controller/lib/region/plan-prices'
+import { fromAmount } from '@controller/lib/region/plan-price-book'
+import { readTenantRegion } from '@controller/lib/region/tenant-region'
+import { HOME_COUNTRY } from '@controller/lib/region/signup-countries'
 
 /** What the console's Showcase page and its API show. */
 export interface ShowcaseConsoleState extends ShowcaseBilling {
@@ -40,15 +44,22 @@ export interface ShowcaseConsoleState extends ShowcaseBilling {
 export interface StorePlanOffer {
   slug: string
   name: string
-  priceInr: number
+  /** A month on the plan's smallest size, tax in it, as the pricing page asks it; in `currency`. */
+  price: number
+  currency: string
 }
 
-/** The store plans a Showcase owner can move up to; null once they have (or asked for) a store. */
-export async function storePlanOffers(ownerId: string): Promise<StorePlanOffer[] | null> {
+/** The store plans a Showcase owner can move up to, priced as the pricing page prices them for the workspace's country;
+ *  null once they have (or asked for) a store. */
+export async function storePlanPrices(ownerId: string, tenantId: string | null): Promise<StorePlanOffer[] | null> {
   const tenants = (await getOwnerTenants(ownerId).catch(() => [])).filter(t => t.status !== 'terminated')
   if (tenants.some(t => hasService(t, 'store') || t.store_request)) return null
-  const plans = await listPlans().catch(() => [])
-  return plans.map(p => ({ slug: p.slug, name: p.name, priceInr: Number(p.monthly_price_inr) }))
+  const country = tenantId ? (await readTenantRegion(tenantId).catch(() => null))?.country : null
+  const book = await planPricesFor(country || HOME_COUNTRY).catch(() => null)
+  return (book?.plans ?? []).flatMap(p => {
+    const from = fromAmount(p, 'monthly')
+    return from ? [{ slug: p.slug, name: p.name, price: from.total, currency: book!.currency }] : []
+  })
 }
 
 /** The sites the console lists: the owner's, newest first, whichever workspace pays (a site's pages check ownership). */

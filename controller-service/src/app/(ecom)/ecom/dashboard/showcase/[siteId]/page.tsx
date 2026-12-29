@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
-import { showcaseConsoleState, storePlanOffers } from '@controller/lib/showcase/state'
+import { showcaseConsoleState, storePlanPrices } from '@controller/lib/showcase/state'
 import { getOwnedShowcase, listShowcaseLeads } from '@/lib/showcase/store'
 import { needsKeepOnline } from '@controller/lib/showcase/hosting'
 import { multilingualState } from '@controller/lib/ecom/multilingual-state'
@@ -28,7 +28,7 @@ export default async function ShowcaseSitePage({ params, searchParams }: { param
   // The store plans: a choice when the site needs a payment, and the offer of a store to a live site without one.
   const offer = !hasStore && site.status === 'live'
   const [plans, multilingual, revision, enquiries] = await Promise.all([
-    needsKeepOnline(initial) || offer ? storePlanOffers(owner.id) : null,
+    needsKeepOnline(initial) || offer ? storePlanPrices(owner.id, site.tenantId ?? tenant.id) : null,
     site.status === 'draft' ? null : multilingualState(site).catch(() => null),
     openRevision(site.id).catch(() => null),
     offer ? listShowcaseLeads(site.id, { limit: 1 }).then(r => r.total, () => 0) : 0,

@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { ArrowRight, Check, Store, X } from 'lucide-react'
 import type { StorePlanOffer } from '@controller/lib/showcase/state'
-import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
+import { bookMoney } from '@controller/lib/region/plan-price-book'
 import { cardCls, cardTitleCls } from '../../_components/surface'
 
 const POINTS = ['orders', 'payments', 'stock', 'delivery'] as const
@@ -35,7 +35,8 @@ export function useUpgradeHidden(siteId: string): [boolean | null, () => void] {
 /** A calm offer to move up to a store: what a store adds, from what price, and that the business comes along. */
 export default function UpgradeOffer({ plans, onHide }: { plans: StorePlanOffer[]; onHide: () => void }) {
   const t = useTranslations('controller.ecom')
-  const from = plans.length ? Math.min(...plans.map(p => p.priceInr)) : null
+  const locale = useLocale()
+  const from = plans.length ? plans.reduce((a, b) => (b.price < a.price ? b : a)) : null
   return (
     <section aria-labelledby="upgrade-offer" className={`${cardCls} relative`}>
       <button
@@ -70,7 +71,7 @@ export default function UpgradeOffer({ plans, onHide }: { plans: StorePlanOffer[
             <Link href={UPGRADE_HREF} className="inline-flex max-w-full items-center justify-center gap-1.5 rounded-full border border-border-default px-5 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-secondary max-md:min-h-control max-md:w-full max-md:py-1.5">
               <span className="min-w-0 break-words">{t('showcase.upgrade.action')}</span> <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden />
             </Link>
-            {from !== null && <span className="text-sm text-foreground-secondary max-md:w-full max-md:text-center">{t('showcase.upgrade.from', { price: formatPlatformMoney(from, { fractionDigits: 0 }) })}</span>}
+            {from && <span className="text-sm text-foreground-secondary max-md:w-full max-md:text-center">{t('showcase.upgrade.from', { price: bookMoney(from, from.price, locale) })}</span>}
           </div>
         </div>
       </div>
