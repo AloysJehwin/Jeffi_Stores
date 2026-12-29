@@ -9,6 +9,8 @@ import type { WordKey } from '@/lib/showcase/words'
 
 const showToast = vi.fn()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }) }))
+const confirm = vi.fn(async (_o: { message: string; confirmLabel?: string }) => true)
+vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => confirm }))
 // The screen's width when it is a phone's, null from md up (the test DOM is a desktop's).
 let phoneWidth: number | null = null
 vi.mock('@/components/admin/kit/chart-size', () => ({ usePhoneWidth: () => [() => {}, phoneWidth] }))
@@ -64,12 +66,18 @@ let posts: ShowcaseDesignAction[]
 let refuse: { status: number; code: string } | null
 // A site with a page of its own from before (an AI design or a theme): starting keeps that page and wears no design.
 let ownPage: boolean
+// What "Write it for me" writes, and how many texts it says it wrote (more when it also wrote services or questions).
+let writes: { words: Partial<Record<WordKey, string>>; count?: number } | null
 
 function answer(s: ShowcaseDesignState, a: ShowcaseDesignAction): ShowcaseDesignState & { done?: string } {
   if (a.action === 'start') return ownPage ? s : { ...s, design: { id: 'glass-local', colours: 'mint' } }
   if (a.action === 'design') return { ...s, design: { id: a.design, colours: a.colours ?? 'mint' } }
   if (a.action === 'hide' || a.action === 'show') return { ...s, sections: s.sections.map(x => (x.kind === a.kind ? { ...x, hidden: a.action === 'hide' } : x)) }
   if (a.action === 'word') return { ...s, words: { ...s.words, [a.key]: a.text }, written: [...s.written, a.key] }
+  if (a.action === 'write' && writes) {
+    const keys = Object.keys(writes.words) as WordKey[]
+    return { ...s, words: { ...s.words, ...writes.words }, written: [...new Set([...s.written, ...keys])], wrote: writes.count ?? keys.length }
+  }
   if (a.action === 'change')
     return /custom/.test(a.wish)
       ? { ...s, done: { ok: false, noted: true, said: 'Your wish is noted for a design made just for you.' } }
@@ -86,8 +94,11 @@ beforeEach(() => {
   posts = []
   refuse = null
   ownPage = false
+  writes = null
   phoneWidth = null
   showToast.mockClear()
+  confirm.mockReset()
+  confirm.mockResolvedValue(true)
   vi.stubGlobal(
     'fetch',
     vi.fn(async (_url: string, init?: RequestInit) => {
@@ -242,6 +253,63 @@ describe('DesignStep', () => {
     // Left as it was: nothing to save.
     fireEvent.blur(screen.getByLabelText('Short line'))
     expect(posts).toHaveLength(1)
+  })
+
+  // The texts tab is free again: the last request has come back.
+  const idle = () => waitFor(() => expect((screen.getByRole('button', { name: 'Write it for me' }) as HTMLButtonElement).disabled).toBe(false))
+
+  it('asks before writing every text again, and says how many it wrote', async () => {
+    render(<DesignStep />)
+    fireEvent.click(await screen.findByRole('tab', { name: 'Texts' }))
+    refuse = { status: 409, code: 'all_written' }
+    confirm.mockImplementationOnce(async () => ((refuse = null), true))
+    writes = { words: { lead: 'Fresh from our oven.', cta: 'Order today' } }
+    fireEvent.click(screen.getByRole('button', { name: 'Write it for me' }))
+    await waitFor(() => expect(posts).toEqual([{ action: 'write' }, { action: 'write', fresh: true }]))
+    expect(confirm.mock.calls[0][0]).toMatchObject({ message: expect.stringContaining('The texts you typed yourself stay'), confirmLabel: 'Write again' })
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith('2 texts written.', 'success'))
+    // Said no: nothing is written.
+    await idle()
+    refuse = { status: 409, code: 'all_written' }
+    confirm.mockResolvedValueOnce(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Write it for me' }))
+    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(2))
+    expect(posts).toHaveLength(3)
+  })
+
+  it('takes the last text change back: one word, or all that "Write it for me" wrote and nothing else', async () => {
+    render(<DesignStep />)
+    fireEvent.click(await screen.findByRole('tab', { name: 'Texts' }))
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+    const headline = screen.getByLabelText('Headline')
+    fireEvent.change(headline, { target: { value: 'Warm bread at six' } })
+    fireEvent.blur(headline)
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(posts.at(-1)).toEqual({ action: 'word', key: 'headline', text: 'Bread at six' }))
+    await idle()
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+    // Words written over their starting texts go back to them.
+    writes = { words: { lead: 'Fresh from our oven.', cta: 'Order today' } }
+    fireEvent.click(screen.getByRole('button', { name: 'Write it for me' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(posts.slice(-2)).toEqual([{ action: 'word', key: 'lead', text: '' }, { action: 'word', key: 'cta', text: '' }]))
+    await idle()
+    // Service texts or questions written too cannot go back through the words: no Undo then.
+    writes = { words: { eyebrow: 'Since 1990' }, count: 3 }
+    fireEvent.click(screen.getByRole('button', { name: 'Write it for me' }))
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith('3 texts written.', 'success'))
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+  })
+
+  it('says on a live site that texts show to visitors soon and the rest waits for Publish', async () => {
+    const { unmount } = render(<DesignStep />)
+    fireEvent.click(await screen.findByRole('tab', { name: 'Texts' }))
+    expect(screen.queryByText(/show to visitors/)).toBeNull()
+    unmount()
+    current = page({ live: true })
+    render(<DesignStep />)
+    fireEvent.click(await screen.findByRole('tab', { name: 'Texts' }))
+    expect(screen.getByText(/texts you change here show to visitors within a minute/)).toBeTruthy()
   })
 
   it('opens the field of a word clicked in the preview, and only for the preview', async () => {

@@ -13,6 +13,8 @@ describe('designAction', () => {
     expect(designAction({ action: 'hide', kind: 'why' })).toEqual({ action: 'hide', kind: 'why' })
     expect(designAction({ action: 'move', kind: 'story', by: -1 })).toEqual({ action: 'move', kind: 'story', by: -1 })
     expect(designAction({ action: 'write' })).toEqual({ action: 'write' })
+    expect(designAction({ action: 'write', notes: ' warmer ', fresh: true })).toEqual({ action: 'write', notes: 'warmer', fresh: true })
+    expect(designAction({ action: 'write', fresh: 'yes' })).toEqual({ action: 'write' })
     expect(designAction({ action: 'change', wish: '  warmer colours ' })).toEqual({ action: 'change', wish: 'warmer colours' })
   })
 

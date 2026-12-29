@@ -15,8 +15,7 @@ import { openTexts, writeWords } from './write-words'
 // What the portal's design step asks (api/(ecom)/ecom/onboard/studio/showcase): one action on the owner's site, the
 // new design state back. All but `write` and `change` run at once and without AI; those two ask the site's budget.
 
-/** `wrote`: how many texts a writing wrote. */
-export type DesignAnswer = { ok: true; state: ShowcaseDesignState & { done?: ChangeDone; wrote?: number } } | { ok: false; status: number; error: string; code?: string }
+export type DesignAnswer = { ok: true; state: ShowcaseDesignState & { done?: ChangeDone } } | { ok: false; status: number; error: string; code?: string }
 
 /** The site's design state as it is now. */
 export async function designStateOf(site: ShowcaseSiteRow, session?: StudioSession): Promise<ShowcaseDesignState> {
@@ -26,7 +25,7 @@ export async function designStateOf(site: ShowcaseSiteRow, session?: StudioSessi
     console.warn('[showcase design] own designs not read:', (err as Error).message)
     return []
   })
-  return designState(site, s, await left(site), own)
+  return { ...designState(site, s, await left(site), own), live: site.status === 'live' }
 }
 
 const answer = async (r: DesignResult): Promise<DesignAnswer> => {
@@ -66,7 +65,7 @@ async function aiAction(site: ShowcaseSiteRow, a: Extract<ShowcaseDesignAction, 
   }
   // With every text written nothing is asked of the AI: the page asks first whether to write them again (`fresh`),
   // which keeps the texts the owner typed. The answer says how many texts were written.
-  const o = { notes: a.notes, ...('fresh' in a && a.fresh === true ? { fresh: true } : {}) }
+  const o = { notes: a.notes, ...(a.fresh ? { fresh: true } : {}) }
   const open = openTexts(site, o)
   if (!open.words.length && !open.more) {
     if (o.fresh) return { ok: true, state: { ...(await designStateOf(site)), wrote: 0 } }

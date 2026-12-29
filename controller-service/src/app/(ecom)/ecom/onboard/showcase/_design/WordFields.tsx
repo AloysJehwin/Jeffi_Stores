@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, Sparkles } from 'lucide-react'
+import { Loader2, Sparkles, Undo2 } from 'lucide-react'
 import { wordSpec, type WordKey } from '@/lib/showcase/words'
 import type { ShowcaseDesignState } from '@/lib/site/themes/showcase/state'
 import { fieldInput, fieldLabel, secondaryBtn } from '../../ui'
@@ -58,6 +58,7 @@ export default function WordFields({
   onFocused,
   onSave,
   onWrite,
+  onUndo,
 }: {
   state: ShowcaseDesignState
   busy: boolean
@@ -67,6 +68,8 @@ export default function WordFields({
   onFocused: () => void
   onSave: (key: WordKey, text: string) => void
   onWrite: (notes: string) => void
+  /** Takes the last text change back; none when there is nothing to take back. */
+  onUndo?: () => void
 }) {
   const t = useTranslations('controller.ecom')
   const [notes, setNotes] = useState('')
@@ -89,6 +92,16 @@ export default function WordFields({
 
   return (
     <div ref={box} className="space-y-6">
+      {(state.live || onUndo) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {state.live && <p className="min-w-0 flex-1 text-xs text-foreground-secondary">{t('showcase.design.textsLive')}</p>}
+          {onUndo && (
+            <button type="button" disabled={busy} onClick={onUndo} className={`${secondaryBtn} ms-auto`}>
+              <Undo2 className="h-4 w-4" /> {t('showcase.design.undo')}
+            </button>
+          )}
+        </div>
+      )}
       {state.ai && (
         <section aria-labelledby="design-write" className="rounded-2xl bg-surface-secondary p-4">
           <h3 id="design-write" className="text-sm font-semibold text-foreground">
