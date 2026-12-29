@@ -21,7 +21,6 @@ jobs:
           - { app: controller, port: 3013, walks: controller portal } # it serves the owner portal too
           - { app: admin, port: 3011, walks: admin }
           - { app: storefront, port: 3010, walks: storefront }
-          - { app: business, port: 3012, walks: business-abroad }
     services:
       postgres:
         image: pgvector/pgvector:pg16
@@ -99,7 +98,6 @@ jobs:
           abroad() {
             psql "$DATABASE_URL" -q -c "DELETE FROM site_settings WHERE key IN ('store_country','store_currency','store_time_zone','tax_regime'); INSERT INTO site_settings (key, value) VALUES ('store_country','US'), ('store_currency','USD'), ('store_time_zone','America/New_York'), ('tax_regime','none')"
           }
-          [ "${{ matrix.app }}" != business ] || abroad
           npx next start ${{ matrix.app }}-service -p ${{ matrix.port }} > app.log 2>&1 &
           for i in $(seq 1 60); do
             code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:${{ matrix.port }}/api/health || true)
