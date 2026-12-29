@@ -279,7 +279,7 @@ describe('scheduleCallback in a workflow job and on a refused move', () => {
     const late = { when: '2026-11-27T22:30:00+05:30' }
     await scheduleCallback.run({ ...voice(), job: wfJob }, late)
     await scheduleCallback.run({ ...voice(), job: wfJob, unlimited: true }, late)
-    expect(h.scheduleTask.mock.calls.map(c => c[0].dueAt.toISOString())).toEqual(['2026-11-28T04:00:00.000Z', '2026-11-27T17:00:00.000Z'])
+    expect(h.scheduleTask.mock.calls.map(c => c[0].dueAt.toISOString())).toEqual(['2026-11-28T04:30:00.000Z', '2026-11-27T17:00:00.000Z'])
   })
 
   it('an outcome recorded in the same breath closes the job: the team is told of the call, once', async () => {
@@ -443,9 +443,9 @@ describe('placeCall', () => {
     const r = await placeCall.run(ctx(), {})
     expect(h.scheduleTask).toHaveBeenCalledWith({ runId: 'r1', contactId: 'k1', kind: 'call', dueAt: NOW, reason: 'requested', createdBy: 'outreach:agent' })
     expect(r).toMatchObject({ ok: true, data: { callAt: NOW.toISOString() } })
-    // 22:00 IST: held for 09:30 next day
+    // 22:00 IST: held for 10:00 next day
     await placeCall.run(ctx({ now: new Date('2026-11-27T16:30:00Z') }), {})
-    expect(h.scheduleTask.mock.calls[1][0].dueAt.toISOString()).toBe('2026-11-28T04:00:00.000Z')
+    expect(h.scheduleTask.mock.calls[1][0].dueAt.toISOString()).toBe('2026-11-28T04:30:00.000Z')
   })
 
   it('calls a test number now, even outside calling hours', async () => {
