@@ -15,5 +15,5 @@ const INR: Record<PricedItem, number> = {
 /** A price as the agent says it, e.g. "₹199". */
 export const spokenPrice = (id: PricedItem): string => `₹${INR[id].toLocaleString('en-IN')}`
 
-/** The custom design made from their own wishes is on sale (SHOWCASE_CUSTOM_DESIGN); off unless set. */
-export const customDesignOn = (): boolean => /^(1|true|on|yes)$/i.test((process.env.SHOWCASE_CUSTOM_DESIGN ?? '').trim())
+// Whether the custom design made from their own wishes is on sale: the custom design's own switch.
+export { customDesignOn } from '@controller/lib/showcase-custom/switch'
