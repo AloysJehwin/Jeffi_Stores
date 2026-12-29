@@ -3,7 +3,7 @@ import { render, cleanup, screen, fireEvent } from '@testing-library/react'
 import PersonTop from '@controller/components/controller/support/PersonTop'
 import PersonAssign from '@controller/components/controller/support/PersonAssign'
 import Translated from '@controller/components/controller/support/Translated'
-import { leadPerson, ownerConv, personDetail, teamConv } from './support-fixtures'
+import { channelState, leadPerson, ownerConv, personDetail, teamConv } from './support-fixtures'
 
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status })
 const patch = vi.fn()
@@ -50,6 +50,20 @@ describe('PersonTop on a phone', () => {
     expect(line()).toBe('Other Agent')
     fireEvent.click(screen.getByRole('menuitem', { name: 'Hand back to workflow' }))
     expect(patch).toHaveBeenCalledWith({ takeover: false })
+  })
+
+  it('a WhatsApp reply: the window gone or about to go beats who has it', () => {
+    phone()
+    const at = (h: number) => new Date(Date.now() + h * 60 * 60_000).toISOString()
+    const wa = (o: Parameters<typeof channelState>[1]) => personDetail({ assigneeId: 'u1', assigneeName: 'Test Agent', replyChannel: 'whatsapp', channels: [channelState('whatsapp', o)] })
+    top(wa({ windowOpen: true, windowExpiresAt: at(20) }))
+    expect(line()).toBe('You')
+    cleanup()
+    top(wa({ windowOpen: true, windowExpiresAt: at(1) }))
+    expect(line()).toMatch(/^Reply until \S/)
+    cleanup()
+    top(wa({ windowOpen: false, windowExpiresAt: null }))
+    expect(line()).toBe('Template only')
   })
 
   it('an owner with no store: the store search opens from "…" and closes with ×', () => {

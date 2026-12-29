@@ -2,11 +2,12 @@
 
 import { Fragment, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, Bot, CheckCircle2, Filter, Hand, Hourglass, Link2, ListChecks, PanelRight, Undo2, UserRoundCheck, X } from 'lucide-react'
+import { ArrowLeft, Bot, CheckCircle2, Clock, Filter, Hand, Hourglass, Link2, ListChecks, PanelRight, Undo2, UserRoundCheck, X } from 'lucide-react'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { ActionCorner } from '@/components/admin/kit/core'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import { FormButton } from '@/components/admin/kit/form'
+import { useWaStatus } from '@/components/admin/support/WaStatus'
 import WaAvatar from '@/components/admin/whatsapp/app/avatar'
 import LanguagePicker from '@/components/chat/LanguagePicker'
 import ClosableNote from '@/components/ui/ClosableNote'
@@ -22,6 +23,8 @@ import { channelText, statusText } from './text'
 export type View = SupportChannel | 'all'
 
 const AMBER = 'text-amber-700 dark:text-amber-400'
+/** A WhatsApp reply window this close to its end is what a phone's status line says, as in admin's chat top. */
+const ENDS_SOON_MS = 3 * 60 * 60_000
 const MAIN = 'inline-flex h-control items-center gap-1 whitespace-nowrap rounded-lg bg-primary-500 px-3 text-xs font-semibold text-white hover:bg-primary-600'
 const ROW = 'inline-flex h-control items-center gap-1.5 whitespace-nowrap rounded-lg border border-border-default px-2.5 text-xs font-medium text-foreground-secondary hover:bg-surface-secondary'
 const MENU_SELECT = 'h-control px-2.5 rounded-lg border text-xs flex items-center gap-2 text-foreground-secondary border-border-default bg-surface hover:bg-surface-secondary focus:outline-none'
@@ -49,6 +52,7 @@ interface Props {
 export default function PersonTop({ person, me, view, onView, channels, lang, onLanguage, patch, onClose, infoOpen, onToggleInfo, onOpenIncident, metaError }: Props) {
   const t = useTranslations('controller.console')
   const tc = useTranslations('common')
+  const ta = useTranslations('admin.customers')
   const phone = useIsMobile()
   const [linking, setLinking] = useState(false)
 
@@ -70,7 +74,12 @@ export default function PersonTop({ person, me, view, onView, channels, lang, on
     ? t(infoOpen ? 'support.conversation.hideStoreInfo' : 'support.conversation.showStoreInfo')
     : t(infoOpen ? 'teamWa.thread.hideContact' : 'teamWa.thread.showContact')
 
-  // What matters now, in one line: resolved, a workflow still runs it, nobody has it, else who has it.
+  // The reply goes on the channel in view, else their usual one; on WhatsApp the 24-hour window limits it.
+  const wa = (view !== 'all' ? view : person.replyChannel) === 'whatsapp' ? person.channels.find(c => c.channel === 'whatsapp') ?? null : null
+  const w = useWaStatus(wa?.windowExpiresAt, ta)
+
+  // What matters now, in one line: resolved, a workflow still runs it, nobody has it, the reply window gone or about
+  // to go, else who has it.
   const closed = person.status === 'resolved'
   const automated = !!team && !team.takenOverAt
   const line = closed
@@ -79,7 +88,11 @@ export default function PersonTop({ person, me, view, onView, channels, lang, on
       ? { text: t('support.views.automated'), tone: 'text-violet-600 dark:text-violet-400', Icon: Bot }
       : !person.assigneeId && !person.assigneeRole
         ? { text: assignee, tone: AMBER, Icon: Hourglass }
-        : { text: assignee, tone: 'text-emerald-600 dark:text-emerald-400', Icon: UserRoundCheck }
+        : wa && !wa.windowOpen
+          ? { text: ta('support.wa.templateOnly'), tone: 'text-foreground-muted', Icon: Clock }
+          : wa?.windowExpiresAt && w.remainingMs < ENDS_SOON_MS
+            ? { text: w.short, tone: AMBER, Icon: Clock }
+            : { text: assignee, tone: 'text-emerald-600 dark:text-emerald-400', Icon: UserRoundCheck }
 
   const assign = (body: AssignBody) => patch(body)
   const main = automated ? (
