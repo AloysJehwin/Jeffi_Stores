@@ -6,17 +6,19 @@ import { runPlatformFunded } from '@/lib/ai/billing'
 import { creditWallet } from '@/lib/payments/wallet'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { query } from '@/lib/shared/db'
+import { inCurrency, walletCurrency } from './price'
 import { addCustomSpend, markRefunded } from './store'
-import { CUSTOM_PRICE_INR, customBudgetInr } from './switch'
-import type { CustomDesign } from './types'
+import { customBudgetInr } from './switch'
+import type { CustomDesign, Price } from './types'
 
-// The money of a custom design. The price is held on the owner's AI wallet while the two openings are made
+// The money of a custom design. The price the owner confirmed, in their wallet's currency, is held on it while the two openings are made
 // (runPaidGeneration, flat): taken when they are ready, given back in full when they are not, so each try has its own
 // hold (showcase-custom:<id>:<try>) and a try starts only once the one before is settled at nothing. After that the
 // design is never charged again: the rest, the look check and the changes round run platform-funded. One budget of
 // provider cost, SHOWCASE_CUSTOM_BUDGET_INR, holds all AI of the design: its spend is recorded on the row as it grows
 // (spent_inr) and every phase runs metered on what is left, so each AI call is checked against it before it starts. A
-// design that can't be made after it was paid is paid back once: the credit's ledger ref (refund:<hold ref>) is unique.
+// design that can't be made after it was paid is paid back once, exactly what was paid in the currency paid: the
+// credit's ledger ref (refund:<hold ref>) is unique. The budget is our own provider cost, in rupees, never shown.
 
 const round4 = (n: number) => Math.round(n * 10_000) / 10_000
 
@@ -64,14 +66,14 @@ function spendRecorder(id: string) {
  * throws; the AI stops at what is left of the budget. Throws PaidGenerationError (wallet_low, duplicate) before
  * anything runs.
  */
-export async function payForOpenings<T>(d: Pick<CustomDesign, 'id' | 'tenantId' | 'spentInr' | 'chargeRef'>, fn: () => Promise<T>): Promise<{ chargedInr: number; result: T }> {
+export async function payForOpenings<T>(d: Pick<CustomDesign, 'id' | 'tenantId' | 'spentInr' | 'chargeRef'>, price: Price, fn: () => Promise<T>): Promise<{ charged: Price; result: T }> {
   if (!d.tenantId || !d.chargeRef) throw new Error('the design has no wallet or payment ref')
   const rec = spendRecorder(d.id)
   try {
     const r = await runPaidGeneration(
       {
         tenantId: d.tenantId,
-        capInr: CUSTOM_PRICE_INR,
+        capInr: price.amount,
         flat: { budgetInr: Math.max(0.01, budgetLeft(d.spentInr)) },
         ref: d.chargeRef,
         label: 'Custom design of your site',
@@ -80,7 +82,7 @@ export async function payForOpenings<T>(d: Pick<CustomDesign, 'id' | 'tenantId' 
       },
       fn
     )
-    return { chargedInr: r.chargedInr, result: r.result }
+    return { charged: inCurrency(r.chargedInr, price.currency), result: r.result }
   } finally {
     await rec.flush()
   }
@@ -111,7 +113,7 @@ export function holdBudget(estimateInr: number): (() => void) | null {
 }
 
 type UsageDb = 'store' | 'platform'
-export type HoldState = { state: 'none' } | { state: 'open'; usageDb: UsageDb } | { state: 'settled'; chargedInr: number; usageDb: UsageDb }
+export type HoldState = { state: 'none' } | { state: 'open'; usageDb: UsageDb } | { state: 'settled'; amount: number; usageDb: UsageDb }
 
 /** Where the payment of one try stands on the wallet. */
 export async function holdState(tenantId: string, ref: string): Promise<HoldState> {
@@ -119,15 +121,15 @@ export async function holdState(tenantId: string, ref: string): Promise<HoldStat
   const h = r.rows[0]
   if (!h) return { state: 'none' }
   const usageDb: UsageDb = h.usage_db === 'store' ? 'store' : 'platform'
-  return h.settled_by ? { state: 'settled', chargedInr: Number(h.charged_inr) || 0, usageDb } : { state: 'open', usageDb }
+  return h.settled_by ? { state: 'settled', amount: Number(h.charged_inr) || 0, usageDb } : { state: 'open', usageDb }
 }
 
 const CHARGE_SQL = `INSERT INTO ai_usage (feature, capability, provider, model, cost_inr, price_inr, wallet_ref, status, ref)
                     VALUES ('showcase_custom', 'text', 'platform', 'generation', 0, $1, $2, 'ok', $3)`
 
 // The price's row in the usage log, where the run logged its calls (as runPaidGeneration's own charge row).
-async function usageRow(usageDb: UsageDb, priceInr: number, walletRef: string, ref: string): Promise<void> {
-  const params = [priceInr, walletRef, ref.slice(0, 128)]
+async function usageRow(usageDb: UsageDb, amount: number, walletRef: string, ref: string): Promise<void> {
+  const params = [amount, walletRef, ref.slice(0, 128)]
   await (usageDb === 'store' ? query(CHARGE_SQL, params) : controlPlanePool().query(CHARGE_SQL, params)).catch(err =>
     console.warn('[showcase-custom] usage row failed:', (err as Error)?.message)
   )
@@ -148,11 +150,18 @@ export async function settleDeadTry(tenantId: string, ref: string, made: boolean
 
 export type Refund = 'refunded' | 'already' | 'nothing' | 'failed'
 
-/** Pays the price back once, whoever asks and however often; the row records it. */
-export async function refundOnce(d: Pick<CustomDesign, 'id' | 'tenantId' | 'chargedInr' | 'chargeRef'>): Promise<Refund> {
-  if (!d.tenantId || !(d.chargedInr > 0)) return 'nothing'
+/** Pays back exactly what was paid, once, whoever asks and however often; the row records it. */
+export async function refundOnce(d: Pick<CustomDesign, 'id' | 'tenantId' | 'charged' | 'chargeRef'>): Promise<Refund> {
+  const paid = d.charged
+  if (!d.tenantId || !paid || !(paid.amount > 0)) return 'nothing'
+  // Never converted: a wallet now holding another currency waits for a person.
+  const currency = await walletCurrency(d.tenantId)
+  if (currency !== paid.currency) {
+    console.error(`[showcase-custom] refund of ${d.id} waits: paid in ${paid.currency}, the wallet holds ${currency ?? 'nothing readable'}`)
+    return 'failed'
+  }
   const ref = refundRef(d.chargeRef ?? `showcase-custom:${d.id}`)
-  const r = await creditWallet({ tenantId: d.tenantId, amountInr: d.chargedInr, category: 'ai', externalRef: ref, note: 'Custom design of your site could not be made: paid back' })
+  const r = await creditWallet({ tenantId: d.tenantId, amountInr: paid.amount, category: 'ai', externalRef: ref, note: 'Custom design of your site could not be made: paid back' })
   if (!r.ok) {
     console.error(`[showcase-custom] refund of ${d.id} failed:`, r.error)
     return 'failed'
@@ -160,7 +169,7 @@ export async function refundOnce(d: Pick<CustomDesign, 'id' | 'tenantId' | 'char
   await markRefunded(d.id)
   if (r.credited) {
     const h = d.chargeRef ? await holdState(d.tenantId, d.chargeRef).catch(() => null) : null
-    await usageRow(h && h.state !== 'none' ? h.usageDb : 'platform', -d.chargedInr, ref, d.chargeRef ?? d.id)
+    await usageRow(h && h.state !== 'none' ? h.usageDb : 'platform', -paid.amount, ref, d.chargeRef ?? d.id)
   }
   return r.credited ? 'refunded' : 'already'
 }

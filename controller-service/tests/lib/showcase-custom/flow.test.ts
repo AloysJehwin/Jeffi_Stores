@@ -4,7 +4,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 // does it in SQL), the AI wallet and its holds (the real runPaidGeneration and settleHold run on them) and the
 // background jobs, which a test runs, drops or leaves hanging to play a process that dies.
 
-const w = vi.hoisted(() => ({ balance: 1000, ledger: new Map<string, number>(), holds: new Map<string, Record<string, any>>(), usage: [] as { price: number; walletRef: string }[] }))
+const w = vi.hoisted(() => ({ balance: 1000, currency: 'INR', ledger: new Map<string, number>(), holds: new Map<string, Record<string, any>>(), usage: [] as { price: number; walletRef: string }[] }))
+const prices = vi.hoisted(() => ({ now: { amount: 199, currency: 'INR' } as { amount: number; currency: string } | null }))
 const q = vi.hoisted(() => ({ jobs: [] as (() => Promise<unknown>)[], errors: [] as unknown[] }))
 const engine = vi.hoisted(() => ({ openings: vi.fn(), rest: vi.fn(), look: vi.fn(), changes: vi.fn() }))
 const apply = vi.hoisted(() => vi.fn())
@@ -33,7 +34,7 @@ const db = vi.hoisted(() => {
       for (const r of rows) if (r.siteId === i.siteId && r.kind === 'redesign' && isOpen(r)) r.status = 'discarded'
       if (rows.some(r => r.siteId === i.siteId && isOpen(r))) return null
       const id = `c0000000-0000-4000-8000-${String(++seq).padStart(12, '0')}`
-      rows.push({ id, kind: 'custom', siteId: i.siteId, ownerId: i.ownerId, tenantId: i.tenantId, stage: 'wishes', status: 'building', wishes: i.wishes, custom: {}, page: null, theme: null, business: null, content: null, studio: null, prior: null, chargeRef: null, chargedInr: 0, refundedAt: null, attempts: 0, workerId: null, workerAt: null, spentInr: 0, error: null, createdAt: at(), updatedAt: at(), readyAt: null })
+      rows.push({ id, kind: 'custom', siteId: i.siteId, ownerId: i.ownerId, tenantId: i.tenantId, stage: 'wishes', status: 'building', wishes: i.wishes, custom: {}, page: null, theme: null, business: null, content: null, studio: null, prior: null, chargeRef: null, charged: null, refundedAt: null, attempts: 0, workerId: null, workerAt: null, spentInr: 0, error: null, createdAt: at(), updatedAt: at(), readyAt: null })
       return id
     },
     saveWishes: async (id: string, wishes: unknown) => {
@@ -74,7 +75,7 @@ const db = vi.hoisted(() => {
     },
     markRefunded: async (id: string) => {
       const r = find(id)
-      if (!r || r.refundedAt || !(r.chargedInr > 0)) return false
+      if (!r || r.refundedAt || !(r.charged?.amount > 0)) return false
       r.refundedAt = at()
       return true
     },
@@ -132,7 +133,9 @@ vi.mock('@jeffi/wallet', () => ({
     w.ledger.set(o.externalRef, -o.amountInr)
   },
 }))
+vi.mock('@controller/lib/showcase-custom/price', async orig => ({ ...(await orig<object>()), customPrice: vi.fn(async () => prices.now) }))
 vi.mock('@/lib/payments/wallet', () => ({
+  getWalletBalance: vi.fn(async () => ({ balance: w.balance, minBalance: 0, currency: w.currency, unlimited: false })),
   walletCanPay: vi.fn(async (_t: string, amount: number) => ({ ok: w.balance >= amount, balance: w.balance, floor: 0, unlimited: false, shortInr: Math.max(0, amount - w.balance) })),
   creditWallet: vi.fn(async (o: any) => {
     if (w.ledger.has(o.externalRef)) return { ok: true, credited: false, balance: w.balance }
@@ -147,6 +150,8 @@ import { holdBudget, refundOnce } from '@controller/lib/showcase-custom/money'
 import { resumeStage } from '@controller/lib/showcase-custom/worker'
 import { meterAiCost, metered } from '@/lib/ai/cost-meter'
 import { walletCanPay } from '@/lib/payments/wallet'
+
+const INR = { amount: 199, currency: 'INR' }
 
 const OWNER = { id: '0a0a0a0a-0000-4000-8000-000000000002' } as any
 const OPENING = (name: string) => ({ name, idea: `${name} idea`, direction: {}, theme: {}, page: { blocks: [] } })
@@ -165,7 +170,7 @@ async function drain() {
 }
 async function toChoose() {
   await startCustom(OWNER, site)
-  expect(await confirmCustom(site, 199)).toMatchObject({ ok: true })
+  expect(await confirmCustom(site, INR)).toMatchObject({ ok: true })
   await drain()
 }
 async function toReady() {
@@ -180,7 +185,8 @@ beforeEach(() => {
   db.rows.length = 0
   db.clock.now = Date.parse('2026-12-29T10:00:00Z')
   db.die.before = db.die.after = undefined
-  Object.assign(w, { balance: 1000 })
+  Object.assign(w, { balance: 1000, currency: 'INR' })
+  prices.now = { ...INR }
   w.ledger.clear()
   w.holds.clear()
   w.usage.length = 0
@@ -203,7 +209,7 @@ afterEach(() => {
 describe('custom design: money and stages', () => {
   it('does nothing while its switch is off, and a design caught by it waits', async () => {
     delete process.env.SHOWCASE_CUSTOM_DESIGN
-    for (const r of [await startCustom(OWNER, site), await customState(site), await confirmCustom(site, 199)]) expect(r).toMatchObject({ ok: false, status: 404, code: 'off' })
+    for (const r of [await startCustom(OWNER, site), await customState(site), await confirmCustom(site, INR)]) expect(r).toMatchObject({ ok: false, status: 404, code: 'off' })
     expect(db.rows).toHaveLength(0)
 
     process.env.SHOWCASE_CUSTOM_DESIGN = 'on'
@@ -219,7 +225,7 @@ describe('custom design: money and stages', () => {
     process.env.SHOWCASE_CUSTOM_DESIGN = 'on'
     await customState(site)
     await drain()
-    expect(latest()).toMatchObject({ stage: 'ready', chargedInr: 199 })
+    expect(latest()).toMatchObject({ stage: 'ready', charged: INR })
   })
 
   it('starts once for two clicks, with the wishes said on the call filled in', async () => {
@@ -234,38 +240,38 @@ describe('custom design: money and stages', () => {
 
   it('takes the price once for two confirms at once, and only when both openings are there', async () => {
     await startCustom(OWNER, site)
-    const results = await Promise.all([confirmCustom(site, 199), confirmCustom(site, 199)])
+    const results = await Promise.all([confirmCustom(site, INR), confirmCustom(site, INR)])
     expect(results.filter(r => r.ok)).toHaveLength(1)
     expect(results.find(r => !r.ok)).toMatchObject({ status: 409, code: 'busy' })
     await drain()
-    expect(latest()).toMatchObject({ stage: 'choose', chargedInr: 199, spentInr: 18 })
+    expect(latest()).toMatchObject({ stage: 'choose', charged: INR, spentInr: 18 })
     expect(latest().custom.openings).toHaveLength(2)
     expect(engine.openings).toHaveBeenCalledTimes(1)
     expect(w.balance).toBe(801)
     expect(paidRows()).toEqual([{ price: 199, walletRef: `aigen:showcase-custom:${latest().id}:1` }])
-    expect(await confirmCustom(site, 199)).toMatchObject({ ok: false, status: 409 })
+    expect(await confirmCustom(site, INR)).toMatchObject({ ok: false, status: 409 })
   })
 
   it('refuses a wallet too low before anything is held, and holds nothing when it runs dry meanwhile', async () => {
     await startCustom(OWNER, site)
     w.balance = 50
-    expect(await confirmCustom(site, 199)).toMatchObject({ ok: false, status: 402, code: 'wallet_low', extra: { neededInr: 149, topUpUrl: '/dashboard/wallet' } })
+    expect(await confirmCustom(site, INR)).toMatchObject({ ok: false, status: 402, code: 'wallet_low', extra: { needed: { amount: 149, currency: 'INR' }, topUpUrl: '/dashboard/wallet' } })
     expect(latest()).toMatchObject({ stage: 'wishes', attempts: 0 })
 
     vi.mocked(walletCanPay).mockResolvedValueOnce({ ok: true, balance: 500, floor: 0, unlimited: false, shortInr: 0 })
-    expect(await confirmCustom(site, 199)).toMatchObject({ ok: true })
+    expect(await confirmCustom(site, INR)).toMatchObject({ ok: true })
     await drain()
-    expect(latest()).toMatchObject({ stage: 'wishes', attempts: 0, error: 'wallet_low', chargedInr: 0 })
+    expect(latest()).toMatchObject({ stage: 'wishes', attempts: 0, error: 'wallet_low', charged: null })
     expect(engine.openings).not.toHaveBeenCalled()
     expect(w.holds.size).toBe(0)
     expect(w.balance).toBe(50)
-    expect(await confirmCustom(site, 150)).toMatchObject({ ok: false, code: 'price_changed' })
+    expect(await confirmCustom(site, { amount: 150, currency: 'INR' })).toMatchObject({ ok: false, code: 'price_changed' })
   })
 
   it('settles openings whose process died by what was saved: given back without them, taken once with them', async () => {
     // Died before the job began: no hold, no try counted.
     await startCustom(OWNER, site)
-    await confirmCustom(site, 199)
+    await confirmCustom(site, INR)
     q.jobs.length = 0
     later()
     await customState(site)
@@ -274,24 +280,24 @@ describe('custom design: money and stages', () => {
 
     // Died while the openings were made: the held price comes back.
     engine.openings.mockImplementationOnce(hang)
-    await confirmCustom(site, 199)
+    await confirmCustom(site, INR)
     await drain()
     expect(w.balance).toBe(801)
     later()
     await customState(site)
     await drain()
-    expect(latest()).toMatchObject({ stage: 'wishes', attempts: 1, chargedInr: 0 })
+    expect(latest()).toMatchObject({ stage: 'wishes', attempts: 1, charged: null })
     expect(w.balance).toBe(1000)
 
     // Died once both were saved: the price is taken, once.
     db.die.after = m => !!m.set?.custom?.openings?.length
-    await confirmCustom(site, 199)
+    await confirmCustom(site, INR)
     await drain()
     db.die.after = undefined
     later()
     await customState(site)
     await drain()
-    expect(latest()).toMatchObject({ stage: 'choose', chargedInr: 199, attempts: 2 })
+    expect(latest()).toMatchObject({ stage: 'choose', charged: INR, attempts: 2 })
     expect(w.balance).toBe(801)
     expect(paidRows()).toHaveLength(1)
   })
@@ -299,14 +305,14 @@ describe('custom design: money and stages', () => {
   it('goes on from the choice when the process died after the price was taken', async () => {
     await startCustom(OWNER, site)
     db.die.before = m => m.to === 'choose'
-    await confirmCustom(site, 199)
+    await confirmCustom(site, INR)
     await drain()
     expect(latest().stage).toBe('openings')
     db.die.before = undefined
     later()
     await customState(site)
     await drain()
-    expect(latest()).toMatchObject({ stage: 'choose', chargedInr: 199 })
+    expect(latest()).toMatchObject({ stage: 'choose', charged: INR })
     expect(w.balance).toBe(801)
     expect(paidRows()).toHaveLength(1)
   })
@@ -354,7 +360,7 @@ describe('custom design: money and stages', () => {
       await drain()
     }
     expect(engine.rest).toHaveBeenCalledTimes(3)
-    expect(latest()).toMatchObject({ stage: 'failed', status: 'discarded', error: 'cannot_make', chargedInr: 199 })
+    expect(latest()).toMatchObject({ stage: 'failed', status: 'discarded', error: 'cannot_make', charged: INR })
     expect(latest().refundedAt).toBeTruthy()
     expect(w.balance).toBe(1000)
 
@@ -403,7 +409,7 @@ describe('custom design: money and stages', () => {
     db.rows.length = 0
     await startCustom(OWNER, site)
     latest().spentInr = 125
-    expect(await confirmCustom(site, 199)).toMatchObject({ ok: false, status: 409, code: 'cannot_make' })
+    expect(await confirmCustom(site, INR)).toMatchObject({ ok: false, status: 409, code: 'cannot_make' })
     expect(latest().stage).toBe('failed')
   })
 
@@ -476,5 +482,64 @@ describe('custom design: money and stages', () => {
     expect(keep).toHaveBeenCalledWith(expect.objectContaining({ stage: 'changing' }), site)
     expect(apply.mock.calls.at(-1)?.[3]).toBe('new')
     expect(w.balance).toBe(801)
+  })
+})
+
+describe('custom design: the price in the wallet’s currency', () => {
+  async function pay(price: { amount: number; currency: string }) {
+    prices.now = price
+    w.currency = price.currency
+    await startCustom(OWNER, site)
+    expect(await confirmCustom(site, price)).toMatchObject({ ok: true })
+    await drain()
+  }
+  async function cannotBeMade() {
+    engine.rest.mockRejectedValue(new Error('the page did not come out'))
+    await chooseOpening(site, 0)
+    await drain()
+    for (let i = 0; i < 3; i++) {
+      await customState(site)
+      await drain()
+    }
+  }
+
+  it('charges a dollar wallet in dollars, keeps the amount with its currency and pays back exactly that', async () => {
+    w.balance = 10
+    await pay({ amount: 2.49, currency: 'USD' })
+    expect(latest()).toMatchObject({ stage: 'choose', charged: { amount: 2.49, currency: 'USD' }, custom: { price: { amount: 2.49, currency: 'USD' } } })
+    expect(w.balance).toBeCloseTo(7.51)
+    await cannotBeMade()
+    expect(latest()).toMatchObject({ stage: 'failed', refundedAt: expect.any(String) })
+    expect(w.ledger.get(`refund:${latest().chargeRef}`)).toBe(2.49)
+    expect(w.balance).toBeCloseTo(10)
+  })
+
+  it('charges a yen wallet whole yen and pays back the same, never a fraction', async () => {
+    w.balance = 5000
+    await pay({ amount: 380, currency: 'JPY' })
+    expect(latest().charged).toEqual({ amount: 380, currency: 'JPY' })
+    expect(w.balance).toBe(4620)
+    await cannotBeMade()
+    expect(w.ledger.get(`refund:${latest().chargeRef}`)).toBe(380)
+    expect(w.balance).toBe(5000)
+  })
+
+  it('refuses a wallet in another currency, or no price in it, holding nothing: never converted', async () => {
+    w.currency = 'USD'
+    await startCustom(OWNER, site)
+    expect(await confirmCustom(site, INR)).toMatchObject({ ok: false, status: 409, code: 'no_price' })
+    expect(await confirmCustom(site, { amount: 199, currency: 'USD' })).toMatchObject({ ok: false, code: 'price_changed', extra: { price: INR } })
+    prices.now = null
+    expect(await confirmCustom(site, INR)).toMatchObject({ ok: false, status: 409, code: 'no_price' })
+    expect(w.holds.size).toBe(0)
+    expect(latest()).toMatchObject({ stage: 'wishes', charged: null })
+  })
+
+  it('pays nothing back into a wallet that now holds another currency than the one paid: a person decides', async () => {
+    await toChoose()
+    w.currency = 'USD'
+    expect(await refundOnce(latest() as any)).toBe('failed')
+    expect(w.ledger.has(`refund:${latest().chargeRef}`)).toBe(false)
+    expect(latest().refundedAt).toBeNull()
   })
 })

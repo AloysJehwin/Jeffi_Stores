@@ -1,12 +1,7 @@
-import { SHOWCASE_REDESIGN_PRICE_INR } from '@/lib/showcase/types'
-
 // The custom design's switch and terms. Off unless SHOWCASE_CUSTOM_DESIGN is on (1, true, on or yes): off, nothing
 // offers it, its routes answer 404 and no stage runs.
 
 export const customDesignOn = (): boolean => /^(1|true|on|yes)$/i.test((process.env.SHOWCASE_CUSTOM_DESIGN ?? '').trim())
-
-/** What the owner pays, once, when the two openings are ready. */
-export const CUSTOM_PRICE_INR = SHOWCASE_REDESIGN_PRICE_INR
 
 /** The provider cost (₹) all AI of one design may spend: wishes, openings, the rest, the look check, the changes round. */
 export function customBudgetInr(): number {

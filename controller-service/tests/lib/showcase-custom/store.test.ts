@@ -16,7 +16,7 @@ const rec = vi.hoisted(() => {
 
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => rec.pool }))
 
-import { insertCustom, markRefunded, move, statusOf } from '@controller/lib/showcase-custom/store'
+import { insertCustom, markRefunded, move, statusOf, takenCustoms } from '@controller/lib/showcase-custom/store'
 import { emptyWishes } from '@controller/lib/showcase-custom/wishes'
 
 const ID = 'c0000000-0000-4000-8000-000000000001'
@@ -71,9 +71,21 @@ describe('custom design rows', () => {
 
   it('marks a payment given back once, and the stages\' revision status', async () => {
     expect(await markRefunded(ID)).toBe(false)
-    expect(last().text).toContain('refunded_at IS NULL AND charged_inr > 0')
+    expect(last().text).toContain('refunded_at IS NULL AND charged_amount > 0')
     expect(['wishes', 'openings', 'choose', 'building', 'checking', 'changing', 'ready', 'taken', 'failed', 'dropped'].map(s => statusOf(s as never))).toEqual([
       'building', 'building', 'building', 'building', 'building', 'building', 'ready', 'published', 'discarded', 'discarded',
     ])
+  })
+
+  it('keeps what was paid with its currency, and finds the designs taken over for good', async () => {
+    await move(ID, { from: ['openings'], to: 'choose', by: WORKER, set: { charged: { amount: 380, currency: 'JPY' } } })
+    expect(last().text).toMatch(/charged_amount = \$\d+, charged_currency = \$\d+/)
+    expect(last().params).toEqual(expect.arrayContaining([380, 'JPY']))
+    rec.answer.rows = [{ id: ID, site_id: 'site-1', stage: 'taken', charged_amount: '2.49', charged_currency: 'USD', created_at: '2026-12-29T10:00:00Z', updated_at: '2026-12-29T10:00:00Z' }]
+    const [d] = await takenCustoms('site-1')
+    expect(d.charged).toEqual({ amount: 2.49, currency: 'USD' })
+    expect(last().text).toContain("stage = 'taken' OR (stage = 'changing' AND custom->'changes'->>'from' = 'taken')")
+    rec.answer.rows = [{ ...rec.answer.rows[0], charged_amount: '0', charged_currency: null }]
+    expect((await takenCustoms('site-1'))[0].charged).toBeNull()
   })
 })

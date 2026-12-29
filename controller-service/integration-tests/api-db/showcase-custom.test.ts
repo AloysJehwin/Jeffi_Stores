@@ -51,7 +51,7 @@ describe.skipIf(!API_DB_ENABLED)('custom design rows (real DB)', () => {
     expect((await revisions.getRevision(redesign!))?.status).toBe('discarded')
     expect(await revisions.createRevision({ siteId, contactId: null, source: 'call', briefHash: 'def', request: {} })).toBeNull()
     expect(await revisions.openRevision(siteId)).toBeNull()
-    expect(await store.latestCustom(siteId)).toMatchObject({ id, stage: 'wishes', working: false, attempts: 0, chargedInr: 0 })
+    expect(await store.latestCustom(siteId)).toMatchObject({ id, stage: 'wishes', working: false, attempts: 0, charged: null })
   })
 
   it('lets one of two moves at once through, and keeps clicks off a stage a live worker holds', async () => {
@@ -63,7 +63,7 @@ describe.skipIf(!API_DB_ENABLED)('custom design rows (real DB)', () => {
     expect(await store.move(d.id, { from: ['openings'], to: 'choose', by: 'free' })).toBeNull()
     expect(await store.move(d.id, { from: ['openings'], to: 'choose', by: crypto.randomUUID() })).toBeNull()
     expect(await store.heartbeat(d.id, worker)).toBe(true)
-    expect(await store.move(d.id, { from: ['openings'], to: 'choose', by: worker, worker: null, set: { chargedInr: 199, custom: { openings: [] } } })).toMatchObject({ stage: 'choose', working: false, chargedInr: 199, custom: { tries: 1, openings: [] } })
+    expect(await store.move(d.id, { from: ['openings'], to: 'choose', by: worker, worker: null, set: { charged: { amount: 199, currency: 'INR' }, custom: { openings: [] } } })).toMatchObject({ stage: 'choose', working: false, charged: { amount: 199, currency: 'INR' }, custom: { tries: 1, openings: [] } })
     // A lease that ran out lets a resume take the stage over.
     await store.move(d.id, { from: ['choose'], to: 'building', by: 'free', worker, attempts: 'first' })
     await cp.query(`UPDATE showcase_site_revisions SET worker_at = now() - interval '11 minutes' WHERE id = $1`, [d.id])
@@ -86,8 +86,9 @@ describe.skipIf(!API_DB_ENABLED)('custom design rows (real DB)', () => {
     expect(await revisions.readyRevision(siteId)).toBeNull()
   })
 
-  it('refuses a stage on a redesign and a custom design without one', async () => {
+  it('refuses a stage on a redesign and a custom design without one, and an amount paid without its currency', async () => {
     await expect(cp.query(`UPDATE showcase_site_revisions SET stage = NULL WHERE site_id = $1 AND kind = 'custom'`, [siteId])).rejects.toThrow(/stage_check/)
     await expect(cp.query(`UPDATE showcase_site_revisions SET stage = 'wishes' WHERE site_id = $1 AND kind = 'redesign'`, [siteId])).rejects.toThrow(/stage_check/)
+    await expect(cp.query(`UPDATE showcase_site_revisions SET charged_amount = 5, charged_currency = NULL WHERE site_id = $1 AND kind = 'custom'`, [siteId])).rejects.toThrow(/charged_check/)
   })
 })

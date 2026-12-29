@@ -13,7 +13,7 @@ ALTER TABLE ONLY public.showcase_site_revisions ADD CONSTRAINT showcase_site_rev
 ALTER TABLE ONLY public.showcase_site_revisions ADD CONSTRAINT showcase_site_revisions_kind_check CHECK (kind IN ('redesign', 'custom'));
 ALTER TABLE ONLY public.showcase_site_revisions ADD CONSTRAINT showcase_site_revisions_stage_check
     CHECK ((kind = 'custom') = (stage IS NOT NULL) AND (stage IS NULL OR stage IN ('wishes', 'openings', 'choose', 'building', 'checking', 'ready', 'changing', 'taken', 'failed', 'dropped')));
-ALTER TABLE ONLY public.showcase_site_revisions ADD CONSTRAINT showcase_site_revisions_charged_check CHECK (charged_inr >= 0 AND attempts >= 0);
+ALTER TABLE ONLY public.showcase_site_revisions ADD CONSTRAINT showcase_site_revisions_charged_check CHECK (charged_amount >= 0 AND attempts >= 0 AND (charged_amount = 0 OR charged_currency IS NOT NULL));
 
 ALTER TABLE ONLY public.showcase_sessions ADD CONSTRAINT showcase_sessions_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.showcase_sessions ADD CONSTRAINT showcase_sessions_site_session_key UNIQUE (site_id, session_id);

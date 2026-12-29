@@ -3,23 +3,25 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest, NextResponse } from 'next/server'
 
 // A Showcase's custom design: only the site's owner reads it or takes a step, each step goes to its flow function,
-// a refusal comes back with its code and the design as it stands, and with the switch off nothing answers.
+// a refusal comes back with its code and the design as it stands, the price with its currency as the flow gives it,
+// and with the switch off nothing answers.
 
 const m = vi.hoisted(() => ({
   on: true, ownerApi: vi.fn(), getOwnedShowcase: vi.fn(), latestCustom: vi.fn(), customState: vi.fn(),
   startCustom: vi.fn(), saveCustomWishes: vi.fn(), confirmCustom: vi.fn(), chooseOpening: vi.fn(), askChanges: vi.fn(),
-  useNewDesign: vi.fn(), goBackToOld: vi.fn(), dropCustom: vi.fn(),
+  useNewDesign: vi.fn(), goBackToOld: vi.fn(), dropCustom: vi.fn(), priceFor: vi.fn(),
 }))
 
 vi.mock('@controller/lib/ecom/owner-api', () => ({ ownerApi: m.ownerApi }))
 vi.mock('@/lib/showcase/store', () => ({ getOwnedShowcase: m.getOwnedShowcase }))
 vi.mock('@/lib/i18n/api-text', () => ({ controllerApi: async (k: string) => k }))
-vi.mock('@controller/lib/showcase-custom/switch', () => ({ CUSTOM_PRICE_INR: 199, customDesignOn: () => m.on }))
+vi.mock('@controller/lib/showcase-custom/switch', () => ({ customDesignOn: () => m.on }))
 vi.mock('@controller/lib/showcase-custom/store', () => ({ latestCustom: m.latestCustom }))
 vi.mock('@controller/lib/showcase-custom/view', () => ({ customView: (d: { id: string; stage: string } | null) => (d ? { id: d.id, stage: d.stage } : null) }))
 vi.mock('@controller/lib/showcase-custom/flow', () => ({
   customState: m.customState, startCustom: m.startCustom, saveCustomWishes: m.saveCustomWishes, confirmCustom: m.confirmCustom,
   chooseOpening: m.chooseOpening, askChanges: m.askChanges, useNewDesign: m.useNewDesign, goBackToOld: m.goBackToOld, dropCustom: m.dropCustom,
+  priceFor: m.priceFor,
 }))
 
 import { GET, POST } from '@controller/app/api/(ecom)/ecom/showcase/[siteId]/custom/route'
@@ -28,6 +30,7 @@ const SITE_ID = '6f1e2d3c-4b5a-4968-8776-655443322110'
 const OWNER = { id: 'o-1', email: 'owner@example.com', name: 'A' }
 const SITE = { id: SITE_ID, tenantId: 't-1', ownerId: 'o-1', status: 'live' }
 const DESIGN = { id: 'd-1', stage: 'wishes' }
+const PRICE = { amount: 199, currency: 'INR' }
 const params = (siteId = SITE_ID) => ({ params: Promise.resolve({ siteId }) })
 const url = `https://ecom.jeffistores.in/api/ecom/showcase/${SITE_ID}/custom`
 const get = (siteId?: string) => GET(new NextRequest(url), params(siteId))
@@ -42,6 +45,7 @@ describe('/api/ecom/showcase/[siteId]/custom', () => {
     m.getOwnedShowcase.mockResolvedValue(SITE)
     m.customState.mockResolvedValue(done())
     m.latestCustom.mockResolvedValue({ id: 'd-1', stage: 'wishes' })
+    m.priceFor.mockResolvedValue(PRICE)
   })
 
   it('answers nothing while the switch is off, before asking who calls', async () => {
@@ -63,17 +67,22 @@ describe('/api/ecom/showcase/[siteId]/custom', () => {
     expect(m.startCustom).not.toHaveBeenCalled()
   })
 
-  it('reads where the design stands, with the price', async () => {
+  it('reads where the design stands, with the price in its currency, never converted', async () => {
     const res = await get()
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ design: DESIGN, priceInr: 199 })
+    expect(await res.json()).toEqual({ design: DESIGN, price: PRICE })
     expect(m.customState).toHaveBeenCalledWith(SITE)
+    expect(m.priceFor).toHaveBeenCalledWith(SITE, DESIGN)
+    m.priceFor.mockResolvedValueOnce({ amount: 380, currency: 'JPY' })
+    expect(await (await get()).json()).toMatchObject({ price: { amount: 380, currency: 'JPY' } })
+    m.priceFor.mockRejectedValueOnce(new Error('no price book'))
+    expect(await (await get()).json()).toEqual({ design: DESIGN, price: null })
   })
 
   it.each([
     [{ action: 'start' }, 'startCustom', [OWNER, SITE]],
     [{ action: 'wishes', wishes: { text: 'More bookings' } }, 'saveCustomWishes', [SITE, { text: 'More bookings' }]],
-    [{ action: 'confirm', priceInr: 199 }, 'confirmCustom', [SITE, 199]],
+    [{ action: 'confirm', price: PRICE }, 'confirmCustom', [SITE, PRICE]],
     [{ action: 'choose', index: 1 }, 'chooseOpening', [SITE, 1]],
     [{ action: 'changes', wishes: ['Larger first photo'] }, 'askChanges', [SITE, ['Larger first photo']]],
     [{ action: 'use' }, 'useNewDesign', [OWNER, SITE]],
@@ -84,15 +93,16 @@ describe('/api/ecom/showcase/[siteId]/custom', () => {
     step.mockResolvedValue(done({ id: 'd-1', stage: 'ready' }))
     const res = await post(body)
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ design: { id: 'd-1', stage: 'ready' }, priceInr: 199 })
+    expect(await res.json()).toEqual({ design: { id: 'd-1', stage: 'ready' }, price: PRICE })
     expect(step).toHaveBeenCalledWith(...args)
   })
 
   it('passes a refusal on with its code, what it adds, and the design as it stands', async () => {
-    m.confirmCustom.mockResolvedValue({ ok: false, status: 402, code: 'wallet_low', extra: { balanceInr: 40, neededInr: 159, topUpUrl: '/dashboard/wallet' } })
-    const res = await post({ action: 'confirm', priceInr: 199 })
+    const extra = { balance: { amount: 40, currency: 'INR' }, needed: { amount: 159, currency: 'INR' }, topUpUrl: '/dashboard/wallet' }
+    m.confirmCustom.mockResolvedValue({ ok: false, status: 402, code: 'wallet_low', extra })
+    const res = await post({ action: 'confirm', price: PRICE })
     expect(res.status).toBe(402)
-    expect(await res.json()).toMatchObject({ code: 'wallet_low', balanceInr: 40, neededInr: 159, topUpUrl: '/dashboard/wallet', design: DESIGN, priceInr: 199 })
+    expect(await res.json()).toMatchObject({ code: 'wallet_low', ...extra, design: DESIGN, price: PRICE })
     expect(m.latestCustom).toHaveBeenCalledWith(SITE_ID)
   })
 
@@ -105,7 +115,9 @@ describe('/api/ecom/showcase/[siteId]/custom', () => {
 
   it('rejects an unknown step or a malformed one, and takes no step', async () => {
     expect((await post({ action: 'pay' })).status).toBe(400)
-    expect((await post({ action: 'confirm', priceInr: 'free' })).status).toBe(400)
+    expect((await post({ action: 'confirm', price: 'free' })).status).toBe(400)
+    expect((await post({ action: 'confirm', price: { amount: 199, currency: 'RUPEES' } })).status).toBe(400)
+    expect((await post({ action: 'confirm', priceInr: 199 })).status).toBe(400)
     expect((await post({ action: 'choose', index: 0.5 })).status).toBe(400)
     expect((await post({ action: 'changes', wishes: 'all of it' })).status).toBe(400)
     expect((await POST(new NextRequest(url, { method: 'POST', body: 'nope' }), params())).status).toBe(400)

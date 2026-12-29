@@ -2,7 +2,7 @@ import 'server-only'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { LEASE_SECS } from './switch'
 import { cleanWishes } from './wishes'
-import type { CustomData, CustomDesign, CustomPrior, CustomStage, CustomWishes } from './types'
+import type { CustomData, CustomDesign, CustomPrior, CustomStage, CustomWishes, Price } from './types'
 
 // Custom designs are rows of showcase_site_revisions with kind custom, so the table's one-open-per-site index covers
 // them with the redesigns from calls. Every change of stage is one compare-and-set: from the stages it may leave, and
@@ -11,7 +11,7 @@ import type { CustomData, CustomDesign, CustomPrior, CustomStage, CustomWishes }
 const pool = () => controlPlanePool()
 
 const LIVE = `(worker_at IS NOT NULL AND worker_at > now() - make_interval(secs => ${LEASE_SECS}))`
-const COLS = `id, site_id, owner_id, tenant_id, stage, wishes, custom, page, theme, business, content, studio, prior, charge_ref, charged_inr,
+const COLS = `id, site_id, owner_id, tenant_id, stage, wishes, custom, page, theme, business, content, studio, prior, charge_ref, charged_amount, charged_currency,
   refunded_at, attempts, worker_id, ${LIVE} AS working, spent_inr, error, created_at, updated_at, ready_at`
 
 type Row = Record<string, any>
@@ -35,7 +35,7 @@ function toCustom(r: Row): CustomDesign {
     studio: r.studio ?? null,
     prior: r.prior ?? null,
     chargeRef: r.charge_ref ?? null,
-    chargedInr: num(r.charged_inr),
+    charged: num(r.charged_amount) > 0 && r.charged_currency ? { amount: num(r.charged_amount), currency: String(r.charged_currency).trim() } : null,
     refundedAt: iso(r.refunded_at),
     attempts: num(r.attempts),
     workerId: r.worker_id ?? null,
@@ -59,6 +59,16 @@ export function statusOf(stage: CustomStage): 'building' | 'ready' | 'published'
 export async function getCustom(id: string): Promise<CustomDesign | null> {
   const r = await pool().query(`SELECT ${COLS} FROM showcase_site_revisions WHERE id = $1 AND kind = 'custom'`, [id])
   return r.rows[0] ? toCustom(r.rows[0]) : null
+}
+
+/** The site's custom designs taken over (also while their round of changes runs), newest first: kept for good. */
+export async function takenCustoms(siteId: string): Promise<CustomDesign[]> {
+  const r = await pool().query(
+    `SELECT ${COLS} FROM showcase_site_revisions WHERE site_id = $1 AND kind = 'custom'
+      AND (stage = 'taken' OR (stage = 'changing' AND custom->'changes'->>'from' = 'taken')) ORDER BY created_at DESC LIMIT 20`,
+    [siteId]
+  )
+  return r.rows.map(toCustom)
 }
 
 /** The site's newest custom design, of any stage. */
@@ -110,7 +120,7 @@ export interface Fields {
   error?: string | null
   tenantId?: string
   chargeRef?: string
-  chargedInr?: number
+  charged?: Price
   page?: unknown
   theme?: unknown
   business?: unknown
@@ -155,7 +165,7 @@ export async function move(id: string, m: Move): Promise<CustomDesign | null> {
   if (f.error !== undefined) sets.push(`error = ${p(f.error ? f.error.slice(0, 300) : null)}`)
   if (f.tenantId !== undefined) sets.push(`tenant_id = ${p(f.tenantId)}::uuid`)
   if (f.chargeRef !== undefined) sets.push(`charge_ref = ${p(f.chargeRef)}`)
-  if (f.chargedInr !== undefined) sets.push(`charged_inr = ${p(f.chargedInr)}`)
+  if (f.charged !== undefined) sets.push(`charged_amount = ${p(f.charged.amount)}`, `charged_currency = ${p(f.charged.currency)}`)
   for (const k of JSON_COLS) if (f[k] !== undefined) sets.push(`${k} = ${p(f[k] == null ? null : JSON.stringify(f[k]))}::jsonb`)
   if (f.prior !== undefined) sets.push(`prior = ${p(JSON.stringify(f.prior))}::jsonb`)
   if (f.ready) sets.push('ready_at = coalesce(ready_at, now())')
@@ -181,7 +191,7 @@ export async function addCustomSpend(id: string, inr: number): Promise<void> {
 /** Marks the payment given back; false when it already was (or nothing was paid). */
 export async function markRefunded(id: string): Promise<boolean> {
   const r = await pool().query(
-    `UPDATE showcase_site_revisions SET refunded_at = now(), updated_at = now() WHERE id = $1 AND kind = 'custom' AND refunded_at IS NULL AND charged_inr > 0 RETURNING id`,
+    `UPDATE showcase_site_revisions SET refunded_at = now(), updated_at = now() WHERE id = $1 AND kind = 'custom' AND refunded_at IS NULL AND charged_amount > 0 RETURNING id`,
     [id]
   )
   return (r.rowCount ?? 0) > 0

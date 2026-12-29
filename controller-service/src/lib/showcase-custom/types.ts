@@ -57,6 +57,12 @@ export interface CustomLook {
   at: string
 }
 
+/** An amount with its currency (ISO 4217, upper case), as shown and charged: never converted. */
+export interface Price {
+  amount: number
+  currency: string
+}
+
 /** The one included round of changes. */
 export interface CustomChanges {
   wishes: string[]
@@ -73,8 +79,10 @@ export interface CustomData {
   chosen?: number
   look?: CustomLook
   changes?: CustomChanges
-  /** After it was taken: which design the site shows. */
-  live?: 'new' | 'old'
+  /** After it was taken, what the site shows: this design, the one it replaced, or another from the design list. */
+  live?: 'new' | 'old' | 'other'
+  /** The price the owner confirmed: held while the openings are made, taken when they are ready. */
+  price?: Price
   /** Why the last try failed, for the owner (a code the page words). */
   code?: string
   /** Paid tries of the openings so far: each holds the price under its own ref, so none is ever reused. */
@@ -105,7 +113,8 @@ export interface CustomDesign {
   studio: RevisionMade['studio'] | null
   prior: CustomPrior | null
   chargeRef: string | null
-  chargedInr: number
+  /** What the owner paid, in the currency paid; a refund gives back exactly this. */
+  charged: Price | null
   refundedAt: string | null
   attempts: number
   workerId: string | null
@@ -124,15 +133,16 @@ export interface CustomView {
   stage: CustomStage
   working: boolean
   wishes: CustomWishes
-  priceInr: number
-  paidInr: number
+  /** What it costs; null where there is no price in the wallet's currency yet. */
+  price: Price | null
+  paid: Price | null
   refunded: boolean
   openings: { name: string; idea: string }[]
   chosen: number | null
   /** 1 while the included round of changes is unused. */
   changesLeft: number
   changes: string[]
-  live: 'new' | 'old' | null
+  live: 'new' | 'old' | 'other' | null
   look: { checked: 'pictures' | 'code'; repaired: number } | null
   /** Why the last try failed: wallet_low, ai_down, openings_failed, cannot_make, changes_failed, changes_unclear, busy. */
   code: string | null

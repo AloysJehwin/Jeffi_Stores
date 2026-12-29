@@ -76,7 +76,8 @@ CREATE TABLE IF NOT EXISTS public.showcase_site_revisions (
     custom       jsonb,                                   -- custom: plan, the two openings, the choice, look check, changes round
     prior        jsonb,                                   -- custom: the site's page and look before it was taken over
     charge_ref   character varying(64),                   -- custom: wallet ref of the payment's hold (one per try)
-    charged_inr  numeric(10,2) NOT NULL DEFAULT 0,        -- custom: what the owner paid
+    charged_amount   numeric(12,2) NOT NULL DEFAULT 0,    -- custom: what the owner paid, in charged_currency
+    charged_currency character(3),                        -- custom: ISO 4217 code of the payment; a refund gives back the same
     refunded_at  timestamp with time zone,                -- custom: paid back, once, when it could not be made
     attempts     smallint NOT NULL DEFAULT 0,             -- custom: tries of the running stage
     worker_id    uuid,                                    -- custom: the process running the stage

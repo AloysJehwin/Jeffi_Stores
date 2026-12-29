@@ -7,7 +7,8 @@ import { siteAiKnownDown } from '@/lib/site/ai-status'
 import { customEngine } from './engine'
 import { holdState, payForOpenings, refundOnce, runOnBudget, settleDeadTry } from './money'
 import { getCustom, heartbeat, move } from './store'
-import { CHANGES_RESERVE_INR, CUSTOM_PRICE_INR, customDesignOn, LOOK_RESERVE_INR, MAX_TRIES } from './switch'
+import { customPrice, inCurrency, walletCurrency } from './price'
+import { CHANGES_RESERVE_INR, customDesignOn, LOOK_RESERVE_INR, MAX_TRIES } from './switch'
 import { applyDesign, keepShowing } from './apply'
 import type { CustomDesign, CustomStage } from './types'
 
@@ -65,9 +66,14 @@ export async function runOpenings(id: string, worker: string): Promise<void> {
   const h = await held(id, worker, 'openings')
   if (!h) return
   const { d, site } = h
+  const price = d.custom.price ?? (d.tenantId ? await customPrice(d.tenantId).catch(() => null) : null)
+  if (!price) {
+    await openingsFailed(d, worker, 'openings_failed', true)
+    return
+  }
   const stop = keepAlive(id, worker)
   try {
-    const { chargedInr } = await payForOpenings(d, async () => {
+    const { charged } = await payForOpenings(d, price, async () => {
       const made = await customEngine.openings(d, site)
       if (made.openings.length < 2) throw new Error('two openings were not made')
       // Saved before the price is taken: a run that dies after this is charged when resumed, one that dies before is not.
@@ -75,12 +81,12 @@ export async function runOpenings(id: string, worker: string): Promise<void> {
       if (!saved) throw new LostLease()
       return made
     })
-    if (chargedInr < CUSTOM_PRICE_INR) {
+    if (charged.amount < price.amount) {
       // The hold was given back meanwhile (the sweep): this try did not pay.
       await openingsFailed(d, worker, 'openings_failed')
       return
     }
-    await move(id, { from: ['openings'], to: 'choose', by: worker, worker: null, set: { chargedInr, error: null } })
+    await move(id, { from: ['openings'], to: 'choose', by: worker, worker: null, set: { charged, error: null } })
   } catch (err) {
     if (err instanceof LostLease) return
     if (err instanceof PaidGenerationError) {
@@ -178,13 +184,15 @@ export async function runChanges(id: string, worker: string): Promise<void> {
 async function settleOpenings(d: CustomDesign, worker: string): Promise<void> {
   const made = (d.custom.openings?.length ?? 0) >= 2
   const h = d.tenantId && d.chargeRef ? await holdState(d.tenantId, d.chargeRef) : ({ state: 'none' } as const)
-  const charged = h.state === 'open' ? await settleDeadTry(d.tenantId!, d.chargeRef!, made) : h.state === 'settled' ? h.chargedInr : 0
-  if (made && charged >= CUSTOM_PRICE_INR) {
-    await move(d.id, { from: ['openings'], to: 'choose', by: worker, worker: null, set: { chargedInr: charged, error: null } })
+  const amount = h.state === 'open' ? await settleDeadTry(d.tenantId!, d.chargeRef!, made) : h.state === 'settled' ? h.amount : 0
+  const currency = d.custom.price?.currency ?? (amount > 0 ? await walletCurrency(d.tenantId!) : null)
+  const charged = currency ? inCurrency(amount, currency) : null
+  if (made && charged && d.custom.price && charged.amount >= d.custom.price.amount) {
+    await move(d.id, { from: ['openings'], to: 'choose', by: worker, worker: null, set: { charged, error: null } })
     return
   }
   // Taken without its openings (never by this code): given back at once, the design itself still unpaid.
-  if (charged > 0) await refundOnce({ id: d.id, tenantId: d.tenantId, chargedInr: charged, chargeRef: d.chargeRef })
+  if (charged && charged.amount > 0) await refundOnce({ id: d.id, tenantId: d.tenantId, charged, chargeRef: d.chargeRef })
   // No hold: the try died before it began, so it is not counted.
   await openingsFailed(d, worker, 'openings_failed', h.state === 'none')
 }

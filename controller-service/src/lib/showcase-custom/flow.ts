@@ -9,11 +9,12 @@ import { WALLET_URL } from '@controller/lib/showcase-builder/build'
 import { studioAiAvailable } from '@controller/lib/site-studio/http'
 import { applyDesign } from './apply'
 import { budgetLeft, holdRef, refundOnce, settleDeadTry } from './money'
+import { cleanPrice, customPrice, inCurrency, samePrice, walletCurrency } from './price'
 import { getCustom, insertCustom, latestCustom, move, saveWishes } from './store'
-import { CUSTOM_PRICE_INR, customDesignOn, MAX_CHANGE_WISHES, MAX_TRIES, OPENINGS_MIN_INR } from './switch'
+import { customDesignOn, MAX_CHANGE_WISHES, MAX_TRIES, OPENINGS_MIN_INR } from './switch'
 import { cleanWishes, wishesFromCall, wishesReady } from './wishes'
 import { resumeStage, startWorker } from './worker'
-import type { CustomDesign, CustomStage } from './types'
+import type { CustomDesign, CustomStage, Price } from './types'
 
 // What the owner does with a custom design, each a compare-and-set on its row (store.ts), so two clicks at once do it
 // once: start (asking for wishes, those said on a call filled in), save wishes, confirm (pay; the two openings are
@@ -37,7 +38,7 @@ export async function customState(site: ShowcaseSiteRow): Promise<FlowResult> {
   if (d && !d.working && ['openings', 'building', 'checking', 'changing'].includes(d.stage)) {
     if (await resumeStage(d)) d = (await getCustom(d.id)) ?? d
   }
-  if (d?.stage === 'failed' && d.chargedInr > 0 && !d.refundedAt && (await refundOnce(d)) !== 'failed') d = (await getCustom(d.id)) ?? d
+  if (d?.stage === 'failed' && (d.charged?.amount ?? 0) > 0 && !d.refundedAt && (await refundOnce(d)) !== 'failed') d = (await getCustom(d.id)) ?? d
   return { ok: true, design: d }
 }
 
@@ -67,22 +68,35 @@ export async function saveCustomWishes(site: ShowcaseSiteRow, raw: unknown): Pro
   return saved ? { ok: true, design: saved } : refuse(409, 'stage')
 }
 
-/** The owner confirms what we will make at the price they saw: the price is held and the two openings are made. */
-export async function confirmCustom(site: ShowcaseSiteRow, priceInr: unknown): Promise<FlowResult> {
+/** What a design costs the site's workspace: the price it was confirmed at once past its wishes, else the price now. */
+export async function priceFor(site: ShowcaseSiteRow, d: Pick<CustomDesign, 'stage' | 'tenantId' | 'custom'> | null): Promise<Price | null> {
+  if (d?.custom.price && d.stage !== 'wishes') return d.custom.price
+  return customPrice(d?.tenantId ?? (await showcaseWalletTenant(site).catch(() => null)))
+}
+
+/** The owner confirms what we will make at the price they saw, in its currency: the price is held and the two openings are made. */
+export async function confirmCustom(site: ShowcaseSiteRow, seen: unknown): Promise<FlowResult> {
   const d = await current(site, ['wishes'])
   if (!isDesign(d)) return d
-  if (Number(priceInr) !== CUSTOM_PRICE_INR) return refuse(409, 'price_changed', { priceInr: CUSTOM_PRICE_INR })
+  const known = d.tenantId ?? (await showcaseWalletTenant(site).catch(() => null))
+  const price = await customPrice(known)
+  if (!price) return refuse(409, 'no_price')
+  if (!samePrice(price, cleanPrice(seen))) return refuse(409, 'price_changed', { price })
   if (!wishesReady(d.wishes)) return refuse(400, 'wishes')
   if (d.attempts >= MAX_TRIES || budgetLeft(d.spentInr) < OPENINGS_MIN_INR) {
     const failed = await move(d.id, { from: ['wishes'], to: 'failed', by: 'free', set: { error: 'cannot_make' } })
     return failed ? refuse(409, 'cannot_make') : refuse(409, 'stage')
   }
   if (!(await studioAiAvailable())) return refuse(503, 'ai_down')
-  const tenantId = d.tenantId ?? (await showcaseWalletTenant(site).catch(() => null)) ?? (await ensureShowcaseWorkspace(site).catch(() => null))
-  if (!tenantId) return refuse(402, 'wallet_low', { priceInr: CUSTOM_PRICE_INR, topUpUrl: null })
-  const wallet = await walletCanPay(tenantId, CUSTOM_PRICE_INR).catch(() => null)
+  const tenantId = known ?? (await ensureShowcaseWorkspace(site).catch(() => null))
+  if (!tenantId) return refuse(402, 'wallet_low', { price, topUpUrl: null })
+  // The wallet pays in its own currency: one the price is not in is refused, never converted.
+  const currency = await walletCurrency(tenantId)
+  if (!currency) return refuse(503, 'wallet_unavailable')
+  if (currency !== price.currency) return refuse(409, 'no_price')
+  const wallet = await walletCanPay(tenantId, price.amount).catch(() => null)
   if (!wallet) return refuse(503, 'wallet_unavailable')
-  if (!wallet.ok) return refuse(402, 'wallet_low', { balanceInr: wallet.balance, minBalanceInr: wallet.floor, neededInr: wallet.shortInr, priceInr: CUSTOM_PRICE_INR, topUpUrl: WALLET_URL })
+  if (!wallet.ok) return refuse(402, 'wallet_low', { balance: inCurrency(wallet.balance, currency), needed: inCurrency(wallet.shortInr, currency), price, topUpUrl: WALLET_URL })
   // A try starts only once the one before is settled: one left open (its run could not settle it) is given back now.
   if (d.chargeRef && d.tenantId) await settleDeadTry(d.tenantId, d.chargeRef, false)
   const worker = randomUUID()
@@ -93,7 +107,7 @@ export async function confirmCustom(site: ShowcaseSiteRow, priceInr: unknown): P
     by: 'free',
     worker,
     attempts: 'next',
-    set: { tenantId, chargeRef: holdRef(d.id, tries), error: null, custom: { openings: [], tries } },
+    set: { tenantId, chargeRef: holdRef(d.id, tries), error: null, custom: { openings: [], tries, price } },
   })
   if (!next) return refuse(409, 'busy')
   await startWorker('openings', next.id, worker)
