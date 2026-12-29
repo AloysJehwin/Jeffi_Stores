@@ -36,6 +36,7 @@ import { OutreachBuildError } from '@controller/lib/outreach/build'
 import { InvalidTransitionError } from '@controller/lib/outreach/state'
 import { LINES, SCRIPT_VERSION, asLanguage } from '@controller/lib/outreach/prompt'
 import { HARD_LIMITS } from '@controller/lib/outreach/agent/limits'
+import { CLAIM_AFTER_MS } from '@controller/lib/outreach/build/publish-links'
 
 const CALL = '11111111-1111-4111-8111-111111111111'
 // 11:30 IST
@@ -261,31 +262,45 @@ describe('publishSite', () => {
     expect(h.publish).not.toHaveBeenCalled()
   })
 
-  it('publishes, sends the links, records the outcome', async () => {
+  it('publishes, sends the live link and the claim link a minute later, records the outcome', async () => {
     setup({ consent_whatsapp_at: '2026-11-25T05:59:00Z', status: 'preview_sent' })
     h.publish.mockResolvedValue({ liveUrl: 'https://ravi.example', claimUrl: 'https://ecom/claim/x' })
     h.send.mockResolvedValue({ ok: true, mode: 'sent', messageId: 'm', providerMessageId: 'p' })
-    const r = await run('publishSite')
-    expect(r.body).toEqual({ ok: true, say: LINES.en.published })
-    expect(moves()).toEqual([])
-    expect(sqls().some(s => s.startsWith('UPDATE outreach_calls SET outcome'))).toBe(true)
-    expect(h.send.mock.calls.map(c => [c[1].template, c[1].url])).toEqual([
-      ['site_live', 'https://ravi.example'],
-      ['claim', 'https://ecom/claim/x'],
-    ])
-    // the claim link is a bearer credential: never in the reply or the audit trail
-    expect(JSON.stringify(r)).not.toContain('claim/x')
-    expect(JSON.stringify(events())).not.toContain('claim/x')
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const r = await run('publishSite')
+      expect(r.body).toEqual({ ok: true, say: LINES.en.published })
+      expect(h.send.mock.calls.map(c => c[1].template)).toEqual(['site_live'])
+      await vi.advanceTimersByTimeAsync(CLAIM_AFTER_MS)
+      expect(moves()).toEqual([])
+      expect(sqls().some(s => s.startsWith('UPDATE outreach_calls SET outcome'))).toBe(true)
+      expect(h.send.mock.calls.map(c => [c[1].template, c[1].url])).toEqual([
+        ['site_live', 'https://ravi.example'],
+        ['claim', 'https://ecom/claim/x'],
+      ])
+      // the claim link is a bearer credential: never in the reply or the audit trail
+      expect(JSON.stringify(r)).not.toContain('claim/x')
+      expect(JSON.stringify(events())).not.toContain('claim/x')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
-  it('live but links not sent: says so honestly', async () => {
+  it('live but links not sent: says so honestly, and holds the claim link', async () => {
     setup({ consent_whatsapp_at: '2026-11-25T05:59:00Z', status: 'preview_sent' })
     h.publish.mockResolvedValue({ liveUrl: 'l', claimUrl: 'https://ecom/claim/zz' })
-    h.send.mockResolvedValueOnce({ ok: true, mode: 'sent', messageId: 'm', providerMessageId: 'p' }).mockResolvedValueOnce({ ok: false, reason: 'failed', error: 'rejected https://ecom/claim/zz' })
+    h.send.mockResolvedValueOnce({ ok: false, reason: 'failed', error: 'rejected l' })
     expect((await run('publishSite')).body).toEqual({ ok: true, say: LINES.en.publishedNoLinks })
-    // The link that did not go is on the timeline with why, the claim link masked.
-    expect(events().find(e => e.kind === 'publish_links_failed')!.data).toEqual({ failed: [{ template: 'claim', reason: 'failed', error: 'rejected [claim link]' }] })
-    expect(events().at(-1)!.data).toMatchObject({ tool: 'publishSite', detail: { linksSent: false, linksFailed: [{ template: 'claim' }] } })
+    expect(h.send.mock.calls.map(c => c[1].template)).toEqual(['site_live'])
+    // The links that did not go are on the timeline with why, the claim link never.
+    expect(events().find(e => e.kind === 'publish_links_failed')!.data).toEqual({
+      failed: [
+        { template: 'site_live', reason: 'failed', error: 'rejected l' },
+        { template: 'claim', reason: 'failed', error: 'held: the live link did not go' },
+      ],
+    })
+    expect(events().at(-1)!.data).toMatchObject({ tool: 'publishSite', detail: { linksSent: false, linksFailed: [{ template: 'site_live' }, { template: 'claim' }] } })
+    expect(JSON.stringify(events())).not.toContain('claim/zz')
   })
 })
 
