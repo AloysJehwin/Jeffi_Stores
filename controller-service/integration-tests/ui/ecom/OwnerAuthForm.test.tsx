@@ -248,6 +248,8 @@ describe('the terms of a new account', () => {
   it('the tick is still there when the page comes back from Google', async () => {
     m.popup.mockReturnValue(new Promise(() => {}))
     const { unmount } = view({ mode: 'signup' })
+    // Two loads of a mocked module at once give the second the real one, so the page's own comes first.
+    await waitFor(() => expect(m.back).toHaveBeenCalled())
     fireEvent.click(box())
     submit(/^Continue with Google$/)
     await waitFor(() => expect(m.popup).toHaveBeenCalled())
