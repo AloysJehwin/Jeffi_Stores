@@ -13,6 +13,10 @@ export type CustomStage = 'wishes' | 'openings' | 'choose' | 'building' | 'check
 /** Stages a background worker runs. */
 export const WORKING_STAGES: readonly CustomStage[] = ['openings', 'building', 'checking', 'changing']
 
+/** Stages past the confirm, paid for (held while the openings are made): with the switch off they go on and stay their owner's. */
+export const PAID_STAGES: readonly CustomStage[] = ['openings', 'choose', 'building', 'checking', 'ready', 'changing', 'taken']
+export const paidFor = (d: { stage: CustomStage } | null): boolean => !!d && PAID_STAGES.includes(d.stage)
+
 /** What the owner asked for (wishes.ts cleans it). */
 export interface CustomWishes {
   /** What the site should bring them: one sentence is enough. */

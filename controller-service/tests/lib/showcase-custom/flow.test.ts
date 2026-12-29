@@ -60,7 +60,6 @@ vi.mock('@/lib/payments/wallet', () => ({
 
 import { askChanges, chooseOpening, confirmCustom, customState, goBackToOld, priceFor, saveCustomWishes, startCustom, useNewDesign } from '@controller/lib/showcase-custom/flow'
 import { holdBudget, refundOnce } from '@controller/lib/showcase-custom/money'
-import { resumeStage } from '@controller/lib/showcase-custom/worker'
 import { meterAiCost, metered } from '@/lib/ai/cost-meter'
 import { walletCanPay } from '@/lib/payments/wallet'
 import { wishesFromCall } from '@controller/lib/showcase-custom/wishes'
@@ -98,7 +97,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   db.rows.length = 0
   db.clock.now = Date.parse('2026-12-29T10:00:00Z')
-  db.die.before = db.die.after = undefined
+  db.die.before = db.die.after = db.die.fail = undefined
   Object.assign(w, { balance: 1000, currency: 'INR' })
   prices.now = { ...INR }
   w.ledger.clear()
@@ -121,25 +120,32 @@ afterEach(() => {
 })
 
 describe('custom design: money and stages', () => {
-  it('does nothing while its switch is off, and a design caught by it waits', async () => {
+  it('sells nothing while its switch is off, and a design paid for goes on and answers its owner', async () => {
     delete process.env.SHOWCASE_CUSTOM_DESIGN
     for (const r of [await startCustom(OWNER, site), await customState(site), await confirmCustom(site, INR)]) expect(r).toMatchObject({ ok: false, status: 404, code: 'off' })
     expect(db.rows).toHaveLength(0)
 
     process.env.SHOWCASE_CUSTOM_DESIGN = 'on'
     await toChoose()
+    engine.rest.mockImplementationOnce(hang)
     await chooseOpening(site, 0)
     process.env.SHOWCASE_CUSTOM_DESIGN = 'off'
     await drain()
     later()
-    expect(await resumeStage((await db.api.latestCustom(site.id))!)).toBe(false)
-    expect(engine.rest).not.toHaveBeenCalled()
-    expect(latest().stage).toBe('building')
-
-    process.env.SHOWCASE_CUSTOM_DESIGN = 'on'
-    await customState(site)
+    expect(await customState(site)).toMatchObject({ ok: true, design: { stage: 'building' } })
     await drain()
     expect(latest()).toMatchObject({ stage: 'ready', charged: INR })
+    expect(await askChanges(site, ['Bigger photos of the room'])).toMatchObject({ ok: true })
+    await drain()
+    expect(await useNewDesign(OWNER, site)).toMatchObject({ ok: true, design: { stage: 'taken' } })
+
+    // Not paid for: hidden, and nothing to sell.
+    db.rows.length = 0
+    process.env.SHOWCASE_CUSTOM_DESIGN = 'on'
+    await startCustom(OWNER, site)
+    process.env.SHOWCASE_CUSTOM_DESIGN = 'off'
+    for (const r of [await customState(site), await saveCustomWishes(site, { text: 'A calm page' }), await confirmCustom(site, INR)]) expect(r).toMatchObject({ ok: false, status: 404, code: 'off' })
+    expect(latest()).toMatchObject({ stage: 'wishes', attempts: 0 })
   })
 
   it('starts once for two clicks, with the wishes said on the call filled in', async () => {

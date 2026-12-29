@@ -14,13 +14,14 @@ import { getCustom, insertCustom, latestCustom, move, saveWishes } from './store
 import { customDesignOn, MAX_CHANGE_WISHES, MAX_TRIES, OPENINGS_MIN_INR } from './switch'
 import { cleanWishes, wishesFromCall, wishesReady } from './wishes'
 import { resumeStage, startWorker } from './worker'
-import type { CustomDesign, CustomStage, Price } from './types'
+import { paidFor, type CustomDesign, type CustomStage, type Price } from './types'
 
 // What the owner does with a custom design, each a compare-and-set on its row (store.ts), so two clicks at once do it
 // once: start (asking for wishes, those said on a call filled in), save wishes, confirm (pay; the two openings are
 // made), choose one (the rest is made and checked), the included round of changes, use the new design, go back to the
 // old one, set it aside. The stages that take time run after the answer (worker.ts); a look at the design resumes one
-// whose worker died. With the switch off, nothing here does anything.
+// whose worker died. The switch stops new sales only (start, wishes, confirm): with it off a design paid for goes on and
+// answers its owner, and nothing else answers.
 
 export type FlowResult =
   | { ok: true; design: CustomDesign | null }
@@ -33,12 +34,12 @@ const isOpen = (d: CustomDesign | null): d is CustomDesign => !!d && !ENDED.incl
 
 /** The site's design as it stands, a stage whose worker died going on, a failed one's payment given back. */
 export async function customState(site: ShowcaseSiteRow): Promise<FlowResult> {
-  if (!customDesignOn()) return OFF
   let d = await latestCustom(site.id)
   if (d && !d.working && ['openings', 'building', 'checking', 'changing'].includes(d.stage)) {
     if (await resumeStage(d)) d = (await getCustom(d.id)) ?? d
   }
   if (d?.stage === 'failed' && (d.charged?.amount ?? 0) > 0 && !d.refundedAt && (await refundOnce(d)) !== 'failed') d = (await getCustom(d.id)) ?? d
+  if (!customDesignOn() && !paidFor(d)) return OFF
   return { ok: true, design: d }
 }
 
@@ -54,8 +55,8 @@ export async function startCustom(owner: Owner, site: ShowcaseSiteRow): Promise<
 }
 
 async function current(site: ShowcaseSiteRow, stages: CustomStage[]): Promise<CustomDesign | FlowResult> {
-  if (!customDesignOn()) return OFF
   const d = await latestCustom(site.id)
+  if (!customDesignOn() && !paidFor(d)) return OFF
   if (!d) return refuse(404, 'none')
   return stages.includes(d.stage) ? d : refuse(409, d.working || ['openings', 'building', 'checking', 'changing'].includes(d.stage) ? 'busy' : 'stage', { stage: d.stage })
 }
@@ -79,6 +80,22 @@ export async function priceFor(site: ShowcaseSiteRow, d: Pick<CustomDesign, 'sta
   return price && (!currency || currency === price.currency) ? price : null
 }
 
+// A try starts only once the one before is settled: one left open (its run could not settle it) is given back; one that
+// was taken goes on to the choice with its openings, else is paid back. A refusal, else null.
+async function settleTryBefore(d: CustomDesign): Promise<FlowResult | null> {
+  if (!d.chargeRef || !d.tenantId) return null
+  const taken = await settleDeadTry(d.tenantId, d.chargeRef, false)
+  if (!(taken > 0)) return null
+  const currency = d.custom.price?.currency ?? (await walletCurrency(d.tenantId))
+  if (!currency) return refuse(503, 'wallet_unavailable')
+  const charged = inCurrency(taken, currency)
+  if ((d.custom.openings?.length ?? 0) >= 2) {
+    const on = await move(d.id, { from: ['wishes'], to: 'choose', by: 'free', set: { charged, error: null } })
+    return on ? { ok: true, design: on } : refuse(409, 'busy')
+  }
+  return (await refundOnce({ id: d.id, tenantId: d.tenantId, charged, chargeRef: d.chargeRef })) === 'failed' ? refuse(503, 'wallet_unavailable') : null
+}
+
 /** The owner confirms what we will make at the price they saw, in its currency: the price is held and the two openings are made. */
 export async function confirmCustom(site: ShowcaseSiteRow, seen: unknown): Promise<FlowResult> {
   const d = await current(site, ['wishes'])
@@ -88,6 +105,8 @@ export async function confirmCustom(site: ShowcaseSiteRow, seen: unknown): Promi
   if (!price) return refuse(409, 'no_price')
   if (!samePrice(price, cleanPrice(seen))) return refuse(409, 'price_changed', { price })
   if (!wishesReady(d.wishes)) return refuse(400, 'wishes')
+  const before = await settleTryBefore(d)
+  if (before) return before
   if (d.attempts >= MAX_TRIES || budgetLeft(d.spentInr) < OPENINGS_MIN_INR) {
     const failed = await move(d.id, { from: ['wishes'], to: 'failed', by: 'free', set: { error: 'cannot_make' } })
     return failed ? refuse(409, 'cannot_make') : refuse(409, 'stage')
@@ -102,8 +121,6 @@ export async function confirmCustom(site: ShowcaseSiteRow, seen: unknown): Promi
   const wallet = await walletCanPay(tenantId, price.amount).catch(() => null)
   if (!wallet) return refuse(503, 'wallet_unavailable')
   if (!wallet.ok) return refuse(402, 'wallet_low', { balance: inCurrency(wallet.balance, currency), needed: inCurrency(wallet.shortInr, currency), price, topUpUrl: WALLET_URL })
-  // A try starts only once the one before is settled: one left open (its run could not settle it) is given back now.
-  if (d.chargeRef && d.tenantId) await settleDeadTry(d.tenantId, d.chargeRef, false)
   const worker = randomUUID()
   const tries = (d.custom.tries ?? 0) + 1
   const next = await move(d.id, {

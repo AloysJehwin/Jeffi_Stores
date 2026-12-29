@@ -6,17 +6,18 @@ import { afterResponse } from '@/lib/shared/after-response'
 import { siteAiKnownDown } from '@/lib/site/ai-status'
 import { customEngine } from './engine'
 import { holdState, payForOpenings, refundOnce, runOnBudget, settleDeadTry } from './money'
-import { getCustom, heartbeat, move } from './store'
+import { getCustom, heartbeat, move, stalledCustoms, unrefundedCustoms } from './store'
 import { customPrice, inCurrency, walletCurrency } from './price'
-import { CHANGES_RESERVE_INR, customDesignOn, LOOK_RESERVE_INR, MAX_TRIES } from './switch'
+import { CHANGES_RESERVE_INR, LOOK_RESERVE_INR, MAX_TRIES } from './switch'
 import { applyDesign, keepShowing } from './apply'
 import type { CustomDesign, CustomStage } from './types'
 
 // The stages that run in the background: openings (paid), building, checking and changing. Each holds the design's
 // lease (worker_id), says it is alive every minute and writes only while it holds it. A worker that died is resumed by
-// the next look at the design (resumeStage): its lease is taken over and the stage goes on, a try counted. Openings
-// whose run died are settled by what was saved: both openings there, the price is taken; else it is given back. While
-// Claude is down a paid stage waits: the try is not counted, and it goes on at the first look after the outage.
+// the next look at the design or by the controller's sweep (resumeStage): its lease is taken over and the stage goes on,
+// a try counted. Openings whose run died are settled by what was saved: both openings there, the price is taken; else it
+// is given back. Once the price is taken a try never goes back to the wishes. While Claude is down a paid stage waits:
+// the try is not counted, and it goes on at the first look after the outage. The switch does not stop any of this.
 
 const errText = (err: unknown) => ((err as Error)?.message || String(err) || 'unknown error').slice(0, 300)
 const aiDown = (err: unknown) => (err as Error)?.name === 'StudioAiDownError'
@@ -36,7 +37,6 @@ function keepAlive(id: string, worker: string): () => void {
 
 /** The design if this worker still holds it in `stage`, with its site. */
 async function held(id: string, worker: string, stage: CustomStage): Promise<{ d: CustomDesign; site: ShowcaseSiteRow } | null> {
-  if (!customDesignOn()) return null
   const d = await getCustom(id)
   if (!d || d.stage !== stage || d.workerId !== worker) return null
   const site = await getShowcaseById(d.siteId)
@@ -72,6 +72,7 @@ export async function runOpenings(id: string, worker: string): Promise<void> {
     return
   }
   const stop = keepAlive(id, worker)
+  let paid = false
   try {
     const { charged } = await payForOpenings(d, price, async () => {
       const made = await customEngine.openings(d, site)
@@ -81,14 +82,21 @@ export async function runOpenings(id: string, worker: string): Promise<void> {
       if (!saved) throw new LostLease()
       return made
     })
-    if (charged.amount < price.amount) {
-      // The hold was given back meanwhile (the sweep): this try did not pay.
-      await openingsFailed(d, worker, 'openings_failed')
-      return
+    paid = true
+    const done = charged.amount >= price.amount && (await move(id, { from: ['openings'], to: 'choose', by: worker, worker: null, set: { charged, error: null } }))
+    if (!done) {
+      // Short (the sweep gave the hold back meanwhile): settled by what the hold says.
+      const now = await getCustom(id)
+      if (now?.stage === 'openings' && now.workerId === worker) await settleOpenings(now, worker)
     }
-    await move(id, { from: ['openings'], to: 'choose', by: worker, worker: null, set: { charged, error: null } })
   } catch (err) {
     if (err instanceof LostLease) return
+    if (paid) {
+      // Taken but not moved on: let go, so whoever resumes it settles it from the hold.
+      console.warn(`[showcase-custom] openings of ${id} paid, not moved on: ${errText(err)}`)
+      await move(id, { from: ['openings'], by: worker, worker: null }).catch(() => null)
+      return
+    }
     if (err instanceof PaidGenerationError) {
       const low = err.code === 'wallet_low'
       await openingsFailed(d, worker, low ? 'wallet_low' : 'openings_failed', low)
@@ -180,7 +188,7 @@ export async function runChanges(id: string, worker: string): Promise<void> {
   }
 }
 
-/** Openings whose run died: taken when both were saved, else given back; on to the choice or back to the wishes. */
+/** Openings whose run died: taken when both were saved, on to the choice; else given back, to the wishes. */
 async function settleOpenings(d: CustomDesign, worker: string): Promise<void> {
   const made = (d.custom.openings?.length ?? 0) >= 2
   const h = d.tenantId && d.chargeRef ? await holdState(d.tenantId, d.chargeRef) : ({ state: 'none' } as const)
@@ -191,8 +199,12 @@ async function settleOpenings(d: CustomDesign, worker: string): Promise<void> {
     await move(d.id, { from: ['openings'], to: 'choose', by: worker, worker: null, set: { charged, error: null } })
     return
   }
-  // Taken without its openings (never by this code): given back at once, the design itself still unpaid.
-  if (charged && charged.amount > 0) await refundOnce({ id: d.id, tenantId: d.tenantId, charged, chargeRef: d.chargeRef })
+  // Taken without both openings (never by this code): failed with the charge on it and paid back, later if not now.
+  if (charged && charged.amount > 0) {
+    const failed = await move(d.id, { from: ['openings'], to: 'failed', by: worker, worker: null, set: { charged, error: 'cannot_make' } })
+    if (failed) await refundOnce(failed)
+    return
+  }
   // No hold: the try died before it began, so it is not counted.
   await openingsFailed(d, worker, 'openings_failed', h.state === 'none')
 }
@@ -205,7 +217,7 @@ const RUN: Partial<Record<CustomStage, (id: string, worker: string) => Promise<v
 
 /** Goes on with a stage whose worker died (or let go to try again); never throws. False when another worker has it. */
 export async function resumeStage(d: CustomDesign): Promise<boolean> {
-  if (!customDesignOn() || d.working || !['openings', 'building', 'checking', 'changing'].includes(d.stage)) return false
+  if (d.working || !['openings', 'building', 'checking', 'changing'].includes(d.stage)) return false
   if (d.error === 'ai_down' && d.stage !== 'openings' && siteAiKnownDown()) return false
   const worker = randomUUID()
   const taken = await move(d.id, { from: [d.stage], by: 'free', worker, ...(d.stage === 'openings' ? {} : { attempts: 'next' as const }) }).catch(() => null)
@@ -221,6 +233,18 @@ export async function resumeStage(d: CustomDesign): Promise<boolean> {
     await RUN[taken.stage]?.(taken.id, worker)
   })
   return true
+}
+
+/** The controller's sweep (ai_hold_sweep, every 15 min): paid stages no worker holds go on, failed designs are paid back. */
+export async function sweepCustoms(): Promise<{ resumed: number; refunded: number; waiting: number }> {
+  const out = { resumed: 0, refunded: 0, waiting: 0 }
+  for (const d of await stalledCustoms()) if (await resumeStage(d)) out.resumed++
+  for (const d of await unrefundedCustoms()) {
+    const r = await refundOnce(d).catch(() => 'failed' as const)
+    if (r === 'failed') out.waiting++
+    else if (r !== 'nothing') out.refunded++
+  }
+  return out
 }
 
 /** Starts a stage's worker after the answer. */

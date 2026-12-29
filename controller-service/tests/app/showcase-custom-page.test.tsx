@@ -3,13 +3,13 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { priceText } from '@controller/lib/showcase-custom/price-text'
 import type { Price } from '@controller/lib/showcase-custom/types'
 
-// The owner's custom design page: nothing while the switch is off or for a site that is not theirs; else the trail
-// back to the site over the heading, the price in the wallet's currency under it while there is something to order,
-// and the design as it stands with the wishes from the call and the live site to compare with.
+// The owner's custom design page: nothing for a site that is not theirs, or with the switch off unless it was paid
+// for; else the trail back to the site over the heading, the price in the wallet's currency under it while there is
+// something to order, and the design as it stands with the wishes from the call and the live site to compare with.
 
 const PRICE: Price = { amount: 199, currency: 'INR' }
 const m = vi.hoisted(() => ({
-  on: true, site: null as Record<string, any> | null, state: null as Record<string, any> | null, price: null as Record<string, any> | null, owned: vi.fn(),
+  site: null as Record<string, any> | null, state: null as Record<string, any> | null, price: null as Record<string, any> | null, owned: vi.fn(),
 }))
 
 vi.mock('next/navigation', () => ({
@@ -17,7 +17,6 @@ vi.mock('next/navigation', () => ({
     throw new Error('not found')
   },
 }))
-vi.mock('@controller/lib/showcase-custom/switch', () => ({ customDesignOn: () => m.on }))
 vi.mock('@controller/lib/ecom/owner-context', () => ({ loadOwnerContext: async () => ({ owner: { id: 'o-1' }, tenant: { slug: 'werkbank' } }) }))
 vi.mock('@/lib/showcase/store', () => ({ getOwnedShowcase: async (id: string, ownerId: string) => (m.owned(id, ownerId), m.site) }))
 vi.mock('@/lib/showcase/host', () => ({ showcasePreviewUrl: (slug: string) => `https://${slug}.example.test/?preview=1` }))
@@ -39,7 +38,6 @@ const DESIGN = {
 }
 
 beforeEach(() => {
-  m.on = true
   m.site = { id: SITE_ID, slug: 'werkbank-cafe', status: 'live', business: { name: 'Werkbank Café' }, content: { wishes: [{ from: 'call', text: 'Warm, and quick to book a table', at: '2026-12-28T09:00:00Z' }] } }
   m.state = { ok: true, design: DESIGN }
   m.price = PRICE
@@ -47,10 +45,11 @@ beforeEach(() => {
 })
 
 describe('ecom/dashboard/showcase/[siteId]/custom', () => {
-  it('is not there while the switch is off', async () => {
-    m.on = false
+  it('is not there while the switch is off and nothing was paid for, and is for a design paid for', async () => {
+    m.state = { ok: false, status: 404, code: 'off' }
     await expect(open()).rejects.toThrow('not found')
-    expect(m.owned).not.toHaveBeenCalled()
+    m.state = { ok: true, design: { ...DESIGN, stage: 'choose', charged: PRICE, custom: { price: PRICE } } }
+    expect(props(await open()).initial).toMatchObject({ stage: 'choose', paid: PRICE })
   })
 
   it("is not there for a site that is not the owner's, or a malformed id", async () => {
