@@ -8,9 +8,13 @@ class FakeRecorder {
   mimeType = 'audio/webm'
   ondataavailable: ((e: { data: Blob }) => void) | null = null
   onstop: (() => void) | null = null
+  state = 'inactive'
   constructor(public stream: unknown) {}
-  start() {}
+  start() {
+    this.state = 'recording'
+  }
   stop() {
+    this.state = 'inactive'
     this.ondataavailable?.({ data: new Blob(['abc'], { type: 'audio/webm' }) })
     this.onstop?.()
   }
@@ -46,13 +50,30 @@ describe('StaffVoiceMemo', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  it('stops the microphone when the page is left while recording', async () => {
+    const track = { stop: vi.fn() }
+    vi.mocked(navigator.mediaDevices.getUserMedia).mockResolvedValue({ getTracks: () => [track] } as any)
+    const onRecorded = vi.fn()
+    const { unmount } = render(<StaffVoiceMemo onRecorded={onRecorded} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Record' }))
+    await screen.findByRole('button', { name: 'Stop' })
+    unmount()
+    expect(track.stop).toHaveBeenCalled()
+    expect(onRecorded).not.toHaveBeenCalled()
+  })
+
   it('sends the recording with the language hint and hands the transcript to the note', async () => {
     fetchMock.mockResolvedValue({ ok: true, json: async () => ({ text: 'namaste duniya', language: 'hi-IN' }) })
     const onRecorded = vi.fn()
     const onTranscript = vi.fn()
     render(<StaffVoiceMemo onRecorded={onRecorded} onTranscript={onTranscript} />)
-    fireEvent.change(screen.getByLabelText('Spoken language'), { target: { value: 'hi-IN' } })
-    await recordOnce()
+    const language = () => screen.getByRole('combobox', { name: 'Spoken language' })
+    fireEvent.click(language())
+    fireEvent.click(screen.getByRole('option', { name: 'Hindi' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Record' }))
+    const stop = await screen.findByRole('button', { name: 'Stop' })
+    expect(language()).toBeDisabled()
+    fireEvent.click(stop)
     await waitFor(() => expect(onTranscript).toHaveBeenCalledWith('namaste duniya'))
     const [url, init] = fetchMock.mock.calls[0]
     expect(url).toBe('/api/staff/notes/transcribe')
