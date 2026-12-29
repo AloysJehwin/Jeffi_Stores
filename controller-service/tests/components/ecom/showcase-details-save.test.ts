@@ -29,7 +29,7 @@ const sent = (r: ReturnType<typeof saveRequest>) => JSON.parse(r!.body) as { con
 describe('saveRequest', () => {
   it('sends the content the owner changed, without the words and wishes of the design step', () => {
     const f = formFromSite(site)
-    const r = saveRequest({ ...f, content: { ...f.content, services: [{ title: 'Sourdough' }] } }, { site, slug: { state: 'ok' } }, f.content)
+    const r = saveRequest({ ...f, content: { ...f.content, services: [{ title: 'Sourdough' }] } }, { site, slug: { state: 'ok' } }, f)
     expect(r?.sendContent).toBe(true)
     expect(sent(r).content?.services).toEqual([{ title: 'Sourdough' }])
     expect(sent(r).content).not.toHaveProperty('words')
@@ -38,9 +38,22 @@ describe('saveRequest', () => {
 
   it('sends no content when only the details changed', () => {
     const f = formFromSite(site)
-    const r = saveRequest({ ...f, business: { ...f.business, hours: '7 am to 7 pm' } }, { site, slug: { state: 'ok' } }, f.content)
+    const r = saveRequest({ ...f, business: { ...f.business, hours: '7 am to 7 pm' } }, { site, slug: { state: 'ok' } }, f)
     expect(r?.sendContent).toBe(false)
     expect(sent(r)).not.toHaveProperty('content')
+  })
+
+  it('sends the form as last loaded or saved as its base, the content only beside the content, none for a new site', () => {
+    const f = formFromSite(site)
+    const body = (r: ReturnType<typeof saveRequest>) => JSON.parse(r!.body) as { business: unknown; base?: { business: { hours?: string }; content?: Record<string, unknown> } }
+    const details = body(saveRequest({ ...f, business: { ...f.business, hours: '7 am to 7 pm' } }, { site, slug: { state: 'ok' } }, f))
+    expect(details.base?.business).toEqual(body(saveRequest(f, { site, slug: { state: 'ok' } }, f)).business)
+    expect(details.base?.business.hours).not.toBe('7 am to 7 pm')
+    expect(details.base).not.toHaveProperty('content')
+    const both = body(saveRequest({ ...f, content: { ...f.content, services: [{ title: 'Sourdough' }] } }, { site, slug: { state: 'ok' } }, f))
+    expect(both.base?.content?.services).toEqual(f.content.services)
+    expect(both.base?.content).not.toHaveProperty('words')
+    expect(body(saveRequest(f, { site: null, slug: { state: 'ok' } }, f))).not.toHaveProperty('base')
   })
 })
 

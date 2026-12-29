@@ -19,14 +19,19 @@ export type SlugState = { state: 'idle' | 'checking' | 'ok' } | { state: 'taken'
 // so it never sends them and the server keeps its own.
 const formContent = (c: DetailsForm['content']) => Object.fromEntries(Object.entries(c).filter(([k]) => k !== 'words' && k !== 'wishes'))
 
-/** The save request for the form as it stands, or null while it can't be saved. */
-export function saveRequest(f: DetailsForm, cur: { site: ClientSite | null; slug: SlugState }, savedContent: DetailsForm['content']) {
+/**
+ * The save request for the form as it stands, or null while it can't be saved. `saved` is the form as last loaded from
+ * or saved to the server; an existing site's request carries it as `base`, so the server keeps its own value wherever
+ * the owner changed nothing (a write or the call's words that came in since).
+ */
+export function saveRequest(f: DetailsForm, cur: { site: ClientSite | null; slug: SlugState }, saved: Pick<DetailsForm, 'business' | 'content'>) {
   if (!canSave(f)) return null
   // A new site needs its address to be free; an existing one keeps its own until a free one is chosen.
   const slugOk = cur.slug.state === 'ok'
   if (!cur.site && !slugOk) return null
-  const sendContent = f.content !== savedContent || !cur.site
-  const body = JSON.stringify({ ...(cur.site ? { siteId: cur.site.id } : {}), ...(slugOk ? { slug: f.slug } : {}), business: businessFromForm(f.business), ...(sendContent ? { content: formContent(f.content) } : {}) })
+  const sendContent = f.content !== saved.content || !cur.site
+  const base = cur.site ? { base: { business: businessFromForm(saved.business), ...(sendContent ? { content: formContent(saved.content) } : {}) } } : {}
+  const body = JSON.stringify({ ...(cur.site ? { siteId: cur.site.id } : {}), ...(slugOk ? { slug: f.slug } : {}), business: businessFromForm(f.business), ...(sendContent ? { content: formContent(f.content) } : {}), ...base })
   return { body, sendContent }
 }
 
@@ -125,7 +130,7 @@ export function useShowcaseDetails(initialSite: ClientSite | null, ownerEmail = 
 
   const saveOnce = useCallback(async (): Promise<boolean> => {
     const f = latest.current
-    const req = saveRequest(f, current.current, savedContent.current)
+    const req = saveRequest(f, current.current, { business: savedBusiness.current, content: savedContent.current })
     if (!req) return false
     setSaving(true)
     try {
@@ -211,7 +216,7 @@ export function useShowcaseDetails(initialSite: ClientSite | null, ownerEmail = 
   useEffect(() => {
     const flush = () => {
       if (!unsaved.current || (running.current && !current.current.site)) return
-      const req = saveRequest(latest.current, current.current, savedContent.current)
+      const req = saveRequest(latest.current, current.current, { business: savedBusiness.current, content: savedContent.current })
       if (req) fetch(BASE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: req.body, keepalive: true }).catch(() => {})
     }
     window.addEventListener('pagehide', flush)
