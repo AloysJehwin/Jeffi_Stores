@@ -49,7 +49,7 @@ node scripts/razer/run.mjs shots --app storefront --paths /products --base previ
 `shots` options: `--widths 375,360,412,768` (default; DPR 3 at 375 and 360, 2.625 at 412, 2 at 768, all with `isMobile` and
 touch), `--base <url>` (default: the deployed test store's host for the app), `--as <email>` (who signs in to admin,
 controller, business or portal, default `runner@example.com`; the storefront stays signed out unless `--as` names a shopper;
-`portal` is the shop owners' site, shot on a controller preview, `--guest` for its public pages),
+`portal` is the shop owners' site, `--guest` for its public pages),
 `--guest` (no sign-in), `--abroad` (the German store, while `sudo test-store abroad up` has it running), `--fresh-login`,
 `--no-full` (viewport only), `--wait <ms>` before each shot, `--mirrored` (each page again with `<html dir="rtl">` as
 `…-rtl.png`; `mirror.off` in `shots.json` lists the outermost boxes that do not sit where the mirror image has them),
@@ -163,8 +163,10 @@ and storefront their sign-in pages' calls; the email code comes from the box's m
 second factor is a TOTP whose secret stays in `/data/jeffi-runs/secret`; the runner enrols one only on
 `runner@example.com`, never on a real account. A passkey prompt is cancelled so the form offers its other ways. The
 signed-in session is kept there too and reused until it expires. The deployed controller also wants a client
-certificate registered to the member, which the runner's account has none of: shoot the controller on a preview
-(`--base preview:<branch>`), where development mode skips that check.
+certificate registered to the member: the test store registers a made-up one for the runner's account at each release
+(`deploy/test-store/provision.ts`, `runnerCertificate`), and the pictures' edge presents it. So the finished build can be
+shot without a preview: `--app controller`, and `--app portal` for the owners' site, which goes straight to the
+deployed controller. A preview (`--base preview:<branch>`) is for a branch that is not on the test store.
 
 ## Preview
 

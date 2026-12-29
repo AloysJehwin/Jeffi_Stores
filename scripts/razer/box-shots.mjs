@@ -7,7 +7,7 @@ import https from 'node:https'
 import net from 'node:net'
 import path from 'node:path'
 import { createRequire } from 'node:module'
-import { slot, ROOT, SECRET, TOOLS, EDGE, ROOT_DOMAIN, SLUG, ABROAD, HOSTS, hostsOf, MAILPIT, OWNER, RUNNER, PLAYWRIGHT, log, die, sleep, sh, ok, slugOf, readJson, writeJson, mins, checkBranch, lockOrSay, previewAlive, previewDied, tombOf, previewFile, touchPreview, previews } from './box-lib.mjs'
+import { slot, ROOT, SECRET, TOOLS, EDGE, ROOT_DOMAIN, SLUG, ABROAD, HOSTS, hostsOf, MAILPIT, OWNER, RUNNER, PLAYWRIGHT, log, die, sleep, sh, ok, slugOf, readJson, writeJson, mins, checkBranch, lockOrSay, previewAlive, previewDied, tombOf, previewFile, touchPreview, previews, docker } from './box-lib.mjs'
 import { phoneFacts } from './box-audit.mjs'
 import { walkPage, walksOf } from './box-steps.mjs'
 
@@ -47,14 +47,33 @@ export function ownerCertHeaders({ refresh = false, abroad = false } = {}) {
   return headers
 }
 
-/** https://<test store host> → the box's edge (or a preview's port), with the forwarded headers live's edge adds. */
-export async function startEdge({ routes = {}, onUse, deployedApi = false, abroad = false } = {}) {
+/** The runner's own made-up certificate on the test store's controller, its serial worked out from the owner's as
+ *  deploy/test-store/provision.ts (runnerCertificate) does when it registers it. */
+export function runnerCertHeaders(owner = ownerCertHeaders()) {
+  const dec = /SerialNumber="(\d+)"/.exec(decodeURIComponent(owner['x-forwarded-tls-client-cert-info']))[1]
+  const serial = `7e${crypto.createHash('sha256').update(`runner:${BigInt(dec).toString(16)}`).digest('hex').slice(0, 30)}`
+  return { 'x-forwarded-tls-client-cert-info': encodeURIComponent(`Subject="CN=${RUNNER}";SerialNumber="${BigInt(`0x${serial}`)}"`) }
+}
+
+/** The deployed controller's own address on the box: its edge answers no ecom address, the portal's pages do. */
+function deployedController() {
+  const ip = docker(['inspect', '-f', '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}', 'jeffi-test-controller-1']).stdout?.trim().split(' ')[0]
+  if (!/^[\d.]+$/.test(ip ?? '')) die('the test store has no running controller', 1)
+  return { host: ip, port: 3000 }
+}
+
+/** https://<test store host> → the box's edge (or a preview's port, or { host, port }), with the forwarded headers
+ *  live's edge adds. */
+export async function startEdge({ routes = {}, onUse, deployedApi = false, abroad = false, member = RUNNER } = {}) {
   // The controller takes the Indian store's certificate; each admin its own store's.
   const at = h => `${h}.${ROOT_DOMAIN}`
   const home = ownerCertHeaders()
-  const certs = { [at(HOSTS.admin)]: home, [at(HOSTS.controller)]: home, ...(abroad && { [at(hostsOf(ABROAD).admin)]: ownerCertHeaders({ abroad }) }) }
+  const certs = { [at(HOSTS.admin)]: home, [at(HOSTS.controller)]: member === RUNNER ? runnerCertHeaders(home) : home, ...(abroad && { [at(hostsOf(ABROAD).admin)]: ownerCertHeaders({ abroad }) }) }
   // --deployed-api: a preview serves its pages, the deployed store its /api/ (same host, same database).
-  const target = (host, url = '') => (deployedApi && url.startsWith('/api/') ? EDGE : routes[host] ?? EDGE)
+  const target = (host, url = '') => {
+    const to = deployedApi && url.startsWith('/api/') ? EDGE : routes[host] ?? EDGE
+    return typeof to === 'object' ? to : { host: '127.0.0.1', port: to }
+  }
   const fwd = (req, host) => {
     const h = { ...req.headers }
     for (const k of Object.keys(h)) if (k.startsWith('x-forwarded-') || k === 'x-real-ip') delete h[k]
@@ -68,7 +87,7 @@ export async function startEdge({ routes = {}, onUse, deployedApi = false, abroa
   const server = https.createServer(edgeTls(), (req, res) => {
     const host = (req.headers.host || '').split(':')[0]
     onUse?.(host)
-    const up = http.request({ host: '127.0.0.1', port: target(host, req.url), method: req.method, path: req.url, headers: fwd(req, host) }, r => {
+    const up = http.request({ ...target(host, req.url), method: req.method, path: req.url, headers: fwd(req, host) }, r => {
       const headers = { ...r.headers }
       for (const k of ['connection', 'keep-alive', 'transfer-encoding']) delete headers[k]
       res.writeHead(r.statusCode, headers)
@@ -86,7 +105,7 @@ export async function startEdge({ routes = {}, onUse, deployedApi = false, abroa
   })
   server.on('upgrade', (req, socket, head) => {
     const host = (req.headers.host || '').split(':')[0]
-    const up = net.connect(target(host), '127.0.0.1', () => {
+    const up = net.connect(target(host), () => {
       const h = fwd(req, host)
       up.write(`${req.method} ${req.url} HTTP/1.1\r\n${Object.entries(h).map(([k, v]) => `${k}: ${v}`).join('\r\n')}\r\n\r\n`)
       if (head?.length) up.write(head)
@@ -438,9 +457,9 @@ export async function cmdShots(a) {
   if (app === 'storefront' && !o.as) o.guest = true
   let base = `https://${hosts[app]}.${ROOT_DOMAIN}`
   const routes = {}
-  // The app whose preview serves these pages. The box's own store answers no ecom address, so the portal needs one.
+  // The app that serves these pages: the portal's are the controller's.
   const served = app === 'portal' ? 'controller' : app
-  if (app === 'portal' && !o.base) die('the portal is shot on a controller preview: --base preview:<branch>')
+  if (app === 'portal' && !o.base) routes[`${HOSTS.portal}.${ROOT_DOMAIN}`] = deployedController()
   if (o.base?.startsWith('preview:')) {
     const pv = readJson(`${ROOT}/previews/${slugOf(checkBranch(o.base.slice(8)))}-${served}.json`)
     const tomb = tombOf(previewFile(checkBranch(o.base.slice(8)), served))
@@ -457,7 +476,7 @@ export async function cmdShots(a) {
   // The business app's own API is only /api/health and /ready: its sign-in and data calls are served by the store's
   // other services, which a preview doesn't run.
   if (app === 'business' && Object.keys(routes).length) o['deployed-api'] = true
-  const edge = await startEdge({ routes, abroad: o.abroad, deployedApi: !!o['deployed-api'], onUse: h => { const pv = routes[h] && readJson(`${ROOT}/previews/${slugOf(o.base.slice(8))}-${served}.json`); if (pv) touchPreview(pv) } })
+  const edge = await startEdge({ routes, member: email, abroad: o.abroad, deployedApi: !!o['deployed-api'], onUse: h => { const pv = o.base && routes[h] && readJson(`${ROOT}/previews/${slugOf(o.base.slice(8))}-${served}.json`); if (pv) touchPreview(pv) } })
   const pw = await playwright()
   // One browser per device, launched with its user agent: the context's override doesn't reach requests that outlive a
   // page (the support chat's leaving beats), and the store revokes a session seen from two devices (23 Dec, /support).
