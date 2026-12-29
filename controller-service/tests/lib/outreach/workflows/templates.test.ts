@@ -456,6 +456,27 @@ describe('templates on the generic input model', () => {
     expect(g.nodes.find(n => n.id === 'site_facts')!.config).toMatchObject({ businessName: '{{lead.business_name}}', whatTheyDo: '{{lead.category}}', city: '{{lead.city}}', address: '{{lead.address}}', hours: '{{lead.hours}}' })
   })
 
+  it('a call-back waits for the time given on the call that just ended; a time already past counts as none', async () => {
+    const g = getWorkflowTemplate('showcase-call')!.build(ids)
+    const node = (id: string) => g.nodes.find(n => n.id === id)!
+    const next = (from: string, port: string) => g.edges.filter(e => e.from === from && e.fromPort === port).map(e => e.to)
+    const paths = [['call_result', 'cb_from_call', 'cb_known', 'cb_wait', 'call'], ['back_result', 'cb_from_back', 'cb_known', 'cb_wait', 'back'], ['nudge_result', 'fcb_from_nudge', 'fcb_known', 'fcb_wait', 'nudge']]
+    for (const [result, set, known, wait, step] of paths) {
+      expect(next(result, 'callback'), result).toEqual([set])
+      expect(node(set).config.values).toEqual({ callbackAt: `{{nodes.${step}.output.callbackAt}}` })
+      expect(next(set, 'out')).toEqual([known])
+      expect(next(known, 'true')).toEqual([wait])
+      expect(node(wait).config.date).toBe('{{vars.callbackAt}}')
+    }
+    const left = (id: string) => (node(id).config.conditions as { left: string }[])[0].left
+    expect(left('fcb_known')).toBe(left('cb_known'))
+    const given = (callbackAt: unknown) => renderTemplateAsync(left('cb_known'), { vars: { callbackAt } })
+    expect(await given('2099-01-01T10:30:00.000Z')).toBe('2099-01-01T10:30:00.000Z')
+    expect(await given('2020-01-01T10:30:00.000Z')).toBe('')
+    expect(await given('')).toBe('')
+    expect(await given(null)).toBe('')
+  })
+
   it('Showcase sites are English unless chosen on the call, and show what customers like', () => {
     for (const key of ['showcase-call', 'showcase-short-calls']) {
       const sites = getWorkflowTemplate(key)!.build(ids).nodes.filter(n => n.type === 'showcase')

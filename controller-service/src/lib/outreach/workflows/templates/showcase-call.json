@@ -621,13 +621,41 @@
           }
         },
         {
+          "id": "cb_from_call",
+          "type": "set",
+          "label": "Time from this call",
+          "config": {
+            "values": {
+              "callbackAt": "{{nodes.call.output.callbackAt}}"
+            }
+          },
+          "position": {
+            "x": 2480,
+            "y": 300
+          }
+        },
+        {
+          "id": "cb_from_back",
+          "type": "set",
+          "label": "Time from their call",
+          "config": {
+            "values": {
+              "callbackAt": "{{nodes.back.output.callbackAt}}"
+            }
+          },
+          "position": {
+            "x": 5768,
+            "y": 900
+          }
+        },
+        {
           "id": "cb_known",
           "type": "logic.if",
           "label": "Time given?",
           "config": {
             "conditions": [
               {
-                "left": "{{nodes.call.output.callbackAt}}",
+                "left": "{{= $vars.callbackAt ? ($toMillis($vars.callbackAt) > $millis() ? $vars.callbackAt : \"\") : \"\" }}",
                 "op": "not_empty",
                 "right": ""
               }
@@ -645,7 +673,7 @@
           "label": "Wait for their time",
           "config": {
             "resume": "date",
-            "date": "{{nodes.call.output.callbackAt}}"
+            "date": "{{vars.callbackAt}}"
           },
           "position": {
             "x": 4336,
@@ -1564,13 +1592,27 @@
           }
         },
         {
+          "id": "fcb_from_nudge",
+          "type": "set",
+          "label": "Time from this call",
+          "config": {
+            "values": {
+              "callbackAt": "{{nodes.nudge.output.callbackAt}}"
+            }
+          },
+          "position": {
+            "x": 7328,
+            "y": -360
+          }
+        },
+        {
           "id": "fcb_known",
           "type": "logic.if",
           "label": "Time given?",
           "config": {
             "conditions": [
               {
-                "left": "{{nodes.nudge.output.callbackAt}}",
+                "left": "{{= $vars.callbackAt ? ($toMillis($vars.callbackAt) > $millis() ? $vars.callbackAt : \"\") : \"\" }}",
                 "op": "not_empty",
                 "right": ""
               }
@@ -1588,7 +1630,7 @@
           "label": "Wait for their time",
           "config": {
             "resume": "date",
-            "date": "{{nodes.nudge.output.callbackAt}}"
+            "date": "{{vars.callbackAt}}"
           },
           "position": {
             "x": 7856,
@@ -2431,9 +2473,15 @@
           "to": "site_facts"
         },
         {
-          "id": "call.callback>cb_known~call_result",
+          "id": "call_result.callback>cb_from_call",
           "from": "call_result",
           "fromPort": "callback",
+          "to": "cb_from_call"
+        },
+        {
+          "id": "cb_from_call.out>cb_known",
+          "from": "cb_from_call",
+          "fromPort": "out",
           "to": "cb_known"
         },
         {
@@ -2837,9 +2885,15 @@
           "to": "warm"
         },
         {
-          "id": "nudge.callback>fcb_known~nudge_result",
+          "id": "nudge_result.callback>fcb_from_nudge",
           "from": "nudge_result",
           "fromPort": "callback",
+          "to": "fcb_from_nudge"
+        },
+        {
+          "id": "fcb_from_nudge.out>fcb_known",
+          "from": "fcb_from_nudge",
+          "fromPort": "out",
           "to": "fcb_known"
         },
         {
@@ -3008,9 +3062,15 @@
           "to": "site_facts"
         },
         {
-          "id": "back.callback>cb_known~back_result",
+          "id": "back_result.callback>cb_from_back",
           "from": "back_result",
           "fromPort": "callback",
+          "to": "cb_from_back"
+        },
+        {
+          "id": "cb_from_back.out>cb_known",
+          "from": "cb_from_back",
+          "fromPort": "out",
           "to": "cb_known"
         },
         {
