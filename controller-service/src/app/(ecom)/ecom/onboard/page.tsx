@@ -290,7 +290,7 @@ export default async function OnboardPage({
     )
   }
 
-  // "Free business website" sign-ups skip the service picker, as if they had picked Showcase there.
+  // "Free business website" sign-ups skip the service picker, as if they had picked Showcase there (service=store: the store).
   if ((await searchParams).service === 'showcase') redirect('/onboard/showcase')
 
   const [plans, draft, query, addons, usdRate] = await Promise.all([listPlans('store', { cached: true }), getDraft(owner.id), searchParams, addonPrices().catch(() => []), dollarRate()])
@@ -346,6 +346,7 @@ export default async function OnboardPage({
       ownerName={owner.name}
       usdRate={usdRate}
       yearlyMonths={YEARLY_MULTIPLIER}
+      startWithStore={query.service === 'store'}
     />
   )
 }

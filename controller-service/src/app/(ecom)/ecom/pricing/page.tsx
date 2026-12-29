@@ -15,10 +15,10 @@ import { loadUsdInr } from '@/lib/billing/fx'
 import { intlSignupsEnabled } from '@controller/lib/region/intl-signups'
 import { HOME_COUNTRY, SIGNUP_ALLOWLIST, normalCountry } from '@controller/lib/region/signup-countries'
 import { planPricesFor } from '@controller/lib/region/plan-prices'
-import { addonAmount, bookMoney, bookPlan, fromAmount, localAmount } from '@controller/lib/region/plan-price-book'
+import { addonAmount, bookMoney, bookPlan, fromAmount, localAmount, unitAmount } from '@controller/lib/region/plan-price-book'
 import { YEARLY_MULTIPLIER } from '@controller/lib/billing/lines'
 import { PLATFORM_CURRENCY } from '@/hooks/usePlatformMoney'
-import { SHOWCASE_FREE_DAYS, SHOWCASE_PRICE_INR } from '@/lib/showcase/types'
+import { SHOWCASE_MULTILINGUAL_PRICE_INR, SHOWCASE_PRICE_INR, SHOWCASE_REDESIGN_PRICE_INR, SHOWCASE_TRIAL_DAYS } from '@/lib/showcase/types'
 import PricingCards from './PricingCards'
 import UnitPrices from './UnitPrices'
 import CountryPicker from './CountryPicker'
@@ -107,6 +107,16 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
   const addonPrice = (id: 'ad_free' | 'messaging') => (book ? addonAmount(book, id)?.total : undefined)
   const perMonth = (n: number | undefined) => (n == null ? null : t('pricing.perMonth', { price: money(n) }))
   const showcasePrice = (book && addonAmount(book, 'showcase_site')?.total) ?? SHOWCASE_PRICE_INR
+  const showcaseLanguages = (book && addonAmount(book, 'showcase_multilingual')?.total) ?? SHOWCASE_MULTILINGUAL_PRICE_INR
+  // The design made only for the owner is sold only while its switch is on (showcase-custom's customDesignOn(), once merged).
+  const ownDesign = /^(1|true|on|yes)$/i.test((process.env.SHOWCASE_CUSTOM_DESIGN ?? '').trim())
+    ? ((book && unitAmount(book, 'showcase_redesign')) ?? SHOWCASE_REDESIGN_PRICE_INR)
+    : null
+  const showcaseCosts = [
+    { label: t('pricing.noStore.showcaseSite'), price: t('pricing.noStore.showcaseSitePrice', { days: SHOWCASE_TRIAL_DAYS, price: money(showcasePrice) }), inr: showcasePrice },
+    { label: t('pricing.noStore.showcaseLanguages'), price: t('pricing.noStore.showcaseLanguagesPrice', { price: money(showcaseLanguages) }), inr: showcaseLanguages },
+    ...(ownDesign == null ? [] : [{ label: t('pricing.noStore.showcaseOwnDesign'), price: t('pricing.noStore.showcaseOwnDesignPrice', { price: money(ownDesign) }), inr: ownDesign }]),
+  ]
   const offer = book?.offer ?? null
   const countries = intlOpen
     ? [HOME_COUNTRY, ...SIGNUP_ALLOWLIST.filter(c => c !== HOME_COUNTRY).sort((a, b) => countryName(a, locale).localeCompare(countryName(b, locale), locale))]
@@ -370,8 +380,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
               title: 'Showcase',
               art: <ShowcaseArt />,
               copy: t('pricing.noStore.showcaseCopy'),
-              price: t('pricing.noStore.showcasePrice', { days: String(SHOWCASE_FREE_DAYS), price: money(showcasePrice) }),
-              usd: inRupees ? showcasePrice : undefined,
+              costs: showcaseCosts,
               cta: t('pricing.noStore.showcaseCta'),
               href: SHOWCASE_SIGNUP,
               tone: 'org-sand',
@@ -386,16 +395,30 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
               href: '/signup',
               tone: 'org-rose',
             },
-          ].map(({ title, art, copy, price, usd, cta, href, tone }) => (
+          ].map(({ title, art, copy, price, usd, costs, cta, href, tone }) => (
             <StaggerItem key={title} className="flex min-w-0">
               <div className={`ecom-lift min-w-0 flex-1 rounded-3xl p-6 sm:p-8 flex flex-col ${tone}`}>
                 {art}
                 <h3 className="mt-4 font-display font-black text-2xl">{title}</h3>
                 <p className="mt-2 text-sm text-foreground-secondary flex-1">{copy}</p>
-                <p className="mt-4 text-sm font-semibold text-foreground">
-                  {price}
-                  <Usd inr={usd} className="ms-2 font-normal text-foreground-muted" />
-                </p>
+                {costs ? (
+                  <dl className="mt-4 divide-y divide-border-default/60 text-sm">
+                    {costs.map(c => (
+                      <div key={c.label} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 py-2">
+                        <dt className="min-w-0 text-foreground-secondary">{c.label}</dt>
+                        <dd className="ms-auto text-end font-semibold tabular-nums text-foreground">
+                          {c.price}
+                          <Usd inr={inRupees ? c.inr : undefined} className="ms-2 font-normal text-foreground-muted" />
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : (
+                  <p className="mt-4 text-sm font-semibold text-foreground">
+                    {price}
+                    <Usd inr={usd} className="ms-2 font-normal text-foreground-muted" />
+                  </p>
+                )}
                 <Link
                   href={href}
                   className="ecom-accent-bg ecom-sheen mt-6 self-stretch sm:self-start text-center px-6 py-2.5 max-md:py-2 min-h-[44px] max-md:min-h-control rounded-full text-sm font-display font-bold text-white transition-colors"

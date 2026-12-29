@@ -842,7 +842,12 @@
       "title": "No store needed",
       "body": "Both run on their own, without a store plan.",
       "showcaseCopy": "A one-page website for your business, with your work, reviews and contact details. Enquiries come straight to you.",
-      "showcasePrice": "{days}-day free trial, then {price}/month from your wallet",
+      "showcaseSite": "Your site",
+      "showcaseSitePrice": "Free for {days, plural, one {{days} day} other {{days} days}}, then {price}/month",
+      "showcaseLanguages": "Add more languages",
+      "showcaseLanguagesPrice": "+{price}/month",
+      "showcaseOwnDesign": "Add a design made only for you",
+      "showcaseOwnDesignPrice": "{price} once",
       "showcaseCta": "Make a Showcase site",
       "apiTitle": "Messaging & Documents API",
       "apiCopy": "Send email, SMS and WhatsApp, and make GST invoices, quotations and labels as PDFs, from your own app.",
@@ -898,7 +903,6 @@
         "site_design_ai": "Store design by AI",
         "site_design_theme": "Store design from a theme",
         "studio_change": "AI change to your site",
-        "showcase_redesign": "Showcase redesign",
         "showcase_picture": "Picture made by AI"
       }
     },

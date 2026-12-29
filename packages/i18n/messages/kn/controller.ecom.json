@@ -842,7 +842,12 @@
       "title": "ಸ್ಟೋರ್ ಬೇಕಿಲ್ಲ",
       "body": "ಎರಡೂ ಸ್ಟೋರ್ ಪ್ಲಾನ್ ಇಲ್ಲದೆ ಸ್ವತಂತ್ರವಾಗಿ ನಡೆಯುತ್ತವೆ.",
       "showcaseCopy": "ನಿಮ್ಮ ವ್ಯಾಪಾರಕ್ಕೆ ಒಂದು ಪುಟದ ವೆಬ್‌ಸೈಟ್, ನಿಮ್ಮ ಕೆಲಸ, ವಿಮರ್ಶೆ ಮತ್ತು ಸಂಪರ್ಕ ವಿವರಗಳೊಂದಿಗೆ. ವಿಚಾರಣೆಗಳು ನೇರವಾಗಿ ನಿಮಗೆ ಬರುತ್ತವೆ.",
-      "showcasePrice": "{days} ದಿನಗಳ ಉಚಿತ ಪ್ರಯೋಗ, ನಂತರ ನಿಮ್ಮ ವಾಲೆಟ್‌ನಿಂದ {price}/ತಿಂಗಳು",
+      "showcaseSite": "ನಿಮ್ಮ ಸೈಟ್",
+      "showcaseSitePrice": "{days} ದಿನ ಉಚಿತ, ನಂತರ {price}/ತಿಂಗಳು",
+      "showcaseLanguages": "ಹೆಚ್ಚಿನ ಭಾಷೆಗಳನ್ನು ಸೇರಿಸಿ",
+      "showcaseLanguagesPrice": "+{price}/ತಿಂಗಳು",
+      "showcaseOwnDesign": "ನಿಮಗಾಗಿಯೇ ಮಾಡಿದ ವಿನ್ಯಾಸ ಸೇರಿಸಿ",
+      "showcaseOwnDesignPrice": "{price} ಒಮ್ಮೆ",
       "showcaseCta": "Showcase ತಾಣ ರಚಿಸಿ",
       "apiTitle": "ಮೆಸೇಜಿಂಗ್ ಮತ್ತು ದಾಖಲೆ API",
       "apiCopy": "ನಿಮ್ಮ ಆ್ಯಪ್‌ನಿಂದ ಇಮೇಲ್, SMS, WhatsApp ಕಳುಹಿಸಿ, GST ಇನ್‌ವಾಯ್ಸ್, ಕೊಟೇಶನ್ ಮತ್ತು ಲೇಬಲ್ PDF ಆಗಿ ತಯಾರಿಸಿ.",
@@ -898,7 +903,6 @@
         "site_design_ai": "AI ಮೂಲಕ ಸ್ಟೋರ್ ವಿನ್ಯಾಸ",
         "site_design_theme": "ಥೀಮ್‌ನಿಂದ ಸ್ಟೋರ್ ವಿನ್ಯಾಸ",
         "studio_change": "ನಿಮ್ಮ ಸೈಟ್‌ಗೆ AI ಬದಲಾವಣೆ",
-        "showcase_redesign": "Showcase ಮರುವಿನ್ಯಾಸ",
         "showcase_picture": "AI ಮಾಡಿದ ಚಿತ್ರ"
       }
     },

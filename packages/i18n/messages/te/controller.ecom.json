@@ -842,7 +842,12 @@
       "title": "స్టోర్ అవసరం లేదు",
       "body": "రెండూ స్టోర్ ప్లాన్ లేకుండా విడిగా పనిచేస్తాయి.",
       "showcaseCopy": "మీ వ్యాపారానికి ఒక పేజీ వెబ్‌సైట్, మీ పని, సమీక్షలు, సంప్రదింపు వివరాలతో. ఎంక్వైరీలు నేరుగా మీకే వస్తాయి.",
-      "showcasePrice": "{days} రోజుల ఉచిత ట్రయల్, తర్వాత మీ వాలెట్ నుండి {price}/నెల",
+      "showcaseSite": "మీ సైట్",
+      "showcaseSitePrice": "{days} రోజులు ఉచితం, తర్వాత {price}/నెల",
+      "showcaseLanguages": "మరిన్ని భాషలు జోడించండి",
+      "showcaseLanguagesPrice": "+{price}/నెల",
+      "showcaseOwnDesign": "మీ కోసమే చేసిన డిజైన్ జోడించండి",
+      "showcaseOwnDesignPrice": "{price} ఒకసారి",
       "showcaseCta": "Showcase సైట్ చేయండి",
       "apiTitle": "మెసేజింగ్ & పత్రాల API",
       "apiCopy": "మీ సొంత యాప్ నుండి ఈమెయిల్, SMS, WhatsApp పంపండి; GST ఇన్‌వాయిస్‌లు, కొటేషన్లు, లేబుల్‌లను PDFలుగా తయారుచేయండి.",
@@ -898,7 +903,6 @@
         "site_design_ai": "AI చేసే స్టోర్ డిజైన్",
         "site_design_theme": "థీమ్ నుండి స్టోర్ డిజైన్",
         "studio_change": "మీ సైట్‌లో AI మార్పు",
-        "showcase_redesign": "Showcase రీడిజైన్",
         "showcase_picture": "AI చేసిన చిత్రం"
       }
     },

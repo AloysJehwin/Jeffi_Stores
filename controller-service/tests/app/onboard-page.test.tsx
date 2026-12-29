@@ -141,4 +141,11 @@ describe('ecom/onboard for a new store', () => {
     owner.draft = { status: 'draft', current_step: 2, data: { displayName: 'Werkbank' } }
     expect(await start({ name: 'Asha' })).toEqual({ current_step: 2, data: { displayName: 'Werkbank' } })
   })
+
+  it('starts on the store when a store was chosen before (service=store), else on the choice', async () => {
+    await start({ service: 'store' })
+    expect(owner.entry?.startWithStore).toBe(true)
+    await start({})
+    expect(owner.entry?.startWithStore).toBe(false)
+  })
 })

@@ -842,7 +842,12 @@
       "title": "Aucune boutique nécessaire",
       "body": "Les deux fonctionnent de manière autonome, sans forfait boutique.",
       "showcaseCopy": "Un site d'une page pour votre entreprise, avec vos réalisations, vos avis et vos coordonnées. Les demandes vous parviennent directement.",
-      "showcasePrice": "Essai gratuit de {days} jours, puis {price}/mois prélevés sur votre portefeuille",
+      "showcaseSite": "Votre site",
+      "showcaseSitePrice": "{days, plural, one {{days} jour gratuit} many {{days} jours gratuits} other {{days} jours gratuits}}, puis {price}/mois",
+      "showcaseLanguages": "Ajouter d’autres langues",
+      "showcaseLanguagesPrice": "+{price}/mois",
+      "showcaseOwnDesign": "Ajouter un design fait rien que pour vous",
+      "showcaseOwnDesignPrice": "{price} une seule fois",
       "showcaseCta": "Créer un site Showcase",
       "apiTitle": "API de messagerie et de documents",
       "apiCopy": "Envoyez des e-mails, des SMS et des messages WhatsApp, et générez des factures GST, des devis et des étiquettes au format PDF, depuis votre propre application.",
@@ -898,7 +903,6 @@
         "site_design_ai": "Design de boutique par l'IA",
         "site_design_theme": "Design de boutique à partir d'un thème",
         "studio_change": "Modification de votre site par l'IA",
-        "showcase_redesign": "Refonte du Showcase",
         "showcase_picture": "Image créée par l'IA"
       }
     },

@@ -65,6 +65,13 @@ describe('AuthSplit', () => {
     expect(s.form).toMatchObject({ onboardQuery: null })
   })
 
+  it('carries a store chosen before, with its name, so the sign-up opens on the store', async () => {
+    await open({ mode: 'signup', service: 'store', name: 'Asha' })
+    expect(s.form).toMatchObject({ onboardQuery: 'service=store&name=Asha' })
+    await open({ mode: 'signup', service: 'anything' })
+    expect(s.form).toMatchObject({ onboardQuery: null })
+  })
+
   it('sends an owner already signed in straight on with it', async () => {
     s.owner = { id: 'o-1' }
     await expect(open({ mode: 'signup', name: 'Asha' })).rejects.toThrow('redirect /onboard?name=Asha')

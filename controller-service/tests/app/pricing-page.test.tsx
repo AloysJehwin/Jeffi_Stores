@@ -65,6 +65,7 @@ const book = (tax: PlanPriceBook['tax'], offer: BookOffer | null = null): PlanPr
 const page = async (country?: string) => render(await PricingPage({ searchParams: Promise.resolve(country ? { country } : {}) }))
 
 beforeEach(() => {
+  vi.unstubAllEnvs()
   s.intl = false
   s.book = book(GST)
   s.asked = []
@@ -120,6 +121,23 @@ describe('the pricing page', () => {
     s.book = book(GST, { code: 'FLAT', percentOff: null, amountOff: 200, months: 1, plans: ['grow'], endsAt: null, left: null })
     await page()
     expect(screen.getByText(new RegExp(`Code FLAT: ${bookMoney(s.book, 200).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} off your plan for the first month`))).toBeTruthy()
+  })
+
+  it('lists what a Showcase site costs: the site after its free days and more languages; no redesign', async () => {
+    await page()
+    expect(screen.getByText('Your site')).toBeTruthy()
+    expect(screen.getByText(`Free for 7 days, then ${bookMoney(s.book!, 200)}/month`)).toBeTruthy()
+    expect(screen.getByText('Add more languages')).toBeTruthy()
+    expect(screen.getByText(`+${bookMoney(s.book!, 99)}/month`)).toBeTruthy()
+    expect(screen.queryByText('Add a design made only for you')).toBeNull()
+    expect(screen.queryByText(/redesign/i)).toBeNull()
+  })
+
+  it('prices the design made only for the owner, once, while its switch is on', async () => {
+    vi.stubEnv('SHOWCASE_CUSTOM_DESIGN', 'on')
+    await page()
+    expect(screen.getByText('Add a design made only for you')).toBeTruthy()
+    expect(screen.getByText(`${bookMoney(s.book!, 199)} once`)).toBeTruthy()
   })
 
   it('describes the yearly deal with billing’s months', async () => {

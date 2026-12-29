@@ -842,7 +842,12 @@
       "title": "لا حاجة إلى متجر",
       "body": "تعمل كلتا الخدمتين بشكل مستقل، دون باقة متجر.",
       "showcaseCopy": "موقع من صفحة واحدة لنشاطك التجاري، يعرض أعمالك والمراجعات وبيانات التواصل. تصلك الاستفسارات مباشرةً.",
-      "showcasePrice": "تجربة مجانية لمدة {days} يومًا، ثم {price}/شهريًا من محفظتك",
+      "showcaseSite": "موقعك",
+      "showcaseSitePrice": "{days, plural, zero {{days} يوم} one {يوم واحد} two {يومان} few {{days} أيام} many {{days} يومًا} other {{days} يوم}} مجانًا، ثم {price}/شهريًا",
+      "showcaseLanguages": "أضف لغات أخرى",
+      "showcaseLanguagesPrice": "+{price}/شهريًا",
+      "showcaseOwnDesign": "أضف تصميمًا مصنوعًا لك وحدك",
+      "showcaseOwnDesignPrice": "{price} مرة واحدة",
       "showcaseCta": "أنشئ موقع Showcase",
       "apiTitle": "واجهة برمجة الرسائل والمستندات (API)",
       "apiCopy": "أرسل رسائل البريد الإلكتروني وSMS وWhatsApp، وأنشئ فواتير GST وعروض الأسعار والملصقات بصيغة PDF، من تطبيقك الخاص.",
@@ -898,7 +903,6 @@
         "site_design_ai": "تصميم المتجر بالذكاء الاصطناعي",
         "site_design_theme": "تصميم المتجر من قالب",
         "studio_change": "تعديل بالذكاء الاصطناعي على موقعك",
-        "showcase_redesign": "إعادة تصميم Showcase",
         "showcase_picture": "صورة من إنشاء الذكاء الاصطناعي"
       }
     },

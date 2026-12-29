@@ -842,7 +842,12 @@
       "title": "Tidak perlu toko",
       "body": "Keduanya berjalan sendiri, tanpa paket toko.",
       "showcaseCopy": "Situs web satu halaman untuk bisnis Anda, berisi karya, ulasan, dan detail kontak Anda. Pertanyaan langsung masuk kepada Anda.",
-      "showcasePrice": "Uji coba gratis {days} hari, lalu {price}/bulan dari dompet Anda",
+      "showcaseSite": "Situs Anda",
+      "showcaseSitePrice": "Gratis {days, plural, other {{days} hari}}, lalu {price}/bulan",
+      "showcaseLanguages": "Tambah bahasa lain",
+      "showcaseLanguagesPrice": "+{price}/bulan",
+      "showcaseOwnDesign": "Tambah desain khusus untuk Anda",
+      "showcaseOwnDesignPrice": "{price} sekali bayar",
       "showcaseCta": "Buat situs Showcase",
       "apiTitle": "API Pesan & Dokumen",
       "apiCopy": "Kirim email, SMS, dan WhatsApp, serta buat faktur GST, penawaran harga, dan label dalam format PDF, langsung dari aplikasi Anda sendiri.",
@@ -898,7 +903,6 @@
         "site_design_ai": "Desain toko oleh AI",
         "site_design_theme": "Desain toko dari tema",
         "studio_change": "Perubahan AI di situs Anda",
-        "showcase_redesign": "Desain ulang Showcase",
         "showcase_picture": "Gambar buatan AI"
       }
     },

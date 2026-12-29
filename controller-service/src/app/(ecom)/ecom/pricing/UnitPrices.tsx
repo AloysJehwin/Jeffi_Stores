@@ -5,7 +5,8 @@ import { bookMoney, type PlanPriceBook, type UnitId, type UnitPrice } from '@con
 const GROUPS: { key: 'messages' | 'documents' | 'ai'; ids: UnitId[] }[] = [
   { key: 'messages', ids: ['sms', 'whatsapp', 'email'] },
   { key: 'documents', ids: ['invoice', 'quotation', 'receipt', 'packing_slip', 'label', 'purchase_order'] },
-  { key: 'ai', ids: ['site_design_ai', 'site_design_theme', 'studio_change', 'showcase_redesign', 'showcase_picture'] },
+  // The Showcase design made for one owner is priced on the Showcase card, while it is sold.
+  { key: 'ai', ids: ['site_design_ai', 'site_design_theme', 'studio_change', 'showcase_picture'] },
 ]
 
 /** What a store pays per use from its wallet, as the book has it: messages, documents and AI work. */

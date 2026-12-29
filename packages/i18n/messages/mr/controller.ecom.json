@@ -842,7 +842,12 @@
       "title": "स्टोअरची गरज नाही",
       "body": "दोन्ही स्टोअर प्लॅनशिवाय स्वतंत्रपणे चालतात.",
       "showcaseCopy": "तुमच्या व्यवसायासाठी एका पानाची वेबसाइट, तुमचे काम, रिव्ह्यू आणि संपर्क माहितीसह. चौकशी थेट तुमच्याकडे येते.",
-      "showcasePrice": "{days} दिवसांची मोफत चाचणी, नंतर तुमच्या वॉलेटमधून {price}/महिना",
+      "showcaseSite": "तुमची साइट",
+      "showcaseSitePrice": "{days} दिवस मोफत, नंतर {price}/महिना",
+      "showcaseLanguages": "आणखी भाषा जोडा",
+      "showcaseLanguagesPrice": "+{price}/महिना",
+      "showcaseOwnDesign": "फक्त तुमच्यासाठी बनवलेले डिझाइन जोडा",
+      "showcaseOwnDesignPrice": "{price} एकदाच",
       "showcaseCta": "Showcase साइट बनवा",
       "apiTitle": "मेसेजिंग आणि कागदपत्र API",
       "apiCopy": "तुमच्या ॲपमधून ईमेल, SMS आणि WhatsApp पाठवा, आणि GST इनव्हॉइस, कोटेशन व लेबल PDF म्हणून तयार करा.",
@@ -898,7 +903,6 @@
         "site_design_ai": "AI ने स्टोअर डिझाइन",
         "site_design_theme": "थीमवरून स्टोअर डिझाइन",
         "studio_change": "तुमच्या साइटमध्ये AI बदल",
-        "showcase_redesign": "Showcase रीडिझाइन",
         "showcase_picture": "AI ने बनवलेले चित्र"
       }
     },

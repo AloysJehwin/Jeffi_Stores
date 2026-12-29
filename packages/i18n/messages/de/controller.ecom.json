@@ -842,7 +842,12 @@
       "title": "Kein Shop erforderlich",
       "body": "Beide funktionieren eigenständig, ohne Shop-Tarif.",
       "showcaseCopy": "Eine einseitige Website für Ihr Unternehmen mit Ihren Arbeiten, Bewertungen und Kontaktdaten. Anfragen gehen direkt an Sie.",
-      "showcasePrice": "{days} Tage kostenlos testen, danach {price}/Monat aus Ihrem Guthaben",
+      "showcaseSite": "Ihre Website",
+      "showcaseSitePrice": "{days, plural, one {{days} Tag} other {{days} Tage}} kostenlos, danach {price}/Monat",
+      "showcaseLanguages": "Weitere Sprachen hinzufügen",
+      "showcaseLanguagesPrice": "+{price}/Monat",
+      "showcaseOwnDesign": "Ein Design nur für Sie hinzufügen",
+      "showcaseOwnDesignPrice": "{price} einmalig",
       "showcaseCta": "Showcase-Website erstellen",
       "apiTitle": "API für Nachrichten und Dokumente",
       "apiCopy": "Versenden Sie E-Mails, SMS und WhatsApp-Nachrichten und erstellen Sie GST-Rechnungen, Angebote und Etiketten als PDF – direkt aus Ihrer eigenen App.",
@@ -898,7 +903,6 @@
         "site_design_ai": "Shop-Design durch KI",
         "site_design_theme": "Shop-Design aus einem Theme",
         "studio_change": "KI-Änderung an Ihrer Website",
-        "showcase_redesign": "Showcase-Neugestaltung",
         "showcase_picture": "Von KI erstelltes Bild"
       }
     },

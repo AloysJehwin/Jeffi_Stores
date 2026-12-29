@@ -14,8 +14,8 @@ import { linkUsedUp, linkView, readSignInLink, signInNext } from '@controller/li
 // Collapses to a single column on mobile with a compact brand header.
 // Server-guarded: an already-signed-in owner is bounced to the dashboard so the
 // auth form is never shown to an authenticated session. A plan picked on the pricing page
-// (?plan=&interval=) is carried through to /onboard, and so is ?service=showcase, which /onboard sends on to the Showcase
-// builder, and the shop name typed on the first page (?name=), which the store step starts with. ?next= returns to a
+// (?plan=&interval=) is carried through to /onboard, and so are ?service=showcase, which /onboard sends on to the Showcase
+// builder, ?service=store (straight to the store wizard), and the shop name typed on the first page (?name=), which the store step starts with. ?next= returns to a
 // claim link, a dashboard page or a store preview's "make this my store" (signInNext), and nowhere else. ?k= is a sign-in
 // link's code: the number behind it is looked up here and reaches the form only masked; an ended link opens the plain form.
 
@@ -48,7 +48,7 @@ export default async function AuthSplit({
   const picked = plan && plans.some(p => p.slug === plan) ? `plan=${plan}&interval=${interval === 'yearly' ? 'yearly' : 'monthly'}` : null
   const shop = service === 'showcase' ? null : typedStoreName(name)
   const onboardQuery =
-    [picked ?? (service === 'showcase' ? 'service=showcase' : null), shop ? `name=${encodeURIComponent(shop)}` : null].filter(Boolean).join('&') || null
+    [picked ?? (service === 'showcase' || service === 'store' ? `service=${service}` : null), shop ? `name=${encodeURIComponent(shop)}` : null].filter(Boolean).join('&') || null
   const found = mode === 'signin' ? await readSignInLink(k) : null
   const link = found && !linkUsedUp(found) ? found : null
   // Signed in already: the link's page only for the owner it was made for.

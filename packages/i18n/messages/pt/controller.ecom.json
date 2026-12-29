@@ -842,7 +842,12 @@
       "title": "Não precisa de loja",
       "body": "Ambos funcionam de forma independente, sem um plano de loja.",
       "showcaseCopy": "Um site de uma página para o seu negócio, com seus trabalhos, avaliações e dados de contato. Os pedidos de informação chegam direto para você.",
-      "showcasePrice": "Teste grátis de {days} dias e depois {price}/mês da sua carteira",
+      "showcaseSite": "Seu site",
+      "showcaseSitePrice": "{days, plural, one {{days} dia grátis} many {{days} dias grátis} other {{days} dias grátis}}, depois {price}/mês",
+      "showcaseLanguages": "Adicionar mais idiomas",
+      "showcaseLanguagesPrice": "+{price}/mês",
+      "showcaseOwnDesign": "Adicionar um design feito só para você",
+      "showcaseOwnDesignPrice": "{price} uma única vez",
       "showcaseCta": "Criar um site Showcase",
       "apiTitle": "API de mensagens e documentos",
       "apiCopy": "Envie e-mails, SMS e mensagens de WhatsApp e gere faturas com GST, orçamentos e etiquetas em PDF a partir do seu próprio app.",
@@ -898,7 +903,6 @@
         "site_design_ai": "Design da loja feito por IA",
         "site_design_theme": "Design da loja a partir de um tema",
         "studio_change": "Alteração com IA no seu site",
-        "showcase_redesign": "Redesign do Showcase",
         "showcase_picture": "Imagem criada por IA"
       }
     },

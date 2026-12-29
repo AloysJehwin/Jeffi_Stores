@@ -842,7 +842,12 @@
       "title": "સ્ટોરની જરૂર નથી",
       "body": "બંને સ્ટોર પ્લાન વગર સ્વતંત્ર રીતે ચાલે છે.",
       "showcaseCopy": "તમારા વ્યવસાય માટે એક પેજની વેબસાઇટ, તમારા કામ, રિવ્યૂ અને સંપર્ક વિગતો સાથે. પૂછપરછ સીધી તમારી પાસે આવે છે.",
-      "showcasePrice": "{days} દિવસની મફત ટ્રાયલ, પછી તમારા વૉલેટમાંથી {price}/મહિનો",
+      "showcaseSite": "તમારી સાઇટ",
+      "showcaseSitePrice": "{days} દિવસ મફત, પછી {price}/મહિને",
+      "showcaseLanguages": "વધુ ભાષાઓ ઉમેરો",
+      "showcaseLanguagesPrice": "+{price}/મહિને",
+      "showcaseOwnDesign": "ફક્ત તમારા માટે બનાવેલી ડિઝાઇન ઉમેરો",
+      "showcaseOwnDesignPrice": "{price} એક વાર",
       "showcaseCta": "Showcase સાઇટ બનાવો",
       "apiTitle": "મેસેજિંગ અને દસ્તાવેજ API",
       "apiCopy": "તમારી ઍપમાંથી ઈમેલ, SMS અને WhatsApp મોકલો, અને GST ઇન્વૉઇસ, ક્વોટેશન તથા લેબલ PDF રૂપે બનાવો.",
@@ -898,7 +903,6 @@
         "site_design_ai": "AI થી સ્ટોર ડિઝાઇન",
         "site_design_theme": "થીમથી સ્ટોર ડિઝાઇન",
         "studio_change": "તમારી સાઇટમાં AI ફેરફાર",
-        "showcase_redesign": "Showcase રીડિઝાઇન",
         "showcase_picture": "AI થી બનેલું ચિત્ર"
       }
     },

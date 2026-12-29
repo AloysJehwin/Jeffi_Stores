@@ -842,7 +842,12 @@
       "title": "स्टोर की ज़रूरत नहीं",
       "body": "दोनों स्टोर प्लान के बिना, अलग से चलते हैं।",
       "showcaseCopy": "आपके बिज़नेस के लिए एक पेज की वेबसाइट, आपके काम, रिव्यू और संपर्क जानकारी के साथ। पूछताछ सीधे आपके पास आती है।",
-      "showcasePrice": "{days} दिन का मुफ़्त ट्रायल, फिर आपके वॉलेट से {price}/महीना",
+      "showcaseSite": "आपकी साइट",
+      "showcaseSitePrice": "{days} दिन मुफ़्त, फिर {price}/महीना",
+      "showcaseLanguages": "और भाषाएँ जोड़ें",
+      "showcaseLanguagesPrice": "+{price}/महीना",
+      "showcaseOwnDesign": "सिर्फ़ आपके लिए बना डिज़ाइन जोड़ें",
+      "showcaseOwnDesignPrice": "{price} एक बार",
       "showcaseCta": "Showcase साइट बनाएँ",
       "apiTitle": "मैसेजिंग और दस्तावेज़ API",
       "apiCopy": "अपने ऐप से ईमेल, SMS और WhatsApp भेजें, और GST इनवॉइस, कोटेशन व लेबल PDF में बनाएँ।",
@@ -898,7 +903,6 @@
         "site_design_ai": "AI से स्टोर डिज़ाइन",
         "site_design_theme": "थीम से स्टोर डिज़ाइन",
         "studio_change": "आपकी साइट में AI बदलाव",
-        "showcase_redesign": "Showcase रीडिज़ाइन",
         "showcase_picture": "AI से बनी तस्वीर"
       }
     },

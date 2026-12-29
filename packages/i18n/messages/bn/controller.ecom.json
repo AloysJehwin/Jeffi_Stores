@@ -842,7 +842,12 @@
       "title": "স্টোর লাগবে না",
       "body": "দুটোই স্টোর প্ল্যান ছাড়া নিজে নিজে চলে।",
       "showcaseCopy": "আপনার ব্যবসার জন্য এক পাতার ওয়েবসাইট, আপনার কাজ, রিভিউ ও যোগাযোগের তথ্যসহ। জিজ্ঞাসা সরাসরি আপনার কাছে আসে।",
-      "showcasePrice": "{days} দিনের ফ্রি ট্রায়াল, তারপর আপনার ওয়ালেট থেকে {price}/মাস",
+      "showcaseSite": "আপনার সাইট",
+      "showcaseSitePrice": "{days} দিন ফ্রি, তারপর {price}/মাস",
+      "showcaseLanguages": "আরও ভাষা যোগ করুন",
+      "showcaseLanguagesPrice": "+{price}/মাস",
+      "showcaseOwnDesign": "শুধু আপনার জন্য তৈরি ডিজাইন যোগ করুন",
+      "showcaseOwnDesignPrice": "{price} একবার",
       "showcaseCta": "Showcase সাইট তৈরি করুন",
       "apiTitle": "মেসেজিং ও ডকুমেন্টস API",
       "apiCopy": "আপনার অ্যাপ থেকে ইমেল, SMS ও WhatsApp পাঠান, আর GST ইনভয়েস, কোটেশন ও লেবেল PDF হিসেবে তৈরি করুন।",
@@ -898,7 +903,6 @@
         "site_design_ai": "AI দিয়ে স্টোর ডিজাইন",
         "site_design_theme": "থিম থেকে স্টোর ডিজাইন",
         "studio_change": "আপনার সাইটে AI পরিবর্তন",
-        "showcase_redesign": "Showcase রিডিজাইন",
         "showcase_picture": "AI-তে তৈরি ছবি"
       }
     },
