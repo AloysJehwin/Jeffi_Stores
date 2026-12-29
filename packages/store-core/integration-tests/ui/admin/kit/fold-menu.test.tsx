@@ -192,6 +192,16 @@ describe('the "…" menu by keyboard', () => {
     expect(more()).toHaveFocus()
   })
 
+  it('closes on Escape when a tap opened it and the focus stayed on "…"', () => {
+    corner()
+    act(() => more().focus())
+    fireEvent.click(more(), { detail: 1 })
+    expect(more()).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.keyDown(more(), { key: 'Escape' })
+    expect(more()).toHaveAttribute('aria-expanded', 'false')
+    expect(more()).toHaveFocus()
+  })
+
   it('closes when Tab leaves it', () => {
     corner()
     fireEvent.keyDown(more(), { key: 'ArrowDown' })
