@@ -38,17 +38,36 @@ async function refit(site: ShowcaseSiteRow | null): Promise<void> {
   }
 }
 
+const rec = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
+const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
+
+/**
+ * What the owner left as their copy had it (`base`: the form as last loaded or saved) keeps the site's value now, so
+ * a copy older than a write made meanwhile ("Write it for me", the call) never erases it; what they changed is theirs.
+ */
+function untouched<T extends object>(sent: T, base: object, now: object): T {
+  const out: Record<string, unknown> = { ...sent }
+  for (const k of new Set([...Object.keys(sent), ...Object.keys(base), ...Object.keys(now)])) {
+    if (!same(rec(sent)[k], rec(base)[k])) continue
+    if (rec(now)[k] === undefined) delete out[k]
+    else out[k] = rec(now)[k]
+  }
+  return out as T
+}
+
 /**
  * The Details step (or the editor's forms) saved for `siteId`, or, without one, a new draft created on the first save
  * that has a name and an address. `content` is left as it is when not sent. A draft's address may change; a live
- * site's not. A `siteId` the owner doesn't own is refused.
+ * site's not. A `siteId` the owner doesn't own is refused. With `base`, only what the owner changed is written.
  */
-export async function saveShowcaseDetails(ownerId: string, siteId: unknown, input: { slug?: unknown; business?: unknown; content?: unknown }): Promise<SaveResult> {
+export async function saveShowcaseDetails(ownerId: string, siteId: unknown, input: { slug?: unknown; business?: unknown; content?: unknown; base?: unknown }): Promise<SaveResult> {
   const site = siteId == null || siteId === '' ? null : await ownedShowcase(ownerId, siteId)
   if (siteId != null && siteId !== '' && !site) return done(null)
+  const base = site ? rec(input.base) : {}
   // The page's words and the wishes kept for a custom design stay unless the input sends its own.
   const kept = site ? { words: site.content?.words, wishes: site.content?.wishes } : {}
-  const content = input.content === undefined ? undefined : cleanContent({ ...kept, ...(input.content && typeof input.content === 'object' ? input.content : {}) })
+  const sentContent = input.content === undefined ? undefined : cleanContent({ ...kept, ...rec(input.content) })
+  const content = sentContent && site && base.content !== undefined ? untouched(sentContent, cleanContent(base.content), site.content ?? {}) : sentContent
   if (input.business === undefined && site) {
     if (!content) return { ok: true, site }
     const updated = await updateShowcase(site.id, { content })
@@ -56,7 +75,8 @@ export async function saveShowcaseDetails(ownerId: string, siteId: unknown, inpu
     return done(updated)
   }
   // The map link read as its place now (a few seconds at most), unless the site already had it for this link.
-  const business = await withMapPin(cleanBusiness(input.business), site?.business)
+  const sent = cleanBusiness(input.business)
+  const business = await withMapPin(site && base.business !== undefined ? untouched(sent, cleanBusiness(base.business), site.business) : sent, site?.business)
   if (!site) {
     if (business.name.length < 2) return { ok: false, error: 'Give your business a name.', field: 'name' }
     const created = await createShowcaseDraft({ ownerId, tenantId: await ownerWorkspace(ownerId, business.name), slug: String(input.slug ?? ''), business, content })

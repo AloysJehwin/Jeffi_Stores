@@ -62,6 +62,28 @@ describe('saveShowcaseDetails, the content', () => {
   })
 })
 
+describe('saveShowcaseDetails, a copy older than the site', () => {
+  it('keeps what the owner did not change since their copy, and takes what they did, emptied too', async () => {
+    const SITE = '9c3f2c52-1b7e-4a39-9a4f-0d6c0b7c2d14'
+    // "Write it for me" wrote a profession, an about, a description and a question after the form was loaded.
+    m.getOwnedShowcase.mockResolvedValue({
+      id: SITE,
+      slug: 'tailor',
+      business: { name: 'Sample Tailors', phone: '+91 90000 00000', profession: 'Tailor', about: 'Shirts made to measure.' },
+      content: { services: [{ title: 'Shirts', description: 'Made to measure.', ai: true }], work: [], reviews: [], stats: [], faqs: [{ q: 'Do you alter?', a: 'Yes.', ai: true }] },
+    })
+    m.updateShowcase.mockImplementation(async (_id: string, patch: object) => ({ id: SITE, slug: 'tailor', ...patch }))
+    const base = { business: { name: 'Sample Tailors', phone: '+91 90000 00000', profession: '', about: '' }, content: { services: [{ title: 'Shirts' }], work: [], reviews: [], stats: [], faqs: [] } }
+    await saveShowcaseDetails('owner-1', SITE, { base, business: { ...base.business, hours: '9 to 7' }, content: { ...base.content, reviews: [{ name: 'Asha R', quote: 'Lovely fit' }] } })
+    const patch = m.updateShowcase.mock.calls[0][1]
+    expect(patch.business).toMatchObject({ profession: 'Tailor', about: 'Shirts made to measure.', hours: '9 to 7', phone: '+91 90000 00000' })
+    expect(patch.content).toMatchObject({ services: [{ title: 'Shirts', description: 'Made to measure.' }], faqs: [{ q: 'Do you alter?' }], reviews: [{ name: 'Asha R' }] })
+    await saveShowcaseDetails('owner-1', SITE, { base: { business: { name: 'Sample Tailors', about: 'Shirts made to measure.' } }, business: { name: 'Sample Tailors', about: '' } })
+    expect(m.updateShowcase.mock.calls[1][1].business).toMatchObject({ profession: 'Tailor' })
+    expect(m.updateShowcase.mock.calls[1][1].business.about).toBeUndefined()
+  })
+})
+
 describe('saveShowcaseDetails, the map link', () => {
   const SITE = '6f0f1c52-1b7e-4a39-9a4f-0d6c0b7c2d11'
   const PLACE = 'https://www.google.com/maps/place/Lens/@13.05,80.25,17z/data=!3m1!4b1!8m2!3d13.0512!4d80.2489'
