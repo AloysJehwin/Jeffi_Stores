@@ -39,8 +39,8 @@ interface Props {
   onDownloadLabels: (req: PickupRequest) => void | Promise<void>
   onRefresh: (req: PickupRequest) => void | Promise<void>
   onStatusChange: (req: PickupRequest, status: Status) => void | Promise<void>
-  onCancel: (id: string) => void | Promise<void>
-  onReschedule: () => void | Promise<void>
+  onCancel: (id: string) => void | Promise<unknown>
+  onReschedule: () => void | Promise<unknown>
   onAddAwb: (pickupId: string) => void | Promise<void>
 }
 

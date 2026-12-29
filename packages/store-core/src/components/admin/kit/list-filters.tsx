@@ -180,10 +180,11 @@ export function ListFilters({
     nav.push(`${pathname}${qs ? `?${qs}` : ''}`)
   }
   const chip = (f: FilterField, phone = false) => {
-    const { label, full } = fitLabel(chipLabel(f, params, chipWords))
+    const text = chipLabel(f, params, chipWords)
+    const { label, full } = fitLabel(text)
     return (
-      <span key={paramNamesOf(f)[0]} className={phone ? `${chipCls} max-w-[14rem] shrink-0` : full ? `${chipCls} min-w-0 max-w-full` : chipCls} title={phone ? (full ?? label) : full}>
-        {phone ? <span className="truncate">{full ?? label}</span> : label}
+      <span key={paramNamesOf(f)[0]} className={phone ? `${chipCls} max-w-[14rem] shrink-0` : full ? `${chipCls} min-w-0 max-w-full` : chipCls} title={phone ? text : full}>
+        {phone ? <span className="truncate">{text}</span> : label}
         <button type="button" onClick={() => remove(f)} aria-label={t('filters.removeNamed', { label: f.label })} className="relative hit-44 shrink-0">
           <X className="h-3 w-3" />
         </button>
