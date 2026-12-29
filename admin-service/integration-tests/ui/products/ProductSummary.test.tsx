@@ -11,7 +11,7 @@ vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
 import { ProductSummary } from '@admin/app/(admin)/admin/products/[id]/view/_components/ProductSummary'
 
 const valueOf = (label: string) => screen.getByText(label).nextElementSibling?.textContent
-const shelf = (code: string, quantity: number | string, variant_id: string | null = null) => ({ location_display_code: code, quantity: quantity as number, variant_id, sub_variant_id: null })
+const shelf = (code: string, quantity: number | string, variant_id: string | null = null, sub_variant_id: string | null = null) => ({ location_display_code: code, quantity: quantity as number, variant_id, sub_variant_id })
 const ready = (rows: ReturnType<typeof shelf>[]) => ({ rows, state: 'ready' as const })
 
 beforeEach(() => {
@@ -53,7 +53,8 @@ describe('the summary of a product', () => {
   })
 
   it('counts the pieces on shelves, each shelf once, and what still waits for one', () => {
-    render(<ProductSummary p={{ id: 'p1', inventory_quantity: 245 }} shelf={ready([shelf('A-1', 120, 'v1'), shelf('A-1', '30', 'v2'), shelf('B-2', 50)])} />)
+    const p = { id: 'p1', has_variants: true, variant_inventory_total: 245, product_variants: [{ id: 'v1', inventory_quantity: 165 }, { id: 'v2', inventory_quantity: '80' }] }
+    render(<ProductSummary p={p} shelf={ready([shelf('A-1', 120, 'v1'), shelf('A-1', '30', 'v2'), shelf('B-2', 50, 'v2')])} />)
     expect(valueOf('On shelves')).toBe('200')
     expect(screen.getByText('45 not placed yet')).toBeInTheDocument()
     // The shelves stand with their figure, not across the card.
@@ -76,6 +77,30 @@ describe('the summary of a product', () => {
     expect(screen.getByText('Could not load this')).toBeInTheDocument()
     rerender(<ProductSummary p={p} />)
     expect(screen.queryByText('On shelves')).toBeNull()
+  })
+
+  it('warns when the shelves hold more than the stock, instead of saying all is placed', () => {
+    render(<ProductSummary p={{ id: 'p1', inventory_quantity: 10 }} shelf={ready([shelf('A-1', 12)])} />)
+    expect(screen.getByText('Shelves hold 2 more than the stock')).toHaveClass('text-orange-600')
+    expect(screen.queryByText('All placed')).toBeNull()
+  })
+
+  it('weighs each option and sub-option on its own: one not placed, another over its stock', () => {
+    const p = {
+      id: 'p1', has_variants: true, variant_inventory_total: 20,
+      product_variants: [
+        { id: 'v1', inventory_quantity: 10 },
+        { id: 'v2', inventory_quantity: 0 },
+        { id: 'v3', sub_variant_type_on: true, sub_variants: [{ id: 's1', inventory_quantity: 5 }, { id: 's2', inventory_quantity: 5 }] },
+      ],
+    }
+    render(<ProductSummary p={p} shelf={ready([shelf('A-1', 10, 'v2'), shelf('A-2', 5, 'v3', 's1')])} />)
+    expect(screen.getByText('Shelves hold 10 more than the stock · 15 not placed yet')).toBeInTheDocument()
+  })
+
+  it('counts a measured stock to the thousandth: 0.7 kg and 0.1 kg on shelves is all of 0.8 kg', () => {
+    render(<ProductSummary p={{ id: 'p1', inventory_quantity: '0.800' }} shelf={ready([shelf('A-1', 0.7), shelf('B-2', 0.1)])} />)
+    expect(screen.getByText('All placed')).toHaveClass('text-green-600')
   })
 
   it("says what it is in the form's words and leaves out what is not set", () => {

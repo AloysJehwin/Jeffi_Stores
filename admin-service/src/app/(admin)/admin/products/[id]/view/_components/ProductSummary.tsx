@@ -11,7 +11,8 @@ import { Sk } from '@/components/admin/kit/skeleton'
 import { FieldGrid, Row } from './fields'
 import type { ShelfStock } from './hooks'
 import { ShelfBadges } from './ShelfBadges'
-import { GREEN, ORANGE, RED, discountPct, shelfTotals, stockQty, word } from './product-view'
+import { round3 } from '@/lib/shared/number-display'
+import { GREEN, ORANGE, RED, discountPct, placement, shelfTotals, stockQty, word } from './product-view'
 
 function Figure({ label, value, children, className = '' }: { label: string; value: ReactNode; children?: ReactNode; className?: string }) {
   return (
@@ -38,9 +39,14 @@ export function ProductSummary({ p, shelf }: { p: any; shelf?: ShelfStock | null
   const qty = stockQty(p)
   const tone = qty === 0 ? RED : p.stock_status === 'Low Stock' ? ORANGE : GREEN
   const stockLine = [word(t, 'stock', p.stock_status), p.has_variants ? t('products.view.overview.listedOnline', { qty: fmt.number(Number(p.variant_stock_total || 0)) }) : '']
-  const places = shelf?.state === 'ready' ? shelfTotals(shelf.rows) : []
-  const placed = places.reduce((n, r) => n + r.quantity, 0)
-  const waiting = Math.max(0, qty - placed)
+  const rows = shelf?.state === 'ready' ? shelf.rows : []
+  const places = shelfTotals(rows)
+  const placed = round3(places.reduce((n, r) => n + r.quantity, 0))
+  const { waiting, over } = placement(p, rows)
+  const placedLine = [
+    over ? t('shelvingParts.placement.overStock', { amount: fmt.number(over) }) : '',
+    waiting ? t('products.view.overview.notPlaced', { qty: fmt.number(waiting) }) : '',
+  ].filter(Boolean)
   const what = !!(p.categories?.name || p.brands?.name || p.condition)
   const flags = !!(p.is_featured || p.fragile || p.hazardous || p.flammable)
   return (
@@ -70,9 +76,9 @@ export function ProductSummary({ p, shelf }: { p: any; shelf?: ShelfStock | null
             className="col-span-2 sm:col-span-1"
           >
             {shelf.state === 'failed' && <dd className={meta}>{tk('states.couldNotLoad')}</dd>}
-            {shelf.state === 'ready' && qty > 0 && (
-              <dd className={`mt-1 text-xs ${waiting ? ORANGE : GREEN}`}>
-                {waiting ? t('products.view.overview.notPlaced', { qty: fmt.number(waiting) }) : t('products.view.overview.allPlaced')}
+            {shelf.state === 'ready' && (qty > 0 || placed > 0) && (
+              <dd className={`mt-1 text-xs ${placedLine.length ? ORANGE : GREEN}`}>
+                {placedLine.join(' · ') || t('products.view.overview.allPlaced')}
               </dd>
             )}
             {places.length > 0 && (
