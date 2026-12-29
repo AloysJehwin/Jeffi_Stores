@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 
 vi.mock('@/components/admin/AdminSelect', () => ({
   default: ({ value, onChange, options, ...rest }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) => (
@@ -150,5 +150,33 @@ describe('ExecutionDetail extras', () => {
     render(<ExecutionDetail executionId="x1" onClose={vi.fn()} />)
     expect(await screen.findByText(/The workflow is paused/)).toBeTruthy()
   })
-})
 
+  it('keeps one status and Open run on a phone, folds the rest behind "…" and asks before deleting', async () => {
+    const real = window.matchMedia
+    window.matchMedia = ((q: string) => ({ matches: q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
+    const rects = vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([{ width: 1, height: 1 }] as unknown as DOMRectList)
+    try {
+      routes = {
+        [`GET ${API}/executions/x1`]: () => ({ execution: row({ mode: 'test', dry: true }), runs: [run], runsTotal: 1 }),
+        [`DELETE ${API}/executions/x1`]: () => ({ ok: true }),
+      }
+      const onClose = vi.fn()
+      render(<ExecutionDetail executionId="x1" onClose={onClose} />)
+      await screen.findByText('25 of 40')
+      const corner = document.querySelector('.action-corner')!
+      expect(corner.getAttribute('data-fold')).toBe('menu')
+      expect(corner.querySelector('[data-fold-primary] a')!.textContent).toBe('Open run')
+      expect(screen.getAllByRole('menuitem').map(i => i.getAttribute('aria-label') || i.textContent)).toEqual(['Refresh execution', 'Cancel execution', 'Delete execution', 'Close execution'])
+      expect(screen.getByText('Dry run').closest('.max-md\\:hidden')).toBeTruthy()
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Delete execution' }))
+      const dialog = await screen.findByRole('dialog')
+      expect(dialog.textContent).toContain('deleted for good')
+      expect(calls.some(c => c.init?.method === 'DELETE')).toBe(false)
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Delete it and its runs' }))
+      await waitFor(() => expect(onClose).toHaveBeenCalled())
+    } finally {
+      window.matchMedia = real
+      rects.mockRestore()
+    }
+  })
+})

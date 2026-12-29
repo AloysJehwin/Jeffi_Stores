@@ -1,26 +1,27 @@
 import 'server-only'
-import { abroadPriceInr, documentPriceInr, messagePriceInr, type DocumentType } from '@jeffi/pricing'
+import { SHOWCASE_PRICES_INR, abroadPriceInr, documentPriceInr, messagePriceInr, type DocumentType } from '@jeffi/pricing'
 import type { Catalog, PresetKey } from '@/lib/compute/spec'
 import { addonPrices } from '@/lib/billing/requested-addons'
 import { loadMessagePricing } from '@/lib/billing/message-pricing'
-import { SHOWCASE_MULTILINGUAL_PRICE_INR, SHOWCASE_PICTURE_PRICE_INR, SHOWCASE_PRICE_INR, SHOWCASE_REDESIGN_PRICE_INR } from '@/lib/showcase/types'
 import { controlPlanePool } from '@/lib/tenant-registry'
-import { PLATFORM_CURRENCY } from '@/hooks/usePlatformMoney'
 import { computePlans, getCatalog, type PlanOption } from '@controller/lib/compute/catalog'
 import { YEARLY_MULTIPLIER } from '@controller/lib/billing/lines'
-import { CORRECTIONS_FREE_PER_WEEK, CORRECTION_PRICE_INR, DESIGN_PRICES } from '@controller/lib/site-studio/allowance'
+import { couponsApply } from '@controller/lib/billing/currency'
+import { CORRECTIONS_FREE_PER_WEEK, DESIGN_PRICES } from '@controller/lib/site-studio/allowance'
 import { toCoupon, whyNot } from '@controller/lib/platform-coupons/claims'
 import { planOffPaise } from '@controller/lib/platform-coupons/terms'
 import type { CouponBenefit } from '@controller/lib/platform-coupons/types'
 import { HOME_COUNTRY, normalCountry } from './signup-countries'
+import { RUPEES, countryMoney, type BookMoney } from './country-prices'
 import {
-  chargedMonthInr, localAmount, planSizes, sizeSpec, splitTax,
+  chargedMonthInr, planSizes, sizeSpec, splitTax,
   type AddonLineId, type Amount, type BookOffer, type PlanPrice, type PlanPriceBook, type SizePrice, type UnitId, type UnitPrice,
 } from './plan-price-book'
 
 // The store plans' prices for one country: the pricing page shows them, the plan choice prices with the same functions
 // (./plan-price-book.ts), the checkout charges them. India: plan fee with GST in it, servers at the plan's margin with GST
-// on top, whole rupees. Abroad, until the console sets a country's currency and tax: the same rupee totals, no tax line.
+// on top, whole rupees. Abroad: the same rupee totals with no tax line, or the country's own currency once its prices are
+// confirmed in the console and billing can charge it (./country-prices.ts).
 
 const r2 = (n: number) => Math.round(n * 100) / 100
 const TTL_MS = 60_000
@@ -34,24 +35,26 @@ interface Ctx {
   tax: Tax
   months: number
   offer: Offer | null
-  local: (inr: number) => number
+  money: BookMoney
 }
 
-function pair(monthInr: number, c: Ctx): { month: Amount; year: Amount } {
-  const month = c.local(monthInr)
+function pair(monthInr: number, c: Ctx, plan?: { slug: string; size: string }): { month: Amount; year: Amount } {
+  const month = c.money.month(monthInr, plan)
   return { month: splitTax(month, c.tax), year: splitTax(r2(month * c.months), c.tax) }
 }
 
 function sizePrice(plan: PlanOption, size: PresetKey, c: Ctx): SizePrice | null {
   const monthInr = chargedMonthInr(sizeSpec(size), plan, c.catalog)
   if (monthInr == null) return null
-  const out: SizePrice = { size, ...pair(monthInr, c) }
+  const out: SizePrice = { size, ...pair(monthInr, c, { slug: plan.slug, size }) }
   if (size !== 'shared') {
     const db = chargedMonthInr(sizeSpec(size, true), plan, c.catalog)
     if (db != null) out.dedicatedDb = pair(db, c)
   }
   const off = c.offer ? planOffPaise(c.offer.benefit, { slug: plan.slug, monthlyPaise: monthInr * 100 }) / 100 : 0
-  if (c.offer && off > 0) out.offer = { month: splitTax(c.local(r2(monthInr - off)), c.tax), months: c.offer.months }
+  // Abroad the same share off the month's price, own prices included.
+  const offMonth = () => (c.money.fx ? c.money.normal(out.month.total * (1 - off / monthInr)) : r2(monthInr - off))
+  if (c.offer && off > 0) out.offer = { month: splitTax(offMonth(), c.tax), months: c.offer.months }
   return out
 }
 
@@ -97,8 +100,8 @@ export async function publicOffer(country: string, now = new Date()): Promise<Of
 
 const DOCUMENTS: DocumentType[] = ['invoice', 'quotation', 'receipt', 'packing_slip', 'label', 'purchase_order']
 
-/** Per message (to the country's own numbers), per document and per AI job. */
-function unitPrices(country: string, local: (inr: number) => number): UnitPrice[] {
+/** Per message (to the country's own numbers), per document and per AI job; a country's own price of one first. */
+function unitPrices(country: string, money: BookMoney): UnitPrice[] {
   const india = country === HOME_COUNTRY
   const rows: (Omit<UnitPrice, 'amount'> & { inr: number | null })[] = [
     { id: 'sms', inr: india ? messagePriceInr('sms') : abroadPriceInr('sms', country) },
@@ -107,52 +110,58 @@ function unitPrices(country: string, local: (inr: number) => number): UnitPrice[
     ...DOCUMENTS.map(d => ({ id: d as UnitId, inr: documentPriceInr(d) })),
     { id: 'site_design_ai', inr: DESIGN_PRICES.ai.priceInr, list: DESIGN_PRICES.ai.listInr },
     { id: 'site_design_theme', inr: DESIGN_PRICES.theme.priceInr, list: DESIGN_PRICES.theme.listInr },
-    { id: 'studio_change', inr: CORRECTION_PRICE_INR, freePerWeek: CORRECTIONS_FREE_PER_WEEK },
-    { id: 'showcase_redesign', inr: SHOWCASE_REDESIGN_PRICE_INR },
-    { id: 'showcase_picture', inr: SHOWCASE_PICTURE_PRICE_INR },
+    { id: 'studio_change', inr: SHOWCASE_PRICES_INR.studio_change, freePerWeek: CORRECTIONS_FREE_PER_WEEK },
+    { id: 'showcase_redesign', inr: SHOWCASE_PRICES_INR.showcase_redesign },
+    { id: 'showcase_picture', inr: SHOWCASE_PRICES_INR.showcase_picture },
   ]
   return rows
     .filter(r => r.inr != null && r.inr > 0)
-    .map(({ inr, list, ...r }) => ({ ...r, amount: local(inr!), ...(list && list > inr! ? { list: local(list) } : {}) }))
+    .map(({ inr, list, ...r }) => ({ ...r, amount: money.own(r.id) ?? money.unit(inr!), ...(list && list > inr! ? { list: money.unit(list) } : {}) }))
 }
 
-async function makeBook(country: string, now: Date): Promise<PlanPriceBook> {
+async function makeBook(country: string, now: Date, tenantId: string | null = null): Promise<PlanPriceBook> {
   const india = country === HOME_COUNTRY
   // The message sheet is loaded with the rest: the unit prices read it.
-  const [catalog, plans, addons, offer] = await Promise.all([
+  const [catalog, plans, addons, found, , money] = await Promise.all([
     getCatalog(),
     computePlans(),
     addonPrices().catch(() => []),
     publicOffer(country, now).catch(() => null),
     loadMessagePricing().catch(() => null),
+    countryMoney(country, { tenantId }).catch(() => RUPEES),
   ])
-  const money = { currency: PLATFORM_CURRENCY, fx: null }
-  const local = (inr: number) => localAmount(money, inr)
+  // A coupon holds on rupee bills only: a book in another currency offers none, as its checkout takes none.
+  const offer = couponsApply(money.currency) ? found : null
   const tax: Tax = india ? { name: 'GST', rate: catalog.settings.gstRate, shown: true } : { name: null, rate: 0, shown: false }
-  const c: Ctx = { catalog, tax, months: YEARLY_MULTIPLIER, offer, local }
+  const c: Ctx = { catalog, tax, months: YEARLY_MULTIPLIER, offer, money }
   const monthly: [AddonLineId, number | undefined][] = [
     ['messaging', addons.find(a => a.id === 'messaging')?.priceInr],
     ['ad_free', addons.find(a => a.id === 'ad_free')?.priceInr],
-    ['showcase_site', SHOWCASE_PRICE_INR],
-    ['showcase_multilingual', SHOWCASE_MULTILINGUAL_PRICE_INR],
+    ['showcase_site', SHOWCASE_PRICES_INR.showcase_site],
+    ['showcase_multilingual', SHOWCASE_PRICES_INR.showcase_multilingual],
   ]
   const bookOffer = offer ? (({ benefit: _b, ...rest }: Offer): BookOffer => rest)(offer) : null
   return {
     country,
-    ...money,
+    currency: money.currency,
+    fx: money.fx,
     tax,
     yearlyMonths: YEARLY_MULTIPLIER,
     plans: [...plans].sort((a, b) => a.tier - b.tier).map(p => planPrice(p, c)).filter((p): p is PlanPrice => !!p),
-    addons: monthly.filter((a): a is [AddonLineId, number] => !!a[1] && a[1] > 0).map(([id, inr]) => ({ id, month: splitTax(local(inr), tax) })),
-    units: unitPrices(country, local),
+    addons: monthly.filter((a): a is [AddonLineId, number] => !!a[1] && a[1] > 0).map(([id, inr]) => ({ id, month: splitTax(money.own(id) ?? money.month(inr), tax) })),
+    units: unitPrices(country, money),
     offer: bookOffer,
     at: now.toISOString(),
   }
 }
 
-/** The store plans' prices for a country (ISO alpha-2; one we don't know is priced as abroad). Kept a minute per country. */
-export async function planPricesFor(country: string, opts: { now?: Date; fresh?: boolean } = {}): Promise<PlanPriceBook> {
+/**
+ * The store plans' prices for a country (ISO alpha-2; one we don't know is priced as abroad). Kept a minute per country.
+ * With `tenantId`, the version of its country's prices that store pays (fixed when it subscribed), never kept.
+ */
+export async function planPricesFor(country: string, opts: { now?: Date; fresh?: boolean; tenantId?: string | null } = {}): Promise<PlanPriceBook> {
   const code = normalCountry(country) || HOME_COUNTRY
+  if (opts.tenantId && code !== HOME_COUNTRY) return makeBook(code, opts.now ?? new Date(), opts.tenantId)
   const hit = memo.get(code)
   if (!opts.fresh && !opts.now && hit && Date.now() - hit.at < TTL_MS) return hit.book
   const book = makeBook(code, opts.now ?? new Date())

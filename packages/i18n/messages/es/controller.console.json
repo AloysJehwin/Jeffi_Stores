@@ -74,6 +74,378 @@
       "footer": "{brand}. Este es un mensaje de seguridad automático. No respondas."
     }
   },
+  "tenantTabs": {
+    "overview": {
+      "otherBusinesses": "Otros negocios"
+    }
+  },
+  "tenants": {
+    "same": {
+      "tab": "¿Mismo cliente?",
+      "title": "Clientes que se parecen",
+      "hint": "El mismo correo, teléfono o número fiscal en dos o más clientes. Fusiónalos cuando sean una sola persona.",
+      "more": "Los {shown} grupos más recientes de {total}. Fusiona estos para ver el resto.",
+      "loadFailed": "No se pudieron cargar los clientes parecidos.",
+      "retry": "Reintentar",
+      "empty": "No hay dos clientes que se parezcan.",
+      "emptyBody": "Aquí aparecen los clientes que comparten correo, teléfono o número fiscal.",
+      "colCustomers": "Clientes",
+      "colWhy": "Por qué",
+      "reason": {
+        "mail": "Mismo correo",
+        "phone": "Mismo teléfono",
+        "tax": "Mismo número fiscal"
+      },
+      "since": "desde {date}",
+      "noBusiness": "Aún sin negocio",
+      "merge": "Fusionar",
+      "noun": "grupos",
+      "merges": {
+        "title": "Fusiones anteriores",
+        "show": "Mostrar ({count})",
+        "hide": "Ocultar",
+        "empty": "Aún no hay fusiones.",
+        "colKept": "Conservado",
+        "colMerged": "Fusionado",
+        "colBusinesses": "Negocios movidos",
+        "colWhen": "Cuándo",
+        "by": "por {who}",
+        "undo": "Deshacer",
+        "undone": "Deshecha",
+        "undoTitle": "¿Deshacer esta fusión?",
+        "undoMessage": "Lo que se movió vuelve a {email}, que vuelve a iniciar sesión como sí mismo. Los cambios hechos desde entonces se quedan donde están.",
+        "undoDone": "Fusión deshecha",
+        "undoFailed": "No se pudo deshacer la fusión.",
+        "undoRefused": {
+          "undone": "Esta fusión ya se deshizo.",
+          "laterMerge": "El cliente conservado se fusionó después con otro. Deshaz primero esa fusión.",
+          "notFound": "Esta fusión ya no existe."
+        },
+        "noun": "fusiones"
+      },
+      "dialog": {
+        "title": "Fusionar clientes",
+        "description": "Una persona, dos clientes: todo pasa al que conservas. Puedes deshacerlo en Fusiones anteriores.",
+        "keep": "Conservar",
+        "mergeIn": "Cliente que se fusiona",
+        "name": "Nombre que se conserva",
+        "loading": "Comprobando qué se mueve…",
+        "loadFailed": "No se pudo comprobar qué se mueve.",
+        "retry": "Reintentar",
+        "moves": "Pasa a {email}",
+        "businesses": "{count, plural, one {{count} negocio, con sus datos fiscales, monedero y facturas:} many {{count} de negocios, cada uno con sus datos fiscales, monedero y facturas:} other {{count} negocios, cada uno con sus datos fiscales, monedero y facturas:}}",
+        "site": "El sitio {name}",
+        "wallet": "Dinero del monedero: {amount}",
+        "invoices": "{count, plural, one {{count} factura} many {{count} de facturas} other {{count} facturas}}, {amount} en total",
+        "conversations": "{count, plural, one {{count} conversación de soporte} many {{count} de conversaciones de soporte} other {{count} conversaciones de soporte}}",
+        "leads": "{count, plural, one {{count} posible cliente de llamadas y mensajes} many {{count} de posibles clientes de llamadas y mensajes} other {{count} posibles clientes de llamadas y mensajes}}",
+        "nothingMoves": "No hay negocio, sitio, dinero, conversación ni posible cliente que mover.",
+        "shared": "Ambos ya llevan {names}: solo se quita el segundo vínculo.",
+        "phone": "El teléfono {phone} pasa al cliente conservado.",
+        "stays": "{count, plural, one {{count} registro pequeño se queda con {email}: el cliente conservado ya tiene el suyo.} many {{count} de registros pequeños se quedan con {email}: el cliente conservado ya tiene los suyos.} other {{count} registros pequeños se quedan con {email}: el cliente conservado ya tiene los suyos.}}",
+        "signIn": "Desde entonces {email} y su teléfono inician sesión como {main}.",
+        "blocked": {
+          "same": "Elige dos clientes distintos.",
+          "merged": "Uno de ellos ya se fusionó.",
+          "system": "La cuenta del sistema de prospección no se puede fusionar.",
+          "bank": "{email} tiene datos bancarios propios y más de un negocio. Da primero a cada negocio sus propios datos bancarios.",
+          "notFound": "Uno de ellos ya no existe."
+        },
+        "typeToConfirm": "Escribe {email} para confirmar",
+        "confirm": "Fusionar",
+        "merging": "Fusionando…",
+        "merged": "{email} fusionado con {main}",
+        "mismatch": "Escribe {email} exactamente.",
+        "nameInvalid": "Elige uno de los dos nombres.",
+        "failed": "No se pudieron fusionar.",
+        "networkError": "Error de red. Inténtalo de nuevo."
+      }
+    }
+  },
+  "tenantDetail": {
+    "deleteCustomer": {
+      "button": "Eliminar",
+      "title": "¿Eliminar \"{slug}\"?",
+      "titleResume": "Terminar de eliminar \"{slug}\"",
+      "description": "Este cliente no tiene tienda. Lo que usa se elimina ahora; las facturas y los pagos se conservan, como exige la ley.",
+      "loading": "Comprobando qué tiene este cliente…",
+      "loadFailed": "No se pudo cargar lo que tiene este cliente.",
+      "retry": "Reintentar",
+      "goes": "Lo que se elimina",
+      "stays": "Lo que se conserva",
+      "site": "El sitio {host}",
+      "siteDomains": "y su dirección propia {domains}",
+      "subscriptions": "Su plan y complementos: no se cobra nada más",
+      "keys": "{count, plural, one {{count} clave de API} many {{count} claves de API} other {{count} claves de API}}",
+      "templates": "{count, plural, one {{count} plantilla de mensaje} many {{count} plantillas de mensaje} other {{count} plantillas de mensaje}}",
+      "numbers": "Sus números de envío: {list}",
+      "messages": "{count, plural, one {{count} mensaje} many {{count} mensajes} other {{count} mensajes}} y a quién se enviaron",
+      "documents": "{count, plural, one {{count} documento} many {{count} documentos} other {{count} documentos}}",
+      "closes": "La cuenta se cierra: sus servicios se detienen al instante",
+      "recordGoes": "También el registro del cliente: no hay nada que conservar",
+      "invoices": "{count, plural, one {{count} factura} many {{count} facturas} other {{count} facturas}}, {amount} en total",
+      "payments": "{count, plural, one {{count} pago} many {{count} pagos} other {{count} pagos}}, {amount} en total",
+      "domains": "{count, plural, one {{count} dominio comprado, suyo hasta que caduque; dejamos de renovarlo} many {{count} dominios comprados, suyos hasta que caduquen; dejamos de renovarlos} other {{count} dominios comprados, suyos hasta que caduquen; dejamos de renovarlos}}",
+      "record": "El registro cerrado del cliente al que pertenecen",
+      "walletTick": "Quedan {amount} en el monedero. Se quedan ahí; devolverlos es un paso aparte.",
+      "typeToConfirm": "Escribe {slug} para confirmar",
+      "confirm": "Eliminar",
+      "finish": "Terminar de eliminar",
+      "deleting": "Eliminando…",
+      "deleted": "{slug} se ha eliminado. Sus facturas y pagos se conservan.",
+      "deletedAll": "{slug} se ha eliminado.",
+      "nothingLeft": "No queda nada por eliminar: solo lo que debemos conservar.",
+      "mismatch": "Eso no es {slug}.",
+      "walletChanged": "El monedero ha cambiado. Revisa el importe y vuelve a marcarlo.",
+      "stopped": "La eliminación se detuvo a medias. Lo hecho, hecho está; abre Eliminar de nuevo para terminar.",
+      "failed": "No se pudo eliminar este cliente.",
+      "networkError": "Error de red. Inténtalo de nuevo.",
+      "blocked": {
+        "store": "Este cliente tiene una tienda: desaprovisiónala en su lugar.",
+        "storeBuilding": "Se está creando una tienda para este cliente. Detenla primero.",
+        "flagship": "La tienda propia de la plataforma no se puede eliminar.",
+        "platform": "La plataforma no se puede eliminar."
+      }
+    }
+  },
+  "studioPreview": {
+    "metaTitle": "Vista previa del sitio",
+    "yourStore": "Tu tienda",
+    "yourBusiness": "Tu negocio",
+    "notDesigned": "{page} aparecerá aquí cuando esté diseñada.",
+    "notPart": "Esta página no forma parte de tu sitio.",
+    "pageNotDesigned": "Tu página aparecerá aquí cuando esté diseñada.",
+    "bridge": {
+      "move": "↕ Mover",
+      "dragHint": "Arrastra para mover esta sección",
+      "moving": "Moviendo {label}",
+      "movingSection": "Moviendo sección",
+      "addPicture": "Añadir imagen",
+      "changePicture": "Cambiar imagen"
+    },
+    "sample": {
+      "pendingTitle": "Ya casi está",
+      "join": "Únete a {store}",
+      "welcomeBack": "Te damos la bienvenida de nuevo",
+      "pendingBody": "Estamos revisando tu cuenta profesional. Te enviaremos un correo electrónico en cuanto se apruebe.",
+      "yourName": "Tu nombre",
+      "emailOrMobile": "Correo electrónico o móvil",
+      "createAccount": "Crear cuenta",
+      "sendCode": "Envíame un código",
+      "google": "Continuar con Google",
+      "notFoundTitle": "Esta página se ha perdido",
+      "notFoundBody": "Es posible que el enlace esté desactualizado. Todo lo demás sigue donde lo dejaste.",
+      "backToShop": "Volver a la tienda",
+      "topics": {
+        "whereOrder": "¿Dónde está mi pedido?",
+        "changeAddress": "Cambiar una dirección",
+        "payments": "Pagos y reembolsos",
+        "talk": "Habla con nosotros",
+        "overview": "Resumen",
+        "eligibility": "Requisitos",
+        "howToStart": "Cómo empezar",
+        "refunds": "Plazos de reembolso"
+      },
+      "updated": "Actualizado recientemente · {store}",
+      "policyText": "Aquí va el texto de tu propia política. Se redacta a partir de los datos de tu tienda cuando la configuras, y puedes cambiar cualquier parte más adelante.",
+      "view": "Ver",
+      "addToCart": "Añadir al carrito",
+      "hello": "Hola, {name}",
+      "tiles": {
+        "orders": {
+          "title": "Pedidos",
+          "body": "Gestiona tus pedidos."
+        },
+        "quotes": {
+          "title": "Presupuestos",
+          "body": "Gestiona tus presupuestos."
+        },
+        "invoices": {
+          "title": "Facturas",
+          "body": "Gestiona tus facturas."
+        },
+        "addresses": {
+          "title": "Direcciones",
+          "body": "Gestiona tus direcciones."
+        },
+        "team": {
+          "title": "Equipo",
+          "body": "Gestiona tu equipo."
+        },
+        "profile": {
+          "title": "Perfil",
+          "body": "Gestiona tu perfil."
+        },
+        "wishlist": {
+          "title": "Lista de deseos",
+          "body": "Gestiona tu lista de deseos."
+        },
+        "rewards": {
+          "title": "Recompensas",
+          "body": "Gestiona tus recompensas."
+        },
+        "referrals": {
+          "title": "Referidos",
+          "body": "Gestiona tus recomendaciones."
+        }
+      },
+      "open": "Abrir →",
+      "requestQuote": "Solicitar una cotización",
+      "addAddress": "Añadir una dirección",
+      "yourPoints": "Tus puntos",
+      "friendsJoined": "Amigos que se unieron",
+      "howPoints": "Cómo funcionan los puntos",
+      "copyLink": "Copia tu enlace",
+      "addresses": {
+        "home": "Casa",
+        "office": "Oficina",
+        "parents": "Padres",
+        "studio": "Estudio"
+      },
+      "states": {
+        "delivered": "Entregado",
+        "shipped": "Enviado",
+        "processing": "En proceso",
+        "sent": "Enviado",
+        "accepted": "Aceptado",
+        "draft": "Borrador",
+        "default": "Predeterminado",
+        "saved": "Guardado"
+      }
+    }
+  },
+  "pricing": {
+    "tabs": {
+      "countries": "Países"
+    },
+    "countries": {
+      "intro": "Los precios de los planes de cada país en su propia moneda: el precio de India con su GST incluido, al tipo de cambio de un día concreto, multiplicado por el factor del país y redondeado hacia arriba a un precio normal. Nada se aplica hasta que lo confirmas, y una tienda conserva los precios con los que se suscribió hasta que la pases a otros.",
+      "fill": "Crear los borradores propuestos",
+      "filled": "{count, plural, =0 {Ningún país necesitaba un borrador} one {Un borrador creado} many {{count} de borradores creados} other {{count} borradores creados}}",
+      "switchOn": "Cobro en el extranjero en moneda local: activado",
+      "switchOff": "Cobro en el extranjero en moneda local: desactivado",
+      "billed": "Monedas facturadas: {currencies}",
+      "rupeesNote": "Hasta que se facture en la moneda de un país, sus tiendas ven y pagan rupias, como hoy.",
+      "col": {
+        "country": "País",
+        "inForce": "En vigor",
+        "draft": "Borrador",
+        "provider": "Cobrado por"
+      },
+      "version": "{currency} {rate} por rupia al {date}, ×{factor}",
+      "ownPrices": "precios personalizados",
+      "stale": "Tipo de cambio de hace más de dos semanas: actualízalo antes de confirmar",
+      "rounding": {
+        "whole": "Entero",
+        "nine": "Acabado en 9",
+        "cents": "Al céntimo"
+      },
+      "since": "desde {date}",
+      "stores": "{count, plural, =0 {ninguna tienda} one {una tienda} many {{count} de tiendas} other {{count} tiendas}}",
+      "rupees": "Rupias, como hoy",
+      "provider": {
+        "razorpay": "Razorpay (tarjetas internacionales)",
+        "paypal": "PayPal",
+        "stripe": "Stripe",
+        "none": "Nadie: paga en rupias"
+      },
+      "newDraft": "Redactar un borrador",
+      "editDraft": "Editar el borrador",
+      "confirm": "Confirmar",
+      "discard": "Descartar el borrador",
+      "discardTitle": "¿Descartar el borrador de {country}?",
+      "discardMessage": "Los precios en vigor se quedan como están.",
+      "discarded": "Borrador descartado",
+      "history": "Precios anteriores",
+      "historyOf": "Precios anteriores en {country}",
+      "confirmTitle": "¿Confirmar los precios de {country}?",
+      "confirmMessage": "Las nuevas suscripciones en {country} tendrán estos precios en cuanto se facture en {currency} y el cobro en el extranjero esté activado. Las tiendas ya suscritas conservan los suyos. Escribe {code} para confirmar.",
+      "confirmed": "Precios de {country} confirmados",
+      "saved": "Borrador guardado",
+      "dialogTitle": "Precios de {country}",
+      "cancel": "Cancelar",
+      "save": "Guardar el borrador",
+      "field": {
+        "currency": "Moneda",
+        "rate": "Tipo de cambio",
+        "rateHint": "Unidades de la moneda por rupia",
+        "rateAsOf": "Fecha del tipo de cambio",
+        "factor": "Factor",
+        "factorHint": "1 es el precio de India a ese tipo de cambio",
+        "rounding": "Redondeo",
+        "source": "Fuente del tipo de cambio",
+        "note": "Nota"
+      },
+      "preview": {
+        "title": "Precios de los planes al mes",
+        "hint": "El total de India con su GST incluido y, después, el precio aquí. Un precio personalizado sustituye al calculado; déjalo vacío para mantener el calculado.",
+        "plan": "Plan",
+        "india": "India",
+        "computed": "Calculado",
+        "own": "Precio personalizado",
+        "ownFor": "Precio personalizado para {plan}"
+      },
+      "error": {
+        "country": "Este país no puede tener precios propios.",
+        "currency": "Indica una moneda de tres letras que no sea la rupia.",
+        "rate": "El tipo de cambio debe ser un número mayor que cero.",
+        "rateAsOf": "La fecha del tipo de cambio debe ser un día real, no futuro.",
+        "factor": "El factor debe estar entre 0,5 y 5.",
+        "rounding": "Elige un redondeo.",
+        "planPrice": "Los precios personalizados deben ser mayores que cero, sin más decimales de los que tiene la moneda.",
+        "confirmMismatch": "El código de país escrito no coincide.",
+        "notDraft": "Este borrador ya se confirmó o se descartó.",
+        "notFound": "Este borrador ya no existe.",
+        "generic": "No ha funcionado. Inténtalo de nuevo.",
+        "itemPrice": "Los precios de los artículos deben ser mayores que cero, sin más decimales de los que tiene la moneda.",
+        "founderOnly": "Solo la persona fundadora puede hacer esto."
+      },
+      "items": {
+        "title": "Precios de Showcase",
+        "hint": "El precio de India con su GST incluido y, después, un precio fijo aquí para cada artículo. Deja uno vacío para usar el precio calculado.",
+        "item": "Artículo"
+      },
+      "item": {
+        "showcase_site": "Sitio de Showcase, al mes",
+        "showcase_multilingual": "Más idiomas, al mes",
+        "showcase_redesign": "Diseño a medida, una vez",
+        "showcase_picture": "Una imagen creada con IA",
+        "studio_change": "Un cambio con IA después del gratuito de la semana"
+      },
+      "charge": {
+        "title": "Monedas en las que cobramos",
+        "hint": "Una tienda en el extranjero paga en su propia moneda cuando esa moneda está marcada aquí, los precios de su país están confirmados y los pagos desde el extranjero están activados. En rupias se cobra siempre.",
+        "save": "Guardar monedas",
+        "saved": "Monedas guardadas"
+      },
+      "founderOnly": "Solo la persona fundadora puede cambiar esto.",
+      "lut": {
+        "title": "Facturas de exportación",
+        "hint": "Las facturas a tiendas en el extranjero se emiten en su moneda, sin GST, bajo esta carta de compromiso (LUT), con el valor en rupias al tipo del día al lado.",
+        "number": "Número de LUT",
+        "year": "Ejercicio fiscal",
+        "save": "Guardar LUT",
+        "saved": "LUT guardada",
+        "missing": "No hay LUT para {year}: las tiendas en el extranjero no reciben factura hasta que se introduzca una."
+      }
+    }
+  },
+  "coupons": {
+    "cost": {
+      "planAndServers": "Esto cuenta el plan y los servidores: {plan} cuesta {amount} al mes, GST incluido."
+    },
+    "view": {
+      "pause": "Pausar",
+      "resume": "Reanudar"
+    }
+  },
+  "billing": {
+    "overview": {
+      "kpi": {
+        "inOwn": "incl. {amounts} al tipo de cada cobro"
+      }
+    }
+  },
   "support": {
     "tabs": {
       "inbox": "Bandeja de entrada",
@@ -245,121 +617,6 @@
         "already": "Esta conversación ya está en la incidencia #{number}.",
         "openIncident": "Abrir #{number}"
       }
-    }
-  },
-  "studioPreview": {
-    "metaTitle": "Vista previa del sitio",
-    "yourStore": "Tu tienda",
-    "yourBusiness": "Tu negocio",
-    "notDesigned": "{page} aparecerá aquí cuando esté diseñada.",
-    "notPart": "Esta página no forma parte de tu sitio.",
-    "pageNotDesigned": "Tu página aparecerá aquí cuando esté diseñada.",
-    "bridge": {
-      "move": "↕ Mover",
-      "dragHint": "Arrastra para mover esta sección",
-      "moving": "Moviendo {label}",
-      "movingSection": "Moviendo sección",
-      "addPicture": "Añadir imagen",
-      "changePicture": "Cambiar imagen"
-    },
-    "sample": {
-      "pendingTitle": "Ya casi está",
-      "join": "Únete a {store}",
-      "welcomeBack": "Te damos la bienvenida de nuevo",
-      "pendingBody": "Estamos revisando tu cuenta profesional. Te enviaremos un correo electrónico en cuanto se apruebe.",
-      "yourName": "Tu nombre",
-      "emailOrMobile": "Correo electrónico o móvil",
-      "createAccount": "Crear cuenta",
-      "sendCode": "Envíame un código",
-      "google": "Continuar con Google",
-      "notFoundTitle": "Esta página se ha perdido",
-      "notFoundBody": "Es posible que el enlace esté desactualizado. Todo lo demás sigue donde lo dejaste.",
-      "backToShop": "Volver a la tienda",
-      "topics": {
-        "whereOrder": "¿Dónde está mi pedido?",
-        "changeAddress": "Cambiar una dirección",
-        "payments": "Pagos y reembolsos",
-        "talk": "Habla con nosotros",
-        "overview": "Resumen",
-        "eligibility": "Requisitos",
-        "howToStart": "Cómo empezar",
-        "refunds": "Plazos de reembolso"
-      },
-      "updated": "Actualizado recientemente · {store}",
-      "policyText": "Aquí va el texto de tu propia política. Se redacta a partir de los datos de tu tienda cuando la configuras, y puedes cambiar cualquier parte más adelante.",
-      "view": "Ver",
-      "addToCart": "Añadir al carrito",
-      "hello": "Hola, {name}",
-      "tiles": {
-        "orders": {
-          "title": "Pedidos",
-          "body": "Gestiona tus pedidos."
-        },
-        "quotes": {
-          "title": "Presupuestos",
-          "body": "Gestiona tus presupuestos."
-        },
-        "invoices": {
-          "title": "Facturas",
-          "body": "Gestiona tus facturas."
-        },
-        "addresses": {
-          "title": "Direcciones",
-          "body": "Gestiona tus direcciones."
-        },
-        "team": {
-          "title": "Equipo",
-          "body": "Gestiona tu equipo."
-        },
-        "profile": {
-          "title": "Perfil",
-          "body": "Gestiona tu perfil."
-        },
-        "wishlist": {
-          "title": "Lista de deseos",
-          "body": "Gestiona tu lista de deseos."
-        },
-        "rewards": {
-          "title": "Recompensas",
-          "body": "Gestiona tus recompensas."
-        },
-        "referrals": {
-          "title": "Referidos",
-          "body": "Gestiona tus recomendaciones."
-        }
-      },
-      "open": "Abrir →",
-      "requestQuote": "Solicitar una cotización",
-      "addAddress": "Añadir una dirección",
-      "yourPoints": "Tus puntos",
-      "friendsJoined": "Amigos que se unieron",
-      "howPoints": "Cómo funcionan los puntos",
-      "copyLink": "Copia tu enlace",
-      "addresses": {
-        "home": "Casa",
-        "office": "Oficina",
-        "parents": "Padres",
-        "studio": "Estudio"
-      },
-      "states": {
-        "delivered": "Entregado",
-        "shipped": "Enviado",
-        "processing": "En proceso",
-        "sent": "Enviado",
-        "accepted": "Aceptado",
-        "draft": "Borrador",
-        "default": "Predeterminado",
-        "saved": "Guardado"
-      }
-    }
-  },
-  "coupons": {
-    "cost": {
-      "planAndServers": "Esto cuenta el plan y los servidores: {plan} cuesta {amount} al mes, GST incluido."
-    },
-    "view": {
-      "pause": "Pausar",
-      "resume": "Reanudar"
     }
   }
 }

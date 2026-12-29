@@ -6,6 +6,7 @@ import { archiveRetentionDays } from '@/lib/tenant-registry/archives'
 import { CLOUD_LABEL, FlagshipBadge, TenantStatus, abroadText, storeHost } from './cells'
 import TenantActions from './TenantActions'
 import PurgeCustomerButton from './PurgeCustomerButton'
+import DeleteCustomerButton from './DeleteCustomer'
 import KpiStrip from './detail/KpiStrip'
 import { apiServices, type DetailSection } from './detail/labels'
 
@@ -23,6 +24,8 @@ export default function TenantObjectHeader({ d, back, section }: { d: TenantDeta
   const abroad = d.isStore ? abroadText(t, locale) : null
   // Jeffi Stores shows the same controls, disabled: the release pipeline deploys it (the API refuses them too).
   const locked = t.kind === 'flagship' ? tr('tenantDetail.pipelineReason') : undefined
+  // A customer without a store (a site, Messaging or Documents alone) gets Delete, which keeps invoices and payments.
+  const payPerUse = !d.isStore && t.kind !== 'flagship'
   return (
     <div className="space-y-4 min-w-0">
       <DetailHeader
@@ -30,10 +33,15 @@ export default function TenantObjectHeader({ d, back, section }: { d: TenantDeta
         title={t.display_name}
         status={
           <>
-            <TenantStatus status={t.status} />
             {t.kind === 'flagship' && <FlagshipBadge />}
             {d.isStore && <span className={badgeCls('muted')}>{CLOUD_LABEL[t.cloud] ?? t.cloud}</span>}
             {abroad && <span className={badgeCls('muted')}>{abroad}</span>}
+          </>
+        }
+        // Where the customer stands goes below the actions; its kind, cloud and country stay by the name.
+        states={
+          <>
+            <TenantStatus status={t.status} />
             {d.kycPending && <span className={badgeCls('amber')}>{tr('tenantDetail.header.reviewPending')}</span>}
           </>
         }
@@ -43,7 +51,7 @@ export default function TenantObjectHeader({ d, back, section }: { d: TenantDeta
           { label: tr('tenantDetail.header.id'), value: t.id, copy: true },
         ]}
         actions={
-          d.isStore || d.purgeable ? (
+          d.isStore || payPerUse ? (
             <>
               {d.isStore && (
                 <TenantActions
@@ -58,7 +66,8 @@ export default function TenantObjectHeader({ d, back, section }: { d: TenantDeta
                   locked={locked}
                 />
               )}
-              {d.purgeable && <PurgeCustomerButton tenantId={t.id} slug={t.slug} workspace={!d.isStore} afterHref="/tenants?tab=list" />}
+              {d.isStore && d.purgeable && <PurgeCustomerButton tenantId={t.id} slug={t.slug} afterHref="/tenants?tab=list" />}
+              {payPerUse && <DeleteCustomerButton tenantId={t.id} />}
             </>
           ) : undefined
         }

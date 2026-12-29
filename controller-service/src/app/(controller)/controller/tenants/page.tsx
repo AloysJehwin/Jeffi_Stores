@@ -11,6 +11,7 @@ import { inr } from '@controller/components/admin/ecom/cells'
 import EcomTabs, { ecomTab } from '../_components/EcomTabs'
 import { EcomCustomersTable } from '../_components/EcomTables'
 import EcomCustomersOverview from './_components/EcomCustomersOverview'
+import SameCustomers from '@controller/components/admin/ecom/SameCustomers'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,6 +23,16 @@ export default async function EcomCustomersPage({ searchParams }: { searchParams
   const t = await getTranslations('controller.console')
 
   const sp = await searchParams
+  // One person found as two customers: "Same customer?" lists them with Merge.
+  const extra = [{ id: 'same', label: t('tenants.same.tab'), href: '/tenants?tab=same' }]
+  if (one(sp, 'tab') === 'same')
+    return (
+      <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4">
+        <PageHeader title={t('tenants.title')} description={t('tenants.description')} />
+        <EcomTabs base="/tenants" active="same" listLabel={t('tenants.listLabel')} extra={extra} />
+        <SameCustomers />
+      </div>
+    )
   const tab = ecomTab(sp)
   if (tab === 'overview')
     return (
@@ -29,7 +40,7 @@ export default async function EcomCustomersPage({ searchParams }: { searchParams
         <PageHeader title={t('tenants.title')} description={t('tenants.description')} />
         <TabActionsHost>
           <div className="space-y-5 max-md:space-y-4">
-            <EcomTabs base="/tenants" active="overview" listLabel={t('tenants.listLabel')} />
+            <EcomTabs base="/tenants" active="overview" listLabel={t('tenants.listLabel')} extra={extra} />
             <Suspense>
               <EcomCustomersOverview />
             </Suspense>
@@ -43,7 +54,7 @@ export default async function EcomCustomersPage({ searchParams }: { searchParams
   return (
     <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4">
       <PageHeader title={t('tenants.title')} description={t('tenants.description')} />
-      <EcomTabs base="/tenants" active="list" listLabel={t('tenants.listLabel')} />
+      <EcomTabs base="/tenants" active="list" listLabel={t('tenants.listLabel')} extra={extra} />
 
       <WidgetArea area="console.tenants.list.hero" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <EcomHero

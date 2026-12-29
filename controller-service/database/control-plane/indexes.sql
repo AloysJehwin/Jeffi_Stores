@@ -45,6 +45,9 @@ CREATE INDEX IF NOT EXISTS idx_owner_tenants_owner ON public.owner_tenants USING
 CREATE INDEX IF NOT EXISTS idx_owner_tenants_tenant ON public.owner_tenants USING btree (tenant_id);
 -- A phone number belongs to one owner (E.164).
 CREATE UNIQUE INDEX IF NOT EXISTS owners_phone_key ON public.owners USING btree (phone) WHERE phone IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_owners_merged_into ON public.owners USING btree (merged_into) WHERE merged_into IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_customer_merges_merged ON public.customer_merges USING btree (merged_owner_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_customer_merges_main ON public.customer_merges USING btree (main_owner_id, created_at DESC);
 -- One bank record per owner: saveBankVerification upserts ON CONFLICT (owner_id).
 CREATE UNIQUE INDEX IF NOT EXISTS tenant_bank_accounts_owner_id_key ON public.tenant_bank_accounts USING btree (owner_id);
 CREATE INDEX IF NOT EXISTS idx_tcd_tenant ON public.tenant_custom_domains USING btree (tenant_id);
@@ -187,3 +190,6 @@ CREATE INDEX IF NOT EXISTS idx_store_previews_created ON public.store_previews U
 CREATE INDEX IF NOT EXISTS idx_platform_coupon_claims_owner ON public.platform_coupon_claims USING btree (owner_id, claimed_at DESC);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_platform_coupon_uses_open ON public.platform_coupon_uses USING btree (claim_id, benefit) WHERE (state <> 'released');
 CREATE INDEX IF NOT EXISTS idx_platform_coupon_uses_ref ON public.platform_coupon_uses USING btree (ref) WHERE (ref IS NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_country_price_sets_country ON public.country_price_sets USING btree (country, confirmed_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_country_price_sets_draft ON public.country_price_sets USING btree (country) WHERE (confirmed_at IS NULL);
+CREATE INDEX IF NOT EXISTS idx_tenant_price_sets_set ON public.tenant_price_sets USING btree (set_id);

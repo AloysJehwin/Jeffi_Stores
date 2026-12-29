@@ -5,9 +5,11 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ExternalLink, ListRestart, RefreshCw, RotateCcw, Workflow, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { api, Badge } from '@/components/admin/kit/core'
-import { FormButton } from '@/components/admin/kit/form'
+import { api, Badge, btnGhost } from '@/components/admin/kit/core'
+import { DetailHeader } from '@/components/admin/kit/actions'
+import { ConfirmDialog } from '@/components/admin/kit/dialog'
 import { Card } from '@/components/admin/kit/layout'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import IconButton from '@/components/ui/IconButton'
 import Popover from '@/components/ui/Popover'
@@ -48,9 +50,14 @@ export default function RunPage({ runId }: { runId: string }) {
   const [stale, setStale] = useState(false)
   const hasData = useRef(false)
   const [actionError, setActionError] = useState<string | null>(null)
-  const [confirmCancel, setConfirmCancel] = useState(false)
+  // A re-run from the start refused (it would call them again): go on from where this run stopped instead.
+  const [goOn, setGoOn] = useState<{ id: string; label: string } | null>(null)
+  const [askCancel, setAskCancel] = useState(false)
   const [menu, setMenu] = useState(false)
   const menuBtn = useRef<HTMLElement>(null)
+  // On a phone the re-run menu hangs under the header: its row is folded into "…".
+  const corner = useRef<HTMLDivElement>(null)
+  const phone = useIsMobile()
   const [version, setVersion] = useState<'original' | 'latest'>('original')
   const [now, setNow] = useState(() => Date.now())
   const lastLog = useRef<string | null>(null)
@@ -129,14 +136,21 @@ export default function RunPage({ runId }: { runId: string }) {
 
   async function rerun(body: { fromNodeId?: string; version?: 'original' | 'latest' }) {
     setActionError(null)
+    setGoOn(null)
     setMenu(false)
-    const { ok, data } = await api<{ run: { id: string } }>(`${WF_API}/runs/${runId}/rerun`, { method: 'POST', json: body })
-    if (!ok) return setActionError(data.error || tp('rerunFailed'))
+    // Its own fetch: a 409 means the run already reached them, and only then is going on from a step offered.
+    const r = await fetch(`${WF_API}/runs/${runId}/rerun`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'x-requested-with': 'fetch' }, body: JSON.stringify(body) })
+    const data: { run?: { id: string }; error?: string } = await r.json().catch(() => ({}))
+    if (!r.ok || !data.run) {
+      setActionError(data.error || tp('rerunFailed'))
+      const stopId = d?.run.current_node_id ?? d?.steps.at(-1)?.node_id
+      const stop = r.status === 409 && !body.fromNodeId ? nodeChoices.find(n => n.id === stopId) : undefined
+      if (stop) setGoOn(stop)
+      return
+    }
     router.push(runPath(data.run.id))
   }
   async function cancel() {
-    if (!confirmCancel) return setConfirmCancel(true)
-    setConfirmCancel(false)
     const { ok, data } = await api(`${WF_API}/runs/${runId}`, { method: 'DELETE' })
     if (!ok) return setActionError(data.error || tr('cancelFailed'))
     load()
@@ -158,48 +172,63 @@ export default function RunPage({ runId }: { runId: string }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="min-w-0 break-words text-2xl font-bold text-foreground">
-              {d.workflow ? <Link href={`/workflows/${d.workflow.id}`} className="hover:underline">{d.workflow.name}</Link> : tr('run')}
-              {subject && <span className="font-normal text-foreground-muted"> · {subject}</span>}
-            </h1>
-            <Badge tone={RUN_STATUS_TONE[run.status] ?? 'muted'}>{rt.status(run.status)}</Badge>
-            {run.is_test && <Badge tone="amber">{tr('test')}</Badge>}
-            {run.is_dry && <Badge tone="amber">{tr('dry')}</Badge>}
-          </div>
-        </div>
-        <div className="relative ms-auto flex items-center gap-1">
-          <IconButton icon={RefreshCw} label={tp('refresh')} onClick={load} />
-          <IconButton icon={RotateCcw} label={tp('rerun')} onClick={() => rerun({})} />
-          <IconButton ref={menuBtn} icon={ListRestart} label={tp('rerunFromNode')} onClick={() => setMenu(m => !m)} />
-          {open &&
-            (confirmCancel ? (
-              <FormButton type="button" variant="secondary" onClick={cancel}>{tr('confirmCancel')}</FormButton>
-            ) : (
-              <IconButton icon={X} label={tr('cancelRun')} variant="danger" onClick={cancel} />
-            ))}
-          {d.workflow && <IconButton icon={Workflow} label={tp('openWorkflow')} href={`/workflows/${d.workflow.id}`} />}
-          {d.execution && <IconButton icon={ExternalLink} label={tp('openExecution')} href={executionPath(d.execution.id)} />}
-          <Popover open={menu} anchor={menuBtn} placement="bottom-end" onDismiss={() => setMenu(false)} role="menu" aria-label={tp('rerunFromNode')} className="w-64 rounded-lg border border-border-default bg-surface p-2 shadow-lg">
-              {latestDiffers && (
-                <SegmentedControl className="mb-2" ariaLabel={tp('versionAria')} value={version} onChange={setVersion} options={[{ value: 'original', label: tp('thisVersion') }, { value: 'latest', label: tp('latestPublished') }]} />
-              )}
-              <ul className="max-h-64 overflow-auto">
-                {nodeChoices.length === 0 && <li className="px-2 py-1 text-xs text-foreground-muted">{tp('noNodes')}</li>}
-                {nodeChoices.map(n => (
-                  <li key={n.id}>
-                    <button type="button" role="menuitem" className="w-full break-words rounded px-2 py-1 max-md:min-h-control text-start text-sm text-foreground hover:bg-surface-secondary" onClick={() => rerun({ fromNodeId: n.id, version: latestDiffers ? version : 'original' })}>
-                      {n.label}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-          </Popover>
-        </div>
+      {/* On a phone the actions are rows of "…", Cancel last; the subject and its number wait in Details. */}
+      <div ref={corner} className="relative">
+        <DetailHeader
+          title={d.workflow ? <Link href={`/workflows/${d.workflow.id}`} className="hover:underline">{d.workflow.name}</Link> : tr('run')}
+          subtitle={subject || undefined}
+          states={
+            <>
+              <Badge tone={RUN_STATUS_TONE[run.status] ?? 'muted'}>{rt.status(run.status)}</Badge>
+              {run.is_test && <Badge tone="amber">{tr('test')}</Badge>}
+              {run.is_dry && <Badge tone="amber">{tr('dry')}</Badge>}
+            </>
+          }
+          actions={
+            <>
+              <IconButton icon={RefreshCw} label={tp('refresh')} onClick={load} />
+              <IconButton icon={RotateCcw} label={tp('rerun')} onClick={() => rerun({})} />
+              <IconButton ref={menuBtn} icon={ListRestart} label={tp('rerunFromNode')} onClick={() => setMenu(m => !m)} />
+              {d.workflow && <IconButton icon={Workflow} label={tp('openWorkflow')} href={`/workflows/${d.workflow.id}`} />}
+              {d.execution && <IconButton icon={ExternalLink} label={tp('openExecution')} href={executionPath(d.execution.id)} />}
+              {open && <IconButton icon={X} label={tr('cancelRun')} variant="danger" onClick={() => setAskCancel(true)} />}
+            </>
+          }
+        />
+        <Popover open={menu} anchor={phone ? corner : menuBtn} placement="bottom-end" onDismiss={() => setMenu(false)} role="menu" aria-label={tp('rerunFromNode')} className="w-64 rounded-lg border border-border-default bg-surface p-2 shadow-lg">
+            {latestDiffers && (
+              <SegmentedControl className="mb-2" ariaLabel={tp('versionAria')} value={version} onChange={setVersion} options={[{ value: 'original', label: tp('thisVersion') }, { value: 'latest', label: tp('latestPublished') }]} />
+            )}
+            <ul className="max-h-64 overflow-auto">
+              {nodeChoices.length === 0 && <li className="px-2 py-1 text-xs text-foreground-muted">{tp('noNodes')}</li>}
+              {nodeChoices.map(n => (
+                <li key={n.id}>
+                  <button type="button" role="menuitem" className="w-full break-words rounded px-2 py-1 max-md:min-h-control text-start text-sm text-foreground hover:bg-surface-secondary" onClick={() => rerun({ fromNodeId: n.id, version: latestDiffers ? version : 'original' })}>
+                    {n.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+        </Popover>
       </div>
+      <ConfirmDialog
+        open={askCancel}
+        variant="danger"
+        title={tr('cancelRun')}
+        message={tp('cancelMessage')}
+        confirmLabel={tr('cancelRun')}
+        cancelLabel={tp('keepRunning')}
+        onClose={yes => {
+          setAskCancel(false)
+          if (yes) cancel()
+        }}
+      />
       {actionError && <p className="break-words text-sm text-red-600 dark:text-red-400" role="alert">{actionError}</p>}
+      {goOn && (
+        <button type="button" className={btnGhost} onClick={() => rerun({ fromNodeId: goOn.id, version: 'original' })}>
+          {tp('goOnFrom', { step: goOn.label })}
+        </button>
+      )}
       {stale && <p className="text-xs text-foreground-muted">{tp('stale')}</p>}
 
       <RunNotice runId={run.id} run={run} steps={d.steps} labelOf={labelOf} onChanged={load} />

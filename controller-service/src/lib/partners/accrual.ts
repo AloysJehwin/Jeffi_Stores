@@ -1,4 +1,5 @@
 import { controlPlanePool } from '@/lib/tenant-registry'
+import { RUPEE, exportValue } from '@jeffi/pricing'
 import type { Pool } from '@controller/lib/referrals/code'
 import { commissionFor } from './commission'
 
@@ -7,6 +8,7 @@ import { commissionFor } from './commission'
 // partner and the charge is inside commission_months of the owner's first paid charge, one partner_commissions row
 // is inserted (ON CONFLICT (charge_id) DO NOTHING, so a replayed webhook books nothing twice).
 // Refunds: a charge refunded later is NOT adjusted here; void its commission by hand (partner_commissions.status = 'void').
+// amountPaise is in rupee paise at the bill's rate; a refund already on a charge abroad is converted at that rate too.
 
 export async function accruePartnerCommission(tenantId: string, chargeId: string, amountPaise: number, pool: Pool = controlPlanePool()): Promise<number> {
   const merchants = (
@@ -20,7 +22,7 @@ export async function accruePartnerCommission(tenantId: string, chargeId: string
     )
   ).rows
   if (!merchants.length) return 0
-  const charge = (await pool.query(`SELECT refunded_paise, charged_at FROM billing_charges WHERE id = $1`, [chargeId])).rows[0]
+  const charge = (await pool.query(`SELECT refunded_paise, currency, inr_rate, charged_at FROM billing_charges WHERE id = $1`, [chargeId])).rows[0]
   if (!charge) return 0
   let booked = 0
   for (const m of merchants) {
@@ -34,7 +36,7 @@ export async function accruePartnerCommission(tenantId: string, chargeId: string
     if (!first) continue
     const c = commissionFor({
       chargePaise: amountPaise,
-      refundedPaise: Number(charge.refunded_paise ?? 0),
+      refundedPaise: Math.round(exportValue(Number(charge.refunded_paise ?? 0), charge.currency ?? RUPEE, Number(charge.inr_rate ?? 1)).inr * 100),
       chargedAt: new Date(charge.charged_at),
       firstChargeAt: new Date(first),
       partner: { status: m.status, commissionPct: Number(m.commission_pct), commissionMonths: Number(m.commission_months) },

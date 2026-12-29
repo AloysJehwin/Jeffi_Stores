@@ -4060,6 +4060,7 @@
     "stale": "Could not refresh. Showing what was last loaded.",
     "rerun": "Re-run",
     "rerunFromNode": "Re-run from a node",
+    "goOnFrom": "Go on from {step}",
     "openWorkflow": "Open workflow",
     "openExecution": "Open execution",
     "versionAria": "Version to re-run",
@@ -4128,7 +4129,9 @@
       "agentRun": "Held by an earlier AI conversation ({what}), open since {since}.",
       "job": "Held by an agent job ({what}), open since {since}.",
       "call": "Held by a call in progress since {since}."
-    }
+    },
+    "cancelMessage": "The run stops at the step it is on. What it has done so far stays done.",
+    "keepRunning": "Keep it running"
   },
   "executions": {
     "title": "Executions",
@@ -4242,7 +4245,10 @@
       "runsHint": "One subject going through the execution's version.",
       "showingNewest": "Showing the newest {shown} of {total} runs.",
       "seeAll": "See all runs of this execution",
-      "noRuns": "No runs started yet."
+      "noRuns": "No runs started yet.",
+      "cancelMessage": "Runs still going stop at the step they are on. What they have done so far stays done.",
+      "deleteMessage": "The execution and all its runs are deleted for good.",
+      "keepRunning": "Keep it running"
     },
     "create": {
       "title": "New execution",
@@ -4373,7 +4379,9 @@
     "duration": {
       "ms": "{value}ms",
       "seconds": "{value}s",
-      "minutes": "{value}m"
+      "minutes": "{value}m",
+      "hours": "{value}h",
+      "days": "{value}d"
     },
     "charts": {
       "runsPerDay": "Runs per day",
@@ -4414,7 +4422,10 @@
       "agentAria": "Agent version",
       "allAgents": "All agent versions",
       "ownerAria": "Owner",
-      "allOwners": "All owners"
+      "allOwners": "All owners",
+      "tests": "Test runs only",
+      "testsHint": "Only runs started as tests, and what the program's test numbers did. Dry runs never count.",
+      "showResults": "Show results"
     },
     "info": {
       "button": "How {label} is measured",
@@ -4432,7 +4443,16 @@
       "channelsHint": "Messages, Showcase and sign-ups for the same period and filters.",
       "runs": "Workflow runs",
       "runsHint": "From the daily run stats, which outlive the 30-day run history.",
-      "runsNotSplit": "Run stats are kept per workflow and day, so they can't be split by version, program or agent."
+      "runsNotSplit": "Run stats are kept per workflow and day, so they can't be split by version, program or agent.",
+      "results": "Results",
+      "resultsHint": "What the contacts this workflow reached went on to do, against the previous period.",
+      "steps": "Its steps",
+      "stepsHint": "From the step log of the runs started in the period. Test and dry runs are left out.",
+      "stepsNotSplit": "The step log keeps runs, not contacts or agents, so it can't be split by program or agent.",
+      "sites": "Sites",
+      "sitesHint": "Showcase sites that went live in the period, what they cost and how the calls led to them.",
+      "stepsHintTests": "From the step log of the test runs started in the period. Dry runs are left out.",
+      "runsNoTests": "The daily run stats leave test runs out, so there are none to show here."
     },
     "sub": {
       "dialled": "{count} placed by us",
@@ -4443,7 +4463,19 @@
       "totalCost": "{value} in all",
       "measured": "{count} measured",
       "runs": "{completed} completed · {failed} failed",
-      "steps": "{count} steps"
+      "steps": "{count} steps",
+      "ofPreviews": "{rate} of previews",
+      "ofClaimed": "{rate} of claimed",
+      "spentPerClaim": "{value} spent · {per} per claim",
+      "noCost": "Only calls and site AI record a cost",
+      "notRecordedYet": "Not recorded yet",
+      "transferred": "{count} moved to a store",
+      "siteAndCalls": "Sites {sites} · calls {calls}",
+      "rounds": "{value} builds per site",
+      "ofAnswered": "{count} of {total} answered",
+      "p90": "9 in 10 within {value}",
+      "wishes": "{done} of {asked} · {failed} failed",
+      "answers": "{count, plural, one {{count} answer} other {{count} answers}} · 9 in 10 within {p90}"
     },
     "metrics": {
       "calls": {
@@ -4496,6 +4528,31 @@
         "measured": "Telephony and AI cost of every call in the period, divided by the calls that ended with a next step.",
         "improve": "Raise the next-step rate or cut wasted dials: wrong numbers, repeated no-answers and early hang-ups."
       },
+      "previewsBuilt": {
+        "label": "Previews built",
+        "measured": "Contacts who were sent a preview of the site built for them in the period.",
+        "improve": "More answered calls that reach the Showcase step, and fewer failures at the build step."
+      },
+      "previewOpens": {
+        "label": "Previews opened",
+        "measured": "Contacts who opened their preview at least once in the period. Bots and chat link previews are left out. Counted from when the preview page started recording opens.",
+        "improve": "Send the link right after the call, with one clear line on what they will see."
+      },
+      "claimed": {
+        "label": "Claimed",
+        "measured": "Contacts this workflow reached who claimed their site in the period.",
+        "improve": "Follow up on previews that were opened but not claimed within a day."
+      },
+      "paid": {
+        "label": "Paid",
+        "measured": "Of the contacts who claimed in the period, those whose site or store is on a paid plan now.",
+        "improve": "Remind claimers before their trial ends and make the first plan easy to choose."
+      },
+      "costPerPaid": {
+        "label": "Cost per paid customer",
+        "measured": "Telephony and AI cost of the period's calls plus the AI spent on sites, divided by the claimers who pay now. Messages record no cost of their own.",
+        "improve": "Spend fewer calls on contacts that rarely convert, and help more claimers to pay."
+      },
       "talkShare": {
         "label": "Agent talk share",
         "measured": "The agent's share of the talking on each measured call, averaged over those calls.",
@@ -4540,6 +4597,46 @@
         "label": "Median run time",
         "measured": "Each day's median run time, weighted by the runs that finished that day.",
         "improve": "Waits and call-backs make runs long by design; Insights shows the slow steps."
+      },
+      "sitesLive": {
+        "label": "Sites live",
+        "measured": "Contacts whose Showcase site went live for the first time in the period.",
+        "improve": "Carry more answered calls through to a finished design, and publish as soon as the owner is happy."
+      },
+      "costPerLiveSite": {
+        "label": "Cost per live site",
+        "measured": "The AI spent on sites in the period plus the period's call cost (telephony and AI), divided by the sites that went live in it.",
+        "improve": "Keep rounds of changes few, and calls short with contacts who rarely go live."
+      },
+      "aiPerSite": {
+        "label": "AI cost per site",
+        "measured": "For the sites that went live: what the site AI has spent on each so far, its running total rather than a sum per build, on average. Below it, the builds that finished per site.",
+        "improve": "Get the brief right on the call, so the first design needs fewer changes."
+      },
+      "answeredToLive": {
+        "label": "Answered calls to live",
+        "measured": "Contacts whose call was answered in the period, and how many of them have a site that went live after that call.",
+        "improve": "Send the preview while the call is fresh, and carry out the wishes quickly."
+      },
+      "timeToLive": {
+        "label": "Time to live",
+        "measured": "From a contact's first answered call to their site going live, for the sites that went live in the period. Median; 9 in 10 went live within the time below it.",
+        "improve": "Build during the call and publish the same day the owner says yes."
+      },
+      "wishesDone": {
+        "label": "Wishes carried out",
+        "measured": "Change wishes asked in the period that were carried out, by a change applied or a new design finished, before the same contact's next wish. Failed ones are counted below it.",
+        "improve": "Look at the failed wishes: what the editor can't do yet is the next thing to build."
+      },
+      "answerTime": {
+        "label": "Answer time",
+        "measured": "From the caller's last word to the agent's answer, from each timed answer in the calls' run logs. Median over all answers; 9 in 10 within the time below it.",
+        "improve": "Shorter prompts and fewer tool calls before speaking make the agent answer sooner."
+      },
+      "firstSound": {
+        "label": "First sound",
+        "measured": "From the caller's last word to the first sound the agent plays, a filler or the answer, from the calls' run logs. Median over all answers.",
+        "improve": "Let the agent acknowledge at once while it works out the answer."
       }
     },
     "funnel": {
@@ -4616,6 +4713,45 @@
         "topError": "Most common error"
       }
     },
+    "steps": {
+      "funnel": {
+        "title": "Step funnel",
+        "hint": "Runs that reached each step, as a share of the runs started.",
+        "empty": "No runs in this period."
+      },
+      "failures": {
+        "title": "Failures per step",
+        "hint": "Where runs failed for good, were held back or retried, worst first.",
+        "empty": "No step failed in this period.",
+        "step": "Step",
+        "failed": "Failed",
+        "rate": "Rate",
+        "held": "Held back",
+        "retries": "Retries",
+        "error": "Most common error"
+      },
+      "waits": {
+        "title": "Waiting times",
+        "hint": "How long runs waited at each step that waits for a reply, a call or a time.",
+        "step": "Step",
+        "waited": "Waited",
+        "median": "Median",
+        "p90": "9 in 10 within",
+        "still": "Waiting now"
+      },
+      "asks": {
+        "title": "Asked on WhatsApp",
+        "hint": "Each question the workflow asks on WhatsApp and waits for: answered, no answer by the deadline, or stopped by the person or by the team taking the chat over.",
+        "step": "Question",
+        "asked": "Asked",
+        "answered": "Answered",
+        "answeredRate": "{count} · {rate}",
+        "noAnswer": "No answer",
+        "stopped": "Stopped",
+        "still": "Waiting now",
+        "median": "Median wait"
+      }
+    },
     "channels": {
       "notRecorded": "Not recorded",
       "names": {
@@ -4646,7 +4782,7 @@
         "whatsapp": "Outreach WhatsApp messages sent in the period. Delivered and read come from Meta's receipts; replied, opted out and converted count contacts, out of contacts reached. Converted means their site was published or claimed. Link clicks aren't recorded.",
         "sms": "Outreach SMS sent in the period, with the operators' delivery receipts. Converted counts contacts whose site was published or claimed. Reads, replies, clicks and SMS opt-outs aren't recorded.",
         "email": "Outreach emails sent by workflows. Converted counts contacts whose site was published or claimed. Delivery, opens, clicks, replies and unsubscribes aren't recorded.",
-        "showcase": "Preview links sent and sites published for contacts; visits and enquiries come from the live sites' sessions. Opening a preview isn't tracked.",
+        "showcase": "Preview links sent, previews opened and sites published for contacts; visits and enquiries come from the live sites' sessions. Opens count from when the preview page started recording them.",
         "signups": "Contacts who claimed their Showcase site, or had it moved to their own store, in the period."
       },
       "improve": {

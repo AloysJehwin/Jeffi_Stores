@@ -1,15 +1,20 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest, NextResponse } from 'next/server'
 
-const m = vi.hoisted(() => ({ ownerApi: vi.fn(), create: vi.fn(), central: vi.fn(), pay: vi.fn() }))
+const m = vi.hoisted(() => ({ ownerApi: vi.fn(), create: vi.fn(), central: vi.fn(), pay: vi.fn(), terms: vi.fn(), fix: vi.fn(), rate: vi.fn(async () => ({ ok: true, moved: 0 })) }))
+vi.mock('server-only', () => ({}))
 vi.mock('@controller/lib/region/intl-billing', () => ({ platformPay: m.pay }))
+vi.mock('@controller/lib/region/country-prices', () => ({ storeTerms: m.terms, fixTenantPrices: m.fix }))
+vi.mock('@/lib/payments/wallet', () => ({ setWalletRate: m.rate }))
 vi.mock('@/lib/integrations/central', () => ({ centralRazorpay: m.central }))
 vi.mock('@controller/lib/ecom/owner-api', () => ({ ownerApi: m.ownerApi }))
 vi.mock('@/lib/payments/razorpay', () => ({ getCentralRazorpay: async () => ({ orders: { create: m.create } }) }))
 vi.mock('@/lib/billing/topup', () => ({
   topupAmounts: (n: number, india = true) => ({ credit: n, gst: india ? n * 0.18 : 0, total: india ? n * 1.18 : n }),
-  topupNotes: (t: { id: string }, n: number, india = true) => ({ purpose: 'wallet_topup', tenant_id: t.id, amount: String(n), gst: india }),
+  topupNotes: (t: { id: string }, n: number, india = true, own?: object) => ({ purpose: 'wallet_topup', tenant_id: t.id, amount: String(n), gst: india, ...own }),
 }))
+
+import { storeTermsOf, type TermsSet } from '@jeffi/pricing'
 
 import { POST } from '@controller/app/api/(ecom)/ecom/wallet/topup/create-order/route'
 
@@ -56,6 +61,29 @@ describe('POST ecom wallet topup create-order', () => {
     m.create.mockResolvedValue({ id: 'order_2', amount: 50000, currency: 'INR' })
     expect(await (await POST(req({ amountInr: 500 }))).json()).toMatchObject({ orderId: 'order_2', credit: 500, gst: 0, total: 500 })
     expect(m.create.mock.calls[0][0]).toMatchObject({ amount: 50000, currency: 'INR', notes: { gst: false } })
+  })
+
+  // A made-up US version: 0.012 dollars a rupee, factor 1.1.
+  const US: TermsSet = { id: 's-us', country: 'US', currency: 'USD', rate: 0.012, factor: 1.1, rateAsOf: '2026-12-28' }
+
+  it('tops a store paying in its own currency up in it: the credit alone, its wallet held at its version', async () => {
+    m.pay.mockResolvedValue('card')
+    m.terms.mockResolvedValue(storeTermsOf({ india: false, switchOn: true, ticked: ['INR', 'USD'], fixed: null, live: US, subscribed: null }))
+    expect((await POST(req({ amount: 1 }))).status).toBe(400)
+    m.create.mockResolvedValue({ id: 'order_usd', amount: 1000, currency: 'USD' })
+    expect(await (await POST(req({ amount: 10 }))).json()).toMatchObject({ orderId: 'order_usd', amount: 1000, currency: 'USD', credit: 10, gst: 0, total: 10 })
+    expect(m.create.mock.calls[0][0]).toMatchObject({ amount: 1000, currency: 'USD', notes: { currency: 'USD', minor: 1000, perInr: 0.012 * 1.1, gst: false, amount: '757.58' } })
+    expect(m.fix).toHaveBeenCalledWith('tenant-12345678', 'US', null, 's-us')
+    expect(m.rate).toHaveBeenCalledWith('tenant-12345678', expect.objectContaining({ currency: 'USD', setId: 's-us' }), { first: true })
+  })
+
+  it('refuses and logs a top-up in its currency once it is no longer ticked', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {})
+    m.pay.mockResolvedValue('card')
+    m.terms.mockResolvedValue(storeTermsOf({ india: false, switchOn: true, ticked: ['INR'], fixed: US, live: null, subscribed: 'USD' }))
+    expect((await POST(req({ amount: 10 }))).status).toBe(409)
+    expect(m.create).not.toHaveBeenCalled()
+    expect(err).toHaveBeenCalledWith(expect.stringContaining('USD'))
   })
 
   it('500s with the Razorpay description when order creation fails', async () => {

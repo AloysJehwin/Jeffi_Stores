@@ -270,6 +270,8 @@ function hasWriteGate(text: string): boolean {
   if (CONTROLLER_WRITE_GATE.test(text)) return true
   // Outreach: outreachGuard(req, 'write') checks ecom_outreach:write plus platform admin (lib/outreach/guard).
   if (/outreachGuard\([^)]*'write'\)/.test(text)) return true
+  // Country prices: countryPricesGate(req, 'write') checks ecom_billing:write plus platform admin (pinned below).
+  if (/countryPricesGate\([^)]*'write'/.test(text)) return true
   // Shared channel routes: channelGate(req, route, 'write' | 'orders') checks the channel's own :write scope
   // (lib/marketplace/channel-gate; pinned below).
   if (/channelGate\([^)]*'(?:write|orders)'\)/.test(text)) return true
@@ -392,6 +394,12 @@ describe('an admin action is never reachable with read-only access', () => {
     expect(support).toMatch(/requireController\(request, SUPPORT_SCOPES\[action\]\)/)
     const map = support.match(/SUPPORT_SCOPES[^{]*\{([^}]*)\}/)?.[1] ?? ''
     for (const a of SUPPORT_WRITE_ACTIONS) expect(map).toMatch(new RegExp(`${a}: 'support:write'`))
+  })
+
+  it("maps the country prices gate's write need to ecom_billing:write", () => {
+    const gate = fs.readFileSync(path.join(process.cwd(), 'controller-service/src/lib/region/country-prices-access.ts'), 'utf8')
+    expect(gate).toMatch(/need: 'read' \| 'write'/)
+    expect(gate).toMatch(/isPlatformAdmin\(admin\.role\) \|\| !hasScope\(admin\.role, admin\.scopes, `ecom_billing:\$\{need\}`\)/)
   })
 
   it('gates admin-only write handlers outside /api/admin on a :write scope', () => {

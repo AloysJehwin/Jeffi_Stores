@@ -480,6 +480,40 @@ describe('tenant-registry (data layer, extended)', () => {
     })
   })
 
+  describe('customers merged in the controller', () => {
+    const row = (id: string, merged_into: string | null) => ({ id, email: `${id}@b.com`, name: id, created_at: 't', merged_into })
+
+    it('signs a merged mail in as the customer it joined', async () => {
+      const mod = await importRegistry()
+      queueRows({ rows: [row('o-2', 'o-1')] }, { rows: [row('o-1', null)] })
+      const out = await mod.findOrCreateOwner('o-2@b.com', null)
+      expect(out).toMatchObject({ id: 'o-1', email: 'o-1@b.com' })
+      expect(out).not.toHaveProperty('merged_into')
+      expect(String(poolQuery.mock.calls[0][0])).toMatch(/ORDER BY \(merged_into IS NULL\) DESC/)
+      expect(poolQuery.mock.calls[1][1]).toEqual(['o-1'])
+      expect(poolQuery).toHaveBeenCalledTimes(2)
+    })
+
+    it('follows the merge for a session, a verified phone and an outreach contact', async () => {
+      const mod = await importRegistry()
+      queueRows({ rows: [row('o-2', 'o-1')] }, { rows: [row('o-1', null)] })
+      await expect(mod.getOwnerById('o-2')).resolves.toMatchObject({ id: 'o-1' })
+      queueRows({ rows: [row('o-2', 'o-1')] }, { rows: [row('o-1', null)] })
+      await expect(mod.findOwnerByVerifiedPhone('+919876543210')).resolves.toMatchObject({ id: 'o-1' })
+      queueRows({ rows: [row('o-2', 'o-1')] }, { rows: [row('o-1', null)] })
+      await expect(mod.findOrCreateOwnerByContact({ email: 'o-2@b.com', phone: null, name: null })).resolves.toMatchObject({ owner: { id: 'o-1' }, created: false })
+    })
+
+    it('stops after four hops and keeps a row whose main one is gone', async () => {
+      const mod = await importRegistry()
+      queueRows({ rows: [row('o-5', 'o-4')] }, { rows: [row('o-4', 'o-3')] }, { rows: [row('o-3', 'o-2')] }, { rows: [row('o-2', 'o-1')] }, { rows: [row('o-1', 'o-0')] })
+      await expect(mod.getOwnerById('o-5')).resolves.toMatchObject({ id: 'o-1' })
+      expect(poolQuery).toHaveBeenCalledTimes(5)
+      queueRows({ rows: [row('o-2', 'o-9')] }, { rows: [] })
+      await expect(mod.getOwnerById('o-2')).resolves.toMatchObject({ id: 'o-2' })
+    })
+  })
+
   it('getOwnerTenants returns the owner rows', async () => {
     const mod = await importRegistry()
     queueRows({ rows: [{ id: 't-1', slug: 'acme' }] })

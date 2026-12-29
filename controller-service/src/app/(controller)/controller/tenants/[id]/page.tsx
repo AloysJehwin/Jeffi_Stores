@@ -21,6 +21,7 @@ import { TenantTabNav, isTenantTab, type TenantTab } from '@controller/component
 import TenantObjectHeader from '@controller/components/admin/ecom/TenantObjectHeader'
 import { rowRegion } from '@controller/components/admin/ecom/cells'
 import OverviewTab from '@controller/components/admin/ecom/tabs/OverviewTab'
+import { otherBusinessesOf } from '@controller/lib/customers/same'
 import ProvisioningTab from '@controller/components/admin/ecom/tabs/ProvisioningTab'
 import InfrastructureTab from '@controller/components/admin/ecom/tabs/InfrastructureTab'
 import CommerceTab from '@controller/components/admin/ecom/tabs/CommerceTab'
@@ -74,7 +75,7 @@ export default async function TenantObjectPage({ params, searchParams }: { param
       />
 
       <div className="min-w-0">
-        {tab === 'overview' && <OverviewTab d={d} owners={await getTenantOwners(id).catch(() => [])} />}
+        {tab === 'overview' && <OverviewTab d={d} {...await ownersOf(id)} />}
         {tab === 'provisioning' && <ProvisioningTab tenant={t} />}
         {tab === 'infrastructure' && <InfrastructureTab d={d} infra={await loadInfraDetail(d)} />}
         {tab === 'commerce' && <CommerceTab tenant={t} {...await commerceData(id, sp, rowRegion(t).currency)} />}
@@ -173,4 +174,11 @@ function kycDot(kycPending: boolean, licences: 'action' | 'review' | null, actio
   if (licences === 'action') return <span title={actionTitle} className="w-1.5 h-1.5 rounded-full bg-red-500 inline-block align-middle" />
   if (kycPending || licences === 'review') return <span className="w-1.5 h-1.5 rounded-full bg-yellow-500 inline-block align-middle" />
   return null
+}
+
+/** The customer's owners, each with their other businesses (one person, several businesses). */
+async function ownersOf(id: string) {
+  const owners = await getTenantOwners(id).catch(() => [])
+  const others = await otherBusinessesOf(id, owners.map(o => o.id)).catch(() => ({}))
+  return { owners, others }
 }

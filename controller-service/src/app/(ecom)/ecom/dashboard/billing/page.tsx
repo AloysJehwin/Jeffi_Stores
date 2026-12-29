@@ -17,11 +17,21 @@ import { getTenantS3UsageBytes } from '@jeffi/tenancy'
 import Invoices, { type InvoiceRow } from './Invoices'
 import BillingCoupons from './BillingCoupons'
 import { siteCouponPicks } from '@controller/lib/billing/coupon-apply'
+import { storeMoney } from '@controller/lib/region/country-prices'
+import { lineMinor, storePlanKey } from '@controller/lib/billing/currency'
+import { RUPEE } from '@jeffi/pricing'
 
 export const dynamic = 'force-dynamic'
 export async function generateMetadata() {
   const t = await getTranslations('controller.ecom')
   return { title: t('billing.title') }
+}
+
+/** The plan's monthly price as a store charged in its own currency pays it (as its bill would charge it), else null. */
+async function ownPlanPrice(tenantId: string, inr: number) {
+  const m = await storeMoney(tenantId)
+  if (m.terms.currency === RUPEE || !m.terms.chargeable) return null
+  return { minor: lineMinor(m, 'store_plan', inr, await storePlanKey(tenantId)), currency: m.terms.currency }
 }
 
 /** Files stored against the plan's file-storage size (as Plan & servers shows it); null without a limit. */
@@ -48,8 +58,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     addons ? storageUse(tenant.id, tenant.plan).catch(() => null) : null,
     controlPlanePool()
       .query<InvoiceRow>(
-        `SELECT id, kind, number, view_url, total_inr, COALESCE(sent_at, created_at) AS issued_at
-           FROM platform_invoices WHERE tenant_id = $1 AND number IS NOT NULL ORDER BY created_at DESC LIMIT 12`,
+        `SELECT id, kind, number, view_url, total_inr, currency, total, error, COALESCE(sent_at, created_at) AS issued_at
+           FROM platform_invoices WHERE tenant_id = $1 AND (number IS NOT NULL OR error = 'lut_missing') ORDER BY created_at DESC LIMIT 12`,
         [tenant.id]
       )
       .then(r => r.rows)
@@ -58,6 +68,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   ])
   const t = await getTranslations('controller.ecom')
   const priceInrMonth = priceRow.rows[0]?.price == null ? null : Number(priceRow.rows[0].price)
+  const priceOwn = isStore && priceInrMonth ? await ownPlanPrice(tenant.id, priceInrMonth).catch(() => null) : null
 
   return (
     <>
@@ -68,6 +79,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         overview={overview}
         isStore={isStore}
         priceInrMonth={priceInrMonth}
+        priceOwn={priceOwn}
         storage={storage}
         yearlyMonths={YEARLY_MULTIPLIER}
         closingDays={CLOSING_DAYS}

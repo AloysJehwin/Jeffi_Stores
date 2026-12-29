@@ -4,8 +4,10 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 
 vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: { href: string; children?: ReactNode }) => createElement('a', { href, ...rest }, children) }))
 const push = vi.hoisted(() => vi.fn())
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams('status=interested'), useRouter: () => ({ push, replace: vi.fn(), refresh: vi.fn() }) }))
+vi.mock('next/navigation', () => ({ usePathname: () => '/workflows', useSearchParams: () => new URLSearchParams('status=interested'), useRouter: () => ({ push, replace: vi.fn(), refresh: vi.fn() }) }))
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => true }))
+// The kit's header buttons ask through the confirm context; here they need no dialog of their own.
+vi.mock('@/contexts/ConfirmContext', async orig => ({ ...(await orig<typeof import('@/contexts/ConfirmContext')>()), useConfirm: () => async () => true }))
 // The shared filter bar has its own tests; here it only needs to render with the contacts entity.
 vi.mock('@/components/admin/kit/list-filters', () => ({ ListFilters: (p: { entity: string; noun?: string }) => createElement('div', { 'data-testid': 'list-filters', 'data-entity': p.entity }, p.noun) }))
 vi.mock('@/components/admin/export/export-rows', () => ({ useExportRows: () => {} }))
@@ -237,6 +239,25 @@ describe('Contact detail and call panel', () => {
     render(<ContactDetailClient contactId="c1" />)
     fireEvent.click(await screen.findByRole('button', { name: 'Requeue' }))
     await waitFor(() => expect(screen.getAllByText('Queued').length).toBeGreaterThan(0))
+  })
+
+  it('keeps Call now beside the name on a phone and folds the rest behind "…", Delete last', async () => {
+    const real = window.matchMedia
+    window.matchMedia = ((q: string) => ({ matches: q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
+    const rects = vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([{ width: 1, height: 1 }] as unknown as DOMRectList)
+    try {
+      routes = { 'GET /api/admin/ecom/outreach/contacts/c1': () => ({ contact: contact({ status: 'no_answer' }), calls: [], messages: [], events: [] }) }
+      render(<ContactDetailClient contactId="c1" />)
+      await screen.findByText('Acme Sweets')
+      const corner = document.querySelector('.action-corner')!
+      expect(corner.getAttribute('data-fold')).toBe('menu')
+      expect(corner.querySelector('[data-fold-primary] button')!.textContent).toBe('Call now')
+      // The kit may add its own Details row after the page's actions.
+      expect(screen.getAllByRole('menuitem').map(i => i.getAttribute('aria-label') || i.textContent).slice(0, 4)).toEqual(['Requeue', 'Not interested', 'Suppress', 'Delete data'])
+    } finally {
+      window.matchMedia = real
+      rects.mockRestore()
+    }
   })
 
   it('deletes the data after confirming, then goes back to the contacts', async () => {

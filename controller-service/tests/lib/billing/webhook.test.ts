@@ -107,8 +107,15 @@ describe('failures', () => {
     st.lines = [line({ kind: 'store_plan' })]
     await onBillingSubscription('subscription.pending', ev('sub_cur', null, { short_url: 'https://rzp.io/i/pay' }), ctx)
     expect(sqls('SET status = $2').some(c => c.params[1] === 'pending')).toBe(true)
-    expect(notifyBilling).toHaveBeenCalledWith(T, expect.objectContaining({ kind: 'payment_pending', payUrl: 'https://rzp.io/i/pay' }))
+    expect(notifyBilling).toHaveBeenCalledWith(T, expect.objectContaining({ kind: 'payment_pending', currency: 'INR', payUrl: 'https://rzp.io/i/pay' }))
     expect(setSubscriptionStatus).not.toHaveBeenCalled()
+  })
+
+  it("pending abroad: the email says the amount in the bill's currency", async () => {
+    st.subs.sub_cur = sub({ amountPaise: 4698, currency: 'USD', inrRate: 84 })
+    st.lines = [line({ kind: 'store_plan', amountPaise: 4698, currency: 'USD' })]
+    await onBillingSubscription('subscription.pending', ev('sub_cur', null, { short_url: 'https://rzp.io/i/pay' }), ctx)
+    expect(notifyBilling).toHaveBeenCalledWith(T, expect.objectContaining({ kind: 'payment_pending', amount: 46.98, currency: 'USD' }))
   })
 
   it('halted: a 7-day grace; the store suspends now, sites and add-ons run until the grace ends (decision 7)', async () => {
@@ -152,6 +159,24 @@ describe('subscription.charged', () => {
     expect(extendEntitlements).toHaveBeenCalled()
     expect(startStoreIfReady).toHaveBeenCalledWith(T)
     expect(issuePlatformInvoiceLater).toHaveBeenCalledWith(expect.objectContaining({ externalRef: 'pay_1', amountInr: 3499, pricesIncludeGst: true }))
+  })
+
+  it("records a charge in its subscription's currency at its rate", async () => {
+    st.subs.sub_cur = sub({ amountPaise: 4698, currency: 'USD', inrRate: 84 })
+    st.lines = [line({ kind: 'store_plan', amountPaise: 3999, currency: 'USD' }), line({ amountPaise: 699, currency: 'USD' })]
+    await onBillingSubscription('subscription.charged', ev('sub_cur', { id: 'pay_usd', amount: 4698, currency: 'USD' }), ctx)
+    expect(sqls('INSERT INTO billing_charges')[0].params.slice(-2)).toEqual(['USD', 84])
+    // Invoiced in dollars, its rupee value at the rate: $46.98 × 84.
+    expect(issuePlatformInvoiceLater).toHaveBeenCalledWith(expect.objectContaining({ externalRef: 'pay_usd', amountInr: 3946.32, own: { currency: 'USD', amount: 46.98, inrRate: 84 } }))
+  })
+
+  it('refuses and logs a payment in another currency than its subscription', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {})
+    st.lines = [line({ kind: 'store_plan' })]
+    await onBillingSubscription('subscription.charged', ev('sub_cur', { id: 'pay_x', amount: 4698, currency: 'USD' }), ctx)
+    expect(sqls('INSERT INTO billing_charges')).toHaveLength(0)
+    expect(issuePlatformInvoiceLater).not.toHaveBeenCalled()
+    expect(err).toHaveBeenCalledWith(expect.stringContaining('payment pay_x: an amount in USD where INR is due'))
   })
 
   it('is idempotent: a payment already recorded does nothing more', async () => {
