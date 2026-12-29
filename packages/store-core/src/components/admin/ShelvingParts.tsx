@@ -988,7 +988,7 @@ export function AssignStockForm({
       let shelfTotal = 0 // base units
       if (shelfRes.ok) {
         const data = await shelfRes.json()
-        shelfTotal = (data.locations || []).reduce((s: number, l: { quantity: number }) => s + (l.quantity || 0), 0)
+        shelfTotal = (data.locations || []).reduce((s: number, l: { quantity: number | string }) => s + (Number(l.quantity) || 0), 0)
       }
 
       let unit = shelfUnit({})

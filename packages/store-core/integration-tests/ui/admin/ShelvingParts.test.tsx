@@ -449,6 +449,16 @@ describe('AssignStockForm', () => {
     expect(screen.getByRole('button', { name: 'Assign' })).toBeDisabled()
   })
 
+  it('adds up what the shelves hold when it comes as text', async () => {
+    typeaheadItem = { id: itemId(), label: 'Hammer' }
+    fetchMock.mockImplementation(async (url: string) => (String(url).includes('/shelving/stock')
+      ? res(true, { locations: [{ quantity: '5.000' }, { quantity: '3.000' }] })
+      : res(true, { units: [{ id: 'u1', unit: 'pc', display_label: null, factor: 1, dimension: 'count', is_base: true }] })))
+    render(<AssignStockForm location={location} onSave={() => {}} onCancel={() => {}} />)
+    fireEvent.click(screen.getByText('pick product'))
+    expect(await screen.findByText('2 available')).toBeInTheDocument()
+  })
+
   it('clears the selection when the search is emptied, and cancels', async () => {
     typeaheadItem = { id: itemId(), label: 'Hammer' }
     const onCancel = vi.fn<(...a: any[]) => any>()
