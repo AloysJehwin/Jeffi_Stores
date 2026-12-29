@@ -5,21 +5,25 @@ import type { WordKey } from '@/lib/showcase/words'
 
 // A Showcase's design step: the page at once, designs tried on it before one is used, sections changed one at a time,
 // words as fields or clicked in the preview. Only "Write it for me" and "Say what to change" use AI. Behind another
-// tab it reads its page again once it is back after a save.
+// tab it reads its page again once it is back after a save. On a phone the page stays in sight above the choices.
 
 const showToast = vi.fn()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }) }))
+// The screen's width when it is a phone's, null from md up (the test DOM is a desktop's).
+let phoneWidth: number | null = null
+vi.mock('@/components/admin/kit/chart-size', () => ({ usePhoneWidth: () => [() => {}, phoneWidth] }))
 // The real frame waits for a measured width; this one says what it would draw (no src: the test DOM would load it).
 vi.mock('@controller/app/(ecom)/ecom/onboard/_studio/StudioPreview', async () => {
   const { createElement } = await import('react')
   const { previewSrc } = await import('@controller/app/(ecom)/ecom/onboard/_studio/api')
   return {
-    default: (p: { sessionId: string; page: string; version: number; query?: Record<string, string>; picked?: { blockId: string } | null; words?: Record<string, string> | null }) =>
+    default: (p: { sessionId: string; page: string; version: number; query?: Record<string, string>; picked?: { blockId: string } | null; words?: Record<string, string> | null; phoneFrame?: string }) =>
       createElement('iframe', {
         title: 'preview',
         'data-src': previewSrc(p.sessionId, p.page, 'desktop', p.version, p.query),
         'data-picked': p.picked?.blockId ?? '',
         'data-words': p.words ? Object.keys(p.words).join(' ') : '',
+        'data-phone-frame': p.phoneFrame ?? '',
       }),
     DeviceToggle: () => null,
     usePreviewDevice: () => ['desktop', () => {}],
@@ -82,6 +86,7 @@ beforeEach(() => {
   posts = []
   refuse = null
   ownPage = false
+  phoneWidth = null
   showToast.mockClear()
   vi.stubGlobal(
     'fetch',
@@ -154,9 +159,32 @@ describe('DesignStep', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Keep mine' }))
     expect(drawn()).not.toContain('design=')
     fireEvent.click(screen.getByRole('radio', { name: 'Trusted' }))
+    // On a computer the choice stands under the page it is about.
+    expect(frame().parentElement?.contains(screen.getByRole('button', { name: 'Use this design' }))).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: 'Use this design' }))
     await waitFor(() => expect(posts).toEqual([{ action: 'design', design: 'glass-trusted', colours: 'mint' }]))
     await screen.findByText('Design: Trusted')
+  })
+
+  it('on a phone keeps the page in sight above the choices and "Use this design" at the bottom', async () => {
+    phoneWidth = 360
+    render(<DesignStep />)
+    await screen.findByText('Design: Corner')
+    expect(frame().getAttribute('data-phone-frame')).toMatch(/svh/)
+    const pinned = () => frame().closest('[data-pinned]')
+    expect(pinned()).toBeTruthy()
+    fireEvent.click(screen.getByRole('radio', { name: 'Trusted' }))
+    const bar = screen.getByRole('button', { name: 'Use this design' }).parentElement as HTMLElement
+    expect(pinned()?.contains(bar)).toBe(false)
+    expect(bar.parentElement?.lastElementChild).toBe(bar)
+    expect(bar.contains(screen.getByRole('button', { name: 'Keep mine' }))).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Keep mine' }))
+    // While a field is typed in, the page lets go so the keyboard leaves room for it.
+    const wish = screen.getByLabelText('Say what to change')
+    fireEvent.focus(wish)
+    expect(pinned()).toBeNull()
+    fireEvent.blur(wish)
+    expect(pinned()).toBeTruthy()
   })
 
   it('takes a colour set at once', async () => {

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, RotateCcw, Send } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
+import { usePhoneWidth } from '@/components/admin/kit/chart-size'
 import type { WordKey } from '@/lib/showcase/words'
 import type { ShowcaseDesignAction } from '@/lib/site/themes/showcase/state'
 import { Card } from '../../../dashboard/_components/Card'
@@ -20,8 +21,13 @@ import WordFields from './WordFields'
 // designs and colour sets to try on it; each section's other versions, show or hide, moves; the words as fields or by
 // clicking them in the preview; "Write it for me" and "Say what to change", the only two that use AI. The same step
 // designs a new site (the signup) and a live one (the editor, which keeps it mounted behind its other tabs).
+// On a phone the preview is the page at full size, held under the top bar while the choices scroll below it (let go
+// while a field is typed in, so the keyboard leaves room), and "Use this design" stays docked at the bottom.
 
 type Tab = 'designs' | 'sections' | 'texts'
+
+const PHONE_FRAME = 'h-[44svh] landscape:h-[85svh]'
+const isField = (el: EventTarget) => el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement
 
 export default function DesignStep({
   onReady,
@@ -53,6 +59,10 @@ export default function DesignStep({
   const [wish, setWish] = useState('')
   const [version, setVersion] = useState(0)
   const [device, setDevice] = usePreviewDevice()
+  const [typing, setTyping] = useState(false)
+  // The width on a phone screen, null from md up: here only whether the screen is a phone's.
+  const [phoneRef, phoneWidth] = usePhoneWidth()
+  const phone = phoneWidth != null
   const previewBox = useRef<HTMLDivElement>(null)
   const report = useRef(onReady)
   report.current = onReady
@@ -141,7 +151,7 @@ export default function DesignStep({
 
   if (loadErr)
     return (
-      <Card className="max-sm:px-4">
+      <Card>
         <p className={`${errorCls} text-sm`}>{loadErr}</p>
         <button type="button" onClick={() => void load()} className={`${secondaryBtn} mt-3`}>
           <RotateCcw className="h-4 w-4" /> {t('showcase.design.retry')}
@@ -152,7 +162,7 @@ export default function DesignStep({
   if (!state)
     return (
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]" aria-busy="true">
-        <div className="flex aspect-[4/5] items-center justify-center rounded-[1.25rem] bg-surface-secondary sm:aspect-[16/10]">
+        <div className="flex aspect-[4/5] items-center justify-center rounded-[1.25rem] bg-surface-secondary md:aspect-[16/10] max-md:aspect-auto max-md:h-[44svh] max-md:rounded-xl">
           <p className="inline-flex items-center gap-2 text-sm text-foreground-secondary">
             <Loader2 className="h-4 w-4 animate-spin" /> {t('showcase.design.loading')}
           </p>
@@ -164,15 +174,37 @@ export default function DesignStep({
   const worn = state.designs.find(d => d.id === state.design?.id)
   const tried = trying ? state.designs.find(d => d.id === trying) : null
   const working = !!busy
+  const pin = phone && !typing
+  const tryBar = (docked: boolean) => (
+    <div className={docked ? 'sticky bottom-0 z-20 -mx-1 flex gap-2 border-t border-border-default bg-surface px-1 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]' : 'sticky bottom-0 z-10 flex gap-2 border-t border-border-default bg-surface pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:static lg:border-0 lg:bg-transparent lg:p-0'}>
+      <button type="button" disabled={working} onClick={() => void takeTried()} className={`${primaryBtn} ${docked ? 'flex-1' : ''}`}>
+        {busy === 'design' ? <Loader2 className="h-4 w-4 animate-spin" /> : null} {t('showcase.design.use')}
+      </button>
+      <button type="button" disabled={working} onClick={() => setTrying(null)} className={`${ghostBtn} ${docked ? 'flex-1' : ''}`}>
+        {t('showcase.design.keep')}
+      </button>
+    </div>
+  )
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
-      <div ref={previewBox} className="min-w-0 scroll-mt-4 space-y-3 lg:sticky lg:top-24">
+    <div
+      ref={phoneRef}
+      className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start"
+      onFocus={e => setTyping(isField(e.target))}
+      onBlur={() => setTyping(false)}
+    >
+      <div
+        ref={previewBox}
+        data-pinned={pin ? '' : undefined}
+        className={`min-w-0 scroll-mt-4 space-y-3 max-md:scroll-mt-16 max-md:space-y-2 lg:sticky lg:top-24 ${pin ? '-mx-1 bg-surface px-1 pb-3 portrait:sticky portrait:top-14 portrait:z-20 portrait:shadow-[0_12px_12px_-14px_rgb(42_16_22/0.4)]' : ''}`}
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="min-w-0 break-words text-sm text-foreground-secondary" aria-live="polite">
+          <p className="min-w-0 break-words text-sm text-foreground-secondary max-md:truncate" aria-live="polite">
             {tried ? t('showcase.design.trying', { name: tried.name }) : worn ? t('showcase.design.wearing', { name: worn.name }) : null}
           </p>
-          <DeviceToggle value={device} onChange={setDevice} />
+          <span className="max-md:hidden">
+            <DeviceToggle value={device} onChange={setDevice} />
+          </span>
         </div>
         <StudioPreview
           sessionId={state.preview.session}
@@ -182,6 +214,7 @@ export default function DesignStep({
           query={tried ? { design: tried.id, ...(tried.look === worn?.look && state.design ? { colours: state.design.colours } : {}) } : undefined}
           picked={picked && !tried ? { page: state.preview.page, blockId: picked, label: '' } : null}
           words={tried || working ? null : state.words}
+          phoneFrame={PHONE_FRAME}
           overlay={
             working ? (
               <span className="inline-flex items-center gap-2 rounded-full bg-surface px-3 py-1.5 text-sm shadow">
@@ -190,18 +223,9 @@ export default function DesignStep({
             ) : undefined
           }
         />
-        {tried && (
-          <div className="sticky bottom-0 z-10 flex gap-2 border-t border-border-default bg-surface pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:static lg:border-0 lg:bg-transparent lg:p-0">
-            <button type="button" disabled={working} onClick={() => void takeTried()} className={`${primaryBtn} max-sm:flex-1`}>
-              {busy === 'design' ? <Loader2 className="h-4 w-4 animate-spin" /> : null} {t('showcase.design.use')}
-            </button>
-            <button type="button" disabled={working} onClick={() => setTrying(null)} className={`${ghostBtn} max-sm:flex-1`}>
-              {t('showcase.design.keep')}
-            </button>
-          </div>
-        )}
+        {tried && !phone && tryBar(false)}
       </div>
-      <Card className="min-w-0 space-y-4 max-sm:px-4">
+      <Card className="min-w-0 space-y-4">
         <Segmented<Tab>
           ariaLabel={t('showcase.design.tabsLabel')}
           wrap="fill"
@@ -272,6 +296,7 @@ export default function DesignStep({
           </form>
         )}
       </Card>
+      {tried && phone && tryBar(true)}
     </div>
   )
 }
