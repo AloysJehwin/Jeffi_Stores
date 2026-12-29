@@ -47,6 +47,24 @@ describe('flow.dedupe', () => {
     expect(params[6].toISOString()).toBe('2026-11-25T06:00:00.000Z')
   })
 
+  it('counts an earlier run only while it goes on, or when a call, WhatsApp or SMS reached the person as it ran', async () => {
+    const id = '00000000-0000-4000-8000-000000000001'
+    await flowDedupe.execute(ctx({ window: 30 }, { contact: { id } }))
+    const [sql, params] = h.query.mock.calls[0]
+    expect(params[7]).toBe(id)
+    for (const part of [
+      'r.finished_at IS NULL',
+      'FROM outreach_calls c WHERE c.workflow_run_id = r.id',
+      "FROM outreach_messages m WHERE m.workflow_run_id = r.id AND m.direction = 'out'",
+      'c.contact_id = $8 AND c.created_at BETWEEN r.started_at AND r.finished_at',
+      "m.contact_id = $8 AND m.direction = 'out' AND m.created_at BETWEEN r.started_at AND r.finished_at",
+      "e.contact_id = $8 AND e.kind = 'sms_out'",
+    ])
+      expect(String(sql)).toContain(part)
+    // A run that ended at the dial (not cleared for DND, refused) has no call row: the dialler refuses before it writes one.
+    expect(String(sql)).not.toMatch(/r\.outcome/)
+  })
+
   it('a test number always comes through first and is never looked up', async () => {
     const r: any = await flowDedupe.execute(ctx({ window: 30, key: 'k' }, { testRecipient: true }))
     expect(r).toMatchObject({ port: 'first', output: { first: true, testNumber: true } })
@@ -62,6 +80,7 @@ describe('flow.dedupe', () => {
   it('keys a run with no subject on its own run id', async () => {
     await flowDedupe.execute(ctx({ window: 30 }, { run: { id: 'r9', subject_id: null, subject_type: 'none', source: 'manual', context: {} }, contact: { id: '' } }))
     expect(h.query.mock.calls[0][1][1]).toBe('r9')
+    expect(h.query.mock.calls[0][1][7]).toBeNull()
   })
 
   it('counts test runs only against test runs', async () => {

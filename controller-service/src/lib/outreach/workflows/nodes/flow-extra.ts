@@ -7,10 +7,22 @@ const DAY_MS = 86_400_000
 const EVENT_NAME = /^[A-Za-z0-9_.-]{1,60}$/
 const BLOCKED_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 
+// An earlier run counts as contact only while it goes on, or when something reached the person as it ran: a call (one that
+// rang out too) or a WhatsApp or SMS. A run that ended before the first of them (not cleared for DND, refused) does not.
+const REACHED = `(r.finished_at IS NULL
+    OR EXISTS (SELECT 1 FROM outreach_calls c WHERE c.workflow_run_id = r.id)
+    OR EXISTS (SELECT 1 FROM outreach_messages m WHERE m.workflow_run_id = r.id AND m.direction = 'out')
+    OR ($8::uuid IS NOT NULL AND (
+      EXISTS (SELECT 1 FROM outreach_calls c WHERE c.contact_id = $8 AND c.created_at BETWEEN r.started_at AND r.finished_at)
+      OR EXISTS (SELECT 1 FROM outreach_messages m WHERE m.contact_id = $8 AND m.direction = 'out' AND m.created_at BETWEEN r.started_at AND r.finished_at)
+      OR EXISTS (SELECT 1 FROM outreach_events e WHERE e.contact_id = $8 AND e.kind = 'sms_out' AND e.created_at BETWEEN r.started_at AND r.finished_at))))`
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 /**
  * Once per contact in a window (Remove Duplicates across runs; the node was 'flow.dedupe' before it, so both count). A run that came through "first" earlier (this workflow, this node, this contact, same
- * key, inside the window) makes this one a "repeat". It reads the earlier runs' steps, so nothing new is stored. Test
- * runs only count against test runs, so trying a workflow never uses up a real contact's turn.
+ * key, inside the window) makes this one a "repeat", if it reached the person (REACHED). It reads the earlier runs' steps and
+ * what went out, so nothing new is stored. Test runs only count against test runs, so trying a workflow never uses up a real
+ * contact's turn.
  */
 export const flowDedupe: NodeExecutor = {
   async execute(ctx) {
@@ -28,9 +40,9 @@ export const flowDedupe: NodeExecutor = {
         `SELECT s.started_at FROM workflow_steps s JOIN workflow_runs r ON r.id = s.run_id
           WHERE r.workflow_id = $1 AND r.subject_id = $2 AND s.node_id = $3 AND s.node_type IN ('flow.dedupe', 'data.remove_duplicates')
             AND NOT r.is_dry AND s.port = 'first' AND s.output->>'key' = $4 AND s.run_id <> $5 AND (r.source = 'test') = $6
-            AND ($7::timestamptz IS NULL OR s.started_at >= $7)
+            AND ($7::timestamptz IS NULL OR s.started_at >= $7) AND ${REACHED}
           ORDER BY s.started_at DESC LIMIT 1`,
-        [ctx.workflow.id, subject, ctx.node.id, key, ctx.run.id, ctx.run.source === 'test', since]
+        [ctx.workflow.id, subject, ctx.node.id, key, ctx.run.id, ctx.run.source === 'test', since, UUID.test(ctx.contact?.id ?? '') ? ctx.contact.id : null]
       )
       const last = r.rows?.[0]?.started_at
       if (last) return { kind: 'next', port: 'repeat', output: { key, windowDays: days, first: false, lastAt: last instanceof Date ? last.toISOString() : String(last) } }
