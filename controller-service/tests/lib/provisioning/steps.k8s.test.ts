@@ -364,11 +364,13 @@ describe('build_site (k8s)', () => {
     expect(http.internalRequest).not.toHaveBeenCalled()
   })
 
-  it('the owner designing it themselves: nothing applied or sent, even with a studio site', async () => {
-    reg.getDraft.mockResolvedValue({ data: { site: { mode: 'self', description: 'Handmade candles and soaps' } } })
+  it('our standard design, chosen or with no choice on the draft: nothing applied or sent, even with a studio site', async () => {
     studios.studioSiteForTenant.mockResolvedValue(session)
     const { advanceProvisioningJob } = await import('@controller/lib/provisioning/steps')
-    await advanceProvisioningJob((await siteJob()) as any, null as any)
+    for (const site of [{ mode: 'self', description: 'Handmade candles and soaps' }, { description: 'Handmade candles and soaps' }, { skip: false }]) {
+      reg.getDraft.mockResolvedValue({ data: { site } })
+      await advanceProvisioningJob((await siteJob()) as any, null as any)
+    }
     expect(themes.applyTheme).not.toHaveBeenCalled()
     expect(http.internalRequest).not.toHaveBeenCalled()
   })

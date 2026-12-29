@@ -33,6 +33,7 @@
   "nothingToSubscribeTo": "لا يوجد ما يمكن الاشتراك فيه.",
   "couldNotStartTheSubscriptionPleaseTry": "تعذّر بدء الاشتراك. يُرجى المحاولة مرة أخرى.",
   "notAllowed": "غير مسموح",
+  "designUnpaid": "لم يُدفع ثمن تصميم موقعك بعد. ارجع إلى موقعك لتدفع ثمنه، أو اختر تصميمنا القياسي المجاني.",
   "siteNotFound2": "الموقع غير موجود",
   "invalidFormData": "بيانات النموذج غير صالحة",
   "theFileIsOver5MbUpload": "يتجاوز حجم الملف 5 MB. ارفع نسخة أصغر.",

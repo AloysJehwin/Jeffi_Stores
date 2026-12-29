@@ -17,6 +17,8 @@ import { ConfiguratorLoading } from './ConfiguratorLoading'
 import { dbSize, plainQuoteLine, presetLabel } from './labels'
 import { EmptyState } from '../dashboard/_components/EmptyState'
 import type { QuoteCoupon } from '@controller/lib/billing/coupon-preview'
+import { listPrice } from '@controller/lib/region/list-price'
+import ListPrice from '../_ui/ListPrice'
 
 export interface ComputePlan {
   slug: string
@@ -388,17 +390,22 @@ export function ComputeConfigurator({
           cardClassName="bg-surface-elevated p-4"
           value={planSlug}
           onChange={s => onPlanChange?.(s)}
-          options={choosable.map(p => ({
-            value: p.slug,
-            label: p.name,
-            content: (
-              <>
-                <div className="pe-6 font-semibold text-foreground">{p.name}</div>
-                <div className="mt-1 text-lg font-bold text-foreground">{planFloorPrice(p) != null && t.rich('compute.card.from', { price: inr(planFloorPrice(p)!), small })}</div>
-                <div className="mt-1 text-xs text-foreground-secondary">{india ? t('compute.card.included') : t('compute.card.includedAbroad')}</div>
-              </>
-            ),
-          }))}
+          options={choosable.map(p => {
+            const from = planFloorPrice(p)
+            const list = from == null ? null : listPrice(from)
+            return {
+              value: p.slug,
+              label: p.name,
+              content: (
+                <>
+                  <div className="pe-6 font-semibold text-foreground">{p.name}</div>
+                  {list != null && <ListPrice list={list} price={from!} money={inr} className="mt-1 text-foreground-muted" />}
+                  <div className="mt-1 text-lg font-bold text-foreground">{from != null && t.rich('compute.card.from', { price: inr(from), small })}</div>
+                  <div className="mt-1 text-xs text-foreground-secondary">{india ? t('compute.card.included') : t('compute.card.includedAbroad')}</div>
+                </>
+              ),
+            }
+          })}
         />
       )}
 

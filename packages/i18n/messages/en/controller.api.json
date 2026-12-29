@@ -33,6 +33,7 @@
   "nothingToSubscribeTo": "Nothing to subscribe to.",
   "couldNotStartTheSubscriptionPleaseTry": "Could not start the subscription. Please try again.",
   "notAllowed": "Not allowed",
+  "designUnpaid": "Your site design isn’t paid for yet. Go back to Your site to pay for it, or take our standard design, which is free.",
   "siteNotFound2": "Site not found",
   "invalidFormData": "Invalid form data",
   "theFileIsOver5MbUpload": "The file is over 5 MB. Upload a smaller copy.",

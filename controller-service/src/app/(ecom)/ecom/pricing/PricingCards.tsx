@@ -3,13 +3,14 @@
 import Link from '../EcomLink'
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Segmented } from '../_ui'
+import ListPrice from '../_ui/ListPrice'
 import { Stagger, StaggerItem } from '../_ui/motion'
 import { Usd, UsdSwitch } from './UsdPrices'
 import { PLATFORM_CURRENCY } from '@/hooks/usePlatformMoney'
 import PriceSizes from './PriceSizes'
 import { bookMoney, type Amount, type PlanPrice, type PlanPriceBook, type PriceInterval } from '@controller/lib/region/plan-price-book'
+import { listPrice } from '@controller/lib/region/list-price'
 
 const SOFT_WHITE = { color: 'rgb(255 255 255 / 0.78)' }
 
@@ -17,7 +18,8 @@ const SOFT_WHITE = { color: 'rgb(255 255 255 / 0.78)' }
 const BLURBS = new Set(['basic', 'growth', 'pro', 'enterprise'])
 
 /**
- * The price under a plan's name, for the interval: "from", its smallest size; the tax in it on a line of its own.
+ * The price under a plan's name, for the interval: "from", its smallest size, under its regular price struck through
+ * (a year's is twelve regular months); the tax in it on a line of its own.
  * `yearOffer`: the first yearly payment with the book's offer, made by the payment's own rule (pricing/page.tsx).
  */
 export function PlanPriceLine({
@@ -34,14 +36,14 @@ export function PlanPriceLine({
   yearOffer?: number | null
 }) {
   const t = useTranslations('controller.ecom')
-  const reduce = useReducedMotion()
   const yearly = interval === 'yearly'
   const money = (n: number) => bookMoney(book, n)
   const first = plan.sizes[0]
   const amount: Amount = yearly ? first.year : first.month
   const secondary = featured ? SOFT_WHITE : undefined
   const per = t(yearly ? (book.tax.shown ? 'pricing.book.perYearTax' : 'pricing.book.perYear') : book.tax.shown ? 'pricing.book.perMonthTax' : 'pricing.book.perMonth', { tax: book.tax.name ?? '' })
-  const twelve = first.month.total * 12
+  const listMonth = listPrice(first.month.total)
+  const list = listMonth == null ? null : yearly ? listMonth * 12 : listMonth
   // A month's offer price means nothing on a yearly payment: there it is the first year's, or no line.
   const offerLine =
     !first.offer || !book.offer
@@ -54,22 +56,7 @@ export function PlanPriceLine({
 
   return (
     <div className="mt-2" data-plan-price={plan.slug}>
-      <AnimatePresence initial={false}>
-        {yearly && twelve > amount.total && (
-          <motion.div
-            key="was"
-            initial={reduce ? false : { opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
-            transition={{ duration: reduce ? 0 : 0.3 }}
-            className="overflow-hidden text-sm"
-            style={secondary}
-          >
-            <span className="sr-only">{t('pricing.wasPrice', { price: money(twelve) })}</span>
-            <span aria-hidden className="line-through tabular-nums">{money(twelve)}</span>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {list != null && list > amount.total && <ListPrice list={list} price={amount.total} money={money} style={secondary} />}
       <div className="flex flex-wrap items-end gap-x-1">
         <span className="mb-2 text-xs text-foreground-muted" style={secondary}>{t('pricing.from')}</span>
         <span className="font-display text-4xl font-black tabular-nums">{money(amount.total)}</span>

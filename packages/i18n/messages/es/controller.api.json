@@ -33,6 +33,7 @@
   "nothingToSubscribeTo": "No hay nada a lo que suscribirse.",
   "couldNotStartTheSubscriptionPleaseTry": "No se pudo iniciar la suscripción. Inténtalo de nuevo.",
   "notAllowed": "No permitido",
+  "designUnpaid": "El diseño de tu sitio aún no está pagado. Vuelve a Tu sitio para pagarlo o elige nuestro diseño estándar, que es gratis.",
   "siteNotFound2": "Sitio no encontrado",
   "invalidFormData": "Datos del formulario no válidos",
   "theFileIsOver5MbUpload": "El archivo supera los 5 MB. Sube una copia más pequeña.",

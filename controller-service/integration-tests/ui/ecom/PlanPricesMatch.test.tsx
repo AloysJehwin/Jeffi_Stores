@@ -18,6 +18,7 @@ vi.mock('@controller/lib/compute/catalog', () => ({
 
 import { ToastProvider } from '@/contexts/ToastContext'
 import { PRESETS } from '@/lib/compute/presets'
+import { listPrice } from '@controller/lib/region/list-price'
 import { ComputeConfigurator, type ComputePlan } from '@controller/app/(ecom)/ecom/_compute/ComputeConfigurator'
 import PricingCards from '@controller/app/(ecom)/ecom/pricing/PricingCards'
 import OnboardWizard from '@controller/app/(ecom)/ecom/onboard/OnboardWizard'
@@ -104,10 +105,13 @@ for (const [country, india] of [['IN', true], ['DE', false]] as const) {
       const plan = bookPlan(book, 'grow')!
       render(<PricingCards book={book} />)
       const from = bookMoney(book, fromAmount(plan, 'monthly')!.total)
+      const list = bookMoney(book, listPrice(fromAmount(plan, 'monthly')!.total)!)
       expect(document.querySelector('[data-plan-price="grow"]')?.textContent).toContain(from)
+      expect(document.querySelector('[data-plan-price="grow"] [data-list-price]')?.textContent).toContain(list)
       cleanup()
       await choiceCards(india)
       expect(screen.getByRole('radiogroup', { name: 'Plan' }).textContent).toContain(from)
+      expect(screen.getByRole('radiogroup', { name: 'Plan' }).textContent).toContain(list)
       const small = plan.sizes.find(s => s.size === 'small')!
       expect(screen.getByText('Total per month').parentElement?.textContent).toContain(bookMoney(book, small.month.total))
     })

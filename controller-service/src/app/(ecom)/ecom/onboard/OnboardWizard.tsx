@@ -13,6 +13,8 @@ import { Segmented } from '../_ui'
 import { CountUp, Reveal, Zari } from '../_ui/motion'
 import CouponField from '../_ui/CouponField'
 import { AddonCouponNote, PlanCouponLine } from '../_ui/CouponBill'
+import ListPrice from '../_ui/ListPrice'
+import { listPrice } from '@controller/lib/region/list-price'
 import type { QuoteCoupon } from '@controller/lib/billing/coupon-preview'
 import { useToast } from '@/contexts/ToastContext'
 import { PhoneInput } from '../_ui/phone'
@@ -30,6 +32,7 @@ import ContactFields from '../_domains/ContactFields'
 import ReviewSitePreview from './_studio/ReviewSitePreview'
 import SiteStudio, { summaryAfter, type SiteMode, type StudioSummary } from './_studio/SiteStudio'
 import SiteBuildBanner, { buildBannerHidden } from './_studio/SiteBuildBanner'
+import { designPaidFor, siteGap } from './_studio/site-step'
 import type { StudioView } from './_studio/api'
 import GiftCard, { FreeChip } from './_studio/GiftCard'
 import StoreStep, { type DomainPick } from './StoreStep'
@@ -79,11 +82,13 @@ type Interval = 'monthly' | 'yearly'
 const STEPS = WIZARD_STEPS
 const SOFT_WHITE = { color: 'rgb(255 255 255 / 0.8)' }
 
-/** A draft's site choice. Drafts from before it was saved: skipped → self, an AI site or brief → ai, else the theme. */
-function initSiteMode(s: { mode?: string; skip?: boolean; description?: string; studio?: unknown }): SiteMode {
+/** A draft's site choice: none on a new application. Drafts without one: skipped → self, a theme's site → theme, an
+ *  AI site or brief → ai. */
+function initSiteMode(s: { mode?: string; skip?: boolean; description?: string; studio?: { theme?: boolean } }): SiteMode | null {
   if (s.mode === 'ai' || s.mode === 'theme' || s.mode === 'self') return s.mode
   if (s.skip) return 'self'
-  return s.studio || (s.description ?? '').trim().length >= 10 ? 'ai' : 'theme'
+  if (s.studio) return s.studio.theme ? 'theme' : 'ai'
+  return (s.description ?? '').trim().length >= 10 ? 'ai' : null
 }
 
 const S = Object.fromEntries(WIZARD_STEPS.map(s => [s.key, s.id])) as Record<WizardStepKey, number>
@@ -304,12 +309,13 @@ export default function OnboardWizard({
   const [brandErr, setBrandErr] = useState<string | null>(null)
   const [legalsAccepted, setLegalsAccepted] = useState(init.legalsAccepted ?? false)
 
-  // Your site (site.mode): a ready-made theme (the default; one not applied here is the default theme once live), the
-  // AI Site Studio (site_studio_sessions), or our standard pages. A studio site is installed after go-live. The brief is
+  // Your site (site.mode): a ready-made theme (one paid for and not applied here is the default theme once live), the
+  // AI Site Studio (site_studio_sessions), or our standard design; none chosen on a new application. A theme or the AI's
+  // design is paid for in the step. A studio site is installed after go-live. The brief is
   // kept on the draft too: in AI mode without a built site, the store's AI builds one from it once live. A site
   // already built stays on the draft (site.studio), so the Review row reads it before the studio is opened again.
   const initSite = (init.site ?? {}) as { mode?: string; skip?: boolean; description?: string; references?: string[]; studio?: { pages?: number; style?: string | null; theme?: boolean } }
-  const [siteMode, setSiteMode] = useState<SiteMode>(() => initSiteMode(initSite))
+  const [siteMode, setSiteMode] = useState<SiteMode | null>(() => initSiteMode(initSite))
   const [studio, setStudio] = useState<StudioSummary>({
     free: null,
     ready: !!initSite.studio,
@@ -392,6 +398,9 @@ export default function OnboardWizard({
   const monthCharge = totalMonth == null ? null : Math.round(totalMonth)
   const yearCharge = monthCharge == null ? null : monthCharge * yearlyMonths
   const shownCharge = interval === 'yearly' ? yearCharge : monthCharge
+  // The regular price struck through above it, as on the pricing page: a year's is twelve regular months.
+  const listMonth = monthCharge == null ? null : listPrice(monthCharge)
+  const shownList = listMonth == null ? null : interval === 'yearly' ? listMonth * 12 : listMonth
   const priceLabel =
     monthCharge == null || yearCharge == null
       ? null
@@ -406,7 +415,7 @@ export default function OnboardWizard({
 
   // ── Auto-save draft ──────────────────────────────────────────────────────────
   const autosave = useCallback(
-    async (nextStep: number, kybNow: KybState = kyb) => {
+    async (nextStep: number, kybNow: KybState = kyb, siteNow: SiteMode | null = siteMode) => {
       setSaving(true)
       const data = {
         stepId: WIZARD_STEPS[nextStep].key,
@@ -445,8 +454,8 @@ export default function OnboardWizard({
         sealUrl,
         legalsAccepted,
         site: {
-          mode: siteMode,
-          skip: siteMode === 'self',
+          ...(siteNow ? { mode: siteNow } : {}),
+          skip: siteNow === 'self',
           description: studio.description.trim(),
           style: 'auto',
           references: studio.references.filter(r => HTTPS_URL.test(r)).slice(0, 3),
@@ -528,11 +537,11 @@ export default function OnboardWizard({
     if (regionLoaded && waitlisted && step > S.plan) setStep(S.plan)
   }, [regionLoaded, waitlisted, step])
 
-  async function goTo(target: number) {
+  async function goTo(target: number, site?: SiteMode) {
     // Outside India, nothing past the Plan step until sign-ups there open; and no GST step, so moving onto it moves past it.
     const next = abroad && target === S.gst ? target + (target > step ? 1 : -1) : target
     if (waitlisted && next > S.plan) return
-    await autosave(next)
+    await autosave(next, undefined, site)
     setStep(next)
     setFurthest(f => Math.max(f, next))
   }
@@ -755,6 +764,12 @@ export default function OnboardWizard({
       })
       const data = await res.json()
       if (!res.ok) {
+        // The design chosen in Your site isn't paid for (another tab changed it, say): back to that step.
+        if (data.code === 'design_unpaid') {
+          showToast(t('onboard.wizard.issue.designUnpaid'), 'error')
+          void goTo(stepIndex('site'))
+          return
+        }
         showToast(data.code === 'signup_country_closed' ? t('onboard.region.closed') : data.error || t('onboard.wizard.submitFailed'), 'error')
         return
       }
@@ -844,6 +859,7 @@ export default function OnboardWizard({
     }
   }, [wh.originPincode, abroad, t])
 
+  const siteGapNow = siteGap(siteMode, studio)
   /** Whether a step has what it needs; Continue follows the current one, Review checks them all. */
   function stepDone(k: WizardStepKey): boolean {
     switch (k) {
@@ -853,7 +869,7 @@ export default function OnboardWizard({
       case 'store':
         return !storeIssue
       case 'site':
-        return siteMode !== 'ai' || studio.ready || studio.description.trim().length >= 10
+        return !siteGapNow
       case 'business':
         return abroad ? !intlBusinessIssue(kyb, country) : !businessIssue(kyb)
       // A GSTIN only when registered: a business below the threshold says why and uploads a registration proof
@@ -880,12 +896,53 @@ export default function OnboardWizard({
   const canNext = () => stepDone(key)
   /** What keeps a step from done, for the steps that can say. */
   const issueOf = (k: WizardStepKey): string | null =>
-    k === 'store' ? storeIssue : k === 'business' ? (abroad ? intlBusinessIssue(kyb, country, t) : businessIssue(kyb, t)) : k === 'gst' && !abroad ? gstIssue(kyb, t) : null
+    k === 'store'
+      ? storeIssue
+      : k === 'business'
+        ? abroad
+          ? intlBusinessIssue(kyb, country, t)
+          : businessIssue(kyb, t)
+        : k === 'gst' && !abroad
+          ? gstIssue(kyb, t)
+          : k === 'site' && siteGapNow === 'choose'
+            ? t('onboard.wizard.issue.siteChoose')
+            : k === 'site' && siteGapNow === 'pay'
+              ? t('onboard.wizard.issue.sitePay')
+              : null
   const stepIssue = issueOf(key)
+  // A theme or the AI's design chosen and not paid for, or none chosen: the standard design is one click away.
+  const standardWay = key === 'site' && (siteGapNow === 'choose' || siteGapNow === 'pay')
+  const takeStandard = () => {
+    setSiteMode('self')
+    void goTo(step + 1, 'self')
+  }
 
   const isLast = step === REVIEW
-  // At Review: earlier steps still missing something (a draft from before the Store step asked for licences, say).
-  const unfinished = isLast ? WIZARD_STEPS.filter(s => s.id < REVIEW && !stepDone(s.key)) : []
+  // At Review: earlier steps still missing something (a draft from before the Store step asked for licences, say). Your
+  // site waits quietly while the studio is read.
+  const unfinished = isLast ? WIZARD_STEPS.filter(s => s.id < REVIEW && !stepDone(s.key) && !(s.key === 'site' && siteGapNow === 'wait')) : []
+  const designPaid = designPaidFor(siteMode, studio)
+  /** Review's "Your site" row: which design, and that it is paid for. */
+  function siteRow(): string {
+    const join = (...parts: (string | null | false | undefined)[]) => parts.filter(Boolean).join(' · ')
+    const paid = designPaid && t('onboard.wizard.value.designPaid')
+    if (!siteMode) return '—'
+    if (siteMode === 'self') return t('onboard.wizard.value.siteStandard')
+    if (studio.ready)
+      return join(
+        studio.themed
+          ? studio.style
+            ? t('onboard.wizard.value.siteThemed', { style: studio.style, count: studio.pages })
+            : t('onboard.wizard.value.siteReadyMade', { count: studio.pages })
+          : join(t('onboard.wizard.value.siteStudio', { count: studio.pages }), studio.style),
+        paid
+      )
+    if (studio.building) return join(t('onboard.wizard.value.siteAiPaid'), studio.style, paid)
+    if (siteGapNow === 'pay') return t('onboard.wizard.value.siteUnpaid')
+    if (siteMode === 'theme') return join(t('onboard.wizard.value.siteDefault'), paid)
+    if (studio.pay === 'paid') return join(studio.aiOut ? t('onboard.wizard.value.siteAiPaidBack') : join(t('onboard.wizard.value.siteAiUnfinished'), paid), studio.style)
+    return join(t('onboard.wizard.value.siteAi'), studio.saved && studio.style)
+  }
 
   const steps = localizeSteps(STEPS, t, abroad).map(s => (s.icon === 'site' && studio.building ? { ...s, busy: true } : s))
   useEffect(() => {
@@ -921,9 +978,10 @@ export default function OnboardWizard({
       saving={saving}
     >
       <div className="w-full min-w-0">
-        <GiftCard seen={giftSeen} onSeen={onGiftSeen} />
+        {/* The welcome gift is about the site's design: none once a design is chosen or paid for. */}
+        {!siteMode && studio.pay !== 'paid' && studio.pay !== 'theme' && <GiftCard seen={giftSeen} onSeen={onGiftSeen} />}
         {/* Your site and Review show the build themselves. */}
-        <SiteBuildBanner hidden={buildBannerHidden(siteMode, key)} onOpen={() => void goTo(stepIndex('site'))} onView={onStudioView} />
+        <SiteBuildBanner hidden={buildBannerHidden(siteMode ?? 'self', key)} onOpen={() => void goTo(stepIndex('site'))} onView={onStudioView} />
         <StepSlide index={step}>
         <PageHeader
           eyebrow={t('onboard.wizard.stepOf', { step: step + 1, total: STEPS.length })}
@@ -1031,6 +1089,7 @@ export default function OnboardWizard({
                   {selectedPlan && <div className="mt-1 font-display text-2xl font-black break-words">{selectedPlan.name}</div>}
                   {shownCharge != null && (
                     <div className="mt-2">
+                      {shownList != null && shownList > shownCharge && <ListPrice list={shownList} price={shownCharge} money={inr} style={SOFT_WHITE} />}
                       <CountUp value={shownCharge} format="inr" duration={0.6} className="font-display text-4xl font-black" />
                       <p className="mt-1 text-sm" style={SOFT_WHITE}>{[priceLabel, usd].filter(Boolean).join(' · ')}</p>
                     </div>
@@ -1559,7 +1618,11 @@ export default function OnboardWizard({
           {key === 'site' && (
             <SiteStudio
               mode={siteMode}
-              onModeChange={setSiteMode}
+              // Saved at once: a design paid for right after is never left without its choice on the draft.
+              onModeChange={next => {
+                setSiteMode(next)
+                void autosave(step, undefined, next)
+              }}
               storeName={displayName}
               logoUrl={logoUrl || null}
               categories={productCats}
@@ -1570,6 +1633,7 @@ export default function OnboardWizard({
 
           {key === 'review' && (
             <div className="space-y-4">
+              {(siteMode === 'theme' || siteMode === 'ai') && <ReviewSitePreview onEdit={() => goTo(stepIndex('site'))} onView={onStudioView} themeMode={siteMode === 'theme'} />}
               {unfinished.length > 0 && (
                 <div role="alert" className={`${noteCls} org-peach`}>
                   <div className="font-semibold text-foreground">{t('onboard.wizard.review.unfinished')}</div>
@@ -1590,7 +1654,6 @@ export default function OnboardWizard({
                   })}
                 </div>
               )}
-              {siteMode !== 'self' && <ReviewSitePreview onEdit={() => goTo(stepIndex('site'))} onView={onStudioView} themeMode={siteMode === 'theme'} />}
               <div className="grid grid-cols-1 lg:grid-cols-[3fr_2fr] lg:items-start gap-4 [&>*]:min-w-0">
               <Card title={t('onboard.wizard.review.application')}>
               <div className="space-y-2.5">
@@ -1662,23 +1725,7 @@ export default function OnboardWizard({
                   [t('onboard.wizard.review.logo'), logoS3Key ? t('onboard.wizard.value.uploaded') : t('onboard.wizard.value.notUploaded')],
                   [t('onboard.wizard.review.seal'), sealS3Key ? t('onboard.wizard.value.uploaded') : t('onboard.wizard.value.notUploaded')],
                   [t('onboard.wizard.review.legal'), legalsAccepted ? t('onboard.wizard.value.accepted') : t('onboard.wizard.value.notAccepted')],
-                  [
-                    t('onboard.wizard.review.site'),
-                    // Without a design paid for in Your site the owner designs it in Site Builder (a paid theme: the default one).
-                    siteMode === 'self' || (!studio.ready && studio.pay === 'here')
-                      ? t('onboard.wizard.value.siteSelf')
-                      : studio.ready
-                        ? studio.themed
-                          ? studio.style
-                            ? t('onboard.wizard.value.siteThemed', { style: studio.style, count: studio.pages })
-                            : t('onboard.wizard.value.siteReadyMade', { count: studio.pages })
-                          : `${t('onboard.wizard.value.siteStudio', { count: studio.pages })}${studio.style ? ` · ${studio.style}` : ''}`
-                        : siteMode === 'theme' || studio.pay === 'theme'
-                          ? t('onboard.wizard.value.siteDefault')
-                          : studio.pay === 'paid'
-                            ? `${t('onboard.wizard.value.siteAiPaid')}${studio.style ? ` · ${studio.style}` : ''}`
-                            : `${t('onboard.wizard.value.siteAi')}${studio.saved && studio.style ? ` · ${studio.style}` : ''}`,
-                  ],
+                  [t('onboard.wizard.review.site'), siteRow()],
                   ...(restoreBackup
                     ? [
                         [
@@ -1761,6 +1808,7 @@ export default function OnboardWizard({
               <div className={`${noteCls} org-peach`}>
                 {/* Assumes payment: the administrator picks Mandatory or Optional at approval. */}
                 {abroad ? t('onboard.intl.review.afterSubmit', { time: t('shared.reviewTime') }) : t('onboard.wizard.review.afterSubmit', { time: t('shared.reviewTime') })}
+                {designPaid && <p className="mt-2 font-semibold text-foreground">{t('onboard.wizard.review.designPaidNote')}</p>}
               </div>
             </div>
           )}
@@ -1769,9 +1817,16 @@ export default function OnboardWizard({
 
           {/* ── Navigation ── */}
           {stepIssue && (
-            <p className="mt-6 text-end text-xs text-foreground-muted" aria-live="polite">
-              {t('onboard.wizard.nav.toContinue', { issue: stepIssue })}
-            </p>
+            <div className="mt-6 flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+              <p className="min-w-0 text-end text-xs text-foreground-muted" aria-live="polite">
+                {t('onboard.wizard.nav.toContinue', { issue: stepIssue })}
+              </p>
+              {standardWay && (
+                <button type="button" onClick={takeStandard} className="ecom-focus inline-flex min-h-control items-center text-xs font-semibold text-foreground-secondary underline underline-offset-2 hover:text-foreground md:min-h-0">
+                  {t('onboard.wizard.nav.takeStandard')}
+                </button>
+              )}
+            </div>
           )}
           <div className={`${stepIssue ? 'mt-2' : 'mt-6'} flex items-stretch justify-between gap-3`}>
             <button
@@ -1783,7 +1838,7 @@ export default function OnboardWizard({
               {t('onboard.wizard.nav.back')}
             </button>
             {isLast ? (
-              <button onClick={submit} disabled={busy || unfinished.length > 0} className={`${primaryBtn} flex-1 sm:flex-none px-6`}>
+              <button onClick={submit} disabled={busy || unfinished.length > 0 || siteGapNow === 'wait'} className={`${primaryBtn} flex-1 sm:flex-none px-6`}>
                 {busy ? t('onboard.wizard.nav.submitting') : t('onboard.wizard.nav.submit')}
               </button>
             ) : (
@@ -1791,7 +1846,8 @@ export default function OnboardWizard({
                 type="button"
                 onClick={() => canNext() && goTo(step + 1)}
                 disabled={!canNext()}
-                className={`${primaryBtn} flex-1 sm:flex-none px-6`}
+                // While the design is to be paid for (or chosen), paying is the step's one main button.
+                className={`${standardWay ? ghostBtn : primaryBtn} flex-1 sm:flex-none px-6`}
               >
                 {t('onboard.wizard.nav.continue')}
               </button>
