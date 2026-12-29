@@ -536,8 +536,8 @@ export default function ControlsClient({
                 toolbar={{
                   search: { placeholder: t('controls.filter.search'), param: 'search' },
                   filters: [
-                    { name: 'category_id', label: t('controls.filter.category'), options: categoryOptions },
-                    { name: 'brand_id', label: t('controls.filter.brand'), options: brandOptions },
+                    { name: 'category_id', label: t('controls.filter.category'), options: categoryOptions, multi: true },
+                    { name: 'brand_id', label: t('controls.filter.brand'), options: brandOptions, multi: true },
                     {
                       name: 'is_active',
                       label: t('controls.filter.status'),
@@ -550,6 +550,7 @@ export default function ControlsClient({
                     {
                       name: 'stock',
                       label: t('controls.filter.stock'),
+                      multi: true,
                       options: [
                         { value: 'low', label: t('controls.filter.lowStock') },
                         { value: 'out', label: t('controls.filter.outOfStock') },

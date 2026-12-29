@@ -32,6 +32,9 @@ const msg = core.api.controls
 const OWNER = { adminId: 'a1', username: 'owner', email: 'owner@shop.test', role: 'super_admin', scopes: ['controls:read', 'controls:write'] }
 const P1 = '11111111-1111-4111-8111-111111111111'
 const P2 = '22222222-2222-4222-8222-222222222222'
+const CAT = '33333333-3333-4333-8333-333333333333'
+const CAT2 = '44444444-4444-4444-8444-444444444444'
+const BRAND = '55555555-5555-4555-8555-555555555555'
 const GERMANY = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
 
 beforeEach(() => {
@@ -77,9 +80,9 @@ describe('GET /api/admin/controls', () => {
 
   it.each([
     [{ is_active: 'false' }, 'p.is_active = false'],
-    [{ category_id: 'cat-1' }, 'parent_category_id = $1::uuid'],
-    [{ brand_id: 'brand-1' }, 'p.brand_id = $1::uuid'],
-    [{ stock: 'out' }, "p.stock_status = 'Out of Stock'"],
+    [{ category_id: CAT }, 'parent_category_id = ANY($1::uuid[])'],
+    [{ brand_id: BRAND }, 'p.brand_id = ANY($1::uuid[])'],
+    [{ stock: 'out' }, 'p.stock_status = ANY($1::text[])'],
     [{ product_ids: 'p1,p2' }, 'p.id = ANY($1::uuid[])'],
     [{ grade: 'A' }, 'p.is_active = true'],
     [{ condition: 'new' }, 'p.is_active = true'],
@@ -90,20 +93,43 @@ describe('GET /api/admin/controls', () => {
   })
 
   it('lists active and inactive products together, never unpublished drafts', async () => {
-    await GET(makeGet({ is_active: 'any', brand_id: 'brand-1', product_ids: '' }))
+    await GET(makeGet({ is_active: 'any', brand_id: BRAND, product_ids: '' }))
     const [sql, params] = vi.mocked(queryMany).mock.calls[0]
     expect(sql).toContain('p.is_draft = false')
     expect(sql).not.toMatch(/p\.is_active = (true|false)/)
-    expect(params).toEqual(['brand-1'])
+    expect(params).toEqual([[BRAND]])
+  })
+
+  it('takes several categories, brands and stock states at once, and every state ticked is still a filter', async () => {
+    await GET(makeGet({ category_id: `${CAT}|${CAT2}`, brand_id: `${BRAND}|${CAT2}`, stock: 'low|out' }))
+    const [sql, params] = vi.mocked(queryMany).mock.calls[0]
+    expect(sql).toContain('p.stock_status = ANY($1::text[])')
+    expect(sql).toContain('(SELECT id FROM categories WHERE id = ANY($2::uuid[]) OR parent_category_id = ANY($2::uuid[]))')
+    expect(sql).toContain('p.brand_id = ANY($3::uuid[])')
+    expect(params).toEqual([['Low Stock', 'Out of Stock'], [CAT, CAT2], [BRAND, CAT2]])
+  })
+
+  it('matches nothing for a choice nobody knows instead of listing everything', async () => {
+    await GET(makeGet({ category_id: 'gone', brand_id: 'gone', stock: 'gone' }))
+    const [sql, params] = vi.mocked(queryMany).mock.calls[0]
+    expect(sql).toMatch(/stock_status = ANY\(\$1[^]*id = ANY\(\$2[^]*brand_id = ANY\(\$3/)
+    expect(params).toEqual([[], [], []])
+  })
+
+  it('refuses more choices than one filter takes', async () => {
+    const res = await GET(makeGet({ brand_id: Array.from({ length: 201 }, (_, i) => BRAND.slice(0, -3) + String(i).padStart(3, '0')).join('|') }))
+    expect(res.status).toBe(400)
+    expect(await res.json()).toMatchObject({ code: 'filter_limit' })
+    expect(queryMany).not.toHaveBeenCalled()
   })
 
   it('filters by stock level, several picked values and technical specs, and searches name or SKU', async () => {
     await GET(makeGet({ stock: 'low', search: 'hex bolt' }))
-    expect(vi.mocked(queryMany).mock.calls[0][0]).toContain("p.stock_status = 'Low Stock'")
-    await GET(makeGet({ category_id: 'cat-1', grade: '8.8|10.9', 'spec.thread_type': 'BSW' }))
+    expect(vi.mocked(queryMany).mock.calls[0][1]![0]).toEqual(['Low Stock'])
+    await GET(makeGet({ category_id: CAT, grade: '8.8|10.9', 'spec.thread_type': 'BSW' }))
     const [sql, params] = vi.mocked(queryMany).mock.calls[1]
     expect(sql).toContain('lower(s.val) IN (lower($2), lower($3))')
-    expect(params).toEqual(['cat-1', '8.8', '10.9', 'grade', 'material grade', 'BSW', 'thread type'])
+    expect(params).toEqual([[CAT], '8.8', '10.9', 'grade', 'material grade', 'BSW', 'thread type'])
   })
 
   it('lists the categories to choose from, with their parent and product count', async () => {

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "cdb45f470eab8dd3271833f2f262febd111a47a14f7fa36ba678a7418da4f5f5",
+ "manifestHash": "2bc6a9e4e2d023753b01cbec741ca6a9843245561af9edb2c16f2faf9176b0f7",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -9414,11 +9414,7 @@
     {
      "name": "stock",
      "schema": {
-      "type": "string",
-      "enum": [
-       "low",
-       "out"
-      ]
+      "type": "string"
      }
     },
     {
