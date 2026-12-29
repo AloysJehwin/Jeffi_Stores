@@ -319,7 +319,8 @@
       "clear": "Effacer",
       "search": "Rechercher…",
       "more": "{label} +{count}",
-      "none": "Aucun résultat"
+      "none": "Aucun résultat",
+      "limit": "Un filtre permet d’en cocher au plus {max}."
     },
     "columns": {
       "open": "Choisir les colonnes",

@@ -319,7 +319,8 @@
       "clear": "Hapus",
       "search": "Cari…",
       "more": "{label} +{count}",
-      "none": "Tidak ada yang cocok"
+      "none": "Tidak ada yang cocok",
+      "limit": "Paling banyak {max} yang bisa dicentang dalam satu filter."
     },
     "columns": {
       "open": "Pilih kolom",

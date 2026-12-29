@@ -74,6 +74,14 @@ describe('the product list filters', () => {
     expect(one.params).toEqual([[A], [B], true, ['Out of Stock']])
     expect(productQuickClauses({ category_id: 'x', brand_id: '', stock: 'maybe' }, 1)).toEqual({ conditions: [], params: [], nextIdx: 1 })
   })
+
+  it('keep all of 150 brands (past the old cut at 50 and the raw cap of 4000 signs) and answer 201 with an error', () => {
+    const ids = (n: number) => Array.from({ length: n }, (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`)
+    const q = PRODUCTS_ENTITY.custom!.normalize(new URLSearchParams({ brand_id: ids(150).join('|') }))
+    expect(q.brand_id.split('|')).toHaveLength(150)
+    expect(productQuickClauses(q, 1).params).toEqual([ids(150)])
+    expect(() => PRODUCTS_ENTITY.custom!.normalize(new URLSearchParams({ category_id: ids(201).join('|') }))).toThrow('The filter "category_id" has 201 values')
+  })
 })
 
 describe('every choice of a filter ticked', () => {

@@ -537,7 +537,8 @@
     "filters": {
       "exportFailed": "Falha na exportação",
       "invalidField": "Campo inválido",
-      "valuesFailed": "Falha ao carregar os valores"
+      "valuesFailed": "Falha ao carregar os valores",
+      "tooManyValues": "Um filtro aceita no máximo {max} valores; este tem {count}."
     },
     "heroSlides": {
       "slideNotFound": "Slide não encontrado",

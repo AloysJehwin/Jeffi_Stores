@@ -531,7 +531,8 @@
     "filters": {
       "exportFailed": "ಎಕ್ಸ್‌ಪೋರ್ಟ್ ವಿಫಲವಾಗಿದೆ",
       "invalidField": "ಅಮಾನ್ಯ ಕ್ಷೇತ್ರ",
-      "valuesFailed": "ಮೌಲ್ಯಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ"
+      "valuesFailed": "ಮೌಲ್ಯಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ",
+      "tooManyValues": "ಒಂದು ಫಿಲ್ಟರ್ ಗರಿಷ್ಠ {max} ಮೌಲ್ಯಗಳನ್ನು ತೆಗೆದುಕೊಳ್ಳುತ್ತದೆ; ಇದರಲ್ಲಿ {count} ಇವೆ."
     },
     "heroSlides": {
       "slideNotFound": "ಸ್ಲೈಡ್ ಸಿಗಲಿಲ್ಲ",

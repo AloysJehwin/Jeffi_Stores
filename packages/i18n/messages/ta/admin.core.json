@@ -531,7 +531,8 @@
     "filters": {
       "exportFailed": "எக்ஸ்போர்ட் தோல்வியடைந்தது",
       "invalidField": "தவறான புலம்",
-      "valuesFailed": "மதிப்புகளை ஏற்ற முடியவில்லை"
+      "valuesFailed": "மதிப்புகளை ஏற்ற முடியவில்லை",
+      "tooManyValues": "ஒரு வடிகட்டி அதிகபட்சம் {max} மதிப்புகளை ஏற்கும்; இதில் {count} உள்ளன."
     },
     "heroSlides": {
       "slideNotFound": "ஸ்லைடு கிடைக்கவில்லை",

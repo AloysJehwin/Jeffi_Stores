@@ -4,6 +4,8 @@ import { useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Check, ChevronDown, Search } from 'lucide-react'
 import Popover from '@/components/ui/Popover'
+import { MAX_FILTER_VALUES } from '@jeffi/list-filters/client'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import type { SelectOption } from './AdminSelect'
 
 // The kit's drop-down for several values: ticks, a search over long lists, All and Clear. A filter bar hands the choice
@@ -24,6 +26,8 @@ export interface AdminMultiSelectProps {
   className?: string
   ariaLabel?: string
   disabled?: boolean
+  /** Ticks it takes; one more is refused with a sentence. */
+  max?: number
 }
 
 /** The ticked values in the options' order, all of them: the options need not cover every row, so every one ticked is
@@ -47,8 +51,11 @@ export default function AdminMultiSelect({
   className = '',
   ariaLabel,
   disabled,
+  max = MAX_FILTER_VALUES,
 }: AdminMultiSelectProps) {
   const t = useTranslations('admin.kit')
+  const f = useStoreFormatters()
+  const [full, setFull] = useState(false)
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState<string[]>(values)
   const [needle, setNeedle] = useState('')
@@ -70,6 +77,9 @@ export default function AdminMultiSelect({
   const text = label ? `${label}: ${summary}` : summary
 
   const set = (next: string[]) => {
+    // Unticking always works, also from an old link with more.
+    if (next.length > max && next.length > draft.length) return setFull(true)
+    setFull(false)
     setDraft(next)
     if (commit === 'live') onChange(normalizeTicks(next, options))
   }
@@ -80,6 +90,7 @@ export default function AdminMultiSelect({
     setDraft(values)
     setNeedle('')
     setHi(-1)
+    setFull(false)
     setOpen(true)
   }
   const close = (focus = false) => {
@@ -173,6 +184,11 @@ export default function AdminMultiSelect({
             {t('listTools.multi.clear')}
           </button>
         </div>
+        {full && (
+          <p role="alert" className="border-b border-border-default px-3 py-1.5 text-xs text-amber-700 dark:text-amber-400">
+            {t('listTools.multi.limit', { max: f.number(max) })}
+          </p>
+        )}
         <div role="listbox" aria-multiselectable="true" aria-label={label ?? ariaLabel} className="max-h-[280px] overflow-y-auto py-1">
           {!shown.length && <p className="px-3 py-2 text-sm text-foreground-muted">{t('listTools.multi.none')}</p>}
           {shown.map((o, i) => {

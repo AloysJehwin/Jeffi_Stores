@@ -531,7 +531,8 @@
     "filters": {
       "exportFailed": "ఎక్స్‌పోర్ట్ విఫలమైంది",
       "invalidField": "చెల్లని ఫీల్డ్",
-      "valuesFailed": "విలువలను లోడ్ చేయలేకపోయాం"
+      "valuesFailed": "విలువలను లోడ్ చేయలేకపోయాం",
+      "tooManyValues": "ఒక ఫిల్టర్ గరిష్ఠంగా {max} విలువలు తీసుకుంటుంది; ఇందులో {count} ఉన్నాయి."
     },
     "heroSlides": {
       "slideNotFound": "స్లైడ్ దొరకలేదు",

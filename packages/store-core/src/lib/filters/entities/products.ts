@@ -1,4 +1,4 @@
-import { MAX_FILTER_VALUES, joinFilterValues, paramNamesOf, splitFilterValues, type Clauses, type FilterEntity, type FilterQuery } from '@jeffi/list-filters'
+import { allFilterValues, joinFilterValues, paramNamesOf, splitFilterValues, type Clauses, type FilterEntity, type FilterQuery } from '@jeffi/list-filters'
 import { buildProductSearchClause } from '@/lib/catalog/search'
 import { buildAttributeFilterClauses, getAttributeValues } from '@/lib/catalog/product-attribute-filters'
 import { ADMIN_PRODUCT_FILTER_FIELDS, specKeyFromParam } from '@/lib/catalog/product-attribute-filters-shared'
@@ -37,7 +37,7 @@ const MAX_RAW = 4000
 const VALUES_PAGE = 50
 
 const STOCK: Record<string, string> = { low: 'Low Stock', out: 'Out of Stock' }
-const uuids = (raw?: string) => splitFilterValues(raw).filter(v => UUID_RE.test(v)).slice(0, MAX_FILTER_VALUES)
+const uuids = (raw: string | undefined, param: string) => allFilterValues(param, splitFilterValues(raw).filter(v => UUID_RE.test(v)))
 const stocks = (raw?: string) => splitFilterValues(raw, { commas: true }).filter(v => Object.hasOwn(STOCK, v))
 
 /** Categories (each with its sub-categories), brands, status and stock: the product list's toolbar filters. Category,
@@ -49,7 +49,7 @@ export function productQuickClauses(
   const conditions: string[] = []
   const params: unknown[] = []
   let i = startIdx
-  const cats = uuids(f.category_id)
+  const cats = uuids(f.category_id, 'category_id')
   if (cats.length) {
     conditions.push(`p.category_id IN (
       WITH RECURSIVE cat_tree AS (
@@ -62,7 +62,7 @@ export function productQuickClauses(
     params.push(cats)
     i++
   }
-  const brands = uuids(f.brand_id)
+  const brands = uuids(f.brand_id, 'brand_id')
   if (brands.length) {
     conditions.push(`p.brand_id = ANY($${i++}::uuid[])`)
     params.push(brands)
@@ -91,8 +91,9 @@ function normalize(params: URLSearchParams): FilterQuery {
   const q: FilterQuery = {}
   for (const [k, raw] of params) {
     if (q[k] || (!PARAMS.has(k) && !specKeyFromParam(k))) continue
+    // Ids are read whole: 200 of them pass the raw cap of other values.
     let v = raw.trim().slice(0, MAX_RAW)
-    if (k === 'category_id' || k === 'brand_id') v = joinFilterValues(uuids(v))
+    if (k === 'category_id' || k === 'brand_id') v = joinFilterValues(uuids(raw, k))
     else if (k === 'stock') v = joinFilterValues(stocks(v))
     if (!v || (ON_CHANNEL.has(k) && v !== 'true' && v !== 'false')) continue
     q[k] = v

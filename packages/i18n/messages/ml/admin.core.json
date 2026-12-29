@@ -531,7 +531,8 @@
     "filters": {
       "exportFailed": "എക്സ്പോർട്ട് പരാജയപ്പെട്ടു",
       "invalidField": "അസാധുവായ ഫീൽഡ്",
-      "valuesFailed": "മൂല്യങ്ങൾ ലോഡ് ചെയ്യാനായില്ല"
+      "valuesFailed": "മൂല്യങ്ങൾ ലോഡ് ചെയ്യാനായില്ല",
+      "tooManyValues": "ഒരു ഫിൽട്ടറിൽ പരമാവധി {max} മൂല്യങ്ങൾ മാത്രം; ഇതിൽ {count} ഉണ്ട്."
     },
     "heroSlides": {
       "slideNotFound": "സ്ലൈഡ് കണ്ടെത്തിയില്ല",

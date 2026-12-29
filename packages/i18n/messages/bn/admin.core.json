@@ -531,7 +531,8 @@
     "filters": {
       "exportFailed": "এক্সপোর্ট ব্যর্থ হয়েছে",
       "invalidField": "ঘর সঠিক নয়",
-      "valuesFailed": "মানগুলো লোড করা যায়নি"
+      "valuesFailed": "মানগুলো লোড করা যায়নি",
+      "tooManyValues": "একটি ফিল্টারে সর্বোচ্চ {max}টি মান নেওয়া যায়; এটিতে {count}টি আছে।"
     },
     "heroSlides": {
       "slideNotFound": "স্লাইড পাওয়া যায়নি",

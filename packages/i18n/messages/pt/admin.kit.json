@@ -319,7 +319,8 @@
       "clear": "Limpar",
       "search": "Pesquisar…",
       "more": "{label} +{count}",
-      "none": "Nenhum resultado"
+      "none": "Nenhum resultado",
+      "limit": "Em um filtro dá para marcar no máximo {max}."
     },
     "columns": {
       "open": "Escolher colunas",

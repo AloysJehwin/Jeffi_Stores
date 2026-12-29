@@ -4,7 +4,8 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import { X, Search } from 'lucide-react'
-import { joinFilterValues, splitFilterValues } from '@jeffi/list-filters/client'
+import { MAX_FILTER_VALUES, joinFilterValues, splitFilterValues } from '@jeffi/list-filters/client'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { CheckList } from './kit/check-list'
 
 interface ValueRow {
@@ -52,6 +53,8 @@ export default function FilterValueHelp({
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
+  const [full, setFull] = useState(false)
+  const f = useStoreFormatters()
   const selected = splitFilterValues(value)
   const searchRef = useRef<HTMLInputElement>(null)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -102,6 +105,8 @@ export default function FilterValueHelp({
       setOpen(false)
       return
     }
+    if (!selected.includes(v) && selected.length >= MAX_FILTER_VALUES) return setFull(true)
+    setFull(false)
     const next = selected.includes(v) ? selected.filter(s => s !== v) : [...selected, v]
     onChange(joinFilterValues(next))
   }
@@ -331,6 +336,11 @@ export default function FilterValueHelp({
               )}
             </div>
 
+            {full && (
+              <p role="alert" className="border-t border-border-default px-5 py-2 text-xs text-amber-700 dark:text-amber-400">
+                {t('listTools.multi.limit', { max: f.number(MAX_FILTER_VALUES) })}
+              </p>
+            )}
             {/* Footer */}
             <div className="flex items-center justify-between gap-2 px-5 py-3 border-t border-border-default bg-surface-secondary rounded-b-xl">
               <button

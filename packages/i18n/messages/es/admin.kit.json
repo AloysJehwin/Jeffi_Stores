@@ -319,7 +319,8 @@
       "clear": "Borrar",
       "search": "Buscar…",
       "more": "{label} +{count}",
-      "none": "Sin coincidencias"
+      "none": "Sin coincidencias",
+      "limit": "En un filtro se pueden marcar como máximo {max}."
     },
     "columns": {
       "open": "Elegir columnas",

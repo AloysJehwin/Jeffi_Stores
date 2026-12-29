@@ -537,7 +537,8 @@
     "filters": {
       "exportFailed": "تعذّر التصدير",
       "invalidField": "حقل غير صالح",
-      "valuesFailed": "تعذر تحميل القيم"
+      "valuesFailed": "تعذر تحميل القيم",
+      "tooManyValues": "يقبل المرشّح الواحد {max} قيمة على الأكثر، وهذا فيه {count}."
     },
     "heroSlides": {
       "slideNotFound": "لم يتم العثور على الشريحة",

@@ -537,7 +537,8 @@
     "filters": {
       "exportFailed": "Ekspor gagal",
       "invalidField": "Kolom tidak valid",
-      "valuesFailed": "Gagal memuat nilai"
+      "valuesFailed": "Gagal memuat nilai",
+      "tooManyValues": "Satu filter menerima paling banyak {max} nilai; yang ini berisi {count}."
     },
     "heroSlides": {
       "slideNotFound": "Slide tidak ditemukan",

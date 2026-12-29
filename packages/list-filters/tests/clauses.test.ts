@@ -14,7 +14,7 @@ import {
   filterScope,
   countQuery,
 } from '../src/clauses'
-import { defineFields } from '../src/client'
+import { FilterLimitError, MAX_FILTER_VALUES, defineFields, isFilterLimitError } from '../src/client'
 import type { FieldSql, FilterEntity, FilterBranch } from '../src/types'
 
 // A single-table entity covering every FieldSql kind.
@@ -103,6 +103,18 @@ describe('normalizeQuery', () => {
   })
   it('values without uuid keeps values', () => {
     expect(normalizeQuery(ENTITY, { tags: 'a|b' }).tags).toBe('a|b')
+  })
+  it('keeps every value up to the limit and answers more with an error, never a shorter list', () => {
+    const many = (n: number) => Array.from({ length: n }, (_, i) => `t${i}`).join('|')
+    expect(MAX_FILTER_VALUES).toBe(200)
+    expect(normalizeQuery(ENTITY, { tags: many(200) }).tags!.split('|')).toHaveLength(200)
+    expect(() => normalizeQuery(ENTITY, { tags: many(201) })).toThrow(FilterLimitError)
+    expect(() => normalizeQuery(ENTITY, { status: many(201) })).toThrow('one filter takes at most 200')
+    try {
+      normalizeQuery(ENTITY, { tags: many(250) })
+    } catch (e) {
+      expect(isFilterLimitError(e) && [e.param, e.count, e.status]).toEqual(['tags', 250, 400])
+    }
   })
   it('range: keeps numeric bounds, drops non-numeric', () => {
     const q = normalizeQuery(ENTITY, { amount_min: '5', amount_max: 'x' })

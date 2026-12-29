@@ -319,7 +319,8 @@
       "clear": "Clear",
       "search": "Search…",
       "more": "{label} +{count}",
-      "none": "No matches"
+      "none": "No matches",
+      "limit": "At most {max} can be ticked in one filter."
     },
     "columns": {
       "open": "Choose columns",

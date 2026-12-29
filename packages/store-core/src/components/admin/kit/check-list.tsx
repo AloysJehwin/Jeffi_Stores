@@ -3,6 +3,8 @@
 import { useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Check, Search } from 'lucide-react'
+import { MAX_FILTER_VALUES } from '@jeffi/list-filters/client'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 export interface CheckOption {
   value: string
@@ -16,7 +18,7 @@ export interface CheckOption {
  * A choice as rows with a check mark, for a phone: one tap per value, several (`multi`) or one (tapped again, none).
  * A search field from `searchFrom` options, and then the rows scroll inside.
  */
-export function CheckList({ options, values, onChange, label, multi = true, searchFrom = 8, search, busy = false, more }: {
+export function CheckList({ options, values, onChange, label, multi = true, searchFrom = 8, search, busy = false, more, max = MAX_FILTER_VALUES }: {
   options: CheckOption[]
   values: string[]
   onChange: (values: string[]) => void
@@ -30,16 +32,22 @@ export function CheckList({ options, values, onChange, label, multi = true, sear
   busy?: boolean
   /** Under the rows: "Load more". */
   more?: ReactNode
+  /** Ticks it takes (several): one more is refused with a sentence. */
+  max?: number
 }) {
   const t = useTranslations('admin.kit')
+  const f = useStoreFormatters()
+  const [full, setFull] = useState(false)
   const [needle, setNeedle] = useState('')
   const n = needle.trim().toLowerCase()
   const shown = n && !search ? options.filter(o => o.label.toLowerCase().includes(n)) : options
   const on = new Set(values)
   const long = !!search || options.length >= searchFrom
   const flip = (v: string) => {
-    if (!multi) onChange(on.has(v) ? [] : [v])
-    else onChange(on.has(v) ? values.filter(x => x !== v) : [...values, v])
+    if (!multi) return onChange(on.has(v) ? [] : [v])
+    if (!on.has(v) && values.length >= max) return setFull(true)
+    setFull(false)
+    onChange(on.has(v) ? values.filter(x => x !== v) : [...values, v])
   }
   return (
     <div className="space-y-1.5" data-check-list="">
@@ -83,6 +91,11 @@ export function CheckList({ options, values, onChange, label, multi = true, sear
           )
         })}
       </div>
+      {full && (
+        <p role="alert" className="px-1 text-xs text-amber-700 dark:text-amber-400">
+          {t('listTools.multi.limit', { max: f.number(max) })}
+        </p>
+      )}
       {more}
     </div>
   )

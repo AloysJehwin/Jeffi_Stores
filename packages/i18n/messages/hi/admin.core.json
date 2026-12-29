@@ -531,7 +531,8 @@
     "filters": {
       "exportFailed": "एक्सपोर्ट विफल रहा",
       "invalidField": "अमान्य फ़ील्ड",
-      "valuesFailed": "वैल्यू लोड नहीं हो सकीं"
+      "valuesFailed": "वैल्यू लोड नहीं हो सकीं",
+      "tooManyValues": "एक फ़िल्टर में ज़्यादा से ज़्यादा {max} मान हो सकते हैं; इसमें {count} हैं।"
     },
     "heroSlides": {
       "slideNotFound": "स्लाइड नहीं मिली",

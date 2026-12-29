@@ -10,6 +10,7 @@ vi.mock('next/navigation', () => ({
 
 import AdminMultiSelect, { normalizeTicks } from '@/components/admin/AdminMultiSelect'
 import { DataToolbar } from '@/components/admin/kit/data-toolbar'
+import { CheckList } from '@/components/admin/kit/check-list'
 
 const STATUS = [
   { value: 'pending', label: 'Pending' },
@@ -59,6 +60,37 @@ describe('AdminMultiSelect', () => {
     fireEvent.click(screen.getByRole('button', { name: 'All' }))
     fireEvent.click(button)
     expect(onChange).toHaveBeenCalledWith(['pending', 'confirmed', 'processing'])
+  })
+
+  it('refuses the 201st tick, and All past 200, with a plain sentence; unticking still works', () => {
+    const onChange = vi.fn()
+    const opts = Array.from({ length: 202 }, (_, i) => ({ value: `b${i}`, label: `Brand ${i}` }))
+    const { unmount } = render(<AdminMultiSelect values={opts.slice(0, 200).map(o => o.value)} options={opts} onChange={onChange} />)
+    fireEvent.click(screen.getByRole('combobox'))
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Brand 200' } })
+    fireEvent.click(screen.getByRole('option', { name: 'Brand 200' }))
+    expect(screen.getByRole('option', { name: 'Brand 200' }).getAttribute('aria-selected')).toBe('false')
+    expect(screen.getByRole('alert').textContent).toBe('At most 200 can be ticked in one filter.')
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'All' }))
+    expect(screen.getAllByRole('option').filter(o => o.getAttribute('aria-selected') === 'true')).toHaveLength(200)
+    fireEvent.click(screen.getByRole('option', { name: 'Brand 0' }))
+    expect(screen.queryByRole('alert')).toBeNull()
+    fireEvent.click(screen.getByRole('option', { name: 'Brand 201' }))
+    fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Escape' })
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onChange.mock.lastCall![0]).toHaveLength(200)
+    expect(onChange.mock.lastCall![0]).toContain('b201')
+    unmount()
+
+    const pick = vi.fn()
+    render(<CheckList label="Brand" options={opts.slice(0, 3)} values={['b0', 'b1']} onChange={pick} max={2} />)
+    fireEvent.click(screen.getByRole('checkbox', { name: /Brand 2/ }))
+    expect(pick).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert').textContent).toBe('At most 2 can be ticked in one filter.')
+    fireEvent.click(screen.getByRole('checkbox', { name: /Brand 0/ }))
+    expect(pick).toHaveBeenLastCalledWith(['b1'])
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('searches a long list, and live mode hands over every tick', () => {

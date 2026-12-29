@@ -531,7 +531,8 @@
     "filters": {
       "exportFailed": "એક્સપોર્ટ નિષ્ફળ",
       "invalidField": "અમાન્ય ફીલ્ડ",
-      "valuesFailed": "કિંમતો લોડ કરી શકાઈ નહીં"
+      "valuesFailed": "કિંમતો લોડ કરી શકાઈ નહીં",
+      "tooManyValues": "એક ફિલ્ટર વધુમાં વધુ {max} મૂલ્યો લે છે; આમાં {count} છે."
     },
     "heroSlides": {
       "slideNotFound": "સ્લાઇડ મળી નથી",

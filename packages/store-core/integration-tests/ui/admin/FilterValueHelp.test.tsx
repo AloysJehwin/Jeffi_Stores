@@ -87,6 +87,21 @@ describe('FilterValueHelp', () => {
     expect(screen.queryByText('Select Material')).toBeNull()
   })
 
+  it('refuses the 201st value with a plain sentence; unticking still works', async () => {
+    const spy = vi.fn()
+    const full = Array.from({ length: 200 }, (_, i) => `Wool ${i}`).concat('Linen').join('|')
+    render(<Harness spy={spy} initial={full.replace('|Linen', '')} />)
+    await open()
+    fireEvent.click(screen.getByText('Cotton', { selector: 'td' }))
+    expect(spy).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert')).toHaveTextContent('At most 200 can be ticked in one filter.')
+    fireEvent.click(screen.getAllByRole('button', { name: /Remove Wool 0/ })[0])
+    expect(spy).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByText('Cotton', { selector: 'td' }))
+    expect(spy).toHaveBeenCalledTimes(2)
+    expect(spy.mock.lastCall![0].split('|')).toHaveLength(200)
+  })
+
   it('single mode picks one value and closes', async () => {
     const spy = vi.fn()
     render(<Harness multi={false} spy={spy} />)

@@ -537,7 +537,8 @@
     "filters": {
       "exportFailed": "Échec de l'exportation",
       "invalidField": "Champ non valide",
-      "valuesFailed": "Échec du chargement des valeurs"
+      "valuesFailed": "Échec du chargement des valeurs",
+      "tooManyValues": "Un filtre accepte au plus {max} valeurs ; celui-ci en a {count}."
     },
     "heroSlides": {
       "slideNotFound": "Diapositive introuvable",

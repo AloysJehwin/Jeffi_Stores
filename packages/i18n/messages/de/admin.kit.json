@@ -319,7 +319,8 @@
       "clear": "Leeren",
       "search": "Suchen…",
       "more": "{label} +{count}",
-      "none": "Keine Treffer"
+      "none": "Keine Treffer",
+      "limit": "In einem Filter lassen sich höchstens {max} ankreuzen."
     },
     "columns": {
       "open": "Spalten wählen",
