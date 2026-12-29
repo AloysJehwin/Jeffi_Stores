@@ -208,6 +208,14 @@ const ALLOWED_WITHOUT_CLIENT_GATE = new Set([
   'controller-service/src/app/(controller)/controller/workflows/shops/FindShops.tsx',
   // Promote dialog: opens only from PostGroup's button, shown with useCanWrite('social') and 'meta_ads_campaigns'; the route checks both.
   'packages/store-core/src/components/admin/social/PromoteDialog.tsx',
+  // Pricing > Countries: the draft dialog opens only from CountryPricesClient's row action with scope ecom_billing:write;
+  // the currencies charged and the export LUT follow the server's canDecide (the founder), and the route refuses anyone else.
+  'controller-service/src/app/(controller)/controller/pricing/CountryDraftDialog.tsx',
+  'controller-service/src/app/(controller)/controller/pricing/CountryBillingSettings.tsx',
+  // Same customer?: Merge and Undo are grey without the server's mayMerge (founder and platform admins,
+  // lib/customers/merge-access), and the merge dialog opens only from that Merge; both routes check it again.
+  'controller-service/src/components/admin/ecom/SameCustomers.tsx',
+  'controller-service/src/components/admin/ecom/MergeCustomers.tsx',
 ])
 
 function mutatingClientComponents(): string[] {
