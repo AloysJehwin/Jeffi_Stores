@@ -320,6 +320,9 @@ describe('the site budget', () => {
     expect(SHOWCASE_SITE_BUDGET_INR).toBe(50)
     expect(leftOf({ spent_inr: 12.5 })).toBe(37.5)
     expect(leftOf({ spent_inr: 80 })).toBe(0)
+    // A site made before this budget: what its old free design spent is set aside.
+    expect(leftOf({ spent_inr: 130, spent_before_inr: 120 })).toBe(40)
+    expect(leftOf({ spent_inr: 90, spent_before_inr: 90 })).toBe(50)
     h.session.spent_inr = 20
     expect(await left(h.site)).toBe(30)
   })

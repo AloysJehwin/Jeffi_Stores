@@ -11,8 +11,9 @@ import { startShowcaseStudio } from './studio'
 
 export const SHOWCASE_SITE_BUDGET_INR = 50
 
-/** What is left of the site's budget on its studio. */
-export const leftOf = (s: Pick<StudioSession, 'spent_inr'> | null | undefined) => Math.max(0, SHOWCASE_SITE_BUDGET_INR - Number(s?.spent_inr || 0))
+/** What is left of the site's budget on its studio; what a site made before this budget spent is set aside. */
+export const leftOf = (s: Pick<StudioSession, 'spent_inr' | 'spent_before_inr'> | null | undefined) =>
+  Math.max(0, SHOWCASE_SITE_BUDGET_INR - (Number(s?.spent_inr || 0) - Number(s?.spent_before_inr || 0)))
 
 /** What is left of the site's budget, asked before every AI call of the site. */
 export async function left(site: Pick<ShowcaseSiteRow, 'id' | 'ownerId'>): Promise<number> {
