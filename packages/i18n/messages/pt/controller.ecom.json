@@ -2099,7 +2099,9 @@
         "walletTopup": "Recarga da carteira",
         "siteDesign": "Design do site"
       },
-      "view": "Ver"
+      "view": "Ver",
+      "held": "Ainda não emitida",
+      "heldWhy": "As faturas para lojas fora da Índia são emitidas com a nossa carta de compromisso para exportação (LUT), que ainda não está registrada. Sua fatura chega por e-mail assim que estiver."
     },
     "close": {
       "title": "Encerrar loja",

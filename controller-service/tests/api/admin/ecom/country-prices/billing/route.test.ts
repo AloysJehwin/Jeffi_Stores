@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
+import { indiaDay, lutYearOf } from '@jeffi/gst'
+
+const next = vi.hoisted(() => ({ after: vi.fn() }))
+vi.mock('next/server', async importOriginal => ({ ...(await importOriginal<typeof import('next/server')>()), after: next.after }))
+const invoices = vi.hoisted(() => ({ issueHeldInvoices: vi.fn(async () => 0) }))
+vi.mock('@/lib/billing/platform-invoice', () => invoices)
 
 const auth = vi.hoisted(() => ({ authenticateAdmin: vi.fn() }))
 vi.mock('@/lib/auth/jwt', () => auth)
@@ -35,6 +41,23 @@ describe('PUT /api/admin/ecom/country-prices/billing', () => {
     const lut = await put({ lut: { number: 'AD330426000123X', year: '2026-27' } })
     expect(await lut.json()).toEqual({ ok: true, lut: { number: 'AD330426000123X', year: '2026-27' } })
     expect(scopes.hasScope).toHaveBeenCalledWith('controller', [], 'ecom_billing:write')
+  })
+
+  it('sends the invoices held for want of a letter once one holds today, after answering', async () => {
+    const year = lutYearOf(indiaDay())
+    settings.saveExportLut.mockResolvedValueOnce({ number: 'AD330426000123X', year })
+    await put({ lut: { number: 'AD330426000123X', year } })
+    expect(next.after).toHaveBeenCalledTimes(1)
+    expect(invoices.issueHeldInvoices).not.toHaveBeenCalled()
+    await next.after.mock.calls[0][0]()
+    expect(invoices.issueHeldInvoices).toHaveBeenCalledTimes(1)
+    next.after.mockClear()
+    settings.saveExportLut.mockResolvedValueOnce(null)
+    await put({ lut: { number: '', year } })
+    settings.saveExportLut.mockResolvedValueOnce({ number: 'AD330426000123X', year: '2019-20' })
+    await put({ lut: { number: 'AD330426000123X', year: '2019-20' } })
+    await put({ currencies: ['USD'] })
+    expect(next.after).not.toHaveBeenCalled()
   })
 
   it('refuses everyone but the founder, and anything malformed', async () => {

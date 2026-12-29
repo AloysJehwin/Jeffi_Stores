@@ -57,7 +57,7 @@ async function ownOrder(tenant: { id: string; slug?: string | null }, own: OwnRa
       amount: minor,
       currency: own.currency,
       receipt: receipt(tenant.id),
-      notes: topupNotes(tenant, inrOfMinor(minor, own), false, { currency: own.currency, minor, perInr: own.perInr }),
+      notes: topupNotes(tenant, inrOfMinor(minor, own), false, { currency: own.currency, minor, perInr: own.perInr, inrRate: own.inrRate }),
     })
     return NextResponse.json({ orderId: order.id, amount: order.amount, currency: order.currency, keyId: (await centralRazorpay())?.key_id, credit: minor / unit, gst: 0, total: minor / unit })
   } catch (e: any) {

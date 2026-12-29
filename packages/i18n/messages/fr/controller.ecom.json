@@ -2099,7 +2099,9 @@
         "walletTopup": "Recharge du portefeuille",
         "siteDesign": "Conception du site"
       },
-      "view": "Afficher"
+      "view": "Afficher",
+      "held": "Pas encore émise",
+      "heldWhy": "Les factures aux boutiques hors d'Inde sont émises sous notre lettre d'engagement pour l'exportation (LUT), qui n'est pas encore enregistrée. Votre facture suivra par e-mail dès qu'elle le sera."
     },
     "close": {
       "title": "Fermer la boutique",

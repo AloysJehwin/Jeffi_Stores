@@ -22,7 +22,7 @@ beforeEach(() => {
 
 describe('walletRateOf', () => {
   it("is the rate of the version a store pays in its own currency, and none in rupees", () => {
-    expect(walletRateOf(terms())).toEqual({ currency: 'USD', perInr: 0.012 * 1.1, setId: 'set-us', country: 'US', rateAsOf: '2026-12-28' })
+    expect(walletRateOf(terms())).toEqual({ currency: 'USD', perInr: 0.012 * 1.1, setId: 'set-us', country: 'US', rateAsOf: '2026-12-28', inrRate: 1 / 0.012 })
     expect(walletRateOf(terms({ live: DE }))).toMatchObject({ currency: 'EUR', setId: 'set-de', country: 'DE' })
     expect(walletRateOf(terms({ switchOn: false }))).toBeNull()
     expect(walletRateOf(terms({ ticked: ['INR'] }))).toBeNull()

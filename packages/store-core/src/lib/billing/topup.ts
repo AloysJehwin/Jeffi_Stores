@@ -1,4 +1,5 @@
-import { MixedCurrency } from '@jeffi/pricing'
+import { formatMoney } from '@jeffi/i18n'
+import { MixedCurrency, minorDigits } from '@jeffi/pricing'
 import { rechargeWallet } from '@/lib/payments/wallet'
 import { issuePlatformInvoiceLater } from './platform-invoice'
 import { topupAmounts } from './topup-amounts'
@@ -10,11 +11,11 @@ import { topupAmounts } from './topup-amounts'
 export { topupAmounts } from './topup-amounts'
 const r2 = (n: number) => Math.round(n * 100) / 100
 
-export function topupNotes(tenant: { id: string; slug?: string | null }, creditInr: number, india = true, own?: { currency: string; minor: number; perInr: number }) {
+export function topupNotes(tenant: { id: string; slug?: string | null }, creditInr: number, india = true, own?: { currency: string; minor: number; perInr: number; inrRate: number }) {
   const a = topupAmounts(creditInr, india)
   return {
     purpose: 'wallet_topup', tenant_id: tenant.id, tenant_slug: tenant.slug ?? '', credit_inr: String(a.credit), gst_inr: String(a.gst),
-    ...(own ? { currency: own.currency, credit_minor: String(own.minor), per_inr: String(own.perInr) } : {}),
+    ...(own ? { currency: own.currency, credit_minor: String(own.minor), per_inr: String(own.perInr), inr_rate: String(own.inrRate) } : {}),
   }
 }
 
@@ -42,8 +43,19 @@ export async function creditTopup(p: { tenantId: string; paymentId: string; paid
   return r
 }
 
-/** Paid in the store's own currency: the shown balance goes up by exactly what was asked, never more than was paid. */
+/** Paid in the store's own currency: the shown balance goes up by exactly what was asked, never more than was paid, and
+ *  the export invoice is in that currency, its rupee value at the rate one unit was booked at. */
 async function creditOwnTopup(p: { tenantId: string; paymentId: string; paidPaise: number; notes?: Record<string, unknown> | null }, currency: string) {
   const minor = Math.min(Number(p.notes?.credit_minor) || 0, Number(p.paidPaise) || 0)
-  return rechargeWallet({ tenantId: p.tenantId, amountInr: Number(p.notes?.credit_inr) || 0, own: { currency, minor }, note: `Razorpay top-up ${p.paymentId}`, externalRef: p.paymentId })
+  const r = await rechargeWallet({ tenantId: p.tenantId, amountInr: Number(p.notes?.credit_inr) || 0, own: { currency, minor }, note: `Razorpay top-up ${p.paymentId}`, externalRef: p.paymentId })
+  const inrRate = Number(p.notes?.inr_rate) || 0
+  if (r.ok && inrRate > 0) {
+    const amount = minor / 10 ** minorDigits(currency)
+    issuePlatformInvoiceLater({
+      tenantId: p.tenantId, kind: 'wallet_topup', externalRef: p.paymentId, sac: '998315',
+      description: `Jeffi wallet top-up (prepaid platform credit ${formatMoney(amount, { currency, locale: 'en' })})`,
+      amountInr: r2(amount * inrRate), pricesIncludeGst: false, credited: amount, own: { currency, amount, inrRate },
+    })
+  }
+  return r
 }

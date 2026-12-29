@@ -2099,7 +2099,9 @@
         "walletTopup": "Guthaben-Aufladung",
         "siteDesign": "Website-Design"
       },
-      "view": "Ansehen"
+      "view": "Ansehen",
+      "held": "Noch nicht ausgestellt",
+      "heldWhy": "Rechnungen an Shops außerhalb Indiens stellen wir unter unserer Verpflichtungserklärung für Exporte (LUT) aus, die noch nicht vorliegt. Ihre Rechnung folgt per E-Mail, sobald sie vorliegt."
     },
     "close": {
       "title": "Shop schließen",

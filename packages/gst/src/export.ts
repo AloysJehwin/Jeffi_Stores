@@ -27,6 +27,9 @@ export function lutYearOf(day: string): string {
   return `${start}-${String(start + 1).slice(-2)}`
 }
 
+/** The day in India (YYYY-MM-DD): the day an invoice is dated and a letter's year is read. */
+export const indiaDay = (now = new Date()): string => new Date(now.getTime() + 330 * 60_000).toISOString().slice(0, 10)
+
 /** The years a letter can be entered for: the last one, this one and the next. */
 export const lutYearsAround = (day: string): string[] => [-1, 0, 1].map(n => lutYearOf(`${Number(day.slice(0, 4)) + n}${day.slice(4)}`))
 

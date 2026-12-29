@@ -385,7 +385,9 @@
   "platform": {
     "invoiceNote": "Razorpay-এর মাধ্যমে অনলাইনে পেমেন্ট করা হয়েছে (পেমেন্ট {payment})। Jeffi Commerce বেছে নেওয়ার জন্য ধন্যবাদ।",
     "placeOfSupply": "সরবরাহের স্থান: ভারতের বাইরে। গন্তব্য দেশ: {country}।",
-    "inDollars": "প্রতি মার্কিন ডলার {rate} হারে {amount} প্রায় {usd}।"
+    "inDollars": "প্রতি মার্কিন ডলার {rate} হারে {amount} প্রায় {usd}।",
+    "lut": "লেটার অফ আন্ডারটেকিং: {number}।",
+    "inRupees": "প্রতি {currency} {rate} হারে {amount} মানে {inr}।"
   },
   "paperTax": {
     "tax": "ট্যাক্স",

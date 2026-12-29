@@ -8,7 +8,7 @@ import { startStoreIfReady } from '@controller/lib/provisioning/start-store'
 import { saveDesiredCompute } from '@controller/lib/compute/store'
 import { fireAndForget } from '@controller/lib/attribution/fire'
 import type { ComputeSpec } from '@/lib/compute/spec'
-import { MixedCurrency } from '@jeffi/pricing'
+import { MixedCurrency, RUPEE, minorDigits } from '@jeffi/pricing'
 import { chargedAt, cyclePaise, DAY_MS, listLines, monthlyTotal, patchLine, releaseUnstartedLines, toLine, type BillingLine } from './lines'
 import { logRefusal, rupeesOf } from './currency'
 import { getBillingSubscription, subscriptionByRazorpayId, type BillingSubscription } from './subscription'
@@ -489,6 +489,8 @@ async function invoiceCharge(
     description: `Jeffi subscription (${sub.interval}): ${what}${period}`,
     amountInr,
     pricesIncludeGst: true,
+    // Charged in the store's own currency: invoiced in it, as an export.
+    ...(sub.currency !== RUPEE ? { own: { currency: sub.currency, amount: paid / 10 ** minorDigits(sub.currency), inrRate: sub.inrRate } } : {}),
   })
 }
 

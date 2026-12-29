@@ -2099,7 +2099,9 @@
         "walletTopup": "Recarga del monedero",
         "siteDesign": "Diseño del sitio"
       },
-      "view": "Ver"
+      "view": "Ver",
+      "held": "Aún no emitida",
+      "heldWhy": "Las facturas a tiendas fuera de la India se emiten con nuestra carta de compromiso para exportaciones (LUT), que aún no está registrada. Tu factura llegará por correo electrónico en cuanto lo esté."
     },
     "close": {
       "title": "Cerrar tienda",

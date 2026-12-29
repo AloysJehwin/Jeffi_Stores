@@ -5,7 +5,7 @@ import { mailShell } from '@/lib/shared/mail-template'
 import { mailFor, type Mail } from '@/lib/email/recipient'
 import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { getTranslator } from '@jeffi/i18n/load'
-import { TIME_ZONE, type Locale, type Translate } from '@jeffi/i18n'
+import { TIME_ZONE, formatMoney, type Locale, type Translate } from '@jeffi/i18n'
 
 // Ecom onboarding transactional email.
 // Platform sender: ecommerce@jeffistores.in — every platform/tenant communication.
@@ -407,10 +407,12 @@ const inr = (n: number) => `₹${n.toLocaleString('en-IN', { minimumFractionDigi
 /** Jeffi's tax invoice for a plan charge, wallet top-up or site design, PDF attached. */
 export async function sendPlatformInvoiceEmail(
   to: string,
-  inv: { kind: 'subscription' | 'wallet_topup' | 'site_design'; number: string; store: string; description: string; taxable: number; gst: number; total: number; credited?: number; viewUrl: string },
+  inv: { kind: 'subscription' | 'wallet_topup' | 'site_design'; number: string; store: string; description: string; taxable: number; gst: number; total: number; credited?: number; viewUrl: string; currency?: string },
   pdf: Buffer
 ) {
   const w = await wordsFor('email.owner.platformInvoice', 'owner', to)
+  // An invoice in the store's own currency shows its amounts in it, in the owner's format.
+  const money = (n: number) => (inv.currency && inv.currency !== 'INR' ? formatMoney(n, { currency: inv.currency, locale: w.m.locale }) : inr(n))
   const values = { number: inv.number, store: inv.store }
   const html = baseHtml(
     w,
@@ -421,10 +423,10 @@ export async function sendPlatformInvoiceEmail(
     ${detailTable([
       { label: w.chrome('row.invoice'), value: inv.number },
       { label: w.chrome('row.invoiceFor'), value: inv.description },
-      ...(inv.credited != null ? [{ label: w.chrome('row.walletCredit'), value: inr(inv.credited) }] : []),
+      ...(inv.credited != null ? [{ label: w.chrome('row.walletCredit'), value: money(inv.credited) }] : []),
       // An export invoice carries no GST: the total says it all.
-      ...(inv.gst > 0 ? [{ label: w.chrome('row.taxableValue'), value: inr(inv.taxable) }, { label: w.chrome('row.gst'), value: inr(inv.gst) }] : []),
-      { label: w.chrome('row.totalPaid'), value: inr(inv.total) },
+      ...(inv.gst > 0 ? [{ label: w.chrome('row.taxableValue'), value: money(inv.taxable) }, { label: w.chrome('row.gst'), value: money(inv.gst) }] : []),
+      { label: w.chrome('row.totalPaid'), value: money(inv.total) },
     ])}
     ${button(inv.viewUrl, w.m.t('cta'))}
   `

@@ -2099,7 +2099,9 @@
         "walletTopup": "Wallet top-up",
         "siteDesign": "Site design"
       },
-      "view": "View"
+      "view": "View",
+      "held": "Not issued yet",
+      "heldWhy": "Invoices to stores outside India are issued under our letter of undertaking for exports, which is not on file yet. Yours follows by email as soon as it is."
     },
     "close": {
       "title": "Close store",

@@ -9,7 +9,8 @@ import { fixTenantPrices } from '@controller/lib/region/country-prices'
 export const MIN_TOPUP_INR = 100
 const CHOICES_INR = [500, 1000, 2500, 5000]
 
-export type OwnRate = WalletRate & { setId: string; country: string; rateAsOf: string }
+/** inrRate: rupees one unit is booked at (the version's rate, without its factor), for invoices. */
+export type OwnRate = WalletRate & { setId: string; country: string; rateAsOf: string; inrRate: number }
 
 /** What the owner's top-up offers in the store's currency. */
 export interface WalletOwn {
@@ -21,7 +22,7 @@ export interface WalletOwn {
 /** The rate the store's wallet is shown at: its version's, when it pays the platform in its own currency. */
 export function walletRateOf(t: StoreTerms): OwnRate | null {
   if (t.currency === RUPEE || !t.perInr || !t.set) return null
-  return { currency: t.currency, perInr: t.perInr, setId: t.set.id, country: t.set.country, rateAsOf: t.set.rateAsOf }
+  return { currency: t.currency, perInr: t.perInr, setId: t.set.id, country: t.set.country, rateAsOf: t.set.rateAsOf, inrRate: t.inrRate }
 }
 
 /** 1, 2, 2.5 or 5 times a power of ten: the least of them at or above n. */

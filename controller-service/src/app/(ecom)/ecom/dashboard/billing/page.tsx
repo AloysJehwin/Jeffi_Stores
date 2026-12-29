@@ -48,8 +48,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     addons ? storageUse(tenant.id, tenant.plan).catch(() => null) : null,
     controlPlanePool()
       .query<InvoiceRow>(
-        `SELECT id, kind, number, view_url, total_inr, COALESCE(sent_at, created_at) AS issued_at
-           FROM platform_invoices WHERE tenant_id = $1 AND number IS NOT NULL ORDER BY created_at DESC LIMIT 12`,
+        `SELECT id, kind, number, view_url, total_inr, currency, total, error, COALESCE(sent_at, created_at) AS issued_at
+           FROM platform_invoices WHERE tenant_id = $1 AND (number IS NOT NULL OR error = 'lut_missing') ORDER BY created_at DESC LIMIT 12`,
         [tenant.id]
       )
       .then(r => r.rows)

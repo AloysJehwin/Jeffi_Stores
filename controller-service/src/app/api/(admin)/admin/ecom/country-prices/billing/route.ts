@@ -1,6 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse, after } from 'next/server'
 import { z } from 'zod'
+import { indiaDay, lutHolds } from '@jeffi/gst'
 import { parseBody } from '@/lib/shared/validate'
+import { issueHeldInvoices } from '@/lib/billing/platform-invoice'
 import { saveBilledCurrencies, saveExportLut } from '@controller/lib/region/billing-settings'
 import { countryPricesGate } from '@controller/lib/region/country-prices-access'
 
@@ -23,5 +25,7 @@ export async function PUT(request: NextRequest) {
   const { currencies, lut } = parsed.data
   const billed = currencies ? await saveBilledCurrencies(currencies, caller.actor, request) : undefined
   const letter = lut ? await saveExportLut(lut, caller.actor, request) : undefined
+  // A letter that holds today sends the invoices held for want of one.
+  if (letter && lutHolds(letter, indiaDay())) after(() => issueHeldInvoices().then(() => {}, e => console.error(`[platform-invoice] held invoices: ${e?.message}`)))
   return NextResponse.json({ ok: true, ...(billed ? { billed } : {}), ...(lut ? { lut: letter } : {}) })
 }

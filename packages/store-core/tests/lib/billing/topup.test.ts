@@ -14,8 +14,8 @@ beforeEach(() => {
 describe('topupNotes', () => {
   it('notes the credit and its GST, and the own currency when the store pays in it', () => {
     expect(topupNotes({ id: 't1', slug: 'acme' }, 1000)).toEqual({ purpose: 'wallet_topup', tenant_id: 't1', tenant_slug: 'acme', credit_inr: '1000', gst_inr: '180' })
-    expect(topupNotes({ id: 't1' }, 757.58, false, { currency: 'USD', minor: 1000, perInr: 0.0132 })).toEqual({
-      purpose: 'wallet_topup', tenant_id: 't1', tenant_slug: '', credit_inr: '757.58', gst_inr: '0', currency: 'USD', credit_minor: '1000', per_inr: '0.0132',
+    expect(topupNotes({ id: 't1' }, 757.58, false, { currency: 'USD', minor: 1000, perInr: 0.0132, inrRate: 83.5 })).toEqual({
+      purpose: 'wallet_topup', tenant_id: 't1', tenant_slug: '', credit_inr: '757.58', gst_inr: '0', currency: 'USD', credit_minor: '1000', per_inr: '0.0132', inr_rate: '83.5',
     })
   })
 })
@@ -28,9 +28,14 @@ describe('creditTopup', () => {
   })
 
   it("adds exactly the cents asked for in the store's own currency, never more than was paid", async () => {
-    const notes = { credit_inr: '757.58', gst_inr: '0', currency: 'USD', credit_minor: '1000', per_inr: '0.0132' }
+    const notes = { credit_inr: '757.58', gst_inr: '0', currency: 'USD', credit_minor: '1000', per_inr: '0.0132', inr_rate: '83.5' }
     await creditTopup({ tenantId: 't1', paymentId: 'pay_usd', paidPaise: 1000, notes })
     expect(m.recharge).toHaveBeenCalledWith({ tenantId: 't1', amountInr: 757.58, own: { currency: 'USD', minor: 1000 }, note: 'Razorpay top-up pay_usd', externalRef: 'pay_usd' })
+    // The export invoice: $10.00, worth ₹835.00 at the made-up ₹83.50 to the dollar.
+    expect(m.invoice).toHaveBeenCalledWith({
+      tenantId: 't1', kind: 'wallet_topup', externalRef: 'pay_usd', sac: '998315', description: 'Jeffi wallet top-up (prepaid platform credit $10.00)',
+      amountInr: 835, pricesIncludeGst: false, credited: 10, own: { currency: 'USD', amount: 10, inrRate: 83.5 },
+    })
     await creditTopup({ tenantId: 't1', paymentId: 'pay_short', paidPaise: 600, notes })
     expect(m.recharge).toHaveBeenLastCalledWith(expect.objectContaining({ own: { currency: 'USD', minor: 600 } }))
   })

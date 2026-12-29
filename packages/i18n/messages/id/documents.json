@@ -385,7 +385,9 @@
   "platform": {
     "invoiceNote": "Dibayar online melalui Razorpay (pembayaran {payment}). Terima kasih telah memilih Jeffi Commerce.",
     "placeOfSupply": "Tempat penyerahan: di luar India. Negara tujuan: {country}.",
-    "inDollars": "{amount} setara sekitar {usd} dengan kurs {rate} per dolar AS."
+    "inDollars": "{amount} setara sekitar {usd} dengan kurs {rate} per dolar AS.",
+    "lut": "Surat pernyataan (LUT): {number}.",
+    "inRupees": "{amount} setara {inr} dengan kurs {rate} per {currency}."
   },
   "paperTax": {
     "tax": "Pajak",

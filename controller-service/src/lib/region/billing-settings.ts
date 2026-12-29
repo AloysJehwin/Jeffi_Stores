@@ -1,7 +1,8 @@
 import 'server-only'
 import { BILLED_CURRENCIES, RUPEE, providerFor } from '@jeffi/pricing'
-import { lutHolds, lutYearOf, type LetterOfUndertaking } from '@jeffi/gst'
+import { indiaDay, lutYearOf, type LetterOfUndertaking } from '@jeffi/gst'
 import { controlPlanePool } from '@/lib/tenant-registry'
+import { LUT_SETTING, exportLut, lutFor } from '@/lib/billing/export-lut'
 import { controllerAudit } from '@/lib/controller-auth/audit'
 import type { Actor } from './country-prices'
 
@@ -9,7 +10,7 @@ import type { Actor } from './country-prices'
 // platform's bills may be charged in (rupees always), and the letter of undertaking its export invoices are issued under.
 // Both are platform_infra rows; without one, rupees only and no invoice abroad.
 export const BILLED_SETTING = 'billed_currencies'
-export const LUT_SETTING = 'export_lut'
+export { LUT_SETTING, exportLut, lutFor, indiaDay }
 
 const read = (key: string) =>
   controlPlanePool()
@@ -54,12 +55,6 @@ export async function saveBilledCurrencies(list: readonly string[], actor: Actor
   return after
 }
 
-/** The platform's letter of undertaking, as the console holds it. */
-export async function exportLut(): Promise<LetterOfUndertaking | null> {
-  const v = json(await read(LUT_SETTING)) as LetterOfUndertaking | null
-  return v && typeof v === 'object' && typeof v.number === 'string' ? { number: v.number, year: typeof v.year === 'string' ? v.year : null } : null
-}
-
 /** Saves the letter (empty number = none: invoices abroad stop). */
 export async function saveExportLut(lut: { number: string; year: string }, actor: Actor, request?: Request | null): Promise<LetterOfUndertaking | null> {
   const number = lut.number.trim().toUpperCase()
@@ -71,15 +66,6 @@ export async function saveExportLut(lut: { number: string; year: string }, actor
   })
   return next
 }
-
-/** The letter an invoice of `day` (YYYY-MM-DD) is issued under, or null: none holds that day, so none is issued abroad. */
-export async function lutFor(day: string): Promise<string | null> {
-  const lut = await exportLut()
-  return lut && lutHolds(lut, day) ? lut.number!.trim() : null
-}
-
-/** The day in India (YYYY-MM-DD): the day an invoice is dated and the letter's year is read. */
-export const indiaDay = (now = new Date()): string => new Date(now.getTime() + 330 * 60_000).toISOString().slice(0, 10)
 
 /** This financial year, as a letter names it. */
 export const lutYearNow = (now = new Date()): string => lutYearOf(indiaDay(now))

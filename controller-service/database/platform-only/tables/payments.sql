@@ -32,3 +32,5 @@ ALTER TABLE public.platform_invoices ADD COLUMN IF NOT EXISTS currency character
 ALTER TABLE public.platform_invoices ADD COLUMN IF NOT EXISTS total numeric(12,2);
 ALTER TABLE public.platform_invoices ADD COLUMN IF NOT EXISTS inr_rate numeric(14,6) NOT NULL DEFAULT 1;
 ALTER TABLE public.platform_invoices ADD COLUMN IF NOT EXISTS lut_number character varying(32);
+-- A held invoice's charge, as issuePlatformInvoice took it, so it can go out once a letter holds.
+ALTER TABLE public.platform_invoices ADD COLUMN IF NOT EXISTS charge jsonb;

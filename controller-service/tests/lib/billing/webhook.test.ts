@@ -159,6 +159,8 @@ describe('subscription.charged', () => {
     st.lines = [line({ kind: 'store_plan', amountPaise: 3999, currency: 'USD' }), line({ amountPaise: 699, currency: 'USD' })]
     await onBillingSubscription('subscription.charged', ev('sub_cur', { id: 'pay_usd', amount: 4698, currency: 'USD' }), ctx)
     expect(sqls('INSERT INTO billing_charges')[0].params.slice(-2)).toEqual(['USD', 84])
+    // Invoiced in dollars, its rupee value at the rate: $46.98 × 84.
+    expect(issuePlatformInvoiceLater).toHaveBeenCalledWith(expect.objectContaining({ externalRef: 'pay_usd', amountInr: 3946.32, own: { currency: 'USD', amount: 46.98, inrRate: 84 } }))
   })
 
   it('refuses and logs a payment in another currency than its subscription', async () => {
