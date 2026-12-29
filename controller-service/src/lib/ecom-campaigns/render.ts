@@ -9,11 +9,12 @@ export type MergeContact = Pick<Contact, 'name' | 'email' | 'phone' | 'company' 
 
 export const MERGE_FIELDS = ['firstName', 'name', 'company', 'city', 'email', 'phone', 'unsubscribeUrl', 'ctaUrl'] as const
 
-export function mergeVars(c: MergeContact, links: { unsubscribeUrl?: string; ctaUrl?: string } = {}): Record<string, string> {
+/** there = what stands for a missing first name. */
+export function mergeVars(c: MergeContact, links: { unsubscribeUrl?: string; ctaUrl?: string } = {}, there = 'there'): Record<string, string> {
   const name = (c.name || '').trim()
   return bridgeVars({
     ...(c.fields ?? {}),
-    firstName: name.split(/\s+/)[0] || 'there',
+    firstName: name.split(/\s+/)[0] || there,
     name,
     company: c.company || '',
     city: c.city || '',

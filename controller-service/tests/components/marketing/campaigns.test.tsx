@@ -105,7 +105,7 @@ describe('CampaignEditorClient', () => {
     const calls = stubApi(c => {
       if (c.url.startsWith(`${API}/segments`)) return { json: { segments: [] } }
       if (c.url === `${API}/ai`) return { json: { result: { subject: 'Grow online', body: 'Hello there', preheader: 'Free trial' } } }
-      if (c.url === `${API}/templates?channel=whatsapp`) return { json: { templates: [{ slug: 'trial_offer', name: 'Trial offer', category: 'MARKETING', body: 'Hi {{1}}, try ecom', slots: ['1'], approved: true, hasButton: false }] } }
+      if (c.url === `${API}/templates?channel=whatsapp`) return { json: { templates: [{ slug: 'trial_offer', name: 'Trial offer', category: 'MARKETING', body: 'Hi {{1}}, try ecom', slots: ['1'], approved: true, hasButton: false, languages: ['hi', 'ta'] }] } }
     })
     render(<CampaignEditorClient />)
     fireEvent.click(screen.getByRole('button', { name: 'Write with AI' }))
@@ -116,6 +116,7 @@ describe('CampaignEditorClient', () => {
     fireEvent.change(field('Approved template'), { target: { value: 'trial_offer' } })
     fireEvent.change(field('{{1}}'), { target: { value: '{firstName}' } })
     expect(screen.getByText('Asha, try ecom', { exact: false })).toBeTruthy()
+    expect(screen.getByText('People who use Hindi and Tamil get it in their language, everybody else in English.')).toBeTruthy()
   })
 
   it('is read-only while the campaign is sending', async () => {
@@ -173,6 +174,30 @@ describe('CampaignViewClient', () => {
     render(<CampaignViewClient id="c1" />)
     await screen.findByText('Insights')
     expect(screen.queryByRole('button', { name: 'Send now' })).toBeNull()
+  })
+
+  it('sends a test in one of the languages the template is approved in', async () => {
+    const steps = [{ id: 'a', delayHours: 0, when: 'all', whatsapp: { slug: 'offer', vars: {} } }]
+    const calls = stubApi(c => {
+      if (c.url === `${API}/templates?channel=whatsapp`) return { json: { templates: [{ slug: 'offer', name: 'Offer', category: null, body: '', slots: [], approved: true, hasButton: false, languages: ['ta'] }] } }
+      if (c.url.startsWith(`${API}/c1?`)) return { json: { campaign: campaign({ steps }), readiness: { problems: [], blocked: {} } } }
+      return answer()(c)
+    })
+    render(<CampaignViewClient id="c1" />)
+    fireEvent.click(await screen.findByRole('tab', { name: 'Test' }))
+    await screen.findByRole('option', { name: 'Tamil' })
+    fireEvent.change(field('Language'), { target: { value: 'ta' } })
+    fireEvent.change(field('Test phone'), { target: { value: '+919000000001' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send test' }))
+    await waitFor(() => expect(calls.find(c => c.url === `${API}/c1/test`)?.body).toMatchObject({ step: 0, phone: '+919000000001', locale: 'ta' }))
+  })
+
+  it('names the language a message went out in', async () => {
+    const row = { id: 'r1', contact_id: null, step: 0, channel: 'whatsapp', destination: '+919000000001', name: 'Asha', status: 'sent', reason: null, locale: 'ta', test: false, sent_at: null, opened_at: null, clicked_at: null, unsubscribed_at: null, bounced_at: null, complained_at: null }
+    stubApi(c => (c.url.startsWith(`${API}/c1/recipients`) ? { json: { rows: [row], total: 1 } } : answer('running')(c)))
+    render(<CampaignViewClient id="c1" />)
+    fireEvent.click(await screen.findByRole('tab', { name: 'Recipients' }))
+    expect((await screen.findAllByText('WhatsApp · Tamil')).length).toBeGreaterThan(0)
   })
 
   it('runs a dry run from the Test tab', async () => {

@@ -104,6 +104,7 @@ CREATE TABLE IF NOT EXISTS public.ecom_campaign_recipients (
     status           character varying(16) NOT NULL,                 -- sending | sent | failed | skipped | suppressed
     reason           character varying(300),
     provider_ref     character varying(200),
+    locale           character varying(10),                          -- the language a WhatsApp or SMS went out in
     token            character varying(40) NOT NULL,
     test             boolean NOT NULL DEFAULT false,
     sent_at          timestamp with time zone NOT NULL DEFAULT now(),

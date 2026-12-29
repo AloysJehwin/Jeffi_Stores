@@ -8,6 +8,7 @@ import { audienceWhere, getSegment, SUPPRESSED_SQL } from './segments'
 import { deliver, renderStep, type Rendered } from './send'
 import { stopIfFailing } from './stop'
 import { pool, suppressedAmong } from './suppression'
+import { languageOf } from './language'
 import { findTemplate } from './templates'
 import { linkMark, newToken } from './tracking'
 import { stepChannels, type Campaign, type Channel, type Contact, type Segment } from './types'
@@ -140,10 +141,10 @@ async function claim(c: Campaign, k: number, channel: Channel, x: Candidate, sta
   return r.rows[0]?.id ?? null
 }
 
-async function finish(id: string, o: { status: string; reason?: string; providerRef?: string | null }): Promise<void> {
+async function finish(id: string, o: { status: string; reason?: string; providerRef?: string | null; locale?: string | null }): Promise<void> {
   await pool().query(
-    `UPDATE ecom_campaign_recipients SET status = $2::text, reason = $3, provider_ref = $4, sent_at = CASE WHEN $2::text = 'sent' THEN now() ELSE sent_at END WHERE id = $1`,
-    [id, o.status, o.reason ?? null, o.providerRef ?? null]
+    `UPDATE ecom_campaign_recipients SET status = $2::text, reason = $3, provider_ref = $4, locale = $5, sent_at = CASE WHEN $2::text = 'sent' THEN now() ELSE sent_at END WHERE id = $1`,
+    [id, o.status, o.reason ?? null, o.providerRef ?? null, o.locale ?? null]
   )
 }
 
@@ -229,7 +230,7 @@ export async function runCampaign(c: Campaign, budget: number, deadline: number)
             out.failed++
             continue
           }
-          const res = await deliver(ch, c.steps[k], x.destination, rendered, { campaignId: c.id, token })
+          const res = await deliver(ch, c.steps[k], x.destination, rendered, { campaignId: c.id, token, locale: languageOf(x) })
           await finish(id, res)
           if (res.status === 'sent') out.sent++
           else if (res.status === 'failed') out.failed++
@@ -307,7 +308,7 @@ export interface TestResult {
 }
 
 /** One step to the operator's own address or number, recorded as a test. The global list and the switches still apply. */
-export async function testSend(campaignId: string, stepIndex: number, to: { email?: string; phone?: string }): Promise<TestResult[]> {
+export async function testSend(campaignId: string, stepIndex: number, to: { email?: string; phone?: string; locale?: string }): Promise<TestResult[]> {
   const c = await getCampaign(campaignId)
   if (!c) throw new Error('not_found')
   const step = c.steps[stepIndex]
@@ -342,7 +343,7 @@ export async function testSend(campaignId: string, stepIndex: number, to: { emai
     )
     const rendered = renderStep(step, ch, contact, { token, campaign: c.name, track: true })
     if (rendered.subject) rendered.subject = `[Test] ${rendered.subject}`
-    const res = await deliver(ch, step, destination, rendered, { campaignId: c.id, token })
+    const res = await deliver(ch, step, destination, rendered, { campaignId: c.id, token, locale: to.locale })
     await finish(r.rows[0].id, res)
     out.push({ channel: ch, to: destination, status: res.status, reason: res.reason })
   }

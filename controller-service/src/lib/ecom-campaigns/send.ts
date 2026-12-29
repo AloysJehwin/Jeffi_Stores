@@ -1,5 +1,5 @@
 import { sendEcomMarketingEmail } from '@/lib/shared/ecom-emails'
-import { sendByTemplate } from '@/lib/shared/send-by-template'
+import { sendByTemplate, type SendByTemplateInput } from '@/lib/shared/send-by-template'
 import { bodyHtml, ctaButton, mergeVars, renderMerge, wrapLinks, type MergeContact } from './render'
 import { clickUrl, openUrl, unsubscribeUrl, withUtm } from './tracking'
 import type { Channel, EmailContent, Step, TemplateContent } from './types'
@@ -12,6 +12,8 @@ export interface Rendered {
   preheader?: string
   html?: string
   variables?: Record<string, string>
+  /** The variables for a copy in another language: a missing name has its own word there. */
+  localize?: SendByTemplateInput['localize']
   buttonUrl?: string
 }
 
@@ -19,6 +21,8 @@ export interface Outcome {
   status: 'sent' | 'failed' | 'skipped'
   reason?: string
   providerRef?: string | null
+  /** The language a WhatsApp or SMS went out in. */
+  locale?: string | null
 }
 
 interface RenderOptions {
@@ -44,9 +48,11 @@ export function renderEmail(e: EmailContent, contact: MergeContact, o: RenderOpt
 
 export function renderTemplateVars(t: TemplateContent, contact: MergeContact, o: RenderOptions & { channel: 'whatsapp' | 'sms' }): Rendered {
   const link = t.buttonUrl ? withUtm(renderMerge(t.buttonUrl, mergeVars(contact), false), o.campaign, o.channel, o.mark) : ''
-  const vars = mergeVars(contact, { unsubscribeUrl: unsubscribeUrl(o.token), ctaUrl: link })
-  const variables = Object.fromEntries(Object.entries(t.vars).map(([k, v]) => [k, renderMerge(v, vars, false).slice(0, 1000)]))
-  return { variables, buttonUrl: link ? (o.track ? clickUrl(o.token, link) : link) : undefined }
+  const fill = (there?: string) => {
+    const vars = mergeVars(contact, { unsubscribeUrl: unsubscribeUrl(o.token), ctaUrl: link }, there)
+    return Object.fromEntries(Object.entries(t.vars).map(([k, v]) => [k, renderMerge(v, vars, false).slice(0, 1000)]))
+  }
+  return { variables: fill(), localize: contact.name?.trim() ? undefined : tr => fill(tr('fallback.name')), buttonUrl: link ? (o.track ? clickUrl(o.token, link) : link) : undefined }
 }
 
 export function renderStep(step: Step, channel: Channel, contact: MergeContact, o: RenderOptions): Rendered {
@@ -54,7 +60,7 @@ export function renderStep(step: Step, channel: Channel, contact: MergeContact, 
   return renderTemplateVars(step[channel]!, contact, { ...o, channel })
 }
 
-export async function deliver(channel: Channel, step: Step, to: string, r: Rendered, o: { campaignId: string; token: string }): Promise<Outcome> {
+export async function deliver(channel: Channel, step: Step, to: string, r: Rendered, o: { campaignId: string; token: string; locale?: string }): Promise<Outcome> {
   if (channel === 'email') {
     try {
       const res = await sendEcomMarketingEmail({ to, subject: r.subject!, content: r.html!, preheader: r.preheader, unsubscribeUrl: unsubscribeUrl(o.token), campaignId: o.campaignId })
@@ -66,9 +72,9 @@ export async function deliver(channel: Channel, step: Step, to: string, r: Rende
   const t = step[channel]!
   const res = await sendByTemplate({
     channel, slug: t.slug, to, variables: r.variables, buttonUrl: channel === 'whatsapp' ? r.buttonUrl : undefined,
-    audience: 'ecom', reference: `ecom_campaign:${o.campaignId}`,
+    audience: 'ecom', reference: `ecom_campaign:${o.campaignId}`, locale: o.locale, localize: r.localize,
   })
   if (res.status === 'skipped') return { status: 'skipped', reason: res.error || 'skipped' }
   if (res.status === 'failed') return { status: 'failed', reason: String(res.code || res.error || 'failed').slice(0, 300) }
-  return { status: 'sent', providerRef: res.providerSid ?? null }
+  return { status: 'sent', providerRef: res.providerSid ?? null, locale: res.locale }
 }

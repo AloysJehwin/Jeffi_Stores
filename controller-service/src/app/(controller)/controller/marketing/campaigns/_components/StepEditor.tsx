@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Mail, MessageCircle, MessageSquare, Sparkles, Trash2 } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -10,7 +10,7 @@ import { Card, FormButton, FormField, NumberInput, TextArea, TextInput, api } fr
 import { bodyHtml, ctaButton, MERGE_FIELDS, mergeVars, renderMerge, type MergeContact } from '@controller/lib/ecom-campaigns/render'
 import type { CampaignTemplate } from '@controller/lib/ecom-campaigns/templates'
 import { STEP_CONDITIONS, type Channel, type Step, type TemplateContent } from '@controller/lib/ecom-campaigns/types'
-import { API } from './shared'
+import { API, languageName } from './shared'
 
 export interface Brief {
   goal: string
@@ -37,6 +37,7 @@ export default function StepEditor(p: {
   onNeedTemplates: (c: 'whatsapp' | 'sms') => void
 }) {
   const t = useTranslations('controller.marketing')
+  const page = useLocale()
   const { showToast } = useToast()
   const { step, index } = p
   const [busy, setBusy] = useState<string | null>(null)
@@ -121,6 +122,13 @@ export default function StepEditor(p: {
           <FormField label={t('campaigns.step.buttonUrl')} hint={t('campaigns.step.buttonUrlHint')}>
             <TextInput value={content.buttonUrl ?? ''} disabled={p.disabled} placeholder={"https://"} onChange={e => set({ [c]: { ...content, buttonUrl: e.target.value } } as Partial<Step>)} />
           </FormField>
+        )}
+        {tmpl && c === 'whatsapp' && tmpl.approved && (
+          <p className="text-xs text-foreground-muted">
+            {tmpl.languages.length
+              ? t('campaigns.step.languages', { list: new Intl.ListFormat(page, { type: 'conjunction' }).format(tmpl.languages.map(l => languageName(l, page))) })
+              : t('campaigns.step.englishOnly')}
+          </p>
         )}
         {tmpl && (
           <div className="flex flex-wrap items-start gap-3">

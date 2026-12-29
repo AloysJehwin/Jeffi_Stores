@@ -557,6 +557,8 @@
       "unapproved": "not approved",
       "notApproved": "This template isn't approved, so the campaign can't send it.",
       "waHint": "WhatsApp marketing messages must use an approved template.",
+      "languages": "People who use {list} get it in their language, everybody else in English.",
+      "englishOnly": "Everybody gets it in English: no other language of this template is approved yet.",
       "buttonUrl": "Button link",
       "buttonUrlHint": "For the template's link button."
     },
@@ -676,6 +678,7 @@
       "step": "Step",
       "email": "Test email",
       "phone": "Test phone",
+      "language": "Language",
       "send": "Send test",
       "result": {
         "sent": "Sent",

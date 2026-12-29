@@ -71,6 +71,8 @@ export interface RecipientRow {
   name: string | null
   status: RecipientStatus
   reason: string | null
+  /** The language a WhatsApp or SMS went out in. */
+  locale: string | null
   test: boolean
   sent_at: string | null
   opened_at: string | null
@@ -99,7 +101,7 @@ export async function listRecipients(
   const w = where.join(' AND ')
   const [rows, total] = await Promise.all([
     pool().query(
-      `SELECT id, contact_id, step, channel, destination, name, status, reason, test, sent_at, opened_at, clicked_at, unsubscribed_at, bounced_at, complained_at
+      `SELECT id, contact_id, step, channel, destination, name, status, reason, locale, test, sent_at, opened_at, clicked_at, unsubscribed_at, bounced_at, complained_at
          FROM ecom_campaign_recipients WHERE ${w} ORDER BY COALESCE(sent_at, now()) DESC, id LIMIT $${p.length + 1} OFFSET $${p.length + 2}`,
       [...p, o.limit, o.offset]
     ),
