@@ -1,6 +1,7 @@
 import '@/styles/globals.css'
 import type { ReactNode } from 'react'
 import IntlProvider from '@/components/i18n/IntlProvider'
+import FaultWatch from '@/components/shared/fault/FaultWatch'
 import { isLocale, localeDir } from '@jeffi/i18n'
 import { scriptFontCss } from '@/app-shell/script-fonts'
 import { requestLocale } from '@/lib/i18n/server'
@@ -29,6 +30,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       )}
       <body className="antialiased m-0 p-0 bg-surface text-foreground">
         <IntlProvider>
+          <FaultWatch />
           <div data-app-root style={{ display: 'contents' }}>{children}</div>
         </IntlProvider>
       </body>

@@ -26,7 +26,7 @@ export default async function ServicesPage() {
       <PageHeader eyebrow={t('services.eyebrow')} title={t('services.title')} description={t('services.description', { reviewTime: t('shared.reviewTime') })} />
       <Stagger as="ol" className="mb-6 max-md:mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {FLOW.map((step, i) => (
-          <StaggerItem as="li" key={step} className="org-sand flex min-w-0 items-start gap-3 rounded-2xl p-4">
+          <StaggerItem as="li" key={step} className="org-sand flex min-w-0 items-start gap-3 rounded-2xl max-md:rounded-xl p-4">
             <span className="org-burgundy-bg inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold">{i + 1}</span>
             <span className="min-w-0 break-words text-sm text-foreground">{t(`services.flow.${step}`, { reviewTime: t('shared.reviewTime') })}</span>
           </StaggerItem>

@@ -192,3 +192,16 @@ describe('answering another tab', () => {
     expect(fn).not.toHaveBeenCalled()
   })
 })
+
+describe('flushThisTab', () => {
+  it("saves this tab's editors without asking the other tabs", async () => {
+    const { registerDraftFlush, flushThisTab } = await load()
+    const fn = vi.fn()
+    registerDraftFlush(fn)
+    const { seen } = otherTab(0)
+    await flushThisTab()
+    await vi.advanceTimersByTimeAsync(10)
+    expect(fn).toHaveBeenCalledTimes(1)
+    expect(seen).toEqual([])
+  })
+})

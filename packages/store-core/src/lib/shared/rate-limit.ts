@@ -47,6 +47,8 @@ const TIERS: Array<{ pattern: RegExp; config: RateLimitConfig }> = [
   { pattern: /^\/api\/staff\//, config: { windowSecs: 10, max: 30 } },
   { pattern: /^\/api\/admin\/session\//, config: { windowSecs: 60, max: 30 } },
   { pattern: /^\/api\/support\//, config: { windowSecs: 10, max: 15 } },
+  // A browser's fault report (lib/shared/client-errors.ts): a page sends at most five.
+  { pattern: /^\/api\/client-errors$/, config: { windowSecs: 60, max: 20 } },
   // Anonymous AI a shopper's page asks for, billed to the store's wallet.
   { pattern: /^\/api\/(ai-pitch|ai-cart-insight|ai-recap|ai-affirmation)(\/|$)/, config: { windowSecs: 60, max: 60 } },
   { pattern: /^\/api\/reviews\/generate(\/|$)/, config: { windowSecs: 60, max: 10 } },

@@ -64,7 +64,11 @@ function MessageBubble({ m, mine, label, showTicks, onRetry, onDecide, onChip, o
               <AttachmentView items={m.attachments} mine={mine} />
             </div>
           )}
-          {text && <p className="whitespace-pre-wrap break-words leading-relaxed">{rich(text)}</p>}
+          {text && (
+            <p dir="auto" className="whitespace-pre-wrap break-words leading-relaxed">
+              {rich(text)}
+            </p>
+          )}
           <PayloadView payloads={m.payloads} onDecide={onDecide} onChip={onChip} orderHref={orderHref} />
           <div className={`flex items-center justify-end gap-1 mt-0.5 text-[10px] ${mine ? 'text-white/75' : 'text-foreground-muted'} ${onlyMedia ? 'px-1.5' : ''}`}>
             {m.original && (

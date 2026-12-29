@@ -124,7 +124,7 @@ export default async function AppDetailPage({ params }: { params: Promise<{ slug
         <Stagger as="ul" className="mx-auto mt-8 sm:mt-10 grid max-w-6xl grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {features.map(f => (
             <StaggerItem as="li" key={f}>
-              <div className="ecom-lift flex h-full items-start gap-3 rounded-[1.5rem] bg-surface-elevated p-5">
+              <div className="ecom-lift flex h-full items-start gap-3 rounded-3xl bg-surface-elevated p-5">
                 <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full org-sage org-sage-text"><Check className="h-4 w-4" /></span>
                 <span className="min-w-0 break-words pt-1 text-sm sm:text-base text-foreground">{f}</span>
               </div>
@@ -139,7 +139,7 @@ export default async function AppDetailPage({ params }: { params: Promise<{ slug
           <Stagger as="ul" className="mx-auto mt-8 sm:mt-10 grid max-w-5xl grid-cols-2 md:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-3 sm:gap-4">
             {rows.map((p, i) => (
               <StaggerItem as="li" key={p.slug}>
-                <div className={clsx('relative h-full min-w-0 overflow-hidden break-words rounded-[1.5rem] border p-4 sm:p-5', p.included ? 'border-[var(--org-gold)] bg-surface-elevated' : 'border-border-default org-sand')}>
+                <div className={clsx('relative h-full min-w-0 overflow-hidden break-words rounded-3xl border p-4 sm:p-5', p.included ? 'border-[var(--org-gold)] bg-surface-elevated' : 'border-border-default org-sand')}>
                   {i === startsAt && !everyPlan && <span aria-hidden className="ecom-zari absolute inset-x-0 top-0" />}
                   <span aria-hidden className={clsx('grid h-9 w-9 place-items-center rounded-full', p.included ? 'org-burgundy-bg' : 'bg-surface-elevated text-foreground-muted')}>
                     {p.included ? <Check className="h-4 w-4" /> : <Minus className="h-4 w-4" />}

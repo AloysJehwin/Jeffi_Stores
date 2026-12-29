@@ -151,7 +151,7 @@ const ALLOWED_WITHOUT_WRITE_SCOPE = new Set([
   // Batch translation of the chat's messages, and a draft reply in the customer's language: both cache or return text, nothing is sent.
   'whatsapp/chats/[sessionId]/translate',
   'whatsapp/chats/[sessionId]/translate-reply',
-  // The member's own chat language, like their own session or MFA.
+  // The member's own chat language and closed handover notes, like their own session or MFA.
   'support/preferences',
   // Task tracker self-service on tasks:read: watching an issue, the caller's own reminders and notification
   // preferences. The libs write only the caller's rows.
@@ -257,8 +257,9 @@ function hasWriteGate(text: string): boolean {
   // settings/providers: the file-local actor('settings:write', req) runs requireAdminScope with that scope.
   if (/\bactor\('[a-z_]+:write'/.test(text)) return true
   // Drive and support route helpers that authenticate and check the named scope (lib/drive/http,
-  // lib/support/http), and the stock-keys route's platformOwner (requireAdminScope with that scope).
-  if (/(driveActor|adminChat|adminFor|platformOwner)\([^)]*:write'/.test(text)) return true
+  // lib/support/http), the stock-keys route's platformOwner (requireAdminScope with that scope), and Controls'
+  // controlsOwner (the store owner holding that scope; pinned in admin-role-scope-audit).
+  if (/(driveActor|adminChat|adminFor|platformOwner|controlsOwner)\([^)]*:write'/.test(text)) return true
   // Controller panel helpers: a write need maps to a controller :write scope (pinned in the CONTROLLER_WRITE_GATES test).
   if (CONTROLLER_WRITE_GATE.test(text)) return true
   // Outreach: outreachGuard(req, 'write') checks ecom_outreach:write plus platform admin (lib/outreach/guard).

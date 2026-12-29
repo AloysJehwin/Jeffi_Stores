@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "df5713ba4213b510635b19f21cf760d01bdf3e5fc2cb98e4a2d4dc15abf2297d",
+ "manifestHash": "07120f5b1f2ffd77975dbbf47de90f5cff69dd69b106a75a056dc21c5e67b6d9",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -3622,8 +3622,20 @@
    "gatewayPath": "/v1/admin/analytics/dashboards",
    "file": "admin-service/src/app/api/(admin)/admin/analytics/dashboards/route.ts",
    "pathParams": [],
-   "query": [],
-   "queryParams": [],
+   "query": [
+    "pages"
+   ],
+   "queryParams": [
+    {
+     "name": "pages",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "1"
+      ]
+     }
+    }
+   ],
    "scope": "dashboard:read",
    "scopeSource": "literal",
    "scopes": [
@@ -3632,7 +3644,7 @@
    "guard": "auth",
    "platform": null,
    "body": null,
-   "summary": "Analytics dashboards the caller owns or that were shared with them.",
+   "summary": "Analytics dashboards the caller owns or that were shared with them; ?pages=1: the boards of page sections instead.",
    "command": "analytics-dashboards list"
   },
   {
@@ -3661,6 +3673,15 @@
      "description": {
       "type": "string"
      },
+     "area": {
+      "type": "string"
+     },
+     "kind": {
+      "type": "string",
+      "examples": [
+       "kpis"
+      ]
+     },
      "layout": {
       "type": "object",
       "properties": {
@@ -3672,6 +3693,9 @@
         "items": {
          "type": "string"
         }
+       },
+       "page": {
+        "type": "string"
        }
       }
      },
@@ -3726,7 +3750,7 @@
    },
    "bodySource": "inferred",
    "bodyContentType": "application/json",
-   "summary": "A new dashboard of the caller's own: blank, from a template, or a copy of one they can see.",
+   "summary": "A new dashboard of the caller's own: blank, from a template, or a copy of one they can see. With `area`, a board of that page section; a template then keeps only the kinds of cards the section shows (`kind`: KPI tiles or all).",
    "command": "analytics-dashboards create"
   },
   {
@@ -3800,6 +3824,9 @@
         "items": {
          "type": "string"
         }
+       },
+       "page": {
+        "type": "string"
        }
       }
      },
@@ -3843,6 +3870,10 @@
         "description": "type assumed from the field name"
        }
       }
+     },
+     "updatedAt": {
+      "type": "string",
+      "format": "date-time"
      },
      "teamAccess": {
       "type": "string",
@@ -4024,6 +4055,9 @@
         "items": {
          "type": "string"
         }
+       },
+       "page": {
+        "type": "string"
        }
       }
      },
@@ -4123,7 +4157,8 @@
        "quarter",
        "year",
        "weekday",
-       "hour_of_day"
+       "hour_of_day",
+       "weekday_hour"
       ]
      },
      "from": {
@@ -9262,6 +9297,7 @@
     "product_ids",
     "search",
     "stock",
+    "target",
     "updated_from",
     "updated_to"
    ],
@@ -9307,6 +9343,7 @@
      "schema": {
       "type": "string",
       "enum": [
+       "true",
        "false",
        "any"
       ]
@@ -9332,6 +9369,16 @@
       "enum": [
        "low",
        "out"
+      ]
+     }
+    },
+    {
+     "name": "target",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "categories",
+       "brands"
       ]
      }
     },
@@ -9365,10 +9412,10 @@
    "scopes": [
     "controls:read"
    ],
-   "guard": "auth",
+   "guard": "delegated",
    "platform": null,
    "body": null,
-   "summary": "── GET — list products matching filters ──────────────────────────────────────",
+   "summary": "Get controls",
    "command": "controls get"
   },
   {
@@ -9386,7 +9433,7 @@
    "scopes": [
     "controls:write"
    ],
-   "guard": "auth",
+   "guard": "delegated",
    "platform": null,
    "body": {
     "type": "object",
@@ -9419,7 +9466,7 @@
    },
    "bodySource": "override",
    "bodyContentType": "application/json",
-   "summary": "── POST — apply bulk operation ───────────────────────────────────────────────",
+   "summary": "Submit controls",
    "command": "controls create"
   },
   {
@@ -9461,7 +9508,7 @@
    "scopes": [
     "controls:read"
    ],
-   "guard": "auth",
+   "guard": "delegated",
    "platform": null,
    "body": null,
    "summary": "List attribute values (controls)",
@@ -9488,10 +9535,10 @@
    "scopes": [
     "controls:read"
    ],
-   "guard": "auth",
+   "guard": "delegated",
    "platform": null,
    "body": null,
-   "summary": "Status of a bulk product-image job (polled by the controls page while it runs).",
+   "summary": "A Controls job's progress (History polls it while the job runs). A job left waiting (no runner since a restart) is picked up again from here as well as by the cron.",
    "command": "controls-jobs get"
   },
   {
@@ -9503,10 +9550,17 @@
    "file": "admin-service/src/app/api/(admin)/admin/controls/rollback/route.ts",
    "pathParams": [],
    "query": [
+    "check",
     "limit",
     "offset"
    ],
    "queryParams": [
+    {
+     "name": "check",
+     "schema": {
+      "type": "string"
+     }
+    },
     {
      "name": "limit",
      "schema": {
@@ -9525,7 +9579,7 @@
    "scopes": [
     "controls:read"
    ],
-   "guard": "auth",
+   "guard": "delegated",
    "platform": null,
    "body": null,
    "summary": "Get rollback (controls)",
@@ -9546,14 +9600,13 @@
    "scopes": [
     "controls:write"
    ],
-   "guard": "auth",
+   "guard": "delegated",
    "platform": null,
    "body": {
     "type": "object",
     "properties": {
      "log_id": {
-      "type": "string",
-      "description": "type assumed from the field name"
+      "type": "string"
      }
     },
     "required": [
@@ -9562,7 +9615,7 @@
    },
    "bodySource": "inferred",
    "bodyContentType": "application/json",
-   "summary": "Rollback (controls)",
+   "summary": "Starts the rollback of a finished entry as a job of its own.",
    "command": "controls rollback-create"
   },
   {
@@ -27140,6 +27193,7 @@
    "pathParams": [],
    "query": [
     "dir",
+    "fresh",
     "limit",
     "page",
     "product_id",
@@ -27155,6 +27209,15 @@
      "name": "dir",
      "schema": {
       "type": "string"
+     }
+    },
+    {
+     "name": "fresh",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "1"
+      ]
      }
     },
     {
@@ -27217,7 +27280,8 @@
       "type": "string",
       "enum": [
        "batch_valuation",
-       "valuation"
+       "valuation",
+       "valuation_totals"
       ],
       "default": "ledger"
      }
@@ -52592,6 +52656,56 @@
    "command": "shelving-locations create"
   },
   {
+   "id": "admin DELETE /api/admin/shelving/locations",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/shelving/locations",
+   "gatewayPath": "/v1/admin/shelving/locations",
+   "file": "admin-service/src/app/api/(admin)/admin/shelving/locations/route.ts",
+   "pathParams": [],
+   "query": [
+    "aisle",
+    "rack",
+    "warehouse_id"
+   ],
+   "queryParams": [
+    {
+     "name": "aisle",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "rack",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "warehouse_id",
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "scope": "shelving:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "shelving:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "string",
+    "format": "uuid"
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "A whole rack, when none of its shelves holds stock: ?warehouse_id=&aisle=&rack=",
+   "command": "shelving-locations bulk-delete"
+  },
+  {
    "id": "admin PATCH /api/admin/shelving/locations/{id}",
    "host": "admin",
    "method": "PATCH",
@@ -52808,13 +52922,25 @@
       ]
      },
      "quantity": {
-      "type": "integer"
+      "type": [
+       "number",
+       "string"
+      ],
+      "examples": [
+       ""
+      ]
      },
      "location_id": {
       "type": "string"
      },
      "quantity_change": {
-      "type": "integer"
+      "type": [
+       "number",
+       "string"
+      ],
+      "examples": [
+       ""
+      ]
      },
      "reason": {
       "type": "string"
@@ -52830,6 +52956,59 @@
    "bodyContentType": "application/json",
    "summary": "Submit stock (shelving)",
    "command": "shelving stock-create"
+  },
+  {
+   "id": "admin DELETE /api/admin/shelving/stock",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/shelving/stock",
+   "gatewayPath": "/v1/admin/shelving/stock",
+   "file": "admin-service/src/app/api/(admin)/admin/shelving/stock/route.ts",
+   "pathParams": [],
+   "query": [
+    "location_id",
+    "product_id",
+    "sub_variant_id",
+    "variant_id"
+   ],
+   "queryParams": [
+    {
+     "name": "location_id",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "product_id",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "sub_variant_id",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "variant_id",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "shelving:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "shelving:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "A row that holds nothing goes from its shelf: ?location_id=&product_id= (or variant_id / sub_variant_id).",
+   "command": "shelving stock-delete"
   },
   {
    "id": "admin GET /api/admin/shelving/warehouses",
@@ -60381,6 +60560,22 @@
      },
      "autoTranslate": {
       "type": "boolean"
+     },
+     "noteClosed": {
+      "type": "object",
+      "properties": {
+       "sessionId": {
+        "type": "string"
+       },
+       "handoffAt": {
+        "type": "string",
+        "format": "date-time"
+       }
+      },
+      "required": [
+       "sessionId",
+       "handoffAt"
+      ]
      }
     }
    },
@@ -76314,6 +76509,113 @@
    "command": "platform outreach program-update"
   },
   {
+   "id": "platform GET /api/admin/ecom/outreach/shops",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/shops",
+   "gatewayPath": "/v1/platform/ecom/outreach/shops",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/shops/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET ?country&region&trade&way&website&dropped&q&page → the shops on the list, or with dropped=true those taken off it. country, region, trade and way take several values (\"IN-TN|IN-KL\").",
+   "command": "platform outreach shops"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/shops",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/shops",
+   "gatewayPath": "/v1/platform/ecom/outreach/shops",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/shops/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "region": {
+      "type": "string"
+     },
+     "trades": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1
+     },
+     "withoutWebsite": {
+      "type": "boolean",
+      "default": true
+     }
+    },
+    "required": [
+     "region",
+     "trades"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "POST { region, trades, withoutWebsite } → searches the open map (free) and puts the shops on the list. Contacts nobody.",
+   "command": "platform outreach shops-create"
+  },
+  {
+   "id": "platform PATCH /api/admin/ecom/outreach/shops",
+   "host": "platform",
+   "method": "PATCH",
+   "path": "/api/admin/ecom/outreach/shops",
+   "gatewayPath": "/v1/platform/ecom/outreach/shops",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/shops/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "ids": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "minItems": 1,
+      "maxItems": 500
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "found",
+       "dropped"
+      ]
+     }
+    },
+    "required": [
+     "ids",
+     "status"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "PATCH { ids, status } → takes shops off the list (dropped) or puts them back (found).",
+   "command": "platform outreach shops-update"
+  },
+  {
    "id": "platform GET /api/admin/ecom/outreach/skills",
    "host": "platform",
    "method": "GET",
@@ -76620,6 +76922,159 @@
    "bodyContentType": "application/json",
    "summary": "POST { content } → the validation (errors, warnings, tools) without saving; the admin UI calls it as you type.",
    "command": "platform outreach-skills validate"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/outreach/store-previews",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/store-previews",
+   "gatewayPath": "/v1/platform/ecom/outreach/store-previews",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/store-previews/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET ?state&trade&country&q&page → the previews, newest first. state, trade and country take several values (\"made|opened\").",
+   "command": "platform outreach store-previews"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/store-previews",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/store-previews",
+   "gatewayPath": "/v1/platform/ecom/outreach/store-previews",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/store-previews/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 200
+     },
+     "trade": {
+      "type": "string"
+     },
+     "country": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 2
+     },
+     "city": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "language": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 10
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "colours": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "products": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 6000
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "shop": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "name",
+     "trade",
+     "country"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "POST { name, trade, country, … } → makes a preview and answers its address. Free, and contacts nobody.",
+   "command": "platform outreach store-previews-create"
+  },
+  {
+   "id": "platform DELETE /api/admin/ecom/outreach/store-previews",
+   "host": "platform",
+   "method": "DELETE",
+   "path": "/api/admin/ecom/outreach/store-previews",
+   "gatewayPath": "/v1/platform/ecom/outreach/store-previews",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/store-previews/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "ids": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "minItems": 1,
+      "maxItems": 200
+     }
+    },
+    "required": [
+     "ids"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "DELETE { ids } → takes previews back. No opt-out: the shop may get another.",
+   "command": "platform outreach store-previews-delete"
   },
   {
    "id": "platform GET /api/admin/ecom/outreach/suppressions",
@@ -80382,6 +80837,576 @@
    "command": "platform support-conversations-messages retry"
   },
   {
+   "id": "platform GET /api/admin/ecom/support/incidents",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/support/incidents",
+   "gatewayPath": "/v1/platform/ecom/support/incidents",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/incidents/route.ts",
+   "pathParams": [],
+   "query": [
+    "area",
+    "cursor",
+    "q",
+    "severity",
+    "status"
+   ],
+   "queryParams": [
+    {
+     "name": "area",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "storefront",
+       "checkout",
+       "payments",
+       "orders",
+       "admin",
+       "messages",
+       "domains",
+       "billing",
+       "other"
+      ]
+     }
+    },
+    {
+     "name": "cursor",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "q",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "severity",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "critical",
+       "major",
+       "minor"
+      ]
+     }
+    },
+    {
+     "name": "status",
+     "schema": {
+      "type": "string",
+      "default": "open"
+     }
+    }
+   ],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": null,
+   "summary": "The Incidents tab: ?status= (a state, open or all), severity, area, q, cursor; with the counts and the cards.",
+   "command": "platform support-incidents list"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/support/incidents",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/support/incidents",
+   "gatewayPath": "/v1/platform/ecom/support/incidents",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/incidents/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "area": {
+      "type": "string",
+      "enum": [
+       "storefront",
+       "checkout",
+       "payments",
+       "orders",
+       "admin",
+       "messages",
+       "domains",
+       "billing",
+       "other"
+      ],
+      "default": "other"
+     },
+     "detail": {
+      "type": "string",
+      "maxLength": 500
+     },
+     "severity": {
+      "type": "string",
+      "enum": [
+       "critical",
+       "major",
+       "minor"
+      ],
+      "default": "minor"
+     },
+     "ownerId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "reports": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "conversationId": {
+         "type": "string",
+         "format": "uuid"
+        },
+        "excerpt": {
+         "type": "string",
+         "maxLength": 1000
+        },
+        "media": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "conversationId"
+       ]
+      },
+      "maxItems": 50
+     }
+    },
+    "required": [
+     "title"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "A new incident with the conversations that reported it: from a conversation, or a suggestion's group.",
+   "command": "platform support-incidents create"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/support/incidents/{id}",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/support/incidents/{id}",
+   "gatewayPath": "/v1/platform/ecom/support/incidents/{id}",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/incidents/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": null,
+   "summary": "One incident with its reports and timeline.",
+   "command": "platform support-incidents get"
+  },
+  {
+   "id": "platform PATCH /api/admin/ecom/support/incidents/{id}",
+   "host": "platform",
+   "method": "PATCH",
+   "path": "/api/admin/ecom/support/incidents/{id}",
+   "gatewayPath": "/v1/platform/ecom/support/incidents/{id}",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/incidents/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "area": {
+      "type": "string",
+      "enum": [
+       "storefront",
+       "checkout",
+       "payments",
+       "orders",
+       "admin",
+       "messages",
+       "domains",
+       "billing",
+       "other"
+      ]
+     },
+     "detail": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "severity": {
+      "type": "string",
+      "enum": [
+       "critical",
+       "major",
+       "minor"
+      ]
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "new",
+       "investigating",
+       "fixing",
+       "fixed",
+       "closed"
+      ]
+     },
+     "ownerId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Title, area, detail, severity, state or who works on it; every change lands on the timeline and in the audit log.",
+   "command": "platform support-incidents update"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/support/incidents/{id}/events",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/support/incidents/{id}/events",
+   "gatewayPath": "/v1/platform/ecom/support/incidents/{id}/events",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/incidents/[id]/events/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "body": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+     }
+    },
+    "required": [
+     "body"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "An internal note on the timeline: reporters never see it.",
+   "command": "platform support-incidents events"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/support/incidents/{id}/files",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/support/incidents/{id}/files",
+   "gatewayPath": "/v1/platform/ecom/support/incidents/{id}/files",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/incidents/[id]/files/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "event"
+   ],
+   "queryParams": [
+    {
+     "name": "event",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": null,
+   "summary": "Opens a file of the timeline (?event=<id>), the team's or an owner's, through a short-lived link.",
+   "command": "platform support-incidents files"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/support/incidents/{id}/files",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/support/incidents/{id}/files",
+   "gatewayPath": "/v1/platform/ecom/support/incidents/{id}/files",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/incidents/[id]/files/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "file": {
+      "type": "string",
+      "format": "binary"
+     }
+    },
+    "required": [
+     "file"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "multipart/form-data",
+   "summary": "A file on the timeline (multipart: file, caption?): a screenshot, a screen recording, a voice note, a log. Internal, like notes.",
+   "command": "platform support-incidents files-create"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/support/incidents/{id}/notify",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/support/incidents/{id}/notify",
+   "gatewayPath": "/v1/platform/ecom/support/incidents/{id}/notify",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/incidents/[id]/notify/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": null,
+   "summary": "Who the fix notice would reach, on which channel, and who gets the approved template because WhatsApp's 24 hours are over.",
+   "command": "platform support-incidents notify"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/support/incidents/{id}/notify",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/support/incidents/{id}/notify",
+   "gatewayPath": "/v1/platform/ecom/support/incidents/{id}/notify",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/incidents/[id]/notify/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "body": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+     },
+     "again": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "body"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Tells every reporter not yet told (all again with `again`) that it is fixed. Only on a member's click, only once fixed (closed after the fix too).",
+   "command": "platform support-incidents notify-create"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/support/incidents/{id}/reports",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/support/incidents/{id}/reports",
+   "gatewayPath": "/v1/platform/ecom/support/incidents/{id}/reports",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/incidents/[id]/reports/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "conversationId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "excerpt": {
+      "type": "string",
+      "maxLength": 1000
+     },
+     "media": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "conversationId"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Adds a conversation's report: what the person last wrote (unless the member wrote the words themselves) and the files they sent lately (unless media is false). Once per conversation.",
+   "command": "platform support-incidents reports-create"
+  },
+  {
+   "id": "platform DELETE /api/admin/ecom/support/incidents/{id}/reports",
+   "host": "platform",
+   "method": "DELETE",
+   "path": "/api/admin/ecom/support/incidents/{id}/reports",
+   "gatewayPath": "/v1/platform/ecom/support/incidents/{id}/reports",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/incidents/[id]/reports/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "report"
+   ],
+   "queryParams": [
+    {
+     "name": "report",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Takes a report off (?report=<id>): it was about something else.",
+   "command": "platform support-incidents reports-delete"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/support/incidents/suggestions",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/support/incidents/suggestions",
+   "gatewayPath": "/v1/platform/ecom/support/incidents/suggestions",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/incidents/suggestions/route.ts",
+   "pathParams": [],
+   "query": [
+    "c"
+   ],
+   "queryParams": [
+    {
+     "name": "c",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": null,
+   "summary": "Several people writing about the same thing lately. With ?c=<conversation>: what that person last wrote and sent, and the open incidents closest to it, to add their report to one instead of opening another.",
+   "command": "platform support-incidents suggestions"
+  },
+  {
    "id": "platform GET /api/admin/ecom/support/people",
    "host": "platform",
    "method": "GET",
@@ -80724,6 +81749,74 @@
    "bodyContentType": "application/json",
    "summary": "An approved WhatsApp template to the person, from the number their WhatsApp replies leave from: inside the 24-hour window or after it. Marketing templates only with their agreement to marketing.",
    "command": "platform support-people template"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/support/people/{id}/translate",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/support/people/{id}/translate",
+   "gatewayPath": "/v1/platform/ecom/support/people/{id}/translate",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/people/[id]/translate/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": {
+    "anyOf": [
+     {
+      "type": "object",
+      "properties": {
+       "lang": {
+        "type": "string"
+       },
+       "ids": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "format": "uuid"
+        },
+        "minItems": 1,
+        "maxItems": 40
+       }
+      },
+      "required": [
+       "lang",
+       "ids"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "lang": {
+        "type": "string"
+       },
+       "text": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4000
+       }
+      },
+      "required": [
+       "lang",
+       "text"
+      ]
+     }
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Their messages (`ids`) in the member's chat language, or the member's reply (`text`) in theirs before it goes out. Nothing is sent or stored. A reply that can't be translated answers 402 (empty AI wallet) or 502, with a code.",
+   "command": "platform support-people translate"
   },
   {
    "id": "platform GET /api/admin/ecom/support/start",

@@ -144,6 +144,8 @@ COPY --from=builder --chown=nextjs:nodejs /app/deploy/load-secrets.mjs ./deploy/
 # The secrets library it imports (../packages/store-core/src/lib/secrets/index.mjs), at the same path as in the repo
 COPY --from=builder --chown=nextjs:nodejs /app/packages/store-core/src/lib/secrets/index.mjs ./packages/store-core/src/lib/secrets/index.mjs
 COPY --from=builder --chown=nextjs:nodejs /app/deploy/k8s-cron.mjs ./deploy/k8s-cron.mjs
+# The cron runner and its list of jobs (deploy/k8s/platform/45-cron-runner.yaml runs them from the controller's image)
+COPY --from=builder --chown=nextjs:nodejs /app/deploy/cron-runner.mjs /app/deploy/cron-jobs.json ./deploy/
 
 # Schema and migration files: database/ and <service>/database/ (the controller's tenant fan-out reads them)
 COPY --from=builder --chown=nextjs:nodejs /db/ ./

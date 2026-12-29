@@ -28,7 +28,7 @@ CREATE TABLE public.product_warehouses (
     variant_id uuid,
     sub_variant_id uuid,
     is_primary boolean DEFAULT false NOT NULL,
-    stock_quantity integer,
+    stock_quantity numeric(14,3),
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL
 );

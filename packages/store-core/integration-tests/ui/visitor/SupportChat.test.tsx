@@ -51,6 +51,40 @@ describe('SupportChat', () => {
     showToast.mockReset()
     chat = mkChat()
     vi.stubGlobal('fetch', fetchMock)
+    localStorage.clear()
+  })
+
+  const pick = async (native: string) => {
+    fireEvent.click(await screen.findByRole('combobox', { name: 'Chat language' }))
+    fireEvent.click((await screen.findAllByRole('option')).find(o => o.textContent?.startsWith(native))!)
+  }
+
+  it('the language can be picked before a chat, is kept on this device and starts the chat in it', async () => {
+    fetchMock.mockResolvedValueOnce(res({})).mockResolvedValueOnce(res({ session: { id: 's9' } }))
+    render(<SupportChat />)
+    await pick('العربية')
+    expect(localStorage.getItem('support-chat-lang')).toBe('ar')
+    expect(chat.setLanguage).not.toHaveBeenCalled()
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel an order' }))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ lang: 'ar' })
+  })
+
+  it('a remembered language starts the next chat; a pick in an open chat changes it there and is kept', async () => {
+    localStorage.setItem('support-chat-lang', 'ta')
+    fetchMock.mockResolvedValueOnce(res({})).mockResolvedValueOnce(res({ session: { id: 's9' } }))
+    const first = render(<SupportChat />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel an order' }))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ lang: 'ta' })
+    first.unmount()
+
+    fetchMock.mockResolvedValueOnce(res({ session: { id: 's1' } }))
+    chat = mkChat({ session: session({ customerLang: 'ta' }) })
+    render(<SupportChat />)
+    await pick('हिन्दी')
+    expect(chat.setLanguage).toHaveBeenCalledWith('hi')
+    expect(localStorage.getItem('support-chat-lang')).toBe('hi')
   })
 
   it('looks for an existing chat on mount and shows the welcome screen with starters when none', async () => {

@@ -204,6 +204,19 @@ describe('planChange: changes to a paying subscription', () => {
     expect(p.kind).toBe('decrease')
   })
 
+  it('languages taken out in their free days end at once; taken out with their site, they wait with it', () => {
+    const langs = line({ kind: 'showcase_multilingual', ref: 'a', amountPaise: 9900, status: 'trial', trialEndsAt: iso(NOW + 4 * DAY), subscriptionId: 'bs-cur' })
+    const lines = [trial('a', 4, { subscriptionId: 'bs-cur' }), langs]
+    const alone = planChange(T, lines, sub({ amountPaise: 29900 }), { remove: [{ kind: 'showcase_multilingual', ref: 'a' }] }, NOW)
+    expect(alone.removed).toEqual([expect.objectContaining({ kind: 'showcase_multilingual', status: 'ended', endsAt: iso(NOW) })])
+    expect(alone.after.map(l => l.kind)).toEqual(['showcase_site'])
+    const both = planChange(T, lines, sub({ amountPaise: 29900 }), { remove: [{ kind: 'showcase_site', ref: 'a' }, { kind: 'showcase_multilingual', ref: 'a' }] }, NOW)
+    expect(both.removed.map(l => [l.kind, l.status, l.subscriptionId])).toEqual([
+      ['showcase_site', 'trial', null],
+      ['showcase_multilingual', 'trial', null],
+    ])
+  })
+
   it('keeps the lines of an earlier replacement still waiting for approval', () => {
     const waiting = line({ status: 'awaiting_payment', subscriptionId: 'bs-pending' })
     const p = planChange(T, [store(), waiting], cur, { add: [{ kind: 'messaging_addon', ref: 'both', amountPaise: 50000 }] }, NOW)

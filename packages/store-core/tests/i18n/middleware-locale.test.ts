@@ -144,6 +144,12 @@ describe('ecom language routing', () => {
     expect(ecomHref('/partners#apply', 'ta')).toBe('/ta/partners#apply')
   })
 
+  it('gives the help page a language address', () => {
+    expect(ecom('/ta/help')).toMatchObject({ locale: 'ta', path: '/help' })
+    expect(ecomHref('/help', 'hi')).toBe('/hi/help')
+    expect(ecomHref('/help#films', 'hi')).toBe('/hi/help#films')
+  })
+
   it('gives the accessibility statement a language address', () => {
     expect(ecom('/hi/accessibility')).toMatchObject({ locale: 'hi', path: '/accessibility' })
     expect(ecomHref('/accessibility', 'ta')).toBe('/ta/accessibility')

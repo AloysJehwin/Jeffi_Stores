@@ -18,8 +18,8 @@ const site = (over: Record<string, unknown> = {}) =>
     ...over,
   }) as any
 const plans = [
-  { slug: 'basic', name: 'Basic', priceInr: 999 },
-  { slug: 'pro', name: 'Pro', priceInr: 2999 },
+  { slug: 'basic', name: 'Basic', price: 2081, currency: 'INR' },
+  { slug: 'pro', name: 'Pro', price: 3188, currency: 'INR' },
 ]
 
 describe('KeepOnline', () => {
@@ -44,8 +44,13 @@ describe('KeepOnline', () => {
     expect(screen.getByText('Upgrade to an online store')).toBeInTheDocument()
     const pro = screen.getByRole('link', { name: /Pro/ })
     expect(pro).toHaveAttribute('href', '/onboard?mode=add-store&plan=pro')
-    expect(pro).toHaveTextContent('₹2,999/month')
+    expect(pro).toHaveTextContent('₹3,188/month')
     expect(storeOnboardHref('a b')).toBe('/onboard?mode=add-store&plan=a%20b')
+  })
+
+  it("prices the plans in the workspace's own currency, as its pricing page does", () => {
+    render(<KeepOnline site={site()} plans={[{ slug: 'pro', name: 'Pro', price: 39.5, currency: 'EUR' }]} tenantSlug="acme" onKeep={() => {}} busy={false} />)
+    expect(screen.getByRole('link', { name: /Pro/ })).toHaveTextContent('€39.50/month')
   })
 
   it('after a failed payment sends the owner to Billing instead of a Keep button', () => {

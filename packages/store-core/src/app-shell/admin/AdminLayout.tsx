@@ -40,8 +40,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   const session = await getAdminSession()
 
-  // Show bare children (no shell) on login page or when session is absent/expired
-  if (pathname === '/admin/login' || !session) {
+  // Show bare children (no shell) on the login page, the hand-over page of outside links, or when the session is absent/expired
+  if (pathname === '/admin/login' || pathname === '/admin/open' || !session) {
     return <>{children}</>
   }
   const role = session?.role || ''

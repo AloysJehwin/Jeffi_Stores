@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { defaultEmbedProvider, handleEmbed, parseEmbedRequest, type EmbedDeps } from '../src/embed'
 import { NotConfiguredError, UpstreamError, ValidationError } from '../src/media'
 import { modelSource, options } from '../src/models'
+import { semanticGet, semanticKey, semanticSet, type CacheEmbedder } from '../src/cache/semantic'
+import type { Pool } from 'pg'
 
 const usage = { promptTokens: 4, completionTokens: 0, costInr: 0.001 }
 
@@ -94,5 +96,32 @@ describe('handleEmbed', () => {
     expect(err).toBeInstanceOf(UpstreamError)
     expect(err.tried).toEqual([{ provider: 'azure', error: 'azure: HTTP 429' }])
     expect(failing.razerEmbed).not.toHaveBeenCalled()
+  })
+})
+
+describe('semantic cache embeddings', () => {
+  const req = { messages: [{ role: 'system' as const, content: 'be brief' }, { role: 'user' as const, content: 'hello' }] }
+  const AZ = 'text-embedding-3-small@768'
+
+  it('keeps the nomic partition and gives another vector space its own', () => {
+    const nomic = semanticKey(req, 'm')!
+    expect(semanticKey(req, 'm', 'nomic-embed-text')!.contextHash).toBe(nomic.contextHash)
+    expect(semanticKey(req, 'm', AZ)!.contextHash).not.toBe(nomic.contextHash)
+  })
+
+  it('embeds with the given embedder; its failure is a miss and stores nothing', async () => {
+    const query = vi.fn(async () => ({ rows: [{ id: 1, response: 'cached', similarity: 0.99 }] }))
+    const pool = { query } as unknown as Pool
+    const key = semanticKey(req, 'm', AZ)!
+    const embedder: CacheEmbedder = { id: AZ, embed: vi.fn(async () => [0.5, 0.5]) }
+    expect(await semanticGet(pool, key, 0.9, embedder)).toBe('cached')
+    expect((query.mock.calls[0] as unknown[])[1]).toEqual(['[0.5,0.5]', key.namespace, key.modelHint, key.contextHash])
+    await semanticSet(pool, key, 'answer', embedder)
+    expect((query.mock.calls.at(-1) as unknown[])[1]).toEqual([key.namespace, key.modelHint, key.contextHash, 'hello', '[0.5,0.5]', 'answer'])
+    query.mockClear()
+    const down: CacheEmbedder = { id: AZ, embed: async () => { throw new Error('model not found') } }
+    expect(await semanticGet(pool, key, 0.9, down)).toBeNull()
+    await semanticSet(pool, key, 'answer', down)
+    expect(query).not.toHaveBeenCalled()
   })
 })

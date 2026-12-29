@@ -53,7 +53,7 @@ export default function ServicePicker({ initial = [], onContinue }: { initial?: 
                   type="button"
                   aria-pressed={on}
                   onClick={() => setPicked(on ? picked.filter(x => x !== o.id) : [...picked, o.id])}
-                  className={`ecom-lift ecom-focus relative flex min-w-0 flex-1 flex-col justify-start rounded-[2rem] border-2 bg-surface-elevated p-5 text-start sm:p-6 ${on ? 'border-[var(--org-burgundy)]' : 'border-border-default'}`}
+                  className={`ecom-lift ecom-focus relative flex min-w-0 flex-1 flex-col justify-start rounded-2xl max-md:rounded-xl border-2 bg-surface-elevated p-5 text-start sm:p-6 ${on ? 'border-[var(--org-burgundy)]' : 'border-border-default'}`}
                 >
                   <div className="flex w-full items-start gap-4 md:block">
                     <span className={`grid shrink-0 place-items-center w-10 h-10 rounded-full transition-colors ${on ? 'org-burgundy-bg' : 'org-sage org-sage-text'}`}>

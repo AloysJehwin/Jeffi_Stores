@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 
 // The installed React has no `use`; the component reads its route params with it, so give it a pass-through.
 vi.mock('react', async () => {
@@ -370,5 +370,25 @@ describe('OrderDetailClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirm changes' }))
     await waitFor(async () => expect(await card()).toHaveTextContent('₹1,124.00'))
     expect(await card()).not.toHaveTextContent('₹2,124.00')
+  })
+
+  it('keeps one status on the phone line, "+n" opens the rest, and a closed note stays closed', async () => {
+    localStorage.clear()
+    routes(orderBody())
+    const { unmount } = mount()
+    const line = (await screen.findByText('Confirmed')).closest('[data-status-line]') as HTMLElement
+    expect(screen.getByText('Payment: paid').closest('span')?.parentElement?.className).toContain('max-md:hidden')
+    const more = within(line).getByRole('button', { name: 'Details: 1 more' })
+    fireEvent.click(more)
+    expect(more).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getAllByText('Payment: paid')).toHaveLength(2)
+    expect(screen.getAllByText(/^Placed on/)).toHaveLength(2)
+    const note = screen.getByText(/Payment received/).closest('[role="note"]') as HTMLElement
+    fireEvent.click(within(note).getByRole('button', { name: 'Close note' }))
+    expect(screen.queryByText(/Payment received/)).not.toBeInTheDocument()
+    unmount()
+    mount()
+    await screen.findByRole('heading', { name: 'Order #ORD-1001' })
+    expect(screen.queryByText(/Payment received/)).not.toBeInTheDocument()
   })
 })

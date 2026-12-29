@@ -9,7 +9,7 @@ import CouponNote from './CouponNote'
 // pages (no nav) don't get a blank strip at the top.
 const NO_NAV = ['/signin', '/signup']
 // The public pages carry the footer; the console, onboarding and sign-in don't.
-const FOOTER_ON = ['/', '/pricing', '/partners', '/apps', '/tools']
+const FOOTER_ON = ['/', '/pricing', '/partners', '/apps', '/tools', '/help']
 // Where a visitor decides: these name the coupon their link came with.
 const COUPON_ON = ['/', '/pricing', '/signup']
 

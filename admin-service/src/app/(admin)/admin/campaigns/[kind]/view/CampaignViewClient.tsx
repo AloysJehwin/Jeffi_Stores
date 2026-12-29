@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl'
 import { Pencil } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import { badgeCls } from '@/components/admin/kit/tones'
+import { DetailHeader } from '@/components/admin/kit/actions'
 import { useHasScope } from '@/contexts/AdminScopesContext'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { useMessagingChannels } from '@/hooks/useStoreFlags'
@@ -175,10 +176,12 @@ export default function CampaignViewClient({
         {/* Left: summary */}
         <div className="min-w-0 space-y-5 max-md:space-y-4">
           <div className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4">
-            <div className="flex items-start justify-between gap-3 flex-wrap">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h2 className="min-w-0 break-words text-xl font-bold text-foreground">{c.name}</h2>
+            {/* The kit's record top: on phones the name, the one status and "+n"; channels, draft and description wait in Details. */}
+            <DetailHeader
+              title={c.name}
+              subtitle={c.description || undefined}
+              status={
+                <>
                   <span className={badgeCls(c.enabled ? 'green' : 'muted')}>
                     {c.enabled ? t('campaigns.status.active') : t('campaigns.status.paused')}
                   </span>
@@ -190,10 +193,10 @@ export default function CampaignViewClient({
                       {t('campaigns.draftPending')}
                     </span>
                   )}
-                </div>
-                {c.description && <p className="text-sm text-foreground-secondary mt-1">{c.description}</p>}
-              </div>
-              <div className="flex shrink-0 items-center gap-2">
+                </>
+              }
+              actions={
+                <>
               <ShareMenu title={c.name} task />
               {heldDraft && canWrite ? (
                 <span className="hidden md:inline-flex">
@@ -217,8 +220,9 @@ export default function CampaignViewClient({
                     </button>
                   </form>
                 ))}
-              </div>
-            </div>
+                </>
+              }
+            />
 
             <div className="mt-4">
               <Row label={t('campaigns.view.delay')} value={t('campaigns.view.afterTrigger', { hours: c.delay_hours })} />

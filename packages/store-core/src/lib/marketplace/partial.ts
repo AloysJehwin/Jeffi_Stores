@@ -1,6 +1,6 @@
 import type { PoolClient } from 'pg'
 import { logStockMovement, recomputeStockStatusForProduct } from '@/lib/orders/inventory'
-import { restoreNonPerishableShelfStock } from '@/lib/catalog/shelf'
+import { changeStock } from '@/lib/catalog/stock-level'
 import { decideTransition, type Transition } from './order-state'
 import { rollupStatus } from './mapping'
 import { STATUS_RANK, isMarketStatus, type MarketStatus, type NormalizedLine, type NormalizedOrder } from './types'
@@ -132,9 +132,8 @@ export async function releaseCancelledUnits(
           held += n
           continue
         }
-        const [table, id] = unit.sub_variant_id ? ['product_sub_variants', unit.sub_variant_id] : unit.variant_id ? ['product_variants', unit.variant_id] : ['products', unit.product_id!]
-        const before = Number((await db.query<{ inventory_quantity: string }>(`SELECT inventory_quantity FROM ${table} WHERE id = $1 FOR UPDATE`, [id])).rows[0]?.inventory_quantity ?? 0) || 0
-        await db.query(`UPDATE ${table} SET inventory_quantity = inventory_quantity + $1 WHERE id = $2`, [n, id])
+        const grain = { productId: unit.product_id!, variantId: unit.variant_id, subVariantId: unit.sub_variant_id }
+        const { before } = await changeStock(db, grain, { kind: 'return', by: n, warehouseId: null, referenceId: input.orderId })
         // Its own reference type: restoreOrderStock must still restore the remaining lines later.
         await logStockMovement(db, {
           productId: unit.product_id!,
@@ -147,7 +146,6 @@ export async function releaseCancelledUnits(
           currentStock: before,
           notes: 'Marketplace cancelled this line',
         })
-        await restoreNonPerishableShelfStock(db, unit.product_id!, unit.variant_id, unit.sub_variant_id, n, null, input.orderId)
         await recomputeStockStatusForProduct(db, unit.product_id!)
         restored += n
       }

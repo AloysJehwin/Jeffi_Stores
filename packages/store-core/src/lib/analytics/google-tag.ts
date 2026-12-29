@@ -4,6 +4,8 @@
 export const CONSENT_COOKIE = 'jeffi_consent'
 /** ecom.<root>'s Tag Manager container (its own Google Ads account), loaded on top of the bootstrap. */
 export const ECOM_GTM_ID = 'GTM-WQP6SN4R'
+/** That container for a page of ecom.<root>, by its path. None on a store preview: its address is a key and its title a shop's name, neither is ours to count. */
+export const ecomTagManagerId = (pathname: string | null): string | null => (pathname?.startsWith('/store-preview/') ? null : ECOM_GTM_ID)
 /** Where ecom.<root> denies storage until the visitor chooses (Google works out the country): the EEA with the EU's
  *  outermost regions and Åland, the UK, Switzerland and Brazil. Visitors elsewhere get no default. */
 export const ECOM_CONSENT_REGIONS: readonly string[] = [

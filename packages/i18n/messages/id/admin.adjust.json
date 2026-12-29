@@ -15,6 +15,7 @@
     "filters": "Filter",
     "goal": "Target",
     "name": "Nama dan ukuran",
+    "boards": "Papan",
     "cards": "Semua kartu"
   },
   "preview": "Pratinjau",
@@ -53,6 +54,108 @@
     "indigo": "Nila"
   },
   "tint": "Warnai juga latar belakangnya",
+  "cardKit": {
+    "types": {
+      "combo": "Batang dan garis",
+      "multi": "Grafik kecil",
+      "gauge": "Meteran",
+      "heat": "Peta panas mingguan",
+      "map": "Peta negara bagian"
+    },
+    "less": "Sedikit",
+    "more": "Banyak",
+    "offMap": "Tidak ada di peta: {names}",
+    "others": "Lainnya",
+    "most": "Terbanyak: {name} · {value}",
+    "vsYear": "vs tahun lalu",
+    "derived": {
+      "div": "{a} per {b}",
+      "pct": "{a} sebagai % dari {b}",
+      "sub": "{a} dikurangi {b}",
+      "add": "{a} ditambah {b}"
+    },
+    "deriveLabel": "Dihitung dari dua yang pertama",
+    "deriveHint": "Satu nilai dari dua nilai pertama, misalnya penjualan per pesanan.",
+    "derive": {
+      "none": "Tampilkan apa adanya",
+      "div": "Pertama ÷ kedua",
+      "pct": "Pertama sebagai % dari kedua",
+      "sub": "Pertama − kedua",
+      "add": "Pertama + kedua"
+    },
+    "calcLabel": "Setiap langkah menampilkan",
+    "calc": {
+      "none": "Nilainya sendiri",
+      "cum": "Total berjalan",
+      "avg": "Rata-rata terkini",
+      "share": "Bagian dari total"
+    },
+    "othersToggle": "Tambahkan sisanya sebagai Lainnya",
+    "stackLabel": "Batang",
+    "stack": {
+      "auto": "Otomatis",
+      "stack": "Bertumpuk",
+      "group": "Berdampingan"
+    },
+    "labels": "Angka pada grafik",
+    "legend": "Keterangan warna",
+    "defNote": "Ini angka milik halaman. Pilih gambar, tanggal, filter, atau target, dan kartu menggambar angka yang sama dari data toko.",
+    "notify": "Beri tahu saya di panel saat ini terjadi",
+    "alert": {
+      "below": "{name} turun di bawah {limit}",
+      "above": "{name} naik di atas {limit}",
+      "message": "Sekarang {value}, dari {from} sampai {to}."
+    },
+    "limit": {
+      "below": "Di bawah {limit}",
+      "above": "Di atas {limit}"
+    },
+    "download": {
+      "label": "Unduh",
+      "picture": "Gambar (PNG)",
+      "table": "Tabel (CSV)",
+      "failed": "File tidak dapat dibuat. Simpan kartu, lalu coba lagi.",
+      "name": "Nama",
+      "value": "Nilai",
+      "comparison": "{name} (perbandingan)"
+    },
+    "boards": {
+      "label": "Papan",
+      "standard": "Standar",
+      "copyName": "{name} (salinan)",
+      "hint": "Papan adalah kumpulan kartu bernama untuk bagian ini. Pilih satu di atas kartu; orang lain melihat kartu standar sampai mereka memilih.",
+      "current": "Papan ini",
+      "name": "Nama",
+      "newName": "Nama papan baru",
+      "rename": "Ganti nama",
+      "viewOnly": "Dibagikan kepada Anda oleh {name}. Perubahan yang Anda simpan menjadi papan Anda sendiri.",
+      "team": "Tim Anda",
+      "teamHint": "Siapa lagi di tim yang bisa melihat atau mengubah papan ini.",
+      "access": {
+        "none": "Hanya saya",
+        "view": "Bisa melihat",
+        "edit": "Bisa mengubah"
+      },
+      "delete": "Hapus papan",
+      "deleteConfirm": "Hapus papan “{name}”? Orang yang Anda bagikan juga akan kehilangannya.",
+      "new": "Papan baru",
+      "startFrom": "Mulai dari",
+      "fromCards": "Kartu-kartu ini",
+      "fromBoard": "Salinan {name}",
+      "fromNone": "Tanpa kartu",
+      "fromSet": "{name}, {role}",
+      "defaultName": "Papan {n}",
+      "create": "Buat papan",
+      "roles": {
+        "owner": "untuk pemilik",
+        "warehouse": "untuk pengemasan dan pengiriman",
+        "support": "untuk layanan pelanggan",
+        "marketing": "untuk pemasaran",
+        "accounts": "untuk akuntansi",
+        "catalogue": "untuk stok dan katalog"
+      }
+    }
+  },
   "size": "Ukuran nilai",
   "sizes": {
     "s": "Kecil",
@@ -141,8 +244,11 @@
   "reset": "Atur ulang",
   "resetCard": "Atur ulang kartu ini",
   "resetAll": "Atur ulang seluruh bagian",
+  "resetAllConfirm": "Tata letak Anda sendiri untuk bagian ini dihapus. Anda akan melihat lagi tata letak tim, atau kartu bawaan halaman.",
   "more": "Lainnya",
   "discard": "Buang perubahan Anda?",
+  "newer": "Orang lain telah menyimpan kartu ini sementara itu. Muat versinya: perubahan Anda tetap ada.",
+  "loadNewer": "Muat versi terbaru",
   "discardYes": "Buang",
   "keepEditing": "Lanjutkan mengedit"
 }

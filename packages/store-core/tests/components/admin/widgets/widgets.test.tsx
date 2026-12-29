@@ -14,11 +14,12 @@ const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', tax
 import { Kpi } from '@/components/admin/kit/core'
 import { Section } from '@/components/admin/kit/core'
 import { SplitRow } from '@/components/admin/kit/split-row'
-import { WidgetArea, currentWidgets } from '@/components/admin/widgets/WidgetArea'
+import { WidgetArea, currentWidgets, pageContext } from '@/components/admin/widgets/WidgetArea'
 import { WidgetHostContext } from '@/components/admin/widgets/stores'
 import { HOLD_MS } from '@/components/admin/widgets/card-press'
 import { WidgetGrid } from '@/components/admin/widgets/WidgetGrid'
-import { BuiltinExtras, SmallLine } from '@/components/admin/widgets/CardParts'
+import { CardBoundary } from '@/components/admin/widgets/CardBoundary'
+import { BuiltinExtras, SmallLine, notFollowed } from '@/components/admin/widgets/CardParts'
 import { CatalogWidget } from '@/components/admin/widgets/CatalogWidget'
 import { buildQuery } from '@/components/admin/widgets/query'
 import { sharedDims } from '@/components/admin/widgets/adjust/edit'
@@ -38,8 +39,10 @@ const tileLayout = {
 
 const fetchMock = vi.fn((url: string, init?: RequestInit) => answer(url, init, { mine: { 'test.custom.kpis': tileLayout }, store: {}, canPublish: false }))
 
-beforeAll(() => {
+beforeAll(async () => {
   vi.stubGlobal('fetch', fetchMock)
+  // The settings pop-up loads lazily: load it once here, not inside a test's one-second wait.
+  await import('@/components/admin/widgets/adjust/AdjustDialog')
 })
 afterEach(cleanup)
 afterEach(() => {
@@ -72,6 +75,79 @@ describe('WidgetArea', () => {
     const q = JSON.parse(String(call[1]?.body))
     expect(q.series).toEqual([{ measure: 'orders.placed' }])
     expect(q.compare).toBe('previous')
+  })
+})
+
+describe('the page a card is on', () => {
+  it('follows the dates and filters the page keeps itself, and names the filters it cannot follow', async () => {
+    fetchMock.mockClear()
+    const filters = [{ dim: 'status', op: 'is' as const, values: ['shipped'] }, { dim: 'device', op: 'is' as const, values: ['mobile'] }]
+    render(
+      <WidgetArea area="test.custom.kpis" period={{ from: '2026-11-01', to: '2026-11-30' }} filters={filters} unfiltered={['Payment']}>
+        {kpis.props.children}
+      </WidgetArea>
+    )
+    expect(await screen.findByText('42')).toBeTruthy()
+    const q = JSON.parse(String(fetchMock.mock.calls.find(([u]) => u === '/api/admin/analytics/query')![1]?.body))
+    expect([q.from, q.to]).toEqual(['2026-11-01', '2026-11-30'])
+    expect(q.filters).toEqual(filters)
+    // Orders have no device: the card says so, with the page's filter that no card can follow.
+    expect(await screen.findByText('Not filtered by Payment and Device')).toBeTruthy()
+  })
+  it('a page without dates gives none, so a card following it does not claim them', () => {
+    expect(pageContext(null, null, '2026-12-29').period).toBeNull()
+    expect(pageContext('2026-12-01', '2026-12-07', '2026-12-29', 'year')).toEqual({ period: { from: '2026-12-01', to: '2026-12-07' }, compare: 'year' })
+  })
+})
+
+describe('a card that fails', () => {
+  it('a split by weekday that found nothing says so instead of breaking', () => {
+    const cfg: WidgetConfig = { id: 'w', type: 'line', w: 2, h: 2, series: [{ measure: 'orders.placed' }], dim: 'city', split: true, grain: 'weekday' }
+    render(<TimeView cfg={cfg} result={{ kind: 'time', grain: 'weekday', labels: ['1', '2', '3', '4', '5', '6', '7'], series: [], from: '2026-12-01', to: '2026-12-07' } as WidgetResult} />)
+    expect(screen.getByText('No data for these dates.')).toBeTruthy()
+  })
+  it('says so in its own place, and the cards around it stay', async () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const Broken = (): JSX.Element => {
+      throw new Error('broken card')
+    }
+    const widgets: WidgetConfig[] = [
+      { id: 'x', builtin: 'x', type: 'tile', w: 1, h: 1, title: 'Returns' },
+      { id: 'w1', type: 'tile', w: 1, h: 1, series: [{ measure: 'orders.placed' }] },
+    ]
+    render(<WidgetGrid kind="kpis" widgets={widgets} builtin={() => <Broken />} ctx={{}} />)
+    const failed = screen.getByRole('alert')
+    expect(failed.textContent).toContain('Returns')
+    expect(failed.textContent).toContain('This card could not be shown.')
+    // Still the card's place: its settings open from it as before.
+    expect(failed.getAttribute('data-widget')).toBe('x')
+    expect(await screen.findByText('42')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(screen.getByRole('alert')).toBeTruthy()
+    quiet.mockRestore()
+  })
+  it('draws the card again on Retry, and once its settings change', () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+    let broken = true
+    const Flaky = () => {
+      if (broken) throw new Error('broken card')
+      return <p>Drawn</p>
+    }
+    const card = (version: string) => <CardBoundary id="w" version={version} title="Returns"><Flaky /></CardBoundary>
+    const { rerender } = render(card('1'))
+    expect(screen.getByRole('alert').textContent).toContain('Returns')
+    broken = false
+    rerender(card('1'))
+    expect(screen.getByRole('alert')).toBeTruthy()
+    rerender(card('2'))
+    expect(screen.getByText('Drawn')).toBeTruthy()
+    broken = true
+    rerender(card('3'))
+    expect(screen.getByRole('alert')).toBeTruthy()
+    broken = false
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(screen.getByText('Drawn')).toBeTruthy()
+    quiet.mockRestore()
   })
 })
 
@@ -233,7 +309,8 @@ describe('every card on its own', () => {
     )
     expect(await screen.findByRole('img', { name: 'Without tax' })).toBeTruthy()
     expect(fetchMock.mock.calls.at(-1)![0]).toBe('/api/look')
-    expect(container.querySelector('[data-widget="a"]')!.getAttribute('href')).toBe('/admin/orders')
+    // The list behind it opens over the page's dates.
+    expect(container.querySelector('[data-widget="a"]')!.getAttribute('href')).toBe('/admin/orders?from=2026-12-01&to=2026-12-07')
     expect(screen.getByText('9').className).toContain('text-2xl')
     expect(screen.getByText('9').style.color).toBeTruthy()
     expect(screen.queryByText('50.0%')).toBeNull()
@@ -246,6 +323,21 @@ describe('every card on its own', () => {
     const kids = own.map((w) => ({ id: w.id, items: [{ id: w.id }] }))
     expect(currentWidgets({ v: 1, widgets: [own[1]], seen: ['a', 'b'] }, kids, own).map((w) => w.id)).toEqual(['b', 'c'])
     expect(currentWidgets({ v: 1, widgets: [own[1]] }, kids, own).map((w) => w.id)).toEqual(['b'])
+  })
+
+  it('keeps a layout saved while the page keyed its cards by their labels', () => {
+    const own = ['total', 'pending', 'rejected'].map((id) => ({ id, builtin: id, type: 'tile' as const, w: 1 as const, h: 2 as const }))
+    const kids = [
+      { id: 'total', items: [{ id: 'total', label: 'Total' }] },
+      { id: 'pending', items: [{ id: 'pending', label: 'In review' }] },
+      { id: 'rejected', items: [{ id: 'rejected', label: 'Rejected' }] },
+    ]
+    // Stored before: 'In review' renamed and coloured, 'Total' hidden.
+    const stored = { v: 1 as const, widgets: [{ id: 'In_review', builtin: 'In_review', type: 'tile' as const, w: 2 as const, h: 2 as const, title: 'Waiting' }, { id: 'Rejected', builtin: 'Rejected', type: 'tile' as const, w: 1 as const, h: 2 as const }], seen: ['Total', 'In_review', 'Rejected'] }
+    expect(currentWidgets(stored, kids, own).map((w) => [w.builtin, w.title ?? null, w.w])).toEqual([['pending', 'Waiting', 2], ['rejected', null, 1]])
+    // Two cards whose labels read alike: neither takes the saved one.
+    const alike = [{ id: 'a', items: [{ id: 'a', label: 'कुल' }] }, { id: 'b', items: [{ id: 'b', label: 'नया' }] }]
+    expect(currentWidgets({ v: 1, widgets: [{ id: '___', builtin: '___', type: 'tile', w: 1, h: 2 }] }, alike, own.slice(0, 2)).map((w) => w.builtin)).toEqual(['___'])
   })
 
   it('counts a row saved as one card as its two', () => {
@@ -424,5 +516,31 @@ describe('WidgetGrid', () => {
     cleanup()
     render(<CatalogWidget cfg={{ id: 'e', type: 'line', w: 2, h: 2, series: [] }} ctx={{}} />)
     expect(screen.getByText('Pick a metric.')).toBeTruthy()
+  })
+})
+
+describe('the money of an ads account', () => {
+  it("stands in the account's currency, not the store's", async () => {
+    const base = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url !== '/api/admin/analytics/query') return base(url, init)
+      const spend = { key: 's0', measure: 'orders.value', label: '', format: 'money', better: 'down', total: 1250, compareTotal: null, values: [] }
+      return json({ result: { labels: [], kind: 'total', currency: 'USD', from: '2026-12-01', to: '2026-12-28', series: [spend] } })
+    })
+    try {
+      render(<CatalogWidget cfg={{ id: 'g', type: 'tile', w: 1, h: 1, series: [{ measure: 'orders.value' }] }} ctx={{}} />)
+      expect(await screen.findByText(/\$1,250/)).toBeTruthy()
+    } finally {
+      fetchMock.mockImplementation(base)
+    }
+  })
+})
+
+describe("a list's filter on a card of other data", () => {
+  it('is named as not followed', () => {
+    const cfg: WidgetConfig = { id: 'x', type: 'tile', w: 1, h: 1, series: [{ measure: 'orders.placed' }] }
+    const f = { dim: 'status', op: 'is' as const, values: ['requested'] }
+    expect(notFollowed(cfg, { filters: [{ ...f, cube: 'returns' }] }, CATALOG as never, (l) => l)).toEqual(['orderStatus'])
+    expect(notFollowed(cfg, { filters: [{ ...f, cube: 'orders' }] }, CATALOG as never, (l) => l)).toEqual([])
   })
 })

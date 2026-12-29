@@ -52,6 +52,14 @@
   "invalidAgentId": "Invalid agent id",
   "unknownProgram": "Unknown program",
   "conversationNotFound": "Conversation not found",
+  "incidents": {
+    "notFound": "That incident was not found.",
+    "notFixed": "Reporters can be told only once the incident is fixed.",
+    "closed": "This problem is closed and takes no more details.",
+    "fileTooLarge": "The file is too large. Pictures and documents can be up to 10 MB, videos up to 25 MB and voice notes up to 16 MB.",
+    "unsupportedFile": "This kind of file cannot be added. Use a picture, a video, a voice note, or a PDF, text, CSV, JSON, ZIP, Word or Excel file.",
+    "tooManyFiles": "No more files can be added to this problem. Describe the rest in words."
+  },
   "storeNotFound": "Store not found",
   "unknownDocumentType": "Unknown document type",
   "jeffiStoresIsNotProvisionedOrManaged": "Jeffi Stores is not provisioned or managed by the controller",
@@ -100,6 +108,7 @@
   "teamWaSystemTakeover": "{name} took over from the workflow",
   "teamWaSystemHandback": "{name} handed back to the workflow",
   "codesReachIndianNumbersOnly": "Codes reach Indian numbers only for now. Use your email.",
+  "signInLinkEnded": "This sign-in link has ended. Enter your number or email to get a new code.",
   "topUpAbroad": "Online top-ups are not open for stores outside India yet. Write to support@jeffistores.in to add balance.",
   "upiIndiaOnly": "UPI works for stores in India only.",
   "payAbroad": "Online payments are not open for stores outside India yet. Write to support@jeffistores.in and we will arrange it with you.",

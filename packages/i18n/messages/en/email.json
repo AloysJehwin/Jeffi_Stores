@@ -866,7 +866,8 @@
       "trialEnding": {
         "subject": "{site}: your free trial ends on {date}",
         "title": "Your free trial ends soon",
-        "line": "The free trial of <strong>{site}</strong> ends on <strong>{date}</strong>. Set up autopay to keep it online."
+        "line": "The free days of <strong>{site}</strong> end on <strong>{date}</strong>. Pay to keep it live after that.",
+        "cta": "Pay to keep your site live"
       },
       "couponTrialEnding": {
         "subject": "{addon}: free with your coupon until {date}",

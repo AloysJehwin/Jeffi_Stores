@@ -25,6 +25,15 @@ describe('PageHeader', () => {
     expect(screen.getByRole('button', { name: 'New order' })).toBeInTheDocument()
   })
 
+  it('puts the badges on one status line on phones, sideways when long, and beside the title from md up', () => {
+    render(<PageHeader title="Quote" badges={<><span>Draft</span><span>Locked</span></>} />)
+    const line = screen.getByText('Draft').parentElement!
+    expect(line).toHaveAttribute('data-status-line')
+    expect(line.textContent).toBe('DraftLocked')
+    expect(line.className.split(' ')).toEqual(expect.arrayContaining(['contents', 'max-md:flex', 'max-md:basis-full', 'max-md:flex-nowrap', 'max-md:overflow-x-auto']))
+    expect(line.parentElement!.querySelector('h1')).toBeTruthy()
+  })
+
   it('shows a back link only when given', () => {
     const { rerender } = render(<PageHeader title="T" back={{ href: '/admin/orders', label: 'Orders' }} />)
     expect(screen.getByRole('link', { name: 'Orders' })).toHaveAttribute('href', '/admin/orders')

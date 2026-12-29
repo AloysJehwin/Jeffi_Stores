@@ -539,8 +539,8 @@
     "screenshotComing": "Screenshot coming",
     "loading": "Loading",
     "planFacts": {
-      "from": "{price}/mo + GST",
-      "plansFrom": "Plans from {price}/mo + GST · live 1–2 business days after review",
+      "from": "{price}/mo incl. GST",
+      "plansFrom": "Plans from {price}/mo incl. GST · live 1–2 business days after review",
       "paidPlans": "Paid monthly plans · live 1–2 business days after review"
     },
     "domain": {
@@ -645,7 +645,7 @@
       "seeDemo": "See the demo",
       "plansFromLabel": "Plans from",
       "pricing": "Pricing",
-      "perMonthGst": "/mo + GST",
+      "perMonthGst": "/mo incl. GST",
       "paidPlans": "Paid monthly plans",
       "teaserBody": "The plan and your store's own server in one subscription, live 1–2 business days after review. Works with Razorpay and Delhivery for payments and shipping.",
       "comparePlans": "Compare plans",
@@ -674,6 +674,46 @@
         "bandApps": "Store apps",
         "bandGroups": "Areas covered",
         "bandFrom": "Monthly price from"
+      },
+      "v3": {
+        "start": {
+          "label": "Your shop’s name",
+          "placeholder": "For example, Asha Handlooms"
+        },
+        "preview": {
+          "alt": "A preview of {name}, the store you would get",
+          "defaultName": "Your Shop",
+          "shop": "Shop",
+          "about": "About",
+          "eyebrow": "New this week",
+          "headline": "Fresh arrivals, made to last",
+          "shopNow": "Shop now",
+          "items": {
+            "mug": "Clay mug",
+            "tote": "Cotton tote",
+            "lamp": "Brass lamp"
+          },
+          "newOrder": "New order #{number}",
+          "orderLine": "{item} · {amount}",
+          "paid": "Paid",
+          "note": "A sample drawn on this page. Your store shows your own products, photos and colours."
+        },
+        "proof": {
+          "label": "What you can check",
+          "storeTitle": "Our own shop runs on it",
+          "storeText": "Jeffi Stores, our own shop, sells on the same platform you get.",
+          "storeLink": "Visit the shop",
+          "languagesTitle": "{count, plural, one {{count} language} other {{count} languages}}",
+          "languagesText": "Your store, its admin and this site, in the language each person picks.",
+          "demoTitle": "Try it before you pay",
+          "demoText": "Click through a demo store and its admin on this page. No sign-up.",
+          "demoLink": "Open the demo"
+        },
+        "demo": {
+          "eyebrow": "Try it",
+          "title": "A store and its admin, ready to click through",
+          "body": "A working demo on this page: the storefront your customers see and the admin you run it from. Nothing to install, no sign-up."
+        }
       }
     },
     "showcaseOffer": {
@@ -709,7 +749,6 @@
     "yourName": "Your name",
     "email": "Email",
     "sending": "Sending…",
-    "continueEmail": "Continue with email",
     "codeSentTo": "Enter the 6-digit code sent to <b>{to}</b>",
     "codeLabel": "6-digit code",
     "signingYouIn": "Signing you in…",
@@ -717,7 +756,6 @@
     "signIn": "Sign in",
     "differentEmail": "← Use a different email",
     "or": "or",
-    "continuePhone": "Continue with phone",
     "haveAccount": "Already have an account?",
     "newHere": "New to Jeffi Commerce?",
     "getStarted": "Get started",
@@ -727,12 +765,21 @@
     "continueGoogle": "Continue with Google",
     "somethingWrong": "Something went wrong",
     "invalidMobile": "Enter a valid 10-digit mobile number",
-    "mobileNumber": "Mobile number",
+    "abroadNumber": "Codes reach Indian numbers only for now. Use your email, or put +91 in front of an Indian number.",
+    "identifierLabel": "Email or mobile number",
+    "enterIdentifier": "Enter your email or mobile number",
+    "invalidIdentifier": "Enter an email address or a 10-digit mobile number",
+    "numberEnding": "Mobile number ending in {last4}",
+    "linkOtherNumber": "This link is for the number ending in {last4}.",
+    "useAnother": "Use another number or email",
+    "linkUseNumber": "Sign in with that number",
+    "linkUseEmail": "We can’t send a code to your number yet. Sign in with your email instead.",
+    "linkStay": "Stay in this account",
+    "linkSendFailed": "We couldn’t send a code to your number. Sign in with your email instead.",
+    "linkEnded": "This link has ended. Sign in with your number or email.",
     "sendCode": "Send code",
-    "useEmailInstead": "← Use email instead",
     "continue": "Continue",
     "checking": "Checking…",
-    "differentNumber": "← Use a different number",
     "numberVerified": "Your number is verified. Add an email to finish — we will send it a code too.",
     "numberOnAccount": "This number is on the account <b>{email}</b>. Enter that email to sign in to it.",
     "showcaseTitle": "Create your account",
@@ -759,18 +806,34 @@
       "no_site": "The site for this link could not be found."
     }
   },
+  "storePreview": {
+    "label": "Preview",
+    "about": "A preview for {name}, made by Jeffi Commerce. Products, prices and texts are examples.",
+    "aboutOwn": "A preview for {name}, made by Jeffi Commerce. Your own products come first, the rest are examples.",
+    "until": "It stays open until {date}.",
+    "take": "Make this my store",
+    "later": "This works once the store is yours.",
+    "remove": "Remove",
+    "removeTitle": "Remove this preview?",
+    "removeBody": "It is deleted right away, and we won't contact you again.",
+    "removeOnly": "It is deleted right away.",
+    "keep": "Keep it",
+    "failed": "That didn't work. Please try again.",
+    "share": "See what the online store of {name} could look like.",
+    "goneTitle": "This preview is no longer here",
+    "goneBody": "It has ended or was removed. You can open a store of your own at any time.",
+    "goneLink": "Go to Jeffi Commerce"
+  },
   "phone": {
     "lengthError": "{name} numbers have {len} digits after +{code}.",
     "or": "{a} or {b}"
   },
   "pricing": {
     "metaTitle": "Online store pricing in India",
-    "metaDescription": "Monthly price of every Jeffi Commerce plan before GST, what each plan includes and what the add-ons cost. Pay monthly, or yearly and get 12 months for the price of 10.",
+    "metaDescription": "Monthly price of every Jeffi Commerce plan with GST, what each plan includes, and what add-ons, messages and AI cost. Pay monthly, or yearly and get 12 months for the price of {months}.",
     "title": "Pricing",
     "intro": "Every plan includes the complete storefront. As you grow, unlock more of the admin platform. Monthly or yearly — cancel anytime.",
     "loadingAria": "Loading Pricing",
-    "fromPerMonthGst": "from {price}/mo + GST",
-    "extraPerMonthGst": "+{price}/mo + GST",
     "perMonth": "{price}/mo",
     "groups": {
       "domain": "Domain & hosting",
@@ -802,23 +865,86 @@
       "title": "No store needed",
       "body": "Both run on their own, without a store plan.",
       "showcaseCopy": "A one-page website for your business, with your work, reviews and contact details. Enquiries come straight to you.",
-      "showcasePrice": "{days}-day free trial, then {price}/month from your wallet",
+      "showcaseSite": "Your site",
+      "showcaseSitePrice": "Free for {days, plural, one {{days} day} other {{days} days}}, then {price}/month",
+      "showcaseLanguages": "Add more languages",
+      "showcaseLanguagesPrice": "+{price}/month",
+      "showcaseOwnDesign": "Add a design made only for you",
+      "showcaseOwnDesignPrice": "{price} once",
       "showcaseCta": "Make a Showcase site",
       "apiTitle": "Messaging & Documents API",
       "apiCopy": "Send email, SMS and WhatsApp, and make GST invoices, quotations and labels as PDFs, from your own app.",
       "apiPrice": "Pay as you go from your wallet, with a {credit} welcome credit to start",
       "apiCta": "Get an API key"
     },
+    "book": {
+      "perMonth": "/mo",
+      "perYear": "/yr",
+      "perMonthTax": "/mo incl. {tax}",
+      "perYearTax": "/yr incl. {tax}",
+      "fromPerMonth": "from {price}/mo",
+      "taxLine": "{net} + {tax} {name}",
+      "yearDeal": "12 months for the price of {months}",
+      "saveMonths": "{count, plural, one {Save {count} month} other {Save {count} months}}",
+      "oneSubscription": "Plan and server in one subscription",
+      "oneSubscriptionTax": "Plan and server in one subscription, {tax} included",
+      "offerTitle": "Code {code}: {off} off your plan for {months, plural, one {the first month} other {the first {months} months}}",
+      "offerEnds": "until {date}",
+      "offerLeft": "{count, plural, one {{count} place left} other {{count} places left}}",
+      "offerPrice": "With {code}: {price} a month for {months, plural, one {the first month} other {the first {months} months}}",
+      "offerYear": "With {code}: {price} for the first year",
+      "sizesTitle": "Prices by server size",
+      "sizesIntro": "Every store runs on a server of its own. You choose its size when you sign up and can change it later.",
+      "sizesIntroTax": "Every store runs on a server of its own. You choose its size when you sign up and can change it later. Prices include {tax}.",
+      "sizeCol": "Server size",
+      "ownDbPrice": "{price} with its own database",
+      "notOnPlan": "Not on this plan",
+      "dbExtra": "+{price}/mo",
+      "unitsTitle": "Pay as you use",
+      "unitsIntro": "Taken from your store's wallet as you use them. Nothing to pay for what you don't use.",
+      "unitsTax": "{tax} is paid when you top up the wallet, not on each use.",
+      "designOnceTax": "Paid once at sign-up, {tax} included",
+      "unitsNoTax": "No tax is added to these prices.",
+      "designOnce": "Paid once at sign-up",
+      "each": "{price} each",
+      "freeThenEach": "{count, plural, one {{count} free a week, then {price} each} other {{count} free a week, then {price} each}}",
+      "countryLabel": "Prices for",
+      "faqIncludesAbroad": "One subscription for the plan and your store's own server. No tax is added outside India: the price shown is what you pay. The server is priced from our live compute rates, with the margin set for each plan. The table shows every size; you choose yours when you sign up. Your database runs on your server, or on a managed database of its own for a higher monthly price.",
+      "fallback": "Prices can't be shown right now. You'll see them when you sign up.",
+      "groups": {
+        "messages": "Messages",
+        "documents": "Documents",
+        "design": "Store design",
+        "ai": "AI"
+      },
+      "units": {
+        "sms": "SMS",
+        "whatsapp": "WhatsApp message",
+        "email": "Email",
+        "invoice": "Invoice",
+        "quotation": "Quotation",
+        "receipt": "Receipt",
+        "packing_slip": "Packing slip",
+        "label": "Shipping label",
+        "purchase_order": "Purchase order",
+        "site_design_ai": "Store design by AI",
+        "site_design_theme": "Store design from a theme",
+        "studio_change": "AI change to your site",
+        "showcase_picture": "Picture made by AI"
+      }
+    },
     "faq": {
       "title": "Frequently asked",
       "limitedQ": "Is the storefront limited on cheaper plans?",
       "limitedA": "No. Every plan — including Basic — ships with the complete storefront: full catalogue, cart, checkout, wishlist, compare and cash on delivery. Plans differ only in how much of the admin platform you unlock.",
       "includesQ": "What does the price include?",
-      "includesA": "One subscription for the plan and your store's own server. Prices are shown before GST; {gst} GST is added at checkout. The server is priced from our live compute rates, with the margin set for each plan. Prices shown are each plan's smallest size; you choose the size when you sign up. Your database runs on your server, or you can move it to a separate managed database for an extra monthly price.",
+      "includesA": "One subscription for the plan and your store's own server. Prices include {gst} GST. The server is priced from our live compute rates, with the margin set for each plan. The table shows every size; you choose yours when you sign up. Your database runs on your server, or on a managed database of its own for a higher monthly price.",
       "yearlyQ": "Monthly vs yearly — what's the difference?",
-      "yearlyA": "Yearly is charged once a year at 10× the monthly price, so you get 12 months for the price of 10. You can switch between monthly and yearly anytime from your billing dashboard — a downgrade takes effect at the next renewal, an upgrade is applied immediately with a prorated credit.",
+      "yearlyA": "Yearly is charged once a year at {months}× the monthly price, so you get 12 months for the price of {months}. You can switch between monthly and yearly anytime from your billing dashboard — a downgrade takes effect at the next renewal, an upgrade is applied immediately with a prorated credit.",
       "payoutsQ": "How do payouts work?",
       "payoutsA": "Payments from your customers are split at checkout and settled to your verified bank account, minus platform + gateway fees. Weekly by default, or daily for an extra 5% of each sale.",
+      "saleFeeQ": "How much do you take of each sale?",
+      "saleFeeA": "We keep {fee} of each sale paid through our payment account, and of each cash-on-delivery order our courier account collects; with daily payouts it is {daily}. On payments through our account, the payment company's own fee comes off too. We take nothing from payments into your own payment account, your UPI ID or your bank account, or from cash your own courier account collects.",
       "domainQ": "Can I use my own domain?",
       "upgradeQ": "Can I upgrade or downgrade later?",
       "upgradeA": "Anytime. Upgrading is immediate — you're charged the difference with a prorated credit. Downgrading takes effect at your next renewal so you keep your current features until then.",
@@ -828,16 +954,11 @@
     "intervalAria": "Billing interval",
     "monthly": "Monthly",
     "yearly": "Yearly",
-    "saveTwoMonths": "Save 2 months",
     "mostPopular": "Most popular",
-    "sizedAtSignup": "Sized at sign-up",
     "from": "from",
-    "perYearGst": "/yr + GST",
-    "perMonthGst": "/mo + GST",
-    "twelveForTen": "12 months for the price of 10",
-    "oneSubscription": "Plan & servers in one subscription · {gst} GST added at checkout",
     "choose": "Choose {plan}",
     "billedAnnually": "Billed annually. Switch to monthly anytime from your billing dashboard.",
+    "saleFee": "On top of the plan: {fee} of each sale paid through our payment account, plus the payment company's fee. We take nothing from payments into your own account or UPI ID.",
     "blurb": {
       "basic": "Everything to launch — full storefront + core admin.",
       "growth": "Quotations, CRM, returns, coupons, inventory.",
@@ -1567,6 +1688,86 @@
     "via": "via {channel}",
     "email": "Email"
   },
+  "problems": {
+    "eyebrow": "Help",
+    "title": "Reported problems",
+    "description": "Problems you told us about that our team tracks, and where each one stands.",
+    "status": {
+      "new": "Received",
+      "investigating": "Looking into it",
+      "fixing": "Being fixed",
+      "fixed": "Fixed",
+      "closed": "Closed"
+    },
+    "meaning": {
+      "new": "We have your report and will look at it soon.",
+      "investigating": "Our team is finding out what causes it.",
+      "fixing": "We know the cause and are fixing it.",
+      "fixed": "It is fixed. If you still see it, add details below.",
+      "closed": "This problem is closed."
+    },
+    "reportedOn": "Reported {date}",
+    "fixedOn": "Fixed {date}",
+    "youWrote": "What you told us",
+    "additions": "Details you added",
+    "addedOn": "You added on {date}",
+    "openFile": "Open {name}",
+    "media": {
+      "image": "Picture",
+      "video": "Video",
+      "audio": "Audio",
+      "document": "Document"
+    },
+    "add": "Add details",
+    "addLabel": "More details",
+    "addPlaceholder": "What else did you notice? When and where does it happen?",
+    "attach": "Add files",
+    "attachHint": "Screenshots, screen recordings, voice notes or documents. Pictures and documents up to 10 MB, videos up to 25 MB, voice notes up to 16 MB.",
+    "filesToSend": "Files to send",
+    "removeFile": "Remove {name}",
+    "fileUnsupported": "{name} cannot be added. Use a picture, a video, a voice note or a document such as a PDF.",
+    "fileTooLarge": "{name} is too large. Pictures and documents can be up to 10 MB, videos up to 25 MB and voice notes up to 16 MB.",
+    "tooManyFiles": "You can send up to {count} files at a time.",
+    "send": "Send",
+    "sending": "Sending…",
+    "sent": "Sent. Our team sees it with the problem, and it is in your Help chat too.",
+    "sendError": "Could not send. Try again.",
+    "uploadError": "Could not send {name}. Try again.",
+    "loadError": "Could not load your reported problems.",
+    "emptyTitle": "No reported problems",
+    "emptyBody": "When you tell us about something that is not working and we track it, it shows up here with its state."
+  },
+  "help": {
+    "navLabel": "Help",
+    "metaTitle": "Help: questions, contact and films of the app",
+    "metaDescription": "Answers to common questions about Jeffi Commerce, how to reach our team, and short films of the real app.",
+    "title": "How can we help?",
+    "body": "Answers, a way to reach us and films of the app at work, on one page.",
+    "waysLabel": "Ways to get help",
+    "owners": {
+      "title": "Already have a store?",
+      "body": "The Help chat is on every page of your dashboard, and you can follow each problem you reported until it is fixed.",
+      "dashboard": "Open your dashboard"
+    },
+    "contact": {
+      "title": "Write to us",
+      "body": "For anything else, email our team. We answer by email."
+    },
+    "start": {
+      "title": "New here?",
+      "body": "Start with your shop’s name and we guide you through the rest, step by step."
+    },
+    "films": {
+      "title": "Watch it work",
+      "body": "Short films recorded in the real app."
+    },
+    "more": {
+      "title": "More on this site",
+      "tools": "Free calculators and generators for sellers.",
+      "apis": "WhatsApp, SMS, email and document APIs for your own software.",
+      "partners": "For accountants, Tally dealers, agencies and creators who bring merchants."
+    }
+  },
   "console": {
     "nav": {
       "overview": "Overview",
@@ -1589,6 +1790,7 @@
       "billing": "Billing",
       "verification": "Business verification",
       "licences": "Licences",
+      "problems": "Reported problems",
       "partner": "Partner"
     },
     "navGroups": {
@@ -1924,7 +2126,7 @@
     "priceMonth": "{amount}/month",
     "note": {
       "freeUntil": "Free until {date}",
-      "startsOnApproval": "Starts once the payment is approved",
+      "startsOnApproval": "Starts once you pay",
       "endsOn": "Ends on {date}",
       "moveBy": "Move it to your subscription by {date}",
       "move": "Move it to your subscription",
@@ -1934,7 +2136,7 @@
     "toast": {
       "payFailed": "Could not start the payment",
       "openingPay": "Opening Razorpay to complete the payment…",
-      "openingApprove": "Opening Razorpay to approve the payment…",
+      "openingApprove": "Opening Razorpay to pay…",
       "network": "Network error",
       "cancelFailed": "Could not cancel",
       "sitesCancelled": "Subscription cancelled. Your sites stay online until the end of this billing cycle.",
@@ -1964,7 +2166,7 @@
       "monthly": "monthly"
     },
     "notice": {
-      "approveToStart": "Approve the payment on Razorpay to start your subscription.",
+      "approveToStart": "Your subscription starts once you pay on Razorpay. It takes a minute.",
       "paymentDue": "<strong>Your last payment didn't go through.</strong> Razorpay will try again, and everything keeps running meanwhile.",
       "halted": "<strong>Your payments have stopped.</strong> Razorpay couldn't collect your last payment. Pay now to keep everything running.",
       "haltedGrace": "<strong>Your payments have stopped.</strong> Razorpay couldn't collect your last payment. Pay now to keep everything running — Showcase sites and add-ons switch off on {date} if it stays unpaid.",
@@ -1974,7 +2176,7 @@
       "changeFromUpfront": "<strong>A change is waiting for your approval.</strong> New total {total} from {date}, plus {upfront} now for the rest of this cycle.",
       "legacy": "{count, plural, one {One item is still paid from your wallet. Monthly charges are moving to one subscription.} other {{count} items are still paid from your wallet. Monthly charges are moving to one subscription.}}"
     },
-    "approvePayment": "Approve payment",
+    "approvePayment": "Pay now",
     "updateMethod": "Update payment method",
     "opening": "Opening…",
     "payNow": "Pay now",
@@ -2016,7 +2218,7 @@
       "endsOn": "Ad-free ends on {date}",
       "removed": "Ad-free removed",
       "confirmRemove": "Remove ad-free? It stays on until the paid cycle ends.",
-      "pendingApprove": "Ad-free ({price}) is on your subscription. Approve the payment to switch it on.",
+      "pendingApprove": "Ad-free ({price}) is added to your subscription. Pay for it to switch it on.",
       "pendingWait": "Ad-free ({price}) is on your subscription. It switches on once the payment goes through.",
       "until": "Ad-free until {date}",
       "ending": "Ad-free is ending",
@@ -2041,7 +2243,7 @@
       "walletText": "Paid from your wallet. Move it to your subscription to keep sending.",
       "activeUntil": "Active until {date}. Add it to your subscription to keep sending.",
       "addToKeep": "Add it to your subscription to keep sending.",
-      "pendingApprove": "SMS & WhatsApp ({price}) is on your subscription. Approve the payment to switch it on.",
+      "pendingApprove": "SMS & WhatsApp ({price}) is added to your subscription. Pay for it to switch it on.",
       "pendingWait": "SMS & WhatsApp ({price}) is on your subscription. It switches on once the payment goes through.",
       "numberAssigned": "number assigned",
       "waitingNumber": "waiting for your number from Jeffi",
@@ -2055,8 +2257,8 @@
       "loadFailed": "We could not load your subscription details. Please try again in a moment.",
       "dueUpfront": "{upfront} today for the rest of this billing cycle, then {price} from {date}.",
       "dueFrom": "{price} from {date}, your usual billing date.",
-      "dueYearly": "{amount} when you approve, then every year on that date.",
-      "dueMonthly": "{amount} when you approve, then every month on that date.",
+      "dueYearly": "{amount} when you pay, then every year on that date.",
+      "dueMonthly": "{amount} when you pay, then every month on that date.",
       "deadline": "<strong>Set it up by {date}.</strong> Anything still paid from the wallet after that is paused: Showcase sites go offline and add-ons switch off.",
       "onSubscription": "On your subscription",
       "moving": "Moving from wallet",
@@ -2069,7 +2271,7 @@
       "paymentAbove": "<b>Payment:</b> UPI Autopay, a card or eMandate. Above {limit} a charge, UPI asks you to approve each payment. You get a reminder a day before each charge.",
       "walletUsage": "<b>Your wallet</b> keeps paying for usage only: messages, documents, AI and shipping.",
       "failed": "Could not start the subscription. Please try again.",
-      "opening": "Opening Razorpay to approve your subscription…",
+      "opening": "Opening Razorpay to pay for your subscription…",
       "openingShort": "Opening Razorpay…",
       "continue": "Continue to Razorpay"
     },
@@ -2416,8 +2618,7 @@
     "billing": {
       "label": "Billing interval",
       "monthly": "Monthly",
-      "yearly": "Yearly",
-      "save": "Save 2 months"
+      "yearly": "Yearly"
     },
     "cost": {
       "monthly": "{price}/month incl. GST",
@@ -3222,8 +3423,7 @@
         "intervalAria": "Billing interval",
         "monthly": "Monthly",
         "yearly": "Yearly",
-        "saveTwo": "Save 2 months",
-        "billedYearly": "Billed yearly: <b>{price}/yr</b> incl. GST — 10 months' price for 12.",
+        "billedYearly": "Billed yearly: <b>{price}/yr</b> incl. GST — {months} months' price for 12.",
         "addonsFromWallet": "<b>+ {price}/mo add-ons</b>, from wallet — not part of your subscription.",
         "addons": "Add-ons",
         "perMonth": "/mo",
@@ -3522,7 +3722,7 @@
       "agree": "I agree to the <agreement>Merchant Agreement</agreement>, <terms>Terms</terms> and <privacy>Privacy Policy</privacy>, including the rules for the products I sell in my country, and authorize generation of my store's legal pages from these details.",
       "licencesIntro": "You need to follow your country's rules for the products you sell, and hold any licence they ask for. See section 6 of the <a>Merchant Agreement</a>.",
       "plan": {
-        "billedYearly": "Billed yearly: <b>{price}/yr</b>, 10 months' price for 12.",
+        "billedYearly": "Billed yearly: <b>{price}/yr</b>, {months} months' price for 12.",
         "priceYearly": "{year}/yr ({month}/mo)"
       },
       "reachBody": "Your email is shown on your site. Your phone number is printed on your invoices; in EU countries your legal pages show it too.",
@@ -4117,23 +4317,28 @@
     "paidUsed": "Your paid AI design has been used. Another full generation is available from Site Builder after your store is live, charged to your AI wallet."
   },
   "showcaseMultilingual": {
-    "heading": "Multilingual",
-    "offer": "Add a language footer to your site and translate the whole page, including your own words, into the language each visitor picks. {price}, billed on your subscription.",
-    "toggleAria": "Multilingual",
+    "heading": "Show your site in more languages",
+    "what": "Visitors pick their language at the bottom of your site, and the whole page is translated, your own words too: {languages}.",
+    "offer": "{price}, added to your monthly payment.",
+    "toggleAria": "Show your site in more languages",
     "price": "{amount}/month",
     "on": "On: visitors can switch language in the footer, and the page is translated for them.",
     "onUnpaid": "On, but paused: autopay is not running, so the site shows in its own language until the payment goes through.",
-    "waiting": "Waiting for your approval of {price} on your subscription.",
-    "approve": "Approve payment",
+    "waiting": "Finish paying {price} to switch it on.",
+    "startsOn": "Starts on {date}, with your first payment.",
+    "approve": "Finish paying",
     "ending": "Ends on {date}. Until then the footer and translation stay on.",
     "endingSoon": "Ends at the end of this billing month.",
-    "needAutopay": "Set up autopay for this site first: Multilingual is billed on your subscription.",
-    "confirmTitle": "Turn off Multilingual?",
+    "needAutopay": "It can be added once your site’s monthly payment runs.",
+    "addWhenPaying": "Add it when you pay for your site: tick it in the step above.",
+    "confirmTitle": "Turn off more languages?",
     "confirmMessage": "The language footer and translation stay until the end of the paid month, then your site shows in a single language.",
+    "confirmMessageNow": "The language footer and translation go off now, and your site shows in a single language. Nothing has been charged for them.",
     "confirmLabel": "Turn off",
-    "added": "Multilingual added to your subscription.",
-    "removed": "Multilingual will end with this billing month.",
-    "error": "Could not update Multilingual. Please try again."
+    "added": "More languages added to your monthly payment.",
+    "removed": "More languages end with this billing month.",
+    "removedNow": "More languages are off. Nothing was charged for them.",
+    "error": "Could not change the languages. Please try again."
   },
   "showcase": {
     "yourSite": "Your site",
@@ -4149,10 +4354,9 @@
       "paused": "Paused"
     },
     "actions": {
-      "setUpAutopay": "Set up autopay",
-      "approveAutopay": "Approve autopay",
+      "approveAutopay": "Pay to make your site live",
       "keepOnline": "Keep it online",
-      "moveToSubscription": "Move to subscription",
+      "moveToSubscription": "Switch to monthly payment",
       "turnOffAutopay": "Turn off autopay",
       "continueSetup": "Continue setting up",
       "edit": "Edit",
@@ -4161,32 +4365,30 @@
       "newCount": "{count} new",
       "analytics": "Analytics",
       "domain": "Domain",
-      "hosting": "Hosting",
       "openSite": "Open site",
       "open": "Open",
-      "allSites": "All sites",
       "site": "Site",
       "sites": "Sites"
     },
     "hosting": {
       "notPublished": "Not published",
-      "moveToSubscription": "Move to your subscription",
-      "offlineUnlessMoved": "Goes offline on {date} unless moved",
+      "moveToSubscription": "Switch to monthly payment",
+      "offlineUnlessMoved": "Goes offline on {date} unless switched",
       "paymentFailed": "Payment failed",
       "offlineUnlessPaid": "Goes offline on {date} unless paid",
-      "payToKeep": "Pay to keep it online",
+      "payToKeep": "Pay to keep it live",
       "trialEnded": "Free trial ended",
       "unpaid": "Hosting unpaid",
       "offlineUntilPaid": "Offline until it is paid",
       "free": "Free",
       "freeUntil": "Free until {date}",
-      "autopayNotApproved": "Autopay not approved",
-      "approveToKeep": "Approve autopay to keep it online",
-      "online": "Online",
-      "onlineUntil": "Online until {date}",
+      "autopayNotApproved": "Payment not finished",
+      "approveToKeep": "Finish paying to keep it live",
+      "online": "Goes offline when this month ends",
+      "onlineUntil": "Goes offline on {date}",
       "autopayOff": "Autopay off",
       "autopaySetAfter": "Autopay set · {price}/month after",
-      "setUpToKeep": "Set up autopay to keep it online",
+      "setUpToKeep": "Pay to keep it live after that",
       "paid": "Paid",
       "paidUntil": "Paid until {date}",
       "autopayOn": "Autopay on"
@@ -4205,21 +4407,14 @@
       "copyAria": "Copy the site address",
       "copy": "Copy",
       "copied": "Copied",
-      "trialUntil": "Set up autopay to keep it online: nothing is charged until {date}, then {price}/month. Without it, the site goes offline when the free days end.",
-      "trialUntilEnd": "Set up autopay to keep it online: nothing is charged until the free days end, then {price}/month. Without it, the site goes offline when the free days end.",
-      "approvePrompt": "You started autopay but haven't approved it yet. Approve it on Razorpay to keep the site online.",
       "firstCharge": "Autopay is set: the first {price}/month is charged on {date}.",
       "monthlyCharge": "{price}/month is charged on your subscription each month.",
-      "endingOn": "Autopay is off: the site goes offline on {date}.",
-      "endingAtMonthEnd": "Autopay is off: the site goes offline when the paid month ends.",
-      "turnAutopayOn": "Turn autopay back on",
-      "legacyBy": "Hosting is still paid from your wallet. Move it to your subscription by {date} to keep it online.",
-      "legacy": "Hosting is still paid from your wallet. Move it to your subscription to keep it online.",
-      "openingRazorpay": "Opening Razorpay to approve autopay…",
+      "openingRazorpay": "Opening Razorpay to finish your payment…",
       "error": "Something went wrong. Please try again.",
       "offConfirmTitle": "Turn off autopay?",
       "offConfirmUntil": "{host} stays online until {date}, then goes offline. Your page and enquiries are kept.",
       "offConfirm": "{host} stays online, then goes offline. Your page and enquiries are kept.",
+      "offConfirmLanguages": "More languages end at the same time.",
       "autopayOffDone": "Autopay is off",
       "onSubscription": "Your site is on your subscription",
       "nowLive": "Your site is live",
@@ -4227,17 +4422,12 @@
       "liveAgain": "Your site is live again",
       "autopaySet": "Autopay is set",
       "autopayOn": "On",
-      "autopayWaiting": "Waiting for your approval",
+      "autopayWaiting": "Waiting for your payment",
       "autopayOff": "Off",
       "autopayNotSetUp": "Not set up",
-      "notMade": "Your page isn't made yet. Finish it in the editor, then publish it here or there.",
-      "finishPage": "Finish your page",
-      "notPublished": "Not published yet. Publishing puts it online: {days, plural, one {{days} day} other {{days} days}} free, then {price}/month on your subscription.",
-      "publish": "Publish",
       "onlineSince": "Online since {date}. Changes you publish from the editor show here within a minute.",
       "online": "Online. Changes you publish from the editor show here within a minute.",
       "pause": "Pause site",
-      "offlineUnpaid": "Offline because its hosting is unpaid. Visitors see a short note instead of your page. Your page and enquiries are kept.",
       "pausedNote": "Paused: visitors see a short note instead of your page. Your page and enquiries are kept.",
       "goLive": "Go live again",
       "status": "Status",
@@ -4247,16 +4437,84 @@
       "newEnquiries": "{count, plural, one {{count} new enquiry} other {{count} new enquiries}} from your site's contact form.",
       "enquiriesArrive": "Messages from your site's contact form arrive here and in your email.",
       "openEnquiries": "Open enquiries",
-      "visitors": "Visitors",
       "visitorsBody": "Who visits your site, where they come from, what they tap and which visits bring enquiries.",
       "openAnalytics": "Open analytics",
       "stats": {
-        "title": "At a glance",
         "newEnquiries": "New enquiries",
-        "daysPublished": "Days since publishing",
-        "freeDaysLeft": "Free days left",
-        "perMonth": "Per month"
+        "daysPublished": "Days since publishing"
       }
+    },
+    "upgrade": {
+      "title": "Ready to sell online?",
+      "body": "With a store, customers order and pay online.",
+      "points": {
+        "orders": "Orders with a cart and checkout",
+        "payments": "Online payments",
+        "stock": "Stock that updates with every order",
+        "delivery": "Delivery you can book and track"
+      },
+      "carry": "Your business name and details come along.",
+      "action": "See store plans",
+      "from": "From {price}/month",
+      "hide": "Hide this offer"
+    },
+    "next": {
+      "openSite": "Open {name} in a new tab",
+      "price": "{price}/month",
+      "languages": "Also show it in more languages (+{price}/month)",
+      "languagesHint": "Visitors choose {languages} at the bottom of your site. It starts with your first payment.",
+      "finish": {
+        "title": "Your site isn’t finished yet",
+        "body": "Add your details and pictures, then make it live.",
+        "action": "Finish your site"
+      },
+      "publish": {
+        "title": "Your site is ready",
+        "body": "Make it live so customers can find it: free for {days, plural, one {{days} day} other {{days} days}}, then {price}/month.",
+        "action": "Make your site live"
+      },
+      "pay": {
+        "title": "Your site is live, free until {date}",
+        "titleSoon": "Your site is live in its free days",
+        "body": "Set up the payment now and it stays live after that. Nothing is charged until {date}.",
+        "bodySoon": "Set up the payment now and it stays live after its free days. Nothing is charged until they end.",
+        "action": "Pay to keep your site live"
+      },
+      "finishPay": {
+        "title": "Your payment isn’t finished",
+        "body": "You started paying but didn’t finish. It takes a minute on Razorpay."
+      },
+      "renew": {
+        "title": "Your site goes offline on {date}",
+        "titleSoon": "Your site goes offline when this month ends",
+        "body": "You turned off the monthly payment. Turn it back on to keep your site live.",
+        "action": "Keep your site live"
+      },
+      "resume": {
+        "title": "Your site is paused"
+      },
+      "move": {
+        "title": "Your site is still paid from your wallet",
+        "body": "Switch to the monthly payment to keep it live.",
+        "bodyBy": "Switch to the monthly payment by {date} to keep it live."
+      },
+      "keep": {
+        "title": "Your site needs a payment",
+        "offline": "Your site is offline",
+        "body": "Choose above how to keep it: pay for your site, or move up to a store."
+      },
+      "share": {
+        "title": "Your site is live",
+        "body": "Share it with your customers: on WhatsApp, on Instagram or on your visiting card.",
+        "bodyFirst": "Your first {price} is paid on {date}. Now share your site with your customers.",
+        "action": "Share your site"
+      },
+      "shareCard": "Your site’s address",
+      "ownDomain": "Use your own domain",
+      "changeCard": "Change your site",
+      "changeBody": "Change your words, pictures and colours whenever you like.",
+      "fromSite": "From your site",
+      "paymentCard": "Payment"
     },
     "edit": {
       "metaTitle": "Edit your Showcase",

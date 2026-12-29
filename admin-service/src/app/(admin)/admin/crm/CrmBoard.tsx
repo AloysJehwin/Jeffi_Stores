@@ -84,16 +84,16 @@ export default function CrmBoard({ initial, initialInsights, initialSnapshot }: 
       {error && <Banner ok={false}>{error}</Banner>}
 
       <div data-tour="crm.kpis" className={`space-y-3 ${fade}`}>
-        <WidgetArea area="crm.board.hero" kind="blocks" cols={1}>
+        <WidgetArea area="crm.board.hero" period={period} kind="blocks" cols={1}>
           <Hero data={data} />
         </WidgetArea>
-        <KpiBand data={data} />
+        <KpiBand data={data} period={period} />
       </div>
 
       <BoardSection title={t('crmBoard.sections.act')} hint={t('crmBoard.sections.actHint')}>
-        <WidgetArea area="crm.board.act" kind="blocks" cols={2} tour="crm.actNow" className="grid gap-3 max-md:gap-4 lg:grid-cols-5">
+        <WidgetArea area="crm.board.act" period={period} kind="blocks" cols={2} tour="crm.actNow" className="grid gap-3 max-md:gap-4 lg:grid-cols-5">
           <div className="min-w-0 lg:col-span-3">
-            <ActNow trends={data.attention} people={insights?.attention ?? []} tasks={snapshot.tasks} />
+            <ActNow trends={data.attention} people={insights?.attention ?? []} tasks={snapshot.tasks} period={period} />
           </div>
           <div className="min-w-0 lg:col-span-2">
             <Watchlist snapshot={snapshot} />
@@ -103,11 +103,11 @@ export default function CrmBoard({ initial, initialInsights, initialSnapshot }: 
 
       <BoardSection title={t('crmBoard.sections.growth')} hint={periodText(data.period, locale, t)}>
         <div className={`space-y-3 max-md:space-y-4 ${fade}`}>
-          <WidgetArea area="crm.growth" kind="blocks" cols={3} className="grid gap-3 max-md:gap-4 xl:grid-cols-3">
+          <WidgetArea area="crm.growth" period={period} kind="blocks" cols={3} className="grid gap-3 max-md:gap-4 xl:grid-cols-3">
             <RevenueCard data={data} className="xl:col-span-2" />
             <MixCard data={data} insights={insights} windowNote={windowNote} />
           </WidgetArea>
-          <WidgetArea area="crm.retention" kind="blocks" cols={2} className="grid gap-3 max-md:gap-4 lg:grid-cols-5">
+          <WidgetArea area="crm.retention" period={period} kind="blocks" cols={2} className="grid gap-3 max-md:gap-4 lg:grid-cols-5">
             <CohortHeatmap rows={data.cohorts} className="h-full lg:col-span-3" />
             <RfmGrid cells={data.rfm} className="h-full lg:col-span-2" />
           </WidgetArea>
@@ -116,7 +116,7 @@ export default function CrmBoard({ initial, initialInsights, initialSnapshot }: 
 
       <BoardSection title={t('crmBoard.sections.value')}>
         {/* One grid for the three cards: a rearranged area drops its own classes, so an inner column would lose its span. */}
-        <WidgetArea area="crm.board.value" kind="blocks" cols={2} tour="crm.value" className={`grid gap-3 max-md:gap-4 md:grid-cols-2 xl:grid-cols-5 ${fade}`}>
+        <WidgetArea area="crm.board.value" period={period} kind="blocks" cols={2} tour="crm.value" className={`grid gap-3 max-md:gap-4 md:grid-cols-2 xl:grid-cols-5 ${fade}`}>
           <TopCustomers rows={data.topCustomers} period={period} className="h-full md:col-span-2 xl:col-span-3 xl:row-span-2" />
           <HealthCard health={snapshot.health} factors={insights?.health ?? null} className="xl:col-span-2" />
           <ValueSpread economics={insights?.economics ?? null} className="xl:col-span-2" />
@@ -124,7 +124,7 @@ export default function CrmBoard({ initial, initialInsights, initialSnapshot }: 
       </BoardSection>
 
       <BoardSection title={t('crmBoard.sections.sources')}>
-        <WidgetArea area="crm.sources" kind="blocks" cols={3} className={`grid gap-3 max-md:gap-4 md:grid-cols-2 xl:grid-cols-3 ${fade}`}>
+        <WidgetArea area="crm.sources" period={period} kind="blocks" cols={3} className={`grid gap-3 max-md:gap-4 md:grid-cols-2 xl:grid-cols-3 ${fade}`}>
           <ChannelsCard rows={data.channels} />
           <SignupsCard rows={data.signupMethods} />
           {insights && <GeographyCard states={insights.geographyStates} cities={insights.geographyCities} windowNote={windowHint} />}
@@ -134,13 +134,13 @@ export default function CrmBoard({ initial, initialInsights, initialSnapshot }: 
       {insights && (
         <BoardSection title={t('crmBoard.sections.engagement')} hint={windowHint}>
           <div className={`space-y-3 max-md:space-y-4 ${fade}`}>
-            <WidgetArea area="crm.board.engagement" kind="blocks" cols={3} className="grid gap-3 max-md:gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <WidgetArea area="crm.board.engagement" period={period} kind="blocks" cols={3} className="grid gap-3 max-md:gap-4 md:grid-cols-2 xl:grid-cols-3">
               <ReachCard reach={insights.reach} />
               <IntentCard intent={insights.intent} searches={insights.topSearches} />
               <ServiceCard service={insights.service} lowReviews={insights.lowReviews.length} />
             </WidgetArea>
             {hasB2b(insights.b2b) && (
-              <WidgetArea area="crm.board.b2b" kind="blocks" cols={1}>
+              <WidgetArea area="crm.board.b2b" period={period} kind="blocks" cols={1}>
                 <B2bCard b2b={insights.b2b} />
               </WidgetArea>
             )}
@@ -149,7 +149,7 @@ export default function CrmBoard({ initial, initialInsights, initialSnapshot }: 
       )}
 
       <BoardSection title={t('crmBoard.sections.segments')}>
-        <WidgetArea area="crm.board.segments" kind="blocks" cols={2} tour="crm.segments" className="grid gap-3 max-md:gap-4 lg:grid-cols-5">
+        <WidgetArea area="crm.board.segments" period={period} kind="blocks" cols={2} tour="crm.segments" className="grid gap-3 max-md:gap-4 lg:grid-cols-5">
           <SegmentsCard segments={snapshot.segments} tags={snapshot.topTags} className="h-full lg:col-span-3" />
           <ActivityCard snapshot={snapshot} className="h-full lg:col-span-2" />
         </WidgetArea>

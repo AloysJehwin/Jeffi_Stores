@@ -147,7 +147,7 @@ function Body({ d }: { d: Cashflow }) {
 
   return (
     <div className="space-y-5 max-md:space-y-4">
-      <WidgetArea area="financial.cashflow.kpis">
+      <WidgetArea area="financial.cashflow.kpis" period={d.range}>
         <Kpi label={t('financial.kpi.cashIn')} value={money(c.cash_in)} delta={delta(c.cash_in, p.cash_in)} highlight />
         <Kpi label={t('financial.kpi.cashOut')} value={money(c.cash_out)} delta={delta(c.cash_out, p.cash_out)} invert />
         <Kpi label={t('financial.kpi.net')} value={money(c.net)} delta={delta(c.net, p.net)} />
@@ -155,7 +155,7 @@ function Body({ d }: { d: Cashflow }) {
         <Kpi label={t('financial.kpi.closingBalance')} value={money(c.closing_balance)} sub={t('financial.cashflow.atPeriodEnd')} />
       </WidgetArea>
 
-      <WidgetArea area="financial.cashflow.charts" kind="blocks" cols={1}>
+      <WidgetArea area="financial.cashflow.charts" period={d.range} kind="blocks" cols={1}>
       <SplitRow
         at="xl"
         wide={

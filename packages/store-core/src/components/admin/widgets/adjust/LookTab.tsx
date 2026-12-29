@@ -12,7 +12,7 @@ import { ColorField } from './ColorField'
 import type { BuiltinInfo } from './edit'
 
 /** Types whose value or first line takes the card's colour; the others take it as their background. */
-const COLORED = new Set<WidgetType>(['tile', 'number', 'progress', 'line', 'area', 'bar'])
+const COLORED = new Set<WidgetType>(['tile', 'number', 'progress', 'gauge', 'line', 'area', 'bar', 'combo', 'multi', 'heat', 'map'])
 
 type Part = keyof ShowParts
 
@@ -23,6 +23,7 @@ export function LookTab({
   page,
   types,
   numbers,
+  chart,
 }: {
   cfg: WidgetConfig
   onChange: (cfg: WidgetConfig) => void
@@ -31,6 +32,8 @@ export function LookTab({
   types?: ReactNode
   /** How its numbers are written, for a card with values of the catalog. */
   numbers?: ReactNode
+  /** How a chart over time draws its values. */
+  chart?: ReactNode
 }) {
   // i18n-keys: admin.adjust.sizes.*
   // i18n-keys: admin.adjust.part.*
@@ -51,6 +54,7 @@ export function LookTab({
   return (
     <div className="space-y-5">
       {types && <FormField label={t('type')}>{types}</FormField>}
+      {chart}
       <FormField label={colored ? t('color') : t('background')}>
         <ColorField label={colored ? t('color') : t('background')} value={cfg.color} onChange={(color) => set({ color, tint: color && (!colored || cfg.tint) ? true : undefined })} />
         {colored && cfg.color && (

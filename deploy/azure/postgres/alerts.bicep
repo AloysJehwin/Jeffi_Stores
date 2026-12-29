@@ -3,6 +3,8 @@
 // gets addresses (PG_ALERT_EMAILS); a run without them leaves alerts already made as they are. Every rule is checked
 // every 5 minutes and mails again when it clears.
 param prefix string
+@description('Names the action group and rules, so a second server (the move between regions) gets its own.')
+param serverName string = '${prefix}-pg'
 param serverId string
 param burstable bool
 @description('max_connections of the size (concepts-limits); the service reserves 15 of them.')
@@ -105,7 +107,7 @@ var rules = concat([
 ] : [])
 
 resource mail 'Microsoft.Insights/actionGroups@2023-01-01' = {
-  name: '${prefix}-pg-alerts'
+  name: '${serverName}-alerts'
   location: 'Global'
   tags: tags
   properties: {
@@ -120,7 +122,7 @@ resource mail 'Microsoft.Insights/actionGroups@2023-01-01' = {
 }
 
 resource alert 'Microsoft.Insights/metricAlerts@2018-03-01' = [for r in rules: {
-  name: '${prefix}-pg-${r.name}'
+  name: '${serverName}-${r.name}'
   location: 'global'
   tags: tags
   properties: {

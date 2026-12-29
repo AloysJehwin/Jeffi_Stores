@@ -70,6 +70,18 @@
     "noResults": "Keine Ergebnisse gefunden",
     "error": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut."
   },
+  "fault": {
+    "title": "Etwas ist schiefgelaufen",
+    "body": "Diese Seite kann gerade nicht angezeigt werden. Versuchen Sie es erneut oder gehen Sie zurück.",
+    "retry": "Erneut versuchen",
+    "back": "Zurück",
+    "reference": "Referenz",
+    "copy": "Referenz kopieren",
+    "copied": "Kopiert",
+    "updatedTitle": "Diese Seite wurde aktualisiert",
+    "updatedBody": "Eine neuere Version ist bereit. Laden Sie die Seite neu, um fortzufahren.",
+    "reload": "Neu laden"
+  },
   "apiErrors": {
     "unauthorized": "Nicht autorisiert",
     "forbidden": "Zugriff verweigert",

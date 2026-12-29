@@ -160,7 +160,7 @@ export default function SettlementsPanel({ channel }: { channel: Channel }) {
 
       <ListBusy nav={false} busy={loading}>
       <div className="space-y-5 max-md:space-y-4">
-      <WidgetArea area={`marketplace.${channel}.settlements.kpis`}>
+      <WidgetArea area={`marketplace.${channel}.settlements.kpis`} period={range}>
         <Kpi label={t('marketplace.settlements.kpi.toBank')} value={money(totals.net)} sub={t('marketplace.settlements.kpi.payouts', { count: count(totals.count) })} highlight />
         <Kpi
           label={t('marketplace.settlements.cols.charges')}

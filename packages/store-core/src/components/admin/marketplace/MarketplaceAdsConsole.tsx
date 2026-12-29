@@ -182,7 +182,7 @@ function Body({ tab, d, info, channel, range, portalLink, onImport }: { tab: Tab
       const p = d.previous
       return (
         <div className="space-y-5 max-md:space-y-4">
-          <WidgetArea area={`marketplace.${channel}.ads.kpis`}>
+          <WidgetArea area={`marketplace.${channel}.ads.kpis`} period={range}>
             <Kpi label={t('marketplace.adsConsole.cols.spend')} value={money(k.cost)} delta={change(k.cost, p.cost)} invert />
             <Kpi label={t('marketplace.adsConsole.cols.adSales')} value={money(k.sales)} delta={change(k.sales, p.sales)} />
             <Kpi label="ACoS" value={pct(k.acos)} sub={t('marketplace.adsConsole.acosSub')} highlight />
@@ -191,7 +191,7 @@ function Body({ tab, d, info, channel, range, portalLink, onImport }: { tab: Tab
             <Kpi label="CPC" value={money(k.cpc, 2)} />
             <Kpi label={t('marketplace.adsConsole.cols.orders')} value={count(k.orders)} sub={t('marketplace.adsConsole.unitsSub', { count: count(k.units) })} />
           </WidgetArea>
-          <WidgetArea area={`marketplace.${channel}.ads.trend`} kind="blocks" cols={1}>
+          <WidgetArea area={`marketplace.${channel}.ads.trend`} period={range} kind="blocks" cols={1}>
           <Section title={t('marketplace.adsConsole.byDay')}>
             {d.daily.length ? (
               <TrendChart points={d.daily.map((x: any) => ({ label: x.date, cost: x.cost, sales: x.sales, clicks: x.clicks }))} series={series(t)} ariaLabel={t('marketplace.adsConsole.chartLabel', { channel: info.title })} />
@@ -464,7 +464,8 @@ function ImportTab({ channel, canWrite, onDone }: { channel: AdsChannel; canWrit
                   </div>
                   {!pv.problems.length && (
                     <>
-                      <WidgetArea area={`marketplace.${channel}.ads.kpis_2`}>
+                      {/* The imported report's dates, once known. */}
+                      <WidgetArea area={`marketplace.${channel}.ads.kpis_2`} period={period.from && period.to ? period : null}>
                         <Kpi label={t('marketplace.adsConsole.cols.rows')} value={count(pv.rowCount)} sub={pv.skipped ? t('marketplace.adsConsole.totalSkipped', { count: count(pv.skipped) }) : undefined} />
                         <Kpi label={t('marketplace.adsConsole.cols.spend')} value={money(pv.totals.cost)} />
                         <Kpi label={t('marketplace.adsConsole.cols.adSales')} value={money(pv.totals.sales)} />

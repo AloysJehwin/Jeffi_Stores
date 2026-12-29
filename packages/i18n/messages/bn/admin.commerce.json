@@ -998,10 +998,6 @@
       "description": "আপনার ইনভেন্টরিতে নতুন পণ্য তৈরি করুন"
     },
     "edit": {
-      "errorTitle": "পণ্য এডিট পেজ লোড করা যায়নি",
-      "errorBody": "এই পেজ দেখাতে গিয়ে অপ্রত্যাশিত একটি সমস্যা হয়েছে।",
-      "reference": "রেফারেন্স: {digest}",
-      "reload": "রিলোড",
       "title": "পণ্য এডিট করুন",
       "draftTitle": "খসড়া এডিট করুন",
       "draftTitleNamed": "খসড়া এডিট করুন · {name}",
@@ -1198,6 +1194,16 @@
       "units": {
         "same": "{count, plural, one {এর একমাত্র ভ্যারিয়েন্টে প্রযোজ্য} other {সব {count}টি ভ্যারিয়েন্টের জন্য একই}}",
         "different": "আলাদা আলাদা ইউনিটে বিক্রি হয়: নিচের ভ্যারিয়েন্টগুলি দেখুন"
+      },
+      "overview": {
+        "mrp": "MRP {price}",
+        "listPrice": "তালিকা মূল্য {price}",
+        "exGst": "{price} GST ছাড়া",
+        "listedOnline": "{qty} অনলাইনে তালিকাভুক্ত",
+        "shelves": "তাকে রাখা",
+        "notPlaced": "{qty} এখনও তাকে রাখা হয়নি",
+        "allPlaced": "সব তাকে রাখা হয়েছে",
+        "shipping": "শিপিং"
       },
       "stockNotAssigned": "পণ্যটি প্রকাশ হয়েছে, কিন্তু আগের স্টক বরাদ্দ হয়নি: {error} পণ্যের এডিট ফর্ম আবার খুলে স্টকটি আবার বরাদ্দ করতে পারেন।",
       "ai": {
@@ -2838,6 +2844,7 @@
       "matching": "ফিল্টারের সঙ্গে মেলে",
       "allProducts": "সব পণ্য",
       "acrossAll": "সব পণ্য মিলিয়ে",
+      "totalsFailed": "মোট হিসাব করা যায়নি।",
       "actions": "কার্যক্রম",
       "noMatch": "এই ফিল্টারে কোনো পণ্য মেলেনি",
       "noneInStock": "স্টকে কোনো পণ্য নেই",
@@ -7210,6 +7217,11 @@
       "title": "লোকেশন মুছবেন?",
       "message": "এতে কোনো স্টক বরাদ্দ থাকা চলবে না।"
     },
+    "rackDelete": {
+      "button": "র‍্যাক মুছুন",
+      "title": "র‍্যাক {rack} মুছবেন?",
+      "message": "এর তাক আর বিনও মুছে যাবে। যে র‍্যাকে এখনো স্টক আছে তা মোছা যায় না।"
+    },
     "chips": {
       "warehouse": "ওয়্যারহাউস",
       "noWarehouses": "এখনো কোনো ওয়্যারহাউস নেই",
@@ -7287,7 +7299,6 @@
       "notesPlaceholder": "যেমন: শুধু ভঙ্গুর জিনিস"
     },
     "stock": {
-      "unit": "ইউনিট",
       "selectDestination": "গন্তব্য বাছুন",
       "selectBatch": "সরাতে অন্তত একটি ব্যাচ বাছুন",
       "invalidQty": "সঠিক পরিমাণ দিন",
@@ -7308,9 +7319,20 @@
       "totalToMove": "সরাতে হবে মোট: <b>{amount} {unit}</b>",
       "qtyWithUnit": "পরিমাণ ({unit})"
     },
+    "placement": {
+      "pieces": "পিস",
+      "placed": "সব তাকে: {stock}-এর মধ্যে {shelved}",
+      "notPlaced": "{amount} এখনো রাখা হয়নি",
+      "overStock": "তাকে স্টকের চেয়ে {amount} বেশি আছে",
+      "empty": "খালি",
+      "batchMissing": "ব্যাচ নেই",
+      "remove": "খালি এন্ট্রি সরান",
+      "removeTitle": "এই খালি এন্ট্রি সরাবেন?",
+      "removeMessage": "এই তাকে এর কিছুই নেই। শুধু এন্ট্রিটি যাবে; পণ্য আর তার স্টক থাকবে।",
+      "onlyFree": "শুধু {amount} এখনো রাখা হয়নি"
+    },
     "assign": {
       "selectProduct": "আগে একটি পণ্য বাছুন",
-      "onlyUnallocated": "শুধু {amount} {unit} বরাদ্দ বাকি আছে",
       "title": "<loc>{code}</loc>-এ স্টক বরাদ্দ করুন",
       "productSku": "পণ্য / SKU",
       "searchPlaceholder": "পণ্য বা SKU খুঁজুন…",

@@ -16,6 +16,19 @@ CREATE TABLE public.ai_feedback (
 
 
 --
+-- Name: ai_lines; Type: TABLE; Schema: public; Owner: -
+--
+
+-- Shopper-facing AI lines that name no shopper (a product's pitch), by feature and a hash of prompt and language.
+CREATE TABLE public.ai_lines (
+    feature character varying(40) NOT NULL,
+    prompt_hash character(64) NOT NULL,
+    line text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
 -- Name: ai_queries; Type: TABLE; Schema: public; Owner: -
 --
 

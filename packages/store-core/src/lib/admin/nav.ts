@@ -1,4 +1,4 @@
-import { hasScope, isPlanLocked, roleMayHold } from '@/lib/auth/scopes'
+import { hasScope, isPlanLocked, isStoreOwner, roleMayHold } from '@/lib/auth/scopes'
 import { visibleSettingsHubTabs } from '@/lib/admin/settings-hub'
 import type { StoreRegion } from '@/lib/region/store-region'
 import { channelPagePath, channelScopes, type SalesChannelSpec } from '@/lib/marketplace/channels'
@@ -18,6 +18,8 @@ export interface AdminNavLink {
   indiaOnly?: true
   /** For stores outside India only: Indian stores ship with their carriers (no region reads India). */
   abroadOnly?: true
+  /** The store owner's alone: no team member and no controller session sees it, whatever the scopes. */
+  ownerOnly?: true
   /** The role would see it, but the store's plan doesn't include it: shown with a lock (AdminLayout sets it). */
   locked?: boolean
   /** A live count shown beside the link (components/admin/NavBadge). */
@@ -127,7 +129,7 @@ export const ADMIN_NAV: AdminNavLink[] = [
   { href: '/admin/settings/site-controls', label: 'Site controls', scope: 'settings:write', group: 'Online store' },
   { href: '/admin/settings/shipping', label: 'Shipping zones', scope: 'settings:write', group: 'Online store', abroadOnly: true },
   { href: '/admin/settings/taxes', label: 'Taxes', scope: 'settings:write', group: 'Online store', abroadOnly: true },
-  { href: '/admin/controls', label: 'Controls', scope: 'controls:read', group: 'Team & settings' },
+  { href: '/admin/controls', label: 'Controls', scope: 'controls:read', group: 'Team & settings', ownerOnly: true },
   { href: '/admin/team-hub', label: 'Team hub', scope: 'team_hub:read', group: 'Team & settings' },
   // The Settings hub: Account, Team, Service accounts and Audit log tabs (lib/admin/settings-hub).
   { href: '/admin/settings', label: 'Settings', scope: 'settings:read', group: 'Team & settings', exactMatch: true },
@@ -149,6 +151,7 @@ export const navLinkInCountry = (link: AdminNavLink, region?: Pick<StoreRegion, 
 /** The sidebar's gate: plan + role scopes (a scope above the role is refused by hasScope). No region reads India. */
 export function navLinkVisible(link: AdminNavLink, role: string, scopes: string[], region?: Pick<StoreRegion, 'isIndia'>): boolean {
   if (!navLinkInCountry(link, region)) return false
+  if (link.ownerOnly && !isStoreOwner(role)) return false
   // Shown when any hub tab is reachable; points at the first one.
   if (link.href === '/admin/settings') return visibleSettingsHubTabs(role, scopes).length > 0
   if (link.unlessScope && hasScope(role, scopes, link.unlessScope)) return false
@@ -167,7 +170,7 @@ export function navLinkLocked(
   // Not offered in the store's country: never advertised as an upgrade.
   if (!navLinkInCountry(link, region)) return false
   // Above the role: never advertised as an upgrade.
-  if (!roleMayHold(role, link.scope)) return false
+  if (!roleMayHold(role, link.scope) || (link.ownerOnly && !isStoreOwner(role))) return false
   // A conditional link is only a way in for people who can already use it; never advertised as locked.
   if (link.unlessScope) return false
   if (navLinkVisible(link, role, scopes, region)) return false

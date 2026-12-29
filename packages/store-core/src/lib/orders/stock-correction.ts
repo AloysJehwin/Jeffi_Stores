@@ -1,7 +1,8 @@
 import type { PoolClient } from 'pg'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { logStockMovement, recomputeStockStatusForProduct } from '@/lib/orders/inventory'
-import { restoreNonPerishableShelfStock, syncPerishableStock } from '@/lib/catalog/shelf'
+import { syncPerishableStock } from '@/lib/catalog/shelf'
+import { changeStock } from '@/lib/catalog/stock-level'
 import { deductStockForLines, InsufficientStockError, resolveLineUnit } from '@/lib/orders/inventory-deduct'
 import { restoreTrackedLine, SERIAL_GRAIN_IS_LEAF } from '@/lib/orders/order-stock'
 import { CORRECTION } from '@/lib/orders/stock-note'
@@ -122,14 +123,11 @@ async function giveBack(client: PoolClient, orderId: string, m: Move): Promise<v
     }
     await syncPerishableStock(client, productId, variantId, subVariantId)
   } else {
-    const [table, id] = subVariantId
-      ? ['product_sub_variants', subVariantId]
-      : variantId
-        ? ['product_variants', variantId]
-        : ['products', productId]
-    const row = await client.query(`SELECT inventory_quantity FROM ${table} WHERE id = $1 FOR UPDATE`, [id])
-    const before = parseFloat(row.rows[0]?.inventory_quantity ?? '0') || 0
-    await client.query(`UPDATE ${table} SET inventory_quantity = inventory_quantity + $1 WHERE id = $2`, [m.pieces, id])
+    const { before } = await changeStock(
+      client,
+      { productId, variantId, subVariantId },
+      { kind: 'return', by: m.pieces, warehouseId: m.grain.warehouse_id, referenceId: orderId }
+    )
     await logStockMovement(client, {
       productId,
       variantId,
@@ -140,7 +138,6 @@ async function giveBack(client: PoolClient, orderId: string, m: Move): Promise<v
       referenceId: orderId,
       currentStock: before,
     })
-    await restoreNonPerishableShelfStock(client, productId, variantId, subVariantId, m.pieces, m.grain.warehouse_id, orderId)
   }
   await recomputeStockStatusForProduct(client, productId)
 }

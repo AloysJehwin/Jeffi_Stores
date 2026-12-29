@@ -73,12 +73,35 @@ describe('cron fan-out', () => {
     reg.listTenants.mockResolvedValue([{ id: 't1', slug: 'alpha' }])
     reg.getTenantPlan.mockResolvedValue({ plan: 'x', scopes: new Set(['orders:read']) })
     requestMock.mockImplementation(async (url: string, init: any) =>
-      (init?.host as string).startsWith('alpha') ? { ok: false, status: 500 } : { ok: true, status: 200 }
+      (init?.host as string).startsWith('alpha') ? { ok: false, status: 500, body: '{"error":"no such column"}' } : { ok: true, status: 200 }
     )
     const res = await POST(post('cancel_stale_orders'))
     const json = await res.json()
     expect(json.ran).toBe(2) // flagship + alpha both attempted
     expect(json.failed).toBe(1) // only alpha failed
+    expect(json.results.find((r: any) => r.slug === 'alpha').detail).toBe('HTTP 500: no such column')
+  })
+
+  it('says why a store failed: its error, how long it was waited for, or just the status', async () => {
+    reg.listTenants.mockResolvedValue([{ id: 't1', slug: 'alpha' }, { id: 't2', slug: 'bravo' }])
+    reg.getTenantPlan.mockResolvedValue({ plan: 'x', scopes: new Set(['orders:read']) })
+    requestMock.mockImplementation(async (_url: string, init: any) => {
+      if (init.host.startsWith('alpha')) throw new Error('timeout')
+      return init.host.startsWith('bravo') ? { ok: false, status: 502, body: '<html>' } : { ok: false, status: 500, body: JSON.stringify({ error: 'x'.repeat(500) }) }
+    })
+    const { results } = await (await POST(post('cancel_stale_orders'))).json()
+    const said = Object.fromEntries(results.map((r: any) => [r.slug, r.detail]))
+    expect(said.alpha).toBe('no answer within 280 s')
+    expect(said.bravo).toBe('HTTP 502')
+    expect(said.flagship).toHaveLength(200)
+  })
+
+  it('a list of stores that cannot be read is a failure, not an empty list; the flagship still runs', async () => {
+    reg.listTenants.mockRejectedValue(new Error('too many clients'))
+    const json = await (await POST(post('cancel_stale_orders'))).json()
+    expect(json).toMatchObject({ ran: 1, failed: 1 })
+    expect(json.results[0]).toEqual({ host: '', slug: 'stores', status: 'failed', detail: 'the list of stores could not be read: too many clients' })
+    expect(hostsCalled()).toEqual(['jeffistores.in'])
   })
 
   describe('layout', () => {

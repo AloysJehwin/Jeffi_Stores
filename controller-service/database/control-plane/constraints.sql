@@ -277,6 +277,9 @@ ALTER TABLE ONLY public.owner_conversion_uploads ADD CONSTRAINT owner_conversion
     CHECK (status IN ('pending','uploaded','failed'));
 
 -- Merchant referrals (tables/owner-referrals.sql).
+ALTER TABLE ONLY public.owner_sign_in_links ADD CONSTRAINT owner_sign_in_links_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.owner_sign_in_links ADD CONSTRAINT owner_sign_in_links_code_hash_key UNIQUE (code_hash);
+ALTER TABLE ONLY public.owner_sign_in_links ADD CONSTRAINT owner_sign_in_links_sends_check CHECK (sends >= 0);
 ALTER TABLE ONLY public.owner_referral_codes ADD CONSTRAINT owner_referral_codes_pkey PRIMARY KEY (owner_id);
 ALTER TABLE ONLY public.owner_referral_codes ADD CONSTRAINT owner_referral_codes_code_key UNIQUE (code);
 ALTER TABLE ONLY public.owner_referrals ADD CONSTRAINT owner_referrals_pkey PRIMARY KEY (referred_owner_id);
@@ -303,6 +306,19 @@ ALTER TABLE ONLY public.owner_support_messages ADD CONSTRAINT owner_support_mess
 ALTER TABLE ONLY public.owner_support_messages ADD CONSTRAINT owner_support_messages_channel_check CHECK (channel IN ('whatsapp','email','chat'));
 ALTER TABLE ONLY public.owner_support_messages ADD CONSTRAINT owner_support_messages_status_check CHECK (status IN ('received','sending','sent','failed','internal'));
 ALTER TABLE ONLY public.owner_support_canned_replies ADD CONSTRAINT owner_support_canned_replies_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.support_incidents ADD CONSTRAINT support_incidents_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.support_incidents ADD CONSTRAINT support_incidents_number_key UNIQUE (number);
+ALTER TABLE ONLY public.support_incidents ADD CONSTRAINT support_incidents_status_check CHECK (status IN ('new','investigating','fixing','fixed','closed'));
+ALTER TABLE ONLY public.support_incidents ADD CONSTRAINT support_incidents_severity_check CHECK (severity IN ('critical','major','minor'));
+ALTER TABLE ONLY public.support_incidents ADD CONSTRAINT support_incidents_area_check CHECK (area IN ('storefront','checkout','payments','orders','admin','messages','domains','billing','other'));
+ALTER TABLE ONLY public.support_incident_reports ADD CONSTRAINT support_incident_reports_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.support_incident_reports ADD CONSTRAINT support_incident_reports_conversation_key UNIQUE (incident_id, source, conversation_id);
+ALTER TABLE ONLY public.support_incident_reports ADD CONSTRAINT support_incident_reports_source_check CHECK (source IN ('owner','team'));
+ALTER TABLE ONLY public.support_incident_reports ADD CONSTRAINT support_incident_reports_channel_check CHECK (channel IN ('whatsapp','email','chat'));
+ALTER TABLE ONLY public.support_incident_reports ADD CONSTRAINT support_incident_reports_notify_state_check CHECK (notify_state IS NULL OR notify_state IN ('sending','sent','failed','refused'));
+ALTER TABLE ONLY public.support_incident_reports ADD CONSTRAINT support_incident_reports_media_check CHECK (jsonb_typeof(media) = 'array');
+ALTER TABLE ONLY public.support_incident_events ADD CONSTRAINT support_incident_events_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.support_incident_events ADD CONSTRAINT support_incident_events_kind_check CHECK (kind IN ('opened','status','severity','owner','edit','note','report','unreport','file','notify','owner_note'));
 ALTER TABLE ONLY public.platform_costs ADD CONSTRAINT platform_costs_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.platform_costs ADD CONSTRAINT platform_costs_source_check CHECK (source IN ('aws','azure','gcp','anthropic','twilio','razorpay','manual'));
 ALTER TABLE ONLY public.platform_costs ADD CONSTRAINT platform_costs_category_check CHECK (category IN ('ai','cloud','messaging','domains','fees','other','credits'));
@@ -378,6 +394,8 @@ ALTER TABLE ONLY public.tenant_ai_enrichment ADD CONSTRAINT tenant_ai_enrichment
 ALTER TABLE ONLY public.provider_registry_models ADD CONSTRAINT provider_registry_models_capabilities_check
     CHECK (capabilities <@ ARRAY['text','vision','image','video','stt','tts','embed']::text[] AND default_for <@ capabilities);
 
+ALTER TABLE ONLY public.store_previews ADD CONSTRAINT store_previews_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.store_previews ADD CONSTRAINT store_previews_token_key UNIQUE (token);
 ALTER TABLE ONLY public.platform_coupons ADD CONSTRAINT platform_coupons_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.platform_coupons ADD CONSTRAINT platform_coupons_code_key UNIQUE (code);
 ALTER TABLE ONLY public.platform_coupons ADD CONSTRAINT platform_coupons_status_check CHECK (status IN ('active','paused','ended'));

@@ -76,7 +76,7 @@ async function expectCharged(book: PlanPriceBook) {
   let compared = 0
   for (const p of [...plans].sort((a, b) => a.tier - b.tier)) {
     const priced: string[] = []
-    for (const size of planSizes(p).sizes) {
+    for (const size of planSizes(p as Parameters<typeof planSizes>[0]).sizes) {
       const charged = await priceInrMonthForPlan(p.slug, sizeSpec(size))
       const got = book.plans.find(b => b.slug === p.slug)?.sizes.find(s => s.size === size)
       if (charged == null) {

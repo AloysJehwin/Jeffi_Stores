@@ -17,6 +17,7 @@ vi.mock('@/lib/auth/scopes', () => ({
 }))
 
 vi.mock('@/lib/merchant/sync', () => ({
+  isMerchantSyncRunning: vi.fn(async () => false),
   syncAllProductsToMerchant: vi.fn(),
   syncProductToMerchant: vi.fn(),
   sendSyncFailureEmail: vi.fn(),
@@ -27,15 +28,14 @@ vi.mock('@/lib/merchant/sync', () => ({
   },
 }))
 
+const later = vi.hoisted(() => ({ jobs: [] as Array<() => Promise<unknown>>, record: vi.fn(async (_job: string, ok: boolean, error?: string) => ({ ok, error })) }))
+vi.mock('@/lib/channels/route', () => ({ afterAnswer: async (job: () => Promise<unknown>) => void later.jobs.push(job) }))
+vi.mock('@/lib/shared/cron-record', () => ({ recordCronRun: later.record }))
+
 import { POST, GET } from '@admin/app/api/(admin)/admin/merchant/sync/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
-import {
-  syncAllProductsToMerchant,
-  syncProductToMerchant,
-  sendSyncFailureEmail,
-  MerchantSyncInProgressError,
-} from '@/lib/merchant/sync'
+import { isMerchantSyncRunning, syncAllProductsToMerchant, syncProductToMerchant, sendSyncFailureEmail, MerchantSyncInProgressError } from '@/lib/merchant/sync'
 
 const mockAuth = vi.mocked(authenticateAdmin)
 const mockHasScope = vi.mocked(hasScope)
@@ -180,13 +180,49 @@ describe('POST /api/admin/merchant/sync', () => {
 })
 
 describe('GET /api/admin/merchant/sync', () => {
-  it('returns 200 for valid cron bearer token', async () => {
-    mockSyncAll.mockResolvedValue({ synced: 3, errors: [] } as any)
+  const nightly = async () => {
+    later.jobs.length = 0
     const res = await GET(makeGetReq({ authorization: 'Bearer cron-secret-123' }))
-    expect(res.status).toBe(200)
-    const body = await res.json()
-    expect(body.success).toBe(true)
+    return { status: res.status, body: await res.json(), run: later.jobs[0] }
+  }
+
+  it('the cron waits 15 seconds at most; a longer sync goes on and records how it ended', async () => {
+    const result = { synced: 22789, deleted: 1, errors: [{ sku: 'A', error: 'Missing or zero price' }] }
+    let end = (_: any) => {}
+    mockSyncAll.mockReturnValue(new Promise<any>(resolve => (end = resolve)))
+    vi.useFakeTimers()
+    const answer = nightly()
+    await vi.advanceTimersByTimeAsync(15_000)
+    vi.useRealTimers()
+    const { status, body, run } = await answer
+    expect([status, body]).toEqual([202, { started: true }])
     expect(mockAuth).not.toHaveBeenCalled()
+    expect(later.record).not.toHaveBeenCalled()
+    end(result)
+    await run()
+    expect(mockSyncFailEmail).toHaveBeenCalledWith(result)
+    expect(later.record).toHaveBeenCalledWith('merchant_sync', true, undefined, { synced: 22789, deleted: 1, notSynced: 1 })
+  })
+
+  it('a sync that gets nothing through or breaks answers the cron as failed', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    mockSyncAll.mockResolvedValueOnce({ synced: 0, deleted: 0, errors: [{ sku: '__datasource__', error: 'invalid_grant' }] } as any)
+    expect(await nightly()).toEqual({ status: 502, body: { ok: false, error: 'invalid_grant' }, run: undefined })
+    expect(later.record).toHaveBeenCalledWith('merchant_sync', false, 'invalid_grant', { synced: 0, deleted: 0, notSynced: 1 })
+    mockSyncAll.mockRejectedValueOnce(new Error('connect ETIMEDOUT'))
+    expect((await nightly()).body).toEqual({ ok: false, error: 'connect ETIMEDOUT' })
+  })
+
+  it('a store without Google Merchant is no failure and gets no mail', async () => {
+    mockSyncAll.mockResolvedValueOnce({ synced: 0, deleted: 0, errors: [{ sku: '__config__', error: 'Google Merchant is not connected' }] } as any)
+    expect((await nightly()).status).toBe(200)
+    expect(later.record).toHaveBeenCalledWith('merchant_sync', true, undefined, { skipped: 'Google Merchant is not connected' })
+    expect(mockSyncFailEmail).not.toHaveBeenCalled()
+  })
+
+  it('leaves a sync that is still running alone', async () => {
+    vi.mocked(isMerchantSyncRunning).mockResolvedValueOnce(true)
+    expect(await nightly()).toEqual({ status: 200, body: { skipped: 'running' }, run: undefined })
   })
 
   it('returns 401 when no cron token and unauthenticated', async () => {
@@ -232,9 +268,10 @@ describe('GET /api/admin/merchant/sync', () => {
     expect(res.status).toBe(500)
   })
 
-  it('returns 409 when the cron fires during a running sync', async () => {
+  it('returns 409 for an admin while a sync is running', async () => {
+    mockAuth.mockResolvedValue(admin)
+    mockHasScope.mockReturnValue(true)
     mockSyncAll.mockRejectedValue(new MerchantSyncInProgressError())
-    const res = await GET(makeGetReq({ authorization: 'Bearer cron-secret-123' }))
-    expect(res.status).toBe(409)
+    expect((await GET(makeGetReq())).status).toBe(409)
   })
 })

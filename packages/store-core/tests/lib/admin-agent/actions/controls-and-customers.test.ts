@@ -8,7 +8,7 @@ vi.mock('@/lib/orders/placement', () => ({ stockFollowsInventory: vi.fn(async ()
 vi.mock('@/lib/catalog/product-attribute-filters', () => ({ buildAttributeFilterClauses: () => ({ conditions: [], params: [] }) }))
 vi.mock('@/lib/catalog/search', () => ({ buildProductSearchClause: () => ({ clause: 'TRUE', params: [] }) }))
 
-import { bulkUpdateProducts } from '@/lib/admin-agent/actions/controls'
+import { bulkUpdateProducts, rollbackBulkUpdate } from '@/lib/admin-agent/actions/controls'
 import { bulkCustomerAction } from '@/lib/admin-agent/actions/customers'
 import { markOrderShipped, refundOrder } from '@/lib/admin-agent/actions/orders'
 import { TOOL_SCOPES } from '@/lib/admin-agent/permissions'
@@ -20,7 +20,7 @@ beforeEach(() => vi.clearAllMocks())
 
 describe('bulkUpdateProducts with the extra operations', () => {
   it('sends a stock sync through the Controls endpoint, so it is logged and can be rolled back', async () => {
-    shared.callInternalApi.mockResolvedValueOnce({ ok: true, status: 200, data: { updated: 1, log_id: 'log-1' } })
+    shared.callInternalApi.mockResolvedValueOnce({ ok: true, status: 200, data: { success: true, log_id: 'log-1', status: 'queued', total: 1 } })
     const value = { enabled: true, products: 'computed', variants: 'computed', subs: 'computed' }
     const r = await bulkUpdateProducts(act('bulk_update_products', { operation: 'set_stock_sync', value, productIds: [P1], inheritToVariants: true }), 'cookie')
     expect(shared.callInternalApi).toHaveBeenCalledWith('cookie', 'POST', '/api/admin/controls', {
@@ -30,7 +30,14 @@ describe('bulkUpdateProducts with the extra operations', () => {
       inherit_to_variants: true,
     })
     expect(r.error).toBeNull()
-    expect(r.result).toMatchObject({ updated: 1, logId: 'log-1' })
+    expect(r.result).toMatchObject({ logId: 'log-1', status: 'queued', productCount: 1, href: '/admin/controls' })
+    expect(r.result.summary).toBe('set_stock_sync started on 1 product. It runs in the background; Controls → History shows its progress and can roll it back.')
+  })
+
+  it('passes the refusal of a busy Controls on', async () => {
+    shared.callInternalApi.mockResolvedValueOnce({ ok: false, status: 409, data: { error: 'Another Controls change is still running.', code: 'busy' } })
+    const r = await bulkUpdateProducts(act('bulk_update_products', { operation: 'set_moq', value: '2', productIds: [P1] }), 'c')
+    expect(r.error).toBe('Another Controls change is still running.')
   })
 
   it('lets a clearable field be cleared with a blank value, but not a plain one', async () => {
@@ -42,6 +49,24 @@ describe('bulkUpdateProducts with the extra operations', () => {
   it('still refuses an unknown operation', async () => {
     const r = await bulkUpdateProducts(act('bulk_update_products', { operation: 'drop_table', value: 'x', productIds: [P1] }), 'c')
     expect(r.error).toBe('Unsupported Controls operation')
+  })
+})
+
+describe('rollbackBulkUpdate', () => {
+  const LOG = '22222222-2222-4222-8222-222222222222'
+
+  it('starts the rollback through the Controls endpoint and points to History', async () => {
+    shared.callInternalApi.mockResolvedValueOnce({ ok: true, status: 200, data: { success: true, log_id: 'r-1', rollback_of: LOG, status: 'queued', total: 3 } })
+    const r = await rollbackBulkUpdate(act('rollback_bulk_update', { logId: LOG, operationLabel: 'Set Discount %', valueLabel: '10%', productCount: 3 }), 'cookie')
+    expect(shared.callInternalApi).toHaveBeenCalledWith('cookie', 'POST', '/api/admin/controls/rollback', { log_id: LOG })
+    expect(r.result).toMatchObject({ logId: LOG, rollbackLogId: 'r-1', status: 'queued', href: '/admin/controls' })
+    expect(r.result.summary).toBe('Rollback of "Set Discount %: 10%" started. It runs in the background; Controls → History shows its progress.')
+  })
+
+  it('refuses a bad log id and a rollback too big for the assistant', async () => {
+    expect((await rollbackBulkUpdate(act('rollback_bulk_update', { logId: 'x' }), 'c')).error).toBe('logId missing')
+    expect((await rollbackBulkUpdate(act('rollback_bulk_update', { logId: LOG, productCount: 500 }), 'c')).error).toMatch(/^More than 200 products/)
+    expect(shared.callInternalApi).not.toHaveBeenCalled()
   })
 })
 

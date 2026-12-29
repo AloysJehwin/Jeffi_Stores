@@ -122,7 +122,7 @@ function Bars({ rows, series, label, height = 160, stacked }: BarsProps) {
       <div className="flex flex-wrap gap-4 text-xs text-foreground-muted">
         {series.map(s => (
           <span key={s.key} className="flex items-center gap-1.5">
-            <span className="inline-block h-3 w-3 rounded-sm" style={{ backgroundColor: s.color }} />
+            <span className="inline-block h-3 w-3 rounded" style={{ backgroundColor: s.color }} />
             {s.label}
           </span>
         ))}

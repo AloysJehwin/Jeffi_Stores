@@ -8,8 +8,9 @@ import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { ChoiceCards, Segmented, fieldCls } from '../_ui'
 import { fieldRow } from '../onboard/ui'
 import { BASIC_DB_CLASSES, DEDICATED_PRESETS, PRESET_DB_CLASS, TRAFFIC_BANDS, presetOf, presetSpec, recommendedPresetKey, specKey, withDedicatedDb, withHighAvailability } from '@/lib/compute/presets'
-import { linesInclGst, monthlyTotal, planMonth, quoteSpec, type Quote } from '@controller/lib/compute/pricing'
-import { LIMITS, PRESET_RANK, fitOf, fittingServers, nodeTier, planCompatibilityError, serverFitErrors, validateSpec, type Fit, type Validation } from '@/lib/compute/validate'
+import { linesInclGst, monthlyTotal, quoteSpec, type Quote } from '@controller/lib/compute/pricing'
+import { chargedMonthInr, planSizes, sizeSpec } from '@controller/lib/region/plan-price-book'
+import { LIMITS, fitOf, fittingServers, nodeTier, planCompatibilityError, serverFitErrors, validateSpec, type Fit, type Validation } from '@/lib/compute/validate'
 import { activeServices, cloneSpec, type Catalog, type ComputeSpec, type PodSize, type PresetKey, type ServiceName } from '@/lib/compute/spec'
 import { useIndiaStore } from '@controller/components/ecom/StoreRegion'
 import { ConfiguratorLoading } from './ConfiguratorLoading'
@@ -200,7 +201,7 @@ export function ComputeConfigurator({
   const defaultFor = (p: ComputePlan, mode: DbMode): ComputeSpec => {
     if (p.minPreset === 'basic') return shapeOf('basic', mode, false, current)
     if (p.minPlacement === 'pool') return presetSpec('shared')
-    return shapeOf((p.defaultPreset ?? p.minPreset ?? 'small') as PresetKey, mode, false, current)
+    return shapeOf(planSizes(p).start, mode, false, current)
   }
   const isSizeCard = (s: ComputeSpec) => {
     const k = sizeOfNode(s.node.type)
@@ -269,16 +270,10 @@ export function ComputeConfigurator({
   const fee = planFeeInr ?? plan.monthlyPriceInr
   const ha = haOf(spec)
   const dbMode = dbModeOf(spec)
-  const fallbackKey = (plan.defaultPreset ?? plan.minPreset ?? 'small') as PresetKey
+  const fallbackKey = planSizes(plan).start
   const sizeKey = sizeOfNode(spec.node.type) ?? fallbackKey
-  // The full monthly price (plan fee, infra, GST on infra) of a spec on this plan; null when a part has no price.
-  const totalOf = (s: ComputeSpec) => {
-    try {
-      return monthlyTotal(quoteSpec(s, catalog, plan), fee, catalog.settings.gstRate).total
-    } catch {
-      return null
-    }
-  }
+  // What a month of a spec on this plan is charged (plan fee, infra, GST on infra), as the pricing page's book has it.
+  const totalOf = (s: ComputeSpec) => chargedMonthInr(s, plan, catalog, fee)
   // Whether the services fit the servers (the same check validateSpec makes).
   const fitsNow = (s: ComputeSpec) => s.node.placement !== 'dedicated' || serverFitErrors(s, catalog, planSlug).length === 0
   // What a choice that doesn't fit the current servers needs; undefined when it fits.
@@ -317,7 +312,8 @@ export function ComputeConfigurator({
     set(next)
   }
   const priceFor = (key: PresetKey, p: ComputePlan) => quoteSpec(presetSpec(key), catalog, p).inrMonth
-  const planFloorPrice = (p: ComputePlan) => planMonth(p, catalog).total
+  // A plan card's "from": its smallest size, as the pricing page shows it.
+  const planFloorPrice = (p: ComputePlan) => chargedMonthInr(sizeSpec(planSizes(p).sizes[0]), p, catalog)
   const ec2 = catalog.prices.filter(p => p.kind === 'ec2' && p.sellable)
   const rds = catalog.prices.filter(p => p.kind === 'rds' && p.sellable)
   let fit: Fit | null = null
@@ -330,9 +326,7 @@ export function ComputeConfigurator({
   const fix = validation && !validation.ok && spec.node.placement === 'dedicated' && !fitsNow(spec) ? fittingServers(spec, catalog, planSlug) : undefined
   const recKey = plan.minPreset !== 'basic' ? recommendedPresetKey(planSlug, visitorsPerMonth, plan) : null
   // Sizes below the plan's minimum are not offered.
-  const rankOf = (k: PresetKey) => (k === 'shared' ? -1 : PRESET_RANK[k])
-  const floorRank = Math.max(1, plan.minPreset ? rankOf(plan.minPreset) : 1)
-  const sizes = DEDICATED_PRESETS.filter(k => rankOf(k) >= floorRank)
+  const sizes = planSizes(plan).sizes
   const basicTotal = isBasic ? totalOf(spec) : null
   const basicOnServer = isBasic ? totalOf(shapeOf('basic', 'node', false, current)) : null
   const basicWithRds = isBasic ? totalOf(shapeOf('basic', 'dedicated', false, current)) : null
@@ -400,7 +394,7 @@ export function ComputeConfigurator({
             content: (
               <>
                 <div className="pe-6 font-semibold text-foreground">{p.name}</div>
-                <div className="mt-1 text-lg font-bold text-foreground">{t.rich('compute.card.from', { price: inr(planFloorPrice(p)), small })}</div>
+                <div className="mt-1 text-lg font-bold text-foreground">{planFloorPrice(p) != null && t.rich('compute.card.from', { price: inr(planFloorPrice(p)!), small })}</div>
                 <div className="mt-1 text-xs text-foreground-secondary">{india ? t('compute.card.included') : t('compute.card.includedAbroad')}</div>
               </>
             ),
@@ -410,7 +404,7 @@ export function ComputeConfigurator({
 
       {/* ── Basic: fixed server, database on it or on RDS ── */}
       {isBasic ? (
-        <div className="rounded-2xl border border-border-default bg-surface-elevated p-4">
+        <div className="rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated p-4">
           <div className="font-semibold text-foreground">{presetLabel(t, 'basic')}</div>
           <p className="mt-1 text-sm text-foreground-secondary">
             {dbMode === 'dedicated' ? t('compute.basic.dedicated') : t('compute.basic.node')}
@@ -437,7 +431,7 @@ export function ComputeConfigurator({
           </div>
         </div>
       ) : plan.minPlacement === 'pool' ? (
-        <div className="rounded-2xl border border-border-default bg-surface-elevated p-4">
+        <div className="rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated p-4">
           <div className="font-semibold text-foreground">{presetLabel(t, 'shared')}</div>
           <p className="mt-1 text-sm text-foreground-secondary">{presetBlurb('shared')}</p>
           <p className="mt-2 text-sm text-foreground">{t('compute.pool.price', { price: inr(priceFor('shared', plan) * (india ? 1 : 1 + catalog.settings.gstRate)) })}</p>
@@ -460,7 +454,7 @@ export function ComputeConfigurator({
               onChange={e => setVisitorIdx(Number(e.target.value))}
               className="w-full accent-foreground"
             />
-            <div className="mt-1 flex justify-between text-[10px] text-foreground-muted">
+            <div className="mt-1 flex justify-between text-[11px] text-foreground-muted">
               {TRAFFIC_BANDS.map((v, i) => <span key={i} className={i === visitorIdx ? 'text-foreground font-semibold' : ''}>{fmtVisitors(v)}</span>)}
             </div>
             <p className="mt-2 text-xs text-foreground-muted">{t('compute.recommendedNote')}</p>
@@ -552,7 +546,7 @@ export function ComputeConfigurator({
       )}
 
       {customising && (
-        <div className="space-y-4 rounded-2xl border border-border-default bg-surface-elevated p-4">
+        <div className="space-y-4 rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated p-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <ComputeSelect id={`${uid}-type`} label={t('compute.field.server')} value={spec.node.type ?? ''} options={typeOptions}
               onChange={type => edit(s => void (s.node.type = type))} />
@@ -672,7 +666,7 @@ export function ComputeConfigurator({
       {capacityError && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">{capacityError === true ? t('compute.checkFailed') : capacityError}</p>}
 
       {choice?.quote && choice.total && (
-        <div className="rounded-2xl border border-border-default bg-surface p-4 text-sm">
+        <div className="rounded-2xl max-md:rounded-xl border border-border-default bg-surface p-4 text-sm">
           {(india ? choice.quote.lines : linesInclGst(choice.quote, choice.total)).map(l => {
             const { label, detail } = plainQuoteLine(t, l)
             return (

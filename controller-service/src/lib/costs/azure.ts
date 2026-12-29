@@ -19,10 +19,12 @@ const clientId = () => setting(1)
 const subscriptionId = () => setting(2)
 const tokenFile = () => env('COSTS_AZURE_FEDERATED_TOKEN_FILE') || env('AZURE_FEDERATED_TOKEN_FILE')
 
-let retryDelayMs = 60_000
-/** Tests shorten the wait after a 429. */
-export function _setRetryDelay(ms: number) {
-  retryDelayMs = ms
+// Azure allows a few cost queries a minute, shared by everything that reads the subscription: a 429 is common, and only
+// time helps. The waits fit the job's 290 s together with the other sources.
+const WAIT = { unasked: 30_000, extra: 1_000, budget: 210_000 }
+/** Tests shorten the waits after a 429. */
+export function _setWait(ms: Partial<typeof WAIT>) {
+  Object.assign(WAIT, ms)
 }
 
 /** Lower-cased resource groups whose cost belongs to Jeffi Stores. */
@@ -100,18 +102,21 @@ async function accessToken(): Promise<string> {
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
 
-/** Seconds Azure asks us to wait after a 429, capped at 60. */
-function retryAfterMs(res: Response): number {
-  const h = res.headers.get('Retry-After') || res.headers.get('x-ms-ratelimit-microsoft.costmanagement-entity-retry-after')
-  const s = Number(h)
-  return Number.isFinite(s) && s > 0 ? Math.min(s, 60) * 1000 : retryDelayMs
+/** The longest wait any of Azure's limits asks for: Retry-After, or x-ms-ratelimit-microsoft.costmanagement-{qpu,entity,tenant,clienttype}-retry-after. */
+function askedWait(res: Response): { limit: string; seconds: number } | null {
+  const asked = [...res.headers].filter(([name]) => name.endsWith('retry-after')).map(([name, value]) => ({ limit: name.split('costmanagement-').pop()!, seconds: Number(value) }))
+  return asked.filter(a => a.seconds > 0).sort((a, b) => b.seconds - a.seconds)[0] ?? null
 }
 
-async function post(url: string, token: string, body: unknown): Promise<QueryProperties | undefined> {
-  for (let attempt = 0; ; attempt++) {
-    const res = await fetch(url, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-    if (res.status === 429 && attempt === 0) {
-      await sleep(Math.min(retryAfterMs(res), retryDelayMs))
+async function post(url: string, token: string, body: unknown, deadline: number): Promise<QueryProperties | undefined> {
+  // ClientType: a limit of our own instead of the one every unnamed caller shares.
+  const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ClientType: 'cost-sync' }
+  for (let attempt = 1; ; attempt++) {
+    const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body) })
+    const asked = askedWait(res)
+    const wait = (asked ? asked.seconds * 1000 : WAIT.unasked * attempt) + WAIT.extra
+    if (res.status === 429 && Date.now() + wait < deadline) {
+      await sleep(wait)
       continue
     }
     const text = await res.text()
@@ -123,7 +128,8 @@ async function post(url: string, token: string, body: unknown): Promise<QueryPro
     }
     if (!res.ok) {
       const code = String(json?.error?.code || '')
-      throw new Error(`Azure cost query failed (${res.status}${code ? ` ${code}` : ''}): ${json?.error?.message || text.slice(0, 200) || res.statusText}`)
+      const tries = res.status === 429 ? ` (try ${attempt}${asked ? `; ${asked.limit} asks for ${asked.seconds} s` : ''})` : ''
+      throw new Error(`Azure cost query failed (${res.status}${code ? ` ${code}` : ''}): ${json?.error?.message || text.slice(0, 200) || res.statusText}${tries}`)
     }
     return json?.properties
   }
@@ -157,9 +163,10 @@ export const azureFetcher: CostFetcher = {
       dataset: { granularity: 'Daily', aggregation: { totalCost: { name: 'Cost', function: 'Sum' } }, grouping: [{ type: 'Dimension', name: 'ServiceName' }, { type: 'Dimension', name: 'ResourceGroup' }] },
     }
     const rows: CostRow[] = []
+    const deadline = Date.now() + WAIT.budget
     let url: string | null = `${ARM}/subscriptions/${subscriptionId()}/providers/Microsoft.CostManagement/query?api-version=2023-11-01`
     while (url) {
-      const props = await post(url, token, body)
+      const props = await post(url, token, body, deadline)
       rows.push(...parseQueryRows(props))
       url = props?.nextLink || null
     }

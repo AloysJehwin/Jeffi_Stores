@@ -115,9 +115,13 @@ describe('SupportInbox', () => {
     bound = false
     h.canWrite = true
     render(<SupportInbox me="u1" meName="Test Agent" />)
-    const notice = await screen.findByRole('status')
+    const notice = await screen.findByRole('note')
     expect(notice.textContent).toContain('No Team WhatsApp number is bound')
     expect(within(notice).getByRole('link', { name: /^Bind one in Providers/ }).getAttribute('href')).toBe('/providers/numbers#team')
+    // The note closes with its "×" and stays closed on this device.
+    fireEvent.click(within(notice).getByRole('button', { name: 'Close note' }))
+    expect(screen.queryByRole('note')).toBeNull()
+    expect(localStorage.getItem('closed-note:support-team-number')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'New conversation' }))
     expect(screen.getByRole('dialog', { name: 'New conversation' })).toBeTruthy()
   })

@@ -539,8 +539,8 @@
     "screenshotComing": "Tangkapan layar segera hadir",
     "loading": "Memuat",
     "planFacts": {
-      "from": "{price}/bln + GST",
-      "plansFrom": "Paket mulai {price}/bln + GST · aktif 1–2 hari kerja setelah peninjauan",
+      "from": "{price}/bln termasuk GST",
+      "plansFrom": "Paket mulai {price}/bln termasuk GST · aktif 1–2 hari kerja setelah peninjauan",
       "paidPlans": "Paket bulanan berbayar · aktif 1–2 hari kerja setelah peninjauan"
     },
     "domain": {
@@ -645,7 +645,7 @@
       "seeDemo": "Lihat demo",
       "plansFromLabel": "Paket mulai dari",
       "pricing": "Harga",
-      "perMonthGst": "/bln + GST",
+      "perMonthGst": "/bln termasuk GST",
       "paidPlans": "Paket berbayar bulanan",
       "teaserBody": "Paket dan server khusus toko Anda dalam satu langganan, aktif 1–2 hari kerja setelah peninjauan. Terintegrasi dengan Razorpay dan Delhivery untuk pembayaran dan pengiriman.",
       "comparePlans": "Bandingkan paket",
@@ -674,6 +674,46 @@
         "bandApps": "Aplikasi toko",
         "bandGroups": "Wilayah yang dijangkau",
         "bandFrom": "Harga bulanan mulai dari"
+      },
+      "v3": {
+        "start": {
+          "label": "Nama toko Anda",
+          "placeholder": "Misalnya, Asha Handlooms"
+        },
+        "preview": {
+          "alt": "Pratinjau {name}, toko yang akan Anda dapatkan",
+          "defaultName": "Toko Anda",
+          "shop": "Belanja",
+          "about": "Tentang",
+          "eyebrow": "Baru minggu ini",
+          "headline": "Produk baru, dibuat untuk tahan lama",
+          "shopNow": "Belanja sekarang",
+          "items": {
+            "mug": "Cangkir tanah liat",
+            "tote": "Tas katun",
+            "lamp": "Lampu kuningan"
+          },
+          "newOrder": "Pesanan baru #{number}",
+          "orderLine": "{item} · {amount}",
+          "paid": "Dibayar",
+          "note": "Contoh yang digambar di halaman ini. Toko Anda menampilkan produk, foto, dan warna Anda sendiri."
+        },
+        "proof": {
+          "label": "Yang bisa Anda periksa sendiri",
+          "storeTitle": "Toko kami sendiri berjalan di atasnya",
+          "storeText": "Jeffi Stores, toko kami sendiri, berjualan di platform yang sama dengan yang Anda dapatkan.",
+          "storeLink": "Kunjungi toko",
+          "languagesTitle": "{count, plural, other {{count} bahasa}}",
+          "languagesText": "Toko Anda, admin-nya, dan situs ini, dalam bahasa pilihan setiap orang.",
+          "demoTitle": "Coba sebelum membayar",
+          "demoText": "Jelajahi toko demo dan admin-nya di halaman ini. Tanpa daftar.",
+          "demoLink": "Buka demo"
+        },
+        "demo": {
+          "eyebrow": "Coba",
+          "title": "Toko dan admin-nya, siap dijelajahi",
+          "body": "Demo yang berjalan di halaman ini: etalase yang dilihat pelanggan Anda dan admin tempat Anda mengelolanya. Tanpa instalasi, tanpa daftar."
+        }
       }
     },
     "showcaseOffer": {
@@ -709,7 +749,6 @@
     "yourName": "Nama Anda",
     "email": "Email",
     "sending": "Mengirim…",
-    "continueEmail": "Lanjutkan dengan email",
     "codeSentTo": "Masukkan kode 6 digit yang dikirim ke <b>{to}</b>",
     "codeLabel": "Kode 6 digit",
     "signingYouIn": "Sedang memproses masuk…",
@@ -717,7 +756,6 @@
     "signIn": "Masuk",
     "differentEmail": "← Gunakan email lain",
     "or": "atau",
-    "continuePhone": "Lanjutkan dengan nomor telepon",
     "haveAccount": "Sudah punya akun?",
     "newHere": "Baru di Jeffi Commerce?",
     "getStarted": "Mulai",
@@ -727,12 +765,21 @@
     "continueGoogle": "Lanjutkan dengan Google",
     "somethingWrong": "Terjadi kesalahan",
     "invalidMobile": "Masukkan nomor ponsel 10 digit yang valid",
-    "mobileNumber": "Nomor ponsel",
+    "abroadNumber": "Kode saat ini hanya dapat dikirim ke nomor India. Gunakan email Anda, atau tambahkan +91 di depan nomor India.",
+    "identifierLabel": "Email atau nomor ponsel",
+    "enterIdentifier": "Masukkan email atau nomor ponsel Anda",
+    "invalidIdentifier": "Masukkan alamat email atau nomor ponsel 10 digit",
+    "numberEnding": "Nomor ponsel berakhiran {last4}",
+    "linkOtherNumber": "Tautan ini untuk nomor berakhiran {last4}.",
+    "useAnother": "Gunakan nomor atau email lain",
+    "linkUseNumber": "Masuk dengan nomor itu",
+    "linkUseEmail": "Kami belum bisa mengirim kode ke nomor Anda. Masuk dengan email Anda saja.",
+    "linkStay": "Tetap di akun ini",
+    "linkSendFailed": "Kami tidak dapat mengirim kode ke nomor Anda. Masuk dengan email Anda saja.",
+    "linkEnded": "Tautan ini sudah berakhir. Masuk dengan nomor atau email Anda.",
     "sendCode": "Kirim kode",
-    "useEmailInstead": "← Gunakan email saja",
     "continue": "Lanjutkan",
     "checking": "Memeriksa…",
-    "differentNumber": "← Gunakan nomor lain",
     "numberVerified": "Nomor Anda telah diverifikasi. Tambahkan email untuk menyelesaikan — kami juga akan mengirimkan kode ke email tersebut.",
     "numberOnAccount": "Nomor ini terdaftar pada akun <b>{email}</b>. Masukkan email tersebut untuk masuk ke akun itu.",
     "showcaseTitle": "Buat akun Anda",
@@ -759,18 +806,34 @@
       "no_site": "Situs untuk tautan ini tidak dapat ditemukan."
     }
   },
+  "storePreview": {
+    "label": "Pratinjau",
+    "about": "Pratinjau untuk {name}, dibuat oleh Jeffi Commerce. Produk, harga, dan teks hanyalah contoh.",
+    "aboutOwn": "Pratinjau untuk {name}, dibuat oleh Jeffi Commerce. Produk Anda sendiri tampil lebih dulu, sisanya contoh.",
+    "until": "Pratinjau ini bisa dibuka sampai {date}.",
+    "take": "Jadikan toko saya",
+    "later": "Ini berfungsi setelah toko menjadi milik Anda.",
+    "remove": "Hapus",
+    "removeTitle": "Hapus pratinjau ini?",
+    "removeBody": "Pratinjau langsung dihapus, dan kami tidak akan menghubungi Anda lagi.",
+    "removeOnly": "Pratinjau langsung dihapus.",
+    "keep": "Simpan",
+    "failed": "Tidak berhasil. Silakan coba lagi.",
+    "share": "Lihat seperti apa toko online {name} nantinya.",
+    "goneTitle": "Pratinjau ini sudah tidak ada",
+    "goneBody": "Pratinjau ini sudah berakhir atau dihapus. Anda bisa membuka toko sendiri kapan saja.",
+    "goneLink": "Buka Jeffi Commerce"
+  },
   "phone": {
     "lengthError": "Nomor {name} memiliki {len} digit setelah +{code}.",
     "or": "{a} atau {b}"
   },
   "pricing": {
     "metaTitle": "Harga toko online di India",
-    "metaDescription": "Harga bulanan setiap paket Jeffi Commerce sebelum GST, apa saja yang termasuk dalam setiap paket, dan biaya add-on. Bayar bulanan, atau tahunan dan dapatkan 12 bulan dengan harga 10 bulan.",
+    "metaDescription": "Harga bulanan setiap paket Jeffi Commerce termasuk GST, apa saja yang termasuk dalam setiap paket, serta biaya add-on, pesan, dan AI. Bayar bulanan, atau tahunan dan dapatkan 12 bulan dengan harga {months} bulan.",
     "title": "Harga",
     "intro": "Setiap paket sudah termasuk situs toko yang lengkap. Seiring pertumbuhan bisnis Anda, buka lebih banyak fitur platform admin. Bulanan atau tahunan — batalkan kapan saja.",
     "loadingAria": "Memuat Harga",
-    "fromPerMonthGst": "mulai {price}/bln + GST",
-    "extraPerMonthGst": "+{price}/bln + GST",
     "perMonth": "{price}/bln",
     "groups": {
       "domain": "Domain & hosting",
@@ -802,23 +865,86 @@
       "title": "Tidak perlu toko",
       "body": "Keduanya berjalan sendiri, tanpa paket toko.",
       "showcaseCopy": "Situs web satu halaman untuk bisnis Anda, berisi karya, ulasan, dan detail kontak Anda. Pertanyaan langsung masuk kepada Anda.",
-      "showcasePrice": "Uji coba gratis {days} hari, lalu {price}/bulan dari dompet Anda",
+      "showcaseSite": "Situs Anda",
+      "showcaseSitePrice": "Gratis {days, plural, other {{days} hari}}, lalu {price}/bulan",
+      "showcaseLanguages": "Tambah bahasa lain",
+      "showcaseLanguagesPrice": "+{price}/bulan",
+      "showcaseOwnDesign": "Tambah desain khusus untuk Anda",
+      "showcaseOwnDesignPrice": "{price} sekali bayar",
       "showcaseCta": "Buat situs Showcase",
       "apiTitle": "API Pesan & Dokumen",
       "apiCopy": "Kirim email, SMS, dan WhatsApp, serta buat faktur GST, penawaran harga, dan label dalam format PDF, langsung dari aplikasi Anda sendiri.",
       "apiPrice": "Bayar sesuai pemakaian dari dompet Anda, dengan kredit sambutan {credit} untuk memulai",
       "apiCta": "Dapatkan kunci API"
     },
+    "book": {
+      "perMonth": "/bln",
+      "perYear": "/thn",
+      "perMonthTax": "/bln termasuk {tax}",
+      "perYearTax": "/thn termasuk {tax}",
+      "fromPerMonth": "mulai {price}/bln",
+      "taxLine": "{net} + {tax} {name}",
+      "yearDeal": "12 bulan dengan harga {months} bulan",
+      "saveMonths": "{count, plural, other {Hemat {count} bulan}}",
+      "oneSubscription": "Paket dan server dalam satu langganan",
+      "oneSubscriptionTax": "Paket dan server dalam satu langganan, termasuk {tax}",
+      "offerTitle": "Kode {code}: diskon {off} untuk paket Anda {months, plural, other {selama {months} bulan pertama}}",
+      "offerEnds": "hingga {date}",
+      "offerLeft": "{count, plural, other {Tersisa {count} tempat}}",
+      "offerPrice": "Dengan {code}: {price} per bulan {months, plural, other {selama {months} bulan pertama}}",
+      "offerYear": "Dengan {code}: {price} untuk tahun pertama",
+      "sizesTitle": "Harga menurut ukuran server",
+      "sizesIntro": "Setiap toko berjalan di servernya sendiri. Anda memilih ukurannya saat mendaftar dan dapat mengubahnya nanti.",
+      "sizesIntroTax": "Setiap toko berjalan di servernya sendiri. Anda memilih ukurannya saat mendaftar dan dapat mengubahnya nanti. Harga sudah termasuk {tax}.",
+      "sizeCol": "Ukuran server",
+      "ownDbPrice": "{price} dengan database sendiri",
+      "notOnPlan": "Tidak ada di paket ini",
+      "dbExtra": "+{price}/bln",
+      "unitsTitle": "Bayar sesuai pemakaian",
+      "unitsIntro": "Dipotong dari dompet toko Anda saat digunakan. Tidak ada biaya untuk yang tidak Anda gunakan.",
+      "unitsTax": "{tax} dibayar saat mengisi dompet, bukan pada setiap pemakaian.",
+      "designOnceTax": "Dibayar sekali saat mendaftar, termasuk {tax}",
+      "unitsNoTax": "Tidak ada pajak yang ditambahkan pada harga ini.",
+      "designOnce": "Dibayar sekali saat mendaftar",
+      "each": "{price} per item",
+      "freeThenEach": "{count, plural, other {{count} gratis per minggu, lalu {price} per item}}",
+      "countryLabel": "Harga untuk",
+      "faqIncludesAbroad": "Satu langganan untuk paket dan server milik toko Anda sendiri. Di luar India tidak ada pajak yang ditambahkan: harga yang ditampilkan adalah yang Anda bayar. Server dihargai dari tarif komputasi langsung kami, dengan margin yang ditetapkan untuk tiap paket. Tabel menampilkan semua ukuran; Anda memilih ukuran Anda saat mendaftar. Database Anda berjalan di server Anda, atau di database terkelola tersendiri dengan harga bulanan lebih tinggi.",
+      "fallback": "Harga tidak dapat ditampilkan sekarang. Anda akan melihatnya saat mendaftar.",
+      "groups": {
+        "messages": "Pesan",
+        "documents": "Dokumen",
+        "design": "Desain toko",
+        "ai": "AI"
+      },
+      "units": {
+        "sms": "SMS",
+        "whatsapp": "Pesan WhatsApp",
+        "email": "Email",
+        "invoice": "Faktur",
+        "quotation": "Penawaran harga",
+        "receipt": "Kuitansi",
+        "packing_slip": "Slip pengepakan",
+        "label": "Label pengiriman",
+        "purchase_order": "Pesanan pembelian",
+        "site_design_ai": "Desain toko oleh AI",
+        "site_design_theme": "Desain toko dari tema",
+        "studio_change": "Perubahan AI di situs Anda",
+        "showcase_picture": "Gambar buatan AI"
+      }
+    },
     "faq": {
       "title": "Pertanyaan umum",
       "limitedQ": "Apakah situs toko dibatasi pada paket yang lebih murah?",
       "limitedA": "Tidak. Setiap paket — termasuk Basic — dilengkapi situs toko yang lengkap: katalog penuh, keranjang, checkout, daftar keinginan, perbandingan produk, dan bayar di tempat. Perbedaan antarpaket hanya terletak pada seberapa banyak fitur platform admin yang dapat Anda gunakan.",
       "includesQ": "Apa saja yang termasuk dalam harga?",
-      "includesA": "Satu langganan untuk paket dan server khusus toko Anda. Harga ditampilkan sebelum GST; GST {gst} ditambahkan saat checkout. Harga server dihitung dari tarif komputasi terkini kami, dengan margin yang ditetapkan untuk setiap paket. Harga yang ditampilkan adalah ukuran terkecil dari setiap paket; Anda memilih ukurannya saat mendaftar. Database Anda berjalan di server Anda, atau Anda dapat memindahkannya ke database terkelola terpisah dengan biaya bulanan tambahan.",
+      "includesA": "Satu langganan untuk paket dan server milik toko Anda sendiri. Harga sudah termasuk GST {gst}. Server dihargai dari tarif komputasi langsung kami, dengan margin yang ditetapkan untuk tiap paket. Tabel menampilkan semua ukuran; Anda memilih ukuran Anda saat mendaftar. Database Anda berjalan di server Anda, atau di database terkelola tersendiri dengan harga bulanan lebih tinggi.",
       "yearlyQ": "Bulanan atau tahunan — apa bedanya?",
-      "yearlyA": "Paket tahunan ditagih sekali setahun sebesar 10× harga bulanan, sehingga Anda mendapatkan 12 bulan dengan harga 10 bulan. Anda dapat beralih antara bulanan dan tahunan kapan saja dari dasbor penagihan — penurunan paket berlaku pada perpanjangan berikutnya, sedangkan peningkatan paket langsung diterapkan dengan kredit prorata.",
+      "yearlyA": "Paket tahunan ditagih sekali setahun sebesar {months}× harga bulanan, sehingga Anda mendapatkan 12 bulan dengan harga {months} bulan. Anda dapat beralih antara bulanan dan tahunan kapan saja dari dasbor penagihan — penurunan paket berlaku pada perpanjangan berikutnya, sedangkan peningkatan paket langsung diterapkan dengan kredit prorata.",
       "payoutsQ": "Bagaimana cara kerja pencairan dana?",
       "payoutsA": "Pembayaran dari pelanggan Anda dibagi saat checkout dan dicairkan ke rekening bank Anda yang telah diverifikasi, dikurangi biaya platform + gateway. Mingguan secara default, atau harian dengan tambahan biaya 5% dari setiap penjualan.",
+      "saleFeeQ": "Berapa potongan dari setiap penjualan?",
+      "saleFeeA": "Kami mengambil {fee} dari setiap penjualan yang dibayar melalui akun pembayaran kami, dan dari setiap pesanan bayar di tempat (COD) yang uangnya ditagih akun kurir kami; dengan pencairan dana harian menjadi {daily}. Untuk pembayaran melalui akun kami, biaya perusahaan pembayaran juga dipotong. Kami tidak mengambil apa pun dari pembayaran ke akun pembayaran Anda sendiri, UPI ID Anda, atau rekening bank Anda, maupun dari uang tunai yang ditagih akun kurir Anda sendiri.",
       "domainQ": "Apakah saya dapat menggunakan domain sendiri?",
       "upgradeQ": "Apakah saya dapat meningkatkan atau menurunkan paket nanti?",
       "upgradeA": "Kapan saja. Peningkatan paket berlaku langsung — Anda dikenai selisih biayanya dengan kredit prorata. Penurunan paket berlaku pada perpanjangan berikutnya, sehingga Anda tetap dapat menggunakan fitur saat ini hingga saat itu.",
@@ -828,16 +954,11 @@
     "intervalAria": "Periode penagihan",
     "monthly": "Bulanan",
     "yearly": "Tahunan",
-    "saveTwoMonths": "Hemat 2 bulan",
     "mostPopular": "Paling populer",
-    "sizedAtSignup": "Ukuran ditentukan saat mendaftar",
     "from": "mulai dari",
-    "perYearGst": "/thn + GST",
-    "perMonthGst": "/bln + GST",
-    "twelveForTen": "12 bulan dengan harga 10 bulan",
-    "oneSubscription": "Paket & server dalam satu langganan · GST {gst} ditambahkan saat checkout",
     "choose": "Pilih {plan}",
     "billedAnnually": "Ditagih tahunan. Beralih ke bulanan kapan saja dari dasbor penagihan Anda.",
+    "saleFee": "Di luar paket: {fee} dari setiap penjualan yang dibayar melalui akun pembayaran kami, ditambah biaya perusahaan pembayaran. Kami tidak mengambil apa pun dari pembayaran ke akun Anda sendiri atau UPI ID Anda.",
     "blurb": {
       "basic": "Semua yang dibutuhkan untuk memulai — situs toko lengkap + admin inti.",
       "growth": "Penawaran harga, CRM, pengembalian barang, kupon, persediaan.",
@@ -1567,6 +1688,86 @@
     "via": "melalui {channel}",
     "email": "Email"
   },
+  "problems": {
+    "eyebrow": "Bantuan",
+    "title": "Masalah yang dilaporkan",
+    "description": "Masalah yang Anda laporkan dan dipantau tim kami, beserta status masing-masing.",
+    "status": {
+      "new": "Diterima",
+      "investigating": "Sedang diselidiki",
+      "fixing": "Sedang diperbaiki",
+      "fixed": "Sudah diperbaiki",
+      "closed": "Ditutup"
+    },
+    "meaning": {
+      "new": "Laporan Anda sudah kami terima dan akan segera kami periksa.",
+      "investigating": "Tim kami sedang mencari penyebabnya.",
+      "fixing": "Kami sudah tahu penyebabnya dan sedang memperbaikinya.",
+      "fixed": "Sudah diperbaiki. Jika masih terjadi, tambahkan detail di bawah.",
+      "closed": "Masalah ini sudah ditutup."
+    },
+    "reportedOn": "Dilaporkan {date}",
+    "fixedOn": "Diperbaiki {date}",
+    "youWrote": "Yang Anda sampaikan",
+    "additions": "Detail yang Anda tambahkan",
+    "addedOn": "Anda tambahkan pada {date}",
+    "openFile": "Buka {name}",
+    "media": {
+      "image": "Gambar",
+      "video": "Video",
+      "audio": "Audio",
+      "document": "Dokumen"
+    },
+    "add": "Tambah detail",
+    "addLabel": "Detail lainnya",
+    "addPlaceholder": "Apa lagi yang Anda perhatikan? Kapan dan di mana terjadinya?",
+    "attach": "Tambahkan file",
+    "attachHint": "Tangkapan layar, rekaman layar, pesan suara, atau dokumen. Gambar dan dokumen hingga 10 MB, video hingga 25 MB, pesan suara hingga 16 MB.",
+    "filesToSend": "File yang akan dikirim",
+    "removeFile": "Hapus {name}",
+    "fileUnsupported": "{name} tidak dapat ditambahkan. Gunakan gambar, video, pesan suara, atau dokumen seperti PDF.",
+    "fileTooLarge": "{name} terlalu besar. Gambar dan dokumen bisa hingga 10 MB, video hingga 25 MB, dan pesan suara hingga 16 MB.",
+    "tooManyFiles": "Anda dapat mengirim hingga {count} file sekaligus.",
+    "send": "Kirim",
+    "sending": "Mengirim…",
+    "sent": "Terkirim. Tim kami melihatnya bersama masalah ini, dan pesan ini juga ada di chat bantuan Anda.",
+    "sendError": "Tidak dapat mengirim. Coba lagi.",
+    "uploadError": "{name} tidak dapat dikirim. Coba lagi.",
+    "loadError": "Masalah yang Anda laporkan tidak dapat dimuat.",
+    "emptyTitle": "Tidak ada masalah yang dilaporkan",
+    "emptyBody": "Saat Anda memberi tahu kami sesuatu yang tidak berfungsi dan kami memantaunya, masalah itu muncul di sini beserta statusnya."
+  },
+  "help": {
+    "navLabel": "Bantuan",
+    "metaTitle": "Bantuan: pertanyaan, kontak, dan film aplikasi",
+    "metaDescription": "Jawaban atas pertanyaan umum tentang Jeffi Commerce, cara menghubungi tim kami, dan film pendek dari aplikasi aslinya.",
+    "title": "Apa yang bisa kami bantu?",
+    "body": "Jawaban, cara menghubungi kami, dan film aplikasi saat bekerja, dalam satu halaman.",
+    "waysLabel": "Cara mendapatkan bantuan",
+    "owners": {
+      "title": "Sudah punya toko?",
+      "body": "Chat Bantuan ada di setiap halaman dasbor Anda, dan Anda bisa mengikuti setiap masalah yang Anda laporkan sampai selesai diperbaiki.",
+      "dashboard": "Buka dasbor Anda"
+    },
+    "contact": {
+      "title": "Tulis kepada kami",
+      "body": "Untuk hal lainnya, kirim email ke tim kami. Kami membalas lewat email."
+    },
+    "start": {
+      "title": "Baru di sini?",
+      "body": "Mulai dengan nama toko Anda, sisanya kami pandu langkah demi langkah."
+    },
+    "films": {
+      "title": "Lihat cara kerjanya",
+      "body": "Film pendek yang direkam di aplikasi aslinya."
+    },
+    "more": {
+      "title": "Lainnya di situs ini",
+      "tools": "Kalkulator dan generator gratis untuk penjual.",
+      "apis": "API WhatsApp, SMS, email, dan dokumen untuk perangkat lunak Anda sendiri.",
+      "partners": "Untuk akuntan, dealer Tally, agensi, dan kreator yang membawa pedagang."
+    }
+  },
   "console": {
     "nav": {
       "overview": "Ringkasan",
@@ -1589,6 +1790,7 @@
       "billing": "Penagihan",
       "verification": "Verifikasi bisnis",
       "licences": "Lisensi",
+      "problems": "Masalah yang dilaporkan",
       "partner": "Mitra"
     },
     "navGroups": {
@@ -1924,7 +2126,7 @@
     "priceMonth": "{amount}/bulan",
     "note": {
       "freeUntil": "Gratis hingga {date}",
-      "startsOnApproval": "Dimulai setelah pembayaran disetujui",
+      "startsOnApproval": "Dimulai setelah Anda membayar",
       "endsOn": "Berakhir pada {date}",
       "moveBy": "Pindahkan ke langganan Anda paling lambat {date}",
       "move": "Pindahkan ke langganan Anda",
@@ -1934,7 +2136,7 @@
     "toast": {
       "payFailed": "Tidak dapat memulai pembayaran",
       "openingPay": "Membuka Razorpay untuk menyelesaikan pembayaran…",
-      "openingApprove": "Membuka Razorpay untuk menyetujui pembayaran…",
+      "openingApprove": "Membuka Razorpay untuk membayar…",
       "network": "Kesalahan jaringan",
       "cancelFailed": "Tidak dapat membatalkan",
       "sitesCancelled": "Langganan dibatalkan. Situs Anda tetap online hingga akhir siklus penagihan ini.",
@@ -1964,7 +2166,7 @@
       "monthly": "bulanan"
     },
     "notice": {
-      "approveToStart": "Setujui pembayaran di Razorpay untuk memulai langganan Anda.",
+      "approveToStart": "Langganan Anda dimulai setelah Anda membayar di Razorpay. Hanya butuh satu menit.",
       "paymentDue": "<strong>Pembayaran terakhir Anda tidak berhasil.</strong> Razorpay akan mencoba lagi, dan semua layanan tetap berjalan sementara itu.",
       "halted": "<strong>Pembayaran Anda telah terhenti.</strong> Razorpay tidak dapat menagih pembayaran terakhir Anda. Bayar sekarang agar semua layanan tetap berjalan.",
       "haltedGrace": "<strong>Pembayaran Anda telah terhenti.</strong> Razorpay tidak dapat menagih pembayaran terakhir Anda. Bayar sekarang agar semua layanan tetap berjalan — situs Showcase dan add-on akan dinonaktifkan pada {date} jika tetap belum dibayar.",
@@ -1974,7 +2176,7 @@
       "changeFromUpfront": "<strong>Ada perubahan yang menunggu persetujuan Anda.</strong> Total baru {total} mulai {date}, ditambah {upfront} sekarang untuk sisa siklus ini.",
       "legacy": "{count, plural, other {{count} item masih dibayar dari dompet Anda. Tagihan bulanan akan dipindahkan ke satu langganan.}}"
     },
-    "approvePayment": "Setujui pembayaran",
+    "approvePayment": "Bayar sekarang",
     "updateMethod": "Perbarui metode pembayaran",
     "opening": "Membuka…",
     "payNow": "Bayar sekarang",
@@ -2016,7 +2218,7 @@
       "endsOn": "Bebas iklan berakhir pada {date}",
       "removed": "Bebas iklan telah dihapus",
       "confirmRemove": "Hapus bebas iklan? Fitur ini tetap aktif hingga siklus yang telah dibayar berakhir.",
-      "pendingApprove": "Bebas iklan ({price}) sudah ada di langganan Anda. Setujui pembayaran untuk mengaktifkannya.",
+      "pendingApprove": "Bebas iklan ({price}) sudah ada di langganan Anda. Bayar untuk mengaktifkannya.",
       "pendingWait": "Bebas iklan ({price}) sudah ada di langganan Anda. Fitur ini aktif setelah pembayaran berhasil.",
       "until": "Bebas iklan hingga {date}",
       "ending": "Bebas iklan akan berakhir",
@@ -2041,7 +2243,7 @@
       "walletText": "Dibayar dari dompet Anda. Pindahkan ke langganan Anda agar tetap dapat mengirim.",
       "activeUntil": "Aktif hingga {date}. Tambahkan ke langganan Anda agar tetap dapat mengirim.",
       "addToKeep": "Tambahkan ke langganan Anda agar tetap dapat mengirim.",
-      "pendingApprove": "SMS & WhatsApp ({price}) sudah ada di langganan Anda. Setujui pembayaran untuk mengaktifkannya.",
+      "pendingApprove": "SMS & WhatsApp ({price}) sudah ada di langganan Anda. Bayar untuk mengaktifkannya.",
       "pendingWait": "SMS & WhatsApp ({price}) sudah ada di langganan Anda. Fitur ini aktif setelah pembayaran berhasil.",
       "numberAssigned": "nomor telah ditetapkan",
       "waitingNumber": "menunggu nomor Anda dari Jeffi",
@@ -2055,8 +2257,8 @@
       "loadFailed": "Kami tidak dapat memuat detail langganan Anda. Silakan coba lagi sebentar lagi.",
       "dueUpfront": "{upfront} hari ini untuk sisa siklus penagihan ini, lalu {price} mulai {date}.",
       "dueFrom": "{price} mulai {date}, tanggal penagihan rutin Anda.",
-      "dueYearly": "{amount} saat Anda menyetujui, lalu setiap tahun pada tanggal tersebut.",
-      "dueMonthly": "{amount} saat Anda menyetujui, lalu setiap bulan pada tanggal tersebut.",
+      "dueYearly": "{amount} saat Anda membayar, lalu setiap tahun pada tanggal tersebut.",
+      "dueMonthly": "{amount} saat Anda membayar, lalu setiap bulan pada tanggal tersebut.",
       "deadline": "<strong>Atur paling lambat {date}.</strong> Apa pun yang masih dibayar dari dompet setelah itu akan dijeda: situs Showcase akan offline dan add-on akan dinonaktifkan.",
       "onSubscription": "Pada langganan Anda",
       "moving": "Dipindahkan dari dompet",
@@ -2069,7 +2271,7 @@
       "paymentAbove": "<b>Pembayaran:</b> UPI Autopay, kartu, atau eMandate. Untuk tagihan di atas {limit}, UPI akan meminta Anda menyetujui setiap pembayaran. Anda akan menerima pengingat sehari sebelum setiap tagihan.",
       "walletUsage": "<b>Dompet Anda</b> hanya digunakan untuk membayar pemakaian: pesan, dokumen, AI, dan pengiriman.",
       "failed": "Tidak dapat memulai langganan. Silakan coba lagi.",
-      "opening": "Membuka Razorpay untuk menyetujui langganan Anda…",
+      "opening": "Membuka Razorpay untuk membayar langganan Anda…",
       "openingShort": "Membuka Razorpay…",
       "continue": "Lanjutkan ke Razorpay"
     },
@@ -2416,8 +2618,7 @@
     "billing": {
       "label": "Periode penagihan",
       "monthly": "Bulanan",
-      "yearly": "Tahunan",
-      "save": "Hemat 2 bulan"
+      "yearly": "Tahunan"
     },
     "cost": {
       "monthly": "{price}/bulan termasuk GST",
@@ -3222,8 +3423,7 @@
         "intervalAria": "Periode penagihan",
         "monthly": "Bulanan",
         "yearly": "Tahunan",
-        "saveTwo": "Hemat 2 bulan",
-        "billedYearly": "Ditagih tahunan: <b>{price}/thn</b> termasuk GST — bayar harga 10 bulan untuk 12 bulan.",
+        "billedYearly": "Ditagih tahunan: <b>{price}/thn</b> termasuk GST — bayar harga {months} bulan untuk 12 bulan.",
         "addonsFromWallet": "<b>+ {price}/bln untuk add-on</b>, dari dompet — tidak termasuk dalam langganan Anda.",
         "addons": "Add-on",
         "perMonth": "/bln",
@@ -3522,7 +3722,7 @@
       "agree": "Saya menyetujui <agreement>Perjanjian Merchant</agreement>, <terms>Ketentuan</terms>, dan <privacy>Kebijakan Privasi</privacy>, termasuk aturan untuk produk yang saya jual di negara saya, serta mengizinkan pembuatan halaman legal toko saya berdasarkan data ini.",
       "licencesIntro": "Anda harus mengikuti aturan negara Anda untuk produk yang Anda jual dan memiliki izin yang diwajibkan. Lihat bagian 6 dari <a>Perjanjian Merchant</a>.",
       "plan": {
-        "billedYearly": "Ditagih tahunan: <b>{price}/thn</b>, bayar harga 10 bulan untuk 12 bulan.",
+        "billedYearly": "Ditagih tahunan: <b>{price}/thn</b>, bayar harga {months} bulan untuk 12 bulan.",
         "priceYearly": "{year}/thn ({month}/bln)"
       },
       "reachBody": "Email Anda ditampilkan di situs Anda. Nomor telepon Anda dicetak pada faktur; di negara Uni Eropa nomor itu juga tampil di halaman legal.",
@@ -4117,23 +4317,28 @@
     "paidUsed": "Desain AI berbayar Anda telah digunakan. Pembuatan lengkap berikutnya tersedia dari Site Builder setelah toko Anda aktif, dibebankan ke dompet AI Anda."
   },
   "showcaseMultilingual": {
-    "heading": "Multibahasa",
-    "offer": "Tambahkan footer bahasa ke situs Anda dan terjemahkan seluruh halaman, termasuk teks Anda sendiri, ke bahasa yang dipilih setiap pengunjung. {price}, ditagihkan pada langganan Anda.",
-    "toggleAria": "Multibahasa",
+    "heading": "Tampilkan situs Anda dalam lebih banyak bahasa",
+    "what": "Pengunjung memilih bahasa di bagian bawah situs Anda, dan seluruh halaman diterjemahkan, termasuk teks Anda sendiri: {languages}.",
+    "offer": "{price}, ditambahkan ke pembayaran bulanan Anda.",
+    "toggleAria": "Tampilkan situs Anda dalam lebih banyak bahasa",
     "price": "{amount}/bulan",
     "on": "Aktif: pengunjung dapat mengganti bahasa di footer, dan halaman akan diterjemahkan untuk mereka.",
     "onUnpaid": "Aktif, tetapi dijeda: pembayaran otomatis tidak berjalan, sehingga situs ditampilkan dalam bahasa aslinya hingga pembayaran berhasil.",
-    "waiting": "Menunggu persetujuan Anda atas {price} pada langganan Anda.",
-    "approve": "Setujui pembayaran",
+    "waiting": "Selesaikan pembayaran {price} untuk mengaktifkannya.",
+    "startsOn": "Dimulai pada {date}, dengan pembayaran pertama Anda.",
+    "approve": "Selesaikan pembayaran",
     "ending": "Berakhir pada {date}. Hingga saat itu, footer dan terjemahan tetap aktif.",
     "endingSoon": "Berakhir pada akhir bulan tagihan ini.",
-    "needAutopay": "Atur pembayaran otomatis untuk situs ini terlebih dahulu: Multilingual ditagihkan pada langganan Anda.",
-    "confirmTitle": "Nonaktifkan Multilingual?",
+    "needAutopay": "Ini dapat ditambahkan setelah pembayaran bulanan situs Anda berjalan.",
+    "addWhenPaying": "Tambahkan saat Anda membayar situs: centang di langkah di atas.",
+    "confirmTitle": "Nonaktifkan bahasa tambahan?",
     "confirmMessage": "Footer bahasa dan terjemahan tetap aktif hingga akhir bulan yang telah dibayar, setelah itu situs Anda akan ditampilkan dalam satu bahasa.",
+    "confirmMessageNow": "Footer bahasa dan terjemahan dimatikan sekarang, dan situs Anda ditampilkan dalam satu bahasa. Belum ada biaya yang ditagih untuk itu.",
     "confirmLabel": "Nonaktifkan",
-    "added": "Multilingual telah ditambahkan ke langganan Anda.",
-    "removed": "Multilingual akan berakhir pada akhir bulan tagihan ini.",
-    "error": "Tidak dapat memperbarui Multilingual. Silakan coba lagi."
+    "added": "Bahasa tambahan telah ditambahkan ke pembayaran bulanan Anda.",
+    "removed": "Bahasa tambahan berakhir pada akhir bulan tagihan ini.",
+    "removedNow": "Bahasa tambahan sudah dimatikan. Tidak ada biaya yang ditagih untuk itu.",
+    "error": "Tidak dapat mengubah bahasa. Silakan coba lagi."
   },
   "showcase": {
     "yourSite": "Situs Anda",
@@ -4149,10 +4354,9 @@
       "paused": "Dijeda"
     },
     "actions": {
-      "setUpAutopay": "Atur pembayaran otomatis",
-      "approveAutopay": "Setujui pembayaran otomatis",
+      "approveAutopay": "Bayar untuk memublikasikan situs Anda",
       "keepOnline": "Tetap online",
-      "moveToSubscription": "Beralih ke langganan",
+      "moveToSubscription": "Beralih ke pembayaran bulanan",
       "turnOffAutopay": "Nonaktifkan pembayaran otomatis",
       "continueSetup": "Lanjutkan penyiapan",
       "edit": "Edit",
@@ -4161,32 +4365,30 @@
       "newCount": "{count} baru",
       "analytics": "Analitik",
       "domain": "Domain",
-      "hosting": "Hosting",
       "openSite": "Buka situs",
       "open": "Buka",
-      "allSites": "Semua situs",
       "site": "Situs",
       "sites": "Situs"
     },
     "hosting": {
       "notPublished": "Belum dipublikasikan",
-      "moveToSubscription": "Pindahkan ke langganan Anda",
-      "offlineUnlessMoved": "Akan offline pada {date} jika tidak dipindahkan",
+      "moveToSubscription": "Beralih ke pembayaran bulanan",
+      "offlineUnlessMoved": "Akan offline pada {date} jika tidak beralih",
       "paymentFailed": "Pembayaran gagal",
       "offlineUnlessPaid": "Akan offline pada {date} jika tidak dibayar",
-      "payToKeep": "Bayar agar situs tetap online",
+      "payToKeep": "Bayar agar tetap online",
       "trialEnded": "Uji coba gratis telah berakhir",
       "unpaid": "Hosting belum dibayar",
       "offlineUntilPaid": "Offline hingga dibayar",
       "free": "Gratis",
       "freeUntil": "Gratis hingga {date}",
-      "autopayNotApproved": "Pembayaran otomatis belum disetujui",
-      "approveToKeep": "Setujui pembayaran otomatis agar situs tetap online",
-      "online": "Online",
-      "onlineUntil": "Online hingga {date}",
+      "autopayNotApproved": "Pembayaran belum selesai",
+      "approveToKeep": "Selesaikan pembayaran agar tetap online",
+      "online": "Akan offline di akhir bulan ini",
+      "onlineUntil": "Akan offline pada {date}",
       "autopayOff": "Pembayaran otomatis nonaktif",
       "autopaySetAfter": "Pembayaran otomatis aktif · selanjutnya {price}/bulan",
-      "setUpToKeep": "Atur pembayaran otomatis agar situs tetap online",
+      "setUpToKeep": "Bayar agar tetap online setelah itu",
       "paid": "Sudah dibayar",
       "paidUntil": "Dibayar hingga {date}",
       "autopayOn": "Pembayaran otomatis aktif"
@@ -4205,21 +4407,14 @@
       "copyAria": "Salin alamat situs",
       "copy": "Salin",
       "copied": "Disalin",
-      "trialUntil": "Aktifkan pembayaran otomatis agar situs tetap online: tidak ada tagihan hingga {date}, lalu {price}/bulan. Tanpanya, situs akan offline saat masa gratis berakhir.",
-      "trialUntilEnd": "Aktifkan pembayaran otomatis agar situs tetap online: tidak ada tagihan hingga masa gratis berakhir, lalu {price}/bulan. Tanpanya, situs akan offline saat masa gratis berakhir.",
-      "approvePrompt": "Anda telah memulai pembayaran otomatis tetapi belum menyetujuinya. Setujui di Razorpay agar situs tetap online.",
       "firstCharge": "Pembayaran otomatis aktif: tagihan pertama {price}/bulan akan dibebankan pada {date}.",
       "monthlyCharge": "{price}/bulan dibebankan pada langganan Anda setiap bulan.",
-      "endingOn": "Pembayaran otomatis nonaktif: situs akan offline pada {date}.",
-      "endingAtMonthEnd": "Pembayaran otomatis nonaktif: situs akan offline saat bulan yang telah dibayar berakhir.",
-      "turnAutopayOn": "Aktifkan kembali pembayaran otomatis",
-      "legacyBy": "Hosting masih dibayar dari dompet Anda. Pindahkan ke langganan Anda paling lambat {date} agar situs tetap online.",
-      "legacy": "Hosting masih dibayar dari dompet Anda. Pindahkan ke langganan Anda agar situs tetap online.",
-      "openingRazorpay": "Membuka Razorpay untuk menyetujui pembayaran otomatis…",
+      "openingRazorpay": "Membuka Razorpay untuk menyelesaikan pembayaran Anda…",
       "error": "Terjadi kesalahan. Silakan coba lagi.",
       "offConfirmTitle": "Nonaktifkan pembayaran otomatis?",
       "offConfirmUntil": "{host} tetap online hingga {date}, lalu akan offline. Halaman dan pertanyaan masuk Anda tetap disimpan.",
       "offConfirm": "{host} tetap online untuk sementara, lalu akan offline. Halaman dan pertanyaan masuk Anda tetap disimpan.",
+      "offConfirmLanguages": "Bahasa tambahan berakhir pada saat yang sama.",
       "autopayOffDone": "Pembayaran otomatis nonaktif",
       "onSubscription": "Situs Anda termasuk dalam langganan Anda",
       "nowLive": "Situs Anda sudah online",
@@ -4227,17 +4422,12 @@
       "liveAgain": "Situs Anda sudah online kembali",
       "autopaySet": "Pembayaran otomatis sudah diatur",
       "autopayOn": "Aktif",
-      "autopayWaiting": "Menunggu persetujuan Anda",
+      "autopayWaiting": "Menunggu pembayaran Anda",
       "autopayOff": "Nonaktif",
       "autopayNotSetUp": "Belum diatur",
-      "notMade": "Halaman Anda belum dibuat. Selesaikan di editor, lalu publikasikan di sini atau di sana.",
-      "finishPage": "Selesaikan halaman Anda",
-      "notPublished": "Belum dipublikasikan. Memublikasikan akan membuatnya online: gratis {days, plural, other {{days} hari}}, lalu {price}/bulan pada langganan Anda.",
-      "publish": "Publikasikan",
       "onlineSince": "Online sejak {date}. Perubahan yang Anda publikasikan dari editor akan tampil di sini dalam satu menit.",
       "online": "Online. Perubahan yang Anda publikasikan dari editor akan tampil di sini dalam satu menit.",
       "pause": "Jeda situs",
-      "offlineUnpaid": "Offline karena biaya hosting belum dibayar. Pengunjung melihat catatan singkat sebagai pengganti halaman Anda. Halaman dan pertanyaan Anda tetap tersimpan.",
       "pausedNote": "Dijeda: pengunjung melihat catatan singkat sebagai pengganti halaman Anda. Halaman dan pertanyaan Anda tetap tersimpan.",
       "goLive": "Online kembali",
       "status": "Status",
@@ -4247,16 +4437,84 @@
       "newEnquiries": "{count, plural, other {{count} pertanyaan baru}} dari formulir kontak situs Anda.",
       "enquiriesArrive": "Pesan dari formulir kontak situs Anda akan masuk di sini dan ke email Anda.",
       "openEnquiries": "Buka pertanyaan",
-      "visitors": "Pengunjung",
       "visitorsBody": "Siapa yang mengunjungi situs Anda, dari mana asalnya, apa yang mereka ketuk, dan kunjungan mana yang menghasilkan pertanyaan.",
       "openAnalytics": "Buka analitik",
       "stats": {
-        "title": "Ringkasan",
         "newEnquiries": "Pertanyaan baru",
-        "daysPublished": "Hari sejak dipublikasikan",
-        "freeDaysLeft": "Sisa hari gratis",
-        "perMonth": "Per bulan"
+        "daysPublished": "Hari sejak dipublikasikan"
       }
+    },
+    "upgrade": {
+      "title": "Siap berjualan online?",
+      "body": "Dengan toko, pelanggan memesan dan membayar secara online.",
+      "points": {
+        "orders": "Pesanan dengan keranjang dan checkout",
+        "payments": "Pembayaran online",
+        "stock": "Stok yang diperbarui setiap ada pesanan",
+        "delivery": "Pengiriman yang dapat Anda pesan dan lacak"
+      },
+      "carry": "Nama dan detail usaha Anda ikut terbawa.",
+      "action": "Lihat paket toko",
+      "from": "Mulai {price}/bulan",
+      "hide": "Sembunyikan penawaran ini"
+    },
+    "next": {
+      "openSite": "Buka {name} di tab baru",
+      "price": "{price}/bulan",
+      "languages": "Tampilkan juga dalam bahasa lain (+{price}/bulan)",
+      "languagesHint": "Pengunjung memilih {languages} di bagian bawah situs Anda. Dimulai dengan pembayaran pertama Anda.",
+      "finish": {
+        "title": "Situs Anda belum selesai",
+        "body": "Tambahkan detail dan foto Anda, lalu publikasikan.",
+        "action": "Selesaikan situs Anda"
+      },
+      "publish": {
+        "title": "Situs Anda sudah siap",
+        "body": "Publikasikan agar pelanggan dapat menemukannya: gratis {days, plural, other {{days} hari}}, lalu {price}/bulan.",
+        "action": "Publikasikan situs Anda"
+      },
+      "pay": {
+        "title": "Situs Anda online, gratis hingga {date}",
+        "titleSoon": "Situs Anda online dalam masa gratisnya",
+        "body": "Atur pembayaran sekarang agar situs tetap online setelah itu. Tidak ada tagihan hingga {date}.",
+        "bodySoon": "Atur pembayaran sekarang agar situs tetap online setelah masa gratisnya. Tidak ada tagihan sebelum masa itu berakhir.",
+        "action": "Bayar agar situs tetap online"
+      },
+      "finishPay": {
+        "title": "Pembayaran Anda belum selesai",
+        "body": "Anda mulai membayar tetapi belum menyelesaikannya. Hanya butuh satu menit di Razorpay."
+      },
+      "renew": {
+        "title": "Situs Anda akan offline pada {date}",
+        "titleSoon": "Situs Anda akan offline di akhir bulan ini",
+        "body": "Anda menonaktifkan pembayaran bulanan. Aktifkan lagi agar situs tetap online.",
+        "action": "Jaga situs tetap online"
+      },
+      "resume": {
+        "title": "Situs Anda dijeda"
+      },
+      "move": {
+        "title": "Situs Anda masih dibayar dari dompet Anda",
+        "body": "Beralihlah ke pembayaran bulanan agar situs tetap online.",
+        "bodyBy": "Beralihlah ke pembayaran bulanan sebelum {date} agar situs tetap online."
+      },
+      "keep": {
+        "title": "Situs Anda memerlukan pembayaran",
+        "offline": "Situs Anda offline",
+        "body": "Pilih di atas cara mempertahankannya: bayar untuk situs Anda, atau beralih ke toko."
+      },
+      "share": {
+        "title": "Situs Anda online",
+        "body": "Bagikan kepada pelanggan Anda: di WhatsApp, di Instagram, atau di kartu nama Anda.",
+        "bodyFirst": "Pembayaran pertama Anda sebesar {price} dilakukan pada {date}. Sekarang bagikan situs Anda kepada pelanggan.",
+        "action": "Bagikan situs Anda"
+      },
+      "shareCard": "Alamat situs Anda",
+      "ownDomain": "Gunakan domain Anda sendiri",
+      "changeCard": "Ubah situs Anda",
+      "changeBody": "Ubah teks, foto, dan warna Anda kapan saja.",
+      "fromSite": "Dari situs Anda",
+      "paymentCard": "Pembayaran"
     },
     "edit": {
       "metaTitle": "Edit Showcase Anda",

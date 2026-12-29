@@ -100,7 +100,7 @@ function ServiceCard({ service, state, prices, compact, kyb }: { service: ApiSer
   }
 
   return (
-    <section className="ecom-lift relative flex w-full min-w-0 flex-col overflow-hidden rounded-[2rem] border border-border-default bg-surface-elevated p-5 max-md:p-4 sm:p-6">
+    <section className="ecom-lift relative flex w-full min-w-0 flex-col overflow-hidden rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated p-5 max-md:p-4 sm:p-6">
       <Zari className="absolute inset-x-8 top-0" />
       <div className="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
         <div className="flex min-w-0 items-center gap-3">
@@ -120,7 +120,7 @@ function ServiceCard({ service, state, prices, compact, kyb }: { service: ApiSer
           <ul className="mt-5 space-y-2 text-sm text-foreground-secondary">
             {(docsAbroad ? DOCUMENT_POINT_KEYS_ABROAD : info.points).map(key => <li key={key} className="flex gap-2"><Check className="org-gold-text mt-0.5 h-4 w-4 shrink-0" />{t(key)}</li>)}
           </ul>
-          <div className="mt-5 rounded-2xl org-sand p-4">{service === 'messaging' ? <WhatsAppPreview /> : <InvoicePreview currency={india ? undefined : currency} />}</div>
+          <div className="mt-5 rounded-2xl max-md:rounded-xl org-sand p-4">{service === 'messaging' ? <WhatsAppPreview /> : <InvoicePreview currency={india ? undefined : currency} />}</div>
         </>
       )}
 
@@ -137,7 +137,7 @@ function ServiceCard({ service, state, prices, compact, kyb }: { service: ApiSer
       {state.status === 'rejected' && state.note && <p className="mt-4 break-words rounded-xl org-peach px-4 py-3 text-sm text-foreground">{state.note}</p>}
 
       {blocked && (
-        <div className="mt-4 rounded-2xl org-peach px-4 py-3">
+        <div className="mt-4 rounded-2xl max-md:rounded-xl org-peach px-4 py-3">
           <p className="text-sm font-semibold text-foreground">{state.status === 'pending' ? t('services.approveOnceVerified') : t('services.verifyFirst')}</p>
           {compact ? (
             <p className="mt-0.5 text-sm text-foreground-secondary">

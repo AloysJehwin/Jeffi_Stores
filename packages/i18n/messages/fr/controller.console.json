@@ -445,5 +445,178 @@
         "inOwn": "dont {amounts} au taux de chaque prélèvement"
       }
     }
+  },
+  "support": {
+    "tabs": {
+      "inbox": "Boîte de réception",
+      "incidents": "Incidents"
+    },
+    "conversation": {
+      "translateReply": "Traduire en {language}",
+      "translateFailed": "Impossible de traduire la réponse. Réessayez ou envoyez-la telle quelle."
+    },
+    "incidents": {
+      "title": "Incidents",
+      "new": "Nouvel incident",
+      "noun": "incidents",
+      "views": "États des incidents",
+      "viewOpen": "Ouverts",
+      "viewAll": "Tous",
+      "search": "Rechercher un titre ou un #numéro",
+      "filters": "Filtres",
+      "showResults": "Voir les résultats",
+      "any": "Indifférent",
+      "loadError": "Impossible de charger les incidents.",
+      "saveError": "Impossible d’enregistrer l’incident.",
+      "uploadError": "Impossible d’envoyer le fichier.",
+      "emptyOpenTitle": "Aucun incident ouvert",
+      "emptyOpenBody": "Quand des clients écrivent au sujet d’un dysfonctionnement, signalez-le depuis leur conversation : il apparaîtra ici.",
+      "emptyTitle": "Aucun incident ne correspond",
+      "emptyBody": "Essayez un autre état, un autre filtre ou une autre recherche.",
+      "edit": "Modifier l’incident",
+      "status": {
+        "new": "Nouveau",
+        "investigating": "En cours d’analyse",
+        "fixing": "En cours de correction",
+        "fixed": "Corrigé",
+        "closed": "Clos"
+      },
+      "severity": {
+        "critical": "Critique",
+        "major": "Majeur",
+        "minor": "Mineur"
+      },
+      "area": {
+        "storefront": "Boutique en ligne",
+        "checkout": "Validation de la commande",
+        "payments": "Paiements",
+        "orders": "Commandes",
+        "admin": "Administration de la boutique",
+        "messages": "Messages",
+        "domains": "Domaines",
+        "billing": "Facturation",
+        "other": "Autre"
+      },
+      "span": {
+        "minutes": "{m} min",
+        "hours": "{h} h {m} min",
+        "days": "{d} j {h} h"
+      },
+      "cards": {
+        "open": "Incidents ouverts",
+        "critical": "{count, plural, one {{count} critique} many {{count} critiques} other {{count} critiques}}",
+        "toAnswer": "Délai de réponse",
+        "toFix": "Délai de correction",
+        "window": "Médiane, 30 derniers jours"
+      },
+      "list": {
+        "reports": "{count, plural, one {{count} signalement} many {{count} signalements} other {{count} signalements}}"
+      },
+      "form": {
+        "editTitle": "Modifier l’incident #{number}",
+        "withReports": "{count, plural, one {Avec {count} signalement} many {Avec {count} signalements} other {Avec {count} signalements}}",
+        "create": "Créer l’incident",
+        "title": "Titre",
+        "titleHint": "Les personnes qui l’ont signalé voient ce titre dans leur portail.",
+        "titleExample": "Par exemple : le paiement échoue à la validation de la commande",
+        "severity": "Gravité",
+        "area": "Ce qui est touché",
+        "detail": "Détails pour l’équipe",
+        "owner": "Responsable",
+        "state": "État"
+      },
+      "facts": {
+        "firstReport": "Premier signalement",
+        "told": "Personnes prévenues"
+      },
+      "reports": {
+        "title": "Signalements ({count})",
+        "empty": "Aucun signalement pour l’instant. Ajoutez-en un depuis une conversation de la boîte de réception.",
+        "openConversation": "Ouvrir la conversation avec {name}",
+        "remove": "Retirer le signalement de {name}",
+        "told": "Prévenu",
+        "sending": "Envoi en cours",
+        "failed": "Non distribué"
+      },
+      "timeline": {
+        "title": "Chronologie",
+        "empty": "Rien pour l’instant.",
+        "note": "Note interne",
+        "notePlaceholder": "Ajoutez une note interne. Les clients ne la voient jamais.",
+        "addNote": "Ajouter la note",
+        "attach": "Joindre un fichier",
+        "uploading": "Envoi…",
+        "attachHint": "Images et documents jusqu’à 10 Mo, vidéos jusqu’à 25 Mo, messages vocaux jusqu’à 16 Mo.",
+        "opened": "{who} a ouvert l’incident",
+        "status": "{who} a changé l’état de {from} à {to}",
+        "severity": "{who} a fixé la gravité à {to}",
+        "owner": "{who} a désigné {name} comme responsable",
+        "ownerNone": "{who} a retiré le responsable",
+        "edit": "{who} a modifié {field}",
+        "fields": {
+          "title": "le titre",
+          "area": "la zone touchée",
+          "detail": "les détails"
+        },
+        "report": "{who} a ajouté le signalement de {name}",
+        "unreport": "{who} a retiré le signalement de {name}",
+        "file": "{who} a joint un fichier",
+        "notify": "{who} a prévenu les personnes concernées : {sent} envoyés, {failed} non distribués, {refused} injoignables",
+        "ownerNote": "{who} a ajouté des détails",
+        "ownerFile": "{who} a ajouté un fichier",
+        "noted": "{who} a ajouté une note"
+      },
+      "media": {
+        "title": "Ce que la personne a envoyé",
+        "include": "{count, plural, one {Ajouter le fichier envoyé} many {Ajouter les {count} fichiers envoyés} other {Ajouter les {count} fichiers envoyés}}",
+        "notKept": "Seul son nom a été conservé, pas le fichier.",
+        "open": "Ouvrir {name}",
+        "tooLarge": "{name} est trop volumineux. Les images et les documents peuvent faire jusqu’à 10 Mo, les vidéos jusqu’à 25 Mo et les messages vocaux jusqu’à 16 Mo.",
+        "unsupported": "Impossible d’ajouter {name}. Utilisez une image, une vidéo, un message vocal ou un fichier PDF, texte, CSV, JSON, ZIP, Word ou Excel.",
+        "kind": {
+          "image": "Image",
+          "video": "Vidéo",
+          "audio": "Audio",
+          "document": "Document"
+        }
+      },
+      "notify": {
+        "open": "Prévenir les personnes concernées",
+        "title": "Annoncer que #{number} est corrigé",
+        "intro": "Chaque personne qui l’a signalé reçoit ce message une fois, sur le canal où elle a écrit. Là où les 24 heures de WhatsApp sont passées, il part sous forme du modèle d’assistance approuvé.",
+        "message": "Message",
+        "messageHint": "Tout le monde reçoit les mêmes mots. Modifiez-les avant l’envoi.",
+        "defaultText": "Bonne nouvelle : le problème que vous nous avez signalé (#{number} {title}) est corrigé. Merci de nous l’avoir signalé. Si vous le voyez encore, répondez simplement ici.",
+        "who": "Destinataires",
+        "nobody": "Tout le monde a été prévenu.",
+        "again": "{count, plural, one {Renvoyer à {count} personne déjà prévenue} many {Renvoyer à {count} personnes déjà prévenues} other {Renvoyer à {count} personnes déjà prévenues}}",
+        "send": "{count, plural, one {Envoyer à {count} personne} many {Envoyer à {count} personnes} other {Envoyer à {count} personnes}}",
+        "sending": "Envoi…",
+        "sendError": "Impossible d’envoyer le message.",
+        "viaTemplate": "{channel} · modèle (24 heures passées)",
+        "unreachable": "Aucun moyen de les joindre",
+        "pending": "{count, plural, one {C’est corrigé. {count} personne n’a pas encore été prévenue.} many {C’est corrigé. {count} personnes n’ont pas encore été prévenues.} other {C’est corrigé. {count} personnes n’ont pas encore été prévenues.}}",
+        "allTold": "C’est corrigé et toutes les personnes concernées ont été prévenues."
+      },
+      "suggest": {
+        "title": "Plusieurs personnes ont écrit au sujet de la même chose",
+        "line": "{count, plural, one {{count} personne a écrit au sujet de : {words}} many {{count} personnes ont écrit au sujet de : {words}} other {{count} personnes ont écrit au sujet de : {words}}}",
+        "show": "Afficher",
+        "hide": "Masquer",
+        "create": "Ouvrir un incident",
+        "dismiss": "Masquer cette suggestion"
+      },
+      "report": {
+        "button": "Signaler comme incident",
+        "whatTheyWrote": "Ce que {name} a écrit",
+        "excerptHint": "Conservé avec le signalement. Raccourcissez-le si vous voulez.",
+        "openOnes": "Incidents ouverts, les plus proches d’abord",
+        "noneOpen": "Aucun incident ouvert. Créez-en un nouveau.",
+        "addHere": "Ajouter ici",
+        "added": "Ajouté à l’incident #{number}.",
+        "already": "Cette conversation fait déjà partie de l’incident #{number}.",
+        "openIncident": "Ouvrir #{number}"
+      }
+    }
   }
 }

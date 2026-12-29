@@ -65,6 +65,7 @@ import { GST_EXEMPT_REASONS } from '@controller/lib/kyb/requirements'
 import { contactText, EMPTY_CONTACT, type DomainContact } from '../_domains/types'
 import { defaultContact } from '@controller/lib/domains/contact'
 import Ltr from '@/components/ui/Ltr'
+import { storeSlug } from '../_ui/store-name'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 interface Plan {
@@ -120,18 +121,6 @@ interface RestoreArchive {
 }
 const RESTORE_ITEMS = ['database', 'media', 'config'] as const
 
-function slugify(s: string) {
-  return s
-    .toLowerCase()
-    .trim()
-    // 'Café' → 'cafe': NFKD splits off the accent, which is then dropped.
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 63)
-}
-
 // ── Main Wizard ────────────────────────────────────────────────────────────────
 export default function OnboardWizard({
   owner,
@@ -144,6 +133,7 @@ export default function OnboardWizard({
   upgrade,
   computeEnabled = false,
   usdRate = null,
+  yearlyMonths,
 }: {
   /** Shown in the rail with the sign-out button. */
   owner: { email: string; name: string | null }
@@ -163,6 +153,8 @@ export default function OnboardWizard({
   reusingPreviousDetails?: boolean
   /** Rupees to the dollar: outside India the plan's price also reads in dollars, as a guide. */
   usdRate?: number | null
+  /** The months a year paid at once costs (billing's YEARLY_MULTIPLIER, the price book's yearlyMonths). */
+  yearlyMonths: number
 }) {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
@@ -389,25 +381,28 @@ export default function OnboardWizard({
     return c.database || c.media || c.config ? c : undefined
   }, [restoreArchive, restorePick])
 
-  const effectiveSlug = upgrade ? upgrade.slug : slugEdited ? slug : slugify(displayName)
+  const effectiveSlug = upgrade ? upgrade.slug : slugEdited ? slug : storeSlug(displayName)
   const selectedPlan = plans.find(p => p.slug === planSlug)
   const monthly = Number(selectedPlan?.monthly_price_inr ?? 0)
   // The configurator only runs on the Plan step; a draft resumed past it keeps what was chosen there.
   const chosenSpec = compute?.spec ?? init.computeSpec ?? null
   const totalMonth: number | null = compute?.total?.total ?? (typeof init.priceInrMonth === 'number' ? init.priceInrMonth : null)
   const inr = (n: number) => formatPlatformMoney(Math.round(n), { fractionDigits: 0 })
-  // Yearly is charged once a year at 10× the month (2 months free).
+  // As charged and as the pricing page shows it: the month in whole rupees; a year paid at once is yearlyMonths of them.
+  const monthCharge = totalMonth == null ? null : Math.round(totalMonth)
+  const yearCharge = monthCharge == null ? null : monthCharge * yearlyMonths
+  const shownCharge = interval === 'yearly' ? yearCharge : monthCharge
   const priceLabel =
-    totalMonth == null
+    monthCharge == null || yearCharge == null
       ? null
       : interval === 'yearly'
         ? abroad
-          ? t('onboard.intl.plan.priceYearly', { year: inr(totalMonth * 10), month: inr((totalMonth * 10) / 12) })
-          : t('onboard.wizard.priceYearly', { year: inr(totalMonth * 10), month: inr((totalMonth * 10) / 12) })
+          ? t('onboard.intl.plan.priceYearly', { year: inr(yearCharge), month: inr(yearCharge / 12) })
+          : t('onboard.wizard.priceYearly', { year: inr(yearCharge), month: inr(yearCharge / 12) })
         : abroad
-          ? t('compute.perMonth', { price: inr(totalMonth) })
-          : t('onboard.wizard.priceMonthly', { price: inr(totalMonth) })
-  const usd = abroad && usdRate && totalMonth != null ? t('pricing.usd.approx', { amount: usdText(interval === 'yearly' ? totalMonth * 10 : totalMonth, usdRate, locale) }) : null
+          ? t('compute.perMonth', { price: inr(monthCharge) })
+          : t('onboard.wizard.priceMonthly', { price: inr(monthCharge) })
+  const usd = abroad && usdRate && shownCharge != null ? t('pricing.usd.approx', { amount: usdText(shownCharge, usdRate, locale) }) : null
 
   // ── Auto-save draft ──────────────────────────────────────────────────────────
   const autosave = useCallback(
@@ -1005,7 +1000,7 @@ export default function OnboardWizard({
               ) : (
               <>
               {reusingPreviousDetails && (
-                <div className="mb-6 rounded-2xl border border-border-default bg-surface-elevated px-5 max-md:px-4 py-3">
+                <div className="mb-6 rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated px-5 max-md:px-4 py-3">
                   <p className="text-sm text-foreground">
                     {t('onboard.wizard.plan.carriedTitle')}
                   </p>
@@ -1018,7 +1013,7 @@ export default function OnboardWizard({
               <Card title={t('onboard.wizard.plan.card')} className="max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
               <div className="space-y-6">
               <Segmented<Interval> ariaLabel={t('onboard.wizard.plan.intervalAria')} value={interval} onChange={setInterval}
-                options={[{ value: 'monthly', label: t('onboard.wizard.plan.monthly') }, { value: 'yearly', label: t('onboard.wizard.plan.yearly'), count: t('onboard.wizard.plan.saveTwo') }]} />
+                options={[{ value: 'monthly', label: t('onboard.wizard.plan.monthly') }, { value: 'yearly', label: t('onboard.wizard.plan.yearly'), ...(yearlyMonths < 12 ? { count: t('pricing.book.saveMonths', { count: 12 - yearlyMonths }) } : {}) }]} />
               <ComputeConfigurator
                 planSlug={planSlug}
                 onPlanChange={setPlanSlug}
@@ -1030,21 +1025,21 @@ export default function OnboardWizard({
               </div>
               </Card>
               {(totalMonth != null || pickedIds.length > 0) && (
-                <Reveal className="relative mt-4 overflow-hidden rounded-[2rem] org-burgundy-bg p-6 max-md:px-4 sm:p-7">
+                <Reveal className="relative mt-4 overflow-hidden rounded-2xl max-md:rounded-xl org-burgundy-bg p-6 max-md:px-4 sm:p-7">
                   <Zari className="absolute inset-x-0 top-0" />
-                  <div className="text-xs font-bold uppercase tracking-[0.18em]" style={{ color: 'var(--org-gold-soft)' }}>{t('compute.row.plan')}</div>
+                  <div className="text-xs font-bold" style={{ color: 'var(--org-gold-soft)' }}>{t('compute.row.plan')}</div>
                   {selectedPlan && <div className="mt-1 font-display text-2xl font-black break-words">{selectedPlan.name}</div>}
-                  {totalMonth != null && (
+                  {shownCharge != null && (
                     <div className="mt-2">
-                      <CountUp value={interval === 'yearly' ? totalMonth * 10 : totalMonth} format="inr" duration={0.6} className="font-display text-4xl font-black" />
+                      <CountUp value={shownCharge} format="inr" duration={0.6} className="font-display text-4xl font-black" />
                       <p className="mt-1 text-sm" style={SOFT_WHITE}>{[priceLabel, usd].filter(Boolean).join(' · ')}</p>
                     </div>
                   )}
-                  {interval === 'yearly' && totalMonth != null && (
+                  {interval === 'yearly' && yearCharge != null && (
                     <p className="mt-3 text-sm" style={SOFT_WHITE}>
                       {abroad
-                        ? t.rich('onboard.intl.plan.billedYearly', { price: inr(totalMonth * 10), b: chunks => <span className="font-semibold text-white">{chunks}</span> })
-                        : t.rich('onboard.wizard.plan.billedYearly', { price: inr(totalMonth * 10), b: chunks => <span className="font-semibold text-white">{chunks}</span> })}
+                        ? t.rich('onboard.intl.plan.billedYearly', { price: inr(yearCharge), months: yearlyMonths, b: chunks => <span className="font-semibold text-white">{chunks}</span> })
+                        : t.rich('onboard.wizard.plan.billedYearly', { price: inr(yearCharge), months: yearlyMonths, b: chunks => <span className="font-semibold text-white">{chunks}</span> })}
                     </p>
                   )}
                   {pickedIds.length > 0 && (
@@ -1067,7 +1062,7 @@ export default function OnboardWizard({
                           type="button"
                           aria-pressed={on}
                           onClick={() => setAddonIds(on ? addonIds.filter(x => x !== a.id) : [...addonIds, a.id])}
-                          className={`ecom-lift ecom-focus relative flex min-w-0 flex-col justify-start rounded-[1.5rem] p-5 text-start ${on ? 'org-burgundy-bg' : 'org-sand'}`}
+                          className={`ecom-lift ecom-focus relative flex min-w-0 flex-col justify-start rounded-2xl max-md:rounded-xl p-5 text-start ${on ? 'org-burgundy-bg' : 'org-sand'}`}
                         >
                           <span className={`block pe-8 text-sm font-semibold break-words ${on ? 'text-white' : 'text-foreground'}`}>{ADDON_INFO[a.id].name}</span>
                           {/* i18n-keys: controller.ecom.onboard.wizard.addon.* */}
@@ -1101,7 +1096,7 @@ export default function OnboardWizard({
               slug={effectiveSlug}
               onSlug={v => {
                 setSlugEdited(true)
-                setSlug(slugify(v))
+                setSlug(storeSlug(v))
               }}
               categories={productCats}
               onCategories={setProductCats}
@@ -1744,7 +1739,7 @@ export default function OnboardWizard({
                         className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${s.ok ? 'ecom-accent-bg' : 'bg-[var(--org-sand-deep)]'}`}
                       />
                       {/* i18n-keys: controller.ecom.onboard.wizard.subdomain.* */}
-                      <span className="w-20 flex-shrink-0 break-words not-italic text-[10px] text-foreground-muted">{t(`onboard.wizard.subdomain.${s.id}`)}</span>
+                      <span className="w-20 flex-shrink-0 break-words not-italic text-[11px] text-foreground-muted">{t(`onboard.wizard.subdomain.${s.id}`)}</span>
                       <span className="min-w-0 break-all"><Ltr>{s.url}</Ltr></span>
                     </div>
                   ))}

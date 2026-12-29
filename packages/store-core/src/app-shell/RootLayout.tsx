@@ -24,7 +24,7 @@ import { appFromHost } from '@/lib/tenant-registry'
 import { isControllerHost } from '@/lib/tenancy/admin-host'
 import type { StoreConfig } from '@/contexts/StoreConfigContext'
 import { publicManualMethod, shopperManualMethods } from '@/lib/payments/manual-methods/catalog'
-import { resolveGoogleTag, resolveTagManagerId, gtagBootstrapScript, ECOM_CONSENT_REGIONS, ECOM_GTM_ID } from '@/lib/analytics/google-tag'
+import { resolveGoogleTag, resolveTagManagerId, gtagBootstrapScript, ECOM_CONSENT_REGIONS, ecomTagManagerId } from '@/lib/analytics/google-tag'
 import { adsenseClient, adsenseInitScript, adsenseScriptSrc } from '@/lib/analytics/adsense'
 import AdSense from '@/components/visitor/AdSense'
 import ConsentScript from '@/components/visitor/ConsentScript'
@@ -35,6 +35,7 @@ import { storeIsAdFree } from '@/lib/billing/ad-free'
 import { resolveRequestTenantId } from '@/lib/tenancy/request-tenant'
 import { schemes } from '@jeffi/design-tokens'
 import IntlProvider from '@/components/i18n/IntlProvider'
+import FaultWatch from '@/components/shared/fault/FaultWatch'
 import { requestLocale } from '@/lib/i18n/server'
 import { getAppRegion } from '@/lib/i18n/store-formatters'
 import { deliveryIsExtra } from '@/lib/shipping/zones-load'
@@ -107,13 +108,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // Read the browser-safe store config on the server so the very first render
   // (SSR + hydration) already has the true DB-backed values — no client fetch
   // flash on price/GST. Mirrors the /api/store-config payload shape. The region: the store's, India's on the platform.
-  const [c, appRegion] = await Promise.all([getSiteControls(), getAppRegion()])
+  // Reads that don't depend on each other run side by side here and below: every page waits for this layout.
+  const { resolveTenant } = await import('@/lib/tenancy/tenant-context')
+  const [[c, appRegion], aiStorefrontEnabled, tenant] = await Promise.all([
+    Promise.all([getSiteControls(), getAppRegion()]),
+    storefrontAiAllowed().catch(() => false),
+    resolveTenant().catch(() => null),
+  ])
   // The admin's lists offer the statuses of a parcel on its way back when Ship24 reports them.
   const region =
     process.env.JEFFI_APP === 'admin' && !appRegion.isIndia ? await import('@/lib/shipping/aggregators/ship24-account').then(m => m.withReturnLegs(appRegion)).catch(() => appRegion) : appRegion
-  const aiStorefrontEnabled = await storefrontAiAllowed().catch(() => false)
-  const { resolveTenant } = await import('@/lib/tenancy/tenant-context')
-  const tenant = await resolveTenant().catch(() => null)
   const storeSlug = tenant?.slug ?? null
   // Consent Mode + banner on the storefront host only; staff/marketing hosts keep plain measurement.
   const isStorefrontHost =
@@ -143,7 +147,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const adTenantId = (await resolveRequestTenantId()) ?? tenant?.tenantId
   const showAds = !!adClient && !(await storeIsAdFree(adTenantId))
   // ecom's container, else the store's own (its storefront only).
-  const gtmId = isEcomSubdomain ? ECOM_GTM_ID : isStorefrontHost ? resolveTagManagerId(c.marketing.googleTagManagerId) : null
+  const gtmId = isEcomSubdomain ? ecomTagManagerId((await headers()).get('x-pathname')) : isStorefrontHost ? resolveTagManagerId(c.marketing.googleTagManagerId) : null
   const cookieConsent = (hasGoogleTag || showAds || !!gtmId) && isStorefrontHost
   // ecom denies by default only where the law asks for a choice first; its banner is the ecom layout's.
   const ecomConsent = isEcomSubdomain && !!gtmId
@@ -176,7 +180,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     const s = await getWebSurface(sitePreview ? (await headers()).get('x-site-layout') : null, !!sitePreview)
     return s === 'web_mobile' ? 'web_mobile' : 'web'
   }
-  const siteTheme =
+  const publishedTheme = async () =>
     previewTheme ??
     (themedHost
       ? ((isBusinessSubdomain ? await getPublishedTheme('business').catch(() => null) : null) ??
@@ -184,36 +188,45 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       : adminThemed
         ? await getPublishedTheme('store').catch(() => null)
         : null)
-  // The header, footer and announcement bar from Site Builder (phones get their own layout).
-  const siteChrome =
+  const [siteTheme, siteChrome, codeChrome, siteCardStyles, photoCredits] = await Promise.all([
+    publishedTheme(),
+    // The header, footer and announcement bar from Site Builder (phones get their own layout).
     themedHost
-      ? await chromeSurface()
+      ? chromeSurface()
           .then(s => getSiteChrome(isBusinessSubdomain ? 'business' : 'store', s, sitePreview?.draftId))
           .catch(() => null)
-      : null
-  // The AI-written header, footer and announcement bar (AI Site Studio) replace the built-in ones on the storefront.
-  const codeChrome = themedStore
-    ? await chromeSurface()
-        .then(s => loadCodeChrome('store', s, sitePreview))
-        .catch(() => null)
-    : null
-  // The AI-written product card's styles, once, in <head>. A card's own copy can land in a tree the browser never
-  // shows (the 404 page every route carries), which would leave every shown card without them. Loaded only on demand.
-  const siteCardStyles = themedStore
-    ? await Promise.all([import('@/lib/site/card'), import('@/components/visitor/site/code/common/SiteCard')])
-        .then(async ([{ siteCard }, { SiteCardStyles }]) => {
-          const card = await siteCard()
-          return card ? <SiteCardStyles card={card} always /> : null
-        })
-        .catch(() => null)
-    : null
-  // Credits for the stock photos the store shows, under its footer (drawn by ConditionalLayout, never by page code).
-  const photoCredits = themedStore ? await storePhotoCredits(storeSlug ?? 'flagship').catch(() => []) : []
+      : null,
+    // The AI-written header, footer and announcement bar (AI Site Studio) replace the built-in ones on the storefront.
+    themedStore
+      ? chromeSurface()
+          .then(s => loadCodeChrome('store', s, sitePreview))
+          .catch(() => null)
+      : null,
+    // The AI-written product card's styles, once, in <head>. A card's own copy can land in a tree the browser never
+    // shows (the 404 page every route carries), which would leave every shown card without them. Loaded only on demand.
+    themedStore
+      ? Promise.all([import('@/lib/site/card'), import('@/components/visitor/site/code/common/SiteCard')])
+          .then(async ([{ siteCard }, { SiteCardStyles }]) => {
+            const card = await siteCard()
+            return card ? <SiteCardStyles card={card} always /> : null
+          })
+          .catch(() => null)
+      : null,
+    // Credits for the stock photos the store shows, under its footer (drawn by ConditionalLayout, never by page code).
+    themedStore ? storePhotoCredits(storeSlug ?? 'flagship').catch(() => []) : [],
+  ])
   const consoleTheme = !siteTheme && (isControllerSubdomain || (app === 'admin' && !isFormsSubdomain && !isDocumentSubdomain && !isVaultSubdomain && !isCertPortalSubdomain && !isEcomSubdomain))
   const siteThemeCss = siteTheme
     ? `${cssVarsRule('body.site-theme.site-theme', themeCssVars(siteTheme))}${brandContrastCss(siteTheme)}body.site-theme{font-family:var(--font-body),system-ui,sans-serif}`
     : null
   const consentBootstrap = hasGoogleTag ? googleTag! : showAds || gtmId ? { tagIds: [], conversionSendTo: null } : null
+  const [poweredBy, storefrontOrigin, storefrontText, deliveryExtra, { locale, dir }] = await Promise.all([
+    currentPoweredByVisible(!c.flags.poweredByEnabled),
+    app === 'business' ? storeBaseUrlAsync().catch(() => undefined) : undefined,
+    contentLocaleForRequest().then(l => localizeStorefrontContent(c.storefront, l)),
+    deliveryIsExtra(region),
+    requestLocale(),
+  ])
   const initialStoreConfig: StoreConfig = {
     slug: storeSlug,
     identity: {
@@ -242,22 +255,21 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       digitalProductsEnabled: c.flags.digitalProductsEnabled,
       subscriptionsEnabled: c.flags.subscriptionsEnabled,
       vaultDownloadsEnabled: c.flags.vaultDownloadsEnabled,
-      poweredBy: await currentPoweredByVisible(!c.flags.poweredByEnabled),
+      poweredBy,
     },
     ecomOrigin: ecomOrigin(),
-    storefrontOrigin: app === 'business' ? await storeBaseUrlAsync().catch(() => undefined) : undefined,
+    storefrontOrigin,
     orderAutoCancelMinutes: c.values.orderAutoCancelMinutes,
     storefront: {
       featuredLimit: c.storefront.featuredLimit,
       newArrivalsLimit: c.storefront.newArrivalsLimit,
-      metaTagline: (await localizeStorefrontContent(c.storefront, await contentLocaleForRequest())).metaTagline,
+      metaTagline: storefrontText.metaTagline,
     },
     chrome: siteChrome,
     manualMethods: c.flags.manualPaymentsEnabled ? shopperManualMethods(c).map(publicManualMethod) : [],
     region,
-    deliveryExtra: await deliveryIsExtra(region),
+    deliveryExtra,
   }
-  const { locale, dir } = await requestLocale()
   const fontCss = scriptFontCss(locale)
   return (
     // Vault: dark html/body so iOS/macOS overscroll bounce never reveals the light store surface.
@@ -330,6 +342,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {showAds && <AdSense />}
         {themedStore && <NavigationProgress />}
         <IntlProvider>
+        <FaultWatch />
         <ConditionalLayout
           initialStoreConfig={initialStoreConfig}
           isFormsSubdomain={isFormsSubdomain}

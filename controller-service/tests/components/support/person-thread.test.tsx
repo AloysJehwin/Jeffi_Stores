@@ -170,6 +170,46 @@ describe('PersonThread', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Support' }))
     await waitFor(() => expect(screen.getByRole('button', { name: /^Assignee/ }).textContent).toContain('Support team'))
     expect(bodies(/\/people\/w1$/, 'PATCH')).toEqual([{ takeover: true }, { takeover: false }, { assigneeRole: 'support', assigneeId: null }])
+    // The hand-over note closes with its "×"; this hand-over stays closed on this device.
+    fireEvent.click(within(screen.getByRole('note')).getByRole('button', { name: 'Close note' }))
+    expect(screen.queryByText('Handed off: Wants a demo')).toBeNull()
+  })
+
+  it('on a phone: the name, one status line, the main action, and the other rows gone', async () => {
+    const mm = window.matchMedia
+    window.matchMedia = ((q: string) => ({ matches: /max-width/.test(q), media: q, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false })) as typeof window.matchMedia
+    try {
+      show()
+      await screen.findByText('My store is slow')
+      const line = () => document.querySelector('[data-chat-status]')?.textContent
+      expect(line()).toBe('Unassigned')
+      expect(screen.queryByRole('group', { name: 'Status' })).toBeNull()
+      expect(screen.queryByText('Test Store · owner@example.test')).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Assign to me' }))
+      await waitFor(() => expect(line()).toBe('You'))
+      expect(screen.queryByRole('button', { name: 'Assign to me' })).toBeNull()
+      expect(bodies(/\/people\/c1$/, 'PATCH')).toContainEqual({ assigneeId: 'u1' })
+      // The rest are rows of the "…" menu.
+      expect(screen.getByRole('menuitem', { name: /^Assignee/ })).toBeTruthy()
+      expect(screen.getByRole('menuitem', { name: 'Chat language' })).toBeTruthy()
+    } finally {
+      window.matchMedia = mm
+    }
+  })
+
+  it("shows their words in the member's chat language, the original one tap away", async () => {
+    timeline = { all: [fromOwner(ownerMsg({ id: 'hi1', body: 'मेरा स्टोर बहुत धीमा है' }))] }
+    const base = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (input: string, init?: RequestInit) =>
+      /\/people\/c1\/translate$/.test(String(input)) ? json({ translations: { hi1: 'My store is very slow' }, skipped: [], walletEmpty: false }) : base(input, init)
+    )
+    show()
+    expect(await screen.findByText('My store is very slow')).toBeTruthy()
+    expect(bodies(/\/people\/c1\/translate$/, 'POST')).toEqual([{ lang: 'en', ids: ['hi1'] }])
+    fireEvent.click(screen.getByRole('button', { name: 'Translated from Hindi · Show original' }))
+    expect(screen.getByText('मेरा स्टोर बहुत धीमा है')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Show translation' }))
+    expect(screen.getByText('My store is very slow')).toBeTruthy()
   })
 
   it('says why the person could not be loaded', async () => {

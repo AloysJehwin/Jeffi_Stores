@@ -160,12 +160,13 @@ export default function AnalyticsClient() {
       )}
       {current && (
         <>
+          {/* A phone chooses the board in the sheet of the view's one line. */}
           {options.length > 1 && (
-            <div className="max-w-sm">
+            <div className="max-w-sm max-md:hidden">
               <AdminSelect label={t('dashboard')} value={current.id} options={options} onChange={setSelected} />
             </div>
           )}
-          <DashboardView key={current.id} doc={current} onChange={replace} opener={customise} />
+          <DashboardView key={current.id} doc={current} onChange={replace} opener={customise} boards={options} onBoard={setSelected} />
         </>
       )}
       {dialog === 'new' && <NewDashboardDialog onClose={() => setDialog(null)} onCreated={added} />}

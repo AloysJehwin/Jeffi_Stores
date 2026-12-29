@@ -12,16 +12,17 @@ vi.mock('@/lib/catalog/shelf', () => ({
   adjustStock: vi.fn(),
   moveStock: vi.fn(),
   getBatchesAtLocation: vi.fn(),
+  deleteEmptyStock: vi.fn(),
 }))
 vi.mock('@/lib/warehouses/routing', () => ({ recomputeOpenOrders: vi.fn().mockResolvedValue(0) }))
 
 // ── Imports ───────────────────────────────────────────────────────────────────
 
-import { GET, POST } from '@admin/app/api/(admin)/admin/shelving/stock/route'
+import { GET, POST, DELETE } from '@admin/app/api/(admin)/admin/shelving/stock/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne } from '@/lib/shared/db'
-import { getStockAtLocation, getStockForProduct, adjustStock, moveStock, getBatchesAtLocation } from '@/lib/catalog/shelf'
+import { getStockAtLocation, getStockForProduct, adjustStock, moveStock, getBatchesAtLocation, deleteEmptyStock } from '@/lib/catalog/shelf'
 import { recomputeOpenOrders } from '@/lib/warehouses/routing'
 
 const mockAuth = vi.mocked(authenticateAdmin)
@@ -283,5 +284,109 @@ describe('POST /api/admin/shelving/stock', () => {
       const res = await POST(makePostReq({ location_id: 'loc-1', product_id: 'prod-1', quantity_change: 5 }))
       expect(res.status).toBe(500)
     })
+  })
+})
+
+describe('POST /api/admin/shelving/stock: measured amounts', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockAuth.mockResolvedValue(ADMIN as any)
+    mockHasScope.mockReturnValue(true)
+  })
+
+  it('keeps the decimals of a measured adjustment (2.5 kg is not 2)', async () => {
+    mockQueryOne.mockResolvedValueOnce({ q: '10' } as any).mockResolvedValueOnce({ total: '0' } as any)
+    mockAdjustStock.mockResolvedValueOnce({ quantity: 2.5 } as any)
+    const res = await POST(makePostReq({ location_id: 'loc-1', product_id: 'prod-1', quantity_change: '2.5' }))
+    expect(res.status).toBe(200)
+    expect(mockAdjustStock).toHaveBeenCalledWith('loc-1', 'prod-1', null, null, 2.5, 'adjustment', 'admin-1')
+  })
+
+  it('takes the exact rest of a measured stock, which floating point makes look like too much', async () => {
+    mockQueryOne.mockResolvedValueOnce({ q: '3.300' } as any).mockResolvedValueOnce({ total: '1.100' } as any)
+    mockAdjustStock.mockResolvedValueOnce({ quantity: 2.2 } as any)
+    const res = await POST(makePostReq({ location_id: 'loc-1', product_id: 'prod-1', quantity_change: 2.2 }))
+    expect(res.status).toBe(200)
+    expect(mockAdjustStock).toHaveBeenCalledWith('loc-1', 'prod-1', null, null, 2.2, 'adjustment', 'admin-1')
+    mockQueryOne.mockResolvedValueOnce({ q: '3.300' } as any).mockResolvedValueOnce({ total: '1.100' } as any)
+    const more = await POST(makePostReq({ location_id: 'loc-1', product_id: 'prod-1', quantity_change: 2.3 }))
+    expect(more.status).toBe(409)
+    expect((await more.json()).error).toContain('only 2.2 unallocated')
+  })
+
+  it('keeps the decimals of a measured move', async () => {
+    mockMoveStock.mockResolvedValueOnce({ crossWarehouse: false })
+    const res = await POST(makePostReq({ action: 'move', from_location_id: 'loc-1', to_location_id: 'loc-2', product_id: 'prod-1', quantity: 0.75 }))
+    expect(res.status).toBe(200)
+    expect(mockMoveStock).toHaveBeenCalledWith('loc-1', 'loc-2', 'prod-1', null, null, 0.75, 'admin-1')
+  })
+
+  it('still refuses a missing change', async () => {
+    const res = await POST(makePostReq({ location_id: 'loc-1', product_id: 'prod-1', quantity_change: null }))
+    expect(res.status).toBe(400)
+  })
+})
+
+describe('DELETE /api/admin/shelving/stock', () => {
+  const del = (params: Record<string, string>) => {
+    const url = new URL('http://localhost/api/admin/shelving/stock')
+    for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v)
+    return DELETE(new NextRequest(url.toString(), { method: 'DELETE' }))
+  }
+  const mockDeleteEmpty = vi.mocked(deleteEmptyStock)
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockAuth.mockResolvedValue(ADMIN as any)
+    mockHasScope.mockReturnValue(true)
+  })
+
+  it('returns 401 when not authenticated', async () => {
+    mockAuth.mockResolvedValue(null as any)
+    expect((await del({ location_id: 'loc-1', product_id: 'prod-1' })).status).toBe(401)
+    expect(mockDeleteEmpty).not.toHaveBeenCalled()
+  })
+
+  it('needs shelving:write', async () => {
+    mockHasScope.mockReturnValue(false)
+    expect((await del({ location_id: 'loc-1', product_id: 'prod-1' })).status).toBe(403)
+    expect(mockHasScope).toHaveBeenCalledWith('super_admin', ['inventory'], 'shelving:write')
+    expect(mockDeleteEmpty).not.toHaveBeenCalled()
+  })
+
+  it('needs the location', async () => {
+    expect((await del({ product_id: 'prod-1' })).status).toBe(400)
+  })
+
+  it('deletes an empty row of a product line', async () => {
+    mockDeleteEmpty.mockResolvedValueOnce(true)
+    const res = await del({ location_id: 'loc-1', product_id: 'prod-1' })
+    expect(res.status).toBe(200)
+    expect(mockDeleteEmpty).toHaveBeenCalledWith('loc-1', { productId: 'prod-1', variantId: null, subVariantId: null })
+  })
+
+  it('finds the product of a sub-variant line', async () => {
+    mockQueryOne.mockResolvedValueOnce({ product_id: 'prod-9' } as any)
+    mockDeleteEmpty.mockResolvedValueOnce(true)
+    const res = await del({ location_id: 'loc-1', variant_id: 'var-1', sub_variant_id: 'sv-1' })
+    expect(res.status).toBe(200)
+    expect(mockDeleteEmpty).toHaveBeenCalledWith('loc-1', { productId: 'prod-9', variantId: 'var-1', subVariantId: 'sv-1' })
+  })
+
+  it('says 404 when the line is not on that shelf', async () => {
+    mockDeleteEmpty.mockResolvedValueOnce(false)
+    expect((await del({ location_id: 'loc-1', product_id: 'prod-1' })).status).toBe(404)
+  })
+
+  it('refuses with 409 a row that still holds stock', async () => {
+    mockDeleteEmpty.mockRejectedValueOnce(new Error('This shelf still holds stock of it'))
+    const res = await del({ location_id: 'loc-1', product_id: 'prod-1' })
+    expect(res.status).toBe(409)
+    expect((await res.json()).error).toBe('This shelf still holds stock of it')
+  })
+
+  it('returns 500 on other errors', async () => {
+    mockDeleteEmpty.mockRejectedValueOnce(new Error('boom'))
+    expect((await del({ location_id: 'loc-1', product_id: 'prod-1' })).status).toBe(500)
   })
 })

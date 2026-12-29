@@ -70,7 +70,7 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
       {header}
       <div className="space-y-6 max-md:space-y-4">
         {deadline && (
-          <div className="rounded-2xl org-gold-soft px-5 py-3 text-sm text-foreground">
+          <div className="rounded-2xl max-md:rounded-xl org-gold-soft px-5 py-3 text-sm text-foreground">
             {t.rich('billing.subscribe.deadline', { date: fmtDate(deadline, locale), strong: chunks => <strong>{chunks}</strong> })}
           </div>
         )}

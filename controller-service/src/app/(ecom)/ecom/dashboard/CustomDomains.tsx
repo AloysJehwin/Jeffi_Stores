@@ -55,7 +55,7 @@ function DnsRecord({ type, name, value, note }: { type: string; name: string; va
   }
   return (
     <li className="flex items-start gap-3 rounded-xl border border-border-default/60 bg-surface-elevated px-3 py-2.5 text-xs">
-      <span className="org-gold-soft shrink-0 rounded-md px-1.5 py-0.5 font-mono font-semibold text-foreground">{type}</span>
+      <span className="org-gold-soft shrink-0 rounded-lg px-1.5 py-0.5 font-mono font-semibold text-foreground">{type}</span>
       <dl className="grid min-w-0 flex-1 grid-cols-1 gap-x-3 gap-y-0.5 sm:grid-cols-[auto_minmax(0,1fr)]">
         <dt className="text-foreground-muted">{t('domains.records.name')}</dt>
         <dd className="min-w-0 break-all font-mono text-foreground">{name}</dd>
@@ -201,7 +201,7 @@ export default function CustomDomains({
         <ul className="space-y-3">
           {domains.map((d, i) => (
             <Reveal as="li" key={d.id} delay={i * 0.07} y={12}>
-              <div data-list-card="" className="ecom-lift rounded-2xl border border-border-default bg-surface p-4 text-sm">
+              <div data-list-card="" className="ecom-lift rounded-2xl max-md:rounded-xl border border-border-default bg-surface p-4 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
                     {d.status === 'verified' ? (

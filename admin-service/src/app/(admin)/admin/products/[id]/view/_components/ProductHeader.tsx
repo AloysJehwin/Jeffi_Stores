@@ -2,13 +2,12 @@
 
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { BarChart3, Sparkles, Star } from 'lucide-react'
-import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
+import { BarChart3, Sparkles } from 'lucide-react'
 import CopySku from '@/components/ui/CopySku'
 import { ap } from '@/lib/shared/admin-path'
 import ShareMenu from '@/components/admin/share/ShareMenu'
-import { RequireWrite } from '@/contexts/AdminScopesContext'
-import { ACTIVE_STATUS, DetailHeader, StatusBadge, ViewDraftLink, badgeCls } from '@/components/admin/kit'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { ACTIVE_STATUS, DetailHeader, StatusBadge, ViewDraftLink } from '@/components/admin/kit'
 import { phoneIcon } from '@/components/admin/kit/phone-icon'
 import type { HeldDraft } from './product-view'
 import Ltr from '@/components/ui/Ltr'
@@ -30,21 +29,15 @@ export function ProductHeader({
 }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
+  const canWrite = useCanWrite('products')
   return (
     <DetailHeader
       back={{ href: ap('/admin/products'), label: t('products.page.title') }}
       title={p.name}
-      status={
-        <>
-          <StatusBadge status={String(!!p.is_active)} map={ACTIVE_STATUS} label={p.is_active ? tc('status.active') : tc('status.inactive')} />
-          {p.is_featured && (
-            <span className={`${badgeCls('amber')} inline-flex items-center gap-1`}>
-              <Star className="h-3 w-3 fill-current" /> {t('products.view.featuredBadge')}
-            </span>
-          )}
-          <ProductWarningBadges fragile={p.fragile} hazardous={p.hazardous} flammable={p.flammable} />
-        </>
-      }
+      // Edit stays beside "…" on phones; the rest folds.
+      primary={!heldDraft && canWrite ? { label: tc('actions.edit'), onClick: onEdit } : undefined}
+      // One state under the actions; featured and the handling warnings are in the summary below.
+      states={<StatusBadge status={String(!!p.is_active)} map={ACTIVE_STATUS} label={p.is_active ? tc('status.active') : tc('status.inactive')} />}
       subtitle={
         p.sku ? (
           <span className="inline-flex max-w-full items-center gap-1 font-mono text-xs">
@@ -67,15 +60,7 @@ export function ProductHeader({
             <BarChart3 aria-hidden className="h-4 w-4 md:hidden" />
             {t('products.view.analytics')}
           </Link>
-          {heldDraft ? (
-            <ViewDraftLink held={heldDraft} />
-          ) : (
-            <RequireWrite scope="products:write">
-              <button type="button" onClick={onEdit} className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600">
-                {tc('actions.edit')}
-              </button>
-            </RequireWrite>
-          )}
+          {heldDraft && <ViewDraftLink held={heldDraft} />}
         </>
       }
     />

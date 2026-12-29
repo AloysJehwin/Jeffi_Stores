@@ -3,6 +3,7 @@ import { intlTag } from '@jeffi/i18n'
 import { fmt, fmtIn } from '../_components/finance'
 import Rise from '../wallet/Rise'
 import Ltr from '@/components/ui/Ltr'
+import { cardCls } from '../_components/surface'
 
 /** currency/total: an invoice in the store's own currency. error 'lut_missing': held, no number yet (platform-invoice.ts). */
 export interface InvoiceRow { id: string; kind: string; number: string | null; view_url: string | null; total_inr: string; currency?: string | null; total?: string | null; error?: string | null; issued_at: Date | string }
@@ -20,8 +21,8 @@ export default function Invoices({ rows }: { rows: InvoiceRow[] }) {
   const number = (r: InvoiceRow) => (r.number ? <Ltr>{r.number}</Ltr> : t('billing.invoices.held'))
   const held = rows.some(r => !r.number)
   return (
-    <section className="rounded-2xl border border-border-default bg-surface-elevated p-6 max-md:p-4">
-      <h2 className="mb-1 text-sm font-semibold uppercase tracking-widest text-foreground-muted">{t('billing.invoices.title')}</h2>
+    <section data-card="" className={cardCls}>
+      <h2 className="mb-1 text-base font-semibold text-foreground">{t('billing.invoices.title')}</h2>
       <p className="text-sm text-foreground-secondary">{rows.length === 0 ? t('billing.invoices.empty') : t('billing.invoices.note')}</p>
       {held && <p className="mt-2 text-sm text-foreground-secondary">{t('billing.invoices.heldWhy')}</p>}
       {rows.length > 0 && (

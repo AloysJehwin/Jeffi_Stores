@@ -135,6 +135,56 @@ export function phoneFacts() {
   }
   walk(main, 0)
 
+  // Coloured notes: the outermost boxes with a tinted fill and a sentence in them, how many lines of words high, and
+  // whether a button in them closes them (an "×" icon, or a close or dismiss label).
+  const tinted = el => {
+    const c = css(el).backgroundColor
+    if (alpha(c) <= 0.05) return false
+    const ok = /oklch\(\s*[\d.%]+\s+([\d.]+)/.exec(c)
+    if (ok) return parseFloat(ok[1]) > 0.02
+    const m = /rgba?\(([^)]+)\)/.exec(c)
+    if (!m) return false
+    const [r, g, b] = m[1].split(/[,/ ]+/).filter(Boolean).map(parseFloat)
+    return Math.max(r, g, b) - Math.min(r, g, b) > 10
+  }
+  const CLOSE = /close|dismiss|hide|×|✕/i
+  const closes = el => [...el.querySelectorAll('button, [role="button"]')].some(b => seen(b) && (!!b.querySelector('svg.lucide-x') || CLOSE.test(`${b.getAttribute('aria-label') || ''} ${b.getAttribute('title') || ''} ${words(b)}`)))
+  const notes = []
+  const noteIn = el => {
+    for (const c of el.children) {
+      if (notes.length >= 40 || !seen(c) || design(c) || c.matches('button, a[href], input, select, textarea, [role="button"], [role="dialog"], svg')) continue
+      const r = c.getBoundingClientRect()
+      if (r.width >= vw * 0.5 && r.height >= 24 && tinted(c) && words(c).length >= 20 && !c.querySelector('table, input, select, textarea')) {
+        const s = css(c), t = c.querySelector('p') ?? c
+        const lh = parseFloat(css(t).lineHeight) || parseFloat(css(t).fontSize) * 1.4 || 20
+        notes.push({ y: round(r.top + scrollY), h: round(r.height), lines: round((r.height - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom)) / lh), close: closes(c), role: c.getAttribute('role') || '', text: words(c).slice(0, 40), at: place(c), cls: cls(c) })
+        continue
+      }
+      noteIn(c)
+    }
+  }
+  noteIn(main)
+
+  // Where the content starts: the first list, table, card, chat log or area marked data-content; else the first block
+  // or card that is no note and no control bar. What stands above it is the page's top.
+  const CONTENT = '[data-content], [role="log"], table, [data-list-card], [data-card]'
+  const marked = [...main.querySelectorAll(CONTENT)].filter(el => seen(el) && layer(el) === 'page' && !design(el)).slice(0, 12).map(el => ({ top: round(el.getBoundingClientRect().top + scrollY), at: place(el), text: words(el).slice(0, 40) }))
+  const boxes = [...blocks, ...cards].filter(b => !/(^|\s)(max-md:)?h-control(\s|$)/.test(b.cls ?? '') && !notes.some(n => n.y === b.top)).map(b => ({ top: b.top, at: b.cls, text: b.text ?? '' }))
+  const tops = marked.length ? marked : boxes
+  const content = tops.length ? tops.reduce((p, q) => (q.top < p.top ? q : p)) : null
+
+  // Chips that are words, not controls (a status, a count): small pills with a fill or a border, above the content.
+  const chips = []
+  const end = content ? content.top : innerHeight
+  for (const el of main.querySelectorAll('span, div, p, li')) {
+    if (chips.length >= 120) break
+    const r = el.getBoundingClientRect()
+    if (r.top + scrollY >= end || r.height >= 30 || r.height < 12 || r.width > vw * 0.5) continue
+    if (!seen(el) || el.closest('button, a[href], [role="button"], [role="tab"]') || design(el) || !boxed(el) || !words(el)) continue
+    if (parseFloat(css(el).borderTopLeftRadius) < r.height / 2 - 1) continue
+    chips.push({ y: round(r.top + scrollY), h: round(r.height), x: round(r.left), w: round(r.width), text: words(el).slice(0, 40), layer: layer(el), at: place(el) })
+  }
+
   // Text under 12 px: a count per size, and the first few of each with their place.
   const small = {}, smallAt = []
   const texts = document.createTreeWalker(main, NodeFilter.SHOW_TEXT)
@@ -148,5 +198,5 @@ export function phoneFacts() {
   }
   const h1 = main.querySelector('h1')
   const bars = [...document.querySelectorAll('body *')].filter(el => css(el).position === 'fixed' && seen(el)).map(el => { const r = el.getBoundingClientRect(); return { top: round(r.top), bottom: round(innerHeight - r.bottom), h: round(r.height), w: round(r.width), cls: cls(el).split(' ').slice(0, 6).join(' ') } }).filter(b => b.w > vw * 0.5).slice(0, 6)
-  return { vw, height: document.documentElement.scrollHeight, h1: h1 && seen(h1) ? { x: round(h1.getBoundingClientRect().left), y: round(h1.getBoundingClientRect().top + scrollY), size: parseFloat(css(h1).fontSize), text: words(h1).slice(0, 60) } : null, controls: controls.slice(0, 600), rows: rows.slice(0, 80), blocks: blocks.slice(0, 120), cards: cards.slice(0, 120), bare: bare.slice(0, 80), small, smallAt: smallAt.slice(0, 40), bars }
+  return { vw, vh: innerHeight, content, chips, notes, height: document.documentElement.scrollHeight, h1: h1 && seen(h1) ? { x: round(h1.getBoundingClientRect().left), y: round(h1.getBoundingClientRect().top + scrollY), size: parseFloat(css(h1).fontSize), text: words(h1).slice(0, 60) } : null, controls: controls.slice(0, 600), rows: rows.slice(0, 80), blocks: blocks.slice(0, 120), cards: cards.slice(0, 120), bare: bare.slice(0, 80), small, smallAt: smallAt.slice(0, 40), bars }
 }

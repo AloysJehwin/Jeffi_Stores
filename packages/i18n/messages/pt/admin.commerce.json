@@ -1181,10 +1181,6 @@
       "description": "Crie um novo produto no seu estoque"
     },
     "edit": {
-      "errorTitle": "Não foi possível carregar a página de edição do produto",
-      "errorBody": "Ocorreu um erro inesperado ao exibir esta página.",
-      "reference": "Referência: {digest}",
-      "reload": "Recarregar",
       "title": "Editar produto",
       "draftTitle": "Editar rascunho",
       "draftTitleNamed": "Editar rascunho · {name}",
@@ -1381,6 +1377,16 @@
       "units": {
         "same": "{count, plural, one {Aplica-se à sua única variante} many {Igual para todas as {count} variantes} other {Igual para todas as {count} variantes}}",
         "different": "Vendido em unidades diferentes: veja as variantes abaixo"
+      },
+      "overview": {
+        "mrp": "MRP {price}",
+        "listPrice": "Preço de tabela {price}",
+        "exGst": "{price} sem GST",
+        "listedOnline": "{qty} publicados on-line",
+        "shelves": "Nas prateleiras",
+        "notPlaced": "{qty} ainda sem prateleira",
+        "allPlaced": "Tudo nas prateleiras",
+        "shipping": "Envio"
       },
       "stockNotAssigned": "Produto publicado, mas o estoque existente não foi atribuído: {error} Você pode reabrir o formulário de edição do produto e atribuir o estoque novamente.",
       "ai": {
@@ -3021,6 +3027,7 @@
       "matching": "correspondentes aos filtros",
       "allProducts": "todos os produtos",
       "acrossAll": "em todos os produtos",
+      "totalsFailed": "Não foi possível calcular os totais.",
       "actions": "Ações",
       "noMatch": "Nenhum produto corresponde a estes filtros",
       "noneInStock": "Nenhum produto em estoque",
@@ -7396,6 +7403,11 @@
       "title": "Excluir localização?",
       "message": "Ela não pode ter estoque atribuído."
     },
+    "rackDelete": {
+      "button": "Excluir estante",
+      "title": "Excluir a estante {rack}?",
+      "message": "As prateleiras e caixas dela saem junto. Uma estante que ainda tem estoque não pode ser excluída."
+    },
     "chips": {
       "warehouse": "Depósito",
       "noWarehouses": "Nenhum depósito ainda",
@@ -7473,7 +7485,6 @@
       "notesPlaceholder": "ex.: Somente itens frágeis"
     },
     "stock": {
-      "unit": "unidade",
       "selectDestination": "Selecione o destino",
       "selectBatch": "Selecione pelo menos um lote para mover",
       "invalidQty": "Informe uma quantidade válida",
@@ -7494,9 +7505,20 @@
       "totalToMove": "Total a mover: <b>{amount} {unit}</b>",
       "qtyWithUnit": "Qtd. ({unit})"
     },
+    "placement": {
+      "pieces": "peças",
+      "placed": "Em todas as prateleiras: {shelved} de {stock}",
+      "notPlaced": "Ainda sem lugar: {amount}",
+      "overStock": "As prateleiras têm {amount} a mais que o estoque",
+      "empty": "Vazio",
+      "batchMissing": "Falta o lote",
+      "remove": "Remover entrada vazia",
+      "removeTitle": "Remover esta entrada vazia?",
+      "removeMessage": "Não há nada disto nesta prateleira. Só a entrada sai; o produto e o estoque continuam.",
+      "onlyFree": "Só {amount} ainda sem lugar"
+    },
     "assign": {
       "selectProduct": "Selecione um produto primeiro",
-      "onlyUnallocated": "Apenas {amount} {unit} não alocado(s)",
       "title": "Atribuir estoque a <loc>{code}</loc>",
       "productSku": "Produto / SKU",
       "searchPlaceholder": "Buscar produto ou SKU…",

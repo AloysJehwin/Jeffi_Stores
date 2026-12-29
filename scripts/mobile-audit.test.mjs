@@ -1,7 +1,7 @@
 // node --test scripts/mobile-audit.test.mjs
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { applyExceptions, audit, compare, exitCode, findings, nextLimits, overLimits, parseExceptions } from './mobile-audit.mjs'
+import { applyExceptions, audit, compare, exitCode, findings, nextLimits, overLimits, parseExceptions, topRows } from './mobile-audit.mjs'
 
 const control = o => ({ kind: 'button', h: 32, w: 120, x: 16, right: 239, y: 700, tap: [120, 32], font: 16, text: 'Save', boxed: true, layer: 'page', cls: '', at: 'main > form', inline: false, disabled: false, ...o })
 const block = o => ({ x: 16, right: 16, top: 200, bottom: 300, pad: [16, 16, 16], radius: 12, nested: 0, cls: 'card', text: 'Orders', ...o })
@@ -22,6 +22,8 @@ const page = (audit = {}, result = {}) => ({
     cards: [], bare: [], small: { 11: 4 }, bars: [], ...audit,
   },
 })
+const chip = o => ({ y: 66, h: 22, x: 100, w: 80, text: 'Waiting', layer: 'page', at: 'header', ...o })
+const note = o => ({ y: 300, h: 80, lines: 4, close: false, role: 'note', text: 'Handed over by the assistant', at: 'main > div', cls: 'bg-amber-50', ...o })
 const clean = page()
 const plus = (key, ...items) => page({ [key]: [...clean.audit[key], ...items] })
 const rules = (r, accepted) => findings(r, accepted).map(f => f.rule)
@@ -48,11 +50,40 @@ test('each rule catches its own break and nothing else', () => {
     'header-icon': page({ h1: { x: 16, y: 64, size: 20, text: 'Orders' } }),
     search: page({ controls: [share, exporter, { ...search, w: 200, text: 'Find a customer' }, terms] }),
     overflow: page({}, { overflowX: '420 > 375', wide: ['main > table (0→420)'] }),
+    top: page({ vh: 812, content: { top: 300, at: 'main > ul', text: 'Order list' } }),
+    'top-rows': page({ vh: 812, content: { top: 260, at: 'main > ul', text: 'Order list' }, chips: [chip({ y: 190, text: 'Reply until 14:05' })] }),
+    note: page({ notes: [note()] }),
   }
   for (const [rule, r] of Object.entries(cases)) assert.deepEqual(rules(r), [rule], rule)
   assert.match(findings(cases.text)[0].detail, /3 texts at 10px/)
   assert.match(findings(cases['header-buttons'])[0].detail, /3 controls: Share, Export, Print/)
   assert.equal(findings(cases.edge)[0].at, 'card')
+})
+
+test('the top of a page takes 35% of the screen at most before its content: a pixel more passes, two do not', () => {
+  const at = top => rules(page({ vh: 800, content: { top, at: 'main > ul', text: 'List' } }))
+  assert.deepEqual(at(280), [])
+  assert.deepEqual(at(281), [])
+  assert.deepEqual(at(282), ['top'])
+  assert.match(findings(page({ vh: 800, content: { top: 400, at: 'main > ul', text: 'List' } }))[0].detail, /starts at 400 of 800 \(50%\), want 35% or less/)
+})
+
+test('rows above the content: tabs, links, the top bar and what stands below it do not count; centres 10 apart are one row', () => {
+  const content = { top: 400, at: 'main > ul', text: 'List' }
+  const tab = control({ kind: 'tab', y: 100, text: 'All' })
+  const bar = control({ kind: 'icon', w: 32, y: 8, tap: [32, 32], layer: 'top', text: 'Menu' })
+  const below = control({ y: 500, text: 'Load more' })
+  assert.deepEqual(rules(page({ vh: 1200, content, controls: [...clean.audit.controls, tab, bar, below], chips: [chip()] })), [])
+  const f = findings(page({ vh: 1200, content, chips: [chip(), chip({ y: 200, x: 16, text: 'Your number' })] }))
+  assert.deepEqual(f.map(x => x.rule), ['top-rows'])
+  assert.match(f[0].detail, /3 rows of controls or chips above the content \(Share, Export, Waiting \/ Search orders \/ Your number\), want 2 at most/)
+  assert.deepEqual(topRows([chip({ y: 10 }), chip({ y: 19 }), chip({ y: 30 })], 100).map(r => r.length), [2, 1])
+})
+
+test('a coloured note of three lines needs no close button, a higher one does', () => {
+  assert.deepEqual(rules(page({ notes: [note({ lines: 3 })] })), [])
+  assert.deepEqual(rules(page({ notes: [note({ close: true })] })), [])
+  assert.match(findings(page({ notes: [note({ lines: 8 })] }))[0].detail, /8 lines high with no close button/)
 })
 
 test('one pixel either way passes, two do not', () => {

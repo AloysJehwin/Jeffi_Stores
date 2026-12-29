@@ -4,7 +4,7 @@
 # or marketplaces. It has three parts, each checked before the run goes on:
 #   database   safe-mode.sql on the Azure copy (flags off, campaigns and outreach paused, credentials blanked)
 #   manifests  a kubectl shim, first on PATH for the platform scripts only, renders the overlay through safe-mode.jq:
-#              kill-switch env on every container, every CronJob suspended, messaging/document/voice at 0 replicas
+#              kill-switch env on every container, every CronJob suspended, the cron runner and messaging/document/voice at 0
 #   credentials the pods read secrets from Key Vault, so the rehearsal gets its own vault (--vault, default
 #              jeffi-reh-kv) holding the allowlisted keys only (secret-keys-keep.txt, -deny.txt, secret-sources.txt),
 #              every container points at it, and google-sa is deleted: no live provider credential reaches a pod
@@ -132,6 +132,7 @@ verify_cronjobs() {
   local out
   out=$(kubectl get cronjob -A -o json | jq -r '.items[] | select(.spec.suspend != true) | "\(.metadata.namespace)/\(.metadata.name)"')
   [ -z "$out" ] || { echo "$out" >&2; echo "safe mode: CronJobs not suspended" >&2; return 1; }
+  [ "$(kubectl -n jeffi get deploy jeffi-stores-cron-runner -o jsonpath='{.spec.replicas}' 2>/dev/null || echo 0)" = 0 ] || { echo "safe mode: the cron runner is not at 0" >&2; return 1; }
   echo "all $(kubectl get cronjob -A --no-headers | wc -l | tr -d ' ') CronJobs suspended"
 }
 verify_db() {

@@ -502,7 +502,8 @@ export function TrendChart({
           tabIndex={0}
           onPointerMove={onPointer}
           onPointerDown={onPointer}
-          onPointerLeave={() => setHover(null)}
+          // A finger lifted also "leaves": the reading it tapped stays until the chart loses the focus.
+          onPointerLeave={e => e.pointerType === 'mouse' && setHover(null)}
           onKeyDown={onKey}
           onBlur={() => setHover(null)}
         >
@@ -813,7 +814,8 @@ export function RankedBars({
         <div key={i} className="flex items-center gap-3">
           <span className="text-xs font-bold text-foreground-muted w-4 shrink-0">{i + 1}</span>
           <div className="flex-1 min-w-0">
-            <p title={it.name} className="text-xs font-medium text-foreground truncate">{it.name}</p>
+            {/* A phone wraps a long name rather than cutting it. */}
+            <p title={it.name} className="text-xs font-medium text-foreground truncate max-md:whitespace-normal max-md:break-words">{it.name}</p>
             <div className="mt-1 h-1.5 bg-surface-secondary rounded-full overflow-hidden">
               <div
                 className={`h-full rounded-full ${barClass}`}

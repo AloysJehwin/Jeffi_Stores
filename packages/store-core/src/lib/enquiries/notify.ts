@@ -66,8 +66,8 @@ async function ring(source: string, list: FreshEnquiry[]): Promise<void> {
 }
 
 /** A site that no longer takes the store's key: nothing comes in until somebody enters a new one. */
-export const tellOfProblem = (source: EnquirySource): Promise<void> =>
-  createAdminNotification({
+export async function tellOfProblem(source: EnquirySource): Promise<void> {
+  await createAdminNotification({
     type: 'enquiry_source_problem',
     category: 'b2b',
     title: `${sourceName(source)} no longer hands out your enquiries`,
@@ -76,6 +76,7 @@ export const tellOfProblem = (source: EnquirySource): Promise<void> =>
     severity: 'warning',
     scope: 'enquiries:write',
   })
+}
 
 async function mail(source: string, list: FreshEnquiry[]): Promise<void> {
   const to = await adsRecipients('enquiries:read')

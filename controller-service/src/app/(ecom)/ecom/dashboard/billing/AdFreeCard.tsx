@@ -7,6 +7,7 @@ import { intlTag } from '@jeffi/i18n'
 import { useToast } from '@/contexts/ToastContext'
 import type { AdFreeState } from '@controller/lib/ecom/ad-free-state'
 import { LineCouponNote } from '../../_ui/CouponBill'
+import { cardCls } from '../_components/surface'
 
 const fmtDate = (iso: string, locale: string) =>
   new Date(iso).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
@@ -178,8 +179,8 @@ export default function AdFreeCard({ initial, tenantSlug }: { initial: AdFreeSta
   }
 
   return (
-    <div className="rounded-2xl border border-border-default bg-surface-elevated p-6 max-md:p-4">
-      <h2 className="text-sm font-semibold text-foreground-muted uppercase tracking-widest mb-4">{t('billing.adFree.heading')}</h2>
+    <div data-card="" className={cardCls}>
+      <h2 className="text-base font-semibold text-foreground mb-4">{t('billing.adFree.heading')}</h2>
       {body}
     </div>
   )

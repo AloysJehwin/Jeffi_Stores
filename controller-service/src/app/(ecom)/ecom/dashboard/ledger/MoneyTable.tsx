@@ -20,17 +20,17 @@ export default function MoneyTable({ columns, footer, minWidth = 'min-w-[700px]'
   return (
     <>
     {cards && (
-      <div className="overflow-hidden rounded-[1.5rem] border border-border-default bg-surface-elevated sm:hidden">
+      <div className="overflow-hidden rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated sm:hidden">
         <ul className="divide-y divide-border-default">{cards}</ul>
         {cardsTotal && <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-border-default bg-surface-secondary px-4 py-3 text-sm">{cardsTotal}</div>}
       </div>
     )}
-    <div className={`max-h-[70vh] overflow-auto rounded-[1.5rem] border border-border-default bg-surface-elevated ${cards ? 'max-sm:hidden' : ''}`}>
+    <div className={`max-h-[70vh] overflow-auto rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated ${cards ? 'max-sm:hidden' : ''}`}>
       <table className={`w-full text-sm ${minWidth}`}>
         <thead>
           <tr>
             {columns.map(c => (
-              <th key={c.label} scope="col" className={`org-sand sticky top-0 z-10 px-4 py-3 text-xs font-semibold uppercase tracking-widest text-foreground-secondary ${c.right ? 'text-end' : 'text-start'}`}>{c.label}</th>
+              <th key={c.label} scope="col" className={`org-sand sticky top-0 z-10 px-4 py-3 text-xs font-semibold text-foreground-secondary ${c.right ? 'text-end' : 'text-start'}`}>{c.label}</th>
             ))}
           </tr>
         </thead>

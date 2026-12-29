@@ -10,7 +10,7 @@ import { formatMoney } from '@jeffi/i18n'
 export type BillingNotice =
   | { kind: 'payment_pending'; amount: number; currency: string; payUrl: string | null }
   | { kind: 'halted'; graceUntil: string; store: boolean }
-  | { kind: 'trial_ending'; site: string; endsAt: string }
+  | { kind: 'trial_ending'; site: string; endsAt: string; /** A Showcase site's: the mail leads to its page. */ siteId?: string }
   | { kind: 'coupon_trial_ending'; addon: 'ad_free' | 'messaging_addon' | 'showcase_site' | 'showcase_multilingual'; code: string; endsAt: string }
   | { kind: 'trial_ended'; site: string }
   | { kind: 'site_paused'; site: string }
@@ -67,7 +67,7 @@ export async function notifyBilling(tenantId: string, n: BillingNotice): Promise
         subject: m.t('trialEnding.subject', { site: n.site, date: day(n.endsAt) }),
         title: m.t('trialEnding.title'),
         lines: [m.t.markup('trialEnding.line', { site: esc(n.site), date: day(n.endsAt), strong })],
-        cta: billing,
+        cta: n.siteId ? { href: `${CONSOLE}/showcase/${encodeURIComponent(n.siteId)}${q}`, label: m.t('trialEnding.cta') } : billing,
       })
     case 'coupon_trial_ending': {
       const addon = m.t(`addonNames.${n.addon}`)
