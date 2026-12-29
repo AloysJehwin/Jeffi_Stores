@@ -87,6 +87,8 @@ describe('runOnboardingReminders', () => {
       const run = runOnboardingReminders(now)
       await vi.advanceTimersByTimeAsync(1_500)
       expect(st.calls.some(c => c.sql.includes('FROM owners o'))).toBe(false)
+      // Asked twice, and no connection kept in between.
+      expect(release).toHaveBeenCalledTimes(2)
       await vi.advanceTimersByTimeAsync(1_000)
       expect(await run).toMatchObject({ sent: 1 })
       expect(st.calls.at(-1)!.sql).toContain('pg_advisory_unlock')

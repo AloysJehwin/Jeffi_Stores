@@ -99,23 +99,31 @@ const TURN = 'automatic_messages'
  * same people and read who is held with their list, so two runs at once could both write to somebody.
  */
 export async function inTurn<T>(fn: () => Promise<T>, waitMs = 0): Promise<T | null> {
+  // Asked again rather than waited for: statement_timeout counts a wait for a lock too, and the small pool gets its
+  // connection back in between.
+  for (const end = Date.now() + waitMs; ; await new Promise(r => setTimeout(r, 1000))) {
+    const done = await takeTurn()
+    if (done) return await fn().finally(done)
+    if (Date.now() >= end) return null
+  }
+}
+
+/** Takes the lock on a connection that stays out of the pool, and returns what gives both back; null while another run has it. */
+async function takeTurn(): Promise<(() => Promise<void>) | null> {
   const client = await pool().connect()
-  // It idles while fn runs: a lost connection must not take the process along.
+  // It idles while the run goes on: a lost connection must not take the process along.
   const lost = () => {}
   client.on('error', lost)
-  let mine = false
-  let stuck = false
-  try {
-    // Asked again rather than waited for: statement_timeout counts a wait for a lock too.
-    for (const end = Date.now() + waitMs; ; await new Promise(r => setTimeout(r, 1000))) {
-      mine = !!(await client.query<{ ok: boolean }>(`SELECT pg_try_advisory_lock(hashtext($1)) AS ok`, [TURN])).rows[0]?.ok
-      if (mine || Date.now() >= end) break
-    }
-    return mine ? await fn() : null
-  } finally {
-    if (mine) stuck = await client.query(`SELECT pg_advisory_unlock(hashtext($1))`, [TURN]).then(() => false, () => true)
+  const back = (broken: boolean) => {
     client.off('error', lost)
-    // Closing the connection frees a lock that stayed on it.
-    client.release(stuck)
+    client.release(broken)
   }
+  let mine = false
+  try {
+    mine = !!(await client.query<{ ok: boolean }>(`SELECT pg_try_advisory_lock(hashtext($1)) AS ok`, [TURN])).rows[0]?.ok
+  } finally {
+    if (!mine) back(false)
+  }
+  // Closing the connection frees a lock that stayed on it.
+  return mine ? async () => back(await client.query(`SELECT pg_advisory_unlock(hashtext($1))`, [TURN]).then(() => false, () => true)) : null
 }
