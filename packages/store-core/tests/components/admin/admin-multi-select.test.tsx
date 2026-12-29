@@ -18,9 +18,9 @@ const STATUS = [
 ]
 
 describe('normalizeTicks', () => {
-  it('keeps the options order, reads every option as no filter, and keeps a value no option knows', () => {
+  it('keeps the options order, keeps every tick when all options are ticked, and keeps a value no option knows', () => {
     expect(normalizeTicks(['processing', 'confirmed'], STATUS)).toEqual(['confirmed', 'processing'])
-    expect(normalizeTicks(['processing', 'confirmed', 'pending'], STATUS)).toEqual([])
+    expect(normalizeTicks(['processing', 'confirmed', 'pending'], STATUS)).toEqual(['pending', 'confirmed', 'processing'])
     expect(normalizeTicks(['gone', 'pending'], STATUS)).toEqual(['pending', 'gone'])
   })
 })
@@ -42,7 +42,7 @@ describe('AdminMultiSelect', () => {
     expect(onChange).toHaveBeenCalledWith(['confirmed', 'processing'])
   })
 
-  it('All ticks every value and means no filter; Clear unticks them; nothing changed hands nothing over', () => {
+  it('All ticks every value and hands them all over as the filter; Clear unticks them; nothing changed hands nothing over', () => {
     const onChange = vi.fn()
     render(<AdminMultiSelect label="Status" emptyLabel="All" values={[]} options={STATUS} onChange={onChange} />)
     const button = screen.getByRole('combobox')
@@ -50,10 +50,15 @@ describe('AdminMultiSelect', () => {
     fireEvent.click(button)
     fireEvent.click(screen.getByRole('button', { name: 'All' }))
     expect(screen.getAllByRole('option').every(o => o.getAttribute('aria-selected') === 'true')).toBe(true)
+    expect(button.textContent).toBe('Status: Pending +2')
     fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
     expect(screen.getAllByRole('option').some(o => o.getAttribute('aria-selected') === 'true')).toBe(false)
     fireEvent.click(button)
     expect(onChange).not.toHaveBeenCalled()
+    fireEvent.click(button)
+    fireEvent.click(screen.getByRole('button', { name: 'All' }))
+    fireEvent.click(button)
+    expect(onChange).toHaveBeenCalledWith(['pending', 'confirmed', 'processing'])
   })
 
   it('searches a long list, and live mode hands over every tick', () => {

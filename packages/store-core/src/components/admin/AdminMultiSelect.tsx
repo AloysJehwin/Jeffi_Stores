@@ -26,12 +26,12 @@ export interface AdminMultiSelectProps {
   disabled?: boolean
 }
 
-/** The ticked values in the options' order; every option ticked is no filter at all. Unknown values (an old link) stay. */
+/** The ticked values in the options' order, all of them: the options need not cover every row, so every one ticked is
+ *  still a filter. Unknown values (an old link) stay. */
 export function normalizeTicks(ticked: string[], options: SelectOption[]): string[] {
   const set = new Set(ticked)
   const known = options.filter(o => set.has(o.value)).map(o => o.value)
   const rest = ticked.filter(v => !options.some(o => o.value === v))
-  if (options.length > 1 && !rest.length && known.length === options.length) return []
   return [...known, ...rest]
 }
 

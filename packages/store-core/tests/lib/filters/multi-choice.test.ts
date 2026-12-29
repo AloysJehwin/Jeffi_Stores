@@ -3,6 +3,7 @@ import { buildWhere, normalizeQuery, type FilterEntity, type KeyedField } from '
 import { FILTER_ENTITIES } from '@/lib/filters/registry'
 import { PRODUCTS_ENTITY, productQuickClauses } from '@/lib/filters/entities/products'
 import { productFields } from '@/lib/filters/fields/products'
+import { normalizeTicks } from '@/components/admin/AdminMultiSelect'
 
 // A choice filter of a list takes one value only where a second makes no sense. Yes/no filters (bool, flag) are
 // single by nature; every other one stays single only when it is named here, with the reason.
@@ -72,5 +73,33 @@ describe('the product list filters', () => {
     const one = productQuickClauses({ category_id: A, brand_id: B, is_active: 'true', stock: 'out' }, 1)
     expect(one.params).toEqual([[A], [B], true, ['Out of Stock']])
     expect(productQuickClauses({ category_id: 'x', brand_id: '', stock: 'maybe' }, 1)).toEqual({ conditions: [], params: [], nextIdx: 1 })
+  })
+})
+
+describe('every choice of a filter ticked', () => {
+  it('keeps both stock states, so the products list reads low and out stock, not the whole catalogue', () => {
+    const stock = productFields([], [], [], true, []).find(f => f.name === 'stock')!
+    const ticked = normalizeTicks(['out', 'low'], stock.options!)
+    expect(ticked).toEqual(['low', 'out'])
+    const q = PRODUCTS_ENTITY.custom!.normalize(new URLSearchParams({ stock: ticked.join('|') }))
+    expect(q.stock).toBe('low|out')
+    const c = productQuickClauses(q, 1)
+    expect(c.conditions).toEqual(['p.stock_status = ANY($1::text[])'])
+    expect(c.params).toEqual([['Low Stock', 'Out of Stock']])
+  })
+
+  it('keeps all four payment link states, so the orders list reads them instead of every order', () => {
+    const orders = FILTER_ENTITIES.orders
+    const field = (orders.fields as KeyedField[]).find(f => f.key === 'payment_link')!
+    const name = typeof field.name === 'string' ? field.name : field.name[0]
+    const ticked = normalizeTicks([...field.options!.map(o => o.value)].reverse(), field.options!)
+    expect(ticked).toEqual(['created', 'paid', 'expired', 'cancelled'])
+    const q = normalizeQuery(orders, new URLSearchParams({ [name]: ticked.join('|') }))
+    expect(q[name]).toBe('created|paid|expired|cancelled')
+    const all = buildWhere(orders, q, 1)
+    const none = buildWhere(orders, normalizeQuery(orders, new URLSearchParams()), 1)
+    expect(all.conditions.length).toBe(none.conditions.length + 1)
+    expect(JSON.stringify(all.params)).toContain('"expired"')
+    expect(JSON.stringify(all.params)).toContain('"cancelled"')
   })
 })
