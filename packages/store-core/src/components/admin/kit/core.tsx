@@ -607,6 +607,12 @@ function useFoldMenu(box: React.RefObject<HTMLDivElement | null>, panel: React.R
     setOpen(true)
   }
   const onMoreKey = (e: React.KeyboardEvent) => {
+    // Opened by a tap, the focus is still here, not in the menu.
+    if (e.key === 'Escape' && open) {
+      e.preventDefault()
+      e.stopPropagation()
+      return close(false)
+    }
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
     e.preventDefault()
     const first = e.key === 'ArrowDown'
