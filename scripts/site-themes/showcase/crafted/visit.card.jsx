@@ -13,14 +13,14 @@ export default function Section() {
                   <h2 className="break-words font-display text-4xl font-medium leading-tight tracking-tight sm:text-5xl text-balance">{w.visit_title}</h2>
                   {w.visit_lead && <p className="mt-4 max-w-prose text-lg leading-relaxed text-secondary-900/90 text-pretty">{w.visit_lead}</p>}
                   {b.mapUrl && (
-                    <Link
+                    b.hasMap ? <BusinessMap optional className="mt-8 w-full overflow-hidden rounded-2xl border border-primary-700/20 bg-white" /> : (<Link
                       href={b.mapUrl}
                       target="_blank"
                       className="mt-8 inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-primary-700 px-6 text-base font-semibold text-white transition-colors hover:bg-primary-800"
                     >
                       <Icon name="map-pin" size="sm" />
                       {w.label.directions}
-                    </Link>
+                    </Link>)
                   )}
                 </div>
                 <dl className="mt-10 space-y-6 border-t border-dashed border-primary-700/30 pt-8 md:mt-0 md:border-s md:border-t-0 md:ps-12 md:pt-0">

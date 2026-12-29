@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl'
-import { Quote, Star } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { ChevronDown, Quote, Star } from 'lucide-react'
 import type { FaqView, ServiceView, StatView, TestimonialView, WorkView } from '@/lib/showcase/views'
 import Accordion, { AccordionItem } from '../../islands/Accordion'
 import { CodeImage, CodeLink, markSpot } from '../../common/tiles'
@@ -96,5 +97,21 @@ export function FaqList({ faqs, multiple, defaultOpen, className }: { faqs: FaqV
         </AccordionItem>
       ))}
     </Accordion>
+  )
+}
+
+/**
+ * The rest of a list under "Show all", which opens it in place: a <details>, so it needs no script. The link takes the
+ * section's own colour and alignment, and goes once the list is open.
+ */
+export function ShowAll({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <details className="group mt-6">
+      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-semibold underline decoration-2 underline-offset-4 group-open:hidden [&::-webkit-details-marker]:hidden">
+        {label}
+        <ChevronDown aria-hidden className="size-4" />
+      </summary>
+      {children}
+    </details>
   )
 }

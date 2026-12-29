@@ -1,4 +1,5 @@
 import type { ShowcaseDesignAction, ShowcaseDesignState } from '@/lib/site/themes/showcase/state'
+import { isSectionKind } from '@/lib/site/themes/showcase/types'
 import { LOAD_FAILED, StudioError, studioPost, studioUrl } from '../../_studio/api'
 
 // The design step's side of the studio's Showcase design route (api/(ecom)/ecom/onboard/studio/showcase), through
@@ -9,6 +10,20 @@ export interface ChangeDone {
   ok: boolean
   said: string
   noted?: boolean
+  /** `said` as a sentence of controller.ecom.showcase.design.done, for the owner's language. */
+  message?: { key: string; values?: Record<string, string | number> }
+}
+
+type Translate = ((key: any, values?: Record<string, string | number>) => string) & { has: (key: any) => boolean }
+
+/** What was done in the portal's language: its sentence when the portal has it (a section named in it too), else `said`. */
+export function doneText(t: Translate, done: ChangeDone): string {
+  const key = done.message?.key ? `showcase.design.done.${done.message.key}` : ''
+  if (!key || !t.has(key)) return done.said
+  const values = { ...done.message?.values }
+  // i18n-keys: controller.ecom.showcase.design.kinds.*
+  if (isSectionKind(values.section)) values.section = t(`showcase.design.kinds.${values.section}`)
+  return t(key, values)
 }
 
 /** The page as the step shows it; after "Say what to change", also what was really done. */

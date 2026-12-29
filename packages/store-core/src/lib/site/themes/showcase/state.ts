@@ -69,6 +69,8 @@ export type ShowcaseDesignAction =
 
 const NOTES_MAX = 500
 const ID = /^[a-z0-9][a-z0-9./-]{0,80}$/
+// The site's own paid design: 'custom:' and its revision's uuid (showcase-custom/recipe.ts ownDesignId).
+const OWN_ID = /^custom:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const str = (v: unknown) => (typeof v === 'string' ? v : '')
 const id = (v: unknown) => (typeof v === 'string' && ID.test(v) ? v : null)
 
@@ -80,7 +82,7 @@ export function designAction(body: unknown): ShowcaseDesignAction | null {
     case 'start':
       return { action: 'start' }
     case 'design': {
-      const design = id(b.design)
+      const design = id(b.design) ?? (typeof b.design === 'string' && OWN_ID.test(b.design) ? b.design : null)
       if (!design) return null
       const colours = id(b.colours)
       return colours ? { action: 'design', design, colours } : { action: 'design', design }

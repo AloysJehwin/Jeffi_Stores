@@ -11,10 +11,12 @@ export default function Section() {
                 <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between md:gap-12">
                   <div className="max-w-md">
                     <Link href="#top" className="inline-flex min-h-11 max-w-full items-center gap-3">
-                      {b.logo && (
+                      {b.logo ? (
                         <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white p-1.5">
                           <Image src={b.logo} alt={b.name} aspect="1:1" fit="contain" sizes="48px" className="h-full w-full" />
                         </span>
+                      ) : (
+                        <BusinessMark className="h-12 w-12 shrink-0 rounded-full" />
                       )}
                       <span className="min-w-0 break-words font-display text-3xl font-medium leading-tight text-balance">{b.name}</span>
                     </Link>

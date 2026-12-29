@@ -13,9 +13,7 @@ export default function Section() {
                     <Image src={b.logo} alt="" fit="contain" sizes="128px" className="h-full w-full" />
                   </span>
                 ) : (
-                  <span aria-hidden="true" className="flex h-24 w-24 shrink-0 rotate-6 items-center justify-center rounded-full bg-white font-display text-5xl font-bold text-primary-700 shadow-lg shadow-primary-900/15 md:h-32 md:w-32 md:text-6xl">
-                    {b.initial}
-                  </span>
+                  <BusinessMark className="h-24 w-24 shrink-0 rotate-6 rounded-full shadow-lg shadow-primary-900/15 md:h-32 md:w-32" />
                 )}
                 <div className="min-w-0 md:flex-1">
                   <h2 className="font-display text-4xl font-bold leading-tight tracking-tight text-secondary-900 text-balance break-words md:text-5xl">{w.call_title}</h2>

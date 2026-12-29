@@ -34,7 +34,7 @@ export default function Section() {
                       <Image src={b.logo} alt="" fit="contain" sizes="56px" priority className="h-full w-full" />
                     </span>
                   ) : (
-                    <span aria-hidden="true" className="flex h-14 w-14 shrink-0 -rotate-6 items-center justify-center rounded-full bg-accent-400 font-display text-2xl font-bold text-secondary-900 shadow-md shadow-primary-900/10">{b.initial}</span>
+                    <BusinessMark className="h-14 w-14 shrink-0 -rotate-6 rounded-full shadow-md shadow-primary-900/10" />
                   )}
                   <p className="min-w-0 text-sm text-secondary-900/80">
                     <span className="block font-display text-lg font-bold text-secondary-900 break-words">{b.name}</span>

@@ -11,6 +11,7 @@ vi.mock('@controller/lib/showcase-builder/site', () => ({ ownedShowcase: m.owned
 vi.mock('@controller/lib/showcase-builder/design-actions', () => ({ designStateOf: m.state, runDesignAction: m.run }))
 
 import { GET, POST } from '@controller/app/api/(ecom)/ecom/onboard/studio/showcase/route'
+import { ownDesignId } from '@controller/lib/showcase-custom/recipe'
 
 const SITE = '0b9d3c1e-6f2a-4c55-9a1e-2f4b8c7d6e5a'
 const url = `http://ecom.localhost/api/ecom/onboard/studio/showcase?product=showcase&site=${SITE}`
@@ -47,6 +48,13 @@ describe('/api/ecom/onboard/studio/showcase', () => {
     expect(m.run).toHaveBeenCalledWith({ id: SITE, ownerId: 'o-1' }, { action: 'section', kind: 'services', version: 'next' })
     expect((await post({ action: 'paint' })).status).toBe(400)
     expect((await post({ action: 'hide', kind: 'nothing' })).status).toBe(400)
+  })
+
+  it('takes the site\'s own paid design by its id, and no other id of that kind', async () => {
+    const design = ownDesignId({ id: '11111111-1111-4111-8111-111111111111' })
+    expect((await post({ action: 'design', design })).status).toBe(200)
+    expect(m.run).toHaveBeenCalledWith({ id: SITE, ownerId: 'o-1' }, { action: 'design', design })
+    expect((await post({ action: 'design', design: 'custom:not-a-revision' })).status).toBe(400)
   })
 
   it('passes the budget refusal on with its code', async () => {

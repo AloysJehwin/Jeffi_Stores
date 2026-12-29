@@ -11,7 +11,7 @@ import { motifFor } from '@/lib/showcase/motif'
 import { layoutProps } from './common'
 import { spotId } from '@/lib/showcase/spots'
 import { LABEL_KEYS, WORDS_BINDING, wordsRecord, type WordLabels } from '@/lib/showcase/words'
-import { FaqList, ServiceCard, StatTile, TestimonialCard, WorkTile } from '@/components/visitor/site/code/parts/showcase/tiles'
+import { FaqList, ServiceCard, ShowAll, StatTile, TestimonialCard, WorkTile } from '@/components/visitor/site/code/parts/showcase/tiles'
 import LeadFormPart, { type LeadField } from '@/components/visitor/site/code/parts/showcase/LeadFormPart'
 import MapFrame from '@/components/visitor/site/code/parts/showcase/MapFrame'
 import BusinessMark from '@/components/visitor/site/code/parts/showcase/BusinessMark'
@@ -27,7 +27,13 @@ const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v : undefined)
 const view = async (data: SiteData): Promise<ShowcaseView | null> => (data.showcase ? data.showcase().catch(() => null) : null)
 /** In the studio's preview, each record with the place its picture fills. */
 const marked = <T extends object>(list: T[], kind: 'service' | 'work', ctx: RenderCtx): (T & { spot?: string })[] => (ctx.spots ? list.map((x, i) => ({ ...x, spot: spotId(kind, i) })) : list)
-const items = <T,>(list: T[], ctx: RenderCtx, tile: (item: T, i: number) => ReactNode) => list.slice(0, MAX_EACH).map((it, i) => (ctx.renderItem ? ctx.renderItem(it, i) : tile(it, i)))
+const items = <T,>(list: T[], ctx: RenderCtx, tile: (item: T, i: number) => ReactNode, from = 0) =>
+  list.slice(0, MAX_EACH - from).map((it, i) => (ctx.renderItem ? ctx.renderItem(it, from + i) : tile(it, from + i)))
+/**
+ * Every service and review can be read: a list or a carousel shows them all, another layout its first `first` and the
+ * rest under a "Show all" that opens them in place.
+ */
+const split = <T,>(list: T[], first: number, layout: string): [T[], T[]] => (layout === 'list' || layout === 'carousel' ? [list, []] : [list.slice(0, first), list.slice(first)])
 
 defineCodeComponent({
   name: 'Business',
@@ -71,10 +77,13 @@ defineCodeComponent({
 defineCodeComponent({
   name: 'BusinessMap',
   pages: PAGES,
-  props: z.object({}),
+  props: z.object({
+    optional: z.boolean().default(false).describe('true beside the address rows: the section shows without the map, which only the map would otherwise carry'),
+  }),
   describe:
-    "The business's place on Google's map with a link for directions, from the map link they gave; nothing without one (their address rows stay the way to find them). It belongs in the contact section; className styles its frame (border, rounding, background).",
-  count: async (_props, data) => {
+    "The business's place on Google's map with a link for directions, from the map link they gave; nothing without one (their address rows stay the way to find them). It belongs in the visit or contact section; className styles its frame (border, rounding, background).",
+  count: async (props, data) => {
+    if ((props as { optional?: boolean }).optional) return 1
     const v = await view(data)
     return v && mapView(v.business, v.country) ? 1 : 0
   },
@@ -159,13 +168,20 @@ defineCodeComponent({
   async render(props, ctx) {
     const p = props as z.infer<typeof ServicesProps>
     const v = await view(ctx.data)
-    const list = v ? serviceViews(v.content).slice(0, p.limit) : []
-    if (!list.length) return null
+    const all = v ? marked(serviceViews(v.content), 'service', ctx) : []
+    if (!all.length) return null
     const t = await getTranslations('ui.showcaseParts')
-    return (
+    const [head, rest] = split(all, p.limit, p.layout)
+    const drawn = (list: typeof all, from: number) => (
       <ItemsLayout fit layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName} label={t('services')} fallbackGrid="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {items(marked(list, 'service', ctx), ctx, (s, i) => <ServiceCard key={i} s={s} aspect={p.aspect} />)}
+        {items(list, ctx, (s, i) => <ServiceCard key={i} s={s} aspect={p.aspect} />, from)}
       </ItemsLayout>
+    )
+    return (
+      <>
+        {drawn(head, 0)}
+        {rest.length > 0 && <ShowAll label={t('showAll', { count: all.length })}>{drawn(rest, head.length)}</ShowAll>}
+      </>
     )
   },
 })
@@ -218,19 +234,28 @@ defineCodeComponent({
   count: async (props, data) => {
     const p = props as z.infer<typeof TestimonialsProps>
     const v = await view(data)
-    return v ? Math.min(testimonialViews(v.content, p.minRating).length, p.limit) : 0
+    return v ? Math.min(testimonialViews(v.content).length, p.limit) : 0
   },
   async render(props, ctx) {
     const p = props as z.infer<typeof TestimonialsProps>
     const v = await view(ctx.data)
-    const list = v ? testimonialViews(v.content, p.minRating).slice(0, p.limit) : []
-    if (!list.length) return null
+    // The reviews it features (minRating) come first, then the others, so that every review can be read.
+    const featured = v ? testimonialViews(v.content, p.minRating) : []
+    const all = v ? [...featured, ...testimonialViews(v.content).filter(r => r.rating != null && r.rating < p.minRating)] : []
+    if (!all.length) return null
     const t = await getTranslations('ui.showcaseParts')
+    const [head, rest] = split(all, Math.min(p.limit, featured.length || p.limit), p.layout)
     // The slide width is for the carousel only: on a grid's items it shrank each card to a third of its cell.
-    return (
+    const drawn = (list: typeof all, from: number) => (
       <ItemsLayout fit layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName || (p.layout === 'carousel' ? TESTIMONIAL_SLIDE : undefined)} label={t('testimonials')} fallbackGrid="grid gap-5 md:grid-cols-3">
-        {items(list, ctx, (t, i) => <TestimonialCard key={i} t={t} />)}
+        {items(list, ctx, (r, i) => <TestimonialCard key={i} t={r} />, from)}
       </ItemsLayout>
+    )
+    return (
+      <>
+        {drawn(head, 0)}
+        {rest.length > 0 && <ShowAll label={t('showAll', { count: all.length })}>{drawn(rest, head.length)}</ShowAll>}
+      </>
     )
   },
 })
@@ -261,7 +286,7 @@ defineCodeComponent({
 })
 
 const FaqsProps = z.object({
-  limit: z.number().int().min(1).max(20).default(10),
+  limit: z.number().int().min(1).max(20).default(10).describe('kept for older pages: every question shows'),
   multiple: z.boolean().default(false).describe('default list: let several answers be open at once'),
   defaultOpen: z.boolean().default(true).describe('default list: open the first answer'),
 })
@@ -273,12 +298,13 @@ defineCodeComponent({
   describe: 'Questions clients ask, with answers. Without a render function they show as an accordion; with one, wrap it in <Accordion> to draw <AccordionItem title={f.question}>.',
   count: async (props, data) => {
     const v = await view(data)
-    return v ? Math.min(faqViews(v.content).length, (props as z.infer<typeof FaqsProps>).limit) : 0
+    return v ? Math.min(faqViews(v.content).length, MAX_EACH) : 0
   },
   async render(props, ctx) {
     const p = props as z.infer<typeof FaqsProps>
     const v = await view(ctx.data)
-    const list = v ? faqViews(v.content).slice(0, p.limit) : []
+    // A list: every question shows.
+    const list = v ? faqViews(v.content).slice(0, MAX_EACH) : []
     if (!list.length) return null
     if (ctx.renderItem) return <div className={str(props.className)}>{list.map((f, i) => ctx.renderItem!(f, i))}</div>
     return <FaqList faqs={list} multiple={p.multiple} defaultOpen={p.defaultOpen} className={str(props.className)} />

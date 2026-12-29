@@ -845,6 +845,7 @@
     "services": "Serviços",
     "testimonials": "Depoimentos",
     "numbers": "Números",
+    "showAll": "Ver tudo ({count})",
     "map": {
       "title": "Mapa de {name}",
       "show": "Mostrar o mapa",

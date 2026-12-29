@@ -34,7 +34,7 @@ export default function Section() {
                           {b.logo ? (
                             <Image src={b.logo} alt={b.name} fit="contain" sizes="240px" priority className="h-auto w-1/2" />
                           ) : (
-                            <span aria-hidden="true" className="font-display text-8xl font-bold text-primary-700">{b.initial}</span>
+                            <BusinessMark className="aspect-square w-1/2 rounded-3xl" />
                           )}
                         </div>
                       )}

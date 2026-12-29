@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { saveRequest } from '@controller/app/(ecom)/ecom/onboard/showcase/_builder/useShowcaseDetails'
+import { saveRequest, withServerCopy } from '@controller/app/(ecom)/ecom/onboard/showcase/_builder/useShowcaseDetails'
 import { formFromSite } from '@controller/app/(ecom)/ecom/onboard/showcase/_builder/model'
 import type { ClientSite } from '@controller/lib/showcase-builder/site'
 
@@ -41,5 +41,24 @@ describe('saveRequest', () => {
     const r = saveRequest({ ...f, business: { ...f.business, hours: '7 am to 7 pm' } }, { site, slug: { state: 'ok' } }, f.content)
     expect(r?.sendContent).toBe(false)
     expect(sent(r)).not.toHaveProperty('content')
+  })
+})
+
+describe('withServerCopy', () => {
+  it('takes what "Write it for me" wrote and keeps the changes not saved yet', () => {
+    const base = formFromSite({ ...site, content: { ...site.content, services: [{ title: 'Sourdough' }] } } as ClientSite)
+    const fresh = formFromSite({
+      ...site,
+      business: { ...site.business, profession: 'Bakery', about: 'Bread before the town wakes.' },
+      content: { ...base.content, services: [{ title: 'Sourdough', description: 'Slow-risen.' }], faqs: [{ q: 'Eggless?', a: 'Yes.' }] },
+    } as ClientSite)
+    const mine = { ...base, business: { ...base.business, hours: '7 am to 7 pm' }, content: { ...base.content, reviews: [{ name: 'Asha', quote: 'Lovely buns.' }] } }
+    const f = withServerCopy(mine, base, fresh)
+    expect(f.business).toMatchObject({ hours: '7 am to 7 pm', profession: 'Bakery', about: 'Bread before the town wakes.' })
+    expect(f.content.services).toEqual([{ title: 'Sourdough', description: 'Slow-risen.' }])
+    expect(f.content.faqs).toEqual([{ q: 'Eggless?', a: 'Yes.' }])
+    expect(f.content.reviews).toEqual([{ name: 'Asha', quote: 'Lovely buns.' }])
+    // What the owner typed wins over the server where both changed.
+    expect(withServerCopy({ ...mine, business: { ...mine.business, about: 'My own words.' } }, base, fresh).business.about).toBe('My own words.')
   })
 })

@@ -13,6 +13,7 @@ import { designPage, designSections, needsOf, showcaseDesign, showcaseDesigns, s
 import { SHOWCASE_APPROACHES } from '@/lib/site/studio/plan-showcase'
 import { SHOWCASE_TRADES } from '@/lib/showcase/words'
 import { DATA, LITTLE, LITTLE_CONTENT, RICH, RICH_CONTENT, deadLinks, drawPage, emptyPictures, factCounts, halfRows, saidTwice, viewOf } from '../helpers/showcase-pages'
+import { monogram } from '@/lib/site/monogram'
 
 const DESIGNS = showcaseDesigns()
 
@@ -189,4 +190,75 @@ describe('a gallery under an opening with a picture', () => {
     expect(rest).toHaveLength(all.length - 1)
     expect(await pictures(1, { ...RICH_CONTENT, work: RICH_CONTENT.work!.slice(0, 3) })).toHaveLength(3)
   })
+})
+
+describe('every service, question and review can be read', () => {
+  const nr = (i: number) => String(i + 1).padStart(2, '0')
+  const MANY = {
+    ...RICH_CONTENT,
+    services: Array.from({ length: 14 }, (_, i) => ({ title: `Service ${nr(i)}`, description: 'Done with care.' })),
+    faqs: Array.from({ length: 13 }, (_, i) => ({ q: `Question ${nr(i)}?`, a: 'Yes, gladly.' })),
+    reviews: Array.from({ length: 9 }, (_, i) => ({ name: `Client ${nr(i)}`, quote: `Quote ${nr(i)} on the work.`, rating: i % 3 === 2 ? 3 : 5 })),
+  }
+
+  it('shows a grid\'s first ones and the rest under "Show all", a list all at once', async () => {
+    const section = (part: string) => `export default function Section() { return (<section id="services">${part}</section>) }`
+    const grid = (await drawPage([section('<Services limit={3} />')], viewOf(RICH, MANY))).root
+    expect(grid.querySelector('details summary')?.textContent).toContain('Show all (14)')
+    expect(grid.querySelectorAll('article')).toHaveLength(14)
+    expect(grid.querySelectorAll('details article')).toHaveLength(11)
+    const list = (await drawPage([section('<Services layout="list" limit={3} />')], viewOf(RICH, MANY))).root
+    expect(list.querySelector('details')).toBeNull()
+    expect(list.querySelectorAll('article')).toHaveLength(14)
+    // The reviews a version features come first; those under its lowest rating follow under "Show all".
+    const reviews = (await drawPage([section('<Testimonials limit={1} minRating={4} />')], viewOf(RICH, MANY))).root
+    const more = reviews.querySelector('details')?.textContent ?? ''
+    expect(more).toContain('Quote 03 on the work.')
+    expect(more).not.toContain('Quote 01 on the work.')
+    expect(reviews.textContent).toContain('Quote 01 on the work.')
+  })
+
+  it('in every design, with more than any version shows at first', async () => {
+    const has = needsOf(RICH, MANY)
+    for (const d of DESIGNS) {
+      const page = designSections(d, { has })
+      const text = (await drawPage(page.map(v => v.source), viewOf(RICH, MANY))).root.textContent ?? ''
+      const shown = (kind: string, all: string[]) => (page.some(v => v.kind === kind) ? all.filter(s => !text.includes(s)) : [])
+      expect(shown('services', MANY.services.map(s => s.title)), `${d.id}: services`).toEqual([])
+      expect(shown('questions', MANY.faqs.map(f => f.q)), `${d.id}: questions`).toEqual([])
+      expect(shown('reviews', MANY.reviews.map(r => r.quote)), `${d.id}: reviews`).toEqual([])
+    }
+  }, 300_000)
+})
+
+describe('the mark and the map', () => {
+  const LINK = 'https://maps.google.com/?q=18.5204,73.8567'
+  const MAPPED = { ...RICH, mapUrl: LINK, mapPin: { from: LINK, lat: 18.5204, lng: 73.8567 } }
+  const marks = (el: Element | null) => [...(el?.querySelectorAll('svg[viewBox="0 0 64 64"] text') ?? [])].map(x => x.textContent)
+  const draw = async (d: (typeof DESIGNS)[number], business: typeof RICH) => (await drawPage(designSections(d, { has: needsOf(business, RICH_CONTENT) }).map(v => v.source), viewOf(business, RICH_CONTENT))).root
+
+  it('shows the two letters wherever a design shows a mark and there is no logo, the logo where there is one', async () => {
+    for (const d of DESIGNS) {
+      const root = await draw(d, RICH)
+      expect(marks(root.querySelector('header')), `${d.id}: header`).toEqual([monogram(RICH.name)])
+      expect(designSections(d, { has: needsOf(RICH, RICH_CONTENT) }).filter(v => /\bb\.initial\b/.test(v.source)).map(v => v.id), `${d.id}: one letter`).toEqual([])
+      expect(marks((await draw(d, { ...RICH, logo: '/uploads/logo.png' })).querySelector('header')), `${d.id}: logo`).toEqual([])
+    }
+  }, 300_000)
+
+  it('shows the map once where the place is known, in the visit or contact section, in place of its directions link', async () => {
+    for (const d of DESIGNS) {
+      const root = await draw(d, MAPPED)
+      const maps = [...root.querySelectorAll('iframe[src*="google.com/maps"]')]
+      expect(maps.length, `${d.id}: one map`).toBe(1)
+      const home = maps[0].closest('#visit, #contact')
+      expect(home, `${d.id}: where`).not.toBeNull()
+      expect([...home!.querySelectorAll('a')].filter(a => /directions/i.test(a.textContent ?? '')).length, `${d.id}: directions`).toBe(1)
+      const plain = await draw(d, RICH)
+      expect(plain.querySelector('iframe'), `${d.id}: no map without the place`).toBeNull()
+      if (home!.id === 'visit') expect(plain.querySelector('#visit')?.textContent, `${d.id}: the visit without a map`).toContain(RICH.address)
+      const sources = designSections(d, { has: needsOf(MAPPED, RICH_CONTENT) }).map(v => v.source)
+      expect(sources.filter(s => s.includes('<BusinessMap')).length, `${d.id}: one section draws it`).toBe(1)
+    }
+  }, 300_000)
 })

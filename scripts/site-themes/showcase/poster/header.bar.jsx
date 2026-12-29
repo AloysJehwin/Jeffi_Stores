@@ -10,7 +10,7 @@ export default function Section() {
             <header id="top" className="relative bg-secondary-900 text-white">
               <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 px-5 sm:gap-x-6 sm:px-8">
                 <Link href="#top" className="flex min-h-16 min-w-0 flex-1 items-center gap-3 py-2 xl:max-w-md xl:flex-initial">
-                  {b.logo && <Image src={b.logo} alt="" aspect="1:1" fit="contain" sizes="44px" priority className="h-11 w-11 shrink-0 bg-white" />}
+                  {b.logo ? <Image src={b.logo} alt="" aspect="1:1" fit="contain" sizes="44px" priority className="h-11 w-11 shrink-0 bg-white" /> : <BusinessMark className="h-11 w-11 shrink-0" />}
                   <span className="line-clamp-2 min-w-0 break-words font-display text-3xl/[0.9] font-normal uppercase tracking-tight lg:text-4xl/[0.9]">{b.name}</span>
                 </Link>
                 <Link

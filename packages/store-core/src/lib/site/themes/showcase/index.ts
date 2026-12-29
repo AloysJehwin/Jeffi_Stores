@@ -86,7 +86,7 @@ export function designSections(design: ShowcaseDesign, opts: Omit<DesignPageOpti
     for (const f of s.facts) shown.add(f)
     page.push(s)
   }
-  return withGallerySkip(page)
+  return withOneMap(withGallerySkip(page))
 }
 
 // The opening shows the page's first pictures (<BusinessPicture>, index 0 unless given), so the gallery leaves that
@@ -98,6 +98,17 @@ function withGallerySkip(page: SectionVersion[]): SectionVersion[] {
   while (shown.includes(n)) n++
   if (!n) return page
   return page.map(v => (v.kind === 'work' && !v.source.includes('skipFirst=') ? { ...v, source: v.source.replace(/<Work\b/g, `<Work skipFirst={${n}}`) } : v))
+}
+
+// The map shows once: after a section that draws it (visit, or the full contact), the contact form leaves its own out.
+const MAP_SLOT = /\n\s*\{b\.hasMap && <BusinessMap\b[^>]*\/>\}/g
+function withOneMap(page: SectionVersion[]): SectionVersion[] {
+  let drawn = false
+  return page.map(v => {
+    if (!v.source.includes('<BusinessMap')) return v
+    if (!drawn) return (drawn = true), v
+    return { ...v, source: v.source.replace(MAP_SLOT, '') }
+  })
 }
 
 const compiled = new Map<string, Promise<CompiledSection | null>>()

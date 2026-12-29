@@ -17,10 +17,10 @@ export default function Section() {
                     <h2 className="font-display text-4xl font-bold leading-tight tracking-tight text-secondary-900 text-balance break-words md:text-5xl">{w.visit_title}</h2>
                     <p className="mt-4 max-w-prose text-lg text-secondary-900/90 text-pretty">{w.visit_lead}</p>
                     {b.mapUrl && (
-                      <Link href={b.mapUrl} target="_blank" className="mt-8 inline-flex min-h-12 items-center gap-2 rounded-full bg-primary-700 px-6 text-base font-bold text-white shadow-lg shadow-primary-900/20 transition hover:-translate-y-0.5 hover:bg-primary-800">
+                      b.hasMap ? <BusinessMap optional className="mt-8 w-full overflow-hidden rounded-3xl bg-white shadow-lg shadow-primary-900/10" /> : (<Link href={b.mapUrl} target="_blank" className="mt-8 inline-flex min-h-12 items-center gap-2 rounded-full bg-primary-700 px-6 text-base font-bold text-white shadow-lg shadow-primary-900/20 transition hover:-translate-y-0.5 hover:bg-primary-800">
                         <Icon name="arrow-up-right" size="sm" />
                         <span>{w.label.directions}</span>
-                      </Link>
+                      </Link>)
                     )}
                   </div>
                   <dl className="mt-8 flex flex-col gap-3 md:mt-0 md:w-[46%] md:shrink-0">

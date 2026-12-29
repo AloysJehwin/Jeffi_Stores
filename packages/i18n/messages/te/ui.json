@@ -845,6 +845,7 @@
     "services": "సేవలు",
     "testimonials": "కస్టమర్ అభిప్రాయాలు",
     "numbers": "గణాంకాలు",
+    "showAll": "అన్నీ చూపించు ({count})",
     "map": {
       "title": "మ్యాప్: {name}",
       "show": "మ్యాప్ చూపించు",

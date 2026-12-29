@@ -46,9 +46,7 @@ export default function Section() {
                       <BusinessPicture index={0} aspect="4:5" priority sizes="(min-width: 1024px) 45vw, 90vw" />
                     </div>
                     <p className="absolute -bottom-5 start-5 inline-flex max-w-[80%] items-center gap-2 rounded-2xl border border-white/70 bg-white/80 px-4 py-3 text-sm font-semibold text-secondary-900 shadow-lg shadow-primary-900/10 backdrop-blur-xl">
-                      <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary-700 to-accent-700 font-display text-xs font-bold text-white">
-                        {b.initial}
-                      </span>
+                      {b.logo ? <span className="block h-8 w-8 shrink-0 rounded-full overflow-hidden bg-white"><Image src={b.logo} alt="" aspect="1:1" fit="contain" sizes="32px" /></span> : <BusinessMark className="h-8 w-8 shrink-0 rounded-full" />}
                       <span className="line-clamp-2 min-w-0 break-words">{b.name}</span>
                     </p>
                   </div>

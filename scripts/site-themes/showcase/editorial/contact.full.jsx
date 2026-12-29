@@ -45,10 +45,10 @@ export default function Section() {
                         <dd className="min-w-0">
                           <p className="break-words py-2 font-display text-xl leading-snug sm:text-2xl">{b.fullAddress}</p>
                           {b.mapUrl && (
-                            <Link href={b.mapUrl} target="_blank" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline decoration-secondary-900/40 underline-offset-4 transition-colors hover:decoration-secondary-900">
+                            b.hasMap ? <BusinessMap className="w-full border border-secondary-900/30 bg-white" /> : (<Link href={b.mapUrl} target="_blank" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline decoration-secondary-900/40 underline-offset-4 transition-colors hover:decoration-secondary-900">
                               {w.label.directions}
                               <Icon name="arrow-up-right" size="xs" className="rtl:-scale-x-100" />
-                            </Link>
+                            </Link>)
                           )}
                         </dd>
                       </div>

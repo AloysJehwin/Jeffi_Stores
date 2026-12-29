@@ -17,7 +17,7 @@ export default function Section() {
                             <Image src={b.logo} alt={b.name} aspect="1:1" fit="contain" sizes="(min-width: 768px) 15vw, 33vw" />
                           </div>
                         ) : (
-                          <span aria-hidden="true" className="font-display text-8xl tracking-tight text-foreground-muted md:text-9xl">{b.initial}</span>
+                          <BusinessMark className="aspect-square w-1/3 rounded-md" />
                         )}
                       </div>
                       <BusinessPicture index={1}>

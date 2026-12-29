@@ -1,6 +1,6 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { ArrowDown, ArrowUp, Eye, EyeOff, Shuffle } from 'lucide-react'
 import { KEPT_KINDS, type SectionKind } from '@/lib/site/themes/showcase/types'
 import type { DesignSectionState, ShowcaseDesignAction } from '@/lib/site/themes/showcase/state'
@@ -28,6 +28,8 @@ export default function SectionRows({
   onAct: (a: SectionAction) => void
 }) {
   const t = useTranslations('controller.ecom')
+  // The versions' labels are English: another language shows the section's name alone.
+  const english = useLocale().startsWith('en')
   return (
     <ol className="divide-y divide-border-default">
       {sections.map((s, i) => {
@@ -37,7 +39,7 @@ export default function SectionRows({
         const after = sections[i + 1]
         const moves = !FIXED.includes(s.kind)
         return (
-          <li key={s.block} className="flex items-center gap-1 py-2">
+          <li key={s.kind} className="flex items-center gap-1 py-2">
             <button
               type="button"
               onClick={() => onPick(s.block)}
@@ -45,7 +47,7 @@ export default function SectionRows({
               className={`min-w-0 flex-1 rounded-lg px-1 py-1 text-start max-md:min-h-control ${focusRing} ${s.hidden ? 'opacity-60' : ''}`}
             >
               <span className="block text-sm font-semibold text-foreground [overflow-wrap:anywhere]">{name}</span>
-              <span className="block text-xs text-foreground-secondary [overflow-wrap:anywhere]">{s.hidden ? t('showcase.design.hidden') : s.label}</span>
+              {(s.hidden || english) && <span className="block text-xs text-foreground-secondary [overflow-wrap:anywhere]">{s.hidden ? t('showcase.design.hidden') : s.label}</span>}
             </button>
             {s.others > 0 && !s.hidden && (
               <button type="button" className={icon} disabled={busy} onClick={() => onAct({ action: 'section', kind: s.kind, version: 'next' })} aria-label={t('showcase.design.anotherOf', { section: name })} title={t('showcase.design.another')}>

@@ -845,6 +845,7 @@
     "services": "পরিষেবা",
     "testimonials": "গ্রাহকদের মতামত",
     "numbers": "পরিসংখ্যান",
+    "showAll": "সব দেখুন ({count})",
     "map": {
       "title": "মানচিত্র: {name}",
       "show": "মানচিত্র দেখান",
