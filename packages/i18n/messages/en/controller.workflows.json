@@ -141,7 +141,8 @@
       },
       "outputs": {
         "text": "The message text.",
-        "buttonId": "The button the contact pressed, if any."
+        "buttonId": "The button the contact pressed, if any.",
+        "location": "A place they shared: lat, lng, name and address."
       }
     },
     "whatsappTemplate": {
@@ -238,7 +239,8 @@
         }
       },
       "outputs": {
-        "error": "On the error exit: why our message did not arrive, in plain words (not on WhatsApp, phone off…)."
+        "error": "On the error exit: why our message did not arrive, in plain words (not on WhatsApp, phone off…).",
+        "location": "A place they shared: lat, lng, name and address."
       }
     },
     "whatsappAsk": {
@@ -454,7 +456,8 @@
       "label": "Wait for WhatsApp reply",
       "description": "Parks the run until the contact replies on WhatsApp, or the time runs out.",
       "outputs": {
-        "text": "The reply text."
+        "text": "The reply text.",
+        "location": "A place they shared: lat, lng, name and address."
       }
     },
     "waitEvent": {
@@ -2870,6 +2873,10 @@
   "nodeOutputs": {
     "messageId": "The provider message id.",
     "hasMedia": "True when it carried media.",
+    "media": "The files they sent, each with kind (image, video, audio, voice, document or sticker), mime, url (our copy, for the team), name, caption and size.",
+    "mediaUrl": "The link to the first file, kept for the team; empty without media.",
+    "mediaKind": "The kind of the first file: image, video, audio, voice, document or sticker.",
+    "contacts": "Contact cards they shared: name and phones.",
     "ok": "True when the app accepted it.",
     "sent": "True when it was sent.",
     "mode": "sent, or why it was held.",

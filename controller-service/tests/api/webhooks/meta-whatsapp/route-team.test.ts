@@ -77,6 +77,8 @@ describe('POST /api/webhooks/meta-whatsapp — the Team WhatsApp number', () => 
       text: 'my shop',
       profileName: 'Ravi',
       media: [{ ref: 'MEDIA1', mime: 'image/jpeg', filename: null, kind: 'image' }],
+      location: null,
+      contacts: [],
     })
     expect(handleInboundWhatsApp).not.toHaveBeenCalled()
     expect(routeAdminWhatsApp).not.toHaveBeenCalled()

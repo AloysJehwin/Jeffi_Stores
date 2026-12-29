@@ -466,6 +466,8 @@ export interface RenderContext {
   liveAsked?: boolean
   /** The design on their preview: being made, the full one, or the ready-made one. */
   design?: 'designing' | 'ready' | 'sketch'
+  /** Their site exists and has no logo yet: a WhatsApp agent with usePicture may ask for one. */
+  noLogo?: boolean
   published: boolean
   known: KnownBrief
   /** What came with the lead (its listing or list row) and nobody has said yet: it goes on their site as it is. */

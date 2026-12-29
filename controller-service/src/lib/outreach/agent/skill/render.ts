@@ -366,8 +366,14 @@ function stateBlock(skill: ParsedSkill, ctx: RenderContext): string {
   const windowLine = ctx.windowOpen === undefined ? [] : [`- WhatsApp window: ${ctx.windowOpen ? 'open (free text allowed)' : 'closed (approved templates only)'}`]
   const lines = shopper(ctx) || ownerAud(ctx)
     ? [consentLine(ctx, has), ...windowLine]
-    : [`- Status: ${ctx.status}`, consentLine(ctx, has), ...windowLine, siteLine(ctx, has), ...pastLines(ctx), ...knownBlock(ctx), ...onFileBlock(ctx, has)]
+    : [`- Status: ${ctx.status}`, consentLine(ctx, has), ...windowLine, siteLine(ctx, has), ...logoLine(ctx, has), ...pastLines(ctx), ...knownBlock(ctx), ...onFileBlock(ctx, has)]
   return `WHERE THINGS STAND\n${lines.join('\n')}`
+}
+
+/** A site without a logo, told to a chat agent that can put a sent picture on it. Never on a claimed site. */
+function logoLine(ctx: RenderContext, has: ReadonlySet<string>): string[] {
+  if (!ctx.noLogo || !has.has('usePicture') || ctx.status === 'claimed') return []
+  return ['- Logo: their site has none yet. If they have one, you may ask once for a photo of it here; when it comes, call usePicture with as logo.']
 }
 
 function triggerLine(t: AgentTrigger | undefined): string {

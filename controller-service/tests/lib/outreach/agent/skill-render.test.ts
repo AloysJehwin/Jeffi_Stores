@@ -339,6 +339,29 @@ describe('whatsapp and follow-up rendering', () => {
   })
 })
 
+describe('a site with no logo', () => {
+  const LOGO = '- Logo: their site has none yet.'
+  const chat = (tools: string) => parseSkill(`---\nname: x\ntools:\n  whatsapp: [${tools}]\n---\n## WhatsApp\nChat.`).skill!
+  const PICTURES = chat('addDetails, usePicture')
+  const wa = (over: Partial<RenderContext> = {}) => ctx({ channel: 'whatsapp', previewStarted: true, ...over })
+
+  it('a chat agent that can place a picture may ask once for their logo', () => {
+    expect(renderSystemPrompt(PICTURES, wa({ noLogo: true }))).toContain(
+      `WHERE THINGS STAND\n- Status: interested\n- WhatsApp consent: not given yet\n- Preview site: already started; do not call startPreview again\n${LOGO} If they have one, you may ask once for a photo of it here; when it comes, call usePicture with as logo.`
+    )
+    // The default skill's chat lists usePicture.
+    expect(renderSystemPrompt(DEFAULT, wa({ noLogo: true }))).toContain(LOGO)
+  })
+
+  it('says nothing when the site has a logo, the agent cannot place a picture, or the site is theirs', () => {
+    expect(renderSystemPrompt(PICTURES, wa())).not.toContain(LOGO)
+    expect(renderSystemPrompt(PICTURES, wa({ noLogo: false }))).not.toContain(LOGO)
+    expect(renderSystemPrompt(chat('addDetails'), wa({ noLogo: true }))).not.toContain(LOGO)
+    expect(renderSystemPrompt(PICTURES, wa({ noLogo: true, tools: ['addDetails'] }))).not.toContain(LOGO)
+    expect(renderSystemPrompt(PICTURES, wa({ noLogo: true, status: 'claimed' }))).not.toContain(LOGO)
+  })
+})
+
 describe('helpers', () => {
   it('personaNameFor uses the skill name, else the code default', () => {
     const s = parseSkill('---\nname: x\npersona:\n  en: Asha\n---\n## Voice\nv').skill!

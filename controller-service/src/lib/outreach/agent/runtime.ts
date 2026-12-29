@@ -154,7 +154,7 @@ const LINK_STATES: ReadonlySet<string> = new Set(['preview_sent', 'published', '
  * them (the send failed) is told as such: the agent may send it again. A test run counts its own links, but a link they
  * got a little while ago in another one is still one they remember.
  */
-async function siteState(ctx: Pick<ToolContext, 'contact' | 'job' | 'unlimited'>, now: Date): Promise<Pick<RenderContext, 'previewStarted' | 'previewSent' | 'published' | 'linkSentAt' | 'liveAsked' | 'design'>> {
+async function siteState(ctx: Pick<ToolContext, 'contact' | 'job' | 'unlimited'>, now: Date): Promise<Pick<RenderContext, 'previewStarted' | 'previewSent' | 'published' | 'linkSentAt' | 'liveAsked' | 'design' | 'noLogo'>> {
   const c = ctx.contact
   if (!c.showcase_site_id) return { previewStarted: false, previewSent: false, published: isPublished(c) }
   const site = await siteOf(c)
@@ -168,6 +168,7 @@ async function siteState(ctx: Pick<ToolContext, 'contact' | 'job' | 'unlimited'>
     ...(sentAt && (sent || recent) ? { linkSentAt: sentAt.toISOString() } : {}),
     ...(b.publishWhenReady && !published ? { liveAsked: true } : {}),
     design: designOf(b, now.getTime()),
+    ...(site?.business && !site.business.logo ? { noLogo: true } : {}),
   }
 }
 

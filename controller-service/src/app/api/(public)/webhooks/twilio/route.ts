@@ -10,6 +10,7 @@ import { onCustomerMessage } from '@/lib/support/agent'
 import { routeAdminWhatsApp } from '@controller/lib/admin-agent/whatsapp'
 import { resolveInbound, type InboundTarget } from '@controller/lib/messaging/inbound-number'
 import { routeOutreachWhatsApp, routeOwnerOutreachReply } from '@controller/lib/outreach/inbound'
+import { locationFromTwilio, mediaRefsFromTwilio } from '@controller/lib/outreach/reply-media'
 import { bodyEventId } from '@/lib/reliability/inbox'
 import { inWebhookInbox } from '@/lib/reliability/route-inbox'
 
@@ -72,6 +73,8 @@ async function handle(params: Record<string, string>, target: InboundTarget): Pr
     const n = Math.min(Number(params.NumMedia) || 0, 10)
     const media = Array.from({ length: n }, (_, i) => ({ ref: params[`MediaUrl${i}`], mime: params[`MediaContentType${i}`] || '' })).filter(m => m.ref)
     const repliedToSid = params.OriginalRepliedMessageSid || null
+    // What outreach keeps from the reply: each file with its kind, and a shared place.
+    const carried = { media: mediaRefsFromTwilio(params), location: locationFromTwilio(params) }
     // The admin number serves staff only; it never falls through to the customer chat.
     if (target.audience === 'admin') {
       await routeAdminWhatsApp({ providerSid: sid, from, to, text: body, hasMedia: media.length > 0, repliedToSid, receivedOn: 'admin' })
@@ -80,18 +83,18 @@ async function handle(params: Record<string, string>, target: InboundTarget): Pr
     // The platform team's own number: the controller's Team WhatsApp inbox, nothing else.
     if (target.audience === 'team') {
       const { handleTeamWhatsApp } = await import('@controller/lib/team-whatsapp/inbound')
-      await handleTeamWhatsApp({ provider: 'twilio', providerSid: sid, from, text: body, profileName: params.ProfileName || null, media })
+      await handleTeamWhatsApp({ provider: 'twilio', providerSid: sid, from, text: body, profileName: params.ProfileName || null, media, location: carried.location })
       return
     }
     // Store owners on the flagship's ecom number: the platform team answers from the controller's owner inbox. An owner an
     // outreach workflow or agent is waiting on is handled there first; the inbox still gets its copy.
     if (target.audience === 'ecom') {
-      await routeOwnerOutreachReply({ from, text: body, providerMessageId: sid, hasMedia: media.length > 0 })
+      await routeOwnerOutreachReply({ from, text: body, providerMessageId: sid, hasMedia: media.length > 0, ...carried })
       await handleOwnerWhatsApp({ provider: 'twilio', providerSid: sid, from, to, text: body, profileName: params.ProfileName || null, media })
       return
     }
     // An owner the outreach program is talking to (flagship customer number): handled there, never by the shopper bot.
-    if (!target.tenantId && (await routeOutreachWhatsApp({ from, text: body, providerMessageId: sid, hasMedia: media.length > 0 }))) return
+    if (!target.tenantId && (await routeOutreachWhatsApp({ from, text: body, providerMessageId: sid, hasMedia: media.length > 0, ...carried }))) return
     // On a shared number an admin's verified mobile still reaches the assistant, where the store has it on.
     if (await routeAdminWhatsApp({ providerSid: sid, from, to, text: body, hasMedia: media.length > 0, repliedToSid, receivedOn: 'customer', separateAdminNumber: target.separateAdminNumber })) return
     const r = await handleInboundWhatsApp({ provider: 'twilio', providerSid: sid, from, to, text: body, profileName: params.ProfileName || null, media })

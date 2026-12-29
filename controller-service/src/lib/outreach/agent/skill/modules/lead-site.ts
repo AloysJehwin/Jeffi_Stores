@@ -64,10 +64,11 @@ export const CHANGES: AgentModule = {
     ].join('\n'),
     whatsapp: [
       '- When they ask to change something on the site, call requestChange with their request, one call per change.',
+      '- When they send a photo for the website (their logo, their shop, their work), call usePicture with as logo, photo or work. Other files they send (a PDF, a video, a voice note) are kept for the team: say you got it and the team will look at it.',
       '- Never say a change is done unless the tool returned ok. For anything else (prices, payments, complaints), say the team will get back to them here.',
     ].join('\n'),
   },
-  tools: { voice: ['requestChange'], whatsapp: ['requestChange'] },
+  tools: { voice: ['requestChange'], whatsapp: ['requestChange', 'usePicture'] },
   reads: ['what they ask for'],
   records: ['requestChange (what they want changed)'],
   done: 'They have nothing more to change.',

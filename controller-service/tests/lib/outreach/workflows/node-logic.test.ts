@@ -72,8 +72,16 @@ describe('wait nodes', () => {
   it('wait.reply parks on whatsapp.reply until the timeout, then maps the event and the timeout to exits', async () => {
     const r: any = await waitReply.execute({ config: { timeoutMinutes: 60 }, now } as any)
     expect(r).toEqual({ kind: 'wait', wait: { event: 'whatsapp.reply', match: {}, timeoutAt: '2026-12-02T07:00:00.000Z' } })
-    expect(await waitReply.resume!({} as any, { kind: 'whatsapp.reply', subjectType: 'contact', subjectId: 'c', data: { text: 'ok', messageId: 'm1', hasMedia: true } })).toEqual({ port: 'reply', output: { text: 'ok', messageId: 'm1', hasMedia: true } })
+    expect(await waitReply.resume!({} as any, { kind: 'whatsapp.reply', subjectType: 'contact', subjectId: 'c', data: { text: 'ok', messageId: 'm1', hasMedia: true } })).toEqual({ port: 'reply', output: { text: 'ok', messageId: 'm1', hasMedia: true, media: [], mediaUrl: '', mediaKind: '' } })
     expect(await waitReply.resume!({} as any, 'timeout')).toEqual({ port: 'timeout', output: { timedOut: true } })
+  })
+
+  it('wait.reply passes on the files, the place and the contact card that came with the reply', async () => {
+    const media = [{ kind: 'voice', mime: 'audio/ogg', url: '/api/admin/ecom/outreach/contacts/c/media/f2', name: 'voice-1.ogg' }]
+    const location = { lat: 12.97, lng: 77.59, name: 'Test Bakery' }
+    const contacts = [{ name: 'Test Person', phones: ['+919876500000'] }]
+    const data = { text: '', messageId: 'm2', hasMedia: true, media, mediaUrl: media[0].url, mediaKind: 'voice', location, contacts }
+    expect(await waitReply.resume!({} as any, { kind: 'whatsapp.reply', subjectType: 'contact', subjectId: 'c', data })).toEqual({ port: 'reply', output: data })
   })
 
   it('wait.event waits for the chosen event', async () => {

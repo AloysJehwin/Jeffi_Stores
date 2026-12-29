@@ -353,4 +353,17 @@ describe('trigger.message: from', () => {
     expect(h.startRun.mock.calls[0][0]).toMatchObject({ subject: { type: 'contact', id: 'c1' }, source: 'message', sourceRef: 'msg:m1', triggerData: { text: 'hi there', phone: '+919876543210' } })
     expect(String(h.query.mock.calls[0][0])).not.toContain('audience')
   })
+
+  it('gives the run the files, the place and the contact card that came with the message; words only get empty media fields', async () => {
+    h.query.mockResolvedValue({ rows: [{ id: 'wa', graph: graph({}) }] })
+    h.startRun.mockResolvedValue({ run: { id: 'run' } })
+    const contact = { id: 'c1', phone: '+919876543210', kind: 'lead' } as any
+    const media = [{ kind: 'image', mime: 'image/jpeg', url: '/api/admin/ecom/outreach/contacts/c1/media/f1', name: 'photo-1.jpg' }]
+    const location = { lat: 12.97, lng: 77.59, name: 'Test Bakery' }
+    const contacts = [{ name: 'Test Person', phones: ['+919876500000'] }]
+    await startMessageTriggeredRuns(contact, { text: '', messageId: 'm2', hasMedia: true, media, mediaUrl: media[0].url, mediaKind: 'image', location, contacts })
+    expect(h.startRun.mock.calls[0][0].triggerData).toEqual({ text: '', messageId: 'm2', hasMedia: true, media, mediaUrl: media[0].url, mediaKind: 'image', location, contacts, buttonId: null, phone: '+919876543210' })
+    await startMessageTriggeredRuns(contact, { text: 'hi', messageId: 'm3' })
+    expect(h.startRun.mock.calls[1][0].triggerData).toEqual({ text: 'hi', messageId: 'm3', hasMedia: false, media: [], mediaUrl: '', mediaKind: '', buttonId: null, phone: '+919876543210' })
+  })
 })

@@ -3,6 +3,7 @@ import { getLead, logOutcome, markOutcome, recordConsent, updateLead } from './t
 import { askTeam, handOff, optOut, placeCall, scheduleCallback, scheduleFollowUp } from './tools/ops'
 import { sendLink, readMessages, sendWhatsAppTemplate, sendWhatsAppText } from './tools/messaging'
 import { addDetails, getSiteStatus, publishSite, requestChange, setAccountEmail, startPreview } from './tools/showcase'
+import { usePicture } from './tools/picture'
 import { endCall, switchLanguage } from './tools/voice'
 import { JOB_TOOLS } from './tools/jobs'
 import { STORE_TOOLS } from './tools/store'
@@ -25,6 +26,7 @@ const ORDERED: ToolDef<any>[] = [
   addDetails,
   setAccountEmail,
   requestChange,
+  usePicture,
   publishSite,
   sendLink,
   sendWhatsAppTemplate,

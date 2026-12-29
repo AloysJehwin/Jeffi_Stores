@@ -50,7 +50,7 @@ beforeEach(() => {
 describe('WhatsApp: end if our message does not arrive', () => {
   it('off, the waits are as before: no extra event, no lookup', async () => {
     expect(await whatsapp.execute(ctx({ operation: 'wait_reply', timeoutMinutes: 60 }))).toEqual({ kind: 'wait', wait: { event: 'whatsapp.reply', match: {}, timeoutAt: '2026-12-29T07:00:00.000Z' } })
-    expect(await whatsapp.resume!(ctx({ operation: 'wait_reply' }), 'timeout')).toEqual({ port: 'out', output: { route: 'timeout', reply: '', button: '', timedOut: true, hasMedia: false } })
+    expect(await whatsapp.resume!(ctx({ operation: 'wait_reply' }), 'timeout')).toEqual({ port: 'out', output: { route: 'timeout', reply: '', button: '', timedOut: true, hasMedia: false, media: [], mediaUrl: '', mediaKind: '' } })
     expect(await whatsapp.resume!(ctx({ operation: 'wait_reply' }, WATCHING), failed({ messageId: 'om-4' }))).toEqual({ keepWaiting: true })
     expect(h.query).not.toHaveBeenCalled()
   })
@@ -82,6 +82,9 @@ describe('WhatsApp: end if our message does not arrive', () => {
         providerError: '(#131026) Message undeliverable',
         timedOut: false,
         hasMedia: false,
+        media: [],
+        mediaUrl: '',
+        mediaKind: '',
       },
     })
   })
@@ -108,5 +111,30 @@ describe('WhatsApp: end if our message does not arrive', () => {
     expect(t.output.watch).toEqual({ sentAt: ['2026-12-29T05:59:59.000Z'], unattributed: true, whatsappOnly: true })
     const late = failed({ messageId: 'om-6', runId: null, sentAt: '2026-12-29T06:00:01.000Z' })
     expect(await whatsapp.resume!(ctx({ operation: 'send_and_wait', endIfUndelivered: true }, { decision: t.output }), late)).toMatchObject({ port: 'error', output: { failedMessageId: 'om-6' } })
+  })
+})
+
+describe('WhatsApp: a reply that carries files', () => {
+  const reply = (data: Record<string, unknown>) => ({ kind: 'whatsapp.reply' as const, subjectType: 'contact' as const, subjectId: 'c1', data })
+  const PHOTO = { kind: 'image', mime: 'image/jpeg', url: '/api/admin/ecom/outreach/contacts/c1/media/f1', name: 'photo-1.jpg' }
+  const photoOnly = { text: '', messageId: 'w7', hasMedia: true, media: [PHOTO], mediaUrl: PHOTO.url, mediaKind: 'image' }
+
+  it('a photo alone answers a step without buttons, and the item carries the files', async () => {
+    const output = { text: '', timedOut: false, hasMedia: true, messageId: 'w7', media: [PHOTO], mediaUrl: PHOTO.url, mediaKind: 'image', route: 'reply', reply: '', button: '' }
+    expect(await whatsapp.resume!(ctx({ operation: 'wait_reply' }), reply(photoOnly))).toEqual({ port: 'out', output })
+    // A question sent as plain text has no buttons either.
+    expect(await whatsapp.resume!(ctx({ operation: 'send_and_wait' }, { decision: { sent: true, buttons: [] } }), reply(photoOnly))).toEqual({ port: 'out', output })
+  })
+
+  it('with buttons a photo alone answers nothing: the wait goes on', async () => {
+    expect(await whatsapp.resume!(ctx({ operation: 'send_and_wait' }, { decision: { sent: true, buttons: ['Yes', 'No'] } }), reply(photoOnly))).toEqual({ keepWaiting: true, progress: { strays: 1, lastText: '' } })
+  })
+
+  it('a shared place passes on with the reply, and an event without files gets empty media fields', async () => {
+    const location = { lat: 12.97, lng: 77.59, name: 'Test Bakery' }
+    expect(await whatsapp.resume!(ctx({ operation: 'wait_reply' }), reply({ text: 'here', messageId: 'w8', location }))).toEqual({
+      port: 'out',
+      output: { text: 'here', timedOut: false, hasMedia: false, messageId: 'w8', media: [], mediaUrl: '', mediaKind: '', location, route: 'reply', reply: 'here', button: '' },
+    })
   })
 })

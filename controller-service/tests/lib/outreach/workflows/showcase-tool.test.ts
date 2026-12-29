@@ -261,3 +261,42 @@ describe("the owner's answer on WhatsApp", () => {
     expect(h.invokeTool).not.toHaveBeenCalled()
   })
 })
+
+describe('a picture they sent on WhatsApp, onto their site', () => {
+  const step = (config: Record<string, unknown>, over: Record<string, unknown> = {}) => ({ ...ctx({}, { scope: {}, liveCall: undefined, ...over }), config: { resource: 'site', operation: 'picture', ...config } })
+  const LINK = '/api/admin/ecom/outreach/contacts/c1/media/f1'
+
+  it('places the file the step names, as it says, through usePicture on the WhatsApp channel', async () => {
+    h.invokeTool.mockResolvedValue({ status: 200, ok: true, data: { placed: 'photo', note: 'The picture is on their website as the opening photo.' } })
+    expect(await showcase.execute(step({ useAs: 'photo', picture: LINK, caption: 'Our shop front' }))).toEqual({
+      kind: 'next',
+      port: 'out',
+      output: { ok: true, placed: 'photo', summary: 'The picture is on their website as the opening photo.' },
+    })
+    expect(h.invokeTool).toHaveBeenCalledTimes(1)
+    const [input] = h.invokeTool.mock.calls[0]
+    expect(input).toMatchObject({ name: 'usePicture', channel: 'whatsapp', call: null, actor: 'workflow:w1' })
+    expect(input.args).toEqual({ as: 'photo', file: LINK, caption: 'Our shop front' })
+    expect(input.allowed).toContain('usePicture')
+  })
+
+  it('takes their newest picture as the logo when the step says nothing more', async () => {
+    h.invokeTool.mockResolvedValue({ status: 200, ok: true, data: {} })
+    expect(await showcase.execute(step({ useAs: 'banner' }))).toEqual({ kind: 'next', port: 'out', output: { ok: true, placed: 'logo', summary: '' } })
+    expect(h.invokeTool.mock.calls[0][0].args).toEqual({ as: 'logo' })
+  })
+
+  it('a refusal is a failed step with its code', async () => {
+    h.invokeTool.mockResolvedValue({ status: 200, ok: false, error: 'not_a_picture', data: { note: 'That file is not a photo.' } })
+    expect(await showcase.execute(step({ useAs: 'work' }))).toEqual({ kind: 'fail', error: 'not_a_picture' })
+  })
+
+  it('a dry run calls no tool and says what it would place', async () => {
+    expect(await showcase.execute(step({ useAs: 'work', picture: LINK }, { dry: true }))).toEqual({
+      kind: 'next',
+      port: 'out',
+      output: { dry: true, ok: true, applied: false, operation: 'picture', wouldDo: { as: 'work', file: LINK } },
+    })
+    expect(h.invokeTool).not.toHaveBeenCalled()
+  })
+})

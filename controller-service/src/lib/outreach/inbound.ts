@@ -12,6 +12,8 @@ import { OPT_OUT_CONFIRMATION } from './agent/wa-lines'
 import type { OutreachBrief } from './build'
 import { LANGUAGES, type OutreachContact, type OutreachLanguage } from './types'
 import { replyKeys } from './workflows/ask-keys'
+import { notKept, replyMediaFields, type InboundMediaRef, type ReplyContactCard, type ReplyLocation } from './reply-media'
+import type { WaNumber } from './reply-files'
 
 export { OPT_OUT_CONFIRMATION }
 
@@ -76,6 +78,10 @@ export interface OutreachInbound {
   receivedAt?: Date
   /** The number it came in on, when not the contact's usual one: 'team' (the Team WhatsApp inbox marks its own reads). */
   audience?: 'team'
+  /** The files on the message, as the provider gave them (id or link): kept under the contact before anything sees them. */
+  media?: InboundMediaRef[]
+  location?: ReplyLocation | null
+  contacts?: ReplyContactCard[]
 }
 
 export type InboundResult =
@@ -106,7 +112,7 @@ export async function routeOutreachWhatsApp(m: OutreachInbound): Promise<boolean
     return false
   }
   try {
-    await handleOutreachInbound(contact, m, { workflowOnly: viaWorkflow })
+    await handleOutreachInbound(contact, m, { workflowOnly: viaWorkflow, number: m.audience === 'team' ? 'team' : 'customer' })
   } catch (e) {
     console.error('[outreach] inbound failed', e instanceof Error ? e.message : e)
     await recordEvent(contact.id, 'whatsapp_inbound_failed', { actor: ACTOR, data: { error: e instanceof Error ? e.message : String(e) } }).catch(() => {})
@@ -162,7 +168,7 @@ export async function routeOwnerOutreachReply(m: OutreachInbound): Promise<boole
     return false
   }
   try {
-    await handleOutreachInbound(contact, m, { workflowOnly: !hasJob })
+    await handleOutreachInbound(contact, m, { workflowOnly: !hasJob, number: 'ecom' })
   } catch (e) {
     console.error('[outreach] owner inbound failed', e instanceof Error ? e.message : e)
     await recordEvent(contact.id, 'whatsapp_inbound_failed', { actor: ACTOR, data: { error: e instanceof Error ? e.message : String(e) } }).catch(() => {})
@@ -179,9 +185,11 @@ async function waitingWorkflowContact(phone: string): Promise<OutreachContact | 
     return null
   }
 }
-async function resumeWorkflows(contact: OutreachContact, m: OutreachInbound, messageId: string): Promise<number> {
+type Carried = ReturnType<typeof replyMediaFields> & { hasMedia: boolean }
+
+async function resumeWorkflows(contact: OutreachContact, m: OutreachInbound, messageId: string, carried: Carried): Promise<number> {
   try {
-    const r = await (await workflowEngine()).emitWorkflowEvent({ kind: 'whatsapp.reply', subjectType: 'contact', subjectId: contact.id, data: { text: m.text, messageId, hasMedia: !!m.hasMedia, buttonId: m.buttonId ?? null, ...replyKeys(m.text, m.buttonId) }, ...(messageId ? { dedupeKey: `wa:${messageId}` } : {}) })
+    const r = await (await workflowEngine()).emitWorkflowEvent({ kind: 'whatsapp.reply', subjectType: 'contact', subjectId: contact.id, data: { text: m.text, messageId, ...carried, buttonId: m.buttonId ?? null, ...replyKeys(m.text, m.buttonId) }, ...(messageId ? { dedupeKey: `wa:${messageId}` } : {}) })
     return r.resumed
   } catch {
     return 0
@@ -189,23 +197,40 @@ async function resumeWorkflows(contact: OutreachContact, m: OutreachInbound, mes
 }
 
 /** trigger.message workflows the reply starts; called only when no waiting run took it. */
-async function startMessageWorkflows(contact: OutreachContact, m: OutreachInbound, messageId: string): Promise<number> {
+async function startMessageWorkflows(contact: OutreachContact, m: OutreachInbound, messageId: string, carried: Carried): Promise<number> {
   try {
-    return await (await import('./workflows/nodes/triggers')).startMessageTriggeredRuns(contact, { text: m.text, messageId: messageId || null, hasMedia: m.hasMedia, buttonId: m.buttonId })
+    return await (await import('./workflows/nodes/triggers')).startMessageTriggeredRuns(contact, { text: m.text, messageId: messageId || null, buttonId: m.buttonId, ...carried })
   } catch {
     return 0
   }
 }
 
-export async function handleOutreachInbound(contact: OutreachContact, m: OutreachInbound, opts: { workflowOnly?: boolean } = {}): Promise<InboundResult> {
-  const stored = await recordInbound(contact, { text: m.text, providerMessageId: m.providerMessageId, receivedAt: m.receivedAt, hasMedia: m.hasMedia })
+/** Keeps the message's files under the contact; a store that cannot load marks them not kept. */
+const keeper = (contact: OutreachContact, m: OutreachInbound, number: WaNumber) => {
+  const refs = m.media ?? []
+  if (!refs.length) return undefined
+  return async () => {
+    try {
+      return await (await import('./reply-files')).keepReplyMedia(contact, refs, { number, providerMessageId: m.providerMessageId })
+    } catch (e) {
+      console.error('[outreach] reply media: keeping failed', e instanceof Error ? e.message : e)
+      return refs.map(r => notKept(r, 'storage unavailable'))
+    }
+  }
+}
+
+export async function handleOutreachInbound(contact: OutreachContact, m: OutreachInbound, opts: { workflowOnly?: boolean; number?: WaNumber } = {}): Promise<InboundResult> {
+  const number = opts.number ?? (m.audience === 'team' ? 'team' : waAudience(contact))
+  const hasMedia = !!m.hasMedia || !!m.media?.length
+  const stored = await recordInbound(contact, { text: m.text, providerMessageId: m.providerMessageId, receivedAt: m.receivedAt, hasMedia, keep: keeper(contact, m, number), location: m.location, contacts: m.contacts })
   if (!stored) return { action: 'duplicate' }
+  const carried: Carried = { ...replyMediaFields(stored.media, { location: m.location, contacts: m.contacts }), hasMedia }
   if (m.providerMessageId && !captureMode() && m.audience !== 'team') void markWhatsAppRead(m.providerMessageId, waAudience(contact))
   const lang = replyLanguage(contact, m.text)
   if (isOptOut(m.text)) return { action: 'opted_out', confirmed: await optOut(contact, lang, { via: 'keyword', text: m.text }) }
-  const resumed = await resumeWorkflows(contact, m, stored.messageId)
+  const resumed = await resumeWorkflows(contact, m, stored.messageId, carried)
   if (resumed > 0) return { action: 'workflow', resumed }
-  if ((await startMessageWorkflows(contact, m, stored.messageId)) > 0) return { action: 'workflow', resumed: 0 }
+  if ((await startMessageWorkflows(contact, m, stored.messageId, carried)) > 0) return { action: 'workflow', resumed: 0 }
   // Reached only because a workflow waited for it, and it no longer does: nothing for the legacy agent.
   if (opts.workflowOnly) return { action: 'no_reply', tools: [] }
   // A team member has the lead (Team WhatsApp): the AI does not answer.

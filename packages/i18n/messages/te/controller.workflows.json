@@ -141,7 +141,8 @@
       },
       "outputs": {
         "text": "సందేశ వచనం.",
-        "buttonId": "కాంటాక్ట్ నొక్కిన బటన్, ఏదైనా ఉంటే."
+        "buttonId": "కాంటాక్ట్ నొక్కిన బటన్, ఏదైనా ఉంటే.",
+        "location": "వారు షేర్ చేసిన స్థలం: lat, lng, name, address."
       }
     },
     "whatsappTemplate": {
@@ -238,7 +239,8 @@
         }
       },
       "outputs": {
-        "error": "error ఎగ్జిట్‌లో: మన సందేశం ఎందుకు చేరలేదు, సులభమైన మాటల్లో (WhatsAppలో లేరు, ఫోన్ ఆఫ్…)."
+        "error": "error ఎగ్జిట్‌లో: మన సందేశం ఎందుకు చేరలేదు, సులభమైన మాటల్లో (WhatsAppలో లేరు, ఫోన్ ఆఫ్…).",
+        "location": "వారు షేర్ చేసిన స్థలం: lat, lng, name, address."
       }
     },
     "whatsappAsk": {
@@ -454,7 +456,8 @@
       "label": "WhatsApp ప్రత్యుత్తరం కోసం వేచి ఉండండి",
       "description": "కాంటాక్ట్ WhatsAppలో ప్రత్యుత్తరం ఇచ్చే వరకు, లేదా సమయం అయిపోయే వరకు రన్‌ను నిలిపి ఉంచుతుంది.",
       "outputs": {
-        "text": "ప్రత్యుత్తర వచనం."
+        "text": "ప్రత్యుత్తర వచనం.",
+        "location": "వారు షేర్ చేసిన స్థలం: lat, lng, name, address."
       }
     },
     "waitEvent": {
@@ -2870,6 +2873,10 @@
   "nodeOutputs": {
     "messageId": "ప్రొవైడర్ సందేశ id.",
     "hasMedia": "మీడియా ఉన్నప్పుడు true.",
+    "media": "వారు పంపిన ఫైళ్లు, ఒక్కోదానితో kind (image, video, audio, voice, document లేదా sticker), mime, url (టీమ్ కోసం మా కాపీ), name, caption, size.",
+    "mediaUrl": "మొదటి ఫైల్ లింక్, టీమ్ కోసం ఉంచినది; మీడియా లేకపోతే ఖాళీ.",
+    "mediaKind": "మొదటి ఫైల్ రకం: image, video, audio, voice, document లేదా sticker.",
+    "contacts": "వారు షేర్ చేసిన కాంటాక్ట్ కార్డులు: name, phones.",
     "ok": "యాప్ దాన్ని అంగీకరించినప్పుడు true.",
     "sent": "పంపినప్పుడు true.",
     "mode": "sent, లేదా ఎందుకు నిలిపి ఉంచారు.",

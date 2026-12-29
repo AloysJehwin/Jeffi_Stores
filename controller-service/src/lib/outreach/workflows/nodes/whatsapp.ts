@@ -1,3 +1,4 @@
+import { mediaFieldsOf, NO_REPLY_MEDIA } from '../../reply-media'
 import { withRefusal } from '../../send-refusal'
 import type { NodeResult } from '../types'
 import { buttonLabels, pickButton, senderOf, since, whatsappMedia } from './channels'
@@ -26,7 +27,7 @@ export const failure = (error: string): NodeResult => ({ kind: 'next', port: 'er
 const plain = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
 
 /** Nothing came back: the question could not go out, so the run takes the same item as a timeout (nobody is routed on an answer never asked). */
-const unsent = (error: string): NodeResult => ({ kind: 'next', port: 'out', output: { ok: false, sent: false, error, route: 'timeout', reply: '', button: '', timedOut: true, hasMedia: false } })
+const unsent = (error: string): NodeResult => ({ kind: 'next', port: 'out', output: { ok: false, sent: false, error, route: 'timeout', reply: '', button: '', timedOut: true, hasMedia: false, ...NO_REPLY_MEDIA } })
 
 // "End if our message does not arrive": the wait also hears message.failed for the message it is about and takes `error`.
 const watching = (ctx: NodeContext) => ctx.config.endIfUndelivered === true
@@ -41,8 +42,8 @@ const park = (ctx: NodeContext, output?: Record<string, unknown>): NodeResult =>
 const watch = (ctx: NodeContext, scope: Omit<FailureScope, 'runId'>): Record<string, unknown> =>
   watching(ctx) ? { watch: { ...scope, whatsappOnly: true }, ...seenPart(seenFailures(ctx.run.context.nodes)) } : {}
 
-const undelivered = (d: Record<string, unknown>, seen: readonly string[]): Record<string, unknown> => ({ ok: false, sent: true, ...failedOutput(d, seen), timedOut: false, hasMedia: false })
-const timedOut = (): ResumeResult => ({ port: 'out', output: { route: 'timeout', reply: '', button: '', timedOut: true, hasMedia: false } })
+const undelivered = (d: Record<string, unknown>, seen: readonly string[]): Record<string, unknown> => ({ ok: false, sent: true, ...failedOutput(d, seen), timedOut: false, hasMedia: false, ...NO_REPLY_MEDIA })
+const timedOut = (): ResumeResult => ({ port: 'out', output: { route: 'timeout', reply: '', button: '', timedOut: true, hasMedia: false, ...NO_REPLY_MEDIA } })
 
 /** Wait for a reply: with the option on, about the newest message to them, and at once through `error` when it already failed. */
 async function awaitReply(ctx: NodeContext): Promise<NodeResult> {
@@ -151,7 +152,8 @@ export const whatsapp: NodeExecutor = {
     if (event.kind === MESSAGE_FAILED) return ownFailure(ctx, event.data ?? {})
     const d = event.data
     const text = typeof d.text === 'string' ? d.text : ''
-    const heard = { text, timedOut: false, hasMedia: !!d.hasMedia, messageId: d.messageId ?? null }
+    // The files they sent (kept under the contact), a shared place or contact card: a media-only reply is a reply.
+    const heard = { text, timedOut: false, hasMedia: !!d.hasMedia, messageId: d.messageId ?? null, ...mediaFieldsOf(d) }
     const prior = ctx.run.context.nodes[ctx.node.id] as { buttons?: unknown; strays?: number } | undefined
     // With buttons only a tap (or its label or number typed) answers; anything else keeps the wait going.
     const labels = ctx.config.operation === 'send_and_wait' ? buttonLabels(prior?.buttons ?? ctx.config.buttons) : []
