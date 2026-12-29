@@ -5,14 +5,13 @@ import { getOwnedShowcase, type ShowcaseSiteRow } from '@/lib/showcase/store'
 import { controllerApi } from '@/lib/i18n/api-text'
 import { askChanges, chooseOpening, confirmCustom, customState, dropCustom, goBackToOld, priceFor, saveCustomWishes, startCustom, useNewDesign, type FlowResult } from '@controller/lib/showcase-custom/flow'
 import { latestCustom } from '@controller/lib/showcase-custom/store'
-import { customDesignOn } from '@controller/lib/showcase-custom/switch'
 import { customView } from '@controller/lib/showcase-custom/view'
 
 export const dynamic = 'force-dynamic'
 
 // A Showcase's custom design (lib/showcase-custom): GET where it stands (a stage whose worker died goes on); POST one
 // step of the owner's: start, wishes, confirm (pays the price shown), choose, changes, use, back, drop. Only the
-// site's owner; with the switch off nothing answers.
+// site's owner; with the switch off only a design paid for answers (flow.ts), the rest is 404.
 
 const Schema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('start') }),
@@ -48,14 +47,12 @@ async function owned(request: NextRequest, params: Params['params']) {
 }
 
 export async function GET(request: NextRequest, { params }: Params) {
-  if (!customDesignOn()) return OFF()
   const c = await owned(request, params)
   if (c instanceof NextResponse) return c
   return answer(c.site, await customState(c.site))
 }
 
 export async function POST(request: NextRequest, { params }: Params) {
-  if (!customDesignOn()) return OFF()
   const c = await owned(request, params)
   if (c instanceof NextResponse) return c
   const parsed = Schema.safeParse(await request.json().catch(() => null))

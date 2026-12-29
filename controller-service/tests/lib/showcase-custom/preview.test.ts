@@ -2,7 +2,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 // What the owner's preview draws of a custom design: one of the two openings over the design's details, the design,
-// or the page it replaces (the site as it is before it is used, the page it had after); nothing with the switch off.
+// or the page it replaces (the site as it is before it is used, the page it had after); with the switch off, only of a
+// design paid for.
 
 const m = vi.hoisted(() => ({ on: true, design: null as Record<string, any> | null }))
 vi.mock('@controller/lib/showcase-custom/switch', () => ({ customDesignOn: () => m.on }))
@@ -42,9 +43,12 @@ describe('previewWhich', () => {
 })
 
 describe('customPreview', () => {
-  it('draws nothing with the switch off or without a design', async () => {
+  it('draws nothing without a design, or with the switch off of one not paid for; of one paid for it does', async () => {
     m.on = false
+    m.design = design({ stage: 'wishes' })
     expect(await customPreview(SITE, {})).toBeNull()
+    m.design = design({ stage: 'choose' })
+    expect(await customPreview(SITE, { opening: 1 })).toMatchObject({ kind: 'opening', page: doc('open1') })
     m.on = true
     m.design = null
     expect(await customPreview(SITE, { opening: 0 })).toBeNull()

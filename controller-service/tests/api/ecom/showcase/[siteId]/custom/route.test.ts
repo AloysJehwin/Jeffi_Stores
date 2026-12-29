@@ -4,10 +4,10 @@ import { NextRequest, NextResponse } from 'next/server'
 
 // A Showcase's custom design: only the site's owner reads it or takes a step, each step goes to its flow function,
 // a refusal comes back with its code and the design as it stands, the price with its currency as the flow gives it,
-// and with the switch off nothing answers.
+// and with the switch off only what the flow lets through (a design paid for).
 
 const m = vi.hoisted(() => ({
-  on: true, ownerApi: vi.fn(), getOwnedShowcase: vi.fn(), latestCustom: vi.fn(), customState: vi.fn(),
+  ownerApi: vi.fn(), getOwnedShowcase: vi.fn(), latestCustom: vi.fn(), customState: vi.fn(),
   startCustom: vi.fn(), saveCustomWishes: vi.fn(), confirmCustom: vi.fn(), chooseOpening: vi.fn(), askChanges: vi.fn(),
   useNewDesign: vi.fn(), goBackToOld: vi.fn(), dropCustom: vi.fn(), priceFor: vi.fn(),
 }))
@@ -15,7 +15,6 @@ const m = vi.hoisted(() => ({
 vi.mock('@controller/lib/ecom/owner-api', () => ({ ownerApi: m.ownerApi }))
 vi.mock('@/lib/showcase/store', () => ({ getOwnedShowcase: m.getOwnedShowcase }))
 vi.mock('@/lib/i18n/api-text', () => ({ controllerApi: async (k: string) => k }))
-vi.mock('@controller/lib/showcase-custom/switch', () => ({ customDesignOn: () => m.on }))
 vi.mock('@controller/lib/showcase-custom/store', () => ({ latestCustom: m.latestCustom }))
 vi.mock('@controller/lib/showcase-custom/view', () => ({ customView: (d: { id: string; stage: string } | null) => (d ? { id: d.id, stage: d.stage } : null) }))
 vi.mock('@controller/lib/showcase-custom/flow', () => ({
@@ -40,7 +39,6 @@ const done = (d = DESIGN) => ({ ok: true, design: d })
 describe('/api/ecom/showcase/[siteId]/custom', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    m.on = true
     m.ownerApi.mockResolvedValue({ owner: OWNER, tenant: { id: 't-1' }, tenants: [] })
     m.getOwnedShowcase.mockResolvedValue(SITE)
     m.customState.mockResolvedValue(done())
@@ -48,13 +46,14 @@ describe('/api/ecom/showcase/[siteId]/custom', () => {
     m.priceFor.mockResolvedValue(PRICE)
   })
 
-  it('answers nothing while the switch is off, before asking who calls', async () => {
-    m.on = false
-    for (const res of [await get(), await post({ action: 'start' })]) {
-      expect(res.status).toBe(404)
-      expect(await res.json()).toMatchObject({ code: 'off' })
-    }
-    expect(m.ownerApi).not.toHaveBeenCalled()
+  it('answers off where the flow does (the switch off, nothing paid for), and a design paid for as it stands', async () => {
+    m.customState.mockResolvedValueOnce({ ok: false, status: 404, code: 'off' })
+    const res = await get()
+    expect(res.status).toBe(404)
+    expect(await res.json()).toMatchObject({ code: 'off' })
+    expect(m.priceFor).not.toHaveBeenCalled()
+    m.customState.mockResolvedValueOnce(done({ id: 'd-1', stage: 'choose' }))
+    expect(await (await get()).json()).toEqual({ design: { id: 'd-1', stage: 'choose' }, price: PRICE })
   })
 
   it('answers the caller check as is, and 404s a site that is not the caller’s', async () => {

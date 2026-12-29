@@ -14,13 +14,14 @@ import { getCustom, insertCustom, latestCustom, move, saveWishes } from './store
 import { customDesignOn, MAX_CHANGE_WISHES, MAX_TRIES, OPENINGS_MIN_INR } from './switch'
 import { cleanWishes, wishesFromCall, wishesReady } from './wishes'
 import { resumeStage, startWorker } from './worker'
-import type { CustomDesign, CustomStage, Price } from './types'
+import { paidFor, type CustomDesign, type CustomStage, type Price } from './types'
 
 // What the owner does with a custom design, each a compare-and-set on its row (store.ts), so two clicks at once do it
 // once: start (asking for wishes, those said on a call filled in), save wishes, confirm (pay; the two openings are
 // made), choose one (the rest is made and checked), the included round of changes, use the new design, go back to the
 // old one, set it aside. The stages that take time run after the answer (worker.ts); a look at the design resumes one
-// whose worker died. With the switch off, nothing here does anything.
+// whose worker died. The switch stops new sales only (start, wishes, confirm): with it off a design paid for goes on and
+// answers its owner, and nothing else answers.
 
 export type FlowResult =
   | { ok: true; design: CustomDesign | null }
@@ -33,12 +34,12 @@ const isOpen = (d: CustomDesign | null): d is CustomDesign => !!d && !ENDED.incl
 
 /** The site's design as it stands, a stage whose worker died going on, a failed one's payment given back. */
 export async function customState(site: ShowcaseSiteRow): Promise<FlowResult> {
-  if (!customDesignOn()) return OFF
   let d = await latestCustom(site.id)
   if (d && !d.working && ['openings', 'building', 'checking', 'changing'].includes(d.stage)) {
     if (await resumeStage(d)) d = (await getCustom(d.id)) ?? d
   }
   if (d?.stage === 'failed' && (d.charged?.amount ?? 0) > 0 && !d.refundedAt && (await refundOnce(d)) !== 'failed') d = (await getCustom(d.id)) ?? d
+  if (!customDesignOn() && !paidFor(d)) return OFF
   return { ok: true, design: d }
 }
 
@@ -54,8 +55,8 @@ export async function startCustom(owner: Owner, site: ShowcaseSiteRow): Promise<
 }
 
 async function current(site: ShowcaseSiteRow, stages: CustomStage[]): Promise<CustomDesign | FlowResult> {
-  if (!customDesignOn()) return OFF
   const d = await latestCustom(site.id)
+  if (!customDesignOn() && !paidFor(d)) return OFF
   if (!d) return refuse(404, 'none')
   return stages.includes(d.stage) ? d : refuse(409, d.working || ['openings', 'building', 'checking', 'changing'].includes(d.stage) ? 'busy' : 'stage', { stage: d.stage })
 }

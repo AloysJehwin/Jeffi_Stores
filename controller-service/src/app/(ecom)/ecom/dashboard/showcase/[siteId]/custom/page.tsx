@@ -5,7 +5,6 @@ import { getOwnedShowcase } from '@/lib/showcase/store'
 import { showcasePreviewUrl } from '@/lib/showcase/host'
 import { customState, priceFor } from '@controller/lib/showcase-custom/flow'
 import { priceText } from '@controller/lib/showcase-custom/price-text'
-import { customDesignOn } from '@controller/lib/showcase-custom/switch'
 import { customView } from '@controller/lib/showcase-custom/view'
 import { wishesFromCall } from '@controller/lib/showcase-custom/wishes'
 import PageHeader from '../../../_components/PageHeader'
@@ -19,15 +18,15 @@ export async function generateMetadata() {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-/** A Showcase's custom design, made from its owner's wishes for a price. Only its owner; nothing while the switch is off.
+/** A Showcase's custom design, made from its owner's wishes for a price. Only its owner; with the switch off only one paid for.
  *  The way back is the trail over the title; the price stands under it only while there is something to order. */
 export default async function ShowcaseCustomPage({ params, searchParams }: { params: Promise<{ siteId: string }>; searchParams: Promise<{ tenant?: string }> }) {
-  if (!customDesignOn()) notFound()
   const [{ siteId }, { tenant: tenantSlug }] = await Promise.all([params, searchParams])
   const { owner, tenant } = await loadOwnerContext({ tenantSlug })
   const site = UUID_RE.test(siteId) ? await getOwnedShowcase(siteId, owner.id) : null
   if (!site) notFound()
   const state = await customState(site)
+  if (!state.ok && state.code === 'off') notFound()
   const [t, locale] = await Promise.all([getTranslations('controller.ecom'), getLocale()])
   const price = await priceFor(site, state.ok ? state.design : null).catch(() => null)
   const nowUrl = site.status === 'live' ? showcasePreviewUrl(site.slug) : null

@@ -10,8 +10,8 @@ import { primaryBtn, secondaryBtn } from '../../../../onboard/ui'
 import { readCustom } from './api'
 
 // The custom design where a site's designs are chosen and on its page: the offer, or where the site's design stands,
-// with the way to its page. Nothing at all while the switch is off (the route answers 404), before the site exists, or
-// while there is no design and nothing to order (no price in the wallet's currency).
+// with the way to its page. Nothing at all while the switch is off and nothing was paid for (the route answers 404),
+// before the site exists, or while there is no design and nothing to order (no price in the wallet's currency).
 
 // i18n-keys: controller.ecom.showcaseCustom.offer.*
 const STATUS: Record<string, string> = { wishes: 'wishes', openings: 'working', building: 'working', checking: 'working', changing: 'working', choose: 'choose', ready: 'ready', taken: 'taken' }

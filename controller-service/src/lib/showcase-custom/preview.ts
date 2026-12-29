@@ -5,11 +5,12 @@ import type { ShowcaseBusiness, ShowcaseContent } from '@/lib/showcase/types'
 import { revisedSite } from '@controller/lib/showcase-builder/revisions'
 import { latestCustom } from './store'
 import { customDesignOn } from './switch'
+import { paidFor } from './types'
 import { photosFirst } from './wishes'
 
 // What the owner's preview draws of a site's custom design: one of its two openings (with its words and the owner's
-// photos), the design, or the page it replaces (before it is used, the site as it is; after, the page it had). Nothing
-// while the switch is off.
+// photos), the design, or the page it replaces (before it is used, the site as it is; after, the page it had). With the
+// switch off, only of a design paid for.
 
 export type PreviewWhich = { opening?: number; old?: boolean }
 export type CustomPreview = { kind: 'opening' | 'new' | 'old'; page: PageDoc; theme: ThemeTokens | null; business: ShowcaseBusiness; content: ShowcaseContent }
@@ -21,9 +22,8 @@ export function previewWhich(q: { opening?: string; old?: string }): PreviewWhic
 }
 
 export async function customPreview(site: ShowcaseSiteRow, which: PreviewWhich): Promise<CustomPreview | null> {
-  if (!customDesignOn()) return null
   const d = await latestCustom(site.id)
-  if (!d) return null
+  if (!d || (!customDesignOn() && !paidFor(d))) return null
   const own = revisedSite(site, { business: d.business ?? undefined, content: d.content ?? undefined })
   if (which.opening != null) {
     const o = d.custom.openings?.[which.opening]

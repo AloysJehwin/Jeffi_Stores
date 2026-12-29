@@ -8,7 +8,7 @@ import { customEngine } from './engine'
 import { holdState, payForOpenings, refundOnce, runOnBudget, settleDeadTry } from './money'
 import { getCustom, heartbeat, move } from './store'
 import { customPrice, inCurrency, walletCurrency } from './price'
-import { CHANGES_RESERVE_INR, customDesignOn, LOOK_RESERVE_INR, MAX_TRIES } from './switch'
+import { CHANGES_RESERVE_INR, LOOK_RESERVE_INR, MAX_TRIES } from './switch'
 import { applyDesign, keepShowing } from './apply'
 import type { CustomDesign, CustomStage } from './types'
 
@@ -17,7 +17,7 @@ import type { CustomDesign, CustomStage } from './types'
 // the next look at the design (resumeStage): its lease is taken over and the stage goes on, a try counted. Openings
 // whose run died are settled by what was saved: both openings there, the price is taken; else it is given back. Once
 // the price is taken a try never goes back to the wishes. While Claude is down a paid stage waits: the try is not
-// counted, and it goes on at the first look after the outage.
+// counted, and it goes on at the first look after the outage. The switch does not stop any of this.
 
 const errText = (err: unknown) => ((err as Error)?.message || String(err) || 'unknown error').slice(0, 300)
 const aiDown = (err: unknown) => (err as Error)?.name === 'StudioAiDownError'
@@ -37,7 +37,6 @@ function keepAlive(id: string, worker: string): () => void {
 
 /** The design if this worker still holds it in `stage`, with its site. */
 async function held(id: string, worker: string, stage: CustomStage): Promise<{ d: CustomDesign; site: ShowcaseSiteRow } | null> {
-  if (!customDesignOn()) return null
   const d = await getCustom(id)
   if (!d || d.stage !== stage || d.workerId !== worker) return null
   const site = await getShowcaseById(d.siteId)
@@ -218,7 +217,7 @@ const RUN: Partial<Record<CustomStage, (id: string, worker: string) => Promise<v
 
 /** Goes on with a stage whose worker died (or let go to try again); never throws. False when another worker has it. */
 export async function resumeStage(d: CustomDesign): Promise<boolean> {
-  if (!customDesignOn() || d.working || !['openings', 'building', 'checking', 'changing'].includes(d.stage)) return false
+  if (d.working || !['openings', 'building', 'checking', 'changing'].includes(d.stage)) return false
   if (d.error === 'ai_down' && d.stage !== 'openings' && siteAiKnownDown()) return false
   const worker = randomUUID()
   const taken = await move(d.id, { from: [d.stage], by: 'free', worker, ...(d.stage === 'openings' ? {} : { attempts: 'next' as const }) }).catch(() => null)
