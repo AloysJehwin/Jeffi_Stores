@@ -16,8 +16,23 @@ const SOFT_WHITE = { color: 'rgb(255 255 255 / 0.78)' }
 // i18n-keys: controller.ecom.pricing.blurb.*
 const BLURBS = new Set(['basic', 'growth', 'pro', 'enterprise'])
 
-/** The price under a plan's name, for the interval: "from", its smallest size; the tax in it on a line of its own. */
-export function PlanPriceLine({ book, plan, interval, featured = false }: { book: PlanPriceBook; plan: PlanPrice; interval: PriceInterval; featured?: boolean }) {
+/**
+ * The price under a plan's name, for the interval: "from", its smallest size; the tax in it on a line of its own.
+ * `yearOffer`: the first yearly payment with the book's offer, made by the payment's own rule (pricing/page.tsx).
+ */
+export function PlanPriceLine({
+  book,
+  plan,
+  interval,
+  featured = false,
+  yearOffer = null,
+}: {
+  book: PlanPriceBook
+  plan: PlanPrice
+  interval: PriceInterval
+  featured?: boolean
+  yearOffer?: number | null
+}) {
   const t = useTranslations('controller.ecom')
   const reduce = useReducedMotion()
   const yearly = interval === 'yearly'
@@ -27,6 +42,15 @@ export function PlanPriceLine({ book, plan, interval, featured = false }: { book
   const secondary = featured ? SOFT_WHITE : undefined
   const per = t(yearly ? (book.tax.shown ? 'pricing.book.perYearTax' : 'pricing.book.perYear') : book.tax.shown ? 'pricing.book.perMonthTax' : 'pricing.book.perMonth', { tax: book.tax.name ?? '' })
   const twelve = first.month.total * 12
+  // A month's offer price means nothing on a yearly payment: there it is the first year's, or no line.
+  const offerLine =
+    !first.offer || !book.offer
+      ? null
+      : yearly
+        ? yearOffer == null
+          ? null
+          : t('pricing.book.offerYear', { price: money(yearOffer), code: book.offer.code })
+        : t('pricing.book.offerPrice', { price: money(first.offer.month.total), months: first.offer.months, code: book.offer.code })
 
   return (
     <div className="mt-2" data-plan-price={plan.slug}>
@@ -62,9 +86,9 @@ export function PlanPriceLine({ book, plan, interval, featured = false }: { book
           {t('pricing.book.yearDeal', { months: book.yearlyMonths })}
         </div>
       )}
-      {first.offer && book.offer && (
-        <div className="mt-1 text-xs font-semibold" style={featured ? { color: 'var(--org-gold-soft)' } : undefined}>
-          {t('pricing.book.offerPrice', { price: money(first.offer.month.total), months: first.offer.months, code: book.offer.code })}
+      {offerLine && (
+        <div className="mt-1 text-xs font-semibold" style={featured ? { color: 'var(--org-gold-soft)' } : undefined} data-offer-line>
+          {offerLine}
         </div>
       )}
     </div>
@@ -72,7 +96,7 @@ export function PlanPriceLine({ book, plan, interval, featured = false }: { book
 }
 
 /** The plans on sale in the book's country, monthly or yearly, and below them every size each plan offers. */
-export default function PricingCards({ book }: { book: PlanPriceBook }) {
+export default function PricingCards({ book, yearOffers = {} }: { book: PlanPriceBook; yearOffers?: Record<string, number> }) {
   const t = useTranslations('controller.ecom')
   const [interval, setInterval] = useState<PriceInterval>('monthly')
   const yearly = interval === 'yearly'
@@ -110,7 +134,7 @@ export default function PricingCards({ book }: { book: PlanPriceBook }) {
                   </span>
                 )}
                 <div className="font-display text-2xl font-black">{p.name}</div>
-                <PlanPriceLine book={book} plan={p} interval={interval} featured={featured} />
+                <PlanPriceLine book={book} plan={p} interval={interval} featured={featured} yearOffer={yearOffers[p.slug] ?? null} />
                 <div className="mt-1 text-xs text-foreground-secondary" style={secondary}>
                   {book.tax.shown ? t('pricing.book.oneSubscriptionTax', { tax: book.tax.name ?? '' }) : t('pricing.book.oneSubscription')}
                 </div>

@@ -18,6 +18,7 @@ import { HOME_COUNTRY, SIGNUP_ALLOWLIST, normalCountry } from '@controller/lib/r
 import { planPricesFor } from '@controller/lib/region/plan-prices'
 import { addonAmount, bookMoney, bookPlan, fromAmount, localAmount, unitAmount } from '@controller/lib/region/plan-price-book'
 import { YEARLY_MULTIPLIER } from '@controller/lib/billing/lines'
+import { firstCouponPayment } from '@controller/lib/billing/coupon-math'
 import { PLATFORM_CURRENCY } from '@/hooks/usePlatformMoney'
 import { SHOWCASE_MULTILINGUAL_PRICE_INR, SHOWCASE_PRICE_INR, SHOWCASE_REDESIGN_PRICE_INR, SHOWCASE_TRIAL_DAYS } from '@/lib/showcase/types'
 import PricingCards from './PricingCards'
@@ -123,6 +124,15 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
     ? { fee: formatPercent(commissionPct(false)), daily: formatPercent(commissionPct(true)) }
     : null
   const offer = book?.offer ?? null
+  // The first yearly payment with the offer, as checkout makes it: the offer's months are the cheaper share of the year.
+  const yearOffers: Record<string, number> = {}
+  for (const p of book?.plans ?? []) {
+    const s = p.sizes[0]
+    if (!s?.offer) continue
+    const monthlyPaise = Math.round(s.month.total * 100)
+    const planOffPaise = Math.round((s.month.total - s.offer.month.total) * 100)
+    yearOffers[p.slug] = firstCouponPayment({ interval: 'yearly', monthlyPaise, planOffPaise, months: s.offer.months, addons: [], now: Date.now() }).paise / 100
+  }
   const countries = intlOpen
     ? [HOME_COUNTRY, ...SIGNUP_ALLOWLIST.filter(c => c !== HOME_COUNTRY).sort((a, b) => countryName(a, locale).localeCompare(countryName(b, locale), locale))]
         .map(c => ({ value: c, label: countryName(c, locale) }))
@@ -209,7 +219,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
             {offer.left != null && <span className="ms-2 font-normal">{t('pricing.book.offerLeft', { count: offer.left })}</span>}
           </p>
         )}
-        {book && book.plans.length ? <PricingCards book={book} /> : <p className="text-center text-foreground-secondary">{t('pricing.book.fallback')}</p>}
+        {book && book.plans.length ? <PricingCards book={book} yearOffers={yearOffers} /> : <p className="text-center text-foreground-secondary">{t('pricing.book.fallback')}</p>}
         {saleFee && <p className="mx-auto mt-6 max-w-2xl text-center text-sm text-foreground-secondary">{t('pricing.saleFee', saleFee)}</p>}
       </section>
 

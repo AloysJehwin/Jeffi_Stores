@@ -874,6 +874,7 @@
       "offerEnds": "bis {date}",
       "offerLeft": "{count, plural, one {noch {count} Platz frei} other {noch {count} Plätze frei}}",
       "offerPrice": "Mit {code}: {price} pro Monat {months, plural, one {im ersten Monat} other {in den ersten {months} Monaten}}",
+      "offerYear": "Mit {code}: {price} im ersten Jahr",
       "sizesTitle": "Preise nach Servergröße",
       "sizesIntro": "Jeder Shop läuft auf einem eigenen Server. Die Größe wählen Sie bei der Anmeldung und können sie später ändern.",
       "sizesIntroTax": "Jeder Shop läuft auf einem eigenen Server. Die Größe wählen Sie bei der Anmeldung und können sie später ändern. Die Preise enthalten {tax}.",

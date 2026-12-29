@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { BookOffer, PlanPriceBook } from '@controller/lib/region/plan-price-book'
 
 const s = vi.hoisted(() => ({ intl: false, book: null as PlanPriceBook | null, asked: [] as string[], ld: [] as any[], faq: [] as { q: string; a: string }[] }))
@@ -125,6 +125,21 @@ describe('the pricing page', () => {
     s.book = book(GST, { code: 'FLAT', percentOff: null, amountOff: 200, months: 1, plans: ['grow'], endsAt: null, left: null })
     await page()
     expect(screen.getByText(new RegExp(`Code FLAT: ${bookMoney(s.book, 200).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} off your plan for the first month`))).toBeTruthy()
+  })
+
+  it('the yearly view gives the first year with the offer as the payment works it out, never the month’s offer price', async () => {
+    const b = book(GST, { code: 'WELCOME', percentOff: 50, amountOff: null, months: 3, plans: null, endsAt: null, left: null })
+    b.plans[0].sizes[0].offer = { month: splitTax(590, GST), months: 3 }
+    s.book = b
+    await page()
+    const grow = () => document.querySelector('[data-plan-price="grow"]')?.textContent ?? ''
+    expect(grow()).toContain(`With WELCOME: ${bookMoney(b, 590)} a month for the first 3 months`)
+    fireEvent.click(screen.getByRole('tab', { name: /Yearly/ }))
+    // Ten months' price, less half of three twelfths of it: 11,800 − 1,475.
+    expect(grow()).toContain(`With WELCOME: ${bookMoney(b, 10325)} for the first year`)
+    expect(grow()).not.toContain('a month for the first')
+    // A plan without an offer price of its own gets no line.
+    expect(document.querySelector('[data-plan-price="scale"] [data-offer-line]')).toBeNull()
   })
 
   it('lists what a Showcase site costs: the site after its free days and more languages; no redesign', async () => {

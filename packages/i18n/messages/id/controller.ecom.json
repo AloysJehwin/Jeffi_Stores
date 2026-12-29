@@ -874,6 +874,7 @@
       "offerEnds": "hingga {date}",
       "offerLeft": "{count, plural, other {Tersisa {count} tempat}}",
       "offerPrice": "Dengan {code}: {price} per bulan {months, plural, other {selama {months} bulan pertama}}",
+      "offerYear": "Dengan {code}: {price} untuk tahun pertama",
       "sizesTitle": "Harga menurut ukuran server",
       "sizesIntro": "Setiap toko berjalan di servernya sendiri. Anda memilih ukurannya saat mendaftar dan dapat mengubahnya nanti.",
       "sizesIntroTax": "Setiap toko berjalan di servernya sendiri. Anda memilih ukurannya saat mendaftar dan dapat mengubahnya nanti. Harga sudah termasuk {tax}.",

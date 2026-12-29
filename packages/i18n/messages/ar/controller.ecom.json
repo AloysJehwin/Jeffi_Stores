@@ -874,6 +874,7 @@
       "offerEnds": "حتى {date}",
       "offerLeft": "{count, plural, zero {لم يتبقَّ أي مكان} one {تبقّى مكان واحد} two {تبقّى مكانان} few {تبقّت {count} أماكن} many {تبقّى {count} مكانًا} other {تبقّى {count} مكان}}",
       "offerPrice": "مع {code}: {price} شهريًا {months, plural, zero {لمدة {months} شهر} one {في الشهر الأول} two {في أول شهرين} few {في أول {months} أشهر} many {في أول {months} شهرًا} other {في أول {months} شهر}}",
+      "offerYear": "مع {code}: {price} في السنة الأولى",
       "sizesTitle": "الأسعار حسب حجم الخادم",
       "sizesIntro": "يعمل كل متجر على خادم خاص به. تختار حجمه عند التسجيل ويمكنك تغييره لاحقًا.",
       "sizesIntroTax": "يعمل كل متجر على خادم خاص به. تختار حجمه عند التسجيل ويمكنك تغييره لاحقًا. تشمل الأسعار {tax}.",
