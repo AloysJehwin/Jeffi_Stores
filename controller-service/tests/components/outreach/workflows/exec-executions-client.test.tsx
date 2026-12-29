@@ -153,7 +153,7 @@ describe('ExecutionDetail extras', () => {
 
   it('keeps one status and Open run on a phone, folds the rest behind "…" and asks before deleting', async () => {
     const real = window.matchMedia
-    window.matchMedia = ((q: string) => ({ matches: q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} })) as typeof window.matchMedia
+    window.matchMedia = ((q: string) => ({ matches: q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
     const rects = vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([{ width: 1, height: 1 }] as unknown as DOMRectList)
     try {
       routes = {

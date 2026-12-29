@@ -172,7 +172,7 @@ const STEPS: Record<DeleteStep, (pool: Q, tenantId: string, payer: Payer, record
     return { messages: num(r.rows[0]?.messages), documents: num(r.rows[0]?.documents) }
   },
   // Nothing has to be kept: the closed record goes as well (purgeTenant; the owner's account stays).
-  record: async (_pool, id, _payer, recordGoes) => {
+  record: async (_pool, id, _payer, recordGoes): Promise<Record<string, number>> => {
     if (!recordGoes) return {}
     const r = await purgeTenant(id)
     if (!r.ok) throw new Error(r.error || 'purge refused')

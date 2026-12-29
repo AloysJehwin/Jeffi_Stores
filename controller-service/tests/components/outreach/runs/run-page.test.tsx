@@ -87,7 +87,7 @@ describe('RunPage', () => {
 
   it('folds its actions behind "…" on a phone, Cancel last, and cancels only after asking', async () => {
     const real = window.matchMedia
-    window.matchMedia = ((q: string) => ({ matches: q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} })) as typeof window.matchMedia
+    window.matchMedia = ((q: string) => ({ matches: q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
     const rects = vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([{ width: 1, height: 1 }] as unknown as DOMRectList)
     try {
       vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {

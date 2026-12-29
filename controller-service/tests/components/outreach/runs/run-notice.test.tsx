@@ -107,7 +107,7 @@ describe('RunNotice', () => {
 
   it('shows only its first line on a phone until tapped, then the reason and Try again now', () => {
     const real = window.matchMedia
-    window.matchMedia = ((q: string) => ({ matches: q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} })) as typeof window.matchMedia
+    window.matchMedia = ((q: string) => ({ matches: q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
     try {
       render(<RunNotice runId="r1" run={waiting} steps={[held('phone_busy')]} labelOf={labelOf} onChanged={() => {}} />)
       const head = screen.getByRole('button', { name: 'First call has not run yet.' })

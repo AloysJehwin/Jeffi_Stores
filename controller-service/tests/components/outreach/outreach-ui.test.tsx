@@ -243,7 +243,7 @@ describe('Contact detail and call panel', () => {
 
   it('keeps Call now beside the name on a phone and folds the rest behind "…", Delete last', async () => {
     const real = window.matchMedia
-    window.matchMedia = ((q: string) => ({ matches: q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} })) as typeof window.matchMedia
+    window.matchMedia = ((q: string) => ({ matches: q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
     const rects = vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([{ width: 1, height: 1 }] as unknown as DOMRectList)
     try {
       routes = { 'GET /api/admin/ecom/outreach/contacts/c1': () => ({ contact: contact({ status: 'no_answer' }), calls: [], messages: [], events: [] }) }
