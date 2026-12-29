@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "70ab32c787c4637222b978ba8abe6e3177963d56e27eeae98235485b21cdef67",
+ "manifestHash": "72f12876cbc94280e773877c564f483769c93f7c9db284b4f5effbe0bbd0a22c",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -54792,7 +54792,7 @@
    },
    "bodySource": "zod",
    "bodyContentType": "application/json",
-   "summary": "POST: \"Convert to editable section\" (infra/docs/plans/SITE_EDITOR_PLAN.md phase 5), on demand, one block at a time, while the visual editor is on: a content or composed block rewritten as a code section with the same words, links and pictures…",
+   "summary": "POST: \"Convert to editable section\" (infra/docs/plans/SITE_EDITOR_PLAN.md phase 5), on demand, one block at a time, while the visual editor is on: a content or composed block rewritten as a code section with the same words, links and…",
    "command": "site-builder convert"
   },
   {

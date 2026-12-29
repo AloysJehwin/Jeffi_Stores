@@ -102,7 +102,8 @@ node infra/scripts/repo-move/run.mjs rewrite && node infra/scripts/repo-move/run
 ```
 
 A file a branch added in a moved folder follows the folder; the rerun rewrites the paths the branch's own lines name.
-Both steps can run again at any time: only what is still old changes.
+Both steps can run again at any time: only what is still old changes. If `npm run check:conventions` then asks for
+`npm run cli:manifest`, run it and commit the result: a longer path in a route's comment moves where its summary is cut.
 
 ## Releases
 
