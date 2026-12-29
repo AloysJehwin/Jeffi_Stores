@@ -29,7 +29,7 @@ describe('the terms of a new ecom account', () => {
     await saveTerms('o-1', undefined)
     expect(q).not.toHaveBeenCalled()
     await saveTerms('o-1', true)
-    expect(q.mock.calls[0][0]).toMatch(/terms_accepted_version IS DISTINCT FROM \$2/)
+    expect(q.mock.calls[0][0]).toMatch(/terms_accepted_version IS DISTINCT FROM \$2::varchar/)
     expect(q.mock.calls[0][1]).toEqual(['o-1', POLICY_VERSION])
   })
 

@@ -15,7 +15,7 @@ export async function saveTerms(ownerId: string, accepted: unknown): Promise<voi
   await controlPlanePool()
     .query(
       `UPDATE owners SET terms_accepted_version = $2, terms_accepted_at = now(), updated_at = now()
-        WHERE id = $1 AND terms_accepted_version IS DISTINCT FROM $2`,
+        WHERE id = $1 AND terms_accepted_version IS DISTINCT FROM $2::varchar`,
       [ownerId, POLICY_VERSION]
     )
     .catch(e => console.error('[ecom] terms not saved:', e?.message))

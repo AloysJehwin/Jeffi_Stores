@@ -29,7 +29,7 @@ const reply = (...answers: Array<[number, unknown]>) => {
 const sentTo = (f: ReturnType<typeof vi.fn>, i = 0) => [f.mock.calls[i][0], JSON.parse(f.mock.calls[i][1].body)]
 const field = () => screen.getByLabelText('Email or mobile number')
 const submit = (name: RegExp) => fireEvent.click(screen.getByRole('button', { name }))
-const box = () => screen.getByRole('checkbox', { name: 'I agree to the Privacy Policy and Terms & Conditions.' })
+const box = () => screen.getByRole('checkbox', { name: /^I agree to the Privacy Policy and Terms & Conditions/ })
 const typeCode = () => fireEvent.change(screen.getByLabelText('6-digit code'), { target: { value: '123456' } })
 const ASK = 'Please accept the Privacy Policy and Terms & Conditions'
 
