@@ -1,4 +1,5 @@
 import 'server-only'
+import type { PageDoc } from '@jeffi/site-blocks'
 import { askJson, StudioAiDownError, StudioBudgetError } from '@/lib/site/studio/ai'
 import { cleanContent } from '@/lib/showcase/clean'
 import { getShowcaseById, updateShowcase, type ShowcaseSiteRow } from '@/lib/showcase/store'
@@ -7,35 +8,54 @@ import { WORD_KEYS, wordSpec, wordsView, type WordKey } from '@/lib/showcase/wor
 import { isSectionKind, NEEDS, SECTION_KINDS, showcaseDesign, versionOf, versionsFor, type Need, type SectionKind } from '@/lib/site/themes/showcase'
 import { LOOK_PALETTES } from '@/lib/site/themes/showcase/palettes'
 import { siteFunded } from './budget'
-import { moveSection, recipeOf, setWord, showSection, siteTrade, chooseDesign, chooseSection, whatItHas, type DesignResult, type Place } from './design'
+import { CUSTOM_DESIGN, moveSection, recipeOf, refitDesign, setWord, showSection, siteTrade, chooseDesign, chooseSection, whatItHas, type DesignResult, type Place } from './design'
 import { PALETTE_WORDS, STYLE_WORDS } from './look-words'
 import { pickDesign, siteKind } from './pick'
 import { customDesignOn } from '@controller/lib/showcase-custom/switch'
-import { changePhoto, removePhoto } from './change-photo'
+import { drawnIf, pageSources, photoWish, removePhoto } from './change-photo'
 import { rewriteWord } from './write-words'
 import { startShowcaseStudio } from './studio'
 
 // One wish about a site, from a call or the portal, done as far as a ready-made design can: by rules first, else a
 // small model routes it. Colours, another design, a section's version, adding, hiding, showing or moving one and the
 // details cost nothing; a picture comes from the free photo libraries; a text is one small rewrite of just that text.
-// What no design can do is kept on the site (content.wishes) and said honestly. The answer is what was done.
+// What no design can do is kept on the site (content.wishes) and said honestly. The answer is what was done, and it
+// says changed only for what the page shows; beside its English sentence goes a key with values for a page to say.
 
 export type ChangeKind = 'photo' | 'text' | 'look' | 'section' | 'detail'
 export type WishFrom = ShowcaseWish['from']
+
+/** An answer's key: a page says it in the owner's language, else shows `said`. */
+export type ChangeMessageKey =
+  | 'pickDesign' | 'busy' | 'notDrawn' | 'noSuchDesign' | 'siteGone' | 'notPossible'
+  | 'sectionNeeds' | 'sectionCannot' | 'sectionOnlyWay' | 'sectionShown' | 'sectionHidden' | 'sectionMoved' | 'alwaysShows' | 'notFit' | 'cannotMove'
+  | 'coloursChanged' | 'designWorn' | 'textSame' | 'textSet' | 'textHidden' | 'detailSet' | 'inDetails' | 'unclear' | 'budget' | 'aiDown'
+  | 'photoSubject' | 'photoOffline' | 'photoNew' | 'photoNone' | 'photoNotShown' | 'photoAbsent' | 'photoWork' | 'photoOut'
+
+/** Values: ids (section kinds, need ids, a word key, a detail field) or text as it is (a design's name, a text, a subject). */
+export interface ChangeMessage {
+  key: ChangeMessageKey
+  values?: Record<string, string>
+}
 
 export interface ChangeDone {
   what: ChangeKind
   /** A few words: "the colours", "the services", "the headline". */
   label: string
+  /** It shows on the page as said. */
   ok: boolean
   /** What was done (or why not), in plain words for the person. */
   said: string
+  /** `said` as a key with its values. */
+  message: ChangeMessage
   /** Kept for a custom design: no ready-made design can do it. */
   noted?: boolean
   /** One of the business details, changed where the details are. */
   form?: boolean
   /** The text a person set: a later run of the words keeps it. */
   key?: WordKey
+  /** The page was drawn again: a live site's is published again. */
+  drawn?: true
 }
 
 /** The call's part in a change: told when work starts; a detail saved its own way (the call's brief). */
@@ -227,7 +247,7 @@ ${keys.map(k => `${k}: ${words[k]}`).join('\n')}`,
   return null
 }
 
-const done = (what: ChangeKind, label: string, ok: boolean, said: string, noted?: boolean): ChangeDone => ({ what, label, ok, said, ...(noted ? { noted } : {}) })
+const done = (what: ChangeKind, label: string, ok: boolean, said: string, key: ChangeMessageKey, values?: Record<string, string>): ChangeDone => ({ what, label, ok, said, message: values ? { key, values } : { key } })
 
 /** What a route changes, in the call's words; null for one that changes nothing on the page. */
 export function routeTag(route: Route): { what: ChangeKind; label: string } | null {
@@ -251,7 +271,13 @@ export function routeTag(route: Route): { what: ChangeKind; label: string } | nu
       return null
   }
 }
-const fromDesign = (r: DesignResult, what: ChangeKind, label: string, said: string): ChangeDone => (r.ok ? done(what, label, true, said) : done(what, label, false, r.error))
+
+// A design change refused: its key by the code design.ts gives it.
+const CODE_KEYS = new Map<string, ChangeMessageKey>([['no_design', 'pickDesign'], ['running', 'busy'], ['not_drawn', 'notDrawn'], ['gone', 'siteGone'], ['no_such_design', 'noSuchDesign'], ['not_fit', 'notFit'], ['always_shows', 'alwaysShows'], ['cannot_move', 'cannotMove']])
+const refused = (r: Extract<DesignResult, { ok: false }>, what: ChangeKind, label: string) => done(what, label, false, r.error, CODE_KEYS.get(r.code ?? '') ?? 'notDrawn')
+// A design change that worked has drawn the page again.
+const fromDesign = (r: DesignResult, what: ChangeKind, label: string, said: string, key: ChangeMessageKey, values?: Record<string, string>): ChangeDone =>
+  r.ok ? drawnIf(done(what, label, true, said, key, values), true) : refused(r, what, label)
 
 // The custom design is on sale (the switch showcase-custom/switch.ts reads): only then is a wish noted for it.
 
@@ -260,8 +286,9 @@ async function note(site: ShowcaseSiteRow, wish: string, from: WishFrom): Promis
   const now = (await getShowcaseById(site.id)) ?? site
   const wishes = [...(now.content.wishes ?? []), { text: wish.slice(0, 300), at: new Date().toISOString(), from }]
   await updateShowcase(site.id, { content: cleanContent({ ...now.content, wishes }) })
-  const kept = customDesignOn() ? 'Your wish is noted for a design made just for you.' : 'Your wish is noted with your site.'
-  return done('section', 'your wish', false, `That is not possible with the ready-made designs. ${kept}`, true)
+  const noted = customDesignOn() ? 'custom' : 'site'
+  const kept = noted === 'custom' ? 'Your wish is noted for a design made just for you.' : 'Your wish is noted with your site.'
+  return { ...done('section', 'your wish', false, `That is not possible with the ready-made designs. ${kept}`, 'notPossible', { noted }), noted: true }
 }
 
 type Look = Parameters<typeof versionsFor>[0]
@@ -284,8 +311,9 @@ function lacking(site: ShowcaseSiteRow, kind: SectionKind, look: Look | null): C
   const name = SECTION_NAMES[kind]
   const has = whatItHas(site)
   const plainest = look ? versionsFor(look, kind, NEEDS).sort((a, b) => a.needs.length - b.needs.length)[0] : undefined
-  const missing = (plainest?.needs ?? []).filter(n => !has.includes(n)).map(n => NEED_WORDS[n])
-  return done('section', name, false, missing.length ? `${cap(name)} can show once the site has ${missing.join(' and ')}.` : `${cap(name)} cannot show on this page yet.`)
+  const missing = (plainest?.needs ?? []).filter(n => !has.includes(n))
+  if (!missing.length) return done('section', name, false, `${cap(name)} cannot show on this page yet.`, 'sectionCannot', { section: kind })
+  return done('section', name, false, `${cap(name)} can show once the site has ${missing.map(n => NEED_WORDS[n]).join(' and ')}.`, 'sectionNeeds', { section: kind, need: missing[0], need2: missing[1] ?? 'none' })
 }
 
 // Another version of a section on the page, or one the page lacks added in a version the site can fill; what the
@@ -296,58 +324,89 @@ async function addOrRedo(site: ShowcaseSiteRow, kind: SectionKind, ctx: { look: 
   const look = ctx.look as Look | null
   const fit = look ? versionsFor(look, kind, whatItHas(site)).length : 1
   if (!r && !fit) return lacking(site, kind, look)
-  if (!r && was && fit < 2) return done('section', name, false, `${cap(name)} ${be(kind)} shown the only way this design has.`)
+  if (!r && was && fit < 2) return done('section', name, false, `${cap(name)} ${be(kind)} shown the only way this design has.`, 'sectionOnlyWay', { section: kind })
   const drawn = r ?? (await chooseSection(site, kind, 'next'))
-  if (!drawn.ok) return done('section', name, false, drawn.error)
+  if (!drawn.ok) return refused(drawn, 'section', name)
   const page = drawn.session.pages?.[SHOWCASE_PAGE_KEY]
-  if (!(page?.order ?? []).some(id => versionOf(page!.blocks[id])?.kind === kind)) return lacking(site, kind, look)
-  return done('section', name, true, `${cap(name)} ${be(kind)} ${r ? 'on the page again' : was ? 'shown another way' : 'on the page now'}.`)
+  if (!(page?.order ?? []).some(id => versionOf(page!.blocks[id])?.kind === kind)) return drawnIf(lacking(site, kind, look), true)
+  const how = r ? 'again' : was ? 'other' : 'new'
+  return drawnIf(done('section', name, true, `${cap(name)} ${be(kind)} ${r ? 'on the page again' : was ? 'shown another way' : 'on the page now'}.`, 'sectionShown', { section: kind, how }), true)
 }
 
 const placeWords = (to: Place) =>
   to === -1 ? 'one place higher' : to === 1 ? 'one place lower' : to === 'first' || to === 'last' ? to : 'before' in to ? `before ${SECTION_NAMES[to.before]}` : `after ${SECTION_NAMES[to.after]}`
+const placeValues = (to: Place): Record<string, string> =>
+  to === -1 ? { place: 'up' } : to === 1 ? { place: 'down' } : to === 'first' || to === 'last' ? { place: to } : 'before' in to ? { place: 'before', other: to.before } : { place: 'after', other: to.after }
 
-async function act(site: ShowcaseSiteRow, route: Route, wish: string, from: WishFrom, ctx: { design: string | null; look: string | null; shown: SectionKind[]; hidden: SectionKind[] }, hooks: ChangeHooks): Promise<ChangeDone> {
+// The words a section's source reads through <Words>: w.headline, under another name its render function gives them,
+// or destructured ({ headline }).
+function wordsRead(source: string): Set<string> {
+  const read = new Set<string>()
+  for (const m of source.matchAll(/<Words\s*>\s*\{\s*\(?\s*(?:([A-Za-z_]\w*)|\{([^}]*)\})/g)) {
+    if (m[1]) for (const hit of source.matchAll(new RegExp(`\\b${m[1]}\\.(\\w+)`, 'g'))) read.add(hit[1])
+    else for (const f of (m[2] ?? '').split(',')) read.add(f.split(/[:=]/)[0].trim())
+  }
+  return read
+}
+const wordShown = (page: PageDoc | undefined, key: WordKey) => pageSources(page).some(s => wordsRead(s).has(key))
+
+async function act(site: ShowcaseSiteRow, route: Route, wish: string, from: WishFrom, ctx: Ctx, hooks: ChangeHooks): Promise<ChangeDone> {
   switch (route.action) {
     case 'colours': {
-      if (!ctx.design || !ctx.look) return done('look', 'the colours', false, 'Pick a design first.')
+      if (!ctx.design || !ctx.look) return done('look', 'the colours', false, 'Pick a design first.', 'pickDesign')
       const sets = LOOK_PALETTES[ctx.look as keyof typeof LOOK_PALETTES]
       const now = recipeOf(await startShowcaseStudio(site.ownerId, site))?.colours
       const to = route.colours ?? sets[(sets.findIndex(p => p.id === now) + 1) % sets.length].id
-      return fromDesign(await chooseDesign(site, ctx.design, { colours: to }), 'look', 'the colours', 'The colours are changed.')
+      return fromDesign(await chooseDesign(site, ctx.design, { colours: to }), 'look', 'the colours', 'The colours are changed.', 'coloursChanged')
     }
     case 'look': {
       // Another design than the one worn, in any of its colours.
       const avoid = ctx.design && ctx.look ? LOOK_PALETTES[ctx.look as keyof typeof LOOK_PALETTES].map(p => ({ design: ctx.design!, colours: p.id })) : []
       const next = pickDesign({ trade: siteTrade(site), has: whatItHas(site), wish, kind: siteKind(site), avoid, seed: `${site.id}:${wish}` })
-      return fromDesign(await chooseDesign(site, next.design, { colours: next.colours }), 'look', 'the look', `The page now wears the ${showcaseDesign(next.design)?.name ?? 'new'} design.`)
+      const name = showcaseDesign(next.design)?.name ?? 'new'
+      return fromDesign(await chooseDesign(site, next.design, { colours: next.colours }), 'look', 'the look', `The page now wears the ${name} design.`, 'designWorn', { design: name })
     }
     case 'section':
       return addOrRedo(site, route.kind, ctx)
     case 'show':
       return addOrRedo(site, route.kind, ctx, ctx.hidden.includes(route.kind) ? await showSection(site, route.kind, true) : undefined)
     case 'hide':
-      return fromDesign(await showSection(site, route.kind, false), 'section', SECTION_NAMES[route.kind], `${cap(SECTION_NAMES[route.kind])} ${be(route.kind)} taken off the page.`)
+      return fromDesign(await showSection(site, route.kind, false), 'section', SECTION_NAMES[route.kind], `${cap(SECTION_NAMES[route.kind])} ${be(route.kind)} taken off the page.`, 'sectionHidden', { section: route.kind })
     case 'move':
-      return fromDesign(await moveSection(site, route.kind, route.to), 'section', SECTION_NAMES[route.kind], `${cap(SECTION_NAMES[route.kind])} ${be(route.kind)} ${placeWords(route.to)} now.`)
+      return fromDesign(await moveSection(site, route.kind, route.to), 'section', SECTION_NAMES[route.kind], `${cap(SECTION_NAMES[route.kind])} ${be(route.kind)} ${placeWords(route.to)} now.`, 'sectionMoved', { section: route.kind, ...placeValues(route.to) })
     case 'photo':
-      return route.remove ? removePhoto(site) : changePhoto(site, route.subject)
+      return route.remove ? removePhoto(site) : photoWish(site, route.subject, ctx)
     case 'text': {
       const label = wordLabel(route.key)
+      // With no design worn the page may read no word at all: nothing is written or saved.
+      if (!ctx.design && !ctx.custom) return done('text', label, false, 'Pick a design first.', 'pickDesign')
+      const section = wordSpec(route.key)?.section
+      const of = { word: route.key, ...(section ? { section } : {}) }
       const now = wordsView(site.content.words, site.business, siteTrade(site))[route.key]
       const text = route.text ?? (await siteFunded(site, () => rewriteWord(site, route.key, wish, now)))
-      if (!text) return done('text', label, false, `${cap(label)} stays as it is: no new text fit it.`)
-      return (await setWord(site, route.key, text)) ? { ...done('text', label, true, `${cap(label)} now says: ${text}`), key: route.key } : done('text', label, false, 'Your site could not be found.')
+      if (!text) return done('text', label, false, `${cap(label)} stays as it is: no new text fit it.`, 'textSame', of)
+      // A text they said word for word is theirs: writing the texts again keeps it.
+      const saved = await setWord(site, route.key, text, { typed: route.text !== undefined })
+      if (!saved) return done('text', label, false, 'Your site could not be found.', 'siteGone')
+      // As saved (cut to fit its place); changed only where a section of the page reads it, else kept for one that does.
+      const says = saved.content.words?.[route.key] || text
+      const shown = wordShown(ctx.page, route.key)
+      const said = shown ? `${cap(label)} now says: ${says}` : `${cap(label)} now says: ${says}${/[.!?]$/.test(says) ? '' : '.'} It shows once the page has a place for it.`
+      return { ...done('text', label, shown, said, shown ? 'textSet' : 'textHidden', { ...of, text: says }), key: route.key }
     }
     case 'detail': {
+      const label = `the ${route.field}`
       const value = route.value.replace(/\s+/g, ' ').trim().slice(0, DETAIL_MAX[route.field])
       const own = hooks.saveDetail ? await hooks.saveDetail(route.field, value) : null
       // On the business as it is now, not as it was before the wish was read.
       const saved = own ?? !!(await updateShowcase(site.id, { business: { ...((await getShowcaseById(site.id)) ?? site).business, [route.field]: value } as ShowcaseBusiness }))
-      return saved ? done('detail', `the ${route.field}`, true, `The ${route.field} now reads: ${value}`) : done('detail', `the ${route.field}`, false, 'Your site could not be found.')
+      if (!saved) return done('detail', label, false, 'Your site could not be found.', 'siteGone')
+      // A section that needs this detail (the hours, the address) may fit now: the worn design is drawn again.
+      const drawn = !!ctx.design && (await refitDesign((await getShowcaseById(site.id)) ?? site))
+      return drawnIf(done('detail', label, true, `The ${route.field} now reads: ${value}`, 'detailSet', { field: route.field, value }), drawn)
     }
     case 'form':
-      return { ...done('detail', 'your details', false, 'That is one of your business details: it is changed in your details, at any time and for free.'), form: true }
+      return { ...done('detail', 'your details', false, 'That is one of your business details: it is changed in your details, at any time and for free.', 'inDetails'), form: true }
     case 'none':
       return note(site, wish, from)
   }
@@ -363,15 +422,16 @@ export function wordLabel(key: WordKey): string {
   return `the ${(spec?.section ?? 'page').replace(/_/g, ' ')} ${spec?.kind === 'title' ? 'heading' : 'text'}`
 }
 
-/** The worn design, its look and the sections the page shows and hides. */
+/** The worn ready-made design and its look, or a paid custom one; the page, and the sections it shows and hides. */
 async function contextOf(site: ShowcaseSiteRow) {
   const session = await startShowcaseStudio(site.ownerId, site)
   const recipe = recipeOf(session)
   const design = recipe ? showcaseDesign(recipe.id) : null
   const page = session.pages?.[SHOWCASE_PAGE_KEY]
   const shown = (page?.order ?? []).map(id => versionOf(page!.blocks[id])?.kind).filter((k): k is SectionKind => !!k)
-  return { design: design?.id ?? null, look: design?.look ?? null, shown, hidden: recipe?.hide ?? [] }
+  return { design: design?.id ?? null, look: design?.look ?? null, custom: !!recipe?.id.startsWith(CUSTOM_DESIGN), page, shown, hidden: recipe?.hide ?? [] }
 }
+type Ctx = Awaited<ReturnType<typeof contextOf>>
 
 /** A look they describe (the call's brief): the colours or the style it names, by rules only; false when it names neither. */
 export async function styleSite(site: ShowcaseSiteRow, style: string): Promise<boolean> {
@@ -391,10 +451,10 @@ export async function changeSite(site: ShowcaseSiteRow, wish: string, from: Wish
     const route = routeByRules(wish, ctx) ?? (await siteFunded(site, () => routeByModel(site, wish, ctx)))
     const tag = route && routeTag(route)
     if (tag) await hooks.started?.(tag.what, tag.label)
-    result = route ? await act(site, route, wish, from, ctx, hooks) : done('text', 'your wish', false, 'That wish was not clear enough to change the page. Say it in other words.')
+    result = route ? await act(site, route, wish, from, ctx, hooks) : done('text', 'your wish', false, 'That wish was not clear enough to change the page. Say it in other words.', 'unclear')
   } catch (err) {
-    if (err instanceof StudioBudgetError) result = done('text', 'the texts', false, 'The AI for this site is used up. Texts can still be changed in the dashboard, for free.')
-    else if (err instanceof StudioAiDownError) result = done('text', 'the texts', false, 'The AI is not available right now. Try again in a little while.')
+    if (err instanceof StudioBudgetError) result = done('text', 'the texts', false, 'The AI for this site is used up. Texts can still be changed in the dashboard, for free.', 'budget')
+    else if (err instanceof StudioAiDownError) result = done('text', 'the texts', false, 'The AI is not available right now. Try again in a little while.', 'aiDown')
     else throw err
   }
   return { site: (await getShowcaseById(site.id)) ?? site, done: result }

@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // design, a section's version, hiding one, a dictated text and a photo by rules and without AI; a text in other words by
 // one small rewrite; what no design can do kept for a custom design and said. The page's words, service texts and
 // questions come in one call that keeps the owner's words and drops claims. Three wishes share the budget; at the limit
-// the page stays, all that needs no AI still works and the answer says texts can be changed in the dashboard.
+// the page stays, all that needs no AI still works and the answer says texts can be changed in the dashboard. A change
+// is said as done only when the page shows it, and every answer carries a key and values a page says in its language.
 
 const h = vi.hoisted(() => {
   class StudioBudgetError extends Error {
@@ -32,6 +33,7 @@ const h = vi.hoisted(() => {
     budget: 0,
     spent: 0,
     hits: [] as { id: string; pageUrl: string }[],
+    searches: 0,
     during: null as null | (() => void),
   }
 })
@@ -80,7 +82,7 @@ vi.mock('@/lib/showcase/store', () => ({
 }))
 vi.mock('@controller/lib/showcase-builder/pictures', () => ({
   photoQuery: (v: unknown) => (typeof v === 'string' ? v.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, ' ').split(/\s+/).filter(Boolean).join(' ') : ''),
-  searchPhotos: async () => h.hits,
+  searchPhotos: async () => (h.searches++, h.hits),
   pickPhoto: async (_q: string, _shape: string, id: string) => {
     const n = id.split(':')[1]
     return { url: `https://cdn.example.com/stock/pexels-${n}.jpg`, alt: 'Fresh bread', credit: { name: 'A. Photographer', url: null, source: 'pexels', pageUrl: `https://www.pexels.com/photo/${n}` } }
@@ -110,6 +112,7 @@ beforeEach(async () => {
   h.calls.length = 0
   h.budgets.length = 0
   h.hits = []
+  h.searches = 0
   h.during = null
   await chooseDesign(h.site, 'glass-local', { colours: 'mint' })
 })
@@ -117,6 +120,14 @@ beforeEach(async () => {
 const kinds = () => {
   const page = h.session.pages[SHOWCASE_PAGE_KEY]
   return page.order.map((id: string) => versionOf(page.blocks[id])?.kind)
+}
+const openingBlock = () => {
+  const page = h.session.pages[SHOWCASE_PAGE_KEY]
+  return page.order.map((id: string) => page.blocks[id]).find((b: any) => versionOf(b)?.kind === 'opening')
+}
+// A paid custom design worn, its page one section of its own code.
+const wearCustom = (source: string) => {
+  h.session = { ...h.session, direction: { design: { id: 'custom:rev-1', colours: '' } }, pages: { [SHOWCASE_PAGE_KEY]: { schemaVersion: 1, blocks: { b1: { id: 'b1', type: 'code', v: 1, props: { source } } }, order: ['b1'] } } }
 }
 
 const ctx = { look: 'glass', shown: ['header', 'opening', 'services', 'questions', 'contact', 'footer'] as SectionKind[], hidden: [] as SectionKind[] }
@@ -171,9 +182,11 @@ describe('changeSite', () => {
     r = await changeSite(h.site, 'please remove the FAQ')
     expect(r.done).toMatchObject({ what: 'section', label: 'the questions', ok: true })
     expect(recipeOf(h.session)!.hide).toEqual(['questions'])
-    r = await changeSite(h.site, 'change the headline to "Fresh every morning"')
-    expect(r.done).toMatchObject({ what: 'text', label: 'the headline', ok: true })
-    expect(h.site.content.words.headline).toBe('Fresh every morning')
+    r = await changeSite(h.site, 'the button should say "Order now"')
+    expect(r.done).toMatchObject({ what: 'text', label: 'the main button', ok: true })
+    expect(h.site.content.words.cta).toBe('Order now')
+    // Said word for word: theirs, kept when the texts are written again.
+    expect(h.site.content.typed).toEqual(['cta'])
     expect(h.calls).toHaveLength(0)
     expect(h.session.spent_inr).toBe(0)
   })
@@ -209,13 +222,13 @@ describe('changeSite', () => {
 
   it('rewrites a text in one small call, and keeps it when the new one makes a claim', async () => {
     h.answers.push({ text: 'Warm bakes, made each morning' }, { text: 'The best bakery in town' })
-    const r = await changeSite(h.site, 'the headline should feel warmer', 'portal')
-    expect(r.done).toMatchObject({ what: 'text', label: 'the headline', ok: true })
-    expect(h.site.content.words.headline).toBe('Warm bakes, made each morning')
+    const r = await changeSite(h.site, 'the services heading should feel warmer', 'portal')
+    expect(r.done).toMatchObject({ what: 'text', label: 'the services heading', ok: true })
+    expect(h.site.content.words.services_title).toBe('Warm bakes, made each morning')
     expect(h.calls[0].opts).toMatchObject({ maxTokens: 300 })
-    const kept = await changeSite(h.site, 'the headline should be bolder', 'portal')
+    const kept = await changeSite(h.site, 'the services heading should be bolder', 'portal')
     expect(kept.done.ok).toBe(false)
-    expect(h.site.content.words.headline).toBe('Warm bakes, made each morning')
+    expect(h.site.content.words.services_title).toBe('Warm bakes, made each morning')
   })
 
   it('saves only its one word or detail on the site as it is then, so what the call saved meanwhile stays', async () => {
@@ -228,9 +241,9 @@ describe('changeSite', () => {
     }
     h.during = meanwhile
     h.answers.push({ text: 'Shirts stitched to fit you' })
-    const text = await changeSite(structuredClone(h.site), 'the headline should be about fitting shirts', 'call')
+    const text = await changeSite(structuredClone(h.site), 'the services heading should be about fitting shirts', 'call')
     expect(text.done).toMatchObject({ what: 'text', ok: true })
-    expect(h.site.content).toMatchObject({ words: { headline: 'Shirts stitched to fit you' }, services: [{ title: 'Shirts' }, { title: 'Alterations' }], faqs: [{ q: 'Open on Sunday?' }], pictures: [{ image: 'https://cdn.example.com/p.jpg' }] })
+    expect(h.site.content).toMatchObject({ words: { services_title: 'Shirts stitched to fit you' }, services: [{ title: 'Shirts' }, { title: 'Alterations' }], faqs: [{ q: 'Open on Sunday?' }], pictures: [{ image: 'https://cdn.example.com/p.jpg' }] })
     h.site = structuredClone(BAKERY)
     h.answers.push({ action: 'detail', field: 'hours', value: 'Mon to Sat, 9 am to 7 pm' })
     const detail = await changeSite(structuredClone(h.site), 'we now close at seven', 'call')
@@ -251,8 +264,8 @@ describe('changeSite', () => {
 
   it('the limit reached in the middle: the wish that needs AI is refused honestly, the page stays, the next without AI is done', async () => {
     h.session.spent_inr = 36
-    h.answers.push({ text: 'Fresh bakes for every day' }, { text: 'What we bake' })
-    const a = await changeSite(h.site, 'make the headline simpler', 'call')
+    h.answers.push({ text: 'Order fresh bakes' }, { text: 'What we bake' })
+    const a = await changeSite(h.site, 'make the button simpler', 'call')
     const b = await changeSite(h.site, 'the services heading should be friendlier', 'call')
     const c = await changeSite(h.site, 'change the colours', 'call')
     expect(a.done.ok).toBe(true)
@@ -267,7 +280,7 @@ describe('changeSite', () => {
   it('everything without AI still works at the limit', async () => {
     h.session.spent_inr = 50
     h.hits = [{ id: 'pexels:3', pageUrl: 'https://www.pexels.com/photo/3' }]
-    const wishes = ['can the colours be blue', 'show the services in a different way', 'please remove the FAQ', 'change the headline to "Fresh every morning"', 'use a photo of fresh bread', 'make it look more modern']
+    const wishes = ['can the colours be blue', 'show the services in a different way', 'please remove the FAQ', 'the button should say "Order now"', 'use a photo of fresh bread', 'make it look more modern']
     const failed: string[] = []
     for (const wish of wishes) if (!(await changeSite(h.site, wish, 'call')).done.ok) failed.push(wish)
     expect(failed).toEqual([])
@@ -311,7 +324,7 @@ describe('changeSite', () => {
   it('keeps a wish no design can do with the site and says so; an unclear one is not kept', async () => {
     h.answers.push({ action: 'none' }, { action: 'paint' })
     const r = await changeSite(h.site, 'add an online booking calendar with payments', 'call')
-    expect(r.done).toMatchObject({ ok: false, noted: true })
+    expect(r.done).toMatchObject({ ok: false, noted: true, message: { key: 'notPossible', values: { noted: 'site' } } })
     expect(r.done.said).toMatch(/noted/)
     expect(h.site.content.wishes).toHaveLength(1)
     expect(h.site.content.wishes[0]).toMatchObject({ text: 'add an online booking calendar with payments', from: 'call' })
@@ -324,7 +337,8 @@ describe('changeSite', () => {
   it('puts a detail they said in its place without a new page', async () => {
     h.answers.push({ action: 'detail', field: 'hours', value: 'Mon to Sat, 9 am to 7 pm' })
     const r = await changeSite(h.site, 'we now close at seven', 'call')
-    expect(r.done).toMatchObject({ what: 'detail', ok: true })
+    expect(r.done).toMatchObject({ what: 'detail', ok: true, message: { key: 'detailSet', values: { field: 'hours', value: 'Mon to Sat, 9 am to 7 pm' } } })
+    expect(r.done.drawn).toBeUndefined()
     expect(h.site.business.hours).toBe('Mon to Sat, 9 am to 7 pm')
   })
 
@@ -332,14 +346,91 @@ describe('changeSite', () => {
     const told: string[] = []
     const saved: string[] = []
     const hooks = { started: (what: string, label: string) => void told.push(`${what}: ${label}`), saveDetail: async (field: string, value: string) => (saved.push(`${field}: ${value}`), true) }
-    const text = await changeSite(h.site, 'change the headline to "Fresh every morning"', 'call', hooks)
-    expect(text.done).toMatchObject({ what: 'text', ok: true, key: 'headline' })
+    const text = await changeSite(h.site, 'the button should say "Order now"', 'call', hooks)
+    expect(text.done).toMatchObject({ what: 'text', ok: true, key: 'cta' })
     h.answers.push({ action: 'detail', field: 'hours', value: 'Mon to Sat, 9 am to 7 pm' })
     const detail = await changeSite(h.site, 'we now close at seven', 'call', hooks)
     expect(detail.done).toMatchObject({ what: 'detail', label: 'the hours', ok: true })
-    expect(told).toEqual(['text: the headline', 'detail: the hours'])
+    expect(told).toEqual(['text: the main button', 'detail: the hours'])
     expect(saved).toEqual(['hours: Mon to Sat, 9 am to 7 pm'])
     expect(h.site.business.hours).toBe(BAKERY.business.hours)
+  })
+
+  it('shows a new photo at the top: a design whose own opening has no picture is drawn with one of its look that has', async () => {
+    await chooseDesign(h.site, 'minimalist-local')
+    expect(versionOf(openingBlock())?.id).toBe('minimalist/opening.facts')
+    h.hits = [{ id: 'pexels:4', pageUrl: 'https://www.pexels.com/photo/4' }]
+    const r = await changeSite(h.site, 'use a photo of fresh bread instead', 'call')
+    expect(r.done).toMatchObject({ what: 'photo', ok: true, drawn: true, message: { key: 'photoNew', values: { subject: 'fresh bread' } } })
+    expect(versionOf(openingBlock())?.id).toBe('minimalist/opening.split')
+    expect(openingBlock().props.source).toMatch(/<BusinessPicture index=\{0\}/)
+    expect(recipeOf(h.session)!.use).toMatchObject({ opening: 'minimalist/opening.split' })
+    expect(h.site.content.pictures[0]).toMatchObject({ image: 'https://cdn.example.com/stock/pexels-4.jpg', at: 0 })
+    expect(h.calls).toHaveLength(0)
+  })
+
+  it('with no design worn says to pick one first, before a photo is looked for or the AI is asked, and saves nothing', async () => {
+    h.session = { id: 'sess-1', product: 'showcase', site_id: 'site-1', owner_id: 'owner-1', spent_inr: 0, pages: {}, direction: null }
+    h.hits = [{ id: 'pexels:5', pageUrl: 'https://www.pexels.com/photo/5' }]
+    const text = await changeSite(h.site, 'the headline should feel warmer', 'portal')
+    expect(text.done).toMatchObject({ what: 'text', ok: false, message: { key: 'pickDesign' } })
+    const photo = await changeSite(h.site, 'use a photo of fresh bread instead', 'portal')
+    expect(photo.done).toMatchObject({ what: 'photo', ok: false, message: { key: 'pickDesign' } })
+    const hide = await changeSite(h.site, 'please remove the FAQ', 'portal')
+    expect(hide.done).toMatchObject({ ok: false, said: 'Pick a design first.', message: { key: 'pickDesign' } })
+    expect(h.calls).toHaveLength(0)
+    expect(h.budgets).toHaveLength(0)
+    expect(h.searches).toBe(0)
+    expect(h.site.content.words).toBeUndefined()
+    expect(h.site.content.pictures).toBeUndefined()
+  })
+
+  it('on a custom design looks for no photo where its page shows none at the top, and sets a text only its page reads', async () => {
+    wearCustom('<section><Words>{w => <h1>{w.headline}</h1>}</Words></section>')
+    h.hits = [{ id: 'pexels:6', pageUrl: 'https://www.pexels.com/photo/6' }]
+    const photo = await changeSite(h.site, 'use a photo of fresh bread instead', 'portal')
+    expect(photo.done).toMatchObject({ what: 'photo', ok: false, message: { key: 'photoNotShown', values: { kept: 'no' } } })
+    expect(h.searches).toBe(0)
+    expect(h.site.content.pictures).toBeUndefined()
+    const text = await changeSite(h.site, 'change the headline to "Fresh every morning"', 'portal')
+    expect(text.done).toMatchObject({ what: 'text', ok: true, key: 'headline', message: { key: 'textSet' } })
+    wearCustom('<section><BusinessPicture className="h-64 w-full" /><Words>{({ lead }) => <p>{lead}</p>}</Words></section>')
+    const shown = await changeSite(h.site, 'use a photo of fresh bread instead', 'portal')
+    expect(shown.done).toMatchObject({ what: 'photo', ok: true, message: { key: 'photoNew' } })
+    expect(shown.done.drawn).toBeUndefined()
+    expect(h.searches).toBe(1)
+    const hidden = await changeSite(h.site, 'change the headline to "Warm bread daily"', 'portal')
+    expect(hidden.done).toMatchObject({ ok: false, message: { key: 'textHidden' } })
+  })
+
+  it('saves a text the page does not show yet and says so, without calling it changed', async () => {
+    const r = await changeSite(h.site, 'change the headline to "Fresh every morning"', 'call')
+    expect(r.done).toMatchObject({ what: 'text', label: 'the headline', ok: false, key: 'headline', message: { key: 'textHidden', values: { word: 'headline', section: 'opening', text: 'Fresh every morning' } } })
+    expect(h.site.content.words.headline).toBe('Fresh every morning')
+    await changeSite(h.site, 'please remove the FAQ')
+    const q = await changeSite(h.site, 'the questions heading should say "Ask us anything"')
+    expect(q.done).toMatchObject({ ok: false, said: 'The questions heading now says: Ask us anything. It shows once the page has a place for it.', message: { key: 'textHidden' } })
+    expect(h.site.content.words.questions_title).toBe('Ask us anything')
+    await changeSite(h.site, 'bring back the questions')
+    const back = await changeSite(h.site, 'the questions heading should say "Ask us anything"')
+    expect(back.done).toMatchObject({ ok: true, message: { key: 'textSet' } })
+    expect(h.calls).toHaveLength(0)
+  })
+
+  it('gives each answer a key and values a page can say in its own language', async () => {
+    let r = await changeSite(h.site, 'add a gallery')
+    expect(r.done.message).toEqual({ key: 'sectionNeeds', values: { section: 'work', need: 'work3', need2: 'none' } })
+    r = await changeSite(h.site, 'put the questions above the services')
+    expect(r.done).toMatchObject({ drawn: true, message: { key: 'sectionMoved', values: { section: 'questions', place: 'before', other: 'services' } } })
+    r = await changeSite(h.site, 'the services heading should say "What we bake"')
+    expect(r.done.message).toEqual({ key: 'textSet', values: { word: 'services_title', section: 'services', text: 'What we bake' } })
+    r = await changeSite(h.site, 'remove the opening')
+    expect(r.done).toMatchObject({ ok: false, said: 'This section always shows.', message: { key: 'alwaysShows' } })
+    r = await changeSite(h.site, 'move the header down')
+    expect(r.done).toMatchObject({ ok: false, message: { key: 'cannotMove' } })
+    r = await changeSite(h.site, 'can the colours be blue')
+    expect(r.done).toMatchObject({ drawn: true, message: { key: 'coloursChanged' } })
+    expect(h.calls).toHaveLength(0)
   })
 
   it('keeps the twenty newest wishes', () => {
