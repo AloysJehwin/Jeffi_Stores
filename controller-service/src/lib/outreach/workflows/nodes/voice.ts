@@ -14,7 +14,8 @@ import { callOutcomes, voiceEngineOf } from '../node-manifest/voice'
 import { renderTemplateAsync } from '../template'
 import { appendTurns, keepOf, loadMemory, memorySubject, memoryText } from './memory'
 import { at, actorOf, agentInputs, callContext, errText, minutesOf, untilBookedCall } from './shared'
-import { stepKey, type NodeContext, type NodeExecutor } from './types'
+import type { NodeResult } from '../types'
+import { isKeepWaiting, isReWait, stepKey, type NodeContext, type NodeExecutor } from './types'
 
 export const jobSource = (ctx: NodeContext) => (ctx.run.source === 'test' ? ('test' as const) : ('api' as const))
 // One job per execution of the node: `steps` moves on for a failed attempt, the blocked count for a held-back one (its job is
@@ -234,6 +235,28 @@ async function outcomePort(ctx: NodeContext, d: Record<string, unknown>, jobId: 
 }
 
 /**
+ * The call this attempt placed before a restart cut it short, newest first (a ring-back carries the step's link), and its end
+ * when that came before the step was back to waiting (a new wait hears only what comes after it): as told to the inbox, else
+ * as the call row has it.
+ */
+async function placedBefore(ctx: NodeContext): Promise<{ callId: string; told: Record<string, unknown> | null } | null> {
+  const db = outreachPool()
+  const r = await db.query(
+    `SELECT id, ended_at, answered_at, status FROM outreach_calls WHERE workflow_run_id = $1 AND workflow_node_id = $2 AND workflow_seq = $3 AND contact_id = $4 ORDER BY created_at DESC LIMIT 1`,
+    [ctx.run.id, ctx.node.id, ctx.run.steps, ctx.contact.id]
+  )
+  const row = r.rows?.[0]
+  if (!row) return null
+  const callId = String(row.id)
+  if (!row.ended_at) return { callId, told: null }
+  const e = await db.query(
+    `SELECT data FROM workflow_events WHERE kind = 'call.ended' AND subject_type = 'contact' AND subject_id = $1::text AND data->>'callId' = $2::text ORDER BY id DESC LIMIT 1`,
+    [ctx.contact.id, callId]
+  )
+  return { callId, told: (e.rows?.[0]?.data as Record<string, unknown> | undefined) ?? { callId, answered: !!row.answered_at, status: row.status ?? null } }
+}
+
+/**
  * One call with the chosen agent. The job is made and taken at once (so the job runner leaves it), its run opened, and
  * the call dialled through the runtime's own dialler: window, DND, test numbers, daily cap, concurrency and the live-call
  * check all apply. Then the run waits for the call to end.
@@ -266,6 +289,27 @@ export const callPlace: NodeExecutor = {
       await outreachPool().query(`UPDATE outreach_agent_runs SET status = 'stopped', updated_at = $2, ended_at = $2 WHERE job_id = $1 AND status = 'active'`, [job.id, ctx.now]).catch(() => {})
       await cancelJob(job.id, actorOf(ctx), reason, ctx.now).catch(() => {})
     }
+    const waitOn = (callId: string): NodeResult => ({
+      kind: 'wait',
+      wait: { event: 'call.ended', events: ['call.ringback'], match: { callId }, timeoutAt: at(ctx.now, minutesOf(ctx.config.timeoutMinutes, 60)).toISOString() },
+      output: { callId, jobId: job.id },
+    })
+    // The same attempt again (the controller restarted after its dial): it takes up the call it placed and rings nobody twice.
+    // Not knowing takes the failed exit, never a second dial.
+    if (!created.created) {
+      let before: Awaited<ReturnType<typeof placedBefore>>
+      try {
+        before = await placedBefore(ctx)
+      } catch (e) {
+        return { kind: 'next', port: 'failed', output: { error: errText(e) } }
+      }
+      if (before) {
+        if (!before.told) return waitOn(before.callId)
+        const waiting = { ...ctx, run: { ...ctx.run, context: { ...ctx.run.context, nodes: { ...ctx.run.context.nodes, [ctx.node.id]: { callId: before.callId, jobId: job.id } } } } }
+        const r = await callPlace.resume!(waiting, { kind: 'call.ended', subjectType: 'contact', subjectId: ctx.contact.id, data: before.told })
+        return isKeepWaiting(r) || isReWait(r) ? waitOn(before.callId) : { kind: 'next', port: r.port, output: r.output ?? {} }
+      }
+    }
     try {
       await setJobStatus(job.id, 'active', { attempts: 1, now: ctx.now })
       const skill = await loadJobSkill(job)
@@ -282,11 +326,7 @@ export const callPlace: NodeExecutor = {
       const r = await dialJobCall(ctx.contact, job, ctx.now, { runId: ctx.run.id, nodeId: ctx.node.id, seq: ctx.run.steps }, { unlimited: !!ctx.testRecipient })
       if ('callId' in r) {
         await outreachPool().query(`UPDATE outreach_calls SET workflow_run_id = $2, ${runWorkflowSet('$2')} WHERE id = $1`, [r.callId, ctx.run.id]).catch(() => {})
-        return {
-          kind: 'wait',
-          wait: { event: 'call.ended', events: ['call.ringback'], match: { callId: r.callId }, timeoutAt: at(ctx.now, minutesOf(ctx.config.timeoutMinutes, 60)).toISOString() },
-          output: { callId: r.callId, jobId: job.id },
-        }
+        return waitOn(r.callId)
       }
       await release('dial_' + ('reschedule' in r ? r.reason : r.fail))
       if ('reschedule' in r) return { kind: 'delay', until: r.reschedule.toISOString(), blocked: true, reason: r.detail ? `${r.reason}: ${r.detail}` : r.reason }

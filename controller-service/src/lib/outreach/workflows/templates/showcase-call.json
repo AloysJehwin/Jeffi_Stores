@@ -621,13 +621,41 @@
           }
         },
         {
+          "id": "cb_from_call",
+          "type": "set",
+          "label": "Time from this call",
+          "config": {
+            "values": {
+              "callbackAt": "{{nodes.call.output.callbackAt}}"
+            }
+          },
+          "position": {
+            "x": 2480,
+            "y": 300
+          }
+        },
+        {
+          "id": "cb_from_back",
+          "type": "set",
+          "label": "Time from their call",
+          "config": {
+            "values": {
+              "callbackAt": "{{nodes.back.output.callbackAt}}"
+            }
+          },
+          "position": {
+            "x": 5768,
+            "y": 900
+          }
+        },
+        {
           "id": "cb_known",
           "type": "logic.if",
           "label": "Time given?",
           "config": {
             "conditions": [
               {
-                "left": "{{nodes.call.output.callbackAt}}",
+                "left": "{{= $vars.callbackAt ? ($toMillis($vars.callbackAt) > $millis() ? $vars.callbackAt : \"\") : \"\" }}",
                 "op": "not_empty",
                 "right": ""
               }
@@ -645,7 +673,7 @@
           "label": "Wait for their time",
           "config": {
             "resume": "date",
-            "date": "{{nodes.call.output.callbackAt}}"
+            "date": "{{vars.callbackAt}}"
           },
           "position": {
             "x": 4336,
@@ -1130,11 +1158,11 @@
         {
           "id": "ask_apply",
           "type": "showcase",
-          "label": "Add the answer to the site",
+          "label": "Save the details in the answer",
           "config": {
             "resource": "site",
-            "operation": "update",
-            "instruction": "Add these details the owner sent on WhatsApp: {{nodes.ask_missing.answer}}"
+            "operation": "details",
+            "text": "{{nodes.ask_missing.answer}}"
           },
           "position": {
             "x": 5560,
@@ -1151,12 +1179,60 @@
           "config": {
             "operation": "notify_staff",
             "title": "{{lead.business_name}} sent the missing details",
-            "message": "{{nodes.ask_missing.answer}}{{nodes.ask_apply.error}}",
+            "message": "{{nodes.ask_missing.answer}}",
             "severity": "info"
           },
           "position": {
             "x": 5820,
             "y": -720
+          },
+          "settings": {
+            "onError": "errorOutput"
+          }
+        },
+        {
+          "id": "ask_no",
+          "type": "team",
+          "label": "Tell the team",
+          "config": {
+            "operation": "notify_staff",
+            "title": "{{lead.business_name}} said no on WhatsApp",
+            "message": "{{nodes.ask_missing.answer}}",
+            "severity": "info"
+          },
+          "position": {
+            "x": 5820,
+            "y": -880
+          },
+          "settings": {
+            "onError": "errorOutput"
+          }
+        },
+        {
+          "id": "ask_declined",
+          "type": "end",
+          "label": "Not interested",
+          "config": {
+            "outcome": "not_interested"
+          },
+          "position": {
+            "x": 6080,
+            "y": -880
+          }
+        },
+        {
+          "id": "ask_other",
+          "type": "team",
+          "label": "Tell the team",
+          "config": {
+            "operation": "notify_staff",
+            "title": "{{lead.business_name}} answered on WhatsApp",
+            "message": "{{nodes.ask_missing.answer}}{{nodes.ask_apply.note}}",
+            "severity": "info"
+          },
+          "position": {
+            "x": 5820,
+            "y": -1040
           },
           "settings": {
             "onError": "errorOutput"
@@ -1516,13 +1592,27 @@
           }
         },
         {
+          "id": "fcb_from_nudge",
+          "type": "set",
+          "label": "Time from this call",
+          "config": {
+            "values": {
+              "callbackAt": "{{nodes.nudge.output.callbackAt}}"
+            }
+          },
+          "position": {
+            "x": 7328,
+            "y": -360
+          }
+        },
+        {
           "id": "fcb_known",
           "type": "logic.if",
           "label": "Time given?",
           "config": {
             "conditions": [
               {
-                "left": "{{nodes.nudge.output.callbackAt}}",
+                "left": "{{= $vars.callbackAt ? ($toMillis($vars.callbackAt) > $millis() ? $vars.callbackAt : \"\") : \"\" }}",
                 "op": "not_empty",
                 "right": ""
               }
@@ -1540,7 +1630,7 @@
           "label": "Wait for their time",
           "config": {
             "resume": "date",
-            "date": "{{nodes.nudge.output.callbackAt}}"
+            "date": "{{vars.callbackAt}}"
           },
           "position": {
             "x": 7856,
@@ -2383,9 +2473,15 @@
           "to": "site_facts"
         },
         {
-          "id": "call.callback>cb_known~call_result",
+          "id": "call_result.callback>cb_from_call",
           "from": "call_result",
           "fromPort": "callback",
+          "to": "cb_from_call"
+        },
+        {
+          "id": "cb_from_call.out>cb_known",
+          "from": "cb_from_call",
+          "fromPort": "out",
           "to": "cb_known"
         },
         {
@@ -2789,9 +2885,15 @@
           "to": "warm"
         },
         {
-          "id": "nudge.callback>fcb_known~nudge_result",
+          "id": "nudge_result.callback>fcb_from_nudge",
           "from": "nudge_result",
           "fromPort": "callback",
+          "to": "fcb_from_nudge"
+        },
+        {
+          "id": "fcb_from_nudge.out>fcb_known",
+          "from": "fcb_from_nudge",
+          "fromPort": "out",
           "to": "fcb_known"
         },
         {
@@ -2960,9 +3062,15 @@
           "to": "site_facts"
         },
         {
-          "id": "back.callback>cb_known~back_result",
+          "id": "back_result.callback>cb_from_back",
           "from": "back_result",
           "fromPort": "callback",
+          "to": "cb_from_back"
+        },
+        {
+          "id": "cb_from_back.out>cb_known",
+          "from": "cb_from_back",
+          "fromPort": "out",
           "to": "cb_known"
         },
         {
@@ -3191,16 +3299,52 @@
           "to": "ask_stopped"
         },
         {
-          "id": "ask_apply.out>ask_tell",
+          "id": "ask_apply.saved>ask_tell",
           "from": "ask_apply",
-          "fromPort": "out",
+          "fromPort": "saved",
           "to": "ask_tell"
         },
         {
-          "id": "ask_apply.error>ask_tell",
+          "id": "ask_apply.no>ask_no",
+          "from": "ask_apply",
+          "fromPort": "no",
+          "to": "ask_no"
+        },
+        {
+          "id": "ask_apply.other>ask_other",
+          "from": "ask_apply",
+          "fromPort": "other",
+          "to": "ask_other"
+        },
+        {
+          "id": "ask_apply.error>ask_other",
           "from": "ask_apply",
           "fromPort": "error",
-          "to": "ask_tell"
+          "to": "ask_other"
+        },
+        {
+          "id": "ask_no.out>ask_declined",
+          "from": "ask_no",
+          "fromPort": "out",
+          "to": "ask_declined"
+        },
+        {
+          "id": "ask_no.error>ask_declined",
+          "from": "ask_no",
+          "fromPort": "error",
+          "to": "ask_declined"
+        },
+        {
+          "id": "ask_other.out>in_chat",
+          "from": "ask_other",
+          "fromPort": "out",
+          "to": "in_chat"
+        },
+        {
+          "id": "ask_other.error>in_chat",
+          "from": "ask_other",
+          "fromPort": "error",
+          "to": "in_chat"
         },
         {
           "id": "ask_tell.out>watch",

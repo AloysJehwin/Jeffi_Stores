@@ -138,8 +138,23 @@ describe('the Showcase site builder in the templates', () => {
     expect(to('ask_missing', 'no_answer')).toEqual(['watch'])
     expect(to('ask_missing', 'failed')).toEqual(['ask_alert'])
     expect(g.nodes.find(n => n.id === to('ask_missing', 'stopped')[0])).toMatchObject({ type: 'end', config: { outcome: 'opted_out' } })
-    expect(g.nodes.find(n => n.id === 'ask_apply')!.config).toMatchObject({ operation: 'update', instruction: expect.stringContaining('{{nodes.ask_missing.answer}}') })
-    for (const id of ['ask_check', 'ask_apply', 'ask_tell', 'ask_alert']) expect(g.edges.some(e => e.from === id && e.fromPort === 'error'), id).toBe(true)
+    // The answer is read for details, never run as a change to the page.
+    expect(g.nodes.find(n => n.id === 'ask_apply')).toMatchObject({ type: 'showcase', config: { resource: 'site', operation: 'details', text: '{{nodes.ask_missing.answer}}' } })
+    expect(g.nodes.filter(n => n.config?.operation === 'update' && JSON.stringify(n.config).includes('ask_missing'))).toEqual([])
+    expect(to('ask_apply', 'saved')).toEqual(['ask_tell'])
+    expect(to('ask_tell', 'out')).toEqual(['watch'])
+    // A no ends the run as not interested: the team hears of it, and no wait, call or message follows.
+    expect(to('ask_apply', 'no')).toEqual(['ask_no'])
+    expect(g.nodes.find(n => n.id === 'ask_no')).toMatchObject({ type: 'team', config: { operation: 'notify_staff', message: '{{nodes.ask_missing.answer}}' } })
+    for (const port of ['out', 'error']) expect(to('ask_no', port)).toEqual(['ask_declined'])
+    expect(g.nodes.find(n => n.id === 'ask_declined')).toMatchObject({ type: 'end', config: { outcome: 'not_interested' } })
+    expect(g.edges.filter(e => e.from === 'ask_declined')).toEqual([])
+    // Anything else (a question, a voice note, a picture) is the team's: the existing replied way, without an automatic call.
+    for (const port of ['other', 'error']) expect(to('ask_apply', port)).toEqual(['ask_other'])
+    expect(g.nodes.find(n => n.id === 'ask_other')!.config).toMatchObject({ operation: 'notify_staff', message: '{{nodes.ask_missing.answer}}{{nodes.ask_apply.note}}' })
+    for (const port of ['out', 'error']) expect(to('ask_other', port)).toEqual(['in_chat'])
+    expect(g.nodes.find(n => n.id === 'in_chat')).toMatchObject({ type: 'end', config: { outcome: 'replied' } })
+    for (const id of ['ask_check', 'ask_apply', 'ask_tell', 'ask_alert', 'ask_no', 'ask_other']) expect(g.edges.some(e => e.from === id && e.fromPort === 'error'), id).toBe(true)
   })
 
   it('a preview that does not go out is tried again 10 minutes later, in calling hours, before the team hears of it', async () => {
@@ -439,6 +454,27 @@ describe('templates on the generic input model', () => {
     expect(t.file.workflow.settings).toMatchObject({ alertOnFailure: true })
     // After the call, steps read what is known about the lead (what they said beats the run's inputs).
     expect(g.nodes.find(n => n.id === 'site_facts')!.config).toMatchObject({ businessName: '{{lead.business_name}}', whatTheyDo: '{{lead.category}}', city: '{{lead.city}}', address: '{{lead.address}}', hours: '{{lead.hours}}' })
+  })
+
+  it('a call-back waits for the time given on the call that just ended; a time already past counts as none', async () => {
+    const g = getWorkflowTemplate('showcase-call')!.build(ids)
+    const node = (id: string) => g.nodes.find(n => n.id === id)!
+    const next = (from: string, port: string) => g.edges.filter(e => e.from === from && e.fromPort === port).map(e => e.to)
+    const paths = [['call_result', 'cb_from_call', 'cb_known', 'cb_wait', 'call'], ['back_result', 'cb_from_back', 'cb_known', 'cb_wait', 'back'], ['nudge_result', 'fcb_from_nudge', 'fcb_known', 'fcb_wait', 'nudge']]
+    for (const [result, set, known, wait, step] of paths) {
+      expect(next(result, 'callback'), result).toEqual([set])
+      expect(node(set).config.values).toEqual({ callbackAt: `{{nodes.${step}.output.callbackAt}}` })
+      expect(next(set, 'out')).toEqual([known])
+      expect(next(known, 'true')).toEqual([wait])
+      expect(node(wait).config.date).toBe('{{vars.callbackAt}}')
+    }
+    const left = (id: string) => (node(id).config.conditions as { left: string }[])[0].left
+    expect(left('fcb_known')).toBe(left('cb_known'))
+    const given = (callbackAt: unknown) => renderTemplateAsync(left('cb_known'), { vars: { callbackAt } })
+    expect(await given('2099-01-01T10:30:00.000Z')).toBe('2099-01-01T10:30:00.000Z')
+    expect(await given('2020-01-01T10:30:00.000Z')).toBe('')
+    expect(await given('')).toBe('')
+    expect(await given(null)).toBe('')
   })
 
   it('Showcase sites are English unless chosen on the call, and show what customers like', () => {

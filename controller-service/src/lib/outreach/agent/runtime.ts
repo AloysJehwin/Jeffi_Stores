@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto'
 import { resolveRecipientLocale } from '@jeffi/i18n'
 import { outreachPool } from '../db'
+import { onDndList } from '../dnd-checked'
 import { recordEvent } from '../events'
 import { readBrief, siteLanguage } from '../build/brief'
 import { designOf, readBuild } from '../build/state'
@@ -539,7 +540,7 @@ async function dialFor(contact: OutreachContact, what: DialFor, now: Date, link?
   if (!unlimited) {
     if (!state || !mayReach(state, contact.phone)) return { fail: 'program_disabled' }
     if (!inCallingWindow(now, state) && !isTestNumber(state, contact.phone)) return { reschedule: nextWindowTime(now, state), reason: 'outside_window' }
-    if (contact.dnd_status === 'dnd') return { fail: 'dnd' }
+    if (await onDndList(contact)) return { fail: 'dnd' }
     if (contact.status === 'suppressed' || (await isSuppressed(contact.phone))) return { fail: 'suppressed' }
   }
   const { provider, settings } = await readVoiceSettings()
@@ -758,7 +759,7 @@ async function startJob(job: JobRow, now: Date, sum: JobsRun): Promise<void> {
   if (!test && state && !inCallingWindow(now, state) && !isTestNumber(state, contact.phone)) return deferJob(job, nextWindowTime(now, state), now, sum)
   const voiceFirst = meta.flow !== 'whatsapp_only' && meta.channels.includes('voice')
   if (meta.purpose === 'promotional') {
-    if (!test && contact.dnd_status === 'dnd') return cancel('dnd')
+    if (!test && (await onDndList(contact))) return cancel('dnd')
     // A promotional call needs a checked-clear DND status, like the Showcase dialler; test numbers are exempt.
     if (!test && voiceFirst && contact.dnd_status !== 'clear' && !(state?.test_numbers ?? []).includes(contact.phone)) return cancel('dnd_unchecked')
     if (meta.audience === 'shopper' && (await shopperConsent(contact.phone)).marketingOptOut) return cancel('marketing_opt_out')

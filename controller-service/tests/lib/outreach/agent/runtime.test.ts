@@ -790,6 +790,14 @@ describe('dialAgentCall', () => {
     expect(h.place).not.toHaveBeenCalled()
   })
 
+  it('refuses a number another list marks DND, though this contact is clear', async () => {
+    const rest = h.query.getMockImplementation()!
+    h.query.mockImplementation(async (sql: string, p: unknown[] = []) => (sql.startsWith('SELECT 1 FROM outreach_contacts WHERE phone') ? { rows: p[0] === '+919876543210' ? [{}] : [] } : rest(sql, p)))
+    expect(await dial()).toEqual({ fail: 'dnd' })
+    expect(insertedCall()).toBeUndefined()
+    expect(h.place).not.toHaveBeenCalled()
+  })
+
   it('an advertising call needs a checked-clear DND status: a call to a lead or for a promotional agent; test numbers are exempt', async () => {
     const link = { runId: 'r1', nodeId: 'call', seq: 1 } as any
     const unchecked = () => contactRow({ dnd_status: 'unknown' }) as any

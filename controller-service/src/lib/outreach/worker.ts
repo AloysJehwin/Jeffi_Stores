@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto'
 import { outreachPool } from './db'
+import { onDndList } from './dnd-checked'
 import { recordEvent } from './events'
 import { getProgramState, WINDOW_MAX, WINDOW_MIN } from './program-state'
 import { isTestNumber } from './reach'
@@ -227,7 +228,7 @@ export async function callContactNow(contactId: string, actor: string, now: Date
   if (!contact) throw new CallNowError('Contact not found', 404)
   if (!['queued', 'no_answer', 'callback'].includes(contact.status)) throw new CallNowError(`A contact in status ${contact.status.replace(/_/g, ' ')} cannot be called; requeue it first`, 409)
   if (contact.opted_out_at) throw new CallNowError('This contact opted out', 409)
-  if (contact.dnd_status === 'dnd') throw new CallNowError('This number is on the DND registry, so it cannot be called', 409)
+  if (await onDndList(contact)) throw new CallNowError('This number is on the DND registry, so it cannot be called', 409)
   if ((await pool.query(`SELECT 1 FROM outreach_suppressions WHERE phone = $1`, [contact.phone])).rows.length) {
     throw new CallNowError('This number is on the suppression list', 409)
   }

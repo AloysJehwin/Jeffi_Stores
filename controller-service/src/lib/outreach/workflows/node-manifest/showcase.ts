@@ -55,6 +55,22 @@ const OPERATIONS: OperationSpec[] = [
   },
   {
     resource: 'site',
+    value: 'details',
+    label: 'Save details',
+    description:
+      "Reads the owner's answer, such as a WhatsApp reply. The details in it (what they do, hours, address, numbers) are saved to the website's facts as on a call; the page is never changed from it. A no marks them not interested. Anything else, a voice note or picture too, leaves by other for the team.",
+    noTool: true,
+    ports: ['saved', 'no', 'other'],
+    outputs: [
+      { key: 'sortedAs', help: 'saved, no or other.' },
+      { key: 'saved', help: 'The details that were saved.', type: 'array' },
+      { key: 'text', help: 'The answer as it was read.' },
+      { key: 'reason', help: 'Why it left by other: no_text, unread, no_details or not_saved.' },
+      { key: 'note', help: 'A line for the team when there were no words to read or nothing was saved.' },
+    ],
+  },
+  {
+    resource: 'site',
     value: 'send_link',
     label: 'Send link',
     description:
@@ -200,6 +216,7 @@ export const SHOWCASE_NODES: Record<string, NodeSpec> = needContact({
       },
       { key: 'resend', label: 'Send the preview again', kind: 'boolean', default: false, displayOptions: forOps(['send_link'], ['site']), help: 'Only when the owner says they cannot find it.' },
       { key: 'instruction', label: 'Change', kind: 'textarea', required: true, displayOptions: forOps(['update'], ['site']), placeholder: 'Make the heading bigger', help: 'In the owner’s words, 3 to 300 characters.' },
+      { key: 'text', label: 'Answer', kind: 'textarea', required: true, displayOptions: forOps(['details'], ['site']), placeholder: '{{nodes.ask.answer}}', help: 'The owner’s message, up to 2000 characters.' },
       { key: 'businessName', label: 'Business name', kind: 'text', default: '{{input.business_name}}', displayOptions: forOps(['preview'], ['advanced']), help: 'Used only when the draft is new.' },
       { key: 'language', label: 'Language', kind: 'text', displayOptions: forOps(['preview'], ['advanced']), help: 'e.g. {{input.language}}; empty: English.' },
       { key: 'whatTheyDo', label: 'What they do', kind: 'text', default: '{{json.kind}}', displayOptions: forOps(['copy'], ['advanced']), help: "Empty: the contact's category." },

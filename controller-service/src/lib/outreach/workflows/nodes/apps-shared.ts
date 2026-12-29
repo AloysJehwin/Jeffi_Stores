@@ -56,8 +56,8 @@ export const obj = (v: unknown): Record<string, unknown> => (v && typeof v === '
  * One agent tool for an operation. The graph's allow-list only knows the tools of the old nodes, so the operation names the one
  * tool it runs; the contact gate, quotas, argument check and audit row are the tool's own.
  */
-export function runTool(ctx: NodeContext, tool: string, args: unknown, channel?: AgentChannel): Promise<InvokeOutcome> {
-  return callTool({ ...ctx, allowedTools: [...ctx.allowedTools, tool] }, tool, args, channel)
+export function runTool(ctx: NodeContext, tool: string, args: unknown, channel?: AgentChannel, as?: string): Promise<InvokeOutcome> {
+  return callTool({ ...ctx, allowedTools: [...ctx.allowedTools, tool] }, tool, args, channel, as)
 }
 
 /** A tool's outcome as the node's one exit: its data on success, the refusal code as a failed step (the node's "on error" setting decides what follows). */

@@ -5,7 +5,7 @@ const h = vi.hoisted(() => ({ query: vi.fn(), event: vi.fn() }))
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: h.query }) }))
 vi.mock('@controller/lib/outreach/events', () => ({ recordEvent: (...a: unknown[]) => h.event(...a) }))
 
-import { DndRefusedError, dndStanding, markDndChecked } from '@controller/lib/outreach/dnd-checked'
+import { DndRefusedError, dndStanding, markDndChecked, onDndList } from '@controller/lib/outreach/dnd-checked'
 
 const NOW = new Date('2026-12-29T06:00:00.000Z')
 const actor = { id: 'a1', label: 'admin:a1' }
@@ -23,6 +23,17 @@ beforeEach(() => {
     if (sql.startsWith('UPDATE outreach_contacts')) return { rows: [{ id: 'c1' }, { id: 'c2' }] }
     if (sql.includes('FROM admins')) return { rows: adminName ? [{ name: adminName }] : [] }
     return { rows: [] }
+  })
+})
+
+describe('onDndList', () => {
+  it('a contact on the list needs no look-up; a clear one is on it when another contact of its number is', async () => {
+    expect(await onDndList({ phone: '+919000000001', dnd_status: 'dnd' })).toBe(true)
+    expect(h.query).not.toHaveBeenCalled()
+    expect(await onDndList({ phone: '+919000000001', dnd_status: 'clear' })).toBe(false)
+    listed = true
+    expect(await onDndList({ phone: '+919000000001', dnd_status: 'clear' })).toBe(true)
+    expect(sqlOf("dnd_status = 'dnd' LIMIT 1").at(-1)![1]).toEqual(['+919000000001'])
   })
 })
 

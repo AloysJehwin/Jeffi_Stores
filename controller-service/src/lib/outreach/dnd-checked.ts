@@ -14,7 +14,7 @@ export const isDndEvidence = (v: unknown): v is DndEvidence => (DND_EVIDENCE as 
 
 export class DndRefusedError extends Error {}
 
-/** Where each number stands: on the list on any contact wins; clear only when every contact of it is (the dialler reads the run's own); else unknown. */
+/** Where each number stands: on the list on any contact wins; clear only when every contact of it is; else unknown. */
 export async function dndStanding(phones: string[]): Promise<Map<string, DndStanding>> {
   const out = new Map<string, DndStanding>()
   const e164 = [...new Set(phones.map(p => normalizePhone(p)).filter((p): p is string => !!p))]
@@ -26,6 +26,13 @@ export async function dndStanding(phones: string[]): Promise<Map<string, DndStan
   )
   for (const row of r.rows as { phone: string; dnd: boolean; clear: boolean }[]) out.set(row.phone, row.dnd ? 'dnd' : row.clear ? 'clear' : 'unknown')
   return out
+}
+
+/** On the list through any contact of the number, whichever list or program this one came from: no call goes to it. */
+export async function onDndList(contact: { phone: string; dnd_status?: string | null }): Promise<boolean> {
+  if (contact.dnd_status === 'dnd') return true
+  const r = await outreachPool().query(`SELECT 1 FROM outreach_contacts WHERE phone = $1 AND dnd_status = 'dnd' LIMIT 1`, [contact.phone])
+  return !!r?.rows?.length
 }
 
 /** The admin's name as the console shows it, for the contact page; null when unknown. */

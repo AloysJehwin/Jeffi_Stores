@@ -93,8 +93,11 @@ function forModel(r: InvokeOutcome): InvokeOutcome {
   return r.ok ? { ...rest, data: { ...rest.data, note: say } } : { ...rest, error: `${r.error ?? 'failed'} (${say})` }
 }
 
-/** One tool through invokeTool: the same args check, contact gate, quotas and audit as the agent's own calls. */
-export async function callTool(ctx: NodeContext, name: string, args: unknown, channel: AgentChannel = 'follow_up'): Promise<InvokeOutcome> {
+/**
+ * One tool through invokeTool: the same args check, contact gate, quotas and audit as the agent's own calls. `as`: whose words
+ * the tool acts on when not the workflow's own (the owner's WhatsApp answer counts as said in a chat).
+ */
+export async function callTool(ctx: NodeContext, name: string, args: unknown, channel: AgentChannel = 'follow_up', as?: string): Promise<InvokeOutcome> {
   const started = Date.now()
   const note = (out: InvokeOutcome | null, threw: boolean) => {
     try {
@@ -124,7 +127,7 @@ export async function callTool(ctx: NodeContext, name: string, args: unknown, ch
       run: null,
       language: asLanguage(ctx.contact.language),
       now: ctx.now,
-      actor: live ? 'voice' : actorOf(ctx),
+      actor: live ? 'voice' : as ?? actorOf(ctx),
       limits: ctx.testRecipient ? UNLIMITED_LIMITS : effectiveLimits(),
       scriptVersion: `workflow:${ctx.workflow.slug}`,
       ...(ctx.testRecipient ? { unlimited: true } : {}),

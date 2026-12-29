@@ -29,6 +29,7 @@ import {
   sweepStaleCalls,
   dialContact,
   callCounts,
+  callContactNow,
 } from '@controller/lib/outreach/worker'
 import { InvalidTransitionError } from '@controller/lib/outreach/state'
 import { VoiceServiceError } from '@controller/lib/outreach/voice-client'
@@ -152,6 +153,19 @@ describe('dialContact', () => {
     h.transition.mockRejectedValueOnce(new InvalidTransitionError('opted_out', 'calling'))
     await expect(dialContact(contact() as any, { language: 'en', actor: 'worker', from: '', provider: 'exotel' })).rejects.toBeInstanceOf(InvalidTransitionError)
     expect(sql('DELETE FROM outreach_calls')).toHaveLength(1)
+    expect(h.placeCall).not.toHaveBeenCalled()
+  })
+})
+
+describe('callContactNow', () => {
+  it('refuses a number another contact of it marks DND, before any call row or dial', async () => {
+    h.query.mockImplementation(async (s: string, p: unknown[] = []) => {
+      if (s.startsWith('SELECT * FROM outreach_contacts WHERE id')) return { rows: [contact({ dnd_status: 'clear' })] }
+      if (s.startsWith('SELECT 1 FROM outreach_contacts WHERE phone')) return { rows: p[0] === '+919876543210' ? [{}] : [] }
+      return { rows: [], rowCount: 1 }
+    })
+    await expect(callContactNow('k1', 'admin:a1', NOW)).rejects.toMatchObject({ status: 409, message: expect.stringContaining('DND') })
+    expect(sql('INSERT INTO outreach_calls')).toHaveLength(0)
     expect(h.placeCall).not.toHaveBeenCalled()
   })
 })
