@@ -364,7 +364,15 @@
       "signedInAs": "Masuk sebagai",
       "progress": "{done} dari {total} cara masuk telah diverifikasi"
     },
-    "keepsOld": "Nomor Anda saat ini tetap digunakan hingga nomor baru diverifikasi."
+    "keepsOld": "Nomor Anda saat ini tetap digunakan hingga nomor baru diverifikasi.",
+    "whatsapp": {
+      "title": "Kabar lewat WhatsApp",
+      "body": "Tips dan penawaran untuk toko Anda dari Jeffi Commerce. Matikan kapan pun Anda mau.",
+      "to": "Dikirim ke {to}.",
+      "needsNumber": "Tambahkan dan verifikasi nomor ponsel dulu.",
+      "on": "Kabar WhatsApp aktif",
+      "off": "Kabar WhatsApp nonaktif"
+    }
   },
   "addStore": {
     "metaTitle": "Tambah toko",
@@ -3316,6 +3324,7 @@
       "whatsapp": "WhatsApp",
       "sameAsNumber": "Sama dengan nomor telepon",
       "sameAsPhone": "Sama dengan nomor telepon",
+      "whatsappNews": "Jeffi Commerce boleh mengirimi saya tips dan penawaran untuk toko saya lewat WhatsApp. Saya bisa menghentikannya kapan saja.",
       "email": "Email",
       "addressPlaceholder": "Nomor toko, jalan, dan area",
       "social": "Tautan media sosial",

@@ -364,7 +364,15 @@
       "signedInAs": "Angemeldet als",
       "progress": "{done} von {total} Anmeldemethoden bestätigt"
     },
-    "keepsOld": "Ihre aktuelle Nummer bleibt bestehen, bis die neue bestätigt ist."
+    "keepsOld": "Ihre aktuelle Nummer bleibt bestehen, bis die neue bestätigt ist.",
+    "whatsapp": {
+      "title": "Neues über WhatsApp",
+      "body": "Tipps und Angebote für Ihren Shop von Jeffi Commerce. Sie können das jederzeit ausschalten.",
+      "to": "Geht an {to}.",
+      "needsNumber": "Fügen Sie zuerst eine Handynummer hinzu und bestätigen Sie sie.",
+      "on": "WhatsApp-Neuigkeiten sind an",
+      "off": "WhatsApp-Neuigkeiten sind aus"
+    }
   },
   "addStore": {
     "metaTitle": "Shop hinzufügen",
@@ -3316,6 +3324,7 @@
       "whatsapp": "WhatsApp",
       "sameAsNumber": "Wie die Telefonnummer",
       "sameAsPhone": "Wie Telefon",
+      "whatsappNews": "Jeffi Commerce darf mir Tipps und Angebote für meinen Shop über WhatsApp schicken. Ich kann das jederzeit beenden.",
       "email": "E-Mail",
       "addressPlaceholder": "Ladennummer, Straße und Viertel",
       "social": "Social-Media-Links",

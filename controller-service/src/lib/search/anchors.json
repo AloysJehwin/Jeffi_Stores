@@ -279,6 +279,7 @@
     {"page":"/dashboard","id":"overview-workspace","kind":"section","key":"controller.ecom.overview.workspace.title"},
     {"page":"/dashboard/account","id":"account-email","kind":"section","key":"controller.ecom.account.email"},
     {"page":"/dashboard/account","id":"account-mobile","kind":"section","key":"controller.ecom.account.mobile"},
+    {"page":"/dashboard/account","id":"account-whatsapp","kind":"section","key":"controller.ecom.account.whatsapp.title"},
     {"page":"/dashboard/account","id":"language","kind":"section","key":"common.language"},
     {"page":"/dashboard/add-store","id":"add-store-approved-pay","kind":"section","key":"controller.ecom.addStore.approvedPay.title"},
     {"page":"/dashboard/add-store","id":"add-store-approved-setup","kind":"section","key":"controller.ecom.addStore.approvedSetup.title"},

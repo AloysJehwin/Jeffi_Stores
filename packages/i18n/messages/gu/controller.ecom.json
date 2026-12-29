@@ -364,7 +364,15 @@
       "signedInAs": "સાઇન ઇન કરેલ",
       "progress": "સાઇન ઇનની {total}માંથી {done} રીત ચકાસાઈ"
     },
-    "keepsOld": "નવો નંબર ચકાસાય ત્યાં સુધી હાલનો નંબર જ રહેશે."
+    "keepsOld": "નવો નંબર ચકાસાય ત્યાં સુધી હાલનો નંબર જ રહેશે.",
+    "whatsapp": {
+      "title": "WhatsApp પર સમાચાર",
+      "body": "Jeffi Commerce તરફથી તમારી દુકાન માટે સૂચનો અને ઑફર. ગમે ત્યારે બંધ કરો.",
+      "to": "{to} પર જાય છે.",
+      "needsNumber": "પહેલાં મોબાઇલ નંબર ઉમેરીને ચકાસો.",
+      "on": "WhatsApp સમાચાર ચાલુ છે",
+      "off": "WhatsApp સમાચાર બંધ છે"
+    }
   },
   "addStore": {
     "metaTitle": "સ્ટોર ઉમેરો",
@@ -3316,6 +3324,7 @@
       "whatsapp": "WhatsApp",
       "sameAsNumber": "ફોન નંબર જેવો જ",
       "sameAsPhone": "ફોન જેવો જ",
+      "whatsappNews": "Jeffi Commerce મને WhatsApp પર મારી દુકાન માટે સૂચનો અને ઑફર મોકલી શકે છે. હું આ ગમે ત્યારે બંધ કરી શકું છું.",
       "email": "ઇમેઇલ",
       "addressPlaceholder": "દુકાન નંબર, શેરી અને વિસ્તાર",
       "social": "સોશિયલ લિંક્સ",

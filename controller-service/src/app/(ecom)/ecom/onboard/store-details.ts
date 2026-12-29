@@ -13,6 +13,8 @@ export interface StoreContact {
   whatsapp: string
   /** WhatsApp on the store phone. */
   whatsappSame: boolean
+  /** News and tips from us on that WhatsApp number; stays on the owner, never part of the store. */
+  whatsappNews: boolean
   email: string
   address: string
   city: string
@@ -45,6 +47,7 @@ export function initialStoreDetails(init: Record<string, any>, ownerEmail: strin
       phone: str(c.phone),
       whatsapp: str(c.whatsapp),
       whatsappSame: typeof c.whatsappSame === 'boolean' ? c.whatsappSame : true,
+      whatsappNews: c.whatsappNews === true,
       email: typeof c.email === 'string' ? c.email : ownerEmail,
       address: str(c.address),
       city: str(c.city),

@@ -364,7 +364,15 @@
       "signedInAs": "Signed in as",
       "progress": "{done} of {total} ways to sign in verified"
     },
-    "keepsOld": "Your current number stays until the new one is verified."
+    "keepsOld": "Your current number stays until the new one is verified.",
+    "whatsapp": {
+      "title": "WhatsApp news",
+      "body": "Tips and offers for your shop from Jeffi Commerce. Turn this off whenever you like.",
+      "to": "Goes to {to}.",
+      "needsNumber": "Add and verify a mobile number first.",
+      "on": "WhatsApp news is on",
+      "off": "WhatsApp news is off"
+    }
   },
   "addStore": {
     "metaTitle": "Add a store",
@@ -3316,6 +3324,7 @@
       "whatsapp": "WhatsApp",
       "sameAsNumber": "Same as the phone number",
       "sameAsPhone": "Same as phone",
+      "whatsappNews": "Jeffi Commerce may send me tips and offers for my shop on WhatsApp. I can stop this at any time.",
       "email": "Email",
       "addressPlaceholder": "Shop number, street and area",
       "social": "Social links",
