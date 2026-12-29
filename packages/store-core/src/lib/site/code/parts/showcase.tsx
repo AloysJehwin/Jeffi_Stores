@@ -133,26 +133,39 @@ defineCodeComponent({
   },
 })
 
-const WorkProps = z.object({ limit: z.number().int().min(1).max(24).default(12), aspect: z.enum(ASPECTS).optional().describe('picture shape of the default tiles (default 1:1)'), ...layoutProps })
+const WorkProps = z.object({
+  limit: z.number().int().min(1).max(24).default(12),
+  aspect: z.enum(ASPECTS).optional().describe('picture shape of the default tiles (default 1:1)'),
+  skipFirst: z.number().int().min(0).max(5).default(0).describe("how many of the page's first pictures the opening above shows: their work is left out while three or more others remain"),
+  ...layoutProps,
+})
+/** The work a gallery shows: without what the page's first `skip` pictures already show, while three or more remain. */
+function gallery<T extends { image: string | null }>(v: ShowcaseView, list: T[], skip: number | undefined): T[] {
+  if (!skip) return list
+  const above = new Set(Array.from({ length: skip }, (_, i) => pictureView(v.business, v.content, i).image).filter(Boolean))
+  const rest = list.filter(w => !above.has(w.image))
+  return rest.length >= 3 ? rest : list
+}
 defineCodeComponent({
   name: 'Work',
   pages: PAGES,
   props: WorkProps,
   binding: { title: 'title (may be empty)', description: 'short description (may be empty)', image: 'picture URL (always set)', link: 'https link to the project, or empty', number: '"01", "02"…' },
-  describe: "Work samples: only the owner's own uploads (a portfolio gallery), so a section built on it hides, with the links to it, until they add some; never fill a gallery with <BusinessPicture>. Without a render function each shows as a picture tile with its caption.",
+  describe: "Work samples: only the owner's own uploads (a portfolio gallery), so a section built on it hides, with the links to it, until they add some; never fill a gallery with <BusinessPicture>. Without a render function each shows as a picture tile with its caption. skipFirst={n} when the opening shows the page's first n pictures, so the gallery does not repeat them.",
   count: async (props, data) => {
     const v = await view(data)
-    return v ? Math.min(workViews(v.content).length, (props as z.infer<typeof WorkProps>).limit) : 0
+    const p = props as z.infer<typeof WorkProps>
+    return v ? Math.min(gallery(v, workViews(v.content), p.skipFirst).length, p.limit) : 0
   },
   async render(props, ctx) {
     const p = props as z.infer<typeof WorkProps>
     const v = await view(ctx.data)
-    const list = v ? workViews(v.content).slice(0, p.limit) : []
+    const list = v ? gallery(v, marked(workViews(v.content), 'work', ctx), p.skipFirst).slice(0, p.limit) : []
     if (!list.length) return null
     const t = await getTranslations('ui.showcaseParts')
     return (
       <ItemsLayout layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName} label={t('ourWork')} fallbackGrid="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
-        {items(marked(list, 'work', ctx), ctx, (w, i) => <WorkTile key={i} w={w} aspect={p.aspect} priority={i === 0 && ctx.claimPriority()} />)}
+        {items(list, ctx, (w, i) => <WorkTile key={i} w={w} aspect={p.aspect} priority={i === 0 && ctx.claimPriority()} />)}
       </ItemsLayout>
     )
   },

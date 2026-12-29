@@ -86,7 +86,18 @@ export function designSections(design: ShowcaseDesign, opts: Omit<DesignPageOpti
     for (const f of s.facts) shown.add(f)
     page.push(s)
   }
-  return page
+  return withGallerySkip(page)
+}
+
+// The opening shows the page's first pictures (<BusinessPicture>, index 0 unless given), so the gallery leaves that
+// work out instead of showing it again right under it (Work's skipFirst).
+function withGallerySkip(page: SectionVersion[]): SectionVersion[] {
+  const opening = page.find(v => v.kind === 'opening')
+  const shown = [...(opening?.source.matchAll(/<BusinessPicture\b([^>]*)>/g) ?? [])].map(m => Number(/\bindex=\{(\d)\}/.exec(m[1])?.[1] ?? 0))
+  let n = 0
+  while (shown.includes(n)) n++
+  if (!n) return page
+  return page.map(v => (v.kind === 'work' && !v.source.includes('skipFirst=') ? { ...v, source: v.source.replace(/<Work\b/g, `<Work skipFirst={${n}}`) } : v))
 }
 
 const compiled = new Map<string, Promise<CompiledSection | null>>()
