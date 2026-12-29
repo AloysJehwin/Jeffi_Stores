@@ -51,12 +51,15 @@ note() { echo "$1=$2" >> "$RUN_DIR/state.txt"; }
 state() { sed -n "s/^$1=//p" "${2:-$RUN_DIR}/state.txt" 2>/dev/null | tail -1; }
 step_done() { grep -q "^$1 " "${2:-$RUN_DIR}/done.txt" 2>/dev/null; }
 
+# The line as typed, without escape sequences and control characters: a scroll in tmux types arrow keys into it.
+typed() { printf '%s' "$1" | LC_ALL=C sed -e $'s#\033\\[[0-?]*[ -/]*[@-~]##g' -e $'s#\033[NO][@-~]##g' | LC_ALL=C tr -d '\001-\037\177'; }
+
 # Typed confirmation before a step that changes something live: the step's word, not a bare yes. No --yes.
 confirm_typed() { # <word> <what happens>
   [ -t 0 ] || die "needs a terminal for the typed confirmation"
   echo "About to: $2"
   local a; read -r -p "Type '$1' to continue: " a
-  [ "$a" = "$1" ] || die "not confirmed, stopped"
+  [ "$(typed "$a")" = "$1" ] || die "not confirmed, stopped"
 }
 
 # lib.sh helpers (KV, in_cluster, role_password, ...) in a fresh bash with FLAGSHIP_DB fixed: <pod|managed> <code>
