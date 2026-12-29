@@ -1,8 +1,8 @@
 'use client'
 
 import type { Dispatch, SetStateAction } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import AdminSelect from '@/components/admin/AdminSelect'
 import DatePicker from '@/components/ui/DatePicker'
 import { DataTable, type DataCol } from '@/components/admin/kit/data-table'
@@ -50,7 +50,7 @@ export default function PickupHistoryTable(props: Props) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const tw = useTranslations('admin.warehouses')
-  const formatters = createFormatters(useLocale())
+  const formatters = useStoreFormatters()
   const dayTime = (v: string) => formatters.date(v, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
 
   const cols: DataCol<PickupRequest>[] = [
