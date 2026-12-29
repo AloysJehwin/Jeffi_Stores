@@ -109,7 +109,7 @@ export function shownTrigger(el: Element): Element {
 
 /** Focus back on a trigger whose popup closed, where the popup's own code could not put it: focus fell to the page, or
  *  onto a trigger now folded away. Focus already elsewhere (a tap on another field) stays. */
-export function focusBackTo(trigger: Element | null) {
+export function focusBackTo(trigger: Element | { getBoundingClientRect(): unknown } | null) {
   if (!(trigger instanceof HTMLElement) || typeof document === 'undefined') return
   const at = document.activeElement
   const shown = shownTrigger(trigger)

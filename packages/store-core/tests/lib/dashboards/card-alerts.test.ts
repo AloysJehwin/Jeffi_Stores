@@ -162,7 +162,7 @@ describe('card limits', () => {
     db.boards = [{ admin_id: 'a1', id: 'd1', area_key: null, layout: layout([tile([RULE])]), settings: { range: { kind: 'preset', preset: '7d' }, filters: [paid] }, asked: ['w1|lt:10'] }]
     vi.mocked(runWidgetQuery).mockResolvedValue(total(1))
     await checkCardAlerts(words)
-    const q = vi.mocked(runWidgetQuery).mock.calls[0][0]
+    const q = vi.mocked(runWidgetQuery).mock.calls[0][0] as { from: string; to: string; filters: unknown }
     expect([q.from, q.filters]).toEqual([expect.any(String), [paid]])
     expect((Date.parse(q.to) - Date.parse(q.from)) / 86_400_000).toBe(6)
     expect(vi.mocked(createAdminNotification).mock.calls[0][0]).toMatchObject({ link: '/admin/analytics' })

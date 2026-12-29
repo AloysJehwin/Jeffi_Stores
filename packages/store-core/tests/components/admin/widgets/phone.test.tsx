@@ -198,7 +198,7 @@ describe('boards on a phone', () => {
 })
 
 describe('a card as a file on a touch screen', () => {
-  const nav = window.navigator as Navigator & Record<string, unknown>
+  const nav: { share?: unknown; canShare?: unknown } = window.navigator
   let files: string[] = []
   beforeEach(() => {
     files = []
