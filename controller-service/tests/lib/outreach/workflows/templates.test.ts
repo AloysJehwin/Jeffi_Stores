@@ -16,15 +16,15 @@ const AGENTS = {
 }
 
 describe('builtin workflow templates', () => {
-  it('ships the thirty-three graphs', () => {
+  it('ships the thirty-four graphs', () => {
     expect(WORKFLOW_TEMPLATES.map(t => t.key)).toEqual([
       'showcase-whatsapp', 'showcase-call', 'review-after-delivery', 'cod-confirm', 'support-triage', 'lead-qualification-team', 'feedback-pulse', 'order-help-desk', 'hot-lead-routing',
       'owner-trial-ending', 'owner-wallet-low', 'owner-kyb-rejected', 'owner-setup-stalled', 'owner-whatsapp-unlinked',
       'abandoned-checkout-recovery', 'payment-failed-recovery', 'lead-nurture-drip', 'demo-booking-reminders', 'nps-survey', 'website-lead-capture', 'customer-reactivation', 'invoice-payment-reminders',
       'new-store-welcome-series', 'kyb-pending-chaser', 'store-inactive-winback', 'incident-escalation', 'workflow-failure-alerts', 'daily-ops-digest', 'new-signup-crm-sync', 'support-sla-escalation',
-      'showcase-callback', 'inbound-call-router', 'showcase-short-calls',
+      'showcase-callback', 'inbound-call-router', 'showcase-short-calls', 'store-preview-email',
     ])
-    expect(listWorkflowTemplates()).toHaveLength(33)
+    expect(listWorkflowTemplates()).toHaveLength(34)
     expect(getWorkflowTemplate('nope')).toBeNull()
   })
 
@@ -258,7 +258,8 @@ describe('the starter templates for the second wave of nodes', () => {
 
 describe('templates on the generic input model', () => {
   const ids = { showcaseAgentId: 'agent-1', agents: AGENTS }
-  const MANUAL = WORKFLOW_TEMPLATES.filter(t => t.trigger === 'trigger.manual')
+  // store-preview-email is about a mail address: tests/lib/outreach/mail/ready-made.test.ts.
+  const MANUAL = WORKFLOW_TEMPLATES.filter(t => t.trigger === 'trigger.manual' && t.key !== 'store-preview-email')
   const CHANNEL = ['whatsapp.text', 'whatsapp.template', 'whatsapp.buttons', 'whatsapp.media', 'sms.template', 'link.send', 'call.place']
 
   it('has no audience, in the listing or in any file', () => {

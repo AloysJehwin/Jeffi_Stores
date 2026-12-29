@@ -62,6 +62,9 @@ const h = vi.hoisted(() => {
     isSuppressed: guarded(() => false),
     inboundCallOf: guarded(() => ({ contactId: 'c1', ended: false, runId: null })),
     claimInboundCall: guarded(() => true),
+    beginMails: guarded(() => ({ thread: { token: 'mail-1', address: 'info@sharma-sweets.com', test: false, state: 'draft' } })),
+    threadByToken: guarded(() => ({ token: 'mail-1', address: 'info@sharma-sweets.com', test: false, state: 'replied', reason: null, answer: 'Yes please' })),
+    previewFromWords: guarded(() => ({ ok: true, url: 'https://ecom.example.com/store-preview/x', ownProducts: 1, expiresAt: '2026-12-31T00:00:00.000Z' })),
     httpCalls: [] as unknown[],
   }
   return { state, b, pool: null as any, workflows: new Map<string, any>(), versions: new Map<string, any>() }
@@ -92,6 +95,9 @@ vi.mock('@controller/lib/outreach/suppress', () => ({ isSuppressed: h.b.isSuppre
 vi.mock('@controller/lib/outreach/program-state', () => ({ getProgramState: h.b.getProgramState }))
 vi.mock('@controller/lib/outreach/inbound-calls', () => ({ inboundCallOf: h.b.inboundCallOf, claimInboundCall: h.b.claimInboundCall }))
 vi.mock('@controller/lib/outreach/worker', () => ({ inCallingWindow: () => true, nextWindowTime: (d: Date) => d }))
+vi.mock('@controller/lib/outreach/mail/begin', () => ({ beginMails: h.b.beginMails }))
+vi.mock('@controller/lib/outreach/mail/threads', () => ({ MAIL_EVENT: 'mail.outreach', threadByToken: h.b.threadByToken }))
+vi.mock('@controller/lib/store-preview/words', () => ({ previewFromWords: h.b.previewFromWords }))
 vi.mock('@controller/lib/outreach/build', () => ({ mergeBrief: h.b.mergeBrief, startDraft: h.b.startDraft, requestChange: h.b.requestChange, sitePictures: h.b.sitePictures, OutreachBuildError: class OutreachBuildError extends Error { code = 'x' } }))
 vi.mock('@controller/lib/outreach/build/steps', () => ({ runFacts: h.b.runFacts, runCopy: h.b.runCopy, runPictures: h.b.runPictures, runQa: h.b.runQa, recordStep: h.b.recordStep }))
 vi.mock('@controller/lib/outreach/build/state', () => ({ readBuild: () => ({}), isRunning: () => false }))

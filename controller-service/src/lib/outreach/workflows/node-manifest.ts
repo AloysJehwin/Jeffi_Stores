@@ -14,6 +14,7 @@ import { LIST_NODES } from './node-manifest/lists'
 import { LOGIC_NODES } from './node-manifest/logic'
 import { MEMORY_NODES } from './node-manifest/memory'
 import { MESSAGE_NODES } from './node-manifest/messages'
+import { OUTREACH_MAIL_NODES } from './node-manifest/outreach-mail'
 import { PARALLEL_NODES } from './node-manifest/parallel'
 import { PEOPLE_NODES } from './node-manifest/people'
 import { RUN_META_NODES } from './node-manifest/run-meta'
@@ -42,6 +43,7 @@ export { isOwnerEvent, isStoreEventTrigger, OWNER_TRIGGER_EVENTS, STORE_TRIGGER_
 export const NODE_MANIFEST: Readonly<Record<string, NodeSpec>> = markRetired({
   ...TRIGGER_NODES,
   ...MESSAGE_NODES,
+  ...OUTREACH_MAIL_NODES,
   ...VOICE_NODES,
   ...INBOUND_NODES,
   ...WAIT_NODES,

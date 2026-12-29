@@ -17,6 +17,7 @@ describe.skipIf(!API_DB_ENABLED)('mails to businesses (real DB)', () => {
     typeof import('@controller/lib/outreach/mail/erase')
   let links: typeof import('@controller/lib/ecom-campaigns/tracking')
   let shops: typeof import('@controller/lib/outreach/shops/store')
+  let eraseContact: typeof import('@controller/lib/outreach/erase').eraseContact
   const tag = crypto.randomBytes(3).toString('hex')
   const ACTOR = `apitest-${tag}`
   const ADMIN = { id: crypto.randomUUID(), label: ACTOR }
@@ -67,6 +68,7 @@ describe.skipIf(!API_DB_ENABLED)('mails to businesses (real DB)', () => {
     ])))
     links = await import('@controller/lib/ecom-campaigns/tracking')
     shops = await import('@controller/lib/outreach/shops/store')
+    ;({ eraseContact } = await import('@controller/lib/outreach/erase'))
     await q(`INSERT INTO workflows (id, slug, name) VALUES ($1, $2, 'Apitest')`, [flow.id, ACTOR])
     await q(`INSERT INTO workflow_versions (id, workflow_id, version, graph) VALUES ($1, $2, 1, '{"nodes": [], "edges": []}')`, [flow.version, flow.id])
   })
@@ -403,14 +405,32 @@ describe.skipIf(!API_DB_ENABLED)('mails to businesses (real DB)', () => {
     const t = await make(1, { shopId })
     await q(`INSERT INTO email_logs (email, kind, entity_type, entity_id) VALUES ($1, 'outreach_mail', 'outreach_mail', $2)`, [mail(1), t.id])
     const execution = (await q(`INSERT INTO workflow_executions (workflow_id, mode, inputs, total, created_by) VALUES ($1, 'test', $2::jsonb, 2, $3) RETURNING id`, [flow.id, JSON.stringify([{ email: mail(1).toUpperCase() }, { email: mail(2) }]), ACTOR]))[0].id
+    // A run that ended before a mail was written has no thread; its start says whom it was about.
+    const [refused, other] = [await run('completed'), await run('completed')]
+    for (const [id, n] of [[refused, 1], [other, 2]] as const) await q(`UPDATE workflow_runs SET context = $2::jsonb WHERE id = $1`, [id, JSON.stringify({ trigger: { kind: 'manual', data: { email: mail(n) } }, vars: {}, nodes: {} })])
     await lib.saysNo({ emails: [mail(1)] }, { as: 'unsubscribed', why: 'said_no', source: 'outreach_mail', actor: ACTOR })
     expect(await lib.eraseThread(t.id, ACTOR)).toBe(true)
+    expect((await q(`SELECT id FROM workflow_runs WHERE id = ANY($1::uuid[])`, [[refused, other]])).map((r: any) => r.id)).toEqual([other])
     expect(await lib.eraseThread(t.id, ACTOR)).toBe(false)
     expect((await q(`SELECT source_ref, status, name, phone, email FROM outreach_shops WHERE id = $1`, [shopId]))[0]).toEqual({ source_ref: `node/${tag}1`, status: 'dropped', name: '', phone: null, email: null })
     for (const [table, where] of [['store_previews', `source_ref = '${shopId}'`], ['email_logs', `entity_id = '${t.id}'`], ['outreach_mails', `thread_id = '${t.id}'`]]) expect(await q(`SELECT 1 FROM ${table} WHERE ${where}`)).toEqual([])
     expect((await q(`SELECT inputs FROM workflow_executions WHERE id = $1`, [execution]))[0].inputs).toEqual([{}, { email: mail(2) }])
     expect(await listed(mail(1))).toEqual(['unsubscribed'])
     await q(`DELETE FROM workflow_executions WHERE id = $1`, [execution])
+  })
+
+  it('deleting a contact also deletes its shop entry, its previews and the mails to it', async () => {
+    const contact = (await q(`INSERT INTO outreach_contacts (program, phone, business_name, source, extra) VALUES ('showcase-offer', $1, 'Shop 1', $2, $3::jsonb) RETURNING id`, [phone, ACTOR, JSON.stringify({ email: mail(1) })]))[0].id
+    const shopId = await shop(2, { phone })
+    for (const [source, ref] of [['contact', contact], ['shop_list', shopId], ['contact', crypto.randomUUID()]])
+      await q(`INSERT INTO store_previews (token, name, trade, country, language, look, catalog, source, source_ref, created_by, expires_at) VALUES ($1, 'P', 'clothes', 'US', 'en', '{}', '{}', $2, $3, $4, now() + interval '1 day')`, [
+        crypto.randomBytes(16).toString('base64url'), source, ref, ACTOR,
+      ])
+    const t = await make(1)
+    expect(await eraseContact(contact, ACTOR)).toMatchObject({ siteDeleted: false })
+    expect(await thread(t.id)).toBeUndefined()
+    expect(await q(`SELECT 1 FROM store_previews WHERE created_by = $1`, [ACTOR])).toHaveLength(1)
+    expect((await q(`SELECT status, name, phone, email FROM outreach_shops WHERE id = $1`, [shopId]))[0]).toEqual({ status: 'dropped', name: '', phone: null, email: null })
   })
 
   it('old words go, that we wrote stays', async () => {

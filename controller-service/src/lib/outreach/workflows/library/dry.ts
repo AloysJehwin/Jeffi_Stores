@@ -35,6 +35,10 @@ export const DRY: Record<string, DryFn> = {
   'whatsapp.media': wa('', ctx => ({ kind: ctx.config.mediaKind === 'document' ? 'document' : 'image', url: str(ctx.config.url), caption: str(ctx.config.caption, 1000), filename: str(ctx.config.filename, 100) })),
   'whatsapp.buttons': wa('buttons', ctx => ({ body: str(ctx.config.body, 1024), buttons: buttonLabels(ctx.config.buttons) })),
   'email.send': ctx => ({ channel: 'email', to: str(ctx.config.to, 200), subject: str(ctx.config.subject, 200), body: str(ctx.config.body, 5000) }),
+  'email.outreach': ctx => ({
+    channel: 'email', to: str(ctx.config.to, 200), subject: str(ctx.config.subject, 200), body: str(ctx.config.body, 5000),
+    followUps: [1, 2].map(n => str(ctx.config[`followUp${n}`], 5000)).filter(Boolean), note: 'A person releases them first.',
+  }),
   'message.send': ctx => {
     const plan = channelPlan(ctx.config, ctx.contact.phone)
     if (!plan) return { channel: 'auto', order: str(ctx.config.order, 60), error: 'invalid_order' }

@@ -30,13 +30,15 @@ export async function eraseBusiness(db: Queryable, who: Business): Promise<void>
   const threads = await db.query(`DELETE FROM outreach_mail_threads WHERE address = $1 OR shop_id::text = ANY($2::text[]) RETURNING id::text AS id, run_id`, [email, refs])
   await db.query(`DELETE FROM email_logs WHERE entity_type = $1 AND entity_id = ANY($2::text[])`, [MAIL_LOG, threads.rows.map(r => r.id)])
   await db.query(`DELETE FROM workflow_runs WHERE id = ANY($1::uuid[])`, [threads.rows.map(r => r.run_id)])
+  if (!email) return
+  // Runs that ended before a mail was written have no thread.
+  await db.query(`DELETE FROM workflow_runs WHERE subject_type = 'none' AND position($1 IN lower(COALESCE(context->'trigger'->>'data', ''))) > 0`, [email])
   // The typed rows the runs started from; an emptied one cannot start again.
-  if (email)
-    await db.query(
-      `UPDATE workflow_executions SET inputs = (SELECT jsonb_agg(CASE WHEN position($1 IN lower(x::text)) > 0 THEN '{}'::jsonb ELSE x END ORDER BY i) FROM jsonb_array_elements(inputs) WITH ORDINALITY AS t(x, i))
-        WHERE jsonb_typeof(inputs) = 'array' AND position($1 IN lower(inputs::text)) > 0`,
-      [email]
-    )
+  await db.query(
+    `UPDATE workflow_executions SET inputs = (SELECT jsonb_agg(CASE WHEN position($1 IN lower(x::text)) > 0 THEN '{}'::jsonb ELSE x END ORDER BY i) FROM jsonb_array_elements(inputs) WITH ORDINALITY AS t(x, i))
+      WHERE jsonb_typeof(inputs) = 'array' AND position($1 IN lower(inputs::text)) > 0`,
+    [email]
+  )
 }
 
 /** For a business that is no contact, by the mails to it. False when there are none. */

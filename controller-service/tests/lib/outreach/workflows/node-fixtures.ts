@@ -386,6 +386,14 @@ export const NODE_FIXTURES: Record<string, NodeFixture> = {
     happy: out('ok'),
     e2e: { outcomes: portOut('ok', 'error'), status: ['completed'] },
   },
+  'email.outreach': {
+    config: { to: 'info@sharma-sweets.com', name: 'Sharma Sweets', country: 'US', foundOn: 'openstreetmap.org', subject: 'A store for you', body: 'Hello', followUp1: 'Hello again' },
+    happy: { kind: 'wait' },
+    prior: { key: 'mail-1', address: 'info@sharma-sweets.com', test: false, state: 'draft' },
+    resume: { event: ev('custom', { name: 'mail.outreach', key: 'mail-1' }), port: 'replied' },
+    // A test writes to test addresses only, and there are none; outreach-mail-steps.test.ts goes on from there.
+    e2e: { outcomes: portOut('failed'), status: ['completed'] },
+  },
   'message.send': {
     config: { order: 'email', email: 'Owner@Example.com', subject: 'Hello', text: 'A short note.' },
     happy: out('ok'),
@@ -706,6 +714,18 @@ export const NODE_FIXTURES: Record<string, NodeFixture> = {
   'store.product_link': { config: { product: 'kurta-blue' }, happy: out('ok'), e2e: { outcomes: portOut('ok', 'error'), status: ['completed'] } },
   'store.checkout_link': { config: { via: 'sms' }, happy: out('ok'), e2e: { outcomes: portOut('ok', 'error'), status: ['completed'] } },
   'store.cod_confirm': { config: { confirmed: 'yes', note: 'Confirmed on the call' }, happy: out('ok'), e2e: { outcomes: portOut('ok', 'error'), status: ['completed'] } },
+  'store.preview': {
+    config: { name: 'Sharma Sweets', category: 'sweet shop', products: 'Kaju katli 500' },
+    happy: out('ok'),
+    e2e: {
+      outcomes: portOut('ok'),
+      status: ['completed'],
+      check: async ({ q, contactId }) => {
+        const r = await q(`DELETE FROM store_previews WHERE source = 'contact' AND source_ref = $1 RETURNING name, own_products`, [contactId])
+        if (r.rows[0]?.name !== 'Sharma Sweets' || r.rows[0].own_products !== 1) throw new Error(`the preview is ${JSON.stringify(r.rows)}`)
+      },
+    },
+  },
   'support.ticket': { config: { summary: 'The customer asks for a refund', priority: 'high' }, happy: out('ok'), e2e: { outcomes: portOut('ok', 'error'), status: ['completed'] } },
 
   'human.task': {

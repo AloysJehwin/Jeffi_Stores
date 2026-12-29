@@ -102,7 +102,7 @@ async function take(s: MailSettings, now: Date): Promise<Due | null> {
               (SELECT b.message_id FROM outreach_mails b WHERE b.thread_id = m.thread_id AND b.step < m.step ORDER BY b.step DESC LIMIT 1) AS after
          FROM outreach_mails m JOIN outreach_mail_threads t ON t.id = m.thread_id LEFT JOIN outreach_shops s ON s.id = t.shop_id
         WHERE m.due_at <= $1 AND m.claimed_at IS NULL AND t.state IN ('queued', 'sent') AND CASE WHEN t.is_test THEN t.address = ANY($2::text[]) ELSE t.zone = ANY($3::text[]) END
-        ORDER BY t.is_test DESC, m.step DESC, m.due_at, m.id LIMIT 1`,
+        ORDER BY t.is_test DESC, m.step DESC, m.due_at, t.created_at, m.id LIMIT 1`,
       [now, s.testAddresses, zones]
     )
     const mail = r.rows[0] as Due | undefined

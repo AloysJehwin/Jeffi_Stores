@@ -1,0 +1,290 @@
+{
+  "format": "jeffi-workflow",
+  "v": 1,
+  "template": {
+    "id": "store-preview-email",
+    "name": "Store preview by email",
+    "description": "Makes a preview of a business's own online store and sends the link in a short email with two follow-ups. A person releases the emails first; an answer, a no or a click on the link to stop ends them.",
+    "category": "Sales",
+    "trigger": "trigger.manual",
+    "requirements": []
+  },
+  "workflow": {
+    "name": "Store preview by email",
+    "description": "Makes a preview of a business's own online store and sends the link in a short email with two follow-ups. A person releases the emails first; an answer, a no or a click on the link to stop ends them.",
+    "settings": {},
+    "graph": {
+      "nodes": [
+        {
+          "id": "start",
+          "type": "trigger.manual",
+          "label": "Start",
+          "config": {
+            "inputs": [
+              {
+                "name": "business_name",
+                "label": "Business name",
+                "type": "text",
+                "required": true
+              },
+              {
+                "name": "email",
+                "label": "Email",
+                "type": "email",
+                "required": true,
+                "description": "The address the business itself made public."
+              },
+              {
+                "name": "country",
+                "label": "Country",
+                "type": "text",
+                "required": true,
+                "description": "Its two letters: US or AU.",
+                "example": "US"
+              },
+              {
+                "name": "region",
+                "label": "State",
+                "type": "text",
+                "description": "Emails arrive in the working hours there.",
+                "example": "US-TX"
+              },
+              {
+                "name": "city",
+                "label": "City",
+                "type": "text"
+              },
+              {
+                "name": "category",
+                "label": "What the business sells",
+                "type": "text",
+                "required": true,
+                "example": "clothes shop"
+              },
+              {
+                "name": "found_on",
+                "label": "Where the address was found",
+                "type": "text",
+                "required": true,
+                "description": "Every email says it.",
+                "example": "openstreetmap.org"
+              },
+              {
+                "name": "seen",
+                "label": "What you saw on their page",
+                "type": "long_text",
+                "description": "Needed in Australia: the address stands on their own page, with no wish against such emails."
+              },
+              {
+                "name": "shop",
+                "label": "Shop on the list",
+                "type": "text",
+                "description": "Filled in by the page Shops."
+              }
+            ]
+          },
+          "position": {
+            "x": 0,
+            "y": 225
+          }
+        },
+        {
+          "id": "preview",
+          "type": "store.preview",
+          "label": "Make their preview",
+          "config": {
+            "name": "{{input.business_name}}",
+            "category": "{{input.category}}",
+            "city": "{{input.city}}",
+            "country": "{{input.country}}",
+            "shopId": "{{input.shop}}"
+          },
+          "position": {
+            "x": 280,
+            "y": 225
+          }
+        },
+        {
+          "id": "mail",
+          "type": "email.outreach",
+          "label": "Email them the link",
+          "config": {
+            "to": "{{input.email}}",
+            "name": "{{input.business_name}}",
+            "country": "{{input.country}}",
+            "region": "{{input.region}}",
+            "foundOn": "{{input.found_on}}",
+            "seen": "{{input.seen}}",
+            "shopId": "{{input.shop}}",
+            "preview": "{{nodes.preview.url}}",
+            "subject": "What {{input.business_name}} could look like as an online store",
+            "body": "Hello,\n\nwe made a preview of what {{input.business_name}} could look like as an online store:\n\n{{nodes.preview.url}}\n\nIt already has your name and a design for your kind of shop. The products are examples until you send us yours: a list or a few photos is enough, and we put them in for you.\n\nLooking at it costs nothing, and we delete the page after 30 days. Questions? Just answer this email. A person reads it.\n\nKind regards",
+            "followUp1": "Hello again,\n\nin case our email got lost, here is the preview of an online store for {{input.business_name}} once more:\n\n{{nodes.preview.url}}\n\nWould you like to see something different in it? One line is enough, and we change it for you.\n\nKind regards",
+            "followUp1Days": 4,
+            "followUp2": "Hello,\n\nthis is our last email about the online store for {{input.business_name}}. The preview is deleted 30 days after our first email:\n\n{{nodes.preview.url}}\n\nIf you would like to sell with it, answer with one line and we help you with the next steps. If not, you don't need to do anything.\n\nKind regards",
+            "followUp2Days": 7,
+            "waitDays": 10
+          },
+          "position": {
+            "x": 560,
+            "y": 225
+          }
+        },
+        {
+          "id": "took_it",
+          "type": "logic.if",
+          "label": "Took the store?",
+          "config": {
+            "conditions": [
+              {
+                "left": "{{nodes.mail.reason}}",
+                "op": "equals",
+                "right": "signed_up"
+              }
+            ],
+            "combinator": "and"
+          },
+          "position": {
+            "x": 840,
+            "y": 75
+          }
+        },
+        {
+          "id": "signed_up",
+          "type": "end",
+          "label": "Signed up",
+          "config": {
+            "outcome": "signed_up"
+          },
+          "position": {
+            "x": 1120,
+            "y": 0
+          }
+        },
+        {
+          "id": "answered",
+          "type": "end",
+          "label": "Answered",
+          "config": {
+            "outcome": "answered"
+          },
+          "position": {
+            "x": 1120,
+            "y": 150
+          }
+        },
+        {
+          "id": "no_answer",
+          "type": "end",
+          "label": "No answer",
+          "config": {
+            "outcome": "no_answer"
+          },
+          "position": {
+            "x": 840,
+            "y": 225
+          }
+        },
+        {
+          "id": "stopped",
+          "type": "end",
+          "label": "Wants no emails",
+          "config": {
+            "outcome": "stopped"
+          },
+          "position": {
+            "x": 840,
+            "y": 375
+          }
+        },
+        {
+          "id": "not_written",
+          "type": "end",
+          "label": "Not written",
+          "config": {
+            "outcome": "not_written"
+          },
+          "position": {
+            "x": 840,
+            "y": 525
+          }
+        },
+        {
+          "id": "no_preview",
+          "type": "end",
+          "label": "No preview",
+          "config": {
+            "outcome": "no_preview"
+          },
+          "position": {
+            "x": 560,
+            "y": 525
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "start.out>preview",
+          "from": "start",
+          "fromPort": "out",
+          "to": "preview"
+        },
+        {
+          "id": "preview.ok>mail",
+          "from": "preview",
+          "fromPort": "ok",
+          "to": "mail"
+        },
+        {
+          "id": "preview.error>no_preview",
+          "from": "preview",
+          "fromPort": "error",
+          "to": "no_preview"
+        },
+        {
+          "id": "mail.replied>took_it",
+          "from": "mail",
+          "fromPort": "replied",
+          "to": "took_it"
+        },
+        {
+          "id": "mail.no_answer>no_answer",
+          "from": "mail",
+          "fromPort": "no_answer",
+          "to": "no_answer"
+        },
+        {
+          "id": "mail.stopped>stopped",
+          "from": "mail",
+          "fromPort": "stopped",
+          "to": "stopped"
+        },
+        {
+          "id": "mail.failed>not_written",
+          "from": "mail",
+          "fromPort": "failed",
+          "to": "not_written"
+        },
+        {
+          "id": "took_it.true>signed_up",
+          "from": "took_it",
+          "fromPort": "true",
+          "to": "signed_up"
+        },
+        {
+          "id": "took_it.false>answered",
+          "from": "took_it",
+          "fromPort": "false",
+          "to": "answered"
+        }
+      ]
+    }
+  },
+  "requires": {
+    "agents": [],
+    "lists": [],
+    "templates": [],
+    "workflows": [],
+    "secrets": []
+  }
+}

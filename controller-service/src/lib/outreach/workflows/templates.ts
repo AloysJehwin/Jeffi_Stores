@@ -33,6 +33,7 @@ import supportSlaEscalation from './templates/support-sla-escalation.json'
 import showcaseCallback from './templates/showcase-callback.json'
 import inboundCallRouter from './templates/inbound-call-router.json'
 import showcaseShortCalls from './templates/showcase-short-calls.json'
+import storePreviewEmail from './templates/store-preview-email.json'
 
 // Builtin starting graphs. Each is an export file (portable.ts, format jeffi-workflow v1) with a `template` block: the
 // category and what the sample needs from an installation. Agents are named by slug in the files; the JSON is imported
@@ -179,6 +180,7 @@ const FILES = [
   showcaseCallback,
   inboundCallRouter,
   showcaseShortCalls,
+  storePreviewEmail,
 ] as unknown as TemplateFile[]
 
 export const TEMPLATE_FILES: readonly TemplateFile[] = FILES

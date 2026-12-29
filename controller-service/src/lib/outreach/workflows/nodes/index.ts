@@ -29,6 +29,7 @@ import { contactHandoff, contactOptout, contactUpdate, toolNode } from './contac
 import { httpRequest } from './http'
 import { endNode, logicIf, logicSwitch, setValues } from './logic'
 import { messageSend } from './message-send'
+import { OUTREACH_MAIL_EXECUTORS } from './outreach-mail'
 import { dataValidate } from './validate'
 import { aiRespond, linkSend, smsTemplate, whatsappTemplate, whatsappText } from './messages'
 import { runMeta } from './run-meta'
@@ -150,6 +151,7 @@ export const NODE_EXECUTORS: Record<string, NodeExecutor> = {
   'list.compare': listCompare,
   'list.find': listFind,
   ...MESSAGING_EXECUTORS,
+  ...OUTREACH_MAIL_EXECUTORS,
   ...AI_VOICE_EXECUTORS,
   ...APPS_EXECUTORS,
   ...CORE_EXECUTORS,

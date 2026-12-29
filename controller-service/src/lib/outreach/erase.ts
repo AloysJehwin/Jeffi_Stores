@@ -1,6 +1,7 @@
 import { outreachPool, type Queryable } from './db'
 import { maskPhone } from './agent/guards'
 import { RECORDING_KEY } from './call-events'
+import { eraseBusiness } from './mail/erase'
 import { normalizePhone } from './phone'
 
 // Deleting a contact's data on request: the contact with everything that cascades from it (calls, messages, events,
@@ -45,7 +46,7 @@ export async function eraseContact(contactId: string, actor: string): Promise<Er
     await client.query('BEGIN')
     // Executions before the contact: one being started holds its row while its runs upsert this contact.
     const held = await executionsHolding(client, contactId)
-    const c = (await client.query(`SELECT id, phone, showcase_site_id FROM outreach_contacts WHERE id = $1 FOR UPDATE`, [contactId])).rows[0]
+    const c = (await client.query(`SELECT id, phone, showcase_site_id, extra->>'email' AS email FROM outreach_contacts WHERE id = $1 FOR UPDATE`, [contactId])).rows[0]
     if (!c) {
       await client.query('ROLLBACK')
       return null
@@ -92,6 +93,8 @@ export async function eraseContact(contactId: string, actor: string): Promise<Er
     await client.query(`DELETE FROM workflow_events WHERE subject_type = 'contact' AND subject_id = $1`, [contactId])
     // Run again and a repeat start from these rows, and the run upserts the contact back.
     executions = await scrubExecutions(client, held, normalizePhone(phone) ?? phone)
+    // Its entry on the shop list, its store previews and the mails to it.
+    await eraseBusiness(client, { contactId, phone, email: c.email })
     await client.query(`DELETE FROM outreach_contacts WHERE id = $1`, [contactId])
     // Pictures another site still shows are kept.
     if (images.length) {

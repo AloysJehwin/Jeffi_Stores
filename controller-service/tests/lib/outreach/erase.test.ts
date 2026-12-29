@@ -60,7 +60,7 @@ describe('eraseContact: workflow executions', () => {
           ],
         }
       }
-      if (s.startsWith('SELECT id, phone, showcase_site_id FROM outreach_contacts')) return { rows: contact ? [contact] : [] }
+      if (s.startsWith('SELECT id, phone, showcase_site_id')) return { rows: contact ? [contact] : [] }
       return { rows: [], rowCount: 0 }
     })
   })

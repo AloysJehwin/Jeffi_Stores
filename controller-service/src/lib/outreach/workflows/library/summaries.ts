@@ -82,6 +82,8 @@ export function nodeSummary(n: WorkflowNode, names: { agents?: Record<string, st
     case 'whatsapp.media': return `${f('mediaKind') || 'image'}: ${short(f('url'), 24)}`
     case 'whatsapp.buttons': return Array.isArray(c.buttons) ? short((c.buttons as unknown[]).join(' / ')) : ''
     case 'email.send': return short(f('subject'))
+    case 'email.outreach': return short(f('subject')) || 'Write the first mail'
+    case 'store.preview': return short(f('name'))
     case 'message.send': return short(`${(f('order') || 'whatsapp,sms,email').split(',').join(' › ')}: ${f('text')}`, 40)
     case 'data.validate': return short([f('phone') && 'phone', f('email') && 'email', c.required && typeof c.required === 'object' && Object.keys(c.required as object).length ? `${Object.keys(c.required as object).length} required` : ''].filter(Boolean).join(', ')) || 'Pick what to check'
     case 'notify.staff': case 'human.approval': return short(f('title'))
