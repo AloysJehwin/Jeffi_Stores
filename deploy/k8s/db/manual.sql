@@ -1,5 +1,5 @@
 -- Release statements schema-diff.sh never applies (it adds no FKs and no triggers, and never alters a column).
--- Run on jeffi_stores as app_user by 10-platform-schema.sh; idempotent.
+-- Run on jeffi_stores as app_user by 12-manual.sh, after the diff of the platform and the control-plane set; idempotent.
 
 -- Phone-channel campaign logs carry no email.
 ALTER TABLE public.email_campaign_logs ALTER COLUMN email DROP NOT NULL;
