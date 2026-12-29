@@ -9,7 +9,7 @@ import { API, languageName, recipientStatusMap, useLoad } from './shared'
 
 const PAGE = 50
 // i18n-keys: controller.marketing.campaigns.recipients.filter.*
-const FILTERS = ['', 'sent', 'failed', 'skipped', 'suppressed', 'opened', 'clicked', 'unsubscribed', 'bounced', 'complained'] as const
+const FILTERS = ['', 'sent', 'failed', 'skipped', 'suppressed', 'delivered', 'opened', 'clicked', 'unsubscribed', 'bounced', 'complained'] as const
 
 export default function RecipientsPanel({ id, refresh }: { id: string; refresh: number }) {
   const t = useTranslations('controller.marketing')
@@ -36,7 +36,7 @@ export default function RecipientsPanel({ id, refresh }: { id: string; refresh: 
     { key: 'status', label: t('campaigns.recipients.status'), render: r => <StatusBadge status={r.status} map={map} title={r.reason} /> },
     { key: 'reason', label: t('campaigns.recipients.reason'), render: r => r.reason ?? '', wrap: true, hideUnder: 'lg' },
     { key: 'sent', label: t('campaigns.recipients.sentAt'), render: r => when(r.sent_at), hideUnder: 'md' },
-    { key: 'engaged', label: t('campaigns.recipients.engaged'), render: r => r.complained_at ? t('campaigns.recipients.complained') : r.bounced_at ? t('campaigns.recipients.bounced') : r.unsubscribed_at ? t('campaigns.recipients.unsubscribed') : r.clicked_at ? t('campaigns.recipients.clicked') : r.opened_at ? t('campaigns.recipients.opened') : '-' },
+    { key: 'engaged', label: t('campaigns.recipients.engaged'), render: r => r.complained_at ? t('campaigns.recipients.complained') : r.bounced_at ? t('campaigns.recipients.bounced') : r.unsubscribed_at ? t('campaigns.recipients.unsubscribed') : r.clicked_at ? t('campaigns.recipients.clicked') : r.opened_at ? t(r.channel === 'email' ? 'campaigns.recipients.opened' : 'campaigns.recipients.read') : r.delivered_at ? t('campaigns.recipients.delivered') : '-' },
   ]
   const total = data?.total ?? 0
 

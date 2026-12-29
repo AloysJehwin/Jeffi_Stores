@@ -43,6 +43,6 @@ describe('the language of a campaign message', () => {
   it('has a word in that language for a missing name', () => {
     const r = renderStep(step, 'whatsapp', contact({ name: null }), options)
     expect(r.variables).toEqual({ 1: 'there', 2: 'Asha Textiles' })
-    expect(r.localize!((k => `<${k}>`) as any, {} as any)).toEqual({ 1: '<fallback.name>', 2: 'Asha Textiles' })
+    expect(r.localize!(((k: string) => `<${k}>`) as any, {} as any)).toEqual({ 1: '<fallback.name>', 2: 'Asha Textiles' })
   })
 })

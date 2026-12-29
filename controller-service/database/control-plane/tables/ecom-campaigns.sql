@@ -108,7 +108,8 @@ CREATE TABLE IF NOT EXISTS public.ecom_campaign_recipients (
     token            character varying(40) NOT NULL,
     test             boolean NOT NULL DEFAULT false,
     sent_at          timestamp with time zone NOT NULL DEFAULT now(),
-    opened_at        timestamp with time zone,
+    delivered_at     timestamp with time zone,                      -- WhatsApp and SMS
+    opened_at        timestamp with time zone,                      -- an email opened, a WhatsApp read
     clicked_at       timestamp with time zone,
     unsubscribed_at  timestamp with time zone,
     bounced_at       timestamp with time zone,                      -- the address does not exist or refused the mail for good

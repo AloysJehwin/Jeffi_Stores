@@ -27,7 +27,7 @@ const campaign = (over: Record<string, unknown> = {}) => ({
 })
 const none = { click: 0, sent: 0 }
 const brought = { signed_up: { click: 2, sent: 1 }, started: none, paid: { click: 1, sent: 0 }, monthly: { click: 2654, sent: 0 }, back: none }
-const zero = { sent: 0, failed: 0, skipped: 0, suppressed: 0, sending: 0, opened: 0, clicked: 0, unsubscribed: 0, bounced: 0, complained: 0 }
+const zero = { sent: 0, failed: 0, skipped: 0, suppressed: 0, sending: 0, messages: 0, delivered: 0, opened: 0, clicked: 0, unsubscribed: 0, bounced: 0, complained: 0 }
 
 beforeEach(() => {
   h.canWrite = true
@@ -176,6 +176,19 @@ describe('CampaignViewClient', () => {
     expect(screen.queryByRole('button', { name: 'Send now' })).toBeNull()
   })
 
+  it('shows how many WhatsApp and SMS arrived, and no reads for SMS', async () => {
+    const wa = { ...zero, sent: 8, messages: 8, delivered: 6, opened: 3 }
+    const sms = { ...zero, sent: 2, messages: 2, delivered: 2 }
+    const insights = { totals: { ...wa, sent: 10, messages: 10, delivered: 8, tests: 0 }, byChannel: [{ ...wa, channel: 'whatsapp' }, { ...sms, channel: 'sms' }], bySteps: [], daily: [], reasons: [] }
+    stubApi(c => (c.url.startsWith(`${API}/c1/insights`) ? { json: { insights } } : answer('running')(c)))
+    render(<CampaignViewClient id="c1" />)
+    expect(await screen.findByText('of 10 WhatsApp and SMS')).toBeTruthy()
+    expect(screen.getByText('80.0%')).toBeTruthy()
+    const cells = (name: string) => Array.from(screen.getAllByText(name).map(e => e.closest('tr')).find(Boolean)!.querySelectorAll('td')).map(c => c.textContent)
+    expect(cells('WhatsApp')).toEqual(expect.arrayContaining(['75.0%', '37.5%']))
+    expect(cells('SMS').slice(-3)).toEqual(['100.0%', '-', '0.0%'])
+  })
+
   it('sends a test in one of the languages the template is approved in', async () => {
     const steps = [{ id: 'a', delayHours: 0, when: 'all', whatsapp: { slug: 'offer', vars: {} } }]
     const calls = stubApi(c => {
@@ -193,11 +206,12 @@ describe('CampaignViewClient', () => {
   })
 
   it('names the language a message went out in', async () => {
-    const row = { id: 'r1', contact_id: null, step: 0, channel: 'whatsapp', destination: '+919000000001', name: 'Asha', status: 'sent', reason: null, locale: 'ta', test: false, sent_at: null, opened_at: null, clicked_at: null, unsubscribed_at: null, bounced_at: null, complained_at: null }
+    const row = { id: 'r1', contact_id: null, step: 0, channel: 'whatsapp', destination: '+919000000001', name: 'Asha', status: 'sent', reason: null, locale: 'ta', test: false, sent_at: null, delivered_at: '2027-01-02T06:30:00.000Z', opened_at: null, clicked_at: null, unsubscribed_at: null, bounced_at: null, complained_at: null }
     stubApi(c => (c.url.startsWith(`${API}/c1/recipients`) ? { json: { rows: [row], total: 1 } } : answer('running')(c)))
     render(<CampaignViewClient id="c1" />)
     fireEvent.click(await screen.findByRole('tab', { name: 'Recipients' }))
     expect((await screen.findAllByText('WhatsApp · Tamil')).length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Delivered', { selector: 'td, td *' }).length).toBeGreaterThan(0)
   })
 
   it('runs a dry run from the Test tab', async () => {
