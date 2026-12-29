@@ -42,6 +42,7 @@
     {"page":"/marketing/campaigns/new","id":"ai-tone","kind":"field","key":"controller.marketing.campaigns.ai.tone","in":"ai-brief-title"},
     {"page":"/marketing/campaigns/new","id":"campaigns-editor","kind":"field","key":"controller.marketing.campaigns.editor.name","in":"editor-basics"},
     {"page":"/marketing/campaigns/new","id":"editor-basics","kind":"section","key":"controller.marketing.campaigns.editor.basics"},
+    {"page":"/marketing/campaigns/new","id":"editor-daily","kind":"field","key":"controller.marketing.campaigns.editor.daily","in":"editor-schedule","hint":"controller.marketing.campaigns.editor.dailyHint"},
     {"page":"/marketing/campaigns/new","id":"editor-kind","kind":"field","key":"controller.marketing.campaigns.editor.kind","in":"editor-basics"},
     {"page":"/marketing/campaigns/new","id":"editor-quiet-end","kind":"field","key":"controller.marketing.campaigns.editor.quietEnd","in":"editor-schedule"},
     {"page":"/marketing/campaigns/new","id":"editor-quiet-start","kind":"field","key":"controller.marketing.campaigns.editor.quietStart","in":"editor-schedule","hint":"controller.marketing.campaigns.editor.quietHint"},
