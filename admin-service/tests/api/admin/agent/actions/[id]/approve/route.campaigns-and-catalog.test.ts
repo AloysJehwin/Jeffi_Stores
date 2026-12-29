@@ -16,6 +16,7 @@ vi.mock('@/lib/shared/db', () => ({
   getClient: vi.fn(),
 }))
 vi.mock('@/lib/shared/automation-emails', () => ({ sendTestCampaignEmail: vi.fn() }))
+vi.mock('@/lib/shared/mail-audit', () => ({ sendAuditedMail: vi.fn() }))
 vi.mock('@/lib/email', () => ({
   sendOrderDelayNotification: vi.fn(),
   sendProductAnnouncementEmail: vi.fn(),
@@ -33,12 +34,12 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { query, queryOne, queryMany, withTransaction, getClient } from '@/lib/shared/db'
 import { sendTestCampaignEmail } from '@/lib/shared/automation-emails'
+import { sendAuditedMail } from '@/lib/shared/mail-audit'
 import { logActivity } from '@/lib/shared/activity'
 import {
   sendOrderDelayNotification,
   sendProductAnnouncementEmail,
   sendQuotationFinalizedEmail,
-  transporter,
 } from '@/lib/email'
 
 // ── Helpers ────────────────────────────────────────────────────────────────
@@ -218,7 +219,7 @@ describe('POST /api/admin/agent/actions/[id]/approve', () => {
     expect((await res.json()).error).toMatch(/testEmail missing/)
   })
 
-  it('reports all-failed when mailer_broadcast sendMail rejects for every recipient', async () => {
+  it('reports all-failed when the mail of a mailer_broadcast is refused for every recipient', async () => {
     mockQueryOne.mockResolvedValueOnce(
       proposed('send_mailer_broadcast', {
         audience: 'test_only',
@@ -228,10 +229,11 @@ describe('POST /api/admin/agent/actions/[id]/approve', () => {
         fromName: 'S',
       }) as any
     )
-    vi.mocked(transporter.sendMail).mockRejectedValue(new Error('SMTP boom'))
+    vi.mocked(sendAuditedMail).mockRejectedValueOnce(new Error('SMTP boom'))
     const res = await POST(makeReq(), params())
     expect(res.status).toBe(500)
     expect((await res.json()).error).toMatch(/All 1 sends failed/)
+    expect(sendAuditedMail).toHaveBeenCalledTimes(1)
   })
 
   // ── generate_personalized_coupon ───────────────────────────────────────
