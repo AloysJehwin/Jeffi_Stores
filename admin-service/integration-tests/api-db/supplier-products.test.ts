@@ -145,7 +145,7 @@ describe.skipIf(!API_DB_ENABLED)("a supplier's products (real DB)", () => {
   })
 
   it('offers what can be bought, option by option, and marks what is on the list', async () => {
-    const { rows, total } = await list(`?pick=1&limit=50&q=${tag}`)
+    const { rows, total } = await list(`?pick=1&limit=50&q=${tag}&sort=name&dir=asc`)
     expect(rows.map((r: any) => [name(r), r.listed])).toEqual([
       ['Anvil', true], ['Bolt', true], ['Chisel', false], ['Drill', false], ['Tee Blue M', true], ['Tee Red', true],
     ])
@@ -181,7 +181,9 @@ describe.skipIf(!API_DB_ENABLED)("a supplier's products (real DB)", () => {
   it('remembers the same of a product known from older orders alone', async () => {
     expect((await call('DELETE', leafQs(bolt))).status).toBe(200)
     expect(await names()).toEqual(['Anvil', 'Chisel', 'Drill', 'Tee Blue M', 'Tee Red'])
-    expect(await list(`?pick=1&q=${tag}%20bolt`)).toMatchObject({ total: 1, rows: [{ listed: false }] })
+    // The product list's search: the best match first, near ones after it.
+    const [best] = (await list(`?pick=1&q=${tag}%20bolt`)).rows
+    expect([name(best), best.listed]).toEqual(['Bolt', false])
     expect((await call('POST', '', { items: [bolt] })).body.added).toBe(1)
     expect((await list('?q=bolt')).rows).toMatchObject([{ origin: 'added', unit_cost: 40, last_bought_on: '2026-05-02' }])
   })

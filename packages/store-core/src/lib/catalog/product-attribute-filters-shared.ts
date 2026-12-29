@@ -41,7 +41,7 @@ export const ADMIN_PRODUCT_FILTER_FIELDS: AdvancedFilterField[] = [
   {
     name: 'condition',
     label: 'Condition',
-    type: 'toggle',
+    type: 'multi-select',
     section: 'Product Type',
     options: [
       { value: 'new', label: 'New' },

@@ -1,6 +1,7 @@
 import { escapeLike, type ExportColumn, type FieldKeys, type FieldSql, type FilterEntity } from '@jeffi/list-filters'
 import { REPLACEMENT_FIELDS, REQUEST_STATUS_OPTIONS, RETURN_FIELDS, RETURN_REASON_OPTIONS } from '../fields/returns'
 import { choicesOf, localTime, worded } from './shared'
+import { byAdmin, lc, needs } from './columns'
 
 // return_requests rows of one type (refund = Returns, replacement = Replacements).
 
@@ -60,6 +61,18 @@ function requestEntity(type: 'refund' | 'replacement'): FilterEntity<RequestKey>
       }),
     },
     facets: true,
+    // Own columns of the request cards.
+    // A request's card shows its items; the phone is on the order's page, the review shown nowhere.
+    columns: [
+      lc('units', ITEMS('quantity'), 'number'),
+      ...needs('orders:read', lc('phone', ORDER('customer_phone'))),
+      ...needs(
+        refund ? 'returns:write' : 'replacements:write',
+        lc('reviewed_at', 'rr.reviewed_at', 'datetime'),
+        byAdmin('reviewed_by', 'rr.reviewed_by'),
+        lc('updated_at', 'rr.updated_at', 'datetime')
+      ),
+    ],
     export: {
       columns: refund
         ? COLUMNS

@@ -14,10 +14,11 @@ vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
   const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
   return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region: cfg.region }) }
 })
-const panel = vi.hoisted(() => ({ fields: [] as any[] }))
+const panel = vi.hoisted(() => ({ fields: [] as any[], filters: [] as any[] }))
 vi.mock('@admin/app/(admin)/admin/products/_components/ProductsAdvancedFilters', () => ({
-  default: ({ fields }: any) => {
+  default: ({ fields, toolbar }: any) => {
     panel.fields = fields
+    panel.filters = toolbar.filters
     return <div>advanced-filters</div>
   },
 }))
@@ -98,6 +99,11 @@ describe('ControlsClient', () => {
     draw()
     expect(screen.getByText('Add one or more filters above to load products.')).toBeInTheDocument()
     expect(fetchMock.mock.calls.some(c => String(c[0]).startsWith('/api/admin/controls?'))).toBe(false)
+  })
+
+  it('takes several categories, brands and stock states, one status', () => {
+    draw()
+    expect(panel.filters.map((f: any) => [f.name, !!f.multi])).toEqual([['category_id', true], ['brand_id', true], ['is_active', false], ['stock', true]])
   })
 
   it('loads products for the active filters with prices, all selected', async () => {

@@ -542,7 +542,8 @@
     "filters": {
       "exportFailed": "Export failed",
       "invalidField": "Invalid field",
-      "valuesFailed": "Failed to load values"
+      "valuesFailed": "Failed to load values",
+      "tooManyValues": "One filter takes at most {max} values; this one has {count}."
     },
     "heroSlides": {
       "slideNotFound": "Slide not found",
@@ -2282,6 +2283,13 @@
       "noEmail": "{count} without an email",
       "missing": "{count} with nothing for a token the email uses",
       "failed": "{count} failed"
+    },
+    "details": {
+      "message": "Message",
+      "sent": "Sent",
+      "addresses": "To and from",
+      "record": "Record",
+      "template": "Template"
     }
   },
   "dataSource": {

@@ -4999,6 +4999,12 @@
       "failed": "{count, plural, one {{shown} couldn't be sent. {reason}} other {{shown} couldn't be sent. {reason}}}",
       "started": "{count, plural, one {{shown} product is being sent. The change history shows the result.} other {{shown} products are being sent. The change history shows the result.}}"
     },
+    "run": {
+      "choosingOn": "{count, plural, one {Choosing {shown} product for {channel}…} other {Choosing {shown} products for {channel}…}}",
+      "choosingOff": "{count, plural, one {Taking {shown} product off {channel}…} other {Taking {shown} products off {channel}…}}",
+      "failed": "{count, plural, one {{shown} listing couldn't be sent.} other {{shown} listings couldn't be sent.}}",
+      "held": "{count, plural, one {{shown} of them has a brand {channel} hasn't approved, so it isn't sent there.} other {{shown} of them have a brand {channel} hasn't approved, so they aren't sent there.}}"
+    },
     "rule": {
       "title": "New products",
       "toggle": "Choose new products by themselves",

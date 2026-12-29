@@ -28,4 +28,14 @@ describe('the bar over a list with ticked products', () => {
     rerender(bar({ busy: true }))
     expect(screen.getByRole('button', { name: 'Clear selection' })).toBeDisabled()
   })
+
+  it('takes its own words for "all that match", for a list searched rather than filtered', () => {
+    const words = { matching: 'Select all 1,240 on the list', all: 'All 1,240 on the list are selected' }
+    const { rerender } = render(bar({ words }))
+    fireEvent.click(screen.getByRole('button', { name: 'Select all 1,240 on the list' }))
+    expect(onAll).toHaveBeenCalled()
+    rerender(bar({ all: true, number: 1240, words }))
+    expect(screen.getByText('All 1,240 on the list are selected')).toBeInTheDocument()
+    expect(screen.queryByText(/match the filters/)).toBeNull()
+  })
 })

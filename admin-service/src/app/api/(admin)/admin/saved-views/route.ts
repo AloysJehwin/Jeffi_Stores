@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { getEntity } from '@/lib/filters/registry'
+import { filterLimitAnswer } from '@/lib/filters/limit-answer'
 import { readScopes } from '@/lib/filters/scopes'
 import {
   MAX_QUERY_LENGTH,
@@ -50,7 +51,14 @@ export async function POST(request: NextRequest) {
     const t = await getTranslations('admin.core')
     return NextResponse.json({ error: t('api.savedViews.nameLength') }, { status: 400 })
   }
-  const query = viewQuery(entity, typeof body.query === 'string' ? body.query : '')
+  let query: string
+  try {
+    query = viewQuery(entity, typeof body.query === 'string' ? body.query : '')
+  } catch (err) {
+    const limit = await filterLimitAnswer(err)
+    if (limit) return limit
+    throw err
+  }
   if (query.length > MAX_QUERY_LENGTH) {
     const t = await getTranslations('admin.core')
     return NextResponse.json({ error: t('api.savedViews.tooManyFilters') }, { status: 400 })

@@ -16,6 +16,7 @@ vi.mock('@jeffi/list-filters', () => ({
   buildWhere: vi.fn(() => ({ where: '', params: [], nextIdx: 1 })),
   normalizeQuery: vi.fn(() => ({})),
   sortClause: vi.fn(() => 'ORDER BY q.created_at DESC'),
+  withColumnSorts: vi.fn((def: unknown) => def),
 }))
 
 vi.mock('../../src/lib/invoice-line-items.js', () => ({

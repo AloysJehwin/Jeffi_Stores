@@ -2989,7 +2989,13 @@
       "errors": "{count, plural, other {{n} galat}}",
       "by": "oleh {name}",
       "input": "Input",
-      "output": "Output"
+      "output": "Output",
+      "details": {
+        "errors": "Kesalahan",
+        "time": "Waktu",
+        "by": "Dijalankan oleh",
+        "tools": "Alat yang dipakai"
+      }
     },
     "proposed": {
       "title": "Alat yang Diusulkan",

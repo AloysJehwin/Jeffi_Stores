@@ -28,6 +28,8 @@ import { regionFields, regionPlaceholder } from '@/lib/filters/region'
 import { listCardProps } from '@/lib/filters/card-filters'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { AddListCards, ListCards, type ListCardsOpener } from '../widgets/ListCards'
+import { ColumnsMenu } from './columns-menu'
+import { usePhoneChips } from './phone-chips'
 
 // One filter bar for every registered admin list: search, quick selects, a Filters toggle over the
 // full panel (a sheet on phones) and a chip per active filter, all kept in the URL.
@@ -154,13 +156,15 @@ export function ListFilters({
     yes: t('filters.yes'),
   }
 
+  // A field that takes several values gets the multi drop-down; a single one shows an old link's several as "2 selected".
   const quick: FilterDef[] = fields
     .filter(f => f.quick && f.options?.length)
     .map(f => {
       const name = paramNamesOf(f)[0]
+      const options = f.options ?? []
+      if (f.type === 'multi-select') return { name, label: f.label, options, multi: true }
       const raw = sp.get(name) || ''
       const picked = splitFilterValues(raw, { commas: true })
-      const options = f.options ?? []
       return {
         name,
         label: f.label,
@@ -175,6 +179,23 @@ export function ListFilters({
     const qs = q.toString()
     nav.push(`${pathname}${qs ? `?${qs}` : ''}`)
   }
+  const chip = (f: FilterField, phone = false) => {
+    const text = chipLabel(f, params, chipWords)
+    const { label, full } = fitLabel(text)
+    return (
+      <span key={paramNamesOf(f)[0]} className={phone ? `${chipCls} max-w-[14rem] shrink-0` : full ? `${chipCls} min-w-0 max-w-full` : chipCls} title={phone ? text : full}>
+        {phone ? <span className="truncate">{text}</span> : label}
+        <button type="button" onClick={() => remove(f)} aria-label={t('filters.removeNamed', { label: f.label })} className="relative hit-44 shrink-0">
+          <X className="h-3 w-3" />
+        </button>
+      </span>
+    )
+  }
+  // Phones: the chips go to the line of the list's count and sort (phone-chips), so two rows stay above the cards.
+  const query = sp.toString()
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the query and the fields stand for `active` and `chip`
+  const phoneChips = useMemo(() => (active.length ? <>{active.map(f => chip(f, true))}</> : null), [query, pathname, allFields, basis, period, t])
+  const taken = usePhoneChips(entity, phoneChips)
 
   return (
     <div className="space-y-2 max-md:[&>[data-tab-tools-inline]]:!mb-2">
@@ -222,23 +243,10 @@ export function ListFilters({
         {children}
         {cards && <AddListCards opener={opener} />}
         {exportable && <ExportButton exportKey={entity} />}
+        <ColumnsMenu list={entity} />
       </DataToolbar>
 
-      {active.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          {active.map(f => {
-            const { label, full } = fitLabel(chipLabel(f, params, chipWords))
-            return (
-              <span key={paramNamesOf(f)[0]} className={full ? `${chipCls} min-w-0 max-w-full` : chipCls} title={full}>
-                {label}
-                <button type="button" onClick={() => remove(f)} aria-label={t('filters.removeNamed', { label: f.label })} className="relative hit-44 shrink-0">
-                  <X className="h-3 w-3" />
-                </button>
-              </span>
-            )
-          })}
-        </div>
-      )}
+      {active.length > 0 && <div className={`flex flex-wrap items-center gap-1.5 ${taken ? 'max-md:hidden' : ''}`}>{active.map(f => chip(f))}</div>}
 
       {open && (
         <div className="hidden rounded-xl border border-border-default bg-surface-elevated p-4 md:block">

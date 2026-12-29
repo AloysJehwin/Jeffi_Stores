@@ -50,7 +50,7 @@ const ISSUE_TYPE_LABELS: Record<(typeof ISSUE_TYPES)[number], string> = { task: 
 export const TASK_FIELDS = defineFields({
   scope: {
     label: 'Tasks',
-    type: 'select',
+    type: 'multi-select',
     quick: true,
     options: opts([
       ['mine', 'My tasks'],
@@ -61,7 +61,7 @@ export const TASK_FIELDS = defineFields({
   // Open / overdue / recently completed, as the list's tabs had it.
   status: {
     label: 'Status',
-    type: 'select',
+    type: 'multi-select',
     quick: true,
     options: opts([
       ['open', 'Open'],
@@ -120,7 +120,7 @@ export const TASK_FIELDS = defineFields({
   // Due relative to today (IST); overdue counts open issues only.
   due_when: {
     label: 'Due',
-    type: 'select',
+    type: 'multi-select',
     options: opts([
       ['overdue', 'Overdue'],
       ['today', 'Due today'],

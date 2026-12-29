@@ -4653,13 +4653,29 @@
       "addHint": "Cari produk Anda, centang yang dijual pemasok ini, lalu tambahkan sekaligus.",
       "pickSearch": "Cari berdasarkan nama, merek, atau SKU",
       "onList": "Ada di daftar",
-      "tickPage": "Centang semua di halaman ini",
-      "addCount": "{count, plural, =0 {Tambahkan produk} other {Tambahkan {count} produk}}",
-      "addedToast": "{count, plural, =0 {Semuanya sudah ada di daftar} other {{count} produk ditambahkan ke daftar}}",
+      "addCount": "{count, plural, =0 {Tambahkan produk} other {Tambahkan {shown} produk}}",
+      "addedToast": "{count, plural, =0 {Semuanya sudah ada di daftar} other {{shown} produk ditambahkan ke daftar}}",
       "addFailed": "Tidak dapat menambahkan produk",
+      "pick": {
+        "adding": "{count, plural, other {Menambahkan {shown} produk…}}",
+        "matching": "{filtered, select, yes {Pilih semua {count} yang cocok} other {Pilih semua {count} yang bisa ditambahkan}}",
+        "allPicked": "{filtered, select, yes {Semua {count} yang cocok sudah dipilih} other {Semua {count} yang bisa ditambahkan sudah dipilih}}",
+        "capped": "Hanya {shown} pertama yang dipilih. Tambahkan dulu, lalu pilih sisanya."
+      },
       "removeTitle": "Keluarkan produk ini dari daftar?",
       "removeMessage": "{product} tidak akan masuk lagi ke daftar pemasok ini, meskipun Anda membelinya lagi, sampai ada yang menambahkannya kembali. Pesanan pembelian sebelumnya dan riwayat harga tetap tersimpan.",
       "removed": "Dikeluarkan dari daftar",
+      "bulk": {
+        "remove": "Keluarkan dari daftar",
+        "title": "{count, plural, other {Keluarkan {shown} produk dari daftar?}}",
+        "message": "Produk ini tidak akan masuk lagi ke daftar pemasok ini, meskipun Anda membelinya lagi, sampai ada yang menambahkannya kembali. Pesanan pembelian sebelumnya dan riwayat harga tetap ada.",
+        "removing": "{count, plural, other {Mengeluarkan {shown} produk dari daftar…}}",
+        "removed": "{count, plural, other {{shown} produk dikeluarkan dari daftar.}}",
+        "missing": "{count, plural, other {{shown} sudah tidak ada di daftar.}}",
+        "more": "{count, plural, other {{shown} lagi cocok dengan pencarian: keluarkan pada putaran berikutnya.}}",
+        "matching": "{search, select, yes {Pilih semua {count} yang cocok dengan pencarian} other {Pilih semua {count} di daftar}}",
+        "allPicked": "{search, select, yes {Semua {count} yang cocok dengan pencarian sudah dipilih} other {Semua {count} di daftar sudah dipilih}}"
+      },
       "empty": "Belum ada produk",
       "emptyHint": "Produk yang Anda beli dari pemasok ini muncul di sini secara otomatis. Anda juga bisa menambahkannya sekarang.",
       "noMatch": "Tidak ada produk pemasok ini yang cocok dengan pencarian Anda",
@@ -7002,6 +7018,14 @@
       "noNegative": "Tidak ada ulasan bintang 1-2 pada periode ini.",
       "negativeOfNew": "{negative} dari {total} baru",
       "footnote": "Penilaian produk menggunakan semua ulasan hingga {date} (yang dipublikasikan dan yang tertunda), minimal {min} ulasan."
+    },
+    "details": {
+      "email": "Email",
+      "verified": "Pembelian terverifikasi",
+      "date": "Tanggal",
+      "rating": "Rating",
+      "product": "Produk",
+      "photos": "Foto"
     }
   },
   "subscriptions": {
@@ -7607,7 +7631,7 @@
     "noBarcode": "{count, plural, other {{count} dari {total} item yang dipilih memiliki SKU yang terlalu panjang untuk barcode pada ukuran ini. Gunakan label yang lebih lebar, atau pindai kode QR yang tercetak sebagai gantinya.}}",
     "selectProducts": "Pilih Produk & Varian",
     "allCategories": "Semua kategori",
-    "allSubcategories": "Semua subkategori",
+    "category": "Kategori",
     "searchPlaceholder": "Cari berdasarkan nama, varian, atau SKU…",
     "noProducts": "Tidak ada produk yang ditemukan",
     "selectedCount": "Dipilih — {count, plural, other {{count} item}}",

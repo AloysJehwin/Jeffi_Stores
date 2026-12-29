@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, renderHook } from '@testing-library/react'
+import { render, screen, fireEvent, renderHook, within } from '@testing-library/react'
 import postcss from 'postcss'
 import tailwindcss from 'tailwindcss'
 
@@ -37,6 +37,7 @@ vi.mock('@/components/admin/export/ExportButton', () => ({
 
 import { ListFilters, useFilterQuery } from '@/components/admin/kit/list-filters'
 import { TabActionsHost } from '@/components/admin/kit/core'
+import { DataTable } from '@/components/admin/kit/data-table'
 
 const fields: any[] = [
   { name: 'status', label: 'Status', type: 'select', quick: true, options: [{ value: 'paid', label: 'Paid' }, { value: 'cod', label: 'COD' }] },
@@ -82,6 +83,28 @@ describe('ListFilters', () => {
     expect(screen.getByText('City=Pune')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Remove City filter' }))
     expect(push).toHaveBeenCalledWith('/admin/orders?status=paid')
+  })
+
+  it("on a phone hands the chips to the line of the list's count and sort, and keeps them while the list is empty", () => {
+    search = 'status=paid&city=Pune'
+    window.matchMedia = ((q: string) => ({ matches: q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} })) as any
+    const page = (rows: { id: string; name: string }[]) => (
+      <>
+        <ListFilters entity="orders" fields={fields} />
+        <DataTable rows={rows} cols={[{ key: 'name', label: 'Name', render: r => r.name }]} rowKey={r => r.id} exportKey="orders" mobileCard={r => <div>{r.name}</div>} />
+      </>
+    )
+    const { rerender } = render(page([{ id: 'o1', name: 'Bravo' }]))
+    const line = document.querySelector('[data-phone-chips]') as HTMLElement
+    expect(line.textContent).toMatch(/^1 \D+Status=paidCity=Pune$/)
+    // The filter bar's own row stays for computers only.
+    expect(screen.getAllByText('Status=paid').find(el => !line.contains(el))!.parentElement!.className).toContain('max-md:hidden')
+    fireEvent.click(within(line).getByRole('button', { name: 'Remove Status filter' }))
+    expect(push).toHaveBeenCalledWith('/admin/orders?city=Pune')
+
+    rerender(page([]))
+    expect(document.querySelector('[data-phone-chips]')).toBeNull()
+    expect(screen.getByText('Status=paid').parentElement!.className).not.toContain('max-md:hidden')
   })
 
   it('counts active advanced filters on the Filters button and toggles the panel', () => {

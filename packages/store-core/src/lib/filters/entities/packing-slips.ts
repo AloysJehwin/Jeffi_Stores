@@ -3,12 +3,15 @@ import { orderAddressSql } from '@jeffi/gst'
 import { TO_SHIP_SQL } from '@/lib/overviews/orders'
 import { PACKING_DEFAULT_DAYS, PACKING_FIELDS } from '../fields/packing-slips'
 import { localTime } from './shared'
+import { changedBy, lc, needs } from './columns'
 
 // Orders with at least one physical item (what a packing slip is printed for).
 
 type PackingKey = FieldKeys<typeof PACKING_FIELDS>
 
 const shipTo = (key: string) => `NULLIF(btrim(${orderAddressSql('o')}->>'${key}'), '')`
+const PHYSICAL_UNITS_SQL =
+  '(SELECT COALESCE(SUM(oi.quantity), 0) FROM order_items oi WHERE oi.order_id = o.id AND oi.is_digital IS NOT TRUE)'
 
 export const PHYSICAL_ITEMS_SQL =
   'EXISTS (SELECT 1 FROM order_items oi WHERE oi.order_id = o.id AND oi.is_digital IS NOT TRUE)'
@@ -43,6 +46,22 @@ export const PACKING_ENTITY: FilterEntity<PackingKey> = {
     build: (q, idx) =>
       buildVectorSearchClause(q, 'o.search_vector', ['o.customer_name'], ['o.order_number', 'o.invoice_number'], idx, 'simple'),
   },
+  // Own columns as the orders list has them; the export's keys where it has the same value.
+  // The slip shows the address, phone and units; the rest is on the order's page.
+  columns: [
+    ...needs('orders:read', lc('updated_at', 'o.updated_at', 'datetime'), changedBy(['orders', 'order'], 'o.id')),
+    lc('phone', 'o.customer_phone'),
+    lc('city', shipTo('city')),
+    lc('state', shipTo('state')),
+    lc('pincode', shipTo('postal_code')),
+    lc('units', PHYSICAL_UNITS_SQL, 'number', { sort: false }),
+    ...needs(
+      'orders:read',
+      lc('awb', 'o.awb_number'),
+      lc('shipment_status', 'o.shipment_status', 'word', { words: 'status.shipment' }),
+      lc('shipped', 'o.shipped_at', 'datetime', { label: 'shipped_at' })
+    ),
+  ],
   facets: true,
   defaultWindowDays: PACKING_DEFAULT_DAYS,
   context: async q => {
@@ -64,11 +83,7 @@ export const PACKING_ENTITY: FilterEntity<PackingKey> = {
       { key: 'city', label: 'City', sql: shipTo('city') },
       { key: 'state', label: 'State', sql: shipTo('state') },
       { key: 'pincode', label: 'Pincode', sql: shipTo('postal_code') },
-      {
-        key: 'units',
-        label: 'Units',
-        sql: '(SELECT COALESCE(SUM(oi.quantity), 0) FROM order_items oi WHERE oi.order_id = o.id AND oi.is_digital IS NOT TRUE)',
-      },
+      { key: 'units', label: 'Units', sql: PHYSICAL_UNITS_SQL },
       { key: 'total', label: 'Order total', sql: 'o.total_amount' },
       { key: 'awb', label: 'AWB', sql: 'o.awb_number' },
       { key: 'shipment_status', label: 'Courier status', sql: 'o.shipment_status' },

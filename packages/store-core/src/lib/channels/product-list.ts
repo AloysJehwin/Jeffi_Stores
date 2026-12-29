@@ -5,6 +5,7 @@ import { productListOrder } from '@/lib/queries/catalog'
 import { OPTION_ORDER_SQL, SUB_OPTION_ORDER_SQL } from '@/lib/queries/shared'
 import { queryCount, queryMany, queryOne } from '@/lib/shared/db'
 import { newProductsRule, type ChoiceTarget, type Moved, type NewProductsRule } from './product-choice'
+import { isGatedChannel, requiresApproval } from './brand-approvals'
 import { PRODUCT_STATES, productChannel, type ProductChannel, type ProductState } from './product-channels'
 import { heldBack, takesInactive } from './product-ready'
 import { SELLABLE, standingSql, unitStatesSql } from './product-state'
@@ -202,6 +203,19 @@ export async function productsSummary(channel: ProductChannel): Promise<Products
     newProductsRule(channel),
   ])
   return { products: 0, chosen: 0, live: 0, problem: 0, waiting: 0, ...row, ...rule }
+}
+
+/** Of these products, those a brand the channel doesn't take keeps back (brand-approvals.ts): they are never sent there. */
+export async function brandHeldCount(channel: ProductChannel, productIds: string[]): Promise<number> {
+  if (!isGatedChannel(channel) || !productIds.length) return 0
+  const row = await queryOne<{ held: number }>(
+    `SELECT count(*)::int AS held
+       FROM products p LEFT JOIN channel_brand_approvals a ON a.channel = $2 AND a.brand_id = p.brand_id
+      WHERE p.id = ANY($1::uuid[]) AND p.brand_id IS NOT NULL
+        AND (a.status IN ('pending', 'not_approved') OR (a.status IS NULL AND $3::boolean))`,
+    [productIds, channel, requiresApproval(channel)]
+  )
+  return row?.held ?? 0
 }
 
 /** What taking products off a channel would hit there: the numbers of the question before it. */

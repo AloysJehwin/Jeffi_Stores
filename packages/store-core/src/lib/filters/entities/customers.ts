@@ -3,6 +3,7 @@ import { buildSearchClause } from '@/lib/catalog/search'
 import { customerTotals, placed, realized } from '@/lib/crm/customer-orders'
 import { CUSTOMER_FIELDS } from '../fields/customers'
 import { localTime } from './shared'
+import { changedBy, lc } from './columns'
 
 type CustomerKey = FieldKeys<typeof CUSTOMER_FIELDS>
 
@@ -85,6 +86,13 @@ export const CUSTOMERS_ENTITY: FilterEntity<CustomerKey> = {
   noun: 'Customers',
   root: 'users',
   alias: 'u',
+  columns: [
+    lc('updated_at', 'u.updated_at', 'datetime'),
+    changedBy(['users', 'customer'], 'u.id'),
+    lc('last_order', LAST_ORDER, 'datetime', { sort: false }),
+    lc('lifetime_value', LIFETIME_VALUE, 'money', { label: 'spent' }),
+    lc('company', '(SELECT lcb.company_name FROM business_profiles lcb WHERE lcb.user_id = u.id)'),
+  ],
   // Service-account shadow users are not customers.
   base: ['u.is_guest = false', "u.user_type IS DISTINCT FROM 'service_account'"],
   fields: CUSTOMER_FIELDS,

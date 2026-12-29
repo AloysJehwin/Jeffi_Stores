@@ -53,7 +53,7 @@ controller or business, default `runner@example.com`; the storefront stays signe
 `--no-full` (viewport only), `--wait <ms>` before each shot, `--mirrored` (each page again with `<html dir="rtl">` as
 `…-rtl.png`; `mirror.off` in `shots.json` lists the outermost boxes that do not sit where the mirror image has them),
 `--css <file>` (a stylesheet laid over every page: see or measure a change of style before anything is built),
-`--audit` (each page measured: `audit` in `shots.json` holds its buttons, fields and tabs with height, tap area and place, the
+`--steps <file.json>` (menus, sheets and filters: see below), `--audit` (each page measured: `audit` in `shots.json` holds its buttons, fields and tabs with height, tap area and place, the
 lines they share, the edges and gaps of its blocks, and small text; about 2 s a page), `--no-pictures` (measure only). `shots.json` gives each page's status, final URL, and, when the page scrolls sideways, `wide`: the outermost elements that stick out (up to 12, each with
 two ancestors and its left→right edges), found after the unclip, so what only the admin's `<main>` held in is listed too. A
 scroller holds in only what is laid out inside it: an absolute element placed against a box further out (an `sr-only`
@@ -66,6 +66,14 @@ edge gives requests that outlive a page (keepalive fetches, beacons) the device'
 chat's leaving beats went out as the box's Linux Chrome and the store revoked the session. Only on-screen scroll areas are opened, so the closed phone menu stays out. The admin's
 first-visit tour is told not to start in the shots browser (nothing is saved); `--tour` shows it. Its `links` lists, for each path, the app's own links
 found on the page (`<a href>`, every width).
+
+**After some taps.** `--steps <file.json>` holds walks: `[{ "path": "/orders", "name": "filters", "do": ["Filters", { "shot": "sheet" },
+"Status", { "shot": "status" }] }]`. A string taps what a screen reader calls so (the top layer first), or a Playwright selector
+(`css=…`, `text=…`, `role=…`). Other steps: `{ "type": "abc", "into": "Search" }`, `{ "key": "Escape" }`, `{ "back": true }`,
+`{ "to": "…" }` (scroll to it), `{ "wait": 800 }`, `{ "shot": "name" }`, `{ "tap": "…", "maybe": true }` (only if it is there) and
+`{ "tap": "…", "or": ["…", "…"] }` (else these taps). The pictures show the screen, not the full page; each
+result lists the open `layers` (more than one pop-up at a time is a fault) and what stands out sideways. A step that finds
+nothing is photographed as it stands, with its `error`. Taps are real: only on the test store.
 
 **Detail pages.** A list shot records up to 5 detail pages per kind in `shots.json` `details`. It takes them from the
 list's own links, or from the JSON rows the list loads (`/api/admin/quotations`, the shopper's `/api/orders`). The
@@ -197,20 +205,20 @@ starts it afresh and keeps its place and its share of memory meanwhile, so a que
 restart onto a bundler that needs more, Turbopack → webpack for the storefront, queues again). A preview that dies (most often out of memory: the storefront's home alone takes about 5 GB) is
 reported by `shots`, `status` and `preview --list`, with the reason.
 
-## Graph updates
+## Code maps
 
-graphify runs on the box (`run <branch> -- npm run graphify:update -- <services>`), but the next sync of that copy
-resets what it wrote. Bring the change back as a patch in the same command, graphify's own output on stderr so that
-stdout is only the patch:
+CI builds every unit's map after each push to `main` (`npm run graphify:fetch` reads them). A branch's own maps are
+built here: `graphify:update` writes them into each unit's `graphify-out/` (gitignored), and the next sync of that
+copy resets them, so carry them back in the same command, graphify's own output on stderr so that stdout is only the
+archive:
 
 ```bash
-node scripts/razer/run.mjs run <branch> -- 'npm run graphify:update -- admin store-core >&2 && git diff --binary -- graphify-out' > /tmp/graph.patch
-git apply /tmp/graph.patch
+node scripts/razer/run.mjs run <branch> -- 'npm run graphify:update -- admin store-core >&2 && npm run --silent graphify -- pack admin store-core' > /tmp/maps.tar
+npm run graphify -- unpack /tmp/maps.tar
 ```
 
-Apply it in a laptop checkout at the commit the box synced (the branch's pushed head), with `graphify-out/` clean.
-`--binary` matters: `graph.json` diffs as binary. Two services took 4 minutes and peaked near 7 GB (the first run on the
-box, with no cache, 21 minutes); the patch was about 4 MB.
+`unpack` takes only map files out of the archive. Two services took 4 minutes and peaked near 7 GB (the first run on
+the box, with no cache, 21 minutes). Maps are never committed.
 
 ## Box layout
 

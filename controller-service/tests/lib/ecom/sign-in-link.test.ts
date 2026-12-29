@@ -32,6 +32,7 @@ import {
   linkUsedUp,
   linkView,
   ownerSignInLink,
+  ownerSignInPage,
   readSignInLink,
   signInNext,
 } from '@controller/lib/ecom/sign-in-link'
@@ -58,6 +59,12 @@ describe('ownerSignInLink', () => {
     // Only the code's hash is kept, never the code.
     expect(params).toEqual([sha(code), '+919876543210', '/dashboard/showcase/0f8c-41ab', 30])
     expect(m.query.mock.calls[0][0]).toMatch(/^DELETE FROM owner_sign_in_links WHERE expires_at < now\(\)/)
+  })
+
+  it('gives the full address too, for a message that shortens its links itself', async () => {
+    expect(await ownerSignInPage({ phone: '9876543210', next: CLAIM })).toMatch(/^https:\/\/ecom\.jeffistores\.in\/signin\?k=[\w-]{22}$/)
+    expect(inserted()[1]).toEqual([expect.any(String), '+919876543210', CLAIM, 30])
+    expect(m.short).not.toHaveBeenCalled()
   })
 
   it('every link gets its own code', async () => {

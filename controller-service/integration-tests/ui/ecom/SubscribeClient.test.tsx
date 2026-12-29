@@ -25,7 +25,7 @@ describe('SubscribeClient', () => {
     view()
     fireEvent.click(screen.getByRole('button', { name: 'Continue to Razorpay' }))
     expect(screen.getByRole('button', { name: 'Opening Razorpay…' })).toBeDisabled()
-    expect(await screen.findByText('Opening Razorpay to approve your subscription…')).toBeInTheDocument()
+    expect(await screen.findByText('Opening Razorpay to pay for your subscription…')).toBeInTheDocument()
     expect(f.mock.calls[0][0]).toBe('/api/ecom/billing/subscribe?tenant=acme%20store')
     expect(f.mock.calls[0][1].method).toBe('POST')
     expect(loc.href).toBe('https://rzp.io/sub_1')

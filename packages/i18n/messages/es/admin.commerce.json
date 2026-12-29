@@ -4653,13 +4653,29 @@
       "addHint": "Busca tus productos, marca los que vende este proveedor y añádelos todos a la vez.",
       "pickSearch": "Buscar por nombre, marca o SKU",
       "onList": "En la lista",
-      "tickPage": "Marcar todos los de esta página",
-      "addCount": "{count, plural, =0 {Añadir productos} one {Añadir {count} producto} many {Añadir {count} productos} other {Añadir {count} productos}}",
-      "addedToast": "{count, plural, =0 {Ya estaban en la lista} one {{count} producto añadido a la lista} many {{count} productos añadidos a la lista} other {{count} productos añadidos a la lista}}",
+      "addCount": "{count, plural, =0 {Añadir productos} one {Añadir {shown} producto} many {Añadir {shown} productos} other {Añadir {shown} productos}}",
+      "addedToast": "{count, plural, =0 {Ya estaban en la lista} one {{shown} producto añadido a la lista} many {{shown} productos añadidos a la lista} other {{shown} productos añadidos a la lista}}",
       "addFailed": "No se pudieron añadir los productos",
+      "pick": {
+        "adding": "{count, plural, one {Añadiendo {shown} producto…} many {Añadiendo {shown} productos…} other {Añadiendo {shown} productos…}}",
+        "matching": "{filtered, select, yes {Seleccionar los {count} que coinciden} other {Seleccionar los {count} que se pueden añadir}}",
+        "allPicked": "{filtered, select, yes {Los {count} que coinciden están seleccionados} other {Los {count} que se pueden añadir están seleccionados}}",
+        "capped": "Solo están seleccionados los primeros {shown}. Añádelos y después selecciona el resto."
+      },
       "removeTitle": "¿Quitar este producto de la lista?",
       "removeMessage": "{product} no volverá a la lista de este proveedor, aunque lo compres de nuevo, hasta que alguien lo añada. Las órdenes de compra anteriores y el historial de precios se conservan.",
       "removed": "Quitado de la lista",
+      "bulk": {
+        "remove": "Quitar de la lista",
+        "title": "{count, plural, one {¿Quitar {shown} producto de la lista?} many {¿Quitar {shown} productos de la lista?} other {¿Quitar {shown} productos de la lista?}}",
+        "message": "No volverán a la lista de este proveedor, aunque los compres de nuevo, hasta que alguien los añada. Las órdenes de compra anteriores y el historial de precios se mantienen.",
+        "removing": "{count, plural, one {Quitando {shown} producto de la lista…} many {Quitando {shown} productos de la lista…} other {Quitando {shown} productos de la lista…}}",
+        "removed": "{count, plural, one {{shown} producto quitado de la lista.} many {{shown} productos quitados de la lista.} other {{shown} productos quitados de la lista.}}",
+        "missing": "{count, plural, one {{shown} ya no estaba en la lista.} many {{shown} ya no estaban en la lista.} other {{shown} ya no estaban en la lista.}}",
+        "more": "{count, plural, one {{shown} más coincide con la búsqueda: quítalo en otra ronda.} many {{shown} más coinciden con la búsqueda: quítalos en otra ronda.} other {{shown} más coinciden con la búsqueda: quítalos en otra ronda.}}",
+        "matching": "{search, select, yes {Seleccionar los {count} que coinciden con la búsqueda} other {Seleccionar los {count} de la lista}}",
+        "allPicked": "{search, select, yes {Los {count} que coinciden con la búsqueda están seleccionados} other {Los {count} de la lista están seleccionados}}"
+      },
       "empty": "Aún no hay productos",
       "emptyHint": "Los productos que compras a este proveedor aparecen aquí solos. También puedes añadirlos ahora.",
       "noMatch": "Ningún producto de este proveedor coincide con tu búsqueda",
@@ -7002,6 +7018,14 @@
       "noNegative": "No hay reseñas de 1-2 estrellas en este período.",
       "negativeOfNew": "{negative} de {total} nuevas",
       "footnote": "Las valoraciones de productos usan todas las reseñas hasta el {date} (publicadas y pendientes), con un mínimo de {min} reseñas."
+    },
+    "details": {
+      "email": "Correo electrónico",
+      "verified": "Compra verificada",
+      "date": "Fecha",
+      "rating": "Valoración",
+      "product": "Producto",
+      "photos": "Fotos"
     }
   },
   "subscriptions": {
@@ -7607,7 +7631,7 @@
     "noBarcode": "{count, plural, one {{count} de {total} artículos seleccionados tiene un SKU demasiado largo para un código de barras de este tamaño. Usa una etiqueta más ancha o escanea el código QR impreso.} many {{count} de {total} artículos seleccionados tienen SKU demasiado largos para un código de barras de este tamaño. Usa una etiqueta más ancha o escanea el código QR impreso.} other {{count} de {total} artículos seleccionados tienen SKU demasiado largos para un código de barras de este tamaño. Usa una etiqueta más ancha o escanea el código QR impreso.}}",
     "selectProducts": "Seleccionar productos y variantes",
     "allCategories": "Todas las categorías",
-    "allSubcategories": "Todas las subcategorías",
+    "category": "Categoría",
     "searchPlaceholder": "Buscar por nombre, variante o SKU…",
     "noProducts": "No se encontraron productos",
     "selectedCount": "Seleccionados: {count, plural, one {{count} artículo} many {{count} artículos} other {{count} artículos}}",

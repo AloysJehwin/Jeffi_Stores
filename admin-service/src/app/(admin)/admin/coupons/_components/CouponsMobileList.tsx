@@ -110,7 +110,7 @@ export default function CouponsMobileList({ coupons, backUrl }: Props) {
     <div className="space-y-2">
       {coupons.map(c => (
         <div key={c.id}>
-          <MobileListCard ariaLabel={t('coupons.mobile.open', { code: c.code })} onTap={() => setSelected(c)}>
+          <MobileListCard ownId={c.id} ariaLabel={t('coupons.mobile.open', { code: c.code })} onTap={() => setSelected(c)}>
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
                 <div className="font-mono font-bold text-accent-500 truncate" title={c.code}><Ltr>{c.code}</Ltr></div>

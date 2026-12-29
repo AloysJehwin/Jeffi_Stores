@@ -51,18 +51,21 @@ export const linkUsedUp = (l: SignInLink): boolean => l.sends >= LINK_MAX_SENDS
 export const linkView = (code: string, l: SignInLink): SignInLinkView => ({ code, masked: maskedPhone(l.phone), codes: canSendCode(l.phone) })
 
 /**
- * The short address for an owner's sign-in with the number filled in. `next` lands under /dashboard or on a claim link;
+ * The address of an owner's sign-in with the number filled in. `next` lands under /dashboard or on a claim link;
  * anything else is dropped. A number we can't read, or a failed save, gives the plain sign-in (with `next`) instead.
  */
-export async function ownerSignInLink({ phone, next }: { phone: string; next?: string }): Promise<string> {
+export async function ownerSignInPage({ phone, next }: { phone: string; next?: string }): Promise<string> {
   const page = new URL('/signin', ecomOrigin())
   const to = linkNext(next)
   const e164 = ownerPhoneE164(phone)
   const code = e164 ? await saveLink(e164, to).catch(() => null) : null
   if (code) page.searchParams.set('k', code)
   else if (to) page.searchParams.set('next', to)
-  return smsShortUrl(page.toString())
+  return page.toString()
 }
+
+/** The same, short: for a message whose sender doesn't shorten links itself (a WhatsApp button does). */
+export const ownerSignInLink = async (o: { phone: string; next?: string }): Promise<string> => smsShortUrl(await ownerSignInPage(o))
 
 async function saveLink(phone: string, next: string | null): Promise<string> {
   const pool = controlPlanePool()

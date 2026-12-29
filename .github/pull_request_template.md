@@ -18,6 +18,7 @@
 
 ## Checklist
 
+- [ ] Title is `type(scope): subject` (pull requests are squash-merged under it)
 - [ ] No secrets committed
 - [ ] No `console.log` left in
 - [ ] Database change: "Database upgrade on a copy of live" is green (it runs the schema and every new migration; nothing to flag)

@@ -91,6 +91,8 @@ next-env.d.ts
 !/scripts/check-component-tests.mjs
 !/scripts/check-route-tests.mjs
 !/scripts/lib/
+# The one-off move to <name>-service folders and infra/ (scripts/repo-move/README.md).
+!/scripts/repo-move/
 !/scripts/component-tests-allowlist.json
 !/scripts/route-tests-allowlist.json
 !/scripts/check-theme-classes.mjs
@@ -128,6 +130,7 @@ next-env.d.ts
 !/scripts/adjustable-cards-allowlist.txt
 # Code graphs and house rules (docs/CODE_STYLE.md).
 !/scripts/graphify.mjs
+!/scripts/graphify.test.mjs
 !/scripts/check-conventions.mjs
 !/scripts/install-hooks.mjs
 # Translation catalogs (docs/plans/I18N.md).
@@ -181,20 +184,10 @@ docs/MULTI_TENANT_PHASES.md
 /reports/
 /research_notes/
 
-# Graphify dated snapshot directories (regenerated on demand)
-graphify-out/20*/
-graphify-out/.rebuild.lock
-graphify-out/.pending_changes
-graphify-out/needs_update
-graphify-out/.graph.tmp.json
-# Machine-local: absolute paths and file timestamps.
-graphify-out/cache/stat-index.json
-graphify-out/.graphify_python
-# Per-service graphs are cut from graphify-out/ (npm run graphify:split), so they never conflict.
-/*-service/graphify-out/
-/ai-platform/graphify-out/
-/packages/graphify-out/
-/packages/*/graphify-out/
+# Code maps: one per unit in <unit>/graphify-out/, built by CI or the box and fetched (npm run graphify:fetch); the
+# whole-repo extraction and graphify's cache in .graphify-build/. The old common graph is tracked until it is removed.
+graphify-out/
+/.graphify-build/
 
 # Playwright MCP artifacts
 .playwright-mcp/

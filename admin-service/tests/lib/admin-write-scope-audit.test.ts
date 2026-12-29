@@ -62,6 +62,10 @@ const ALLOWED_WITHOUT_WRITE_SCOPE = new Set([
   // view with the team checks the list's :write scope (writeScopeOf) in the handler.
   'saved-views',
   'saved-views/[id]',
+  // Self-service: a member's own columns per list (PUT), gated on the list's read scope; the values
+  // route is a read-only POST (the row ids are a body), held to the list's own conditions.
+  'list-columns',
+  'list-columns/values',
   // Self-service: a member's own page-tour progress (finish, dismiss, restart); never another admin's rows.
   'tours',
   // Custom dashboards: the query is a read-only POST checked per measure; a member's own dashboards and
@@ -151,6 +155,8 @@ const ALLOWED_WITHOUT_WRITE_SCOPE = new Set([
   // Batch translation of the chat's messages, and a draft reply in the customer's language: both cache or return text, nothing is sent.
   'whatsapp/chats/[sessionId]/translate',
   'whatsapp/chats/[sessionId]/translate-reply',
+  // The same for the owners' support chat in the controller: messages in the reader's language, a draft in the owner's.
+  'ecom/support/people/[id]/translate',
   // The member's own chat language and closed handover notes, like their own session or MFA.
   'support/preferences',
   // Task tracker self-service on tasks:read: watching an issue, the caller's own reminders and notification

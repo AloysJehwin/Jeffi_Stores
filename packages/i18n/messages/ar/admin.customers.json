@@ -2989,7 +2989,13 @@
       "errors": "{count, plural, zero {{n} خطأ} one {خطأ واحد} two {خطآن} few {{n} أخطاء} many {{n} خطأً} other {{n} خطأ}}",
       "by": "بواسطة {name}",
       "input": "المدخلات",
-      "output": "المخرجات"
+      "output": "المخرجات",
+      "details": {
+        "errors": "الأخطاء",
+        "time": "الوقت",
+        "by": "نفّذه",
+        "tools": "الأدوات المستخدمة"
+      }
     },
     "proposed": {
       "title": "الأدوات المقترحة",
