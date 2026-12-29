@@ -13,7 +13,7 @@ the link and the day, then the entry in the code.
 - The AI caller calls in India only. WhatsApp is never a first contact: it needs a yes first.
 - Whoever says no is never contacted again, on any channel. It counts at once, whatever time the law leaves.
 - Listing a shop contacts nobody. The step that calls or writes asks these rules, the suppression list and the daily
-  limits again.
+  limits again. How emails go out: [`SHOP_EMAILS.md`](SHOP_EMAILS.md).
 
 ## Countries
 

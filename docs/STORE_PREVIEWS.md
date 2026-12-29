@@ -12,7 +12,8 @@ on a link nobody can guess. Making one costs nothing: no AI, only our designs, e
 | The console | Workflows, Shops: "Make a preview" on a listed shop. Or Workflows, Store previews: "New preview" for any shop. |
 | The admin API | `POST /api/admin/ecom/outreach/store-previews` (scope `ecom_outreach:write`); answers `{ id, url, filling, expiresAt }`. |
 | Code | `makePreview(input, actor)` in `controller-service/src/lib/store-preview/store.ts`. |
-| A call, a chat, a workflow step | `previewFromWords(words, actor)` in `words.ts` beside it: see below. |
+| A workflow | The step "Make a store preview" (`store.preview`); "Store preview by email" is ready-made with it ([`SHOP_EMAILS.md`](SHOP_EMAILS.md)). |
+| A call, a chat | `previewFromWords(words, actor)` in `words.ts` beside it: see below. |
 
 The inputs are plain values, so a step can fill them from its trigger:
 
@@ -89,5 +90,5 @@ the list and its number is suppressed. Staff deleting a preview is no opt-out.
 ## Not there yet
 
 - Uploading a logo or product photos in the console, and reading products from a photo, a sheet or Instagram.
-- The workflow step and the agent's tool that call `words.ts`, and the messages that carry the link.
+- The agent's tool that calls `words.ts`, and the WhatsApp messages that carry the link.
 - The previewed look first in the sign-up's design gallery.
