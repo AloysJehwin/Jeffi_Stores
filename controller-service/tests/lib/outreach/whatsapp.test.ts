@@ -215,7 +215,7 @@ describe('recordInbound', () => {
   it('stores the message and opens the window for 24h from it', async () => {
     const at = new Date('2026-11-24T06:00:00Z')
     const r = await recordInbound(CONTACT, { text: ' our hours are 9 to 9 ', providerMessageId: 'wamid.1', receivedAt: at, hasMedia: true })
-    expect(r).toEqual({ messageId: 'm1', windowExpiresAt: new Date('2026-11-25T06:00:00Z') })
+    expect(r).toEqual({ messageId: 'm1', windowExpiresAt: new Date('2026-11-25T06:00:00Z'), media: [] })
     expect(db.messages[0]).toMatchObject({ direction: 'in', body: 'our hours are 9 to 9\n[attachment]', provider_message_id: 'wamid.1' })
     expect(windowOpen(db.contact as any, new Date('2026-11-25T05:59:00Z'))).toBe(true)
     expect(windowOpen(db.contact as any, new Date('2026-11-25T06:01:00Z'))).toBe(false)

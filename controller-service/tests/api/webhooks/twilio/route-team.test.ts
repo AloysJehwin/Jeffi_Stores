@@ -39,6 +39,7 @@ describe('POST /api/webhooks/twilio — the Team WhatsApp number', () => {
       text: 'can we talk?',
       profileName: 'Ravi',
       media: [{ ref: 'https://api.twilio.com/m/1', mime: 'image/jpeg' }],
+      location: null,
     })
   })
 

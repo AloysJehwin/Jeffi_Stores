@@ -1,6 +1,7 @@
 import 'server-only'
 import { outreachPool } from '@controller/lib/outreach/db'
 import { currentRunLog } from '@controller/lib/outreach/workflows/run-log'
+import type { ReplyMedia } from '@controller/lib/outreach/reply-media'
 import { contactByPhone, hasTeamNumber, phoneOf, WINDOW_HOURS } from './store'
 import type { TeamWaDirection, TeamWaKind, TeamWaMedia, TeamWaMessageStatus, TeamWaSender } from './types'
 
@@ -184,22 +185,35 @@ export async function mirrorOutreachSend(c: LeadLike, o: OutreachSendMirror): Pr
 }
 
 /** What a lead wrote to any platform number, right after its outreach_messages row. Owners are skipped. */
-export async function mirrorOutreachInbound(c: LeadLike, m: { outreachMessageId: string; text: string; providerMessageId: string | null; hasMedia?: boolean; at?: Date }): Promise<void> {
+export async function mirrorOutreachInbound(
+  c: LeadLike,
+  m: { outreachMessageId: string; text: string; providerMessageId: string | null; hasMedia?: boolean; media?: ReplyMedia[]; at?: Date }
+): Promise<void> {
   if (!isLeadKind(c.kind)) return
-  await recordTimeline({
-    phone: c.phone,
-    contactId: c.id,
-    contactName: leadName(c),
-    direction: 'in',
-    kind: 'text',
-    body: m.text.trim() || (m.hasMedia ? '[attachment]' : null),
-    providerMessageId: m.providerMessageId,
-    status: 'received',
-    sender: 'customer',
-    outreachMessageId: m.outreachMessageId,
-    meta: m.hasMedia ? { hasMedia: true } : null,
-    at: m.at ?? null,
-  })
+  const base = { phone: c.phone, contactId: c.id, contactName: leadName(c), direction: 'in' as const, status: 'received', sender: 'customer' as const, at: m.at ?? null }
+  const kept = (m.media ?? []).filter(f => f.kept && f.fileId)
+  if (!kept.length) {
+    await recordTimeline({
+      ...base,
+      kind: 'text',
+      body: m.text.trim() || (m.hasMedia ? '[attachment]' : null),
+      providerMessageId: m.providerMessageId,
+      outreachMessageId: m.outreachMessageId,
+      meta: m.hasMedia ? { hasMedia: true } : null,
+    })
+    return
+  }
+  // Each kept file from our copy (drive:<id>), the words with the first; later files keep the provider id unique with a suffix.
+  for (const [i, f] of kept.entries()) {
+    await recordTimeline({
+      ...base,
+      kind: 'media',
+      body: i === 0 ? m.text.trim() || null : null,
+      media: { kind: f.kind === 'voice' ? 'audio' : f.kind, mime: f.mime, name: f.name ?? null, size: f.size ?? null, ref: `drive:${f.fileId}` },
+      providerMessageId: m.providerMessageId ? (i === 0 ? m.providerMessageId : `${m.providerMessageId}:${i}`) : null,
+      ...(i === 0 ? { outreachMessageId: m.outreachMessageId } : {}),
+    })
+  }
 }
 
 // ---- the number and the takeover gate ----

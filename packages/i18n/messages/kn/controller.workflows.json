@@ -141,7 +141,8 @@
       },
       "outputs": {
         "text": "ಸಂದೇಶದ ಪಠ್ಯ.",
-        "buttonId": "ಸಂಪರ್ಕವು ಒತ್ತಿದ ಬಟನ್, ಇದ್ದರೆ."
+        "buttonId": "ಸಂಪರ್ಕವು ಒತ್ತಿದ ಬಟನ್, ಇದ್ದರೆ.",
+        "location": "ಅವರು ಹಂಚಿಕೊಂಡ ಸ್ಥಳ: lat, lng, name ಮತ್ತು address."
       }
     },
     "whatsappTemplate": {
@@ -238,7 +239,8 @@
         }
       },
       "outputs": {
-        "error": "ದೋಷ ಎಕ್ಸಿಟ್‌ನಲ್ಲಿ: ನಮ್ಮ ಸಂದೇಶ ಏಕೆ ತಲುಪಲಿಲ್ಲ, ಸರಳ ಮಾತುಗಳಲ್ಲಿ (WhatsApp ನಲ್ಲಿ ಇಲ್ಲ, ಫೋನ್ ಆಫ್…)."
+        "error": "ದೋಷ ಎಕ್ಸಿಟ್‌ನಲ್ಲಿ: ನಮ್ಮ ಸಂದೇಶ ಏಕೆ ತಲುಪಲಿಲ್ಲ, ಸರಳ ಮಾತುಗಳಲ್ಲಿ (WhatsApp ನಲ್ಲಿ ಇಲ್ಲ, ಫೋನ್ ಆಫ್…).",
+        "location": "ಅವರು ಹಂಚಿಕೊಂಡ ಸ್ಥಳ: lat, lng, name ಮತ್ತು address."
       }
     },
     "whatsappAsk": {
@@ -454,7 +456,8 @@
       "label": "WhatsApp ಉತ್ತರಕ್ಕಾಗಿ ಕಾಯಿರಿ",
       "description": "ಸಂಪರ್ಕವು WhatsApp ನಲ್ಲಿ ಉತ್ತರಿಸುವವರೆಗೆ ಅಥವಾ ಸಮಯ ಮುಗಿಯುವವರೆಗೆ ರನ್ ಅನ್ನು ತಡೆದಿರಿಸುತ್ತದೆ.",
       "outputs": {
-        "text": "ಉತ್ತರದ ಪಠ್ಯ."
+        "text": "ಉತ್ತರದ ಪಠ್ಯ.",
+        "location": "ಅವರು ಹಂಚಿಕೊಂಡ ಸ್ಥಳ: lat, lng, name ಮತ್ತು address."
       }
     },
     "waitEvent": {
@@ -2870,6 +2873,10 @@
   "nodeOutputs": {
     "messageId": "ಪೂರೈಕೆದಾರರ ಸಂದೇಶ ID.",
     "hasMedia": "ಅದರಲ್ಲಿ ಮೀಡಿಯಾ ಇದ್ದರೆ true.",
+    "media": "ಅವರು ಕಳುಹಿಸಿದ ಫೈಲ್‌ಗಳು, ಪ್ರತಿಯೊಂದರ ಜೊತೆ kind (image, video, audio, voice, document ಅಥವಾ sticker), mime, url (ತಂಡಕ್ಕಾಗಿ ನಮ್ಮ ಪ್ರತಿ), name, caption ಮತ್ತು size.",
+    "mediaUrl": "ಮೊದಲ ಫೈಲ್‌ನ ಲಿಂಕ್, ತಂಡಕ್ಕಾಗಿ ಇಟ್ಟಿರುವುದು; ಮೀಡಿಯಾ ಇಲ್ಲದಿದ್ದರೆ ಖಾಲಿ.",
+    "mediaKind": "ಮೊದಲ ಫೈಲ್‌ನ ಪ್ರಕಾರ: image, video, audio, voice, document ಅಥವಾ sticker.",
+    "contacts": "ಅವರು ಹಂಚಿಕೊಂಡ ಕಾಂಟ್ಯಾಕ್ಟ್ ಕಾರ್ಡ್‌ಗಳು: name ಮತ್ತು phones.",
     "ok": "ಆ್ಯಪ್ ಅದನ್ನು ಸ್ವೀಕರಿಸಿದಾಗ true.",
     "sent": "ಅದನ್ನು ಕಳುಹಿಸಿದಾಗ true.",
     "mode": "sent, ಅಥವಾ ಅದನ್ನು ಏಕೆ ತಡೆಹಿಡಿಯಲಾಯಿತು ಎಂಬುದು.",

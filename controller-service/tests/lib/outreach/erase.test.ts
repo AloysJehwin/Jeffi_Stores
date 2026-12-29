@@ -1,10 +1,11 @@
 // @vitest-environment node
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const h = vi.hoisted(() => ({ query: vi.fn(), release: vi.fn() }))
+const h = vi.hoisted(() => ({ query: vi.fn(), release: vi.fn(), eraseKeptFiles: vi.fn(async (_id: string) => 0) }))
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ connect: async () => ({ query: h.query, release: h.release }) }) }))
 vi.mock('@controller/lib/outreach/call-events', () => ({ RECORDING_KEY: /^recordings\// }))
 vi.mock('@controller/lib/outreach/agent/guards', () => ({ maskPhone: (p: string) => `••••${p.slice(-4)}` }))
+vi.mock('@controller/lib/outreach/reply-files', () => ({ eraseKeptFiles: h.eraseKeptFiles }))
 
 import { eraseContact, scrubRows } from '@controller/lib/outreach/erase'
 
@@ -67,7 +68,7 @@ describe('eraseContact: workflow executions', () => {
 
   it('locks the executions first, deletes one left empty, scrubs the rest, and clears the inbox events', async () => {
     const r = await eraseContact('c1', 'admin:a1')
-    expect(r).toEqual({ siteDeleted: false, executions: 2, recordings: 0, images: 0 })
+    expect(r).toEqual({ siteDeleted: false, executions: 2, recordings: 0, images: 0, files: 0 })
     const order = h.query.mock.calls.map(c => String(c[0]).trimStart())
     expect(order.findIndex(s => s.startsWith('SELECT e.id, e.inputs'))).toBeLessThan(order.findIndex(s => s.startsWith('SELECT id, phone, showcase_site_id')))
     expect(sqlCalls('DELETE FROM workflow_executions')).toEqual([[expect.any(String), ['x1']]])
@@ -100,7 +101,7 @@ describe('eraseContact: staff bells', () => {
   })
 
   it('deletes the bells about the contact, its runs and its calls in the same transaction, matching whole ids only', async () => {
-    expect(await eraseContact('c1', 'admin:a1')).toEqual({ siteDeleted: false, executions: 0, recordings: 0, images: 0 })
+    expect(await eraseContact('c1', 'admin:a1')).toEqual({ siteDeleted: false, executions: 0, recordings: 0, images: 0, files: 0 })
     const bells = sqlCalls('DELETE FROM admin_notifications')
     expect(bells).toEqual([[expect.any(String), [['c1', 'r1', 'r2', 'k1', 'k2']]]])
     // A step's entity_id is "<run id>:<node>:<step>"; links end in /workflows/runs/<id>, /workflows/contacts/<id> or /outreach/calls/<id>.
@@ -113,5 +114,29 @@ describe('eraseContact: staff bells', () => {
     expect(at('BEGIN')).toBeLessThan(at('DELETE FROM workflow_runs'))
     expect(at('DELETE FROM workflow_runs')).toBeLessThan(at('DELETE FROM admin_notifications'))
     expect(at('DELETE FROM admin_notifications')).toBeLessThan(at('COMMIT'))
+  })
+})
+
+describe('eraseContact: files they sent on WhatsApp', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.spyOn(console, 'info').mockImplementation(() => {})
+    h.query.mockImplementation(async (sql: string) =>
+      sql.trimStart().startsWith('SELECT id, phone, showcase_site_id FROM outreach_contacts') ? { rows: [{ id: 'c1', phone: PHONE, showcase_site_id: null }] } : { rows: [], rowCount: 0 }
+    )
+  })
+
+  it('deletes the files kept from them once the contact is gone', async () => {
+    h.eraseKeptFiles.mockResolvedValueOnce(3)
+    expect(await eraseContact('c1', 'admin:a1')).toMatchObject({ files: 3 })
+    expect(h.eraseKeptFiles).toHaveBeenCalledWith('c1')
+    const commit = h.query.mock.calls.findIndex(c => String(c[0]).trimStart().startsWith('COMMIT'))
+    expect(h.query.mock.invocationCallOrder[commit]).toBeLessThan(h.eraseKeptFiles.mock.invocationCallOrder[0])
+  })
+
+  it('a storage failure there never undoes the erase', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    h.eraseKeptFiles.mockRejectedValueOnce(new Error('storage down'))
+    expect(await eraseContact('c1', 'admin:a1')).toMatchObject({ siteDeleted: false, files: 0 })
   })
 })

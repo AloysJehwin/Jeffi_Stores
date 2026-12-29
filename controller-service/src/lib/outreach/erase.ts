@@ -7,7 +7,7 @@ import { normalizePhone } from './phone'
 // agent runs and tasks, jobs), its workflow runs, memory and inbox events, the staff bells about it, its runs or its
 // calls, the typed execution rows that carry its number, its Showcase on ecom (the site with its leads, sessions and
 // preview links, its studio session, its analytics events, its billing line ended) and the files only it used (call
-// recordings, the site's uploaded pictures). The ecom owner account stays, and so does the number's suppression entry,
+// recordings, the site's uploaded pictures, what they sent on WhatsApp). The ecom owner account stays, and so does the number's suppression entry,
 // so we never call someone who asked us not to. Refused while a call is live, or when the site is paid up or has a
 // custom domain.
 
@@ -24,6 +24,8 @@ export interface EraseResult {
   executions: number
   recordings: number
   images: number
+  /** Files they sent on WhatsApp, kept under the contact (reply-files.ts). */
+  files: number
 }
 
 const UPLOAD_KEY = /showcase\/[0-9a-f-]{36}\/(?:logo|service|work|avatar)-[0-9a-f-]{36}\.webp/g
@@ -115,8 +117,9 @@ export async function eraseContact(contactId: string, actor: string): Promise<Er
     client.release()
   }
   const removed = await removeFiles(recordings, images)
-  console.info(`[outreach] ${actor} deleted contact ${contactId} (${maskPhone(phone)})${siteDeleted ? ' and its Showcase' : ''}; executions cleared ${executions}; files removed ${removed.recordings + removed.images}`)
-  return { siteDeleted, executions, ...removed }
+  const files = await eraseSentFiles(contactId)
+  console.info(`[outreach] ${actor} deleted contact ${contactId} (${maskPhone(phone)})${siteDeleted ? ' and its Showcase' : ''}; executions cleared ${executions}; files removed ${removed.recordings + removed.images + files}`)
+  return { siteDeleted, executions, ...removed, files }
 }
 
 type InputRow = Record<string, unknown>
@@ -182,6 +185,16 @@ async function scrubExecutions(client: Queryable, held: HeldExecution[], phone: 
       ])
   }
   return n
+}
+
+/** Best effort, after the commit: the files they sent and their folder (the contact row is gone, nothing links to them). */
+async function eraseSentFiles(contactId: string): Promise<number> {
+  try {
+    return await (await import('./reply-files')).eraseKeptFiles(contactId)
+  } catch (e) {
+    console.warn('[outreach] erase: sent files were not removed:', (e as Error)?.message)
+    return 0
+  }
 }
 
 /** Best effort, after the commit: a file left behind is unreachable without its row. */

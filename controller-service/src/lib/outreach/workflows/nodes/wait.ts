@@ -1,3 +1,4 @@
+import { mediaFieldsOf } from '../../reply-media'
 import { WORKFLOW_EVENT_KINDS, type WorkflowEventKind } from '../types'
 import { at, minutesOf } from './shared'
 import type { NodeContext, NodeExecutor, ResumeResult } from './types'
@@ -16,7 +17,7 @@ export const waitReply: NodeExecutor = {
   resume(_ctx, event) {
     if (event === 'timeout') return timeout()
     const d = event.data
-    return { port: 'reply', output: { text: typeof d.text === 'string' ? d.text : '', messageId: d.messageId ?? null, hasMedia: !!d.hasMedia } }
+    return { port: 'reply', output: { text: typeof d.text === 'string' ? d.text : '', messageId: d.messageId ?? null, hasMedia: !!d.hasMedia, ...mediaFieldsOf(d) } }
   },
 }
 

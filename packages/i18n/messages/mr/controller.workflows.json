@@ -141,7 +141,8 @@
       },
       "outputs": {
         "text": "संदेशाचा मजकूर.",
-        "buttonId": "संपर्काने दाबलेले बटण, असल्यास."
+        "buttonId": "संपर्काने दाबलेले बटण, असल्यास.",
+        "location": "त्यांनी शेअर केलेली जागा: lat, lng, name आणि address."
       }
     },
     "whatsappTemplate": {
@@ -238,7 +239,8 @@
         }
       },
       "outputs": {
-        "error": "एरर एक्झिटवर: आमचा संदेश का पोहोचला नाही, सोप्या शब्दांत (WhatsApp वर नाहीत, फोन बंद…)."
+        "error": "एरर एक्झिटवर: आमचा संदेश का पोहोचला नाही, सोप्या शब्दांत (WhatsApp वर नाहीत, फोन बंद…).",
+        "location": "त्यांनी शेअर केलेली जागा: lat, lng, name आणि address."
       }
     },
     "whatsappAsk": {
@@ -454,7 +456,8 @@
       "label": "WhatsApp उत्तराची प्रतीक्षा",
       "description": "संपर्क WhatsApp वर उत्तर देईपर्यंत, किंवा वेळ संपेपर्यंत रन थांबवून ठेवते.",
       "outputs": {
-        "text": "उत्तराचा मजकूर."
+        "text": "उत्तराचा मजकूर.",
+        "location": "त्यांनी शेअर केलेली जागा: lat, lng, name आणि address."
       }
     },
     "waitEvent": {
@@ -2870,6 +2873,10 @@
   "nodeOutputs": {
     "messageId": "प्रोव्हायडरचा संदेश ID.",
     "hasMedia": "त्यात मीडिया असल्यास true.",
+    "media": "त्यांनी पाठवलेल्या फाइल्स, प्रत्येकीसोबत kind (image, video, audio, voice, document किंवा sticker), mime, url (टीमसाठी आमची प्रत), name, caption आणि size.",
+    "mediaUrl": "पहिल्या फाइलची लिंक, टीमसाठी ठेवलेली; मीडिया नसल्यास रिकामी.",
+    "mediaKind": "पहिल्या फाइलचा प्रकार: image, video, audio, voice, document किंवा sticker.",
+    "contacts": "त्यांनी शेअर केलेली कॉन्टॅक्ट कार्ड्स: name आणि phones.",
     "ok": "अ‍ॅपने ते स्वीकारल्यास true.",
     "sent": "ते पाठवले गेल्यास true.",
     "mode": "sent, किंवा ते का रोखले.",
