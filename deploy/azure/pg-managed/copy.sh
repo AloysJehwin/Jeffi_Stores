@@ -135,9 +135,10 @@ pod_files() {
   rm -rf "$d"; mkdir -p "$d"
   cp "$HERE"/pod/run.sh "$HERE"/pod/*.pl "$HERE"/pod/*.sql "$d/"
   cp "$REPO/deploy/k8s/overlays/azure/azure-db-roots.crt" "$d/azure-roots.crt"
-  # End with output: kubectl may drop a short stdin when the command prints nothing.
+  # End with output: kubectl may drop a short stdin when the command prints nothing. --no-same-owner: the pod
+  # runs without CAP_CHOWN, so root's default of keeping this Mac's uid fails.
   n=$(COPYFILE_DISABLE=1 tar -C "$d" -cf - . |
-    kc exec -i "$POD" -c pg -- sh -c 'tar --warning=no-unknown-keyword -C /work -xf - && ls /work/*.sh /work/*.pl /work/*.sql /work/*.crt | wc -l')
+    kc exec -i "$POD" -c pg -- sh -c 'tar --no-same-owner --warning=no-unknown-keyword -C /work -xf - && ls /work/*.sh /work/*.pl /work/*.sql /work/*.crt | wc -l')
   [ "$n" -ge 6 ] || die "the scripts did not reach $POD ($n files)"
 }
 # pgpass: each admin keyed by its host, the services' logins for any host (the move copies their verifiers).
