@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { COUNTRIES, calendarWeek, countryInfo, isSupportedStoreCurrency, isValidTimeZone } from '../src'
+import { COUNTRIES, calendarWeek, countryInfo, countryWords, isSupportedStoreCurrency, isValidTimeZone } from '../src'
 
 const DINARS = new Set(['BHD', 'IQD', 'JOD', 'KWD', 'LYD', 'OMR', 'TND'])
 const PILOT = ['US', 'GB', 'CA', 'AU', 'NZ', 'IE', 'DE', 'FR', 'NL', 'ES', 'IT', 'AE', 'SG', 'MY']
@@ -68,6 +68,12 @@ describe('countries', () => {
     expect(countryInfo('')).toBeNull()
     expect(countryInfo(null)).toBeNull()
     expect(countryInfo(undefined)).toBeNull()
+  })
+
+  it('says what a country is looked for by: its code, its English name and a short name in use', () => {
+    expect(countryWords('GB')).toBe('GB United Kingdom UK')
+    expect(countryWords('DE')).toBe('DE Germany')
+    expect(countryWords('XX')).toBe('XX')
   })
 
   it("orders the week as a country's calendars do", () => {

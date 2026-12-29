@@ -167,7 +167,7 @@ describe('SignupClient', () => {
     cfg.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
     render(<SignupClient />)
     expect(screen.queryByText('+91')).not.toBeInTheDocument()
-    expect(screen.getByLabelText('Country code')).toHaveValue('DE')
+    expect(screen.getByLabelText('Country code')).toHaveTextContent('Germany +49')
     fillDetails({ phone: '01512 3456789' })
     fetchMock.mockResolvedValueOnce(res({}))
     fireEvent.click(screen.getByRole('button', { name: 'Send Verification Code' }))

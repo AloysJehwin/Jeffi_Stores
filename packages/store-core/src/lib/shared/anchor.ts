@@ -73,7 +73,9 @@ export function placeFloating(anchor: Box, floating: { width: number; height: nu
   // Slide along the trigger to stay on screen; it only covers the trigger when neither side has the room.
   left = clamp(left, padding, viewport.width - padding - floating.width)
   top = clamp(top, padding, viewport.height - padding - floating.height)
-  return { top, left, side, align, room: Math.max(0, roomOf(side)) }
+  // Against a trigger that is itself off screen there is no more room than the screen.
+  const most = (isVertical(side) ? viewport.height : viewport.width) - 2 * padding
+  return { top, left, side, align, room: Math.max(0, Math.min(roomOf(side), most)) }
 }
 
 /** Where top/left 0 sits for a position:fixed element: the viewport, unless an ancestor's transform, filter or

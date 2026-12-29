@@ -14,6 +14,7 @@ import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { pickUnitPrice } from '@/lib/catalog/pricing'
 import QuantityInput from '@/components/shared/QuantityInput'
 import Popover from '@/components/ui/Popover'
+import Select, { SEARCH_FROM } from '@/components/ui/Select'
 import InCartQtyHint, { useUnitCapMessage } from '@/components/shared/InCartQtyHint'
 import { inCartQuantity, pickerQtyCap } from '@/lib/catalog/cart-unit-cap'
 import { round2 } from '@/lib/catalog/gst'
@@ -710,7 +711,7 @@ const SWATCH_CLS = (selected: boolean, inStock: boolean) =>
   } ${inStock ? '' : 'opacity-60'}`
 
 const SELECT_CLS =
-  'w-full sm:w-auto min-w-[12rem] min-h-[44px] max-md:min-h-control px-3 py-2 rounded-lg border border-border-default bg-surface-elevated text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary-500'
+  'flex items-center justify-between text-start w-full min-w-[12rem] min-h-[44px] max-md:min-h-control px-3 py-2 rounded-lg border border-border-default bg-surface-elevated text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary-500'
 
 interface OptionItem {
   id: string
@@ -742,13 +743,15 @@ function OptionChoices({
   const soldOut = (name: string) => t('nameOutOfStock', { name: ownWayText(name, locale) })
   if (style === 'dropdown') {
     return (
-      <select aria-label={label} value={selectedId ?? ''} onChange={e => onSelect(e.target.value)} className={`ui-input ${SELECT_CLS}`}>
-        {items.map(o => (
-          <option key={o.id} value={o.id}>
-            {o.inStock ? o.name : soldOut(o.name)}
-          </option>
-        ))}
-      </select>
+      <Select
+        aria-label={label}
+        className="w-full sm:w-fit"
+        triggerClassName={`ui-input ${SELECT_CLS}`}
+        value={selectedId ?? ''}
+        onChange={onSelect}
+        options={items.map(o => ({ value: o.id, label: o.inStock ? o.name : soldOut(o.name) }))}
+        searchable={items.length >= SEARCH_FROM}
+      />
     )
   }
   const selectedHiddenIndex = items.findIndex(o => o.id === selectedId)

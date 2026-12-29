@@ -2,6 +2,8 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react'
 
 vi.mock('@/contexts/AdminScopesContext', async importOriginal => ({ ...(await importOriginal<any>()), useCanWrite: () => true, useHasScope: () => true }))
+const confirm = vi.hoisted(() => vi.fn(async (_o: unknown) => false))
+vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => confirm }))
 
 import PaypalCard from '@/components/admin/integrations/PaypalCard'
 
@@ -50,5 +52,18 @@ describe('PaypalCard', () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ ...status, currency: 'AED', currencySupported: false }) })))
     render(<PaypalCard />)
     expect(await screen.findByRole('alert')).toBeTruthy()
+  })
+
+  it('disconnects only on a yes in our own box', async () => {
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => ({ ok: true, status: 200, json: async () => ({ ...status, connected: true }) }))
+    vi.stubGlobal('fetch', fetchMock)
+    const sent = () => fetchMock.mock.calls.filter(c => c[1]?.method === 'DELETE').length
+    render(<PaypalCard />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }))
+    await waitFor(() => expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'Disconnect', variant: 'danger' })))
+    expect(sent()).toBe(0)
+    confirm.mockResolvedValueOnce(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }))
+    await waitFor(() => expect(sent()).toBe(1))
   })
 })

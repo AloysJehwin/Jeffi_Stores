@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { formatMoney } from '@jeffi/i18n'
 import type { SoldPack } from '@jeffi/api-contracts/src/sold-as'
+import Select from '@/components/ui/Select'
 import PackNote, { usePackPrice } from '@/components/visitor/PackNote'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { useAuth } from '@/contexts/AuthContext'
@@ -206,18 +207,13 @@ export default function SubscribeOption({
           {!digital && (
             <label className="flex items-center gap-2 text-sm text-foreground-secondary">
               {t('subscribeOption.qtyPerCycle')}
-              <select
+              <Select
                 aria-label={t('subscribeOption.qtyPerCycle')}
+                triggerClassName="ui-input flex items-center justify-between text-start min-h-11 max-md:min-h-control border border-border-secondary rounded-md px-2 py-1 bg-surface-elevated text-foreground lg:min-h-0"
                 value={chosen}
-                onChange={e => setQty(Number(e.target.value))}
-                className="ui-input min-h-11 max-md:min-h-control border border-border-secondary rounded-md px-2 py-1 bg-surface-elevated text-foreground lg:min-h-0"
-              >
-                {choices.map(n => (
-                  <option key={n} value={n}>
-                    {n}
-                  </option>
-                ))}
-              </select>
+                onChange={setQty}
+                options={choices.map(n => ({ value: n, label: String(n) }))}
+              />
             </label>
           )}
           <PackNote pack={pack} />

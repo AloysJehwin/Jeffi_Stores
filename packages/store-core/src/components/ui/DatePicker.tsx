@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, useEffect, useCallback } from 'react'
+import { useState, useRef, useEffect, useCallback, useId } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { DATE_FORMAT, calendarWeek, dateHint, formatDate } from '@jeffi/i18n'
 import Popover from '@/components/ui/Popover'
@@ -23,7 +23,10 @@ interface DatePickerProps {
   clearable?: boolean
   /** Trigger size, matching AdminSelect: xs / sm for dense panes, md (default) for forms. */
   size?: 'xs' | 'sm' | 'md'
+  /** On the trigger, for a <label htmlFor>. */
+  id?: string
   'aria-label'?: string
+  'aria-describedby'?: string
 }
 
 const MONTH_INDEXES = Array.from({ length: 12 }, (_, i) => i)
@@ -90,7 +93,9 @@ export default function DatePicker({
   triggerClassName,
   clearable,
   size = 'md',
+  id,
   'aria-label': ariaLabel,
+  'aria-describedby': describedBy,
 }: DatePickerProps) {
   const t = useTranslations('ui.datePicker')
   const tc = useTranslations('common')
@@ -106,6 +111,7 @@ export default function DatePicker({
   const containerRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const popupRef = useRef<HTMLElement>(null)
+  const shownId = useId()
   // Keyboard: the day that holds focus in the grid (roving tabindex); set when the grid should take focus.
   const [focusDay, setFocusDay] = useState<string | null>(null)
   const pullFocus = useRef(false)
@@ -234,10 +240,13 @@ export default function DatePicker({
     <div ref={containerRef} className={`relative ${className.includes('w-full') ? 'block' : 'inline-flex align-top'} ${className}`}>
       <button
         ref={triggerRef}
+        id={id}
         type="button"
         disabled={disabled}
         onClick={() => (open ? close(false) : openPicker())}
         aria-label={ariaLabel}
+        // A label takes the place of the button's own words, so the date shown describes it.
+        aria-describedby={[describedBy, (id || ariaLabel) && shownId].filter(Boolean).join(' ') || undefined}
         aria-haspopup="dialog"
         aria-expanded={open}
         data-datepicker-trigger
@@ -248,7 +257,7 @@ export default function DatePicker({
           }`
         } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
       >
-        <span className={`whitespace-nowrap ${displayVal ? 'text-foreground' : 'text-foreground-muted'}`}>
+        <span id={shownId} className={`whitespace-nowrap ${displayVal ? 'text-foreground' : 'text-foreground-muted'}`}>
           {displayVal || (placeholder ?? (showFormat ? dateHint(locale) : t('selectDate')))}
         </span>
         <Calendar aria-hidden className={`${size === 'md' ? 'w-4 h-4 ms-2' : 'w-3 h-3 ms-1'} text-foreground-muted shrink-0`} />

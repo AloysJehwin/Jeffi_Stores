@@ -15,7 +15,7 @@ import { AccountMobileTabBar } from '@/components/visitor/AccountMobileHeader'
 import BuyAgainRow from '@/components/visitor/account/BuyAgainRow'
 import OrderUpdatesField from './OrderUpdatesField'
 import PhoneVerifyModal from '@/components/visitor/PhoneVerifyModal'
-import PhoneInput, { type PhonePickerProps } from '@/components/shared/PhoneInput'
+import PhoneInput from '@/components/shared/PhoneInput'
 import DatePicker from '@/components/ui/DatePicker'
 import { isValidDob } from '@/lib/shared/format'
 import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
@@ -81,25 +81,6 @@ export default function AccountClient() {
   // A store abroad keeps numbers as saved (E.164) and takes them as typed, with no +91.
   const abroadCountry = region?.isIndia === false ? region.country : null
   const formPhone = (phone: string | null | undefined) => (abroadCountry ? phone || '' : (phone || '').replace(/^\+91/, ''))
-  // The phone field's country list, as small as the form's other fields.
-  const countryPicker = (p: PhonePickerProps) => (
-    <select
-      aria-label={tAuth('phone.countryCode')}
-      autoComplete="tel-country-code"
-      value={p.value}
-      onChange={e => p.onChange(e.target.value)}
-      className="ui-input w-28 shrink-0 px-2 py-2 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
-    >
-      {p.countries
-        .map(c => ({ iso: c.iso, label: `${p.nameOf(c)} +${c.code}` }))
-        .sort((a, b) => a.label.localeCompare(b.label, locale))
-        .map(o => (
-          <option key={o.iso} value={o.iso}>
-            {o.label}
-          </option>
-        ))}
-    </select>
-  )
   const orderStatusLabel = useOrderStatusLabel()
   // This card words a cancel request differently from the orders list.
   const getStatusLabel = (s: string) => (s === 'cancel_requested' ? t('home.orders.cancelRequested') : orderStatusLabel(s))
@@ -687,7 +668,8 @@ export default function AccountClient() {
                         value={formData.phone}
                         onChange={phone => setFormData({ ...formData, phone })}
                         defaultCountry={abroadCountry}
-                        picker={countryPicker}
+                        countryLabel={tAuth('phone.countryCode')}
+                        selectClassName="w-28 px-2 py-2 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                         inputClassName="min-w-0 flex-1 px-3 py-2 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                         lengthError={() => <p className="mt-1 text-xs text-red-600 dark:text-red-400">{t('home.errors.phoneIntl')}</p>}
                       />

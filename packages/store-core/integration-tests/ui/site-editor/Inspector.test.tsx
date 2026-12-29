@@ -58,16 +58,27 @@ describe('Inspector', () => {
     expect(ai.text).toHaveBeenLastCalledWith('h', 'Hello world', 'rewrite')
     fireEvent.click(screen.getByRole('button', { name: /Shorten/ }))
     expect(ai.text).toHaveBeenLastCalledWith('h', 'Hello world', 'shorten')
-    const select = screen.getByLabelText('Translate into') as HTMLSelectElement
-    const language = select.options[1].value
-    fireEvent.change(select, { target: { value: language } })
-    expect(ai.text).toHaveBeenLastCalledWith('h', 'Hello world', 'translate', language)
+    fireEvent.click(screen.getByRole('combobox', { name: 'Translate into' }))
+    fireEvent.click(screen.getByRole('option', { name: 'Hindi' }))
+    expect(ai.text).toHaveBeenLastCalledWith('h', 'Hello world', 'translate', 'Hindi')
+    expect(screen.queryByRole('listbox')).toBeNull()
+  })
+
+  it('opens the languages inside the theme around the editor', () => {
+    render(
+      <div className="ecom-scope">
+        <Inspector tree={tree} id="h" canWrite {...handlers()} ai={{ busy: false, text: vi.fn(), picture: vi.fn() }} />
+      </div>
+    )
+    fireEvent.click(screen.getByRole('combobox', { name: 'Translate into' }))
+    expect(screen.getByRole('listbox', { name: 'Translate into' }).closest('.ecom-scope')).not.toBeNull()
   })
 
   it('disables the AI actions and shows progress while it works', () => {
     show('h', { ai: { busy: true, text: vi.fn(), picture: vi.fn() } })
     expect(screen.getByLabelText('Working')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Rewrite/ })).toBeDisabled()
+    expect(screen.getByRole('combobox', { name: 'Translate into' })).toBeDisabled()
   })
 
   it('edits a picture address and description', () => {

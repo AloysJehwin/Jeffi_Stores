@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 vi.mock('@/components/i18n/LocaleLink', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
@@ -24,6 +24,7 @@ describe('BankTransferClient', () => {
     fetchMock.mockReset()
     vi.stubGlobal('fetch', fetchMock)
   })
+  afterEach(() => vi.useRealTimers())
 
   it('shows the account, the amount and the order number, then sends the proof', async () => {
     fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => (init?.method === 'POST' ? json(true, { success: true }) : json(true, view)))
@@ -60,6 +61,21 @@ describe('BankTransferClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Submit proof' }))
     await waitFor(() => expect(fetchMock.mock.calls.some(c => c[1]?.method === 'POST')).toBe(true))
     expect((fetchMock.mock.calls.find(c => c[1]?.method === 'POST')![1].body as FormData).get('amount')).toBe('1234.50')
+  })
+
+  it("sends the day picked, the store's today at the latest", async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-14T20:00:00Z') }) // the 15th in India
+    fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => (init?.method === 'POST' ? json(true, { success: true }) : json(true, view)))
+    render(screenFor())
+    fireEvent.click(await screen.findByRole('button', { name: 'Date of transfer' }))
+    const day = (date: string) => document.querySelector<HTMLButtonElement>(`[data-day="${date}"]`)!
+    expect([day('2026-12-15').disabled, day('2026-12-16').disabled]).toEqual([false, true])
+    fireEvent.click(day('2026-12-10'))
+    fireEvent.change(screen.getByLabelText('Add files'), { target: { files: [new File(['x'], 'receipt.pdf', { type: 'application/pdf' })] } })
+    fireEvent.change(screen.getByLabelText('UTR / reference number'), { target: { value: 'UTR123456789' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Submit proof' }))
+    await waitFor(() => expect(fetchMock.mock.calls.some(c => c[1]?.method === 'POST')).toBe(true))
+    expect((fetchMock.mock.calls.find(c => c[1]?.method === 'POST')![1].body as FormData).get('paidOn')).toBe('2026-12-10')
   })
 
   it('asks for a file before sending', async () => {

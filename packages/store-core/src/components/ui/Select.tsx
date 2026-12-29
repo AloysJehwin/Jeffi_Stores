@@ -1,9 +1,11 @@
 'use client'
 
-import { useState, useRef, useEffect, useCallback, type ReactNode } from 'react'
+import { useState, useRef, useEffect, useCallback, useId, type AriaAttributes, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import Popover from '@/components/ui/Popover'
+import { useTypeahead } from '@/hooks/useTypeahead'
 import { Check, ChevronDown } from 'lucide-react'
+import { OptionRow, SearchList, fold } from './SelectOptions'
 
 // Shared Select / MultiSelect — trigger matches DatePicker (same height, border, radius, focus
 // ring, dark tokens) and the popup portals through the same root so themed scopes style it.
@@ -13,6 +15,10 @@ export interface Option<T extends string | number> {
   label: string
   disabled?: boolean
   hint?: string
+  /** After the label, in the trigger too, where it is never cut: a dialling code. */
+  suffix?: string
+  /** More words the search finds it by: a code, an English name. */
+  search?: string
   /** The label's language (BCP 47), so it is read in its own voice. */
   lang?: string
 }
@@ -34,6 +40,18 @@ export interface SelectProps<T extends string | number> extends BaseProps {
   inheritColor?: boolean
   /** Before the value in the trigger, such as an icon and the setting's name (a row of a "…" menu). */
   prefix?: ReactNode
+  /** On the trigger, for a <label htmlFor>. */
+  id?: string
+  /** A search field on top of the list, for a long one. */
+  searchable?: boolean
+  /** A form with native checks is not sent while the choice is empty; the error shows below a w-full field. */
+  required?: boolean
+  /** What the browser may fill in here: text equal to a value or a label picks that option… */
+  autoComplete?: string
+  /** …and any other text the one this makes of it. */
+  fromAutofill?: (text: string) => T | null | undefined
+  'aria-describedby'?: string
+  'aria-invalid'?: AriaAttributes['aria-invalid']
 }
 
 export interface MultiSelectProps<T extends string | number> extends BaseProps {
@@ -41,6 +59,9 @@ export interface MultiSelectProps<T extends string | number> extends BaseProps {
   onChange: (v: T[]) => void
   options: Option<T>[]
 }
+
+/** A list of this many options or more gets `searchable`. */
+export const SEARCH_FROM = 12
 
 const SIZE_CLS = {
   sm: 'h-control px-3 text-sm',
@@ -59,27 +80,6 @@ function Chevron({ open, tone = 'text-foreground-muted' }: { open: boolean; tone
   )
 }
 
-// Type-to-search: a short buffer that resets after 500ms.
-function useTypeahead(options: { label: string; disabled?: boolean }[], onPick: (idx: number) => void) {
-  const bufRef = useRef('')
-  const tRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  return useCallback(
-    (key: string) => {
-      if (key.length !== 1) return false
-      bufRef.current += key.toLowerCase()
-      if (tRef.current) clearTimeout(tRef.current)
-      tRef.current = setTimeout(() => (bufRef.current = ''), 500)
-      const idx = options.findIndex(o => !o.disabled && o.label.toLowerCase().startsWith(bufRef.current))
-      if (idx >= 0) {
-        onPick(idx)
-        return true
-      }
-      return false
-    },
-    [options, onPick]
-  )
-}
-
 export default function Select<T extends string | number>({
   value,
   onChange,
@@ -92,29 +92,46 @@ export default function Select<T extends string | number>({
   'aria-label': ariaLabel,
   inheritColor = false,
   prefix,
+  id,
+  searchable = false,
+  required,
+  autoComplete,
+  fromAutofill,
+  'aria-describedby': describedBy,
+  'aria-invalid': invalid,
 }: SelectProps<T>) {
   const t = useTranslations('ui.select')
+  const tc = useTranslations('common')
   const placeholder = placeholderProp ?? t('placeholder')
   const [open, setOpen] = useState(false)
   const [highlight, setHighlight] = useState(-1)
+  const [typed, setTyped] = useState('')
+  const [refused, setRefused] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
+  const popupId = useId()
 
   const openList = useCallback(
-    (fromKey = false) => {
+    (fromKey = false, key = '') => {
       if (disabled) return
       const idx = options.findIndex(o => o.value === value)
       setHighlight(fromKey ? Math.max(idx, 0) : idx)
+      setTyped(key)
       setOpen(true)
     },
     [disabled, options, value]
   )
 
-  function pick(idx: number) {
-    const opt = options[idx]
-    if (!opt || opt.disabled) return
-    onChange(opt.value)
+  // Like a native select, the field has the focus again once its list closes.
+  function close() {
     setOpen(false)
+    triggerRef.current?.focus({ preventScroll: true })
+  }
+
+  function pick(opt: Option<T> | undefined) {
+    if (!opt || opt.disabled) return
+    close()
+    onChange(opt.value)
   }
 
   const typeahead = useTypeahead(options, setHighlight)
@@ -123,7 +140,7 @@ export default function Select<T extends string | number>({
     if (disabled) return
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault()
-      if (open && highlight >= 0) pick(highlight)
+      if (open && highlight >= 0) pick(options[highlight])
       else openList(true)
     } else if (e.key === 'ArrowDown') {
       e.preventDefault()
@@ -150,12 +167,19 @@ export default function Select<T extends string | number>({
         for (let i = options.length - 1; i >= 0; i--) if (!options[i].disabled) { setHighlight(i); break }
       }
     } else if (e.key === 'Escape') {
+      if (!open) return
+      // Closes only the list, not a dialog around the field, which may listen on the document as React itself does.
       e.preventDefault()
+      e.stopPropagation()
+      e.nativeEvent.stopImmediatePropagation()
       setOpen(false)
     } else if (e.key === 'Tab') {
       setOpen(false)
-    } else if (open && typeahead(e.key)) {
+    } else if (open) {
+      if (typeahead(e.key)) e.preventDefault()
+    } else if (searchable && /^[\p{L}\p{N}+]$/u.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault()
+      openList(true, e.key)
     }
   }
 
@@ -166,16 +190,25 @@ export default function Select<T extends string | number>({
   }, [open, highlight])
 
   const selected = options.find(o => o.value === value)
+  const missing = !!required && (!selected || value === '')
+  const error = refused && missing
+  const name = ariaLabel ?? triggerRef.current?.labels?.[0]?.textContent ?? undefined
 
   return (
     <div className={`relative ${className.includes('w-full') ? 'block' : 'inline-flex align-top'} ${className}`}>
       <button
         ref={triggerRef}
+        id={id}
         type="button"
         role="combobox"
-        aria-haspopup="listbox"
+        aria-haspopup={searchable ? 'dialog' : 'listbox'}
         aria-expanded={open}
+        aria-controls={open ? popupId : undefined}
+        aria-activedescendant={open && !searchable && highlight >= 0 ? `${popupId}-${highlight}` : undefined}
         aria-label={ariaLabel}
+        aria-required={required || undefined}
+        aria-invalid={error || invalid}
+        aria-describedby={[describedBy, error && `${popupId}-error`].filter(Boolean).join(' ') || undefined}
         disabled={disabled}
         onClick={() => (open ? setOpen(false) : openList())}
         onKeyDown={onKey}
@@ -189,8 +222,39 @@ export default function Select<T extends string | number>({
         >
           {selected?.label || placeholder}
         </span>
+        {selected?.suffix && <> <span className="ms-1 me-auto shrink-0">{selected.suffix}</span></>}
         <Chevron open={open} tone={inheritColor ? 'opacity-80' : undefined} />
       </button>
+      {(required || autoComplete) && (
+        // Browsers check and fill only fields of their own. This one stays empty: they leave a filled one alone.
+        <input
+          type="text"
+          tabIndex={-1}
+          aria-hidden="true"
+          autoComplete={autoComplete ?? 'off'}
+          disabled={disabled}
+          required={missing}
+          value=""
+          onChange={e => {
+            const text = e.target.value
+            const same = options.find(o => [String(o.value), o.label].some(s => s && fold(s) === fold(text)))
+            const v = same ? same.value : fromAutofill?.(text)
+            const opt = options.find(o => o.value === v)
+            if (opt && !opt.disabled) onChange(opt.value)
+          }}
+          onInvalid={e => {
+            e.preventDefault()
+            setRefused(true)
+            triggerRef.current?.focus()
+          }}
+          className="sr-only start-0 top-0"
+        />
+      )}
+      {error && (
+        <p id={`${popupId}-error`} role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">
+          {tc('validation.required')}
+        </p>
+      )}
 
       <Popover
         open={open}
@@ -198,38 +262,27 @@ export default function Select<T extends string | number>({
         placement="bottom-start"
         sameWidth="min"
         onDismiss={() => setOpen(false)}
-        style={{ maxWidth: 'calc(100vw - 16px)' }}
-        className="bg-surface-elevated border border-border-default rounded-xl shadow-lg overflow-hidden"
+        style={{ maxWidth: 'calc(100vw - 16px)', overflowY: searchable ? 'hidden' : undefined }}
+        className={`ui-raised bg-surface-elevated border border-border-default rounded-xl shadow-lg overflow-hidden ${searchable ? 'flex w-72 flex-col' : ''}`}
+        {...(searchable && { id: popupId, role: 'dialog', 'aria-label': name, fit: true, aboveKeyboard: true })}
       >
-            <ul ref={listRef} role="listbox" aria-label={ariaLabel} className="max-h-[280px] max-md:max-h-[min(280px,calc(100dvh-1rem))] overflow-y-auto py-1">
-              {options.map((opt, i) => {
-                const sel = opt.value === value
-                return (
-                  <li
-                    key={`${String(opt.value)}-${i}`}
-                    role="option"
-                    aria-selected={sel}
-                    aria-disabled={opt.disabled || undefined}
-                    data-highlighted={highlight === i || undefined}
-                    onMouseEnter={() => setHighlight(i)}
-                    onClick={() => pick(i)}
-                    className={`px-4 py-2 max-md:py-3 text-sm flex items-start justify-between gap-2 ${
-                      opt.disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
-                    } ${highlight === i && !opt.disabled ? 'bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300' : 'text-foreground-secondary'} ${
-                      sel ? 'font-semibold text-accent-600 dark:text-accent-400' : ''
-                    }`}
-                  >
-                    <span className="min-w-0">
-                      <span lang={opt.lang} className="block truncate">{opt.label}</span>
-                      {opt.hint && <span className="block text-[10px] text-foreground-muted truncate">{opt.hint}</span>}
-                    </span>
-                    {sel && (
-                      <Check aria-hidden className="w-4 h-4 text-accent-500 shrink-0 mt-0.5" />
-                    )}
-                  </li>
-                )
-              })}
-        </ul>
+        {searchable ? (
+          <SearchList id={`${popupId}-list`} options={options} value={value} label={name} typed={typed} onPick={pick} onLeave={close} />
+        ) : (
+          <ul ref={listRef} id={popupId} role="listbox" aria-label={name} className="max-h-[280px] max-md:max-h-[min(280px,calc(100dvh-1rem))] overflow-y-auto py-1">
+            {options.map((opt, i) => (
+              <OptionRow
+                key={`${String(opt.value)}-${i}`}
+                id={`${popupId}-${i}`}
+                option={opt}
+                selected={opt.value === value}
+                highlighted={highlight === i}
+                onHover={() => setHighlight(i)}
+                onPick={() => pick(opt)}
+              />
+            ))}
+          </ul>
+        )}
       </Popover>
     </div>
   )
@@ -296,7 +349,10 @@ export function MultiSelect<T extends string | number>({
         for (let i = options.length - 1; i >= 0; i--) if (!options[i].disabled) { setHighlight(i); break }
       }
     } else if (e.key === 'Escape') {
+      if (!open) return
       e.preventDefault()
+      e.stopPropagation()
+      e.nativeEvent.stopImmediatePropagation()
       setOpen(false)
     } else if (e.key === 'Tab') {
       setOpen(false)

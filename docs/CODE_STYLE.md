@@ -106,6 +106,12 @@ Pages also read right to left. Use the classes that follow the text (`ms-`, `me-
 
 Enforced by `npm run check:rtl` (`[rtl]`, a shrink-only count per file in `scripts/rtl-allowlist/`; `--prune` lowers the counts of files that have fewer).
 
+## Lists, dates and questions
+
+Never the browser's own `<select>`, `<datalist>`, date or time field or `window.confirm`. `AdminSelect`, `TimeSelect` and `ui/DatePicker` in the admin and the controller, `ui/Select` (with `searchable` for a long list) in the shop and the owner portal, `ui/SuggestInput` for a text with suggestions, `useConfirm` and `usePrompt` for a question.
+
+Enforced by the unit test `packages/store-core/tests/lib/no-browser-controls.test.ts`.
+
 ## Phones
 
 Below 768 px every button, field, select, tab and pager button is 32 px, as on a computer, small marks get a 44 px tap area (`hit-44`), and pages follow one order. From 768 px up nothing changes. A control takes its height from the shared classes (`control-*`, `field-*`, `h-control`); one that sizes itself gets the phone size beside it (`h-9 max-md:h-control`). The rules, the page order and the why are in `docs/MOBILE_UI.md`.

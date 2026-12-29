@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Copy } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useConfirm } from '@/contexts/ConfirmContext'
 import { FormButton, FormField, TextInput, badgeCls } from '@/components/admin/kit'
 import Ltr from '@/components/ui/Ltr'
 
@@ -26,6 +27,7 @@ const URL_ = '/api/admin/integrations/stripe'
 
 export default function StripeCard() {
   const t = useTranslations('admin.core.integrations.stripe')
+  const confirm = useConfirm()
   const canWrite = useCanWrite('financial:write')
   const [status, setStatus] = useState<StripeStatus | null>(null)
   const [hidden, setHidden] = useState(false)
@@ -81,7 +83,7 @@ export default function StripeCard() {
   }
 
   async function disconnect() {
-    if (!window.confirm(t('disconnectConfirm'))) return
+    if (!(await confirm({ title: t('disconnect'), message: t('disconnectConfirm'), confirmLabel: t('disconnect'), variant: 'danger' }))) return
     setBusy('remove')
     const { ok, data } = await send('DELETE')
     setBusy(null)

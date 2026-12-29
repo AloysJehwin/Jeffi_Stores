@@ -9,6 +9,7 @@ import DatePicker from '@/components/ui/DatePicker'
 import IconButton from '@/components/ui/IconButton'
 import { btnGhost, btnPrimary, inputCls } from '@/components/admin/kit/core'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useConfirm } from '@/contexts/ConfirmContext'
 import type { Period } from '@/lib/overview/period'
 import type { StoreOption } from '@controller/lib/overviews/profitability'
 import type { Translate } from '@controller/components/controller/infrastructure/format'
@@ -208,6 +209,7 @@ export function BillForm({ period, stores, tenant, onCancel, onSaved }: { period
 /** Deletes a hand-entered bill. */
 export function DeleteBillButton({ id, label }: { id: string; label: string }) {
   const t = useTranslations('controller.console')
+  const confirm = useConfirm()
   const router = useRouter()
   const [pending, start] = useTransition()
   const [busy, setBusy] = useState(false)
@@ -223,7 +225,8 @@ export function DeleteBillButton({ id, label }: { id: string; label: string }) {
         size="sm"
         disabled={busy || pending}
         onClick={async () => {
-          if (!window.confirm(t('profitability.billForm.deleteConfirm', { label }))) return
+          const title = t('profitability.billForm.deleteLabel', { label })
+          if (!(await confirm({ title, message: t('profitability.billForm.deleteConfirm', { label }), variant: 'danger' }))) return
           setBusy(true)
           const error = await send(t, 'DELETE', `${API}?id=${encodeURIComponent(id)}`)
           setBusy(false)

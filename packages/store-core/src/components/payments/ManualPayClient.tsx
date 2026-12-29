@@ -8,6 +8,7 @@ import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useShopperPrices } from '@/components/visitor/useShopperPrices'
 import LocaleLink from '@/components/i18n/LocaleLink'
+import DatePicker from '@/components/ui/DatePicker'
 import { METHOD_FIELDS, methodNotes, payeeLabelKey, type PayeeField, type PublicManualMethod } from '@/lib/payments/manual-methods/catalog'
 import { normalizeReference, REFERENCE_MAX, referenceOk } from '@/lib/payments/manual-methods/reference'
 import { BankTransferLoading } from './BankTransferClient'
@@ -294,18 +295,19 @@ export default function ManualPayClient({ orderId, orderHref, headers }: { order
             <input id={`${uid}-ref`} value={reference} onChange={e => setReference(e.target.value)} maxLength={isIndia ? 100 : REFERENCE_MAX} autoComplete="off" spellCheck={false} aria-describedby={`${uid}-ref-hint`} className={`ui-input ${field} font-mono`} />
             <p id={`${uid}-ref-hint`} className="mt-1 text-xs text-foreground-muted">{t('manualPay.referenceHint', { method: method.name })}</p>
           </div>
-          <div className="grid grid-cols-2 items-end gap-3">
-            <div>
+          {/* Side by side while the date's words fit ("26 de dez. de 2026"), else one below the other. */}
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="min-w-[8rem] flex-1">
               <label htmlFor={`${uid}-amount`} className={label}>
                 {t('manualPay.amountField')}
               </label>
               <input id={`${uid}-amount`} value={amount ?? plain} onChange={e => setAmount(e.target.value)} inputMode="decimal" autoComplete="off" className={`ui-input ${field} tabular-nums`} />
             </div>
-            <div>
+            <div className="min-w-fit flex-1">
               <label htmlFor={`${uid}-date`} className={label}>
                 {t('manualPay.dateLabel')}
               </label>
-              <input id={`${uid}-date`} type="date" value={paidOn} max={today()} onChange={e => setPaidOn(e.target.value)} className={`ui-input ${field}`} />
+              <DatePicker id={`${uid}-date`} className="w-full" triggerClassName={`ui-input ${field} max-md:text-[16px]`} value={paidOn} max={today()} onChange={setPaidOn} />
             </div>
           </div>
 

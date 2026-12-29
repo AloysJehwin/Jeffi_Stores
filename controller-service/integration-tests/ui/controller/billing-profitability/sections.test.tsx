@@ -11,6 +11,7 @@ const d = vi.hoisted(() => ({
 }))
 vi.mock('@controller/app/(controller)/controller/billing/_components/profitability/data', () => d)
 vi.mock('@controller/app/(controller)/controller/_components/overview/data', () => ({}))
+vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => vi.fn() }))
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),

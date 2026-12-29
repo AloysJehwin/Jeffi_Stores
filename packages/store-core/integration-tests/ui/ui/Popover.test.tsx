@@ -53,6 +53,31 @@ describe('Popover', () => {
     expect(menu.style.top).toBe(`${window.innerHeight - 40 - 4 - 150}px`)
   })
 
+  it("keeps one that is typed in clear of a phone's keyboard", () => {
+    const vv = Object.assign(new EventTarget(), { height: 400, offsetTop: 100, scale: 1 })
+    Object.defineProperty(window, 'visualViewport', { configurable: true, value: vv })
+    const top = (aboveKeyboard?: boolean) => {
+      const { unmount } = render(
+        <Popover open anchor={point(500, 100)} placement="bottom-start" aboveKeyboard={aboveKeyboard} role="menu">
+          Menu
+        </Popover>
+      )
+      const at = screen.getByRole('menu').style.top
+      unmount()
+      return at
+    }
+    try {
+      expect(top()).toBe('528px')
+      // Up to the last 8 px of the 400 that show, which start at 100.
+      expect(top(true)).toBe(`${100 + 400 - 8 - 150}px`)
+      // Zoomed in with two fingers, not a keyboard.
+      vv.scale = 2
+      expect(top(true)).toBe('528px')
+    } finally {
+      delete (window as unknown as Record<string, unknown>).visualViewport
+    }
+  })
+
   it('renders in place when portal is off', () => {
     const { container } = render(
       <Popover open portal={false} anchor={point(10, 10)} role="menu">

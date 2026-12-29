@@ -2,6 +2,8 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react'
 
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => true, useHasScope: () => true }))
+const confirm = vi.hoisted(() => vi.fn(async (_o: unknown) => false))
+vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => confirm }))
 
 import StripeCard from '@/components/admin/integrations/StripeCard'
 
@@ -42,5 +44,18 @@ describe('StripeCard', () => {
     fireEvent.change(screen.getByLabelText(/restricted key/i), { target: { value: 'rk_test_abc' } })
     fireEvent.click(screen.getByRole('button', { name: /save/i }))
     await waitFor(() => expect(fetchMock.mock.calls.some(c => (c[1] as RequestInit | undefined)?.method === 'PUT')).toBe(true))
+  })
+
+  it('disconnects only on a yes in our own box', async () => {
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => ({ ok: true, status: 200, json: async () => ({ ...status, connected: true }) }))
+    vi.stubGlobal('fetch', fetchMock)
+    const sent = () => fetchMock.mock.calls.filter(c => c[1]?.method === 'DELETE').length
+    render(<StripeCard />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }))
+    await waitFor(() => expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'Disconnect', variant: 'danger' })))
+    expect(sent()).toBe(0)
+    confirm.mockResolvedValueOnce(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }))
+    await waitFor(() => expect(sent()).toBe(1))
   })
 })

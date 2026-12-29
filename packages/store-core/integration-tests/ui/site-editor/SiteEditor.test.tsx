@@ -154,6 +154,29 @@ describe('SiteEditor adding and removing', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete section' }))
     expect(screen.queryByRole('button', { name: 'New section' })).toBeNull()
   })
+
+  it('adds a starter slide after the section', async () => {
+    const { save } = setup()
+    fireEvent.click(await screen.findByRole('button', { name: 'Hero' }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Add a slide after this section' }))
+    // The product slide needs a page with store data.
+    expect(screen.queryByRole('option', { name: /Product spotlight/ })).toBeNull()
+    fireEvent.click(screen.getByRole('option', { name: /^Quote/ }))
+    await waitFor(() => expect(save).toHaveBeenCalled(), { timeout: 3000 })
+    const sent = save.mock.calls.at(-1)![0] as PageDoc
+    expect(sent.order).toHaveLength(3)
+    expect(sent.blocks[sent.order[1]].props.label).toBe('Quote')
+  })
+
+  it('deletes the selected element with Delete, but not from a dropdown', async () => {
+    setup()
+    await screen.findByRole('button', { name: 'Hero' })
+    await fromCanvas({ type: 'select', block: 'a', id: 'e2' })
+    fireEvent.keyDown(await screen.findByRole('combobox', { name: 'Add a slide after this section' }), { key: 'Backspace' })
+    expect(screen.getByDisplayValue('Hello')).toBeInTheDocument()
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Hero' }), { key: 'Delete' })
+    await waitFor(() => expect(screen.queryByDisplayValue('Hello')).toBeNull())
+  })
 })
 
 describe('SiteEditor pictures and links', () => {
