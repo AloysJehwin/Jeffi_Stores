@@ -138,8 +138,23 @@ describe('the Showcase site builder in the templates', () => {
     expect(to('ask_missing', 'no_answer')).toEqual(['watch'])
     expect(to('ask_missing', 'failed')).toEqual(['ask_alert'])
     expect(g.nodes.find(n => n.id === to('ask_missing', 'stopped')[0])).toMatchObject({ type: 'end', config: { outcome: 'opted_out' } })
-    expect(g.nodes.find(n => n.id === 'ask_apply')!.config).toMatchObject({ operation: 'update', instruction: expect.stringContaining('{{nodes.ask_missing.answer}}') })
-    for (const id of ['ask_check', 'ask_apply', 'ask_tell', 'ask_alert']) expect(g.edges.some(e => e.from === id && e.fromPort === 'error'), id).toBe(true)
+    // The answer is read for details, never run as a change to the page.
+    expect(g.nodes.find(n => n.id === 'ask_apply')).toMatchObject({ type: 'showcase', config: { resource: 'site', operation: 'details', text: '{{nodes.ask_missing.answer}}' } })
+    expect(g.nodes.filter(n => n.config?.operation === 'update' && JSON.stringify(n.config).includes('ask_missing'))).toEqual([])
+    expect(to('ask_apply', 'saved')).toEqual(['ask_tell'])
+    expect(to('ask_tell', 'out')).toEqual(['watch'])
+    // A no ends the run as not interested: the team hears of it, and no wait, call or message follows.
+    expect(to('ask_apply', 'no')).toEqual(['ask_no'])
+    expect(g.nodes.find(n => n.id === 'ask_no')).toMatchObject({ type: 'team', config: { operation: 'notify_staff', message: '{{nodes.ask_missing.answer}}' } })
+    for (const port of ['out', 'error']) expect(to('ask_no', port)).toEqual(['ask_declined'])
+    expect(g.nodes.find(n => n.id === 'ask_declined')).toMatchObject({ type: 'end', config: { outcome: 'not_interested' } })
+    expect(g.edges.filter(e => e.from === 'ask_declined')).toEqual([])
+    // Anything else (a question, a voice note, a picture) is the team's: the existing replied way, without an automatic call.
+    for (const port of ['other', 'error']) expect(to('ask_apply', port)).toEqual(['ask_other'])
+    expect(g.nodes.find(n => n.id === 'ask_other')!.config).toMatchObject({ operation: 'notify_staff', message: '{{nodes.ask_missing.answer}}{{nodes.ask_apply.note}}' })
+    for (const port of ['out', 'error']) expect(to('ask_other', port)).toEqual(['in_chat'])
+    expect(g.nodes.find(n => n.id === 'in_chat')).toMatchObject({ type: 'end', config: { outcome: 'replied' } })
+    for (const id of ['ask_check', 'ask_apply', 'ask_tell', 'ask_alert', 'ask_no', 'ask_other']) expect(g.edges.some(e => e.from === id && e.fromPort === 'error'), id).toBe(true)
   })
 
   it('a preview that does not go out is tried again 10 minutes later, in calling hours, before the team hears of it', async () => {

@@ -5,6 +5,7 @@ import { withRefusal } from '../../send-refusal'
 import { sendOnce } from './send-once'
 import { attributeMessage } from './shared'
 import { showcaseChange, showcaseCompose, showcaseCopy, showcaseFacts, showcasePictures, showcasePreview, showcasePublish, showcaseQa } from './showcase'
+import { showcaseDetails } from './showcase-details'
 import { isKeepWaiting, isReWait, type KeepWaiting, type NodeContext, type NodeExecutor, type ReWait, type ResumeResult } from './types'
 
 // Showcase (service node): the contact's website, from facts to live. Each operation runs the code of the old Showcase nodes
@@ -193,6 +194,8 @@ export const showcase: NodeExecutor = {
         if (isDry(ctx)) return dryOut('update', { instruction })
         return settle(await showcaseChange.execute(subCtx(ctx, { instruction })), ['done'])
       }
+      case 'site.details':
+        return showcaseDetails.execute(ctx)
       case 'site.send_link': {
         const kind = ['preview', 'live', 'claim'].includes(String(c.link)) ? String(c.link) : 'preview'
         // Asked again, the preview goes only when the owner lost it; the tool says alreadySent otherwise.

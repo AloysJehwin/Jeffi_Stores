@@ -25,6 +25,7 @@ vi.mock('@/lib/support/translate', () => ({
 vi.mock('@controller/lib/team-whatsapp/timeline', () => import('./team-timeline-stub'))
 
 import { briefFromArgs, handleOutreachInbound, isOptOut, OPT_OUT_CONFIRMATION, replyLanguage, routeOutreachWhatsApp } from '@controller/lib/outreach/inbound'
+import { saidNo } from '@controller/lib/outreach/said-no'
 
 let db: FakeDb
 const msg = (text: string, id = 'wamid.1') => ({ from: 'whatsapp:+919876543210', text, providerMessageId: id, receivedAt: new Date() })
@@ -54,6 +55,20 @@ describe('isOptOut', () => {
     '%s does not',
     text => expect(isOptOut(text)).toBe(false)
   )
+})
+
+describe('saidNo', () => {
+  it.each([
+    'Not interested, thanks', 'We are not interested', 'vendam', 'Vendam sir 🙏', 'Please remove my website', 'please remove it', 'No thanks',
+    'no', 'Kindly delete my website.', "I don't want a website", 'नहीं चाहिए', 'वेबसाइट नहीं चाहिए', 'nahi chahiye bhai', 'मुझे रुचि नहीं है',
+    'வேண்டாம்', 'எனக்கு ஆர்வம் இல்லை', 'website vendam anna', 'వద్దు', 'ಬೇಡ', 'വേണ്ട', 'नको', 'লাগবে না', 'નથી જોઈતું',
+  ])('%s is a no', text => expect(saidNo(text)).toBe(true))
+
+  it.each([
+    "Don't show my phone number", 'போன் நம்பர் போட வேண்டாம்', 'Remove my website\'s old photo', 'Please remove the price list from the page',
+    "I don't want the website to show my number", 'No interest on EMI, open 9 to 9', 'नहीं, हम रविवार को भी खुले हैं', 'Not on Sundays',
+    "Don't call before 10", 'Thank you', 'Open 10 am to 9 pm, 12 Main Road', '',
+  ])('%s is not', text => expect(saidNo(text)).toBe(false))
 })
 
 describe('replyLanguage', () => {

@@ -1130,11 +1130,11 @@
         {
           "id": "ask_apply",
           "type": "showcase",
-          "label": "Add the answer to the site",
+          "label": "Save the details in the answer",
           "config": {
             "resource": "site",
-            "operation": "update",
-            "instruction": "Add these details the owner sent on WhatsApp: {{nodes.ask_missing.answer}}"
+            "operation": "details",
+            "text": "{{nodes.ask_missing.answer}}"
           },
           "position": {
             "x": 5560,
@@ -1151,12 +1151,60 @@
           "config": {
             "operation": "notify_staff",
             "title": "{{lead.business_name}} sent the missing details",
-            "message": "{{nodes.ask_missing.answer}}{{nodes.ask_apply.error}}",
+            "message": "{{nodes.ask_missing.answer}}",
             "severity": "info"
           },
           "position": {
             "x": 5820,
             "y": -720
+          },
+          "settings": {
+            "onError": "errorOutput"
+          }
+        },
+        {
+          "id": "ask_no",
+          "type": "team",
+          "label": "Tell the team",
+          "config": {
+            "operation": "notify_staff",
+            "title": "{{lead.business_name}} said no on WhatsApp",
+            "message": "{{nodes.ask_missing.answer}}",
+            "severity": "info"
+          },
+          "position": {
+            "x": 5820,
+            "y": -880
+          },
+          "settings": {
+            "onError": "errorOutput"
+          }
+        },
+        {
+          "id": "ask_declined",
+          "type": "end",
+          "label": "Not interested",
+          "config": {
+            "outcome": "not_interested"
+          },
+          "position": {
+            "x": 6080,
+            "y": -880
+          }
+        },
+        {
+          "id": "ask_other",
+          "type": "team",
+          "label": "Tell the team",
+          "config": {
+            "operation": "notify_staff",
+            "title": "{{lead.business_name}} answered on WhatsApp",
+            "message": "{{nodes.ask_missing.answer}}{{nodes.ask_apply.note}}",
+            "severity": "info"
+          },
+          "position": {
+            "x": 5820,
+            "y": -1040
           },
           "settings": {
             "onError": "errorOutput"
@@ -3191,16 +3239,52 @@
           "to": "ask_stopped"
         },
         {
-          "id": "ask_apply.out>ask_tell",
+          "id": "ask_apply.saved>ask_tell",
           "from": "ask_apply",
-          "fromPort": "out",
+          "fromPort": "saved",
           "to": "ask_tell"
         },
         {
-          "id": "ask_apply.error>ask_tell",
+          "id": "ask_apply.no>ask_no",
+          "from": "ask_apply",
+          "fromPort": "no",
+          "to": "ask_no"
+        },
+        {
+          "id": "ask_apply.other>ask_other",
+          "from": "ask_apply",
+          "fromPort": "other",
+          "to": "ask_other"
+        },
+        {
+          "id": "ask_apply.error>ask_other",
           "from": "ask_apply",
           "fromPort": "error",
-          "to": "ask_tell"
+          "to": "ask_other"
+        },
+        {
+          "id": "ask_no.out>ask_declined",
+          "from": "ask_no",
+          "fromPort": "out",
+          "to": "ask_declined"
+        },
+        {
+          "id": "ask_no.error>ask_declined",
+          "from": "ask_no",
+          "fromPort": "error",
+          "to": "ask_declined"
+        },
+        {
+          "id": "ask_other.out>in_chat",
+          "from": "ask_other",
+          "fromPort": "out",
+          "to": "in_chat"
+        },
+        {
+          "id": "ask_other.error>in_chat",
+          "from": "ask_other",
+          "fromPort": "error",
+          "to": "in_chat"
         },
         {
           "id": "ask_tell.out>watch",
