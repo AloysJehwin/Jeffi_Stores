@@ -8,7 +8,7 @@ import { SIZE } from '@/lib/site/studio/element-ai'
 import type { PictureShape } from '@/lib/showcase/spots'
 import type { ShowcaseSiteRow } from '@/lib/showcase/store'
 import { SHOWCASE_PICTURE_PRICE_INR } from '@/lib/showcase/types'
-import { ensureShowcaseWorkspace } from '@/lib/showcase/workspace'
+import { ensureShowcaseWorkspace, welcomeCreditDue } from '@/lib/showcase/workspace'
 import { SIGNUP_CREDIT_INR } from '@/lib/tenant-registry/tenants'
 import { showcaseWalletTenant } from '@controller/lib/showcase/billing'
 import { WALLET_URL } from './build'
@@ -79,10 +79,15 @@ export interface PicturePrice {
 /** What a made picture costs and whether the site's wallet covers it. */
 export async function picturePrice(site: ShowcaseSiteRow): Promise<PicturePrice> {
   const price: PicturePrice = { priceInr: SHOWCASE_PICTURE_PRICE_INR, topUpUrl: WALLET_URL }
-  const tenantId = await showcaseWalletTenant(site).catch(() => undefined)
+  let tenantId = await showcaseWalletTenant(site).catch(() => undefined)
   if (tenantId === undefined) return price
-  // Read only: a site without a wallet yet gets one, with the welcome credit, when its first picture is paid for.
-  if (!tenantId) return { ...price, balanceInr: SIGNUP_CREDIT_INR, canPay: SIGNUP_CREDIT_INR >= SHOWCASE_PICTURE_PRICE_INR }
+  if (!tenantId) {
+    // An owner who never had a workspace gets one, with the welcome credit, when the first picture is paid for. Any
+    // other owner's site gets its business's workspace now, without a credit, so its wallet can be topped up.
+    if (await welcomeCreditDue(site.ownerId).catch(() => false)) return { ...price, balanceInr: SIGNUP_CREDIT_INR, canPay: SIGNUP_CREDIT_INR >= SHOWCASE_PICTURE_PRICE_INR }
+    tenantId = await ensureShowcaseWorkspace(site).catch(() => null)
+    if (!tenantId) return price
+  }
   const w = await walletCanPay(tenantId, SHOWCASE_PICTURE_PRICE_INR).catch(() => null)
   return w ? { ...price, canPay: w.ok, ...(w.unlimited ? {} : { balanceInr: w.balance }) } : price
 }

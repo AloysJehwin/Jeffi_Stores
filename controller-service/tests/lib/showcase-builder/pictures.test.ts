@@ -1,12 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const { findStock, copyStock, generateImage, runPaid, canPay, walletTenant, workspace, PaidError } = vi.hoisted(() => {
+const { findStock, copyStock, generateImage, runPaid, canPay, walletTenant, workspace, creditDue, PaidError } = vi.hoisted(() => {
   class PaidError extends Error {
     constructor(public code: string, public status: number, public balanceInr = 0, public neededInr = 0) {
       super(code)
     }
   }
-  return { findStock: vi.fn(), copyStock: vi.fn(), generateImage: vi.fn(), runPaid: vi.fn(), canPay: vi.fn(), walletTenant: vi.fn(), workspace: vi.fn(), PaidError }
+  return { findStock: vi.fn(), copyStock: vi.fn(), generateImage: vi.fn(), runPaid: vi.fn(), canPay: vi.fn(), walletTenant: vi.fn(), workspace: vi.fn(), creditDue: vi.fn(async () => true), PaidError }
 })
 vi.mock('server-only', () => ({}))
 vi.mock('@/lib/ai/stock', () => ({ findStock, copyStock }))
@@ -14,7 +14,7 @@ vi.mock('@/lib/ai/media', () => ({ generateImage }))
 vi.mock('@/lib/ai/paid-generation', () => ({ runPaidGeneration: runPaid, PaidGenerationError: PaidError }))
 vi.mock('@/lib/payments/wallet', () => ({ walletCanPay: canPay }))
 vi.mock('@/lib/site/studio/element-ai', () => ({ SIZE: { wide: [1536, 864], landscape: [1344, 1008], portrait: [960, 1200], square: [1024, 1024] } }))
-vi.mock('@/lib/showcase/workspace', () => ({ ensureShowcaseWorkspace: workspace }))
+vi.mock('@/lib/showcase/workspace', () => ({ ensureShowcaseWorkspace: workspace, welcomeCreditDue: creditDue }))
 vi.mock('@/lib/tenant-registry/tenants', () => ({ SIGNUP_CREDIT_INR: 100 }))
 vi.mock('@controller/lib/showcase/billing', () => ({ showcaseWalletTenant: walletTenant }))
 vi.mock('@controller/lib/showcase-builder/build', () => ({ WALLET_URL: '/dashboard/wallet' }))
@@ -29,6 +29,7 @@ const site = { id: 'site-1', slug: 'brownies', business: { name: 'Brownie House'
 beforeEach(() => {
   vi.clearAllMocks()
   walletTenant.mockResolvedValue('t-1')
+  creditDue.mockResolvedValue(true)
   canPay.mockResolvedValue({ ok: true, balance: 100, floor: 0, unlimited: false, shortInr: 0 })
   runPaid.mockImplementation(async (_o: unknown, fn: () => Promise<unknown>) => ({ result: await fn(), chargedInr: 20 }))
   generateImage.mockResolvedValue({ images: [{ url: 'https://cdn.test/made.webp' }] })
@@ -76,6 +77,17 @@ describe('a picture made by AI', () => {
     walletTenant.mockRejectedValue(new Error('db'))
     expect(await picturePrice(site)).toEqual({ priceInr: 20, topUpUrl: '/dashboard/wallet' })
     expect(workspace).not.toHaveBeenCalled()
+  })
+
+  it('promises the welcome credit only to an owner who never had a workspace; another gets the business\'s wallet now, to top up', async () => {
+    walletTenant.mockResolvedValue(null)
+    creditDue.mockResolvedValue(false)
+    workspace.mockResolvedValue('tenant-new')
+    canPay.mockResolvedValue({ ok: false, balance: 0, shortInr: 20 })
+    expect(await picturePrice(site)).toEqual({ priceInr: 20, topUpUrl: '/dashboard/wallet', canPay: false, balanceInr: 0 })
+    expect(canPay).toHaveBeenLastCalledWith('tenant-new', 20)
+    workspace.mockResolvedValue(null)
+    expect(await picturePrice(site)).toEqual({ priceInr: 20, topUpUrl: '/dashboard/wallet' })
   })
 
   it('charges the flat price and makes it in the shape asked for', async () => {
