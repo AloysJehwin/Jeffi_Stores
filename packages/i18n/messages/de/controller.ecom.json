@@ -2177,7 +2177,8 @@
     "secure": {
       "title": "Sichere UPI-Zahlung",
       "note": "Ihre UPI-PIN geben Sie nur in Ihrer eigenen UPI-App ein. Wir fragen nie danach."
-    }
+    },
+    "breakdownOwn": "Sie zahlen <strong>{total}</strong>. Nach der Zahlung erhalten Sie die Rechnung per E-Mail."
   },
   "ledger": {
     "title": "Auszahlungsabrechnungen",

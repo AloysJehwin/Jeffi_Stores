@@ -21,11 +21,13 @@ vi.mock('@/lib/tenant-registry', () => ({
   }),
 }))
 vi.mock('@/lib/controller-auth/audit', () => ({ controllerAudit: vi.fn(async () => {}) }))
+vi.mock('@/lib/payments/wallet', () => ({ setWalletRate: vi.fn(async () => ({ ok: true, moved: -36.08 })) }))
 vi.mock('@controller/lib/region/intl-billing', () => ({ intlBillingEnabled: vi.fn(async () => state.on) }))
 vi.mock('@controller/lib/region/tenant-region', () => ({ readTenantRegion: vi.fn(async () => ({ country: state.country, isIndia: state.country === 'IN' })) }))
 
 import { PROPOSAL_RATES_AS_OF, PROPOSED_SETS, localMonthly, localUnit } from '@jeffi/pricing'
 import { controllerAudit } from '@/lib/controller-auth/audit'
+import { setWalletRate } from '@/lib/payments/wallet'
 import { intlBillingEnabled } from '@controller/lib/region/intl-billing'
 import {
   RUPEES, confirmDraft, countryMoney, discardDraft, draftProposal, fixTenantPrices, moveTenantPrices, saveDraft, storeTerms,
@@ -223,5 +225,15 @@ describe("a store's version", () => {
     expect(await moveTenantPrices('t1', 'set-us-2', 'US', actor)).toBe(true)
     expect(asked('INSERT INTO tenant_price_sets')[1].sql).toContain('confirmed_at IS NOT NULL')
     expect(controllerAudit).toHaveBeenCalledWith(expect.objectContaining({ action: 'move_prices', entityType: 'tenant', entityId: 't1' }))
+    expect(setWalletRate).not.toHaveBeenCalled()
+  })
+
+  it("keeps a wallet's balance in its currency when the store moves", async () => {
+    state.rows = {
+      'INSERT INTO tenant_price_sets': [{ set_id: 'set-us-2' }],
+      'JOIN country_price_sets': [row({ id: 'set-us-2', rate: 0.0126, factor: 1.1, rate_as_of: '2027-02-01' })],
+    }
+    expect(await moveTenantPrices('t1', 'set-us-2', 'US', actor)).toBe(true)
+    expect(setWalletRate).toHaveBeenCalledWith('t1', { currency: 'USD', perInr: 0.0126 * 1.1, setId: 'set-us-2' }, { note: 'Prices of 2027-02-01: balance kept in USD' })
   })
 })

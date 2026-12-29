@@ -2177,7 +2177,8 @@
     "secure": {
       "title": "Secure UPI payment",
       "note": "You enter your UPI PIN only in your own UPI app. We never ask for it."
-    }
+    },
+    "breakdownOwn": "You pay <strong>{total}</strong>. The invoice is emailed after payment."
   },
   "ledger": {
     "title": "Settlement ledger",

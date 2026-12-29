@@ -33,6 +33,10 @@ ALTER TABLE ONLY public.tenant_wallets ADD CONSTRAINT tenant_wallets_tenant_id_k
 ALTER TABLE ONLY public.wallet_ledger  ADD CONSTRAINT wallet_ledger_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.wallet_ledger  ADD CONSTRAINT wallet_ledger_entry_type_check
     CHECK (entry_type IN ('recharge','debit','adjustment'));
+ALTER TABLE ONLY public.tenant_wallets ADD CONSTRAINT tenant_wallets_shown_currency_check
+    CHECK ((shown_currency IS NULL AND per_inr IS NULL) OR (shown_currency ~ '^[A-Z]{3}$' AND per_inr > 0));
+ALTER TABLE ONLY public.wallet_ledger  ADD CONSTRAINT wallet_ledger_currency_check
+    CHECK ((currency IS NULL) = (amount_minor IS NULL) AND (currency IS NULL OR currency ~ '^[A-Z]{3}$'));
 
 ALTER TABLE ONLY public.provisioning_jobs     ADD CONSTRAINT provisioning_jobs_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.tenant_migration_runs ADD CONSTRAINT tenant_migration_runs_pkey PRIMARY KEY (id);

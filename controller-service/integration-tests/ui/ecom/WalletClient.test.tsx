@@ -179,6 +179,37 @@ describe('WalletClient', () => {
     expect(opened[0].config).toEqual({ display: 'card only' })
   })
 
+  it('shows, tops up and lists a store paying in its own currency in it, without GST or rupees', async () => {
+    const opened: any[] = []
+    ;(window as any).Razorpay = class {
+      constructor(public o: any) {
+        opened.push(o)
+      }
+      open() {
+        this.o.handler({ razorpay_payment_id: 'pay_usd', razorpay_order_id: 'order_usd', razorpay_signature: 'sig' })
+      }
+    }
+    const f = vi.fn<(...a: any[]) => any>(async (url: string) => ({ ok: true, json: async () => (url.endsWith('create-order') ? { orderId: 'order_usd', amount: 2000, currency: 'USD' } : { ok: true }) }))
+    vi.stubGlobal('fetch', f)
+    const rows = [
+      { entry_type: 'debit', category: 'showcase', amount: -4.99, note: null, occurred_at: today },
+      { entry_type: 'recharge', category: null, amount: 10, note: null, occurred_at: '2026-11-01T10:00:00Z' },
+    ]
+    view({ pay: 'card', usdRate: 88, own: { currency: 'USD', min: 2, amounts: [10, 20, 50, 100] }, initial: { balance: 5.01, ledger: rows } })
+    expect(screen.getByText('$5.01')).toBeInTheDocument()
+    expect(screen.getAllByText('+$10.00').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('−$4.99').length).toBeGreaterThan(0)
+    expect(screen.getByText(/The invoice is emailed after payment/)).toHaveTextContent('You pay $20. The invoice is emailed after payment.')
+    expect(screen.queryByText(/rupees|GST|₹/)).toBeNull()
+    fireEvent.change(screen.getByLabelText('Custom amount'), { target: { value: '1' } })
+    expect(screen.getByText('The minimum top-up is $2.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '$50' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Pay $50' }))
+    expect(await screen.findByText(/Added \$50 to your wallet/)).toBeInTheDocument()
+    expect(JSON.parse(sent(f)[0][1].body)).toEqual({ amount: 50 })
+    expect(opened[0]).toMatchObject({ amount: 2000, currency: 'USD', config: { display: 'card only' } })
+  })
+
   it('pays by UPI when UPI is enabled, without creating a Razorpay order', () => {
     const f = vi.fn<(...a: any[]) => any>()
     vi.stubGlobal('fetch', f)

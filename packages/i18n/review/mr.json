@@ -32285,6 +32285,7 @@
   "controller.ecom.wallet.amount": "claude (session translation)",
   "controller.ecom.wallet.balance": "claude (session translation)",
   "controller.ecom.wallet.breakdown": "claude (session translation)",
+  "controller.ecom.wallet.breakdownOwn": "claude (session translation)",
   "controller.ecom.wallet.browseServices": "claude (session translation)",
   "controller.ecom.wallet.cancelled": "claude (session translation)",
   "controller.ecom.wallet.checkoutDescription": "claude (session translation)",

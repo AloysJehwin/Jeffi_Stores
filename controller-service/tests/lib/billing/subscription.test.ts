@@ -29,6 +29,8 @@ vi.mock('@controller/lib/payments/razorpay-subscriptions', () => ({ ...rz, centr
 // What the store is charged in (country-prices.ts storeMoney): rupees in India by default.
 const prices = vi.hoisted(() => ({ storeMoney: vi.fn(), fixTenantPrices: vi.fn() }))
 vi.mock('@controller/lib/region/country-prices', () => prices)
+const wallet = vi.hoisted(() => ({ setWalletRate: vi.fn(async () => ({ ok: true, moved: 0 })) }))
+vi.mock('@/lib/payments/wallet', () => wallet)
 
 import { applyChange, planChange, isPaying } from '@controller/lib/billing/subscription'
 import { PaymentAbroadOff } from '@controller/lib/region/intl-billing'
@@ -380,6 +382,7 @@ describe("applyChange in the store's own currency", () => {
     const insert = db.calls.find(c => c.sql.includes('INSERT INTO billing_subscriptions'))!
     expect(insert.params.slice(14, 16)).toEqual(['USD', 1 / 0.012])
     expect(prices.fixTenantPrices).toHaveBeenCalledWith(T, 'US', null, 'set-us')
+    expect(wallet.setWalletRate).toHaveBeenCalledWith(T, expect.objectContaining({ currency: 'USD', perInr: 0.012 * 1.1, setId: 'set-us' }), { first: true })
     expect(db.calls.filter(c => c.sql.includes('INSERT INTO billing_lines')).map(c => [c.params[1], c.params[3], c.params[8]])).toEqual([
       ['store_plan', 3999, 'USD'],
       ['ad_free', 699, 'USD'],

@@ -49,7 +49,7 @@ async function creditWalletTopup(payment: any) {
   const { getCentralRazorpay } = await import('@/lib/payments/razorpay')
   const order = payment.order_id ? await (await getCentralRazorpay()).orders.fetch(payment.order_id).catch(() => null) : null
   const { creditTopup } = await import('@/lib/billing/topup')
-  await creditTopup({ tenantId, paymentId: payment.id, paidPaise: Number(payment.amount), notes: (order?.notes as any) ?? payment.notes }).catch(() => {})
+  await creditTopup({ tenantId, paymentId: payment.id, paidPaise: Number(payment.amount), currency: payment.currency, notes: (order?.notes as any) ?? payment.notes }).catch(() => {})
 }
 
 export async function onPaymentFailed(payment: any, ctx: EventContext) {

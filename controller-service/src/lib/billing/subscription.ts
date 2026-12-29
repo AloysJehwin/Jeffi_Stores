@@ -35,9 +35,10 @@ import { periodPaise, prepaidPeriod, type LineCoupon, type SubscriptionCoupon } 
 import { CouponHoldLost, firstCheckoutCoupons, type CheckoutCoupons } from './coupons'
 export { CouponHoldLost }
 import { holdBenefit, releaseBenefits } from '@controller/lib/platform-coupons/claims'
-import { fixTenantPrices, storeMoney, type StoreMoney } from '@controller/lib/region/country-prices'
+import { storeMoney, type StoreMoney } from '@controller/lib/region/country-prices'
 import { RUPEE } from '@jeffi/pricing'
 import { billRefusal, couponsApply, lineMinor, logRefusal, rebill, specSize, storePlanKey, type PlanKey } from './currency'
+import { holdWalletRate, walletRateOf } from './wallet-currency'
 
 // One Razorpay subscription per workspace, its amount the sum of its lines (docs/plans/SUBSCRIPTION_BILLING_PLAN.md).
 // Razorpay rejects subscriptions.update for UPI and eMandate, so every change of amount is a replacement: a new
@@ -541,8 +542,9 @@ export async function applyChange(tenantId: string, change: Change, payer: Payer
     : null
   const couponCol = coupons?.state ?? carried
 
-  // The first bill in the store's own currency keeps the version it was priced at (country-prices.ts).
-  if (isFirst && m.terms.set && currency !== RUPEE) await fixTenantPrices(tenantId, m.terms.set.country, null, m.terms.set.id)
+  // The first bill in the store's own currency keeps the version it was priced at, and its wallet is shown in it.
+  const own = isFirst ? walletRateOf(m.terms) : null
+  if (own) await holdWalletRate(tenantId, own)
   const id = (await pool.query<{ id: string }>(`SELECT public.uuid_generate_v4() AS id`)).rows[0].id
   const created = await createBillingSubscription({
     interval: p.interval,

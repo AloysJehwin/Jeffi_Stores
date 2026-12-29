@@ -36074,6 +36074,7 @@
   "controller.ecom.wallet.balance": "claude-opus-5-5",
   "controller.ecom.wallet.breakdown": "claude-opus-5-5",
   "controller.ecom.wallet.breakdownAbroad": "claude-opus-5-5",
+  "controller.ecom.wallet.breakdownOwn": "claude (session translation)",
   "controller.ecom.wallet.breakdownUsd": "claude-opus-5-5",
   "controller.ecom.wallet.browseServices": "claude-opus-5-5",
   "controller.ecom.wallet.cancelled": "claude-opus-5-5",

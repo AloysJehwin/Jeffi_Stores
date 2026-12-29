@@ -5,6 +5,7 @@ import {
 } from '@jeffi/pricing'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { controllerAudit } from '@/lib/controller-auth/audit'
+import { setWalletRate } from '@/lib/payments/wallet'
 import { PLATFORM_CURRENCY } from '@/hooks/usePlatformMoney'
 import { HOME_COUNTRY, SIGNUP_ALLOWLIST, normalCountry } from './signup-countries'
 import { intlBillingEnabled } from './intl-billing'
@@ -197,6 +198,12 @@ export async function moveTenantPrices(tenantId: string, setId: string, country:
     actorId: actor.id, actorEmail: actor.email, action: 'move_prices', entityType: 'tenant', entityId: tenantId,
     summary: `Store moved to the ${country} prices ${setId}`, metadata: { setId, country }, request: request ?? null,
   })
+  // A wallet shown in the store's currency keeps its balance there: one adjusting entry at the new version's rate.
+  const set = await tenantSet(tenantId)
+  if (set && set.currency !== PLATFORM_CURRENCY) {
+    const w = await setWalletRate(tenantId, { currency: set.currency, perInr: perInr(set), setId: set.id }, { note: `Prices of ${set.rateAsOf}: balance kept in ${set.currency}` })
+    if (!w.ok) console.error(`[wallet] ${tenantId}: not moved to ${set.id}: ${w.error}`)
+  }
   return true
 }
 

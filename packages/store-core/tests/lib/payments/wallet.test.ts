@@ -35,6 +35,7 @@ import {
   correctWalletDebitForAwb,
   settleDelhiveryCostToWallet,
   reconcileDelhiveryBilling,
+  setWalletRate,
 } from '@/lib/payments/wallet'
 
 const T = '11111111-1111-4111-8111-111111111111'
@@ -529,5 +530,86 @@ describe('shipping margin: every Delhivery-cost target nets to cost x 1.4', () =
     const r = await reconcileDelhiveryBilling([{ awb: 'A1', billedAmount: 100 }], T, '2026-11')
     expect(r).toEqual([{ awb: 'A1', outcome: 'skipped', delta: 0 }])
     expect(ledgerInserts()).toHaveLength(0)
+  })
+})
+
+describe('a wallet shown in the store\'s own currency', () => {
+  // A made-up US version: 0.012 dollars a rupee, factor 1.1 → 0.0132 a rupee; ₹757.58 shows as $10.00.
+  const usd = (balance: string, extra: Record<string, unknown> = {}) => ({ rows: [{ balance, min_balance: '0', shown_currency: 'USD', per_inr: '0.0132', price_set_id: 'set-1', ...extra }] })
+  const ledgerInsert = () => clientQuery.mock.calls.find(c => String(c[0]).startsWith('INSERT INTO wallet_ledger'))
+  const moved = () => clientQuery.mock.calls.find(c => String(c[0]).startsWith('UPDATE tenant_wallets SET balance'))?.[1][1]
+
+  it('credits a $10 top-up as exactly $10.00, whatever cents the balance had', async () => {
+    txScript([{ rowCount: 0 }, usd('100.37'), { rowCount: 1 }, { rows: [{ balance: '857.58' }] }])
+    expect(await rechargeWallet({ tenantId: T, amountInr: 757.58, own: { currency: 'USD', minor: 1000 }, externalRef: 'pay_usd' })).toEqual({ ok: true, balance: 857.58 })
+    expect(ledgerInsert()![0]).toContain('currency, amount_minor')
+    expect(ledgerInsert()![1]).toEqual([T, 757.21, 'pay_usd', 'Wallet recharge', 'USD', 1000])
+    expect(moved()).toBe(757.21)
+  })
+
+  it('takes a list price at its cents, and records a rupee price as the cents it shows', async () => {
+    txScript([{ rowCount: 0 }, usd('757.58'), { rowCount: 0 }, { rowCount: 1 }, { rows: [{ balance: '379.55' }] }])
+    expect(await debitWallet({ tenantId: T, amountInr: 1, category: 'showcase', externalRef: 'site-1', note: 'Site', floorInr: 0, own: { currency: 'USD', minor: 499 } })).toEqual({ ok: true, charged: true, balance: 379.55 })
+    expect(ledgerInsert()![1]).toEqual([T, 'showcase', -378.03, 'site-1', 'Site', 'USD', -499])
+    vi.clearAllMocks()
+    txScript([{ rowCount: 0 }, usd('757.58'), { rowCount: 0 }, { rowCount: 1 }, { rows: [{ balance: '657.58' }] }])
+    await debitWallet({ tenantId: T, amountInr: 100, category: 'domain', externalRef: 'domain:1', note: 'Domain', floorInr: 0 })
+    expect(ledgerInsert()![1]).toEqual([T, 'domain', -100, 'domain:1', 'Domain', 'USD', -132])
+  })
+
+  it('refunds a charge with exactly the cents it took', async () => {
+    txScript([{ rowCount: 0 }, usd('379.55'), { rows: [{ currency: 'USD', amount_minor: '-499' }] }, { rowCount: 1 }, { rows: [{ balance: '757.58' }] }])
+    expect(await creditWallet({ tenantId: T, amountInr: 380, category: 'showcase', externalRef: 'site-1:rf', note: 'Refund', refundOf: 'site-1' })).toEqual({ ok: true, credited: true, balance: 757.58 })
+    expect(clientQuery.mock.calls.find(c => String(c[0]).includes('amount_minor < 0'))![1]).toEqual([T, 'site-1'])
+    expect(ledgerInsert()![1]).toEqual([T, 'showcase', 378.03, 'site-1:rf', 'Refund', 'USD', 499])
+  })
+
+  it('refunds a charge made in rupees in rupees', async () => {
+    txScript([{ rowCount: 0 }, usd('657.58'), { rows: [] }, { rowCount: 1 }, { rows: [{ balance: '757.58' }] }])
+    await creditWallet({ tenantId: T, amountInr: 100, category: 'domain', externalRef: 'domain_refund:1', note: 'Refund', refundOf: 'domain:1' })
+    expect(ledgerInsert()![1]).toEqual([T, 'domain', 100, 'domain_refund:1', 'Refund', 'USD', 132])
+  })
+
+  it('refuses and logs an amount in another currency, or one on a rupee wallet', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {})
+    txScript([{ rowCount: 0 }, usd('10')])
+    expect(await rechargeWallet({ tenantId: T, amountInr: 1, own: { currency: 'EUR', minor: 1000 }, externalRef: 'pay_eur' })).toEqual({ ok: false, error: expect.stringContaining('EUR where USD is due') })
+    txScript([{ rowCount: 0 }, { rows: [{ balance: '10', min_balance: '0' }] }])
+    expect(await debitWallet({ tenantId: T, amountInr: 1, category: 'ai', externalRef: 'x', note: 'x', own: { currency: 'USD', minor: 5 } })).toEqual({ ok: false, error: expect.stringContaining('USD where INR is due') })
+    expect(err).toHaveBeenCalledTimes(2)
+    expect(clientQuery.mock.calls.some(c => String(c[0]).startsWith('INSERT INTO wallet_ledger'))).toBe(false)
+  })
+
+  it('first shows a rupee wallet in its currency without an entry', async () => {
+    txScript([{ rowCount: 0 }, { rows: [{ balance: '500', min_balance: '0' }] }, { rowCount: 1 }])
+    expect(await setWalletRate(T, { currency: 'USD', perInr: 0.0132, setId: 'set-1' }, { first: true })).toEqual({ ok: true, moved: 0 })
+    expect(ledgerInsert()).toBeUndefined()
+    expect(clientQuery.mock.calls.find(c => String(c[0]).startsWith('UPDATE tenant_wallets SET shown_currency'))![1]).toEqual([T, 'USD', 0.0132, 'set-1'])
+  })
+
+  it('moves to a later version with one entry that keeps the balance shown', async () => {
+    txScript([{ rowCount: 0 }, usd('757.58'), { rowCount: 1 }, { rows: [{ balance: '721.50' }] }, { rowCount: 1 }])
+    expect(await setWalletRate(T, { currency: 'USD', perInr: 0.01386, setId: 'set-2' }, { note: 'Prices of 2027-02-01' })).toEqual({ ok: true, moved: -36.08 })
+    expect(ledgerInsert()![1]).toEqual([T, -36.08, 'Prices of 2027-02-01', 'USD', 0])
+    expect(moved()).toBe(-36.08)
+  })
+
+  it('leaves the same version and a rupee wallet alone, and refuses another currency', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {})
+    txScript([{ rowCount: 0 }, usd('757.58')])
+    expect(await setWalletRate(T, { currency: 'USD', perInr: 0.0132, setId: 'set-1' })).toEqual({ ok: true, moved: 0 })
+    txScript([{ rowCount: 0 }, { rows: [{ balance: '500', min_balance: '0' }] }])
+    expect(await setWalletRate(T, { currency: 'USD', perInr: 0.0132, setId: 'set-1' })).toEqual({ ok: true, moved: 0 })
+    txScript([{ rowCount: 0 }, usd('757.58')])
+    expect(await setWalletRate(T, { currency: 'EUR', perInr: 0.0122, setId: 'set-de' })).toEqual({ ok: false, error: expect.stringContaining('EUR where USD is due') })
+    expect(err).toHaveBeenCalledTimes(1)
+    expect(clientQuery.mock.calls.some(c => String(c[0]).startsWith('UPDATE tenant_wallets SET shown_currency'))).toBe(false)
+  })
+
+  it('reads the currency it is shown in with the wallet', async () => {
+    poolQuery.mockResolvedValueOnce({ rows: [{ balance: '757.58', min_balance: '0', currency: 'INR', shown_currency: 'USD', per_inr: '0.0132' }] }).mockResolvedValueOnce({ rows: [] })
+    expect((await getTenantWallet(T)).shown).toEqual({ currency: 'USD', perInr: 0.0132 })
+    poolQuery.mockResolvedValueOnce({ rows: [{ balance: '757.58', min_balance: '0', currency: 'INR', shown_currency: 'USD', per_inr: '0.0132' }] })
+    expect((await getWalletBalance(T)).shown).toEqual({ currency: 'USD', perInr: 0.0132 })
   })
 })

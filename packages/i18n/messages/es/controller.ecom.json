@@ -2177,7 +2177,8 @@
     "secure": {
       "title": "Pago seguro con UPI",
       "note": "Tu PIN de UPI solo lo introduces en tu propia app de UPI. Nunca te lo pediremos."
-    }
+    },
+    "breakdownOwn": "Pagas <strong>{total}</strong>. La factura se envía por correo electrónico tras el pago."
   },
   "ledger": {
     "title": "Registro de liquidaciones",

@@ -197,6 +197,16 @@ CREATE TABLE IF NOT EXISTS public.wallet_ledger (
 -- debit with their own category via debitWallet().
 ALTER TABLE public.wallet_ledger ADD COLUMN IF NOT EXISTS category character varying(32);
 
+-- A store that pays the platform in its own currency sees its rupee wallet in it, at the rate of the price version it
+-- pays (shown_currency per rupee, factor in it). Null: shown in rupees.
+ALTER TABLE public.tenant_wallets ADD COLUMN IF NOT EXISTS shown_currency character(3);
+ALTER TABLE public.tenant_wallets ADD COLUMN IF NOT EXISTS per_inr numeric(18,10);
+ALTER TABLE public.tenant_wallets ADD COLUMN IF NOT EXISTS price_set_id uuid;
+-- A movement's exact change of the balance shown, in that currency's smallest unit. Null on rows in rupees and on
+-- rows the services' wallet client writes (shown converted at the wallet's rate).
+ALTER TABLE public.wallet_ledger ADD COLUMN IF NOT EXISTS currency character(3);
+ALTER TABLE public.wallet_ledger ADD COLUMN IF NOT EXISTS amount_minor bigint;
+
 --
 -- instance_state on tenants: tracks RDS running state for the disable toggle.
 -- 'running' (normal) | 'stopped' (RDS stopped to save cost — test tenant only).

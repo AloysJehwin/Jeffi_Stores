@@ -107,7 +107,7 @@ async function renewalQuote(o: DomainOrder) {
 
 async function refund(r: DomainRenewal, o: DomainOrder, reason: string): Promise<void> {
   if (!r.charge_ref || !r.price_inr) return
-  const c = await creditWallet({ tenantId: o.tenant_id, amountInr: r.price_inr, category: 'domain', externalRef: `${r.charge_ref}:rf`, note: `Refund: renewal of ${o.domain} (${reason})` })
+  const c = await creditWallet({ tenantId: o.tenant_id, amountInr: r.price_inr, category: 'domain', externalRef: `${r.charge_ref}:rf`, note: `Refund: renewal of ${o.domain} (${reason})`, refundOf: r.charge_ref })
   if (!c.ok) throw new Error(`refund failed: ${c.error}`)
 }
 

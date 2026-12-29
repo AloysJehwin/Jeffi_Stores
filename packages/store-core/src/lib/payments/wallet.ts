@@ -2,6 +2,7 @@ import type { PoolClient } from 'pg'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { loadMargins, withPlatformMargin } from '@/lib/billing/margins'
 import { DEFAULT_CURRENCY } from '@jeffi/i18n'
+import { MixedCurrency, creditInrFor, debitInrFor, ledgerFineEnough, moveInrFor, shownMinor, type WalletRate } from '@jeffi/pricing'
 
 // Prepaid shipping wallet for tenants on the PLATFORM Delhivery account.
 //
@@ -17,6 +18,10 @@ import { DEFAULT_CURRENCY } from '@jeffi/i18n'
 //
 // What is charged: Delhivery's cost × the shipping margin (billing/margins.ts, 40% by default). The wallet functions
 // below take Delhivery's cost (or the estimate) and apply the margin once; callers never do.
+//
+// Abroad: the ledger stays rupees. A store paying the platform in its own currency sees the wallet in it at its price
+// version's rate (tenant_wallets.shown_currency/per_inr); an `own` amount moves the shown balance by exactly that many
+// of its smallest unit, and each row records its change of the shown balance. Rupee wallets write as before.
 
 export { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 export const WALLET_PICKUP_MIN_FLOOR_INR = 500 // balance must stay at/above this after a shipment charge
@@ -29,6 +34,9 @@ export interface WalletLedgerEntry {
   entry_type: 'recharge' | 'debit' | 'adjustment'
   category: string | null
   amount: string
+  /** The row's change of the balance shown in the wallet's own currency, when it had one. */
+  currency?: string | null
+  amount_minor?: string | null
   order_ref: string | null
   awb: string | null
   note: string | null
@@ -62,18 +70,49 @@ export interface TenantWallet {
   currency: string
   unlimited: boolean
   ledger: WalletLedgerEntry[]
+  /** The store's own currency and its rate, when it pays the platform in it; balance and ledger stay rupees. */
+  shown?: WalletRate
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100
 
+/** An amount in the store's own currency, in its smallest unit. */
+export interface OwnAmount {
+  currency: string
+  minor: number
+}
+
+const rateOf = (row: Record<string, any> | undefined): WalletRate | null =>
+  row?.shown_currency && Number(row.per_inr) > 0 ? { currency: String(row.shown_currency).trim(), perInr: Number(row.per_inr) } : null
+
+/** The rupees that move the shown balance by exactly `own`; an amount in another currency than the wallet's is refused. */
+function ownInr(rate: WalletRate | null, own: OwnAmount, balance: number, sign: 1 | -1): number {
+  const want = rate?.currency ?? DEFAULT_CURRENCY
+  if (!rate || own.currency.trim().toUpperCase() !== want) throw new MixedCurrency(want, own.currency, 'wallet')
+  return sign > 0 ? creditInrFor(balance, Math.round(own.minor), rate) : debitInrFor(balance, Math.round(own.minor), rate)
+}
+
+/** A row's own-currency columns, after its others: none in a rupee wallet, so its SQL stays as it was. */
+function ownCols(rate: WalletRate | null, before: number, after: number, n: number) {
+  if (!rate) return { cols: '', vals: '', params: [] as unknown[] }
+  return { cols: ', currency, amount_minor', vals: `, $${n + 1}, $${n + 2}`, params: [rate.currency, shownMinor(after, rate) - shownMinor(before, rate)] }
+}
+
+/** A refusal for an amount in another currency is logged; every failure returns as before. */
+function failed(tenantId: string, e: any, fallback: string) {
+  if (e?.name === 'MixedCurrency') console.error(`[wallet] ${tenantId}: ${e.message}`)
+  return { ok: false as const, error: e?.message || fallback }
+}
+
 export async function getTenantWallet(tenantId: string, ledgerLimit = 50): Promise<TenantWallet> {
   const pool = controlPlanePool()
-  const w = await pool.query(`SELECT balance, min_balance, currency, unlimited FROM tenant_wallets WHERE tenant_id = $1`, [
+  const w = await pool.query(`SELECT balance, min_balance, currency, unlimited, shown_currency, per_inr FROM tenant_wallets WHERE tenant_id = $1`, [
     tenantId,
   ])
   const row = w.rows[0]
+  const rate = rateOf(row)
   const ledger = await pool.query(
-    `SELECT entry_type, category, amount, order_ref, awb, note, occurred_at
+    `SELECT entry_type, category, amount, order_ref, awb, note, occurred_at, currency, amount_minor
        FROM wallet_ledger WHERE tenant_id = $1
       ORDER BY occurred_at DESC LIMIT $2`,
     [tenantId, ledgerLimit]
@@ -84,6 +123,7 @@ export async function getTenantWallet(tenantId: string, ledgerLimit = 50): Promi
     currency: row ? row.currency.trim() : DEFAULT_CURRENCY,
     unlimited: row?.unlimited === true,
     ledger: ledger.rows,
+    ...(rate ? { shown: rate } : {}),
   }
 }
 
@@ -126,17 +166,18 @@ async function lockWallet(
   client: PoolClient,
   tenantId: string,
   floorInr: number = WALLET_PICKUP_MIN_FLOOR_INR
-): Promise<{ balance: number; floor: number }> {
+): Promise<{ balance: number; floor: number; rate: WalletRate | null; setId: string | null }> {
   needTenant(tenantId)
   await client.query(`INSERT INTO tenant_wallets (tenant_id) VALUES ($1) ON CONFLICT (tenant_id) DO NOTHING`, [
     tenantId,
   ])
-  const r = await client.query(`SELECT balance, min_balance, unlimited FROM tenant_wallets WHERE tenant_id = $1 FOR UPDATE`, [
-    tenantId,
-  ])
+  const r = await client.query(
+    `SELECT balance, min_balance, unlimited, shown_currency, per_inr, price_set_id FROM tenant_wallets WHERE tenant_id = $1 FOR UPDATE`,
+    [tenantId]
+  )
   const balance = Number(r.rows[0]?.balance ?? 0)
   const floor = r.rows[0]?.unlimited === true ? -Infinity : Math.max(floorInr, Number(r.rows[0]?.min_balance ?? 0))
-  return { balance, floor }
+  return { balance, floor, rate: rateOf(r.rows[0]), setId: r.rows[0]?.price_set_id ? String(r.rows[0].price_set_id) : null }
 }
 
 async function awbNet(client: PoolClient, tenantId: string, awb: string): Promise<{ net: number; rows: number }> {
@@ -261,24 +302,28 @@ export async function rechargeWallet(opts: {
   amountInr: number
   note?: string
   externalRef?: string
+  /** Paid in the store's own currency: credited so the shown balance goes up by exactly this. */
+  own?: OwnAmount
 }): Promise<{ ok: true; balance: number; alreadyCredited?: boolean } | { ok: false; error: string }> {
   if (!opts.tenantId) return { ok: false, error: 'tenantId is required.' }
-  if (!(opts.amountInr > 0)) return { ok: false, error: 'Recharge amount must be positive.' }
+  if (!((opts.own ? opts.own.minor : opts.amountInr) > 0)) return { ok: false, error: 'Recharge amount must be positive.' }
 
   try {
     return await withWalletTx(opts.tenantId, async client => {
-      const { balance } = await lockWallet(client, opts.tenantId)
+      const { balance, rate } = await lockWallet(client, opts.tenantId)
+      const amount = opts.own ? ownInr(rate, opts.own, balance, 1) : opts.amountInr
+      const o = ownCols(rate, balance, round2(balance + amount), 4)
       const ins = await client.query(
-        `INSERT INTO wallet_ledger (tenant_id, entry_type, category, amount, external_ref, note)
-         VALUES ($1, 'recharge', 'recharge', $2, $3, $4)
+        `INSERT INTO wallet_ledger (tenant_id, entry_type, category, amount, external_ref, note${o.cols})
+         VALUES ($1, 'recharge', 'recharge', $2, $3, $4${o.vals})
          ON CONFLICT (tenant_id, external_ref) WHERE external_ref IS NOT NULL DO NOTHING`,
-        [opts.tenantId, opts.amountInr, opts.externalRef ?? null, opts.note ?? 'Wallet recharge']
+        [opts.tenantId, amount, opts.externalRef ?? null, opts.note ?? 'Wallet recharge', ...o.params]
       )
       if (!ins.rowCount) return { ok: true as const, balance, alreadyCredited: true }
-      return { ok: true as const, balance: await moveBalance(client, opts.tenantId, opts.amountInr) }
+      return { ok: true as const, balance: await moveBalance(client, opts.tenantId, amount) }
     })
   } catch (e: any) {
-    return { ok: false, error: e?.message || 'Failed to recharge wallet.' }
+    return failed(opts.tenantId, e, 'Failed to recharge wallet.')
   }
 }
 
@@ -535,17 +580,19 @@ export async function reconcileDelhiveryBilling(
 /** Balance + floor only (no ledger) — for the top-nav badge. */
 export async function getWalletBalance(
   tenantId: string
-): Promise<{ balance: number; minBalance: number; currency: string; unlimited: boolean }> {
+): Promise<{ balance: number; minBalance: number; currency: string; unlimited: boolean; shown?: WalletRate }> {
   const pool = controlPlanePool()
   const r = await pool
-    .query(`SELECT balance, min_balance, currency, unlimited FROM tenant_wallets WHERE tenant_id = $1`, [tenantId])
+    .query(`SELECT balance, min_balance, currency, unlimited, shown_currency, per_inr FROM tenant_wallets WHERE tenant_id = $1`, [tenantId])
     .catch(() => null)
   const row = r?.rows[0]
+  const rate = rateOf(row)
   return {
     balance: row ? Number(row.balance) : 0,
     minBalance: row ? Number(row.min_balance) : 0,
     currency: row ? String(row.currency).trim() : DEFAULT_CURRENCY,
     unlimited: row?.unlimited === true,
+    ...(rate ? { shown: rate } : {}),
   }
 }
 
@@ -632,13 +679,15 @@ export async function debitWallet(opts: {
   allowNegative?: boolean
   // Runs in the debit's transaction, only when this call charged; a throw rolls the debit back.
   onCharged?: (client: PoolClient) => Promise<void>
+  /** A price of the store's own list: the shown balance goes down by exactly its cents. */
+  own?: OwnAmount
 }): Promise<{ ok: true; charged: boolean; balance: number } | { ok: false; error: string }> {
   needTenant(opts.tenantId)
-  if (!(opts.amountInr > 0)) return { ok: false, error: 'Debit amount must be positive.' }
+  if (!((opts.own ? opts.own.minor : opts.amountInr) > 0)) return { ok: false, error: 'Debit amount must be positive.' }
   try {
     return await withWalletTx(opts.tenantId, async client => {
-      const { balance, floor } = await lockWallet(client, opts.tenantId, opts.floorInr)
-      const amount = round2(opts.amountInr)
+      const { balance, floor, rate } = await lockWallet(client, opts.tenantId, opts.floorInr)
+      const amount = opts.own ? ownInr(rate, opts.own, balance, -1) : round2(opts.amountInr)
       const dup = await client.query(`SELECT 1 FROM wallet_ledger WHERE tenant_id = $1 AND external_ref = $2 LIMIT 1`, [
         opts.tenantId,
         opts.externalRef,
@@ -647,22 +696,24 @@ export async function debitWallet(opts: {
       if (!opts.allowNegative && balance - amount < floor) {
         return { ok: false as const, error: shortfallMessage(opts.note, amount, balance, floor) }
       }
+      const o = ownCols(rate, balance, round2(balance - amount), 5)
       await client.query(
-        `INSERT INTO wallet_ledger (tenant_id, entry_type, category, amount, external_ref, note)
-         VALUES ($1, 'debit', $2, $3, $4, $5)`,
-        [opts.tenantId, opts.category, -amount, opts.externalRef, opts.note]
+        `INSERT INTO wallet_ledger (tenant_id, entry_type, category, amount, external_ref, note${o.cols})
+         VALUES ($1, 'debit', $2, $3, $4, $5${o.vals})`,
+        [opts.tenantId, opts.category, -amount, opts.externalRef, opts.note, ...o.params]
       )
       const after = await moveBalance(client, opts.tenantId, -amount)
       if (opts.onCharged) await opts.onCharged(client)
       return { ok: true as const, charged: true, balance: after }
     })
   } catch (e: any) {
-    return { ok: false, error: e?.message || 'Wallet debit failed.' }
+    return failed(opts.tenantId, e, 'Wallet debit failed.')
   }
 }
 
 /**
- * Credit back a charge (a refund for something not delivered). Idempotent on externalRef.
+ * Credit back a charge (a refund for something not delivered). Idempotent on externalRef. With `refundOf` (the whole
+ * charge's externalRef) a wallet in its own currency gets back exactly what that row took from the shown balance.
  */
 export async function creditWallet(opts: {
   tenantId: string
@@ -670,24 +721,77 @@ export async function creditWallet(opts: {
   category: WalletCategory
   externalRef: string
   note: string
+  own?: OwnAmount
+  refundOf?: string
 }): Promise<{ ok: true; credited: boolean; balance: number } | { ok: false; error: string }> {
   needTenant(opts.tenantId)
-  if (!(opts.amountInr > 0)) return { ok: false, error: 'Credit amount must be positive.' }
+  if (!((opts.own ? opts.own.minor : opts.amountInr) > 0)) return { ok: false, error: 'Credit amount must be positive.' }
   try {
     return await withWalletTx(opts.tenantId, async client => {
-      const { balance } = await lockWallet(client, opts.tenantId, 0)
-      const amount = round2(opts.amountInr)
+      const { balance, rate } = await lockWallet(client, opts.tenantId, 0)
+      const own = opts.own ?? (rate && opts.refundOf ? await paidIn(client, opts.tenantId, opts.refundOf, rate) : null)
+      const amount = own ? ownInr(rate, own, balance, 1) : round2(opts.amountInr)
+      const o = ownCols(rate, balance, round2(balance + amount), 5)
       const ins = await client.query(
-        `INSERT INTO wallet_ledger (tenant_id, entry_type, category, amount, external_ref, note)
-         VALUES ($1, 'adjustment', $2, $3, $4, $5)
+        `INSERT INTO wallet_ledger (tenant_id, entry_type, category, amount, external_ref, note${o.cols})
+         VALUES ($1, 'adjustment', $2, $3, $4, $5${o.vals})
          ON CONFLICT (tenant_id, external_ref) WHERE external_ref IS NOT NULL DO NOTHING`,
-        [opts.tenantId, opts.category, amount, opts.externalRef, opts.note]
+        [opts.tenantId, opts.category, amount, opts.externalRef, opts.note, ...o.params]
       )
       if (!ins.rowCount) return { ok: true as const, credited: false, balance }
       return { ok: true as const, credited: true, balance: await moveBalance(client, opts.tenantId, amount) }
     })
   } catch (e: any) {
-    return { ok: false, error: e?.message || 'Wallet credit failed.' }
+    return failed(opts.tenantId, e, 'Wallet credit failed.')
+  }
+}
+
+/** What a charge took in the wallet's own currency, when it was taken in it; a rupee charge is refunded in rupees. */
+async function paidIn(client: PoolClient, tenantId: string, ref: string, rate: WalletRate): Promise<OwnAmount | null> {
+  const r = await client.query(
+    `SELECT currency, amount_minor FROM wallet_ledger WHERE tenant_id = $1 AND external_ref = $2 AND amount_minor < 0 LIMIT 1`,
+    [tenantId, ref]
+  )
+  const row = r.rows[0]
+  return row && String(row.currency).trim() === rate.currency ? { currency: rate.currency, minor: -Number(row.amount_minor) } : null
+}
+
+/**
+ * Shows the wallet in the store's own currency at its price version's rate (`first`, its first payment in it), or
+ * moves it to another version of that currency: one adjusting entry keeps the balance shown the same. A move leaves a
+ * wallet still in rupees alone; another currency, or one the ledger's paise can't show exactly, is refused.
+ */
+export async function setWalletRate(
+  tenantId: string,
+  to: WalletRate & { setId: string },
+  opts: { first?: boolean; note?: string } = {}
+): Promise<{ ok: true; moved: number } | { ok: false; error: string }> {
+  needTenant(tenantId)
+  try {
+    return await withWalletTx(tenantId, async client => {
+      const { balance, rate, setId } = await lockWallet(client, tenantId, 0)
+      if (setId === to.setId || (!rate && !opts.first)) return { ok: true as const, moved: 0 }
+      if (!ledgerFineEnough(to)) throw new Error(`wallet: the rupee ledger can't show ${to.currency} exactly`)
+      if (rate && rate.currency !== to.currency) throw new MixedCurrency(rate.currency, to.currency, 'wallet')
+      const moved = rate ? moveInrFor(balance, rate, to) : 0
+      if (moved) {
+        await client.query(
+          `INSERT INTO wallet_ledger (tenant_id, entry_type, category, amount, note, currency, amount_minor)
+           VALUES ($1, 'adjustment', 'adjustment', $2, $3, $4, $5)`,
+          [tenantId, moved, opts.note ?? 'New price version: balance kept', to.currency, shownMinor(round2(balance + moved), to) - shownMinor(balance, rate!)]
+        )
+        await moveBalance(client, tenantId, moved)
+      }
+      await client.query(`UPDATE tenant_wallets SET shown_currency = $2, per_inr = $3, price_set_id = $4, updated_at = now() WHERE tenant_id = $1`, [
+        tenantId,
+        to.currency,
+        to.perInr,
+        to.setId,
+      ])
+      return { ok: true as const, moved }
+    })
+  } catch (e: any) {
+    return failed(tenantId, e, 'Wallet rate change failed.')
   }
 }
 
