@@ -3,7 +3,7 @@
 // the unified DB using the platform sentinel tenantId.
 import { db } from '../src/db.js'
 import * as tpl from '../src/templates-v2.js'
-import { CATALOG, WA_APPROVED_SIDS, type TemplateSeed } from '../seed/catalog.js'
+import { CATALOG, WA_APPROVED_SIDS, platformOwn, type TemplateSeed } from '../seed/catalog.js'
 import { TRANSLATIONS } from '../seed/translations.js'
 
 const PLATFORM_TENANT_ID = '00000000-0000-0000-0000-000000000000'
@@ -31,7 +31,7 @@ for (const seed of seeds) {
     dlt_template_id: dltTemplateId,
     provider_ref: providerRef ?? seed.provider_ref,
     publish: true,
-  })
+  }, 'store', platformOwn(seed) ? { stores: 'private' } : {})
   if (providerRef && t.variant) await tpl.setApprovalStatus(db, t.variant.id, { status: 'approved', raw: 'approved' })
   created++
 }

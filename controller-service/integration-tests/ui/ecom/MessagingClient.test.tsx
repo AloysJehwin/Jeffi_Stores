@@ -139,6 +139,26 @@ describe('MessagingClient', () => {
     expect(screen.getByRole('button', { name: 'Test live' })).toBeInTheDocument()
   })
 
+  it('on a phone the template takes the place of the list, with a way back to its row', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.startsWith('(max-width: 767'), media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    const seen: string[] = []
+    Element.prototype.scrollIntoView = vi.fn(function (this: Element) { seen.push(this.tagName) })
+    history.replaceState(null, '', '/dashboard/messaging?tab=templates')
+    mockApi()
+    view()
+    const row = (await screen.findByText('Order confirmed')).closest('button')!
+    const list = row.closest('aside')!
+    seen.length = 0
+    fireEvent.click(row)
+    await screen.findByTestId('editor')
+    expect(list.className).toContain('max-md:hidden')
+    fireEvent.click(within(list.nextElementSibling as HTMLElement).getByRole('button', { name: 'Templates' }))
+    expect(screen.queryByTestId('editor')).toBeNull()
+    expect(list.className).not.toContain('max-md:hidden')
+    expect(seen).toEqual(['SECTION', 'BUTTON'])
+    vi.unstubAllGlobals()
+  })
+
   it('toasts when a template cannot be opened', async () => {
     mockApi({ open: { ok: false } })
     view()

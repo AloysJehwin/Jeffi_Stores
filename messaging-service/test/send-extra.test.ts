@@ -110,6 +110,11 @@ describe('resolveTemplate', () => {
     expect(r?.provider_ref).toBe('HX1')
     // the fallback never offers the flagship's own (flagship-only) templates
     expect(tplv2.findBySlug).toHaveBeenCalledWith(p, PLATFORM, 'whatsapp', 's', 'en', 'store', true)
+    // nor one the controller keeps to itself
+    const kept: any = await tplv2.findBySlug(p, PLATFORM, 'whatsapp', 's')
+    vi.mocked(tplv2.findBySlug).mockResolvedValue({ ...kept, template: { channel: 'whatsapp', stores: 'private' } })
+    vi.mocked(tplv2.liveVersion).mockResolvedValue(null)
+    expect(await resolveTemplate('t1', 'whatsapp', 's')).toMatchObject({ body: 'tenant', provider_ref: undefined })
   })
 })
 

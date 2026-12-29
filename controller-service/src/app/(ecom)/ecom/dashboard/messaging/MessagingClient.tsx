@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { motion, useReducedMotion } from 'motion/react'
-import { Image as ImageIcon, Mail, MessageSquare, MessageCircle, Play, Plus, Search } from 'lucide-react'
+import { ChevronLeft, Image as ImageIcon, Mail, MessageSquare, MessageCircle, Play, Plus, Search } from 'lucide-react'
 import { Card } from '../_components/Card'
 import { EmptyState } from '../_components/EmptyState'
 import { SandTableLoading, SkeletonRows, Sk } from '../_components/Skeleton'
@@ -125,6 +125,16 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
     } finally { setOpening(null) }
   }
 
+  // On a phone the list and the template take turns: the one now shown comes into view, the list at the row that was tapped.
+  const editorRef = useRef<HTMLElement>(null)
+  const tapped = useRef<HTMLElement | null>(null)
+  const editing = !!(selected || opening)
+  useEffect(() => {
+    if (!window.matchMedia('(max-width: 767.98px)').matches) return
+    if (editing) editorRef.current?.scrollIntoView({ block: 'start' })
+    else tapped.current?.scrollIntoView({ block: 'center' })
+  }, [editing])
+
   function createNew() {
     setSelected({ slug: '', channel, name: '', subject: '', body: '', blocks_format: channel === 'email' ? 'tiptap' : channel === 'sms' ? 'sms-text' : 'wa-content' })
   }
@@ -229,7 +239,7 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
         <>
 
           <div className="grid grid-cols-1 md:grid-cols-[300px_minmax(0,1fr)] gap-6 max-md:gap-4 items-start">
-            <aside className="rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated overflow-hidden md:sticky md:top-6">
+            <aside className={`rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated overflow-hidden md:sticky md:top-6 ${editing ? 'max-md:hidden' : ''}`}>
               <div className="flex items-center gap-2 p-3 border-b border-border-default">
                 <div className="relative min-w-0 flex-1">
                   <Search className="w-4 h-4 absolute start-3 top-1/2 -translate-y-1/2 text-foreground-muted" />
@@ -265,7 +275,10 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
                           <motion.li key={it.id} initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
                             transition={{ duration: 0.4, delay: Math.min(i, 8) * 0.06, ease: [0.2, 0.7, 0.2, 1] }}>
                             <button
-                              onClick={() => open(it)}
+                              onClick={e => {
+                                tapped.current = e.currentTarget
+                                void open(it)
+                              }}
                               aria-current={active || undefined}
                               className={`w-full rounded-xl border border-border-default px-3 py-3 text-start ${focusRing} ${active ? currentRowCls : 'ecom-lift ecom-hover bg-surface'}`}
                             >
@@ -297,7 +310,12 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
               </div>
             </aside>
 
-            <section className="min-w-0">
+            <section ref={editorRef} className={`min-w-0 scroll-mt-20 ${editing ? '' : 'max-md:hidden'}`}>
+              {selected && (
+                <button type="button" onClick={() => setSelected(null)} className={`relative hit-44 mb-3 inline-flex items-center gap-1 text-xs text-foreground-muted hover:text-foreground md:hidden ${focusRing}`}>
+                  <ChevronLeft aria-hidden className="h-3.5 w-3.5" /> {t('messaging.tabs.templates')}
+                </button>
+              )}
               {!selected && !opening && (
                 <Card>
                   <div className="py-12 text-center">
