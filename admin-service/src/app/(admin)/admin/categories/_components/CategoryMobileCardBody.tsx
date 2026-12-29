@@ -15,11 +15,14 @@ interface Props {
   category: CardCategory
   isSubcat?: boolean
   subCount?: number
+  /** The list's columns the person shows: status, slug and order only where shown. */
+  shown?: ReadonlySet<string>
 }
 
-export default function CategoryMobileCardBody({ category, isSubcat, subCount }: Props) {
+export default function CategoryMobileCardBody({ category, isSubcat, subCount, shown }: Props) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
+  const has = (key: string) => !shown || shown.has(key)
   return (
     <>
       <div className="flex items-start justify-between gap-3 mb-2">
@@ -45,16 +48,20 @@ export default function CategoryMobileCardBody({ category, isSubcat, subCount }:
             </span>
           )}
         </div>
-        <span
-          className={`flex-shrink-0 ${badgeCls(category.is_active ? 'green' : 'muted')}`}
-        >
-          {category.is_active ? tc('status.active') : tc('status.inactive')}
-        </span>
+        {has('status') && (
+          <span
+            className={`flex-shrink-0 ${badgeCls(category.is_active ? 'green' : 'muted')}`}
+          >
+            {category.is_active ? tc('status.active') : tc('status.inactive')}
+          </span>
+        )}
       </div>
-      <div className="flex items-center justify-between text-xs text-foreground-muted">
-        <span className="truncate" title={category.slug}><Ltr>{category.slug}</Ltr></span>
-        <span className="flex-shrink-0 ms-2">{t('categories.mobile.order', { order: category.display_order })}</span>
-      </div>
+      {(has('slug') || has('order')) && (
+        <div className="flex items-center justify-between text-xs text-foreground-muted">
+          {has('slug') && <span className="truncate" title={category.slug}><Ltr>{category.slug}</Ltr></span>}
+          {has('order') && <span className={`flex-shrink-0 ${has('slug') ? 'ms-2' : 'ms-auto'}`}>{t('categories.mobile.order', { order: category.display_order })}</span>}
+        </div>
+      )}
     </>
   )
 }

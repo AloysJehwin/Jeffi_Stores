@@ -51,6 +51,8 @@ import { ListBusy } from '@/components/admin/kit/list-busy'
 import { useExportRows } from '@/components/admin/export/export-rows'
 import { LogRowsSkeleton } from './AuditLoadingParts'
 import { MailLogLines, MessageLogList, useMailDetails, useMessageDetails, type MailLogRow, type MessageLogRow } from './LogCards'
+import { actorName, useActivityDetails } from './activity-details'
+import { DetailLines } from '@/components/admin/kit/card-details'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import {
@@ -425,11 +427,7 @@ export default function AdminAuditClient() {
   useLiveRefresh(() => void loadCronJobs(true), pageTab === 'cron')
   const [expandedGroupId, setExpandedGroupId] = useState<string | null>(null)
 
-  function actorLabel(e: AuditEvent) {
-    const f = e.admin_first_name || ''
-    const l = e.admin_last_name || ''
-    return `${f} ${l}`.trim() || e.admin_username || (e.admin_id ? t('audit.actor.admin') : t('audit.actor.system'))
-  }
+  const actorLabel = (e: AuditEvent) => actorName(e, t)
 
   function ActorChip({ e }: { e: AuditEvent }) {
     const name = actorLabel(e)
@@ -647,6 +645,32 @@ export default function AdminAuditClient() {
   const refresh = reload && <IconButton icon={RefreshCw} label={t('audit.refresh')} busy={reload.busy} onClick={reload.run} />
   // On phones a log's button waits behind its list's "…" instead of taking a line of its own.
   const phoneRefresh = <div className="hidden max-md:contents">{refresh}</div>
+
+  // Each card's own event: a group's is the one it shows.
+  const cardEvents = useMemo<AuditEvent[]>(() => rows.map(r => (r.kind === 'event' ? r : r.representative)), [rows])
+  const activity = useActivityDetails(cardEvents)
+  const shows = activity.shows
+  // "Changed by", the member and the IP address as far as they are shown; the added columns under them.
+  const actorLine = (e: AuditEvent) => {
+    const member = shows.has('member')
+    const ip = shows.has('ip') && e.ip_address
+    return (
+      <>
+        {(member || ip) && (
+          <p className="text-[11px] text-foreground-muted mt-0.5 flex items-center gap-1.5 flex-wrap">
+            {member && (
+              <>
+                <span className="text-foreground-muted">{t('audit.actor.changedBy')}</span>
+                <ActorChip e={e} />
+              </>
+            )}
+            {ip ? <span className="text-foreground-muted">{member ? `· ${e.ip_address}` : e.ip_address}</span> : null}
+          </p>
+        )}
+        <DetailLines r={e} details={activity.extras} />
+      </>
+    )
+  }
 
   return (
     <div className="p-4 sm:p-6 w-full">
@@ -1078,13 +1102,15 @@ export default function AdminAuditClient() {
                         >
                           <Icon className="w-4 h-4" />
                         </div>
-                        <div className="flex-1 min-w-0 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-x-6 gap-y-2">
+                        <div className={`flex-1 min-w-0 grid grid-cols-1 ${shows.has('changes') ? 'md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]' : ''} gap-x-6 gap-y-2`}>
                           <div className="min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <span className="text-[10px] font-mono uppercase tracking-wide text-foreground-muted bg-surface-secondary px-1.5 py-0.5 rounded">
-                                product_images.{r.operation}
-                              </span>
-                              <span className="text-[10px] text-foreground-muted">{relTime(repr.created_at, t, sf)}</span>
+                              {shows.has('record') && (
+                                <span className="text-[10px] font-mono uppercase tracking-wide text-foreground-muted bg-surface-secondary px-1.5 py-0.5 rounded">
+                                  product_images.{r.operation}
+                                </span>
+                              )}
+                              {shows.has('when') && <span className="text-[10px] text-foreground-muted">{relTime(repr.created_at, t, sf)}</span>}
                               {sideEffects > 0 && (
                                 <button
                                   type="button"
@@ -1097,15 +1123,10 @@ export default function AdminAuditClient() {
                               )}
                             </div>
                             <p className="text-sm text-foreground mt-1 break-words">{summary}</p>
-                            <p className="text-[11px] text-foreground-muted mt-0.5 flex items-center gap-1.5 flex-wrap">
-                              <span className="text-foreground-muted">{t('audit.actor.changedBy')}</span>
-                              <ActorChip e={repr} />
-                              {repr.ip_address ? (
-                                <span className="text-foreground-muted">· {repr.ip_address}</span>
-                              ) : null}
-                            </p>
+                            {actorLine(repr)}
                           </div>
 
+                          {shows.has('changes') && (
                           <div className="bg-surface-secondary/60 rounded p-2 flex items-center gap-3">
                             {r.operation === 'replace' && (
                               <>
@@ -1135,6 +1156,7 @@ export default function AdminAuditClient() {
                               </>
                             )}
                           </div>
+                          )}
                         </div>
                       </div>
                       {isExpanded && (
@@ -1224,13 +1246,15 @@ export default function AdminAuditClient() {
                         >
                           <Icon className="w-4 h-4" />
                         </div>
-                        <div className="flex-1 min-w-0 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-x-6 gap-y-2">
+                        <div className={`flex-1 min-w-0 grid grid-cols-1 ${shows.has('changes') ? 'md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]' : ''} gap-x-6 gap-y-2`}>
                           <div className="min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <span className="text-[10px] font-mono uppercase tracking-wide text-foreground-muted bg-surface-secondary px-1.5 py-0.5 rounded">
-                                {reprActionTag}
-                              </span>
-                              <span className="text-[10px] text-foreground-muted">{relTime(repr.created_at, t, sf)}</span>
+                              {shows.has('record') && (
+                                <span className="text-[10px] font-mono uppercase tracking-wide text-foreground-muted bg-surface-secondary px-1.5 py-0.5 rounded">
+                                  {reprActionTag}
+                                </span>
+                              )}
+                              {shows.has('when') && <span className="text-[10px] text-foreground-muted">{relTime(repr.created_at, t, sf)}</span>}
                               {sideEffects > 0 && (
                                 <button
                                   type="button"
@@ -1248,16 +1272,10 @@ export default function AdminAuditClient() {
                                 {t('audit.diff.alsoTouched', { list: tally.join(' · ') })}
                               </p>
                             )}
-                            <p className="text-[11px] text-foreground-muted mt-0.5 flex items-center gap-1.5 flex-wrap">
-                              <span className="text-foreground-muted">{t('audit.actor.changedBy')}</span>
-                              <ActorChip e={repr} />
-                              {repr.ip_address ? (
-                                <span className="text-foreground-muted">· {repr.ip_address}</span>
-                              ) : null}
-                            </p>
+                            {actorLine(repr)}
                           </div>
 
-                          {reprDiff && Object.keys(reprDiff).length > 0 ? (
+                          {shows.has('changes') && (reprDiff && Object.keys(reprDiff).length > 0 ? (
                             <div className="bg-surface-secondary/60 rounded p-2 space-y-1 max-h-40 overflow-y-auto">
                               {Object.entries(reprDiff).map(([k, v]) => {
                                 const vAny = v as any
@@ -1281,7 +1299,7 @@ export default function AdminAuditClient() {
                                   ? t('audit.diff.productDeleted')
                                   : t('audit.diff.noParentFields')}
                             </div>
-                          )}
+                          ))}
                         </div>
                       </div>
                       {isExpanded && (
@@ -1348,23 +1366,21 @@ export default function AdminAuditClient() {
                       >
                         <Icon className="w-4 h-4" />
                       </div>
-                      <div className="flex-1 min-w-0 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-x-6 gap-y-2">
+                      <div className={`flex-1 min-w-0 grid grid-cols-1 ${shows.has('changes') ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]' : ''} gap-x-6 gap-y-2`}>
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-[10px] font-mono uppercase tracking-wide text-foreground-muted bg-surface-secondary px-1.5 py-0.5 rounded">
-                              {codeLabel(t, 'audit.entity', e.entity_type)} · {codeLabel(t, 'audit.action', e.action)}
-                            </span>
-                            <span className="text-[10px] text-foreground-muted">{relTime(e.created_at, t, sf)}</span>
+                            {shows.has('record') && (
+                              <span className="text-[10px] font-mono uppercase tracking-wide text-foreground-muted bg-surface-secondary px-1.5 py-0.5 rounded">
+                                {codeLabel(t, 'audit.entity', e.entity_type)} · {codeLabel(t, 'audit.action', e.action)}
+                              </span>
+                            )}
+                            {shows.has('when') && <span className="text-[10px] text-foreground-muted">{relTime(e.created_at, t, sf)}</span>}
                           </div>
                           <p className="text-sm text-foreground mt-1 break-words">{auditSummaryText(t, e)}</p>
-                          <p className="text-[11px] text-foreground-muted mt-0.5 flex items-center gap-1.5 flex-wrap">
-                            <span className="text-foreground-muted">{t('audit.actor.changedBy')}</span>
-                            <ActorChip e={e} />
-                            {e.ip_address ? <span className="text-foreground-muted">· {e.ip_address}</span> : null}
-                          </p>
+                          {actorLine(e)}
                         </div>
 
-                        {hasDiff ? (
+                        {shows.has('changes') && (hasDiff ? (
                           <div className="bg-surface-secondary/60 rounded p-2 space-y-1 max-h-40 overflow-y-auto">
                             {(e.entity_type === 'product_images' || e.entity_type === 'variant_images') &&
                               e.metadata?.thumbnail_url && (
@@ -1430,7 +1446,7 @@ export default function AdminAuditClient() {
                                 ? t('audit.diff.recordDeleted')
                                 : t('audit.diff.noFieldDiff')}
                           </div>
-                        )}
+                        ))}
                       </div>
                     </div>
                   </div>

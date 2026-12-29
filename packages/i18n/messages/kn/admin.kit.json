@@ -383,6 +383,7 @@
         "note": "ಟಿಪ್ಪಣಿ",
         "asin": "ASIN",
         "parent_sku": "ಪೇರೆಂಟ್ SKU",
+        "sku_prefix": "SKU ಪೂರ್ವಪ್ರತ್ಯಯ",
         "price": "ಬೆಲೆ",
         "issues": "ಸಮಸ್ಯೆಗಳು",
         "synced_at": "ಸಿಂಕ್ ಆಗಿದೆ",
@@ -392,7 +393,11 @@
         "cc": "Cc",
         "bcc": "Bcc",
         "delivery": "ತಲುಪುವಿಕೆಯ ಸ್ಥಿತಿ",
-        "provider": "ಸೇವಾ ಪೂರೈಕೆದಾರ"
+        "provider": "ಸೇವಾ ಪೂರೈಕೆದಾರ",
+        "date_time": "ದಿನಾಂಕ ಮತ್ತು ಸಮಯ",
+        "record_id": "ದಾಖಲೆ ID",
+        "changed_fields": "ಬದಲಾದ ಕ್ಷೇತ್ರಗಳು",
+        "user_agent": "ಯೂಸರ್ ಏಜೆಂಟ್"
       },
       "retry": "ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
       "notLoaded": "ಲೋಡ್ ಆಗಲಿಲ್ಲ",

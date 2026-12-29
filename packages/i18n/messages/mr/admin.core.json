@@ -2279,7 +2279,10 @@
       "sent": "पाठवल्याची वेळ",
       "addresses": "प्राप्तकर्ता आणि प्रेषक",
       "record": "नोंद",
-      "template": "साचा"
+      "template": "साचा",
+      "when": "केव्हा",
+      "ip": "IP पत्ता",
+      "changes": "बदल"
     }
   },
   "dataSource": {

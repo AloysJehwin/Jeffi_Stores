@@ -383,6 +383,7 @@
         "note": "टीप",
         "asin": "ASIN",
         "parent_sku": "पॅरेंट SKU",
+        "sku_prefix": "SKU प्रीफिक्स",
         "price": "किंमत",
         "issues": "समस्या",
         "synced_at": "सिंक झाले",
@@ -392,7 +393,11 @@
         "cc": "Cc",
         "bcc": "Bcc",
         "delivery": "वितरणाची स्थिती",
-        "provider": "सेवा पुरवठादार"
+        "provider": "सेवा पुरवठादार",
+        "date_time": "तारीख आणि वेळ",
+        "record_id": "नोंद ID",
+        "changed_fields": "बदललेली फील्ड",
+        "user_agent": "युजर एजंट"
       },
       "retry": "लोड होऊ शकले नाही. पुन्हा प्रयत्न करा",
       "notLoaded": "लोड होऊ शकले नाही",

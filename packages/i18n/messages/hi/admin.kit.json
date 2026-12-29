@@ -383,6 +383,7 @@
         "note": "नोट",
         "asin": "ASIN",
         "parent_sku": "पैरेंट SKU",
+        "sku_prefix": "SKU प्रीफ़िक्स",
         "price": "कीमत",
         "issues": "समस्याएँ",
         "synced_at": "सिंक हुआ",
@@ -392,7 +393,11 @@
         "cc": "Cc",
         "bcc": "Bcc",
         "delivery": "डिलीवरी की स्थिति",
-        "provider": "प्रदाता"
+        "provider": "प्रदाता",
+        "date_time": "तारीख और समय",
+        "record_id": "रिकॉर्ड ID",
+        "changed_fields": "बदले गए फ़ील्ड",
+        "user_agent": "यूज़र एजेंट"
       },
       "retry": "लोड नहीं हो सका। फिर से कोशिश करें",
       "notLoaded": "लोड नहीं हो सका",

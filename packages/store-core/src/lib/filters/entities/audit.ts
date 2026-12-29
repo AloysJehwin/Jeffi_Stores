@@ -20,6 +20,7 @@ type MessageKey = FieldKeys<typeof MESSAGE_LOG_FIELDS>
 
 const ADMIN_NAME = "COALESCE(NULLIF(btrim(concat_ws(' ', u.first_name, u.last_name)), ''), u.email)"
 const LOG_EXPORT_CAP = 100_000
+const CHANGED_FIELDS = `CASE WHEN jsonb_typeof(l.diff) = 'object' THEN (SELECT string_agg(k, ', ' ORDER BY k) FROM jsonb_object_keys(l.diff) k) END`
 const quoted = (xs: readonly string[]) => xs.map(x => `'${x}'`).join(', ')
 
 /** ILIKE contains on any of `cols`, one escaped pattern. */
@@ -59,6 +60,13 @@ export const AUDIT_ENTITY: FilterEntity<AuditKey> = {
   period: 'created',
   search: { build: likeSearch(['l.summary']) },
   defaultWindowDays: LOG_DEFAULT_DAYS,
+  // What a card doesn't show; the keys the export has already stay out of its extra columns.
+  columns: [
+    lc('date', 'l.created_at', 'datetime', { label: 'date_time' }),
+    lc('entity_id', 'l.entity_id', 'text', { label: 'record_id' }),
+    lc('fields', CHANGED_FIELDS, 'text', { label: 'changed_fields', sort: false }),
+    lc('user_agent', 'l.user_agent'),
+  ],
   export: {
     columns: [
       { key: 'date', label: 'Date', sql: localTime('l.created_at', 'second') },
@@ -72,11 +80,7 @@ export const AUDIT_ENTITY: FilterEntity<AuditKey> = {
       { key: 'entity_type', label: 'Record type', sql: 'l.entity_type' },
       { key: 'entity_id', label: 'Record ID', sql: 'l.entity_id' },
       { key: 'summary', label: 'Summary', sql: 'l.summary' },
-      {
-        key: 'fields',
-        label: 'Changed fields',
-        sql: `CASE WHEN jsonb_typeof(l.diff) = 'object' THEN (SELECT string_agg(k, ', ' ORDER BY k) FROM jsonb_object_keys(l.diff) k) END`,
-      },
+      { key: 'fields', label: 'Changed fields', sql: CHANGED_FIELDS },
       { key: 'ip', label: 'IP address', sql: 'host(l.ip_address)' },
     ],
     keyset: ['l.created_at', 'l.id'],
