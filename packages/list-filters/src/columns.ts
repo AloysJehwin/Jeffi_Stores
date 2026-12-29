@@ -14,6 +14,9 @@ export interface ListColumn {
   sort?: string | false
   /** For 'word': value → label, or a word group of the kit ('status.payment'). */
   words?: Record<string, string> | string
+  /** A stricter scope it takes besides the list's, where the record's page shows the value only to holders of it: without
+   *  it the column is not offered and its values are not given out. It never sorts (a sort is built without the caller). */
+  scope?: string
 }
 
 /** What the browser learns of an extra column. */

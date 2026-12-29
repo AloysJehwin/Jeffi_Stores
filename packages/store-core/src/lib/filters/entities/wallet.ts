@@ -1,6 +1,6 @@
 import { escapeLike, type FieldKeys, type FieldSql, type FilterEntity } from '@jeffi/list-filters'
 import { WALLET_FIELDS } from '../fields/wallet'
-import { lc } from './columns'
+import { lc, needs } from './columns'
 import { localTime } from './shared'
 
 // This store's wallet ledger, in the control-plane DB (wallet_ledger wl). The tenant id comes from
@@ -42,7 +42,8 @@ export const WALLET_ENTITY: FilterEntity<WalletKey> = {
   },
   facets: true,
   // Own columns. No money here: the wallet counts in the platform's currency, not the store's.
-  columns: [lc('payment_ref', 'wl.external_ref'), lc('note', 'wl.note')],
+  // The ledger shows neither (a note only where an entry has nothing better to say).
+  columns: needs('delhivery:write', lc('payment_ref', 'wl.external_ref'), lc('note', 'wl.note')),
   export: {
     columns: [
       { key: 'occurred_at', label: 'Date', sql: localTime('wl.occurred_at') },

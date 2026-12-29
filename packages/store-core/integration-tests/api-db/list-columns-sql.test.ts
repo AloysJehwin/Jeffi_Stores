@@ -36,11 +36,13 @@ describe.skipIf(!API_DB_ENABLED)("the lists' extra columns (real DB)", () => {
       await c.query('ROLLBACK TO SAVEPOINT col')
     }
     let lists = 0
+    // Every column, also those that take a scope of their own.
+    const everyScope = () => true
     for (const [key, e] of Object.entries(FILTER_ENTITIES)) {
-      const cols = listColumnsOf(e)
+      const cols = listColumnsOf(e, everyScope)
       if (!cols.length || e.db) continue
       lists++
-      const q = columnValuesQuery(e, cols.map(col => col.key), ['00000000-0000-0000-0000-000000000000'])!
+      const q = columnValuesQuery(e, cols.map(col => col.key), ['00000000-0000-0000-0000-000000000000'], {}, everyScope)!
       await run(key, q.sql, q.params)
       for (const [sort, sql] of Object.entries(columnSorts(e))) await run(`${key} sorted by ${sort}`, `SELECT 1 FROM ${e.root} ${e.alias} ORDER BY ${sql} LIMIT 0`)
     }

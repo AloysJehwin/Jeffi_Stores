@@ -3,7 +3,7 @@ import { netAmount, type FieldKeys, type FieldSql, type FilterEntity } from '@je
 import { buildVectorSearchClause } from '@/lib/catalog/search'
 import { CASH_SALE_ALIASES, CASH_SALE_FIELDS } from '../fields/cash-sale'
 import { choicesOf, localTime, worded } from './shared'
-import { changedBy, createdBy, lc, wordsOf } from './columns'
+import { changedBy, createdBy, lc, needs, wordsOf } from './columns'
 
 type CashSaleKey = FieldKeys<typeof CASH_SALE_FIELDS>
 
@@ -47,7 +47,8 @@ export const CASH_SALE_ENTITY: FilterEntity<CashSaleKey> = {
     lc('updated_at', 'cs.updated_at', 'datetime'),
     createdBy(['cash_sales', 'cash_sale'], 'cs.id'),
     changedBy(['cash_sales', 'cash_sale'], 'cs.id'),
-    lc('phone', 'cs.customer_phone'),
+    // Shown nowhere on the sale.
+    ...needs('invoices:write', lc('phone', 'cs.customer_phone')),
     lc('payment_mode', 'cs.payment_mode', 'word', { label: 'payment_method', words: wordsOf(choicesOf(CASH_SALE_FIELDS, 'payment_mode')) }),
     lc('tax', 'cs.tax_amount', 'money'),
     lc('notes', 'cs.notes', 'text', { label: 'note' }),

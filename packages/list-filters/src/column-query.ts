@@ -5,18 +5,39 @@ import type { FilterCtx, FilterEntity } from './types'
 
 // Own columns on the server: what a list offers, the values of the rows a page shows, and their sorts.
 
-/** The extra columns of a list; none for UNION lists, whose rows come from several tables. */
-export const listColumnsOf = (entity: FilterEntity): ListColumn[] => (entity.branches?.length ? [] : (entity.columns ?? []))
+/** Whether the caller holds a scope. */
+export type GrantsScope = (scope: string) => boolean
+const NO_GRANTS: GrantsScope = () => false
 
-export const columnMeta = (entity: FilterEntity): ListColumnMeta[] =>
-  listColumnsOf(entity).map(c => ({ key: c.key, label: c.label ?? c.key, format: c.format, sortable: c.sort !== false, ...(c.words ? { words: c.words } : {}) }))
+/** The extra columns of a list the caller may read: one with its own scope only where `grants` gives it. None for UNION
+ *  lists, whose rows come from several tables. */
+export const listColumnsOf = (entity: FilterEntity, grants: GrantsScope = NO_GRANTS): ListColumn[] =>
+  entity.branches?.length ? [] : (entity.columns ?? []).filter(c => !c.scope || grants(c.scope))
+
+/** What an export may add: a column with its own scope where that is the list's export scope, which exporting takes. */
+export const exportGrants = (entity: FilterEntity): GrantsScope => scope => scope === entity.exportScope
+
+export const columnMeta = (entity: FilterEntity, grants?: GrantsScope): ListColumnMeta[] =>
+  listColumnsOf(entity, grants).map(c => ({
+    key: c.key,
+    label: c.label ?? c.key,
+    format: c.format,
+    sortable: c.sort !== false && !c.scope,
+    ...(c.words ? { words: c.words } : {}),
+  }))
 
 /**
  * The chosen columns of the given rows, held to the list's own base conditions (and its context-bound
  * ones), so a request can never read a row the list wouldn't show. Null when there is nothing to read.
  */
-export function columnValuesQuery(entity: FilterEntity, keys: string[], ids: string[], ctx: FilterCtx = {}): { sql: string; params: unknown[]; columns: ListColumn[] } | null {
-  const all = listColumnsOf(entity)
+export function columnValuesQuery(
+  entity: FilterEntity,
+  keys: string[],
+  ids: string[],
+  ctx: FilterCtx = {},
+  grants?: GrantsScope
+): { sql: string; params: unknown[]; columns: ListColumn[] } | null {
+  const all = listColumnsOf(entity, grants)
   const columns = [...new Set(keys)].map(k => all.find(c => c.key === k)).filter((c): c is ListColumn => !!c)
   const rows = [...new Set(ids)].filter(id => typeof id === 'string' && id.length <= 64).slice(0, MAX_COLUMN_IDS)
   if (!columns.length || !rows.length) return null
@@ -30,7 +51,7 @@ export function columnValuesQuery(entity: FilterEntity, keys: string[], ids: str
   return { sql, params, columns }
 }
 
-/** Sort key → ORDER BY expression of each sortable extra column. */
+/** Sort key → ORDER BY expression of each sortable extra column (none with its own scope). */
 export const columnSorts = (entity: FilterEntity): Record<string, string> =>
   Object.fromEntries(listColumnsOf(entity).filter(c => c.sort !== false).map(c => [c.key, typeof c.sort === 'string' ? c.sort : c.sql]))
 

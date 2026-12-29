@@ -1,6 +1,6 @@
 import 'server-only'
 import { zonedToday } from '@jeffi/i18n'
-import { EXPORT_BATCH, exportQuery, joinFilterValues, listColumnsOf, type ListColumnFormat, normalizeQuery, paramNamesOf, searchParamOf, splitFilterValues, type FilterEntity, type FilterQuery } from '@jeffi/list-filters'
+import { EXPORT_BATCH, exportGrants, exportQuery, joinFilterValues, listColumnsOf, type ListColumnFormat, normalizeQuery, paramNamesOf, searchParamOf, splitFilterValues, type FilterEntity, type FilterQuery } from '@jeffi/list-filters'
 import { cappedCount, filterContext, withTimeout } from '@/lib/filters/run'
 import { withDefaultWindow } from '@/lib/filters/window'
 import type { ExportDefinition, ExportRow, ExportRunContext } from './define'
@@ -62,7 +62,7 @@ export function entityColumns(entity: FilterEntity, o: EntityExportOverrides = {
   })
   // The list's extra columns (own columns), off by default; "My columns" picks the shown ones.
   const have = new Set(cols.map(c => c.key))
-  for (const c of listColumnsOf(entity)) {
+  for (const c of listColumnsOf(entity, exportGrants(entity))) {
     if (have.has(c.key)) continue
     const word = c.label ?? c.key
     cols.push({ key: c.key, label: COLUMN_TITLES[word] ?? word, type: EXTRA_TYPE[c.format], optional: true, width: 1 })

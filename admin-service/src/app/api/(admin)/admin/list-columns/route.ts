@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { getEntity } from '@/lib/filters/registry'
-import { readScopes } from '@/lib/filters/scopes'
+import { grantsOf, readScopes } from '@/lib/filters/scopes'
 import { getListColumns, listColumnMeta, saveListColumns } from '@/lib/admin/list-columns'
 
 export const dynamic = 'force-dynamic'
@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
   if (admin instanceof NextResponse) return admin
   try {
     const all = await getListColumns(admin.adminId)
-    return NextResponse.json({ columns: all[entity.key] ?? null, extra: listColumnMeta(entity) })
+    return NextResponse.json({ columns: all[entity.key] ?? null, extra: listColumnMeta(entity, grantsOf(admin)) })
   } catch (err) {
     console.error('[list-columns] load', err)
     const t = await getTranslations('admin.core')
@@ -41,7 +41,7 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ error: t('api.common.invalidRequest') }, { status: 400 })
   }
   try {
-    const columns = await saveListColumns(admin.adminId, entity.key, body.columns, entity)
+    const columns = await saveListColumns(admin.adminId, entity.key, body.columns, entity, grantsOf(admin))
     return NextResponse.json({ columns })
   } catch (err) {
     console.error('[list-columns] save', err)

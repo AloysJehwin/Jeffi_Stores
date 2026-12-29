@@ -1,6 +1,6 @@
 import { escapeLike, type FieldKeys, type FieldSql, type FilterEntity } from '@jeffi/list-filters'
 import { PICKUP_FIELDS } from '../fields/pickups'
-import { lc } from './columns'
+import { lc, needs } from './columns'
 
 type PickupKey = FieldKeys<typeof PICKUP_FIELDS>
 
@@ -39,10 +39,14 @@ export const PICKUPS_ENTITY: FilterEntity<PickupKey> = {
   sorts: { pickup_date: 'r.pickup_date', requested: 'r.created_at', status: STATUS, packages: 'r.package_count' },
   // Own columns of the carrier page's pickup history (sorted there in memory).
   columns: [
-    lc('warehouse', WAREHOUSE),
-    lc('pickup_slot', 'r.pickup_slot'),
-    lc('packages', 'r.package_count', 'number'),
-    lc('cancelled_at', 'r.cancelled_at', 'datetime'),
+    // The pickup history shows none of these.
+    ...needs(
+      'warehouses:write',
+      lc('warehouse', WAREHOUSE),
+      lc('pickup_slot', 'r.pickup_slot'),
+      lc('packages', 'r.package_count', 'number'),
+      lc('cancelled_at', 'r.cancelled_at', 'datetime')
+    ),
   ],
   defaultSql: 'r.created_at DESC',
   tiebreak: 'r.id',

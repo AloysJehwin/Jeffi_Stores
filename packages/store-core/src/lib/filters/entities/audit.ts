@@ -1,4 +1,4 @@
-import { escapeLike, lc, type FieldKeys, type FieldSql, type FilterEntity } from '@jeffi/list-filters'
+import { escapeLike, lc, needs, type FieldKeys, type FieldSql, type FilterEntity } from '@jeffi/list-filters'
 import { RISKY_ACTIONS, RISKY_ENTITIES } from '@/lib/overviews/audit'
 import {
   AUDIT_FIELDS,
@@ -158,9 +158,12 @@ export function messageLogEntity(channel?: 'sms' | 'whatsapp'): FilterEntity<Mes
     defaultWindowDays: LOG_DEFAULT_DAYS,
     // The price is in the provider's currency, so it shows with it rather than as the store's money.
     columns: [
-      lc('delivery', 'm.delivery_status'),
-      lc('provider', 'm.provider'),
-      lc('price', "CASE WHEN m.price IS NOT NULL THEN concat_ws(' ', m.price::text, m.currency) END"),
+      ...needs(
+        'audit:write',
+        lc('delivery', 'm.delivery_status'),
+        lc('provider', 'm.provider'),
+        lc('price', "CASE WHEN m.price IS NOT NULL THEN concat_ws(' ', m.price::text, m.currency) END")
+      ),
     ],
     export: {
       columns: [

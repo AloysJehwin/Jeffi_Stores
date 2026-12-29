@@ -4,6 +4,9 @@ import type { ListColumn, ListColumnFormat } from './columns'
 
 export const lc = (key: string, sql: string, format: ListColumnFormat = 'text', extra: Partial<ListColumn> = {}): ListColumn => ({ key, sql, format, ...extra })
 
+/** Columns whose value a reader of the list does not see on the record: they take `scope` too (ListColumn.scope). */
+export const needs = (scope: string, ...cols: ListColumn[]): ListColumn[] => cols.map(c => ({ ...c, scope }))
+
 const NAME = `COALESCE(NULLIF(btrim(concat_ws(' ', lcu.first_name, lcu.last_name)), ''), lcu.email)`
 const ADMIN = (adminId: string) => `(SELECT ${NAME} FROM admins lca JOIN users lcu ON lcu.id = lca.user_id WHERE lca.id = ${adminId})`
 

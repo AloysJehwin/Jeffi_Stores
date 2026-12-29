@@ -10,7 +10,7 @@ import { EFFECTIVE_MRP_SQL, EFFECTIVE_PRICE_SQL } from '@/lib/queries/shared'
 import { PRODUCT_QUICK_PARAMS } from '../fields/products'
 import { PRODUCT_QTY_SQL } from './inventory'
 import { localTime } from './shared'
-import { changedBy, createdBy, lc } from './columns'
+import { changedBy, createdBy, lc, needs } from './columns'
 import { PRICE_TAX_SQL } from '@/lib/tax/price-tax-sql'
 
 /** What product `p` cost the shop, null where nobody typed one (0); with options, the lowest typed cost of an active one.
@@ -135,9 +135,9 @@ export const PRODUCTS_ENTITY: FilterEntity = {
     lc('updated_at', 'p.updated_at', 'datetime'),
     createdBy(['products', 'product'], 'p.id'),
     changedBy(['products', 'product', 'inventory'], 'p.id'),
-    lc('supplier', '(SELECT lcs.name FROM suppliers lcs WHERE lcs.id = p.supplier_id)'),
-    lc('cost', PRODUCT_COST_SQL, 'money'),
-    lc('margin', PRODUCT_MARGIN_SQL, 'percent'),
+    // The supplier card takes inventory:read; an option's cost shows in the product form only.
+    ...needs('inventory:read', lc('supplier', '(SELECT lcs.name FROM suppliers lcs WHERE lcs.id = p.supplier_id)')),
+    ...needs('products:write', lc('cost', PRODUCT_COST_SQL, 'money'), lc('margin', PRODUCT_MARGIN_SQL, 'percent')),
     lc('tax_rate', PRICE_TAX_SQL, 'percent', { sort: false }),
   ],
   // Never-published create-drafts live only in the Drafts section.

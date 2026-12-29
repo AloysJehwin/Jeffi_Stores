@@ -22,7 +22,7 @@ import {
   SHIPMENT_STATUS_OPTIONS,
 } from '../fields/orders'
 import { localTime, STORE_TZ, worded } from './shared'
-import { changedBy, lc, wordsOf } from './columns'
+import { changedBy, lc, needs, wordsOf } from './columns'
 
 type OrderKey = FieldKeys<typeof ORDER_FIELDS>
 
@@ -307,7 +307,8 @@ export const ORDERS_ENTITY: FilterEntity<OrderKey> = {
   columns: [
     lc('updated_at', 'o.updated_at', 'datetime'),
     changedBy(['orders', 'order'], 'o.id'),
-    lc('payment_mode', 'o.payment_mode', 'word', { label: 'payment_method', words: wordsOf(PAYMENT_MODE_OPTIONS) }),
+    // Shown in the status window, for those who may change the order.
+    ...needs('orders:write', lc('payment_mode', 'o.payment_mode', 'word', { label: 'payment_method', words: wordsOf(PAYMENT_MODE_OPTIONS) })),
     lc('shipment_status', 'o.shipment_status', 'word', { words: 'status.shipment' }),
     lc('city', shipTo('city')),
     lc('state', shipTo('state')),
@@ -320,7 +321,8 @@ export const ORDERS_ENTITY: FilterEntity<OrderKey> = {
     lc('awb', 'o.awb_number'),
     lc('shipped', 'o.shipped_at', 'datetime', { label: 'shipped_at' }),
     lc('delivered', 'o.delivered_at', 'datetime', { label: 'delivered_at' }),
-    lc('gstin', buyerTaxId('o'), 'text', { label: 'buyer_tax_id' }),
+    // On the invoice, not on the order's page.
+    ...needs('invoices:read', lc('gstin', buyerTaxId('o'), 'text', { label: 'buyer_tax_id' })),
   ],
   base: ["o.status IS DISTINCT FROM 'draft'"],
   fields: ORDER_FIELDS,

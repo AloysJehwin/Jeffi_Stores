@@ -67,6 +67,16 @@ describe('/api/admin/list-columns', () => {
     expect(vi.mocked(query).mock.calls[0][1]).toEqual(['a1', 'orders'])
   })
 
+  it('offers and keeps a column with a right of its own only for those who hold it', async () => {
+    const offered = async () => (await (await GET(new NextRequest(`${url}?list=orders`))).json()).extra.map((c: { key: string }) => c.key)
+    const kept = async () => (await (await PUT(put({ list: 'orders', columns: ['+payment_mode', '+city'] }))).json()).columns
+    expect(await offered()).not.toContain('payment_mode')
+    expect(await kept()).toEqual(['+city'])
+    auth.admin.scopes = ['orders:read', 'orders:write']
+    expect(await offered()).toContain('payment_mode')
+    expect(await kept()).toEqual(['+payment_mode', '+city'])
+  })
+
   it('refuses columns that are not a list', async () => {
     expect((await PUT(put({ list: 'orders', columns: 'status' }))).status).toBe(400)
     expect(query).not.toHaveBeenCalled()

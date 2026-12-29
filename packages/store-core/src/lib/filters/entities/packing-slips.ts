@@ -3,7 +3,7 @@ import { orderAddressSql } from '@jeffi/gst'
 import { TO_SHIP_SQL } from '@/lib/overviews/orders'
 import { PACKING_DEFAULT_DAYS, PACKING_FIELDS } from '../fields/packing-slips'
 import { localTime } from './shared'
-import { changedBy, lc } from './columns'
+import { changedBy, lc, needs } from './columns'
 
 // Orders with at least one physical item (what a packing slip is printed for).
 
@@ -47,17 +47,20 @@ export const PACKING_ENTITY: FilterEntity<PackingKey> = {
       buildVectorSearchClause(q, 'o.search_vector', ['o.customer_name'], ['o.order_number', 'o.invoice_number'], idx, 'simple'),
   },
   // Own columns as the orders list has them; the export's keys where it has the same value.
+  // The slip shows the address, phone and units; the rest is on the order's page.
   columns: [
-    lc('updated_at', 'o.updated_at', 'datetime'),
-    changedBy(['orders', 'order'], 'o.id'),
+    ...needs('orders:read', lc('updated_at', 'o.updated_at', 'datetime'), changedBy(['orders', 'order'], 'o.id')),
     lc('phone', 'o.customer_phone'),
     lc('city', shipTo('city')),
     lc('state', shipTo('state')),
     lc('pincode', shipTo('postal_code')),
     lc('units', PHYSICAL_UNITS_SQL, 'number', { sort: false }),
-    lc('awb', 'o.awb_number'),
-    lc('shipment_status', 'o.shipment_status', 'word', { words: 'status.shipment' }),
-    lc('shipped', 'o.shipped_at', 'datetime', { label: 'shipped_at' }),
+    ...needs(
+      'orders:read',
+      lc('awb', 'o.awb_number'),
+      lc('shipment_status', 'o.shipment_status', 'word', { words: 'status.shipment' }),
+      lc('shipped', 'o.shipped_at', 'datetime', { label: 'shipped_at' })
+    ),
   ],
   facets: true,
   defaultWindowDays: PACKING_DEFAULT_DAYS,

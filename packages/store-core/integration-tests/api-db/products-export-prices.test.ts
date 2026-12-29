@@ -57,7 +57,7 @@ describe.skipIf(!API_DB_ENABLED)('products export prices (real DB)', () => {
     const num = (v: unknown) => (v == null ? null : Number(v))
     const q = exportQuery(PRODUCTS_ENTITY, normalizeQuery(PRODUCTS_ENTITY, new URLSearchParams()), { limit: 10, ids })!
     const exported = Object.fromEntries((await sql(q.sql, q.params)).map(r => [String(r.name).replace(/^cost-/, '').replace(`-${tag}`, ''), num(r.cost)]))
-    const l = columnValuesQuery(PRODUCTS_ENTITY, ['cost', 'margin'], ids)!
+    const l = columnValuesQuery(PRODUCTS_ENTITY, ['cost', 'margin'], ids, {}, scope => scope === 'products:write')!
     const listed = await sql(l.sql, l.params)
     expect(exported).toEqual({ chair: null, desk: 150, lamp: 50 })
     expect(Object.fromEntries(listed.map(r => [named[r.__id], num(r.c0)]))).toEqual(exported)

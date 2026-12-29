@@ -63,4 +63,14 @@ describe('/api/admin/list-columns/values', () => {
     expect(read.sql).toContain('(o.id)::text = ANY(')
     expect(read.params?.at(-1)).toEqual(['o1', 'o2'])
   })
+
+  it('gives out a column with a right of its own only to those who hold it', async () => {
+    expect((await (await post({ list: 'orders', keys: ['city', 'payment_mode'], ids: ['o1'] })).json()).values).toEqual({ o1: { city: 'Chennai' } })
+    expect(db.calls[1].sql).not.toContain('AS "c1"')
+    db.calls = []
+    expect(await (await post({ list: 'orders', keys: ['payment_mode'], ids: ['o1'] })).json()).toEqual({ values: {} })
+    expect(db.calls).toHaveLength(0)
+    auth.admin.scopes = ['orders:read', 'orders:write']
+    expect((await (await post({ list: 'orders', keys: ['city', 'payment_mode'], ids: ['o1'] })).json()).values).toEqual({ o1: { city: 'Chennai', payment_mode: null } })
+  })
 })

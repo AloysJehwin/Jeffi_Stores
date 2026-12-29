@@ -140,7 +140,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   // What the chat may load by itself; see TrustedMediaContext.
   const mediaHosts = await import('@/lib/shared/s3').then(s3 => s3.publicMediaHosts()).catch(() => [])
   // The admin's own columns on lists (admin_list_columns).
-  const listColumns = await import('@/lib/admin/list-columns').then(m => m.listColumnsInitial(session.adminId)).catch(() => undefined)
+  const listColumns = await import('@/lib/admin/list-columns')
+    .then(m => m.listColumnsInitial(session.adminId, scope => hasScope(role, scopes, scope)))
+    .catch(() => undefined)
 
   return (
     <TrustedMediaProvider hosts={mediaHosts}>

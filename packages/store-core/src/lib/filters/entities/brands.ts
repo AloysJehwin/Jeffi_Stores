@@ -1,7 +1,7 @@
 import type { FieldKeys, FieldSql, FilterEntity } from '@jeffi/list-filters'
 import { BRAND_ALIASES, BRAND_FIELDS } from '../fields/brands'
 import { col, containsSearch, localTime, nullableTs, yesNo } from './shared'
-import { changedBy, createdBy, lc } from './columns'
+import { changedBy, createdBy, lc, needs } from './columns'
 
 type BrandKey = FieldKeys<typeof BRAND_FIELDS>
 
@@ -31,7 +31,8 @@ export const BRANDS_ENTITY: FilterEntity<BrandKey> = {
     createdBy(['brands', 'brand'], 'b.id'),
     changedBy(['brands', 'brand'], 'b.id'),
     lc('products', BRAND_PRODUCTS_SQL, 'number'),
-    lc('country', 'b.country_of_origin'),
+    // Shown nowhere on the brand.
+    ...needs('brands:write', lc('country', 'b.country_of_origin')),
   ],
   base: ['b.is_draft = false'],
   fields: BRAND_FIELDS,

@@ -1,5 +1,5 @@
 import { branchesOf, buildWhere } from './clauses'
-import { listColumnsOf } from './column-query'
+import { exportGrants, listColumnsOf } from './column-query'
 import type { FilterCtx, FilterEntity, FilterQuery } from './types'
 
 const lit = (v: string) => `'${v.replace(/'/g, "''")}'`
@@ -44,7 +44,7 @@ export function exportQuery<K extends string>(
   }
   // Extra columns (own columns) only when asked for: they may be costly.
   const own = new Set(ex.columns.map(c => c.key))
-  const extra = listColumnsOf(entity).filter(c => opts.extra?.includes(c.key) && !own.has(c.key))
+  const extra = listColumnsOf(entity, exportGrants(entity)).filter(c => opts.extra?.includes(c.key) && !own.has(c.key))
   const cols = [...ex.columns.map(c => `${c.sql} AS "${c.key}"`), ...extra.map(c => `${wordedSql(c.sql, c.words)} AS "${c.key}"`), ...ex.keyset.map((k, i) => `(${k})::text AS "__k${i}"`)]
   const sql = `SELECT ${cols.join(', ')}
      FROM ${entity.root} ${entity.alias}

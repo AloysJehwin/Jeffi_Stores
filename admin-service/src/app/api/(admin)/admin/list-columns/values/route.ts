@@ -3,7 +3,7 @@ import { getTranslations } from 'next-intl/server'
 import { MAX_COLUMN_IDS } from '@jeffi/list-filters'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { getEntity } from '@/lib/filters/registry'
-import { readScopes } from '@/lib/filters/scopes'
+import { grantsOf, readScopes } from '@/lib/filters/scopes'
 import { listColumnValues } from '@/lib/admin/list-columns'
 
 export const dynamic = 'force-dynamic'
@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: t('api.common.invalidRequest') }, { status: 400 })
   }
   try {
-    return NextResponse.json({ values: await listColumnValues(entity, keys, ids) })
+    return NextResponse.json({ values: await listColumnValues(entity, keys, ids, grantsOf(admin)) })
   } catch (err) {
     console.error('[list-columns] values', err)
     const t = await getTranslations('admin.core')

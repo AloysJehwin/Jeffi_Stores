@@ -1,5 +1,5 @@
 // The building blocks of the extra columns live with the lists' fields, so a service that serves a list sorts by them too.
-export { byAdmin, changedBy, createdBy, lc, wordsOf } from '@jeffi/list-filters'
+export { byAdmin, changedBy, createdBy, lc, needs, wordsOf } from '@jeffi/list-filters'
 
 /** Export headings of the extra columns; the admin's language comes from admin.kit listTools.columns.label (en equals this, tested). */
 export const COLUMN_TITLES: Record<string, string> = {
