@@ -199,7 +199,7 @@ async function customDesign(m: Mods, owner: Owner, siteId: string, wishes: Wishe
   if (!chose.ok) throw new Error(`opening not chosen (${why(chose)})`)
   const d = await settled(m, id, siteId)
   if (d.stage !== 'ready') throw new Error(d.stage === 'failed' ? `failed (${d.error})` : `still ${d.stage} after ${WAIT_MS / 60_000} minutes`)
-  const took = await m.useNewDesign(owner, await siteOf(m, siteId))
+  const took = await m.takeNewDesign(owner, await siteOf(m, siteId))
   if (!took.ok) throw new Error(`not put on the site (${why(took)})`)
   const after = (await m.getCustom(id)) ?? d
   const look = after.custom.look

@@ -547,7 +547,7 @@ export async function applyChange(tenantId: string, change: Change, payer: Payer
   const couponCol = coupons?.state ?? carried
 
   // A bill in the store's own currency notes the version it was priced at; its first payment fixes it (webhook.ts).
-  const version = currency !== RUPEE && m.terms.set ? { price_set_id: m.terms.set.id } : {}
+  const version: Record<string, string> = currency !== RUPEE && m.terms.set ? { price_set_id: m.terms.set.id } : {}
   const id = (await pool.query<{ id: string }>(`SELECT public.uuid_generate_v4() AS id`)).rows[0].id
   const created = await createBillingSubscription({
     interval: p.interval,
