@@ -1,4 +1,4 @@
-import type { CustomView } from '@controller/lib/showcase-custom/types'
+import type { CustomView, Price } from '@controller/lib/showcase-custom/types'
 
 // The custom design route's answers, as the owner's pages read them. `design` is missing when the route said nothing
 // about it (not signed in, no such site): the page keeps what it shows.
@@ -9,11 +9,13 @@ export interface CustomAnswer {
   ok: boolean
   status: number
   design?: CustomView | null
-  priceInr?: number
+  /** What it costs now, in the wallet's currency; null where there is no price in it yet. */
+  price?: Price | null
   code?: string
-  balanceInr?: number
-  neededInr?: number
-  topUpUrl?: string
+  /** wallet_low: what the wallet holds and what it is short of, in its own currency. */
+  balance?: Price
+  needed?: Price
+  topUpUrl?: string | null
 }
 
 export const customUrl = (siteId: string, tenantSlug: string) => `/api/ecom/showcase/${siteId}/custom?tenant=${encodeURIComponent(tenantSlug)}`

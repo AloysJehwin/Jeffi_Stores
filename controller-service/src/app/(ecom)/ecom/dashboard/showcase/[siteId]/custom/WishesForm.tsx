@@ -1,203 +1,189 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
-import { ArrowRight, ImagePlus, Loader2, Plus, X } from 'lucide-react'
-import { UI_STYLES, UI_STYLE_FONTS, type UiStyle } from '@/lib/site/studio/ui-styles'
+import { ArrowLeft, ArrowRight, Loader2 } from 'lucide-react'
+import { UI_STYLE_FONTS } from '@/lib/site/studio/ui-styles'
 import { likedPage, WISH_LIMITS } from '@controller/lib/showcase-custom/wishes'
 import type { CustomWishes } from '@controller/lib/showcase-custom/types'
 import { Card } from '../../../_components/Card'
-import { choiceCardCls, focusRing, SelectedMark } from '../../../../_ui'
-import { errorCls, fieldInput, fieldLabel, ghostBtn, noteCls, primaryBtn } from '../../../../onboard/ui'
-import { fontsLink, MiniUi, styleBlurb } from '../../../../onboard/_studio/StylePreview'
+import { errorCls, fieldInput, fieldLabel, ghostBtn, primaryBtn } from '../../../../onboard/ui'
+import { fontsLink } from '../../../../onboard/_studio/StylePreview'
 import { uploadShowcaseImage } from '../../../../onboard/showcase/_builder/useShowcaseDetails'
+import { readWishesDraft, useSaveOnLeave, writeWishesDraft } from './draft'
+import Note from './Note'
+import StepBar from './StepBar'
+import { badLike, ColoursStep, LikesStep, LooksStep, PhotosStep } from './WishSteps'
 
-// The owner's wishes for a custom design, on one short page: what the site should bring them (one sentence is
-// enough), looks to tap, colours, pages they like, what must and must not be on it, their own photos.
+// The owner's wishes for a custom design, one question after the other: what the site should bring them (one
+// sentence is enough), looks to tap, colours, sites they like, what must and must not be on it, their own photos.
+// What they type stays in this browser until it is sent (draft.ts), the question they were on too.
 // i18n-keys: controller.ecom.showcaseCustom.wishes.*
 
-const SWATCHES = ['#1f2937', '#b91c1c', '#c2410c', '#ca8a04', '#15803d', '#0f766e', '#1d4ed8', '#6d28d9', '#be185d', '#78350f']
-const styleLook = (s: UiStyle) => ({ display: s.fonts[0][0], body: s.fonts[0][1], ...s.sample, ...s.tokens })
-const hint = 'mt-1 text-xs text-foreground-muted'
+const STEPS = ['bring', 'looks', 'colours', 'likes', 'must', 'photos'] as const
+const HINT: Partial<Record<(typeof STEPS)[number], string>> = { bring: 'bringHint', looks: 'looksHint', colours: 'coloursHint', likes: 'likesHint', photos: 'photosHint' }
+const Q = 'cw-q'
+const ERROR = 'cw-error'
+const HINT_ID = 'cw-hint'
 
-export default function WishesForm({ siteId, siteName, initial, fromCall, busy, onNext }: {
+const withLike = (w: CustomWishes): CustomWishes => ({ ...w, likes: w.likes.length ? w.likes : [''] })
+const finished = (f: CustomWishes): CustomWishes => ({
+  text: f.text.trim(), looks: f.looks, colours: f.colours, likes: f.likes.map(l => likedPage(l)).filter((l): l is string => !!l),
+  must: f.must.trim(), mustNot: f.mustNot.trim(), photos: f.photos,
+})
+const smooth = () => (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth')
+
+export default function WishesForm({ siteId, siteName, initial, fromCall, busy, notice, onNext }: {
   siteId: string
   siteName: string
   initial: CustomWishes
   fromCall: boolean
   busy: boolean
+  /** Why the last save did not get through, shown above the buttons. */
+  notice?: ReactNode
   onNext: (w: CustomWishes) => void
 }) {
   const t = useTranslations('controller.ecom')
+  const tc = useTranslations('common')
   const w = (k: string, v?: Record<string, string | number>) => t(`showcaseCustom.wishes.${k}`, v)
-  const [text, setText] = useState(initial.text)
-  const [looks, setLooks] = useState(initial.looks)
-  const [colours, setColours] = useState(initial.colours)
-  const [likes, setLikes] = useState(initial.likes.length ? initial.likes : [''])
-  const [must, setMust] = useState(initial.must)
-  const [mustNot, setMustNot] = useState(initial.mustNot)
-  const [photos, setPhotos] = useState(initial.photos)
+  const [form, setForm] = useState(() => withLike(initial))
+  const [step, setStep] = useState(0)
+  const [restored, setRestored] = useState(false)
   const [uploading, setUploading] = useState(0)
   const [problem, setProblem] = useState<string | null>(null)
-  const files = useRef<HTMLInputElement>(null)
+  const touched = useRef(false)
+  const moved = useRef(false)
+  const box = useRef<HTMLDivElement>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
   const fonts = fontsLink(UI_STYLE_FONTS)
+  const at = STEPS[step]
+  const last = step === STEPS.length - 1
 
-  const badLike = (v: string) => !!v.trim() && !likedPage(v)
-  const toggleLook = (id: string) => setLooks(l => (l.includes(id) ? l.filter(x => x !== id) : l.length < WISH_LIMITS.looks ? [...l, id] : l))
-  const addColour = (c: string) => setColours(l => (l.includes(c) || l.length >= WISH_LIMITS.colours ? l : [...l, c.toLowerCase()]))
+  const patch = (p: Partial<CustomWishes> | ((f: CustomWishes) => Partial<CustomWishes>)) => {
+    touched.current = true
+    setForm(f => ({ ...f, ...(typeof p === 'function' ? p(f) : p) }))
+  }
 
-  async function addPhotos(list: FileList | null) {
-    const picked = [...(list ?? [])].slice(0, WISH_LIMITS.photos - photos.length)
+  // A draft from before wins over what the page brought (the call's wishes or the saved ones): it is newer.
+  useEffect(() => {
+    const d = readWishesDraft(siteId)
+    if (!d) return
+    setForm(withLike(d.wishes))
+    setStep(Math.min(d.step, STEPS.length - 1))
+    setRestored(true)
+  }, [siteId])
+  useEffect(() => {
+    if (touched.current) writeWishesDraft(siteId, { wishes: form, step })
+  }, [siteId, form, step])
+  useSaveOnLeave(() => {
+    if (touched.current) writeWishesDraft(siteId, { wishes: form, step })
+  })
+
+  // A new question: its heading takes the focus, and the card's top comes into view when it was scrolled away.
+  useEffect(() => {
+    if (!moved.current) return
+    heading.current?.focus({ preventScroll: true })
+    const el = box.current
+    if (el && el.getBoundingClientRect().top < 64) el.scrollIntoView?.({ block: 'start', behavior: smooth() })
+  }, [step])
+
+  function go(to: number) {
+    touched.current = true
+    moved.current = true
+    setProblem(null)
+    setStep(to)
+  }
+
+  function fail(to: number, message: string) {
+    if (to !== step) go(to)
+    setProblem(message)
+    requestAnimationFrame(() => box.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus())
+  }
+
+  function next() {
+    const shortText = form.text.trim().length < 3
+    const badLikes = form.likes.some(badLike)
+    if (at === 'bring' && shortText) return fail(0, t('showcaseCustom.problem.wishes'))
+    if (at === 'likes' && badLikes) return fail(3, w('likeBad'))
+    if (!last) return go(step + 1)
+    // A draft can bring back an earlier answer that no longer holds: it is asked again where it stands.
+    if (shortText) return fail(0, t('showcaseCustom.problem.wishes'))
+    if (badLikes) return fail(3, w('likeBad'))
+    setProblem(null)
+    onNext(finished(form))
+  }
+
+  async function addPhotos(files: File[]) {
+    const picked = files.slice(0, Math.max(0, WISH_LIMITS.photos - form.photos.length - uploading))
     if (!picked.length) return
     setUploading(n => n + picked.length)
     setProblem(null)
     await Promise.all(
       picked.map(f =>
         uploadShowcaseImage(f, 'work', siteId)
-          .then(url => setPhotos(p => (p.length < WISH_LIMITS.photos ? [...p, url] : p)))
+          .then(url => patch(p => ({ photos: p.photos.length < WISH_LIMITS.photos ? [...p.photos, url] : p.photos })))
           .catch(() => setProblem(w('uploadFailed')))
           .finally(() => setUploading(n => n - 1))
       )
     )
-    if (files.current) files.current.value = ''
   }
 
-  function next() {
-    if (text.trim().length < 3) return setProblem(t('showcaseCustom.problem.wishes'))
-    if (likes.some(badLike)) return setProblem(w('likeBad'))
-    setProblem(null)
-    onNext({ text: text.trim(), looks, colours, likes: likes.map(l => likedPage(l)).filter((l): l is string => !!l), must: must.trim(), mustNot: mustNot.trim(), photos })
+  const onEnter = (e: KeyboardEvent) => {
+    if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
+    e.preventDefault()
+    next()
   }
+  const described = [HINT[at] ? HINT_ID : '', problem ? ERROR : ''].filter(Boolean).join(' ') || undefined
+  const textBad = at === 'bring' && !!problem
 
   return (
-    <Card title={w('heading')}>
-      {fonts && <link rel="stylesheet" href={fonts} />}
-      <div className="space-y-6 max-md:space-y-5">
-        {fromCall && <p className={`${noteCls} org-sand text-foreground`}>{w('fromCall')}</p>}
-
-        <div>
-          <label htmlFor="cw-text" className={fieldLabel}>{w('bring')}</label>
-          <textarea id="cw-text" rows={2} maxLength={WISH_LIMITS.text} value={text} onChange={e => setText(e.target.value)} placeholder={w('bringPlaceholder')} className={fieldInput} />
-          <p className={hint}>{w('bringHint')}</p>
+    <div ref={box} className="scroll-mt-20 max-md:[&_input]:scroll-mb-24 max-md:[&_textarea]:scroll-mb-24">
+      <Card title={w('heading')}>
+        {fonts && <link rel="stylesheet" href={fonts} />}
+        <p className="text-xs font-medium text-foreground-muted">{w('progress', { n: step + 1, count: STEPS.length })}</p>
+        <div aria-hidden className="mt-2 flex gap-1">
+          {STEPS.map((s, i) => <span key={s} className={`h-1 flex-1 rounded-full ${i <= step ? 'ecom-accent-bg' : 'bg-border-default'}`} />)}
         </div>
 
-        <div>
-          <p className={fieldLabel} id="cw-looks">{w('looks')}</p>
-          <div role="group" aria-labelledby="cw-looks" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-            {UI_STYLES.map(s => {
-              const on = looks.includes(s.id)
-              const full = !on && looks.length >= WISH_LIMITS.looks
-              return (
-                <button key={s.id} type="button" aria-pressed={on} disabled={full} onClick={() => toggleLook(s.id)}
-                  className={`${choiceCardCls(on)} relative flex min-w-0 flex-col overflow-hidden text-start disabled:opacity-50`}>
-                  <MiniUi look={styleLook(s)} title={siteName} />
-                  <span className="block break-words px-3 py-2">
-                    <span className="block text-sm font-semibold text-foreground">{s.name}</span>
-                    <span className="block text-xs text-foreground-secondary">{styleBlurb(t, s)}</span>
-                  </span>
-                  {on && <SelectedMark className="absolute end-2 top-2" />}
-                </button>
-              )
-            })}
-          </div>
-          <p className={hint}>{w('looksHint')}</p>
-        </div>
+        {at === 'bring' && fromCall && !restored && <Note id={`custom-from-call:${siteId}`} className="mt-5">{w('fromCall')}</Note>}
 
-        <div>
-          <p className={fieldLabel} id="cw-colours">{w('colours')}</p>
-          <div role="group" aria-labelledby="cw-colours" className="flex flex-wrap items-center gap-2">
-            {SWATCHES.map(c => {
-              const on = colours.includes(c)
-              return (
-                <button key={c} type="button" aria-label={c} aria-pressed={on} onClick={() => (on ? setColours(l => l.filter(x => x !== c)) : addColour(c))}
-                  className={`h-9 w-9 rounded-full border border-border-default max-md:h-control max-md:w-control ${focusRing} ${on ? 'ring-2 ring-foreground ring-offset-2' : ''}`} style={{ background: c }} />
-              )
-            })}
-            <label title={w('otherColour')} className="relative inline-flex h-9 w-9 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-dashed border-border-default text-foreground-secondary focus-within:ring-2 focus-within:ring-offset-2 max-md:h-control max-md:w-control">
-              <Plus className="h-4 w-4" aria-hidden />
-              <input type="color" aria-label={w('otherColour')} onChange={e => addColour(e.target.value)} className="absolute inset-0 cursor-pointer opacity-0" />
-            </label>
-          </div>
-          {colours.some(c => !SWATCHES.includes(c)) && (
-            <div className="mt-2 flex flex-wrap gap-2">
-              {colours.filter(c => !SWATCHES.includes(c)).map(c => (
-                <button key={c} type="button" onClick={() => setColours(l => l.filter(x => x !== c))} aria-label={w('remove')}
-                  className={`inline-flex items-center gap-1.5 rounded-full border border-border-default px-2.5 py-1 text-xs max-md:min-h-control ${focusRing}`}>
-                  <span className="h-4 w-4 rounded-full" style={{ background: c }} aria-hidden /> <span className="font-mono">{c}</span> <X className="h-3.5 w-3.5" aria-hidden />
-                </button>
-              ))}
+        <h3 ref={heading} id={Q} tabIndex={-1} className="mt-5 break-words font-display text-lg font-bold text-foreground outline-none">{w(at)}</h3>
+        <div className="mt-3">
+          {at === 'bring' && (
+            <textarea rows={3} maxLength={WISH_LIMITS.text} value={form.text} onChange={e => patch({ text: e.target.value })} onKeyDown={onEnter} enterKeyHint="next"
+              placeholder={w('bringPlaceholder')} aria-labelledby={Q} aria-describedby={described} aria-invalid={textBad} className={fieldInput} />
+          )}
+          {at === 'looks' && <LooksStep siteName={siteName} looks={form.looks} labelledBy={Q} onChange={looks => patch({ looks })} />}
+          {at === 'colours' && <ColoursStep colours={form.colours} labelledBy={Q} onChange={colours => patch({ colours })} />}
+          {at === 'likes' && <LikesStep likes={form.likes} labelledBy={Q} describedBy={described} onChange={likes => patch({ likes })} onEnter={next} />}
+          {at === 'must' && (
+            <div className="space-y-4">
+              <textarea rows={3} maxLength={WISH_LIMITS.must} value={form.must} onChange={e => patch({ must: e.target.value })} placeholder={w('mustPlaceholder')} aria-labelledby={Q} className={fieldInput} />
+              <div>
+                <label htmlFor="cw-must-not" className={fieldLabel}>{w('mustNot')}</label>
+                <textarea id="cw-must-not" rows={3} maxLength={WISH_LIMITS.mustNot} value={form.mustNot} onChange={e => patch({ mustNot: e.target.value })} placeholder={w('mustNotPlaceholder')} className={fieldInput} />
+              </div>
             </div>
           )}
-          <p className={hint}>{w('coloursHint')}</p>
+          {at === 'photos' && (
+            <PhotosStep photos={form.photos} uploading={uploading} labelledBy={Q} onFiles={addPhotos} onRemove={url => patch(p => ({ photos: p.photos.filter(v => v !== url) }))} />
+          )}
+          {HINT[at] && <p id={HINT_ID} className="mt-2 text-xs text-foreground-muted">{w(HINT[at]!, { count: WISH_LIMITS.photos })}</p>}
+          {problem && <p id={ERROR} role="alert" className={`${errorCls} mt-2 text-sm`}>{problem}</p>}
         </div>
 
-        <div>
-          <p className={fieldLabel} id="cw-likes">{w('likes')}</p>
-          <div role="group" aria-labelledby="cw-likes" className="space-y-2">
-            {likes.map((l, i) => (
-              <div key={i} className="flex items-center gap-2">
-                <input dir="ltr" inputMode="url" aria-label={w('likeLabel', { n: i + 1 })} value={l} maxLength={WISH_LIMITS.url} placeholder={w('likePlaceholder')}
-                  onChange={e => setLikes(x => x.map((v, j) => (j === i ? e.target.value : v)))} aria-invalid={badLike(l)} className={fieldInput} />
-                {likes.length > 1 && (
-                  <button type="button" onClick={() => setLikes(x => x.filter((_, j) => j !== i))} aria-label={w('remove')} className={`${ghostBtn} shrink-0 px-3`}>
-                    <X className="h-4 w-4" aria-hidden />
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-          {likes.length < WISH_LIMITS.likes && (
-            <button type="button" onClick={() => setLikes(x => [...x, ''])} className={`${ghostBtn} mt-1 px-2`}>
-              <Plus className="h-4 w-4" aria-hidden /> {w('addLike')}
+        {notice}
+        <StepBar>
+          {step > 0 && (
+            <button type="button" onClick={() => go(step - 1)} disabled={busy} className={ghostBtn}>
+              <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden /> {tc('actions.back')}
             </button>
           )}
-          {likes.some(badLike) && <p className={`${errorCls} mt-1 text-xs`}>{w('likeBad')}</p>}
-          <p className={hint}>{w('likesHint')}</p>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          <div>
-            <label htmlFor="cw-must" className={fieldLabel}>{w('must')}</label>
-            <textarea id="cw-must" rows={2} maxLength={WISH_LIMITS.must} value={must} onChange={e => setMust(e.target.value)} placeholder={w('mustPlaceholder')} className={fieldInput} />
-          </div>
-          <div>
-            <label htmlFor="cw-must-not" className={fieldLabel}>{w('mustNot')}</label>
-            <textarea id="cw-must-not" rows={2} maxLength={WISH_LIMITS.mustNot} value={mustNot} onChange={e => setMustNot(e.target.value)} placeholder={w('mustNotPlaceholder')} className={fieldInput} />
-          </div>
-        </div>
-
-        <div>
-          <p className={fieldLabel} id="cw-photos">{w('photos')}</p>
-          <div role="group" aria-labelledby="cw-photos" className="flex flex-wrap gap-2">
-            {photos.map(p => (
-              <div key={p} className="relative h-20 w-20 overflow-hidden rounded-xl border border-border-default">
-                {/* eslint-disable-next-line @next/next/no-img-element -- a picture of the owner's own upload */}
-                <img src={p} alt="" className="h-full w-full object-cover" />
-                <button type="button" onClick={() => setPhotos(x => x.filter(v => v !== p))} aria-label={w('remove')}
-                  className={`absolute end-1 top-1 inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white max-md:hit-44 ${focusRing}`}>
-                  <X className="h-4 w-4" aria-hidden />
-                </button>
-              </div>
-            ))}
-            {photos.length + uploading < WISH_LIMITS.photos && (
-              <button type="button" onClick={() => files.current?.click()} disabled={uploading > 0}
-                className={`inline-flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border-default text-xs text-foreground-secondary ${focusRing}`}>
-                {uploading ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <ImagePlus className="h-5 w-5" aria-hidden />}
-                {uploading ? w('uploading') : w('addPhotos')}
-              </button>
-            )}
-          </div>
-          <input ref={files} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={e => addPhotos(e.target.files)} />
-          <p className={hint}>{w('photosHint', { count: WISH_LIMITS.photos })}</p>
-        </div>
-
-        {problem && <p role="alert" className={`${errorCls} text-sm`}>{problem}</p>}
-        <div className="flex justify-end border-t border-border-default pt-5">
           <button type="button" onClick={next} disabled={busy || uploading > 0} className={primaryBtn}>
             {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null} {w('next')} {!busy && <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden />}
           </button>
-        </div>
-      </div>
-    </Card>
+        </StepBar>
+      </Card>
+    </div>
   )
 }

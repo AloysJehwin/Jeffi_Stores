@@ -4918,11 +4918,16 @@
   "showcaseCustom": {
     "title": "Desain Anda sendiri",
     "intro": "Desain yang dibuat khusus untuk usaha Anda, dari apa yang Anda ceritakan. {price} sekali, dari dompet Anda.",
+    "introNoPrice": "Desain yang dibuat khusus untuk usaha Anda, dari apa yang Anda ceritakan. Desain ini belum bisa dipesan dalam mata uang dompet Anda.",
     "failedRefunded": "Kami tidak dapat membuat desain terakhir Anda. {price} yang Anda bayar sudah kembali ke dompet Anda.",
     "failedFree": "Kami tidak dapat membuat desain terakhir Anda. Tidak ada yang ditagih.",
     "open": "Buka",
+    "note": {
+      "more": "Selengkapnya"
+    },
     "wishes": {
       "heading": "Seperti apa situs baru Anda?",
+      "progress": "Pertanyaan {n} dari {count}",
       "fromCall": "Kami sudah mengisi apa yang Anda ceritakan saat panggilan. Ubah apa saja yang Anda mau.",
       "bring": "Apa yang harus diberikan situs ini untuk Anda?",
       "bringPlaceholder": "Lebih banyak pemesanan dari orang sekitar, dan kesan hangat yang tepercaya",
@@ -4945,7 +4950,8 @@
       "mustNotPlaceholder": "Harga, foto orang",
       "photos": "Foto Anda sendiri",
       "photosHint": "Hingga {count} foto hasil kerja, tempat, atau tim Anda.",
-      "addPhotos": "Tambah foto",
+      "takePhoto": "Ambil foto",
+      "choosePhotos": "Pilih foto",
       "uploading": "Mengunggah…",
       "uploadFailed": "Sebuah foto tidak dapat diunggah. Coba lagi atau pilih foto lain.",
       "next": "Lanjut"
@@ -4976,7 +4982,7 @@
       "building": "Kami sedang membuat seluruh halaman",
       "checking": "Kami sedang memeriksa tampilannya di ponsel dan komputer",
       "changing": "Kami sedang membuat perubahan Anda",
-      "note": "Ini butuh beberapa menit. Anda boleh meninggalkan halaman ini: kami terus bekerja, dan hasilnya muncul di sini saat siap.",
+      "note": "Ini butuh beberapa menit. Anda boleh menutup halaman ini: desain Anda terus dibuat. Untuk melihatnya, buka lagi halaman ini atau tab “Desain” di Showcase Anda.",
       "aiDown": "Layanan desain kami sedang lambat. Kami terus mencoba, dan tidak ada biaya tambahan.",
       "retrying": "Ini memakan waktu lebih lama dari seharusnya. Kami mencoba lagi, dan tidak ada biaya tambahan.",
       "liveStays": "Situs Anda tetap seperti sekarang selama kami bekerja."
@@ -4986,7 +4992,8 @@
       "note": "Dua awal berbeda untuk halaman Anda. Kami membuat sisanya dengan yang Anda pilih.",
       "label": "Pembuka {n}",
       "see": "Lihat lebih besar",
-      "choose": "Pilih yang ini"
+      "choose": "Pilih yang ini",
+      "take": "Ambil yang ini"
     },
     "frame": {
       "label": "Tampilkan di",
@@ -4999,11 +5006,13 @@
       "note": "Bandingkan dengan situs Anda saat ini. Tidak ada yang berubah sampai Anda memakainya.",
       "liveNew": "Situs Anda menampilkan desain baru.",
       "liveOld": "Situs Anda menampilkan desain sebelumnya.",
+      "liveOther": "Situs Anda menampilkan desain lain. Desain Anda sendiri tetap disimpan: Anda bisa memakainya lagi kapan saja.",
       "checked": "Sudah diperiksa untuk ponsel dan komputer.",
       "repaired": "{count, plural, other {Sudah diperiksa untuk ponsel dan komputer, dan {count} bagian diperbaiki.}}",
       "newDesign": "Desain baru",
       "oldDesign": "Sebelumnya",
       "now": "Situs Anda sekarang",
+      "compare": "Bandingkan",
       "onSite": "Di situs Anda",
       "use": "Pakai desain baru",
       "useTitle": "Pakai desain baru?",
@@ -5034,6 +5043,7 @@
       "wallet_low": "Dompet Anda berisi {balance}. Tambahkan {needed} untuk memulai.",
       "topUp": "Tambah saldo",
       "price_changed": "Harganya berubah. Periksa lagi sebelum Anda membayar.",
+      "no_price": "Desain ini belum bisa dipesan dalam mata uang dompet Anda. Keinginan Anda tetap disimpan.",
       "ai_down": "Layanan desain kami sedang tidak tersedia. Tidak ada yang ditagih. Coba lagi sebentar lagi.",
       "wallet_unavailable": "Dompet Anda tidak dapat dijangkau. Tidak ada yang ditagih. Coba lagi sebentar lagi.",
       "cannot_make": "Desain ini tidak dapat dibuat. Yang sudah Anda bayar kembali ke dompet Anda.",

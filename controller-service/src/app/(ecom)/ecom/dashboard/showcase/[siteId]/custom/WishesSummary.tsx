@@ -1,18 +1,20 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Check, Loader2, Pencil } from 'lucide-react'
-import { usePlatformMoney } from '@/hooks/usePlatformMoney'
 import { UI_STYLES } from '@/lib/site/studio/ui-styles'
-import type { CustomWishes } from '@controller/lib/showcase-custom/types'
+import { priceText } from '@controller/lib/showcase-custom/price-text'
+import type { CustomWishes, Price } from '@controller/lib/showcase-custom/types'
 import { Card } from '../../../_components/Card'
-import { primaryBtn, secondaryBtn } from '../../../../onboard/ui'
+import { ghostBtn, noteCls, primaryBtn } from '../../../../onboard/ui'
 import type { CustomAnswer } from './api'
 import Problem from './Problem'
+import StepBar from './StepBar'
 
-// "This is what we will make": the wishes as they were saved (what the design is made from), what happens next and
-// the price, paid once from the wallet when the owner starts.
+// "This is what we will make": the wishes as they were saved (what the design is made from), with the way back to
+// change them, what happens next and the price, paid once from the wallet when the owner starts. Without a price in
+// the wallet's currency there is nothing to pay yet: the wishes are kept.
 
 const host = (url: string) => {
   try {
@@ -31,17 +33,17 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-export default function WishesSummary({ wishes, priceInr, busy, problem, onEdit, onPay }: {
+export default function WishesSummary({ wishes, price, busy, problem, onEdit, onPay }: {
   wishes: CustomWishes
-  priceInr: number
+  price: Price | null
   busy: boolean
   problem: CustomAnswer | null
   onEdit: () => void
   onPay: () => void
 }) {
   const t = useTranslations('controller.ecom.showcaseCustom')
-  const money = usePlatformMoney()
-  const price = money(priceInr, { fractionDigits: 0 })
+  const locale = useLocale()
+  const amount = price ? priceText(price, locale) : null
   const looks = wishes.looks.map(id => UI_STYLES.find(s => s.id === id)?.name).filter(Boolean)
   return (
     <Card title={t('summary.heading')} zari>
@@ -60,8 +62,13 @@ export default function WishesSummary({ wishes, priceInr, busy, problem, onEdit,
         {wishes.mustNot && <Row label={t('wishes.mustNot')}>{wishes.mustNot}</Row>}
         {wishes.photos.length > 0 && <Row label={t('wishes.photos')}>{t('summary.photos', { count: wishes.photos.length })}</Row>}
       </dl>
+      <div className="mt-1 flex justify-end">
+        <button type="button" onClick={onEdit} disabled={busy} className={`${ghostBtn} px-3`}>
+          <Pencil className="h-4 w-4" aria-hidden /> {t('summary.edit')}
+        </button>
+      </div>
 
-      <div className="mt-5 grid gap-4 rounded-2xl org-sand p-5 max-md:p-4 md:grid-cols-[1fr_auto] md:items-center">
+      <div className="mt-4 grid gap-4 rounded-2xl org-sand p-5 max-md:rounded-xl max-md:p-4 md:grid-cols-[1fr_auto] md:items-center">
         <div className="space-y-2 text-sm text-foreground">
           <p>{t('summary.steps')}</p>
           <ul className="space-y-1 text-foreground-secondary">
@@ -70,21 +77,23 @@ export default function WishesSummary({ wishes, priceInr, busy, problem, onEdit,
             ))}
           </ul>
         </div>
-        <div className="text-start md:text-end">
-          <p className="font-display text-3xl font-black tabular-nums">{price}</p>
-          <p className="text-xs text-foreground-secondary">{t('summary.price')}</p>
-        </div>
+        {amount && (
+          <div className="text-start md:text-end">
+            <p className="font-display text-3xl font-black tabular-nums [overflow-wrap:anywhere]">{amount}</p>
+            <p className="text-xs text-foreground-secondary">{t('summary.price')}</p>
+          </div>
+        )}
       </div>
 
-      <div className="mt-4"><Problem answer={problem} /></div>
-      <div className="mt-5 flex flex-wrap justify-end gap-2 border-t border-border-default pt-5">
-        <button type="button" onClick={onEdit} disabled={busy} className={secondaryBtn}>
-          <Pencil className="h-4 w-4" aria-hidden /> {t('summary.edit')}
-        </button>
-        <button type="button" onClick={onPay} disabled={busy} className={primaryBtn}>
-          {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />} {t('summary.pay', { price })}
-        </button>
-      </div>
+      {!amount && problem?.code !== 'no_price' && <p className={`${noteCls} mt-4 org-sand text-foreground`}>{t('problem.no_price')}</p>}
+      <Problem answer={problem} className="mt-4" />
+      {amount && (
+        <StepBar>
+          <button type="button" onClick={onPay} disabled={busy} className={primaryBtn}>
+            {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />} {t('summary.pay', { price: amount })}
+          </button>
+        </StepBar>
+      )}
     </Card>
   )
 }

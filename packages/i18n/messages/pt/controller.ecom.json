@@ -4918,11 +4918,16 @@
   "showcaseCustom": {
     "title": "Seu próprio design",
     "intro": "Um design feito só para o seu negócio, a partir do que você nos conta. {price} uma única vez, da sua carteira.",
+    "introNoPrice": "Um design feito só para o seu negócio, a partir do que você nos conta. Ainda não pode ser pedido na moeda da sua carteira.",
     "failedRefunded": "Não conseguimos fazer o seu último design. Os {price} que você pagou já voltaram para a sua carteira.",
     "failedFree": "Não conseguimos fazer o seu último design. Nada foi cobrado.",
     "open": "Abrir",
+    "note": {
+      "more": "Ver mais"
+    },
     "wishes": {
       "heading": "Como deve ser o seu novo site?",
+      "progress": "Pergunta {n} de {count}",
       "fromCall": "Preenchemos o que você nos contou na ligação. Mude o que quiser.",
       "bring": "O que o site deve trazer para você?",
       "bringPlaceholder": "Mais reservas de pessoas da região, e um clima acolhedor e de confiança",
@@ -4945,7 +4950,8 @@
       "mustNotPlaceholder": "Preços, fotos de pessoas",
       "photos": "Suas próprias fotos",
       "photosHint": "Até {count} fotos do seu trabalho, do seu espaço ou da sua equipe.",
-      "addPhotos": "Adicionar fotos",
+      "takePhoto": "Tirar uma foto",
+      "choosePhotos": "Escolher fotos",
       "uploading": "Enviando…",
       "uploadFailed": "Não foi possível enviar uma foto. Tente de novo ou escolha outra.",
       "next": "Próximo"
@@ -4976,7 +4982,7 @@
       "building": "Estamos fazendo a página inteira",
       "checking": "Estamos verificando como fica no celular e no computador",
       "changing": "Estamos fazendo as suas alterações",
-      "note": "Isso leva alguns minutos. Você pode sair desta página: continuamos trabalhando, e o resultado aparece aqui quando estiver pronto.",
+      "note": "Isso leva alguns minutos. Você pode fechar esta página: seu design continua sendo feito. Para vê-lo, abra esta página de novo ou a aba “Design” do seu Showcase.",
       "aiDown": "Nosso serviço de design está lento agora. Continuamos tentando, e nada mais é cobrado.",
       "retrying": "Isso demorou mais do que deveria. Estamos tentando de novo, e nada mais é cobrado.",
       "liveStays": "Seu site continua como está enquanto trabalhamos."
@@ -4986,7 +4992,8 @@
       "note": "Dois começos diferentes para a sua página. Fazemos o resto na que você escolher.",
       "label": "Abertura {n}",
       "see": "Ver em tamanho grande",
-      "choose": "Escolher esta"
+      "choose": "Escolher esta",
+      "take": "Ficar com esta"
     },
     "frame": {
       "label": "Ver no",
@@ -4999,11 +5006,13 @@
       "note": "Compare-o com o seu site como ele está agora. Nada muda até você usá-lo.",
       "liveNew": "Seu site mostra o novo design.",
       "liveOld": "Seu site mostra o design que tinha antes.",
+      "liveOther": "Seu site mostra outro design. Seu próprio design fica guardado: você pode usá-lo de novo quando quiser.",
       "checked": "Verificado para celular e computador.",
       "repaired": "{count, plural, one {Verificado para celular e computador, e {count} parte foi melhorada.} many {Verificado para celular e computador, e {count} partes foram melhoradas.} other {Verificado para celular e computador, e {count} partes foram melhoradas.}}",
       "newDesign": "Novo design",
       "oldDesign": "Antes",
       "now": "Seu site agora",
+      "compare": "Comparar",
       "onSite": "No seu site",
       "use": "Usar o novo design",
       "useTitle": "Usar o novo design?",
@@ -5034,6 +5043,7 @@
       "wallet_low": "Sua carteira tem {balance}. Adicione {needed} para começar.",
       "topUp": "Adicionar dinheiro",
       "price_changed": "O preço mudou. Confira de novo antes de pagar.",
+      "no_price": "Este design ainda não pode ser pedido na moeda da sua carteira. Seus desejos ficam guardados.",
       "ai_down": "Nosso serviço de design não está disponível agora. Nada foi cobrado. Tente de novo daqui a pouco.",
       "wallet_unavailable": "Não foi possível acessar a sua carteira. Nada foi cobrado. Tente de novo daqui a pouco.",
       "cannot_make": "Não foi possível fazer este design. O que você pagou volta para a sua carteira.",

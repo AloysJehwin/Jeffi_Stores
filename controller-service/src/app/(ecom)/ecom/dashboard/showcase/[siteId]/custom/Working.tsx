@@ -5,8 +5,8 @@ import { Check, Loader2 } from 'lucide-react'
 import type { CustomStage } from '@controller/lib/showcase-custom/types'
 import { Card } from '../../../_components/Card'
 
-// A design while something is being made: what, the way there, and that the owner may leave. Nothing to press; the
-// page looks again by itself.
+// A design while something is being made: what, the way there, and that the owner may close the page while it goes
+// on (it is told nowhere else: no mail, no message). Nothing to press; the page looks again by itself.
 
 // i18n-keys: controller.ecom.showcaseCustom.working.*
 // i18n-keys: controller.ecom.showcaseCustom.steps.*
@@ -15,7 +15,7 @@ const STEPS: CustomStage[] = ['wishes', 'openings', 'choose', 'building', 'check
 export default function Working({ stage, code }: { stage: CustomStage; code: string | null }) {
   const t = useTranslations('controller.ecom.showcaseCustom')
   const at = stage === 'changing' ? STEPS.length - 1 : STEPS.indexOf(stage)
-  const note = code === 'ai_down' ? t('working.aiDown') : code === 'retrying' ? t('working.retrying') : t('working.note')
+  const slow = code === 'ai_down' ? t('working.aiDown') : code === 'retrying' ? t('working.retrying') : null
   return (
     <Card title={t(`working.${stage}`)}>
       <div className="flex items-start gap-4">
@@ -23,7 +23,8 @@ export default function Working({ stage, code }: { stage: CustomStage; code: str
           <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
         </span>
         <div className="min-w-0 flex-1 space-y-1 text-sm text-foreground-secondary" role="status">
-          <p>{note}</p>
+          {slow && <p className="text-foreground">{slow}</p>}
+          <p>{t('working.note')}</p>
           <p>{t('working.liveStays')}</p>
         </div>
       </div>

@@ -4918,11 +4918,16 @@
   "showcaseCustom": {
     "title": "Ihr eigenes Design",
     "intro": "Ein Design nur für Ihr Geschäft, nach dem, was Sie uns sagen. Einmalig {price}, aus Ihrem Guthaben.",
+    "introNoPrice": "Ein Design nur für Ihr Geschäft, nach dem, was Sie uns sagen. In der Währung Ihres Guthabens kann es noch nicht bestellt werden.",
     "failedRefunded": "Wir konnten Ihr letztes Design nicht erstellen. Die bezahlten {price} sind wieder in Ihrem Guthaben.",
     "failedFree": "Wir konnten Ihr letztes Design nicht erstellen. Es wurde nichts berechnet.",
     "open": "Öffnen",
+    "note": {
+      "more": "Mehr anzeigen"
+    },
     "wishes": {
       "heading": "Wie soll Ihre neue Website sein?",
+      "progress": "Frage {n} von {count}",
       "fromCall": "Wir haben eingetragen, was Sie uns im Anruf gesagt haben. Ändern Sie, was Sie möchten.",
       "bring": "Was soll Ihnen die Website bringen?",
       "bringPlaceholder": "Mehr Buchungen von Menschen aus der Nähe, und ein warmer, vertrauenswürdiger Eindruck",
@@ -4945,7 +4950,8 @@
       "mustNotPlaceholder": "Preise, Fotos von Personen",
       "photos": "Ihre eigenen Fotos",
       "photosHint": "Bis zu {count} Fotos von Ihrer Arbeit, Ihren Räumen oder Ihrem Team.",
-      "addPhotos": "Fotos hinzufügen",
+      "takePhoto": "Foto aufnehmen",
+      "choosePhotos": "Fotos auswählen",
       "uploading": "Wird hochgeladen…",
       "uploadFailed": "Ein Foto konnte nicht hochgeladen werden. Versuchen Sie es erneut oder wählen Sie ein anderes.",
       "next": "Weiter"
@@ -4976,7 +4982,7 @@
       "building": "Wir erstellen die ganze Seite",
       "checking": "Wir prüfen, wie es auf Smartphones und Computern aussieht",
       "changing": "Wir setzen Ihre Änderungen um",
-      "note": "Das dauert ein paar Minuten. Sie können diese Seite verlassen: Wir arbeiten weiter, und das Ergebnis erscheint hier, sobald es fertig ist.",
+      "note": "Das dauert ein paar Minuten. Sie können diese Seite schließen: Ihr Design wird weiter erstellt. Um es zu sehen, öffnen Sie diese Seite wieder oder den Tab „Design“ Ihres Showcase.",
       "aiDown": "Unser Design-Dienst ist gerade langsam. Wir versuchen es weiter, und es wird nichts zusätzlich berechnet.",
       "retrying": "Das hat länger gedauert als vorgesehen. Wir versuchen es erneut, und es wird nichts zusätzlich berechnet.",
       "liveStays": "Ihre Website bleibt, wie sie ist, während wir arbeiten."
@@ -4986,7 +4992,8 @@
       "note": "Zwei verschiedene Anfänge für Ihre Seite. Den Rest erstellen wir im gewählten Stil.",
       "label": "Einstieg {n}",
       "see": "Groß ansehen",
-      "choose": "Diesen wählen"
+      "choose": "Diesen wählen",
+      "take": "Diesen nehmen"
     },
     "frame": {
       "label": "Anzeigen auf",
@@ -4999,11 +5006,13 @@
       "note": "Vergleichen Sie es mit Ihrer Website, wie sie jetzt ist. Nichts ändert sich, bis Sie es verwenden.",
       "liveNew": "Ihre Website zeigt das neue Design.",
       "liveOld": "Ihre Website zeigt das Design, das sie vorher hatte.",
+      "liveOther": "Ihre Website zeigt ein anderes Design. Ihr eigenes Design bleibt erhalten: Sie können es jederzeit wieder verwenden.",
       "checked": "Für Smartphones und Computer geprüft.",
       "repaired": "{count, plural, one {Für Smartphones und Computer geprüft, und {count} Teil wurde verbessert.} other {Für Smartphones und Computer geprüft, und {count} Teile wurden verbessert.}}",
       "newDesign": "Neues Design",
       "oldDesign": "Vorher",
       "now": "Ihre Website jetzt",
+      "compare": "Vergleichen",
       "onSite": "Auf Ihrer Website",
       "use": "Neues Design verwenden",
       "useTitle": "Neues Design verwenden?",
@@ -5034,6 +5043,7 @@
       "wallet_low": "Ihr Guthaben beträgt {balance}. Laden Sie {needed} auf, um zu starten.",
       "topUp": "Guthaben aufladen",
       "price_changed": "Der Preis hat sich geändert. Prüfen Sie ihn, bevor Sie bezahlen.",
+      "no_price": "Dieses Design kann in der Währung Ihres Guthabens noch nicht bestellt werden. Ihre Wünsche bleiben gespeichert.",
       "ai_down": "Unser Design-Dienst ist gerade nicht verfügbar. Es wurde nichts berechnet. Versuchen Sie es in Kürze erneut.",
       "wallet_unavailable": "Ihr Guthaben ist gerade nicht erreichbar. Es wurde nichts berechnet. Versuchen Sie es in Kürze erneut.",
       "cannot_make": "Dieses Design konnte nicht erstellt werden. Was Sie bezahlt haben, geht zurück in Ihr Guthaben.",

@@ -1,13 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import { useToast } from '@/contexts/ToastContext'
-import { usePlatformMoney } from '@/hooks/usePlatformMoney'
-import type { CustomView, CustomWishes } from '@controller/lib/showcase-custom/types'
-import { noteCls } from '../../../../onboard/ui'
+import { priceText } from '@controller/lib/showcase-custom/price-text'
+import type { CustomView, CustomWishes, Price } from '@controller/lib/showcase-custom/types'
 import { customUrl, readCustom, sendCustom, type CustomAction, type CustomAnswer } from './api'
+import { clearChangesDraft, clearWishesDraft } from './draft'
+import Note from './Note'
 import Openings from './Openings'
 import Problem from './Problem'
 import Ready from './Ready'
@@ -21,25 +22,26 @@ import Working from './Working'
 
 const POLL_MS = 8_000
 
-export default function CustomDesign({ siteId, tenantSlug, siteName, initial, callWishes, priceInr: firstPrice, nowUrl }: {
+export default function CustomDesign({ siteId, tenantSlug, siteName, initial, callWishes, price: firstPrice, nowUrl }: {
   siteId: string
   tenantSlug: string
   siteName: string
   initial: CustomView | null
   callWishes: CustomWishes
-  priceInr: number
+  /** What it costs now, in the wallet's currency; null where it has no price in it yet (it cannot be ordered). */
+  price: Price | null
   nowUrl: string | null
 }) {
   const t = useTranslations('controller.ecom.showcaseCustom')
-  const money = usePlatformMoney()
+  const locale = useLocale()
   const router = useRouter()
   const { showToast } = useToast()
   const [design, setDesign] = useState(initial)
-  const [priceInr, setPrice] = useState(firstPrice)
+  const [price, setPrice] = useState(firstPrice)
   const [step, setStep] = useState<'form' | 'summary'>('form')
   const [busy, setBusy] = useState<CustomAction | null>(null)
   const [choosing, setChoosing] = useState<number | null>(null)
-  const [problem, setProblem] = useState<CustomAnswer | null>(null)
+  const [problem, setProblem] = useState<{ action: CustomAction; answer: CustomAnswer } | null>(null)
   const url = customUrl(siteId, tenantSlug)
   const working = !!design?.working
 
@@ -59,8 +61,8 @@ export default function CustomDesign({ siteId, tenantSlug, siteName, initial, ca
       try {
         const a = await sendCustom(url, action, body)
         if (a.design !== undefined) setDesign(a.design)
-        if (typeof a.priceInr === 'number') setPrice(a.priceInr)
-        if (!a.ok) setProblem(a)
+        if (a.price !== undefined) setPrice(a.price)
+        if (!a.ok) setProblem({ action, answer: a })
         return a.ok
       } finally {
         setBusy(null)
@@ -81,17 +83,22 @@ export default function CustomDesign({ siteId, tenantSlug, siteName, initial, ca
     const wishes = open ? design!.wishes : callWishes
     return (
       <div className="space-y-4">
-        {stage === 'failed' && <p className={`${noteCls} org-sand`}>{design!.refunded ? t('failedRefunded', { price: money(design!.paidInr, { fractionDigits: 0 }) }) : t('failedFree')}</p>}
+        {stage === 'failed' && (
+          <Note id={`custom-failed:${design!.id}`}>{design!.refunded && design!.paid ? t('failedRefunded', { price: priceText(design!.paid, locale) }) : t('failedFree')}</Note>
+        )}
         {step === 'form' || !open ? (
           <WishesForm siteId={siteId} siteName={siteName} initial={wishes} fromCall={!open && !!callWishes.text} busy={busy === 'start' || busy === 'wishes'}
+            notice={<Problem answer={problem?.answer ?? null} className="mt-4" />}
             onNext={async w => {
               if (!open && !(await send('start'))) return
-              if (await send('wishes', { wishes: w })) setStep('summary')
+              if (!(await send('wishes', { wishes: w }))) return
+              clearWishesDraft(siteId)
+              setStep('summary')
             }} />
         ) : (
-          <WishesSummary wishes={design!.wishes} priceInr={priceInr} busy={busy === 'confirm'} problem={problem} onEdit={() => setStep('form')} onPay={() => send('confirm', { priceInr })} />
+          <WishesSummary wishes={design!.wishes} price={price} busy={busy === 'confirm'} problem={problem?.answer ?? null} onEdit={() => setStep('form')}
+            onPay={() => price && send('confirm', { price })} />
         )}
-        {step === 'form' && <Problem answer={problem} />}
       </div>
     )
   }
@@ -100,21 +107,20 @@ export default function CustomDesign({ siteId, tenantSlug, siteName, initial, ca
 
   if (stage === 'choose')
     return (
-      <div className="space-y-4">
-        <Openings siteId={siteId} tenantSlug={tenantSlug} openings={design.openings} busy={choosing}
-          onChoose={async i => {
-            setChoosing(i)
-            await send('choose', { index: i })
-            setChoosing(null)
-          }} />
-        <Problem answer={problem} />
-      </div>
+      <Openings siteId={siteId} tenantSlug={tenantSlug} openings={design.openings} busy={choosing} problem={<Problem answer={problem?.answer ?? null} className="mt-4" />}
+        onChoose={async i => {
+          setChoosing(i)
+          await send('choose', { index: i })
+          setChoosing(null)
+        }} />
     )
 
   return (
-    <div className="space-y-4">
-      <Ready siteId={siteId} tenantSlug={tenantSlug} design={design} nowUrl={nowUrl} busy={busy} onAct={act} onChanges={w => send('changes', { wishes: w })} />
-      <Problem answer={problem} />
-    </div>
+    <Ready siteId={siteId} tenantSlug={tenantSlug} design={design} nowUrl={nowUrl} busy={busy} onAct={act}
+      problem={problem?.action !== 'changes' && <Problem answer={problem?.answer ?? null} className="mt-4" />}
+      changesProblem={problem?.action === 'changes' && <Problem answer={problem.answer} className="mt-4" />}
+      onChanges={async w => {
+        if (await send('changes', { wishes: w })) clearChangesDraft(siteId)
+      }} />
   )
 }

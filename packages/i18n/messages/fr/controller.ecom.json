@@ -4918,11 +4918,16 @@
   "showcaseCustom": {
     "title": "Votre propre design",
     "intro": "Un design fait uniquement pour votre activité, à partir de ce que vous nous dites. {price} une seule fois, depuis votre portefeuille.",
+    "introNoPrice": "Un design fait uniquement pour votre activité, à partir de ce que vous nous dites. Il ne peut pas encore être commandé dans la devise de votre portefeuille.",
     "failedRefunded": "Nous n'avons pas pu créer votre dernier design. Les {price} que vous avez payés sont revenus dans votre portefeuille.",
     "failedFree": "Nous n'avons pas pu créer votre dernier design. Rien n'a été prélevé.",
     "open": "Ouvrir",
+    "note": {
+      "more": "Voir plus"
+    },
     "wishes": {
       "heading": "À quoi doit ressembler votre nouveau site ?",
+      "progress": "Question {n} sur {count}",
       "fromCall": "Nous avons repris ce que vous nous avez dit lors de l'appel. Modifiez ce que vous voulez.",
       "bring": "Que doit vous apporter le site ?",
       "bringPlaceholder": "Plus de réservations de gens du quartier, et une ambiance chaleureuse et de confiance",
@@ -4945,7 +4950,8 @@
       "mustNotPlaceholder": "Prix, photos de personnes",
       "photos": "Vos propres photos",
       "photosHint": "Jusqu'à {count} photos de votre travail, de votre lieu ou de votre équipe.",
-      "addPhotos": "Ajouter des photos",
+      "takePhoto": "Prendre une photo",
+      "choosePhotos": "Choisir des photos",
       "uploading": "Envoi en cours…",
       "uploadFailed": "Une photo n'a pas pu être envoyée. Réessayez ou choisissez-en une autre.",
       "next": "Suivant"
@@ -4976,7 +4982,7 @@
       "building": "Nous créons la page entière",
       "checking": "Nous vérifions le rendu sur téléphone et sur ordinateur",
       "changing": "Nous faisons vos modifications",
-      "note": "Cela prend quelques minutes. Vous pouvez quitter cette page : nous continuons, et le résultat s'affiche ici dès qu'il est prêt.",
+      "note": "Cela prend quelques minutes. Vous pouvez fermer cette page : votre design continue d'être créé. Pour le voir, rouvrez cette page ou l'onglet « Design » de votre Showcase.",
       "aiDown": "Notre service de design est lent en ce moment. Nous continuons d'essayer, et rien de plus n'est prélevé.",
       "retrying": "Cela a pris plus de temps que prévu. Nous réessayons, et rien de plus n'est prélevé.",
       "liveStays": "Votre site reste tel quel pendant que nous travaillons."
@@ -4986,7 +4992,8 @@
       "note": "Deux débuts différents pour votre page. Nous faisons le reste dans celui que vous choisissez.",
       "label": "Début {n}",
       "see": "Voir en grand",
-      "choose": "Choisir celui-ci"
+      "choose": "Choisir celui-ci",
+      "take": "Prendre celui-ci"
     },
     "frame": {
       "label": "Afficher sur",
@@ -4999,11 +5006,13 @@
       "note": "Comparez-le à votre site tel qu'il est aujourd'hui. Rien ne change tant que vous ne l'utilisez pas.",
       "liveNew": "Votre site affiche le nouveau design.",
       "liveOld": "Votre site affiche le design qu'il avait avant.",
+      "liveOther": "Votre site affiche un autre design. Votre propre design est conservé : vous pouvez le réutiliser à tout moment.",
       "checked": "Vérifié pour téléphone et ordinateur.",
       "repaired": "{count, plural, one {Vérifié pour téléphone et ordinateur, et {count} partie a été améliorée.} many {Vérifié pour téléphone et ordinateur, et {count} parties ont été améliorées.} other {Vérifié pour téléphone et ordinateur, et {count} parties ont été améliorées.}}",
       "newDesign": "Nouveau design",
       "oldDesign": "Avant",
       "now": "Votre site actuel",
+      "compare": "Comparer",
       "onSite": "Sur votre site",
       "use": "Utiliser le nouveau design",
       "useTitle": "Utiliser le nouveau design ?",
@@ -5034,6 +5043,7 @@
       "wallet_low": "Votre portefeuille contient {balance}. Ajoutez {needed} pour commencer.",
       "topUp": "Ajouter de l'argent",
       "price_changed": "Le prix a changé. Vérifiez-le avant de payer.",
+      "no_price": "Ce design ne peut pas encore être commandé dans la devise de votre portefeuille. Vos souhaits sont conservés.",
       "ai_down": "Notre service de design n'est pas disponible pour le moment. Rien n'a été prélevé. Réessayez un peu plus tard.",
       "wallet_unavailable": "Votre portefeuille est inaccessible. Rien n'a été prélevé. Réessayez un peu plus tard.",
       "cannot_make": "Ce design n'a pas pu être créé. Ce que vous avez payé revient dans votre portefeuille.",

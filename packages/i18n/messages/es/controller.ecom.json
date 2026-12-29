@@ -4918,11 +4918,16 @@
   "showcaseCustom": {
     "title": "Tu propio diseño",
     "intro": "Un diseño hecho solo para tu negocio, a partir de lo que nos cuentas. {price} una sola vez, desde tu monedero.",
+    "introNoPrice": "Un diseño hecho solo para tu negocio, a partir de lo que nos cuentas. Todavía no se puede pedir en la moneda de tu monedero.",
     "failedRefunded": "No pudimos hacer tu último diseño. Los {price} que pagaste ya están de vuelta en tu monedero.",
     "failedFree": "No pudimos hacer tu último diseño. No se cobró nada.",
     "open": "Abrir",
+    "note": {
+      "more": "Ver más"
+    },
     "wishes": {
       "heading": "¿Cómo debería ser tu nuevo sitio?",
+      "progress": "Pregunta {n} de {count}",
       "fromCall": "Hemos rellenado lo que nos contaste en la llamada. Cambia lo que quieras.",
       "bring": "¿Qué debería aportarte el sitio?",
       "bringPlaceholder": "Más reservas de gente de la zona, y un aire cálido y de confianza",
@@ -4945,7 +4950,8 @@
       "mustNotPlaceholder": "Precios, fotos de personas",
       "photos": "Tus propias fotos",
       "photosHint": "Hasta {count} fotos de tu trabajo, tu local o tu equipo.",
-      "addPhotos": "Añadir fotos",
+      "takePhoto": "Hacer una foto",
+      "choosePhotos": "Elegir fotos",
       "uploading": "Subiendo…",
       "uploadFailed": "No se pudo subir una foto. Inténtalo de nuevo o elige otra.",
       "next": "Siguiente"
@@ -4976,7 +4982,7 @@
       "building": "Estamos haciendo la página entera",
       "checking": "Estamos revisando cómo se ve en móviles y ordenadores",
       "changing": "Estamos haciendo tus cambios",
-      "note": "Esto tarda unos minutos. Puedes salir de esta página: seguimos trabajando y aparecerá aquí cuando esté listo.",
+      "note": "Esto tarda unos minutos. Puedes cerrar esta página: tu diseño se sigue haciendo. Para verlo, vuelve a abrir esta página o la pestaña «Diseño» de tu Showcase.",
       "aiDown": "Nuestro servicio de diseño va lento ahora mismo. Seguimos intentándolo y no se cobra nada más.",
       "retrying": "Ha tardado más de lo normal. Lo estamos intentando de nuevo y no se cobra nada más.",
       "liveStays": "Tu sitio sigue como está mientras trabajamos."
@@ -4986,7 +4992,8 @@
       "note": "Dos comienzos distintos para tu página. Hacemos el resto con el que elijas.",
       "label": "Comienzo {n}",
       "see": "Verlo en grande",
-      "choose": "Elegir este"
+      "choose": "Elegir este",
+      "take": "Tomar este"
     },
     "frame": {
       "label": "Ver en",
@@ -4999,11 +5006,13 @@
       "note": "Míralo junto a tu sitio tal como está ahora. Nada cambia hasta que lo uses.",
       "liveNew": "Tu sitio muestra el nuevo diseño.",
       "liveOld": "Tu sitio muestra el diseño que tenía antes.",
+      "liveOther": "Tu sitio muestra otro diseño. Tu propio diseño se guarda: puedes volver a usarlo cuando quieras.",
       "checked": "Revisado para móviles y ordenadores.",
       "repaired": "{count, plural, one {Revisado para móviles y ordenadores, y se mejoró {count} parte.} many {Revisado para móviles y ordenadores, y se mejoraron {count} partes.} other {Revisado para móviles y ordenadores, y se mejoraron {count} partes.}}",
       "newDesign": "Nuevo diseño",
       "oldDesign": "Antes",
       "now": "Tu sitio ahora",
+      "compare": "Comparar",
       "onSite": "En tu sitio",
       "use": "Usar el nuevo diseño",
       "useTitle": "¿Usar el nuevo diseño?",
@@ -5034,6 +5043,7 @@
       "wallet_low": "Tu monedero tiene {balance}. Añade {needed} para empezar.",
       "topUp": "Añadir dinero",
       "price_changed": "El precio ha cambiado. Revísalo antes de pagar.",
+      "no_price": "Este diseño todavía no se puede pedir en la moneda de tu monedero. Tus deseos quedan guardados.",
       "ai_down": "Nuestro servicio de diseño no está disponible ahora mismo. No se cobró nada. Inténtalo de nuevo dentro de un rato.",
       "wallet_unavailable": "No se pudo acceder a tu monedero. No se cobró nada. Inténtalo de nuevo dentro de un rato.",
       "cannot_make": "No se pudo hacer este diseño. Lo que hayas pagado vuelve a tu monedero.",

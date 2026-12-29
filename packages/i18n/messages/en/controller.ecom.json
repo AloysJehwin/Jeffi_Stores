@@ -4918,11 +4918,16 @@
   "showcaseCustom": {
     "title": "Your own design",
     "intro": "A design made only for your business, from what you tell us. {price} once, from your wallet.",
+    "introNoPrice": "A design made only for your business, from what you tell us. It can't be ordered in your wallet's currency yet.",
     "failedRefunded": "We could not make your last design. The {price} you paid is back in your wallet.",
     "failedFree": "We could not make your last design. Nothing was charged.",
     "open": "Open",
+    "note": {
+      "more": "More"
+    },
     "wishes": {
       "heading": "What should your new site be like?",
+      "progress": "Question {n} of {count}",
       "fromCall": "We filled in what you told us on the call. Change anything you like.",
       "bring": "What should the site bring you?",
       "bringPlaceholder": "More bookings from people nearby, and a warm, trusted feel",
@@ -4945,7 +4950,8 @@
       "mustNotPlaceholder": "Prices, photos of people",
       "photos": "Your own photos",
       "photosHint": "Up to {count} photos of your work, your place or your team.",
-      "addPhotos": "Add photos",
+      "takePhoto": "Take a photo",
+      "choosePhotos": "Choose photos",
       "uploading": "Uploading…",
       "uploadFailed": "A photo could not be uploaded. Try again or choose another one.",
       "next": "Next"
@@ -4976,7 +4982,7 @@
       "building": "We are making the whole page",
       "checking": "We are checking how it looks on phones and computers",
       "changing": "We are making your changes",
-      "note": "This takes a few minutes. You can leave this page: we keep working, and it shows here when it is ready.",
+      "note": "This takes a few minutes. You can close this page: your design keeps being made. Open this page again, or the Design tab of your Showcase, to see it.",
       "aiDown": "Our design service is slow right now. We keep trying, and nothing more is charged.",
       "retrying": "That took longer than it should. We are trying again, and nothing more is charged.",
       "liveStays": "Your site stays as it is while we work."
@@ -4986,7 +4992,8 @@
       "note": "Two different starts for your page. We make the rest in the one you choose.",
       "label": "Opening {n}",
       "see": "See it large",
-      "choose": "Choose this one"
+      "choose": "Choose this one",
+      "take": "Take this one"
     },
     "frame": {
       "label": "Show on",
@@ -4999,11 +5006,13 @@
       "note": "Look at it next to your site as it is now. Nothing changes until you use it.",
       "liveNew": "Your site shows the new design.",
       "liveOld": "Your site shows the design it had before.",
+      "liveOther": "Your site shows another design. Your own design is kept: you can use it again at any time.",
       "checked": "Checked for phones and computers.",
       "repaired": "{count, plural, one {Checked for phones and computers, and {count} part was improved.} other {Checked for phones and computers, and {count} parts were improved.}}",
       "newDesign": "New design",
       "oldDesign": "Before",
       "now": "Your site now",
+      "compare": "Compare",
       "onSite": "On your site",
       "use": "Use the new design",
       "useTitle": "Use the new design?",
@@ -5034,6 +5043,7 @@
       "wallet_low": "Your wallet has {balance}. Add {needed} to start.",
       "topUp": "Add money",
       "price_changed": "The price has changed. Look at it again before you pay.",
+      "no_price": "This design can't be ordered in your wallet's currency yet. Your wishes are kept.",
       "ai_down": "Our design service is not available right now. Nothing was charged. Try again in a little while.",
       "wallet_unavailable": "Your wallet could not be reached. Nothing was charged. Try again in a little while.",
       "cannot_make": "This design could not be made. Anything you paid goes back to your wallet.",
