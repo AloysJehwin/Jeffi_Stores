@@ -65,7 +65,7 @@ export const AUDIT_ENTITY: FilterEntity<AuditKey> = {
     lc('date', 'l.created_at', 'datetime', { label: 'date_time' }),
     lc('entity_id', 'l.entity_id', 'text', { label: 'record_id' }),
     lc('fields', CHANGED_FIELDS, 'text', { label: 'changed_fields', sort: false }),
-    lc('user_agent', 'l.user_agent'),
+    ...needs('audit:write', lc('user_agent', 'l.user_agent')),
   ],
   export: {
     columns: [
