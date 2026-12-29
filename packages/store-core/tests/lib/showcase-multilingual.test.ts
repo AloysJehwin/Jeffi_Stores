@@ -9,6 +9,7 @@ vi.mock('@/lib/shared/ai-client', () => ({ aiChat: vi.fn() }))
 
 import { chunks, contentHash, MULTILINGUAL_ACTIVE_SQL, resetMultilingualGate, showcaseMultilingualActive, siteTexts, walkSiteTexts } from '@/lib/showcase/multilingual'
 import { replaceFrom } from '@/lib/site/translatable'
+import { tradeOf, WORD_KEYS, wordsView } from '@/lib/showcase/words'
 
 const site: any = {
   business: { name: 'Latte Cafe', tagline: 'Slow coffee', about: 'We roast daily.' },
@@ -53,6 +54,19 @@ describe('site texts', () => {
     expect(siteTexts(designed).map(t => t.key)).not.toContain('words.trade')
     const out = walkSiteTexts(designed, replaceFrom(new Map([['words.headline', 'Kaapi kaaththirukka thagum']])))
     expect(out.content.words).toEqual({ headline: 'Kaapi kaaththirukka thagum', cta: 'Visit us', trade: 'food' })
+  })
+
+  it('translates every word a page with <Words> shows, the starting ones too, and keeps the trade they came from', () => {
+    const page = { order: ['w'], blocks: { w: { id: 'w', type: 'code_section', props: { source: '<Words>{w => <h1>{w.headline}</h1>}</Words>' } } } }
+    const plain = { ...site, business: { name: 'Latte Cafe', profession: 'Cafe', tagline: 'Slow coffee' }, content: { ...site.content, words: { cta: 'Visit us' } }, page }
+    expect(siteTexts(plain).map(t => t.key)).toEqual(expect.arrayContaining(['words.eyebrow', 'words.headline', 'words.lead', 'words.services_title', 'words.cta']))
+    const out = walkSiteTexts(plain, (_key, text) => `ta ${text}`)
+    const shown = wordsView(out.content.words, out.business)
+    for (const k of WORD_KEYS) expect(shown[k]).toMatch(/^ta /)
+    expect(out.content.words?.trade).toBe(tradeOf('Cafe', site.content.services))
+    expect(plain.content.words).toEqual({ cta: 'Visit us' })
+    // A page that never shows them spends nothing on them.
+    expect(siteTexts({ ...plain, page: null }).map(t => t.key).filter(k => k.startsWith('words.'))).toEqual(['words.cta'])
   })
 
   it('hashes the content so an edit changes it', () => {
