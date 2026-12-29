@@ -307,7 +307,7 @@ ALTER TABLE ONLY public.support_incident_reports ADD CONSTRAINT support_incident
 ALTER TABLE ONLY public.support_incident_reports ADD CONSTRAINT support_incident_reports_conversation_key UNIQUE (incident_id, source, conversation_id);
 ALTER TABLE ONLY public.support_incident_reports ADD CONSTRAINT support_incident_reports_source_check CHECK (source IN ('owner','team'));
 ALTER TABLE ONLY public.support_incident_reports ADD CONSTRAINT support_incident_reports_channel_check CHECK (channel IN ('whatsapp','email','chat'));
-ALTER TABLE ONLY public.support_incident_reports ADD CONSTRAINT support_incident_reports_notify_state_check CHECK (notify_state IS NULL OR notify_state IN ('sent','failed','refused'));
+ALTER TABLE ONLY public.support_incident_reports ADD CONSTRAINT support_incident_reports_notify_state_check CHECK (notify_state IS NULL OR notify_state IN ('sending','sent','failed','refused'));
 ALTER TABLE ONLY public.support_incident_reports ADD CONSTRAINT support_incident_reports_media_check CHECK (jsonb_typeof(media) = 'array');
 ALTER TABLE ONLY public.support_incident_events ADD CONSTRAINT support_incident_events_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.support_incident_events ADD CONSTRAINT support_incident_events_kind_check CHECK (kind IN ('opened','status','severity','owner','edit','note','report','unreport','file','notify','owner_note'));

@@ -38,6 +38,7 @@ const sinceFirst = (from: string, to: string | null) => (to ? Math.max(0, Math.r
 function notifyBadge(t: Translate, r: IncidentReport) {
   if (!r.notify) return null
   if (r.notify.state === 'sent') return <Badge tone="green">{t('support.incidents.reports.told')}</Badge>
+  if (r.notify.state === 'sending') return <Badge tone="blue">{t('support.incidents.reports.sending')}</Badge>
   if (r.notify.state === 'failed') return <Badge tone="red">{t('support.incidents.reports.failed')}</Badge>
   const why = r.notify.error === 'no_channel' || r.notify.error === 'not_found' ? t('support.incidents.notify.unreachable') : refusalText(t, r.notify.error)
   return <Badge tone="amber">{why}</Badge>

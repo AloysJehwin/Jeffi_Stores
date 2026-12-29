@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS public.support_incident_reports (
     media                 jsonb DEFAULT '[]'::jsonb NOT NULL,       -- what they sent with it: [{kind, mime, name, size, source, conversationId, messageId}], never the file itself
     reported_at           timestamp with time zone NOT NULL DEFAULT now(),
     added_by_controller_user_id uuid,
-    notify_state          character varying(16),                    -- sent|failed|refused, once they were told
+    notify_state          character varying(16),                    -- sending|sent|failed|refused, once a notice was tried
     notify_error          text,
     notified_at           timestamp with time zone,
     created_at            timestamp with time zone NOT NULL DEFAULT now()

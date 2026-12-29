@@ -26,7 +26,7 @@ export type IncidentEventKind = (typeof EVENT_KINDS)[number]
 /** The conversation a report came from: an owner conversation or a Team WhatsApp chat. */
 export type ReportSource = 'owner' | 'team'
 /** How telling a reporter went: sent (or captured outside production), failed on the way, or refused before sending. */
-export type NotifyState = 'sent' | 'failed' | 'refused'
+export type NotifyState = 'sending' | 'sent' | 'failed' | 'refused'
 
 export const MAX_TITLE = 200
 export const MAX_DETAIL = 500

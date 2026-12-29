@@ -4627,6 +4627,7 @@
         "openConversation": "{name}-এর সঙ্গে কথোপকথন খুলুন",
         "remove": "{name}-এর রিপোর্ট সরান",
         "told": "জানানো হয়েছে",
+        "sending": "পাঠানো হচ্ছে",
         "failed": "পৌঁছায়নি"
       },
       "timeline": {

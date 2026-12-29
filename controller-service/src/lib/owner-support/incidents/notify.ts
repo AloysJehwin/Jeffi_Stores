@@ -3,7 +3,7 @@ import { getPerson } from '../inbox'
 import type { PersonDetail, PersonMessage } from '../inbox-types'
 import { replyToPerson } from '../reply'
 import type { SupportChannel } from '../types'
-import { addEvent, listReports, markIncidentNotified, markNotified, type Actor } from './store'
+import { addEvent, claimReports, dbNow, listReports, markIncidentNotified, markNotified, type Actor } from './store'
 import type { IncidentReport, NotifyTarget } from './types'
 
 // Telling reporters an incident is fixed: one message per person, however many of their conversations reported it, on
@@ -65,33 +65,38 @@ const failedSend = (m: PersonMessage) => (m.owner?.status ?? m.team?.status) ===
 
 /**
  * Sends `body` to every reporter not yet told (all of them with `again`) and records each outcome on their reports and
- * one timeline entry. A person who can't be reached is recorded as refused, never skipped silently.
+ * one timeline entry. A person who can't be reached is recorded as refused, never skipped silently. Each person's
+ * reports are taken right before their message, so two runs at once tell nobody twice.
  */
 export async function sendNotice(incidentId: string, body: string, author: { id: string; name: string }, again = false): Promise<{ sent: number; failed: number; refused: number }> {
+  const since = again ? await dbNow() : null
   const plan = await planNotice(incidentId)
   let sent = 0
   let failed = 0
   let refused = 0
   for (const t of plan) {
     if (t.told && !again) continue
+    const ids = await claimReports(t.reportIds, since)
+    // Another run has them, or told them meanwhile.
+    if (!ids.length) continue
     if (!t.person || !t.channel) {
       refused++
-      await markNotified(t.reportIds, 'refused', t.refusal)
+      await markNotified(ids, 'refused', t.refusal)
       continue
     }
     const r = await replyToPerson({ person: t.person, channel: t.channel, kind: 'message', body, author }).catch(() => null)
     if (!r) {
       failed++
-      await markNotified(t.reportIds, 'failed', 'send_failed')
+      await markNotified(ids, 'failed', 'send_failed')
     } else if (!r.ok) {
       refused++
-      await markNotified(t.reportIds, 'refused', r.code)
+      await markNotified(ids, 'refused', r.code)
     } else if (failedSend(r.message)) {
       failed++
-      await markNotified(t.reportIds, 'failed', r.message.owner?.error ?? r.message.team?.error ?? 'send_failed')
+      await markNotified(ids, 'failed', r.message.owner?.error ?? r.message.team?.error ?? 'send_failed')
     } else {
       sent++
-      await markNotified(t.reportIds, 'sent', null)
+      await markNotified(ids, 'sent', null)
     }
   }
   // Nobody left to tell: no timeline entry. "Told" is stamped once a message went out.

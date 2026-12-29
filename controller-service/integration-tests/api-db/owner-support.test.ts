@@ -254,4 +254,60 @@ describe.skipIf(!API_DB_ENABLED)('owner support (real DB)', () => {
       await cp.query(`UPDATE owners SET phone = NULL, phone_verified_at = NULL WHERE id = $1`, [ownerId])
     }
   })
+
+  it('two notices sent at once tell every reporter once, and a send cut off ten minutes ago is free again', async () => {
+    const incidents = await import('@controller/lib/owner-support/incidents/store')
+    const notify = await import('@controller/lib/owner-support/incidents/notify')
+    const actor = { id: agentId, name: 'Test Member' }
+    const people: string[] = []
+    const convs: string[] = []
+    const inc = await incidents.createIncident({ title: `apitest-${tag} twice`, area: 'checkout', detail: null, severity: 'major', ownerId: null }, actor)
+    try {
+      for (let i = 0; i < 4; i++) {
+        const o = crypto.randomUUID()
+        await cp.query(`INSERT INTO owners (id, email, name) VALUES ($1, $2, $3)`, [o, `apitest-sup-${tag}-r${i}@jeffi.test`, `Reporter ${i}`])
+        people.push(o)
+        const c = await cp.query(
+          `INSERT INTO owner_support_conversations (owner_id, tenant_id, channel, reply_token) VALUES ($1, $2, 'chat', $3) RETURNING id`,
+          [o, tenantId, crypto.randomBytes(12).toString('hex')]
+        )
+        convs.push(String(c.rows[0].id))
+        await incidents.addReport(inc.id, { source: 'owner', conversationId: convs[i], tenantId, channel: 'chat', excerpt: 'Checkout fails', media: [], reportedAt: null }, actor)
+      }
+      deliver.deliverReply.mockReset()
+      deliver.deliverReply.mockImplementation(async () => {
+        await new Promise(r => setTimeout(r, 20))
+        return { ok: true, error: null, provider: 'chat', providerMessageId: null }
+      })
+      const to = () => deliver.deliverReply.mock.calls.map(c => String(c[0].id)).sort()
+      const both = (again: boolean) => Promise.all([notify.sendNotice(inc.id, 'It is fixed', actor, again), notify.sendNotice(inc.id, 'It is fixed', actor, again)])
+
+      const [one, two] = await both(false)
+      expect(one.sent + two.sent).toBe(4)
+      expect(to()).toEqual([...convs].sort())
+      expect((await incidents.listReports(inc.id)).map(r => r.notify?.state)).toEqual(['sent', 'sent', 'sent', 'sent'])
+
+      // Everyone again, from two places at once: still once each.
+      deliver.deliverReply.mockClear()
+      const [a, b] = await both(true)
+      expect(a.sent + b.sent).toBe(4)
+      expect(to()).toEqual([...convs].sort())
+
+      // A send that was cut off: after ten minutes it may go again, a fresh one not.
+      const [r0, r1] = await incidents.listReports(inc.id)
+      await cp.query(`UPDATE support_incident_reports SET notify_state = 'sending', notified_at = now() - interval '11 minutes' WHERE id = $1`, [r0.id])
+      await cp.query(`UPDATE support_incident_reports SET notify_state = 'sending', notified_at = now() - interval '1 minute' WHERE id = $1`, [r1.id])
+      deliver.deliverReply.mockClear()
+      expect(await notify.sendNotice(inc.id, 'It is fixed', actor)).toEqual({ sent: 1, failed: 0, refused: 0 })
+      expect(to()).toEqual([r0.conversationId])
+    } finally {
+      deliver.deliverReply.mockReset()
+      await cp.query(`DELETE FROM support_incident_reports WHERE incident_id = $1`, [inc.id])
+      await cp.query(`DELETE FROM support_incident_events WHERE incident_id = $1`, [inc.id])
+      await cp.query(`DELETE FROM support_incidents WHERE id = $1`, [inc.id])
+      await cp.query(`DELETE FROM owner_support_messages WHERE conversation_id = ANY($1::uuid[])`, [convs]).catch(() => {})
+      await cp.query(`DELETE FROM owner_support_conversations WHERE id = ANY($1::uuid[])`, [convs]).catch(() => {})
+      await cp.query(`DELETE FROM owners WHERE id = ANY($1::uuid[])`, [people]).catch(() => {})
+    }
+  })
 })

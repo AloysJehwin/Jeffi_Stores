@@ -59,6 +59,15 @@ describe('IncidentDetail', () => {
     expect(container.querySelector('video')?.getAttribute('src')).toBe(`${URL_}/files?event=e2`)
   })
 
+  it("says where each reporter's notice stands", async () => {
+    const told = (state: 'sent' | 'sending' | 'failed') => ({ state, error: null, at: '2026-12-10T00:00:00Z' })
+    shown = detail({ reports: [report({ id: 'r1', notify: told('sent') }), report({ id: 'r2', name: 'Second Owner', notify: told('sending') }), report({ id: 'r3', name: 'Third Owner', notify: told('failed') })] })
+    open()
+    expect(await screen.findByText('Told')).toBeTruthy()
+    expect(screen.getByText('Sending')).toBeTruthy()
+    expect(screen.getByText('Not delivered')).toBeTruthy()
+  })
+
   it('puts state, severity and owner first on a phone, and says state and severity there only once', async () => {
     const { container } = open()
     await screen.findByRole('heading', { name: '#7 Checkout fails' })

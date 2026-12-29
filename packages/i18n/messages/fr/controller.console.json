@@ -158,6 +158,7 @@
         "openConversation": "Ouvrir la conversation avec {name}",
         "remove": "Retirer le signalement de {name}",
         "told": "Prévenu",
+        "sending": "Envoi en cours",
         "failed": "Non distribué"
       },
       "timeline": {

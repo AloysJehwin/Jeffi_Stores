@@ -158,6 +158,7 @@
         "openConversation": "Buka percakapan dengan {name}",
         "remove": "Hapus laporan dari {name}",
         "told": "Diberi tahu",
+        "sending": "Sedang dikirim",
         "failed": "Tidak terkirim"
       },
       "timeline": {

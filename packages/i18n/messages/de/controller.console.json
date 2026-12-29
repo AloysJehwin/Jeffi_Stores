@@ -158,6 +158,7 @@
         "openConversation": "Gespräch mit {name} öffnen",
         "remove": "Meldung von {name} entfernen",
         "told": "Benachrichtigt",
+        "sending": "Wird gesendet",
         "failed": "Nicht zugestellt"
       },
       "timeline": {

@@ -4627,6 +4627,7 @@
         "openConversation": "{name} के साथ बातचीत खोलें",
         "remove": "{name} की रिपोर्ट हटाएँ",
         "told": "बताया गया",
+        "sending": "भेजा जा रहा है",
         "failed": "नहीं पहुँचा"
       },
       "timeline": {

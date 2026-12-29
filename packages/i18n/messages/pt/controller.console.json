@@ -158,6 +158,7 @@
         "openConversation": "Abrir a conversa com {name}",
         "remove": "Remover o relato de {name}",
         "told": "Avisado",
+        "sending": "Enviando",
         "failed": "Não entregue"
       },
       "timeline": {

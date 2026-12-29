@@ -4915,6 +4915,7 @@
         "openConversation": "Open the conversation with {name}",
         "remove": "Remove the report of {name}",
         "told": "Told",
+        "sending": "Sending",
         "failed": "Not delivered"
       },
       "timeline": {

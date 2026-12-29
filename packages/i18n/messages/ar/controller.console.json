@@ -158,6 +158,7 @@
         "openConversation": "فتح المحادثة مع {name}",
         "remove": "إزالة بلاغ {name}",
         "told": "أُبلغ",
+        "sending": "جارٍ الإرسال",
         "failed": "لم يُسلَّم"
       },
       "timeline": {

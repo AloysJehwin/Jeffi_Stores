@@ -7,6 +7,8 @@ const reply = vi.hoisted(() => ({ replyToPerson: vi.fn<(...a: any[]) => any>() }
 vi.mock('@controller/lib/owner-support/reply', () => reply)
 const store = vi.hoisted(() => ({
   addEvent: vi.fn<(...a: any[]) => any>(),
+  claimReports: vi.fn<(...a: any[]) => any>(),
+  dbNow: vi.fn<(...a: any[]) => any>(),
   listReports: vi.fn<(...a: any[]) => any>(),
   markIncidentNotified: vi.fn<(...a: any[]) => any>(),
   markNotified: vi.fn<(...a: any[]) => any>(),
@@ -26,6 +28,8 @@ beforeEach(() => {
   vi.clearAllMocks()
   store.listReports.mockResolvedValue([])
   store.addEvent.mockResolvedValue({})
+  store.claimReports.mockImplementation(async (ids: string[]) => ids)
+  store.dbNow.mockResolvedValue('2026-12-10 00:00:00+00')
   inbox.getPerson.mockImplementation(async (id: string) => (id === 'w1' ? leadPerson() : personDetail()))
   reply.replyToPerson.mockResolvedValue(sentOk)
 })
@@ -97,6 +101,18 @@ describe('sendNotice', () => {
 
   it('tells everyone again when asked', async () => {
     expect(await sendNotice('i1', 'Fixed', author, true)).toEqual({ sent: 2, failed: 0, refused: 0 })
+    // Told before this run started, never by it.
+    expect(store.claimReports.mock.calls).toEqual([[['r1'], '2026-12-10 00:00:00+00'], [['r2'], '2026-12-10 00:00:00+00']])
+  })
+
+  it("takes a person's reports right before their message; one another run has gets nothing", async () => {
+    store.listReports.mockResolvedValue([report({ id: 'r1' }), lead({ id: 'r2' })])
+    store.claimReports.mockImplementation(async (ids: string[]) => (ids.includes('r1') ? [] : ids))
+    expect(await sendNotice('i1', 'Fixed', author)).toEqual({ sent: 1, failed: 0, refused: 0 })
+    expect(store.claimReports.mock.calls).toEqual([[['r1'], null], [['r2'], null]])
+    expect(reply.replyToPerson).toHaveBeenCalledTimes(1)
+    expect(reply.replyToPerson.mock.calls[0][0]).toMatchObject({ channel: 'whatsapp' })
+    expect(store.markNotified.mock.calls).toEqual([[['r2'], 'sent', null]])
   })
 
   it('records refusals and failed sends, and stamps nothing without a message out', async () => {

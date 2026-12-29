@@ -365,6 +365,29 @@ export async function markNotified(reportIds: string[], state: NotifyState, erro
   await pool().query(`UPDATE support_incident_reports SET notify_state = $2, notify_error = $3, notified_at = now() WHERE id = ANY($1::uuid[])`, [reportIds, state, error?.slice(0, 300) ?? null])
 }
 
+/**
+ * Takes reports for one notice, right before it goes out: those not told and not being sent (a send cut off ten minutes
+ * ago is free again), and with `since` also those told before it. Returns what this run holds; none, nothing to send.
+ */
+export async function claimReports(reportIds: string[], since: string | null): Promise<string[]> {
+  if (!reportIds.length) return []
+  const r = await pool().query<{ id: string }>(
+    `UPDATE support_incident_reports SET notify_state = 'sending', notify_error = NULL, notified_at = now()
+      WHERE id = ANY($1::uuid[])
+        AND (notify_state IS NULL OR notify_state IN ('failed','refused')
+          OR (notify_state = 'sending' AND notified_at < now() - interval '10 minutes')
+          OR (notify_state = 'sent' AND notified_at < $2::timestamptz))
+      RETURNING id`,
+    [reportIds, since]
+  )
+  return r.rows.map(x => String(x.id))
+}
+
+/** The database's clock, to compare its own stamps with. */
+export async function dbNow(): Promise<string> {
+  return String((await pool().query<{ now: string }>(`SELECT now()::text AS now`)).rows[0].now)
+}
+
 export async function markIncidentNotified(id: string): Promise<void> {
   await pool().query(`UPDATE support_incidents SET notified_at = now(), updated_at = now() WHERE id = $1`, [id])
 }

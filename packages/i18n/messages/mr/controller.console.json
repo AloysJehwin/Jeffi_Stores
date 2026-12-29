@@ -4627,6 +4627,7 @@
         "openConversation": "{name} यांच्याशी संभाषण उघडा",
         "remove": "{name} यांचा रिपोर्ट काढा",
         "told": "कळवले",
+        "sending": "पाठवत आहे",
         "failed": "पोहोचला नाही"
       },
       "timeline": {
