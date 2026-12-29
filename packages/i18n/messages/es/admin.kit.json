@@ -402,7 +402,9 @@
       "more": "{count, plural, one {y {shown} más} many {y {shown} más} other {y {shown} más}}",
       "close": "Cerrar",
       "stopped": "Se detuvo tras {done} de {total}.",
-      "broke": "Se detuvo tras {done} de {total}: {reason}"
+      "broke": "Se detuvo tras {done} de {total}: {reason}",
+      "left": "{label}: detenido tras {done} de {total} porque se salió de la página.",
+      "finishing": "La ejecución anterior se detiene tras la parte que está enviando."
     }
   },
   "phoneLists": {

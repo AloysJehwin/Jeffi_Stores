@@ -402,7 +402,9 @@
       "more": "{count, plural, one {আরও {shown}টি} other {আরও {shown}টি}}",
       "close": "বন্ধ করুন",
       "stopped": "{total}-এর মধ্যে {done}টির পরে থামানো হয়েছে।",
-      "broke": "{total}-এর মধ্যে {done}টির পরে থেমে গেছে: {reason}"
+      "broke": "{total}-এর মধ্যে {done}টির পরে থেমে গেছে: {reason}",
+      "left": "{label}: {total}-এর মধ্যে {done}টির পর থেমে গেছে, কারণ পাতাটি ছেড়ে যাওয়া হয়েছিল।",
+      "finishing": "আগের কাজটি এখন যে অংশ পাঠাচ্ছে তার পরে থামবে।"
     }
   },
   "phoneLists": {

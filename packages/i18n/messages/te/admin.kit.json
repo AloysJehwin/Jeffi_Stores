@@ -402,7 +402,9 @@
       "more": "{count, plural, one {ఇంకా {shown}} other {ఇంకా {shown}}}",
       "close": "మూసివేయండి",
       "stopped": "{total}లో {done} తర్వాత ఆపేశాం.",
-      "broke": "{total}లో {done} తర్వాత ఆగిపోయింది: {reason}"
+      "broke": "{total}లో {done} తర్వాత ఆగిపోయింది: {reason}",
+      "left": "{label}: పేజీని వదిలినందున {total}లో {done} తర్వాత ఆగింది.",
+      "finishing": "మునుపటి పని ఇప్పుడు పంపుతున్న భాగం తర్వాత ఆగుతుంది."
     }
   },
   "phoneLists": {

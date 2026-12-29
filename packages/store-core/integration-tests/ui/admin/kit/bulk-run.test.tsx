@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { RunLine, useBulkRun, type BulkRun, type PartsOutcome } from '@/components/admin/kit/bulk-run'
+import { ToastProvider } from '@/contexts/ToastContext'
 
 let run: BulkRun
 function Harness() {
@@ -41,6 +42,37 @@ describe('a run on many rows', () => {
     await g.next()
     await expect(out).resolves.toEqual({ done: 5, stopped: false, failed: false })
     expect(g.work.mock.calls.map(([part]) => part)).toEqual([[1, 2], [3, 4], [5]])
+  })
+
+  it('stops after the part in flight when its page is left, says how far it came, and holds a new run until then', async () => {
+    let other: BulkRun | undefined
+    function Other() {
+      other = useBulkRun()
+      return <RunLine run={other} />
+    }
+    const page = (open: boolean) => (
+      <ToastProvider>
+        {open && <Harness />}
+        <Other />
+      </ToastProvider>
+    )
+    const { rerender } = render(page(true))
+    act(() => run.begin('Sending to Amazon…', 5))
+    const g = gate()
+    let out: Promise<PartsOutcome> = Promise.resolve({ done: 0, stopped: false, failed: false })
+    act(() => {
+      out = run.parts([1, 2, 3, 4, 5], 1, g.work)
+    })
+    await g.next()
+    expect(g.work).toHaveBeenCalledTimes(2)
+    rerender(page(false))
+    expect(other!.running).toBe(true)
+    expect(screen.getByText('The last run stops after the part it is sending.')).toBeInTheDocument()
+    await g.next()
+    await expect(out).resolves.toEqual({ done: 2, stopped: true, failed: false })
+    expect(g.work).toHaveBeenCalledTimes(2)
+    expect(await screen.findByText('Sending to Amazon: stopped after 2 of 5, because the page was left.')).toBeInTheDocument()
+    await waitFor(() => expect(other!.running).toBe(false))
   })
 
   it('stops after the part that runs', async () => {

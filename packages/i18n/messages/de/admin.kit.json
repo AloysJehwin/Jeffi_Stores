@@ -402,7 +402,9 @@
       "more": "{count, plural, one {und {shown} weiterer} other {und {shown} weitere}}",
       "close": "Schließen",
       "stopped": "Nach {done} von {total} angehalten.",
-      "broke": "Nach {done} von {total} abgebrochen: {reason}"
+      "broke": "Nach {done} von {total} abgebrochen: {reason}",
+      "left": "{label}: nach {done} von {total} angehalten, weil die Seite verlassen wurde.",
+      "finishing": "Der letzte Lauf hält nach dem Teil an, den er gerade sendet."
     }
   },
   "phoneLists": {

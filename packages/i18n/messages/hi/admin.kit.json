@@ -402,7 +402,9 @@
       "more": "{count, plural, one {और {shown}} other {और {shown}}}",
       "close": "बंद करें",
       "stopped": "{total} में से {done} के बाद रोका गया।",
-      "broke": "{total} में से {done} के बाद रुक गया: {reason}"
+      "broke": "{total} में से {done} के बाद रुक गया: {reason}",
+      "left": "{label}: {total} में से {done} के बाद रुक गया, क्योंकि पेज छोड़ दिया गया था।",
+      "finishing": "पिछला काम अभी भेजे जा रहे हिस्से के बाद रुकेगा।"
     }
   },
   "phoneLists": {

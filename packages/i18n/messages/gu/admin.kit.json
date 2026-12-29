@@ -402,7 +402,9 @@
       "more": "{count, plural, one {અને બીજી {shown}} other {અને બીજી {shown}}}",
       "close": "બંધ કરો",
       "stopped": "{total} માંથી {done} પછી રોક્યું.",
-      "broke": "{total} માંથી {done} પછી અટકી ગયું: {reason}"
+      "broke": "{total} માંથી {done} પછી અટકી ગયું: {reason}",
+      "left": "{label}: {total}માંથી {done} પછી અટક્યું, કારણ કે પાનું છોડી દેવાયું હતું.",
+      "finishing": "અગાઉનું કામ હાલ મોકલાતા ભાગ પછી અટકશે."
     }
   },
   "phoneLists": {

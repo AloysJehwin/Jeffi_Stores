@@ -402,7 +402,9 @@
       "more": "{count, plural, one {and {shown} more} other {and {shown} more}}",
       "close": "Close",
       "stopped": "Stopped after {done} of {total}.",
-      "broke": "Stopped after {done} of {total}: {reason}"
+      "broke": "Stopped after {done} of {total}: {reason}",
+      "left": "{label}: stopped after {done} of {total}, because the page was left.",
+      "finishing": "The last run stops after the part it is sending."
     }
   },
   "phoneLists": {

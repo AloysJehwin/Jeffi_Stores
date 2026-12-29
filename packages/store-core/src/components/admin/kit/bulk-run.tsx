@@ -1,12 +1,14 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useTranslations } from 'next-intl'
 import { X } from 'lucide-react'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useActionToast } from './toast'
 
 // A change made on many rows at once, a part at a time: how far it has come, Stop (after the part that runs), and a
-// line with what came of it that stays until it is closed or the next one starts.
+// line with what came of it that stays until it is closed or the next one starts. Leaving the page stops it after the
+// part in flight, with a notice of how far it came; no new run starts until that part is back.
 
 export interface RunProblem {
   /** What it was about: a SKU, a product. */
@@ -54,27 +56,74 @@ export interface BulkRun {
   close: () => void
 }
 
+// Runs whose page was left and whose last part is still on its way.
+let leaving = 0
+const watchers = new Set<() => void>()
+const bump = (by: number) => {
+  leaving += by
+  watchers.forEach(w => w())
+}
+const watch = (w: () => void) => {
+  watchers.add(w)
+  return () => {
+    watchers.delete(w)
+  }
+}
+
 export function useBulkRun(): BulkRun {
+  const t = useTranslations('admin.kit')
+  const f = useStoreFormatters()
+  const toast = useActionToast()
   const [state, setState] = useState<RunState | null>(null)
   const halt = useRef(false)
+  const label = useRef('')
+  const looping = useRef(false)
+  const gone = useRef(false)
+  const counted = useRef(false)
+  const another = useSyncExternalStore(watch, () => leaving > 0, () => false)
+  useEffect(() => {
+    gone.current = false
+    return () => {
+      gone.current = true
+      halt.current = true
+      if (looping.current) {
+        counted.current = true
+        bump(1)
+      }
+    }
+  }, [])
   const parts: BulkRun['parts'] = async (items, size, work) => {
     let done = 0
+    looping.current = true
+    const end = (out: PartsOutcome) => {
+      looping.current = false
+      if (gone.current && done < items.length) {
+        const what = label.current.replace(/[….\s]+$/, '')
+        toast.warning(t('listTools.run.left', { label: what, done: f.number(done), total: f.number(items.length) }))
+      }
+      if (counted.current) {
+        counted.current = false
+        bump(-1)
+      }
+      return out
+    }
     setState(s => s && { ...s, done, total: items.length })
     for (let i = 0; i < items.length; i += size) {
-      if (halt.current) return { done, stopped: true, failed: false }
+      if (halt.current) return end({ done, stopped: true, failed: false })
       const part = items.slice(i, i + size)
-      if (!(await work(part))) return { done, stopped: false, failed: true }
+      if (!(await work(part))) return end({ done, stopped: false, failed: true })
       done += part.length
       setState(s => s && { ...s, done })
     }
-    return { done, stopped: false, failed: false }
+    return end({ done, stopped: false, failed: false })
   }
   return {
     state,
-    running: !!state?.running,
-    begin: (label, total = null) => {
+    running: !!state?.running || another,
+    begin: (next, total = null) => {
       halt.current = false
-      setState({ label, done: 0, total, running: true })
+      label.current = next
+      setState({ label: next, done: 0, total, running: true })
     },
     parts,
     finish: result => setState(s => ({ label: s?.label ?? '', done: s?.done ?? 0, total: s?.total ?? null, running: false, result })),
@@ -101,7 +150,7 @@ export function RunLine({ run, className = '' }: { run: BulkRun; className?: str
   const f = useStoreFormatters()
   const s = run.state
   const [full, setFull] = useState(false)
-  if (!s) return null
+  if (!s) return run.running ? <p role="status" className={`text-sm text-foreground-muted ${className}`}>{t('listTools.run.finishing')}</p> : null
   if (s.running) {
     const pct = s.total ? Math.min(100, Math.round((100 * s.done) / s.total)) : null
     return (

@@ -402,7 +402,9 @@
       "more": "{count, plural, other {dan {shown} lainnya}}",
       "close": "Tutup",
       "stopped": "Dihentikan setelah {done} dari {total}.",
-      "broke": "Berhenti setelah {done} dari {total}: {reason}"
+      "broke": "Berhenti setelah {done} dari {total}: {reason}",
+      "left": "{label}: berhenti setelah {done} dari {total} karena halaman ditinggalkan.",
+      "finishing": "Proses sebelumnya berhenti setelah bagian yang sedang dikirim."
     }
   },
   "phoneLists": {

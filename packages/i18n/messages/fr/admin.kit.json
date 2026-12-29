@@ -402,7 +402,9 @@
       "more": "{count, plural, one {et {shown} de plus} many {et {shown} de plus} other {et {shown} de plus}}",
       "close": "Fermer",
       "stopped": "Arrêté après {done} sur {total}.",
-      "broke": "Arrêté après {done} sur {total} : {reason}"
+      "broke": "Arrêté après {done} sur {total} : {reason}",
+      "left": "{label} : arrêté après {done} sur {total}, car la page a été quittée.",
+      "finishing": "L’exécution précédente s’arrête après la partie en cours d’envoi."
     }
   },
   "phoneLists": {

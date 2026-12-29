@@ -402,7 +402,9 @@
       "more": "{count, plural, one {e mais {shown}} many {e mais {shown}} other {e mais {shown}}}",
       "close": "Fechar",
       "stopped": "Parou após {done} de {total}.",
-      "broke": "Parou após {done} de {total}: {reason}"
+      "broke": "Parou após {done} de {total}: {reason}",
+      "left": "{label}: parou após {done} de {total} porque a página foi deixada.",
+      "finishing": "A execução anterior para após a parte que está enviando."
     }
   },
   "phoneLists": {

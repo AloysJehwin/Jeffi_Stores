@@ -402,7 +402,9 @@
       "more": "{count, plural, one {ಮತ್ತು ಇನ್ನೂ {shown}} other {ಮತ್ತು ಇನ್ನೂ {shown}}}",
       "close": "ಮುಚ್ಚಿ",
       "stopped": "{total} ರಲ್ಲಿ {done} ನಂತರ ನಿಲ್ಲಿಸಲಾಯಿತು.",
-      "broke": "{total} ರಲ್ಲಿ {done} ನಂತರ ನಿಂತುಹೋಯಿತು: {reason}"
+      "broke": "{total} ರಲ್ಲಿ {done} ನಂತರ ನಿಂತುಹೋಯಿತು: {reason}",
+      "left": "{label}: ಪುಟವನ್ನು ಬಿಟ್ಟಿದ್ದರಿಂದ {total}ರಲ್ಲಿ {done} ನಂತರ ನಿಂತಿತು.",
+      "finishing": "ಹಿಂದಿನ ಕೆಲಸ ಈಗ ಕಳುಹಿಸುತ್ತಿರುವ ಭಾಗದ ನಂತರ ನಿಲ್ಲುತ್ತದೆ."
     }
   },
   "phoneLists": {
