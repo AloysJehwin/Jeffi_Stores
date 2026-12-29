@@ -120,7 +120,11 @@ export default function SupplierProductsTab({ supplierId, canWrite, onCount }: {
       }
     })
     if (removed) onCount(-removed)
-    pick(new Set())
+    // What went comes off the ticks; what a Stop or a refusal left stays ticked, and "all that match" stays chosen.
+    if (!all) {
+      const went = new Set([...ticked.keys()].slice(0, out.done))
+      setTicked(prev => new Map([...prev].filter(([k]) => !went.has(k))))
+    } else if (!out.stopped && !error) pick(new Set())
     list.reload()
     const of = { done: fmt.number(out.done), total: fmt.number(leaves.length) }
     const lines = [

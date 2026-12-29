@@ -150,9 +150,19 @@ export default function ChannelProducts({ channel, tab }: { channel: ProductChan
   const selected = useMemo(() => new Set(all ? rows.map(p => p.id) : ticked), [all, ticked, rows])
   const many = (what: 'on' | 'off' | 'send') =>
     void hold('many', async () => {
-      const target = all ? { filter: filters } : { ids: [...ticked] }
-      const count = all ? total : ticked.size
-      if (await (what === 'send' ? choice.sendMany(target) : choice.chooseMany(target, what === 'on', count))) pick(NONE)
+      const ids = [...ticked]
+      const target = all ? { filter: filters } : { ids }
+      if (what !== 'send') {
+        if (await choice.chooseMany(target, what === 'on', all ? total : ticked.size)) pick(NONE)
+        return
+      }
+      // What went comes off the ticks; what a Stop or a refusal left stays picked (all that match stay chosen).
+      const out = await choice.sendMany(target)
+      if (out.whole) pick(NONE)
+      else if (!all && out.done) {
+        const went = new Set(ids.slice(0, out.done))
+        setTicked(prev => new Set([...prev].filter(id => !went.has(id))))
+      }
     })
   const manyBusy = busy.has('many') || choice.run.running
 

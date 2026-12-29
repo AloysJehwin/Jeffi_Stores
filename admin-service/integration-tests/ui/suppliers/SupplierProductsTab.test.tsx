@@ -113,8 +113,20 @@ describe("the supplier's products, many at once", () => {
     expect(fetchMock.mock.calls.map(c => c[0])).toContain(`${API}?keys=1&q=bolt`)
     expect(posts().map(b => b.remove.length)).toEqual([100, 100, 20])
     expect(onCount).toHaveBeenCalledWith(-200)
-    // The nuts were never part of it.
+    // The nuts were never part of it, and the bolts still on the list stay chosen.
     expect(onList.filter(p => p.product_name.startsWith('Nut'))).toHaveLength(10)
+    expect(await screen.findByText('All 20 that match the search are selected')).toBeInTheDocument()
+  })
+
+  it('keeps the ticks of what a refusal left on the list', async () => {
+    onList = ['Drill', 'Saw', 'Glue'].map((name, i) => item(i, name))
+    takes = 0
+    render(asAdmin(<SupplierProductsTab supplierId="s1" canWrite onCount={vi.fn()} />))
+    for (const name of ['Drill', 'Saw']) await tick(name)
+    press('Take off the list')
+    expect(await screen.findByText('Stopped after 0 of 2: Not now')).toBeInTheDocument()
+    expect(screen.getByText('2 selected')).toBeInTheDocument()
+    expect(within(await row('Drill')).getByRole('checkbox', { name: 'Select row' })).toBeChecked()
   })
 
   it('offers no ticks to somebody who may only look', async () => {

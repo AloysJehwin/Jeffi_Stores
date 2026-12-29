@@ -240,6 +240,27 @@ describe('ChannelProducts', () => {
     expect(screen.queryByText('2 selected')).not.toBeInTheDocument()
   })
 
+  it('unticks what went and keeps what a refusal left ticked', async () => {
+    const sixty = Array.from({ length: 60 }, (_, i) => product({ id: `q${i}`, name: `Item ${i}`, sku: `IT-${i}` }))
+    const fetch = api({
+      rows: () => sixty,
+      post: (_u, init) => {
+        const b = JSON.parse(String(init!.body))
+        return b.ids.length === 50 ? res({ ok: true, products: 50, sent: 50, off: 0, still: 0, theirs: 0, failed: 0, problems: [] }) : res({ error: 'Amazon is busy.' }, false)
+      },
+    })
+    render(<ChannelProducts channel="amazon" tab="products" />)
+    await screen.findByText('Item 59')
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select all loaded rows' }))
+    fireEvent.click(within(screen.getByText('60 selected').parentElement!).getByRole('button', { name: 'Send to Amazon' }))
+    await runLine('Stopped after 50 of 60: Amazon is busy.')
+    expect(posts(fetch).map(b => b.ids.length)).toEqual([50, 10])
+    expect(screen.getByText('10 selected')).toBeInTheDocument()
+    const box = (name: string) => within(screen.getByText(name).closest('tr')!).getByRole('checkbox')
+    expect(box('Item 49')).not.toBeChecked()
+    expect(box('Item 50')).toBeChecked()
+  })
+
   it('keeps the rule for new products behind an icon', async () => {
     const fetch = api({ summary: { rule: 'wait' } })
     render(<ChannelProducts channel="amazon" tab="products" />)

@@ -41,6 +41,13 @@ type Many = Exclude<Picked, { units: UnitRef[] }>
 
 /** Products a send takes in one request: the route answers when they are there. */
 const PART = 50
+/** How a send of many ended: `whole` when all went (or the server took them all); otherwise how many of the products, in
+ *  the order given, went before a Stop or a refusal, so the rest can stay picked. */
+export interface ManyOutcome {
+  whole: boolean
+  done: number
+}
+const NOTHING: ManyOutcome = { whole: false, done: 0 }
 interface Asking {
   standing: Standing & { products?: number }
   answer: (go: { remove: boolean } | null) => void
@@ -66,7 +73,7 @@ export interface ChannelChoice {
   send: (what: Picked | { batch: string }, remove?: boolean) => Promise<boolean>
   /** Many products, with the run's progress and line instead of a toast. */
   chooseMany: (what: Many, listed: boolean, count: number) => Promise<boolean>
-  sendMany: (what: Many | { batch: string }, remove?: boolean) => Promise<boolean>
+  sendMany: (what: Many | { batch: string }, remove?: boolean) => Promise<ManyOutcome>
   /** Render it with RunLine. */
   run: BulkRun
   /** The question; render it. */
@@ -172,15 +179,21 @@ export function useChannelChoice(channel: ProductChannel, reach: Reach | null, o
     if ('ids' in what) ids = what.ids
     else {
       const r = await call<{ ids: string[]; more: number }>({ action: 'ids', ...what })
-      if (!r.ok) return failed(r.error)
+      if (!r.ok) {
+        failed(r.error)
+        return NOTHING
+      }
       ids = r.data.ids
       if (r.data.more) {
         // More than one run takes: the server sends them after its answer, as it always did.
         const all = await call<Sent>({ action: 'send', ...what, ...opts })
-        if (!all.ok) return failed(all.error)
+        if (!all.ok) {
+          failed(all.error)
+          return NOTHING
+        }
         onChanged()
         run.finish({ tone: 'success', lines: [t('done.started', counted(all.data.products))] })
-        return true
+        return { whole: true, done: all.data.products }
       }
     }
     const sum = { sent: 0, off: 0, theirs: 0, failed: 0, problems: [] as SendOutcome['problems'] }
@@ -212,7 +225,7 @@ export function useChannelChoice(channel: ProductChannel, reach: Reach | null, o
     if (cut) lines.push(error ? tk('listTools.run.broke', { ...of, reason: error }) : tk('listTools.run.stopped', of))
     const tone: RunResult['tone'] = !went && (error || sum.failed) ? 'error' : sum.failed || cut ? 'warning' : 'success'
     run.finish({ tone, lines, problems: sum.problems.map(p => ({ label: p.sku, reason: p.error })), problemCount: sum.failed })
-    return !error
+    return { whole: !cut, done: out.done }
   }
 
   const chooseMany: ChannelChoice['chooseMany'] = async (what, listed, count) => {
@@ -223,7 +236,7 @@ export function useChannelChoice(channel: ProductChannel, reach: Reach | null, o
     if (!r.ok) return failed(r.error)
     const { changed, batch, held = 0 } = r.data
     onChanged(changed ? batch : undefined)
-    if (changed && going.remove) return sendMany({ batch }, true)
+    if (changed && going.remove) return (await sendMany({ batch }, true)).whole
     const lines = [changed ? t(listed ? 'done.on' : 'done.off', { ...counted(changed), channel: name }) : t('done.same')]
     if (held) lines.push(t('run.held', { ...counted(held), channel: name }))
     const next = !changed ? null : listed ? reach && t(`next.${nextStep(channel, reach)}`) : going.there && t(`off.${off}`)
