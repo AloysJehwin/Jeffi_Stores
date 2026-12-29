@@ -1,7 +1,7 @@
 // @vitest-environment node
 //
 // DB-backed (jeffi_test): a custom design's row on the real table, beside the call's redesigns. A new one sets an open
-// redesign aside and, while it is open, no second one starts (nor a redesign); each change of stage is a
+// redesign aside (one left from before) and, while it is open, no second one starts; each change of stage is a
 // compare-and-set that only one of two at once gets through; a live lease keeps an owner's click off a running stage;
 // the payment is marked given back once; the table's checks keep kind and stage together.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
@@ -43,13 +43,13 @@ describe.skipIf(!API_DB_ENABLED)('custom design rows (real DB)', () => {
   const start = () => store.insertCustom({ siteId, ownerId, tenantId: null, wishes: { ...emptyWishes(), text: 'A calm page for a made-up tea room' } })
 
   it('sets an open redesign aside, and keeps one open design per site', async () => {
-    const redesign = await revisions.createRevision({ siteId, contactId: null, source: 'call', briefHash: 'abc', request: {} })
+    // Calls make no new versions any more; one may still be open from before.
+    const redesign = (await cp.query(`INSERT INTO showcase_site_revisions (site_id, source, brief_hash, request) VALUES ($1, 'call', 'abc', '{}'::jsonb) RETURNING id`, [siteId])).rows[0]?.id as string | undefined
     expect(redesign).toBeTruthy()
     const [a, b] = await Promise.all([start(), start()])
     expect([a, b].filter(Boolean)).toHaveLength(1)
     const id = (a ?? b)!
     expect((await revisions.getRevision(redesign!))?.status).toBe('discarded')
-    expect(await revisions.createRevision({ siteId, contactId: null, source: 'call', briefHash: 'def', request: {} })).toBeNull()
     expect(await revisions.openRevision(siteId)).toBeNull()
     expect(await store.latestCustom(siteId)).toMatchObject({ id, stage: 'wishes', working: false, attempts: 0, charged: null })
   })

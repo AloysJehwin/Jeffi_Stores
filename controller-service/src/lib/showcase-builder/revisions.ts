@@ -8,12 +8,12 @@ import { buildRunning, getStudioSession, saveStudioPage, updateStudioSession, ty
 import { copyStudioPage } from './publish'
 import { startShowcaseStudio, syncShowcaseStudio } from './studio'
 
-// A new version of a Showcase its owner holds (showcase_site_revisions), made from a redesign asked for on an outreach
-// call or WhatsApp chat (lib/outreach/build/revision.ts). It is built beside the site, never onto it or the owner's
-// studio. The owner previews it on the dashboard and publishes it (its page and look onto the site, the details and
-// content it changes merged over theirs, their studio following) or discards it. One open (building, ready or failed)
-// per site; a newer request replaces it. A custom design (kind custom, lib/showcase-custom) shares the table and the
-// one-open rule but none of these functions: they see only kind redesign.
+// A new version of a Showcase its owner holds (showcase_site_revisions). Calls and chats make none any more; one made
+// before may still be open. It sits beside the site, never on it or the owner's studio. The owner previews it on the
+// dashboard and publishes it (its page and look onto the site, the details and content it changes merged over theirs,
+// their studio following) or discards it. One open (building, ready or failed) per site. A custom design (kind
+// custom, lib/showcase-custom) shares the table and the one-open rule but none of these functions: they see only kind
+// redesign.
 
 export type RevisionStatus = 'building' | 'ready' | 'failed' | 'published' | 'discarded'
 
@@ -59,7 +59,7 @@ export interface RevisionView {
 export type RevisionResult = { ok: true; site: ShowcaseSiteRow; contactId: string | null } | { ok: false; status: number; error: string; code?: string }
 
 /** A build that has not finished in this long died with its process: it shows, and may be discarded, as failed. */
-export const REVISION_STALE_MS = 15 * 60_000
+const REVISION_STALE_MS = 15 * 60_000
 
 const pool = () => controlPlanePool()
 const STATUS = `(CASE WHEN status = 'building' AND updated_at < now() - make_interval(secs => ${REVISION_STALE_MS / 1000}) THEN 'failed' ELSE status END)`
@@ -70,7 +70,6 @@ const VIEW_COLS = `id, site_id, ${STATUS} AS status, source, request, created_at
 
 type Row = Record<string, any>
 const iso = (v: unknown) => (v ? new Date(v as string).toISOString() : null)
-const json = (v: unknown) => (v == null ? null : JSON.stringify(v))
 const rec = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
 
 function toRevision(r: Row): Revision {
@@ -131,62 +130,6 @@ export async function openRevisions(siteIds: string[]): Promise<Record<string, R
     [siteIds]
   )
   return Object.fromEntries(r.rows.map(row => [row.site_id, toView(row)]))
-}
-
-/** The site's newest version of any status: what a request for the same brief finds. */
-export async function latestRevision(siteId: string): Promise<{ id: string; status: RevisionStatus; briefHash: string | null } | null> {
-  const r = await pool().query(`SELECT id, ${STATUS} AS status, brief_hash FROM showcase_site_revisions WHERE site_id = $1 AND ${REDESIGN} ORDER BY created_at DESC LIMIT 1`, [siteId])
-  const row = r.rows[0]
-  return row ? { id: row.id, status: row.status, briefHash: row.brief_hash ?? null } : null
-}
-
-/** New versions started for the site in the last 24 hours. */
-export async function revisionsToday(siteId: string): Promise<number> {
-  const r = await pool().query(`SELECT count(*)::int AS n FROM showcase_site_revisions WHERE site_id = $1 AND ${REDESIGN} AND created_at > now() - interval '1 day'`, [siteId])
-  return Number(r.rows[0]?.n ?? 0)
-}
-
-/** A new version, building, replacing the site's open one. Null when another request took the site at the same moment,
- *  or an open custom design holds it. */
-export async function createRevision(input: { siteId: string; contactId: string | null; source: string | null; briefHash: string; request: Record<string, unknown> }): Promise<string | null> {
-  const client = await pool().connect()
-  try {
-    await client.query('BEGIN')
-    await client.query(`UPDATE showcase_site_revisions SET status = 'discarded', decided_at = now(), updated_at = now() WHERE site_id = $1 AND status IN ${OPEN} AND ${REDESIGN}`, [input.siteId])
-    const r = await client.query(
-      `INSERT INTO showcase_site_revisions (site_id, contact_id, source, brief_hash, request) VALUES ($1, $2, $3, $4, $5::jsonb) RETURNING id`,
-      [input.siteId, input.contactId, input.source, input.briefHash, JSON.stringify(input.request)]
-    )
-    await client.query('COMMIT')
-    return r.rows[0]?.id ?? null
-  } catch (e) {
-    await client.query('ROLLBACK').catch(() => {})
-    if ((e as { code?: string })?.code === '23505') return null
-    throw e
-  } finally {
-    client.release()
-  }
-}
-
-/** The build's result; false when the version was replaced or discarded meanwhile. */
-export async function finishRevision(id: string, made: RevisionMade): Promise<boolean> {
-  const r = await pool().query(
-    `UPDATE showcase_site_revisions SET status = 'ready', page = $2::jsonb, theme = $3::jsonb, business = $4::jsonb, content = $5::jsonb,
-       studio = $6::jsonb, error = NULL, ready_at = now(), updated_at = now()
-     WHERE id = $1 AND status = 'building' RETURNING id`,
-    [id, json(made.page), json(made.theme), json(made.business), json(made.content), json(made.studio)]
-  )
-  return (r.rowCount ?? 0) > 0
-}
-
-export async function failRevision(id: string, error: string): Promise<void> {
-  await pool().query(`UPDATE showcase_site_revisions SET status = 'failed', error = $2, updated_at = now() WHERE id = $1 AND status = 'building'`, [id, error.slice(0, 300)])
-}
-
-/** Adds what one platform-funded AI run spent. */
-export async function addRevisionSpend(id: string, inr: number): Promise<void> {
-  if (!(inr > 0)) return
-  await pool().query(`UPDATE showcase_site_revisions SET spent_inr = spent_inr + $2 WHERE id = $1`, [id, Math.round(inr * 10_000) / 10_000])
 }
 
 /** The site's details and content as the version would leave them. */

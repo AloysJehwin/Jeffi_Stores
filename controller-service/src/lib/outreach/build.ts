@@ -27,7 +27,6 @@ import { corrections, joinPlans, nameOf, otherName, personSaid, planFacts, readS
 import { changePage, SORRY, together, type ChangeResult } from './build/change'
 import { newWish, tellWish, tellWishes, asWish } from './build/wishes'
 import { askedBack, besides, takenOff } from './build/leave-out'
-import type { RevisionAsk } from './build/revision'
 import { pinLater, pinnedNow } from './build/map-pin'
 
 // The in-call Showcase build (OUTREACH_AND_ECOM_ADS_PLAN.md §2–3), behind the call tools and the WhatsApp bot:
@@ -227,9 +226,9 @@ async function ownedSite(c: OutreachContact): Promise<boolean> {
  * `partial` is what its `source` says (an input unless an agent tool names the caller or the chat); `seed` fills gaps.
  * `hold` saves the brief without starting the design and `sketch: false` leaves the sketch alone: the Business facts step (build/steps.ts).
  * On a site its owner claimed the brief is saved and the change logged for the team (change_for_owner), never put
- * onto the site: its owner changes it in the dashboard. `revision` is never set any more (build/revision.ts).
+ * onto the site: its owner changes it in the dashboard.
  */
-export async function mergeBrief(contactId: string, partial: BriefPatch, seed?: BuildSeed, opts?: { unlimited?: boolean; hold?: boolean; sketch?: boolean; source?: FactSource }): Promise<{ building: boolean; missing: (keyof OutreachBrief)[]; design: DesignState; aiDown: boolean; owned: boolean; needsName?: boolean; revision?: RevisionAsk | null }> {
+export async function mergeBrief(contactId: string, partial: BriefPatch, seed?: BuildSeed, opts?: { unlimited?: boolean; hold?: boolean; sketch?: boolean; source?: FactSource }): Promise<{ building: boolean; missing: (keyof OutreachBrief)[]; design: DesignState; aiDown: boolean; owned: boolean; needsName?: boolean }> {
   const contact = await contactOrThrow(contactId)
   const language = (personSaid(contact, 'language') && contact.language) || seedText(seed?.language) || contact.language || 'en'
   const owned = await ownedSite(contact)
