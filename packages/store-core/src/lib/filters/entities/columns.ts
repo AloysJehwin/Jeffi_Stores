@@ -50,6 +50,7 @@ export const COLUMN_TITLES: Record<string, string> = {
   note: 'Note',
   asin: 'ASIN',
   parent_sku: 'Parent SKU',
+  sku_prefix: 'SKU prefix',
   price: 'Price',
   issues: 'Issues',
   synced_at: 'Synced',

@@ -383,6 +383,7 @@
         "note": "નોંધ",
         "asin": "ASIN",
         "parent_sku": "પેરેન્ટ SKU",
+        "sku_prefix": "SKU પ્રીફિક્સ",
         "price": "કિંમત",
         "issues": "સમસ્યાઓ",
         "synced_at": "સિંક થયું",

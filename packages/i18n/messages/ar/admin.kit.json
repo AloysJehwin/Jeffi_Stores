@@ -383,6 +383,7 @@
         "note": "ملاحظة",
         "asin": "ASIN",
         "parent_sku": "SKU الرئيسي",
+        "sku_prefix": "بادئة SKU",
         "price": "السعر",
         "issues": "المشكلات",
         "synced_at": "تاريخ المزامنة",

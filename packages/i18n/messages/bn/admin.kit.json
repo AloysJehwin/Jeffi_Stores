@@ -383,6 +383,7 @@
         "note": "নোট",
         "asin": "ASIN",
         "parent_sku": "প্যারেন্ট SKU",
+        "sku_prefix": "SKU প্রিফিক্স",
         "price": "দাম",
         "issues": "সমস্যা",
         "synced_at": "সিঙ্ক হয়েছে",

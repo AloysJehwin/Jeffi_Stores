@@ -383,6 +383,7 @@
         "note": "കുറിപ്പ്",
         "asin": "ASIN",
         "parent_sku": "പാരന്റ് SKU",
+        "sku_prefix": "SKU പ്രിഫിക്സ്",
         "price": "വില",
         "issues": "പ്രശ്നങ്ങൾ",
         "synced_at": "സിങ്ക് ചെയ്തത്",

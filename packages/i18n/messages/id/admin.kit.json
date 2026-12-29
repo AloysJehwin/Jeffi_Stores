@@ -383,6 +383,7 @@
         "note": "Catatan",
         "asin": "ASIN",
         "parent_sku": "SKU induk",
+        "sku_prefix": "Prefiks SKU",
         "price": "Harga",
         "issues": "Masalah",
         "synced_at": "Disinkronkan",

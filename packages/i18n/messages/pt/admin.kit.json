@@ -383,6 +383,7 @@
         "note": "Nota",
         "asin": "ASIN",
         "parent_sku": "SKU principal",
+        "sku_prefix": "Prefixo de SKU",
         "price": "Preço",
         "issues": "Problemas",
         "synced_at": "Sincronizado",

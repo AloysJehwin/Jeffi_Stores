@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import { ListColumnsProvider } from '@/components/admin/kit/own-columns'
 import { asAdmin, asMember } from '../_support'
 
 const refresh = vi.fn()
@@ -19,7 +20,8 @@ vi.mock('@/components/ui/HoverCard', () => ({ default: ({ trigger, children }: a
 vi.mock('@/components/ui/Toggle', () => ({
   default: ({ id, checked, onChange, label }: any) => <input type="checkbox" aria-label={label} id={id} checked={checked} onChange={e => onChange(e.target.checked)} />,
 }))
-vi.mock('@admin/app/(admin)/admin/categories/_components/CategoriesMobileList', () => ({ default: () => <div>mobile-list</div> }))
+const mobile = vi.hoisted(() => ({ props: null as any }))
+vi.mock('@admin/app/(admin)/admin/categories/_components/CategoriesMobileList', () => ({ default: (p: any) => { mobile.props = p; return <div>mobile-list</div> } }))
 let dragEnd: ((e: any) => void) | null = null
 vi.mock('@dnd-kit/core', () => ({
   DndContext: ({ children, onDragEnd }: any) => { dragEnd = onDragEnd; return <div>{children}</div> },
@@ -245,6 +247,52 @@ describe('CategoriesClient', () => {
     draw()
     dragEnd!({ active: { id: 's1' }, over: { id: 's2' } })
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Failed to save order', 'error'))
+  })
+
+  it('keeps the columns between the category and its actions as they were until the person chooses', () => {
+    draw()
+    const table = screen.getByRole('table')
+    const heads = within(table).getAllByRole('columnheader')
+    expect(heads.map(h => h.textContent)).toEqual(['Category', 'Slug', 'Order', 'Status', 'Actions'])
+    expect(heads[1]).toHaveClass('hidden', 'lg:table-cell')
+    expect([...mobile.props.shown]).toEqual(['slug', 'order', 'status'])
+    expect(mobile.props.lacking).toEqual([])
+  })
+
+  it('shows, hides and orders them as the person chose, with the list’s extra columns, and keeps the rows working', async () => {
+    const values: Record<string, Record<string, unknown>> = { c1: { products: 41, sku_prefix: 'PT' }, c2: { products: 0, sku_prefix: null }, s1: { products: 17, sku_prefix: 'DR' }, s2: { products: 3, sku_prefix: null } }
+    fetchMock.mockImplementation(async (url: string, init?: any) =>
+      json(true, url === '/api/admin/list-columns/values' ? { values: Object.fromEntries(JSON.parse(init.body).ids.map((id: string) => [id, values[id]])) } : {})
+    )
+    const meta = [{ key: 'products', label: 'products', format: 'number', sortable: true }, { key: 'sku_prefix', label: 'sku_prefix', format: 'text', sortable: true }]
+    render(
+      asMember(
+        <ListColumnsProvider initial={{ choices: { categories: ['status', 'slug', '-order', '+products', '+sku_prefix'] }, meta: { categories: meta as any } }}>
+          <CategoriesClient initialCategories={cats} productCounts={{ c1: 5, s1: 3 }} />
+        </ListColumnsProvider>,
+        ['categories:write']
+      )
+    )
+    const table = screen.getByRole('table')
+    const heads = within(table).getAllByRole('columnheader')
+    expect(heads.map(h => h.textContent)).toEqual(['Category', 'Status', 'Slug', 'Products', 'SKU prefix', 'Actions'])
+    // A slug the person chose shows at every width; a number column sits at the end of its cell.
+    expect(heads[2]).not.toHaveClass('hidden')
+    expect(heads[3]).toHaveClass('text-end')
+    const row = within(table).getByRole('link', { name: 'Power Tools' }).closest('tr')!
+    await waitFor(() => expect(row).toHaveTextContent('41'))
+    expect(within(row).getAllByRole('cell').slice(1, -1).map(c => c.textContent)).toEqual(['Active', 'power-tools', '41', 'PT'])
+    expect(within(row).getByTitle('Drag to reorder')).toBeInTheDocument()
+    const asked = fetchMock.mock.calls.filter(c => c[0] === '/api/admin/list-columns/values').map(c => JSON.parse(c[1].body))
+    expect(asked).toEqual([{ list: 'categories', keys: ['products', 'sku_prefix'], ids: ['c1', 's1', 's2', 'c2'] }])
+    // The phone cards leave out what is hidden and add the extra columns as lines.
+    expect([...mobile.props.shown]).toEqual(['status', 'slug', '+products', '+sku_prefix'])
+    expect(mobile.props.lacking.map((d: any) => d.key)).toEqual(['+products', '+sku_prefix'])
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Policy' })[0])
+    expect(screen.getByRole('button', { name: 'Save Policy' }).closest('td')).toHaveAttribute('colspan', '6')
+    fireEvent.click(within(row).getByText('PT'))
+    expect(await screen.findByText('View on Store')).toBeInTheDocument()
   })
 
   it('loads ten more categories at a time', () => {

@@ -383,6 +383,7 @@
         "note": "குறிப்பு",
         "asin": "ASIN",
         "parent_sku": "பேரண்ட் SKU",
+        "sku_prefix": "SKU முன்னொட்டு",
         "price": "விலை",
         "issues": "சிக்கல்கள்",
         "synced_at": "ஒத்திசைக்கப்பட்டது",
