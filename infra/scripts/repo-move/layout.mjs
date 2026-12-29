@@ -37,6 +37,10 @@ export const MOVES = [
 // Removed, not moved: the old common code map (maps are built by CI per unit).
 export const RETIRED = ['graphify-out']
 
+// Agents' plans and settings are not ours to commit: never rewritten, never checked.
+export const LEFT_ALONE = ['.claude/']
+export const leftAlone = f => LEFT_ALONE.some(p => f.startsWith(p))
+
 // Folders whose files each go to the folder that owns them, so the folder itself goes nowhere. A database/ named
 // alone is a service's own folder (each keeps its SQL in one) and stays as it is.
 export const DISSOLVED = ['database']

@@ -6,7 +6,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { MOVES, mapPath, ordered, spread, unmapPath } from './layout.mjs'
+import { MOVES, leftAlone, mapPath, ordered, spread, unmapPath } from './layout.mjs'
 import { makeContext } from './paths.mjs'
 import { kindOf, rewriteText } from './rewrite.mjs'
 import { PATCHES, applyPatches, protectedToken } from './patches.mjs'
@@ -151,6 +151,11 @@ test('the check finds what still names the old layout', () => {
   ])
   assert.ok(summarize(found.filter(r => r.prose), []).failed === false)
   assert.ok(summarize(found, []).failed)
+})
+
+test('.claude/ is left alone, and nothing else is', () => {
+  assert.ok(leftAlone('.claude/plans/structure-refactor.md'))
+  for (const f of ['CLAUDE.md', 'infra/docs/x.md', 'admin-service/.claude-notes.md']) assert.ok(!leftAlone(f), f)
 })
 
 test("kubectl's deploy/<name> names a Deployment, not the folder", () => {

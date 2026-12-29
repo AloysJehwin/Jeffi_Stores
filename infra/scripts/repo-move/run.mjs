@@ -7,7 +7,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { DISSOLVED, KEPT, RETIRED, ordered, unmapPath } from './layout.mjs'
+import { DISSOLVED, KEPT, RETIRED, leftAlone, ordered, unmapPath } from './layout.mjs'
 import { makeContext } from './paths.mjs'
 import { kindOf, rewriteText } from './rewrite.mjs'
 import { applyPatches } from './patches.mjs'
@@ -21,10 +21,10 @@ const option = name => (rest.includes(name) ? rest[rest.indexOf(name) + 1] : und
 const logFile = option('--log') ?? path.join(os.tmpdir(), `repo-move-${cmd}.json`)
 const exists = p => fs.existsSync(p)
 const tracked = () => git(['ls-files', '-z']).split('\0').filter(Boolean)
-// This folder describes the old layout on purpose: never rewritten, never checked.
+// This folder describes the old layout on purpose, and .claude/ is left alone: never rewritten, never checked.
 const own = () => {
   const dir = path.relative(process.cwd(), path.dirname(fileURLToPath(import.meta.url))).split(path.sep).join('/')
-  return f => f.startsWith(`${dir}/`)
+  return f => f.startsWith(`${dir}/`) || leftAlone(f)
 }
 
 // Text of a tracked file, or null for a link, a folder or a binary.

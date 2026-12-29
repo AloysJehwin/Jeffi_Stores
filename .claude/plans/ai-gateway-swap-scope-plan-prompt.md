@@ -22,7 +22,7 @@ Branch: `fix/tenant-forms-host`. No commit/push without instruction. No emojis. 
 - Storefront (ai-recap, ai-cart-insight, ai-pitch, ai-affirmation): NO admin session. Gate per-tenant with
   `currentTenantPlanGate('ai:storefront')`. DECIDED: a NEW `ai:storefront` scope_key. I do NOT own the
   control-plane, so I will prepare a seed snippet (INSERT into plan_features for Pro + Enterprise) in
-  `infra/deploy/ai-platform/` (or a infra/scripts/ SQL file) for YOU to apply to the control-plane DB; the code ships
+  `ai-platform/deploy/` (or a scripts/ SQL file) for YOU to apply to the control-plane DB; the code ships
   gating on `ai:storefront` and simply 403s until the scope is seeded. `currentTenantPlanGate` returns
   allowed:true for the platform's own store, so the flagship is unaffected.
 
