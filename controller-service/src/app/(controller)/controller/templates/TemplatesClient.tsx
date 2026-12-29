@@ -435,7 +435,7 @@ export default function TemplatesClient() {
                 metaActions
                 readOnly={!canWrite}
                 saveLabel={inStores(selected) ? undefined : t('messageTemplates.saveOwn')}
-                banner={<StoresSwitch api={API} template={selected} canWrite={canWrite} disabled={saving} onChange={marked} />}
+                banner={<StoresSwitch api={API} template={selected} disabled={saving} onChange={marked} />}
               />
             </>
           )}

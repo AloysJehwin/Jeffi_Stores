@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useToast } from '@/contexts/ToastContext'
 import Toggle from '@/components/ui/Toggle'
 import { badgeCls } from '@/components/admin/kit/tones'
@@ -17,18 +18,17 @@ export const inStores = (i: { in_stores?: boolean }) => i.in_stores !== false
 export default function StoresSwitch({
   api,
   template,
-  canWrite,
   disabled,
   onChange,
 }: {
   api: string
   template: EditorTemplate
-  canWrite: boolean
   disabled?: boolean
   onChange: (id: string | undefined, on: boolean) => void
 }) {
   const t = useTranslations('controller.console.messageTemplates')
   const { showToast } = useToast()
+  const canWrite = useCanWrite('templates')
   const [busy, setBusy] = useState(false)
   const on = inStores(template)
 

@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
+const canWrite = vi.fn((_scope: string) => true)
+vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: (scope: string) => canWrite(scope) }))
 const showToast = vi.fn<(...a: any[]) => any>()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), useToastOptional: () => ({ showToast }) }))
 
@@ -9,8 +11,7 @@ import StoresSwitch, { inStores } from '@controller/app/(controller)/controller/
 const own = { id: 't9', slug: 'diwali', channel: 'whatsapp' as const, name: 'Diwali', in_stores: false }
 const fetchMock = vi.fn()
 const onChange = vi.fn()
-const setup = (template: any = own, props: any = {}) =>
-  render(<StoresSwitch api="/api/admin/ecom/templates" template={template} canWrite onChange={onChange} {...props} />)
+const setup = (template: any = own) => render(<StoresSwitch api="/api/admin/ecom/templates" template={template} onChange={onChange} />)
 const toggle = () => screen.getByRole('switch', { name: 'Publish to stores' })
 
 describe('StoresSwitch', () => {
@@ -60,7 +61,9 @@ describe('StoresSwitch', () => {
   })
 
   it('shows the state without a switch to readers', () => {
-    setup(own, { canWrite: false })
+    canWrite.mockReturnValueOnce(false)
+    setup()
+    expect(canWrite).toHaveBeenCalledWith('templates')
     expect(screen.queryByRole('switch')).not.toBeInTheDocument()
     expect(screen.getByText('Controller only')).toBeInTheDocument()
     expect(screen.getByText('You have read-only access to templates.')).toBeInTheDocument()
