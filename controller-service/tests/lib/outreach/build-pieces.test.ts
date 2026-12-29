@@ -2,11 +2,11 @@
 import { describe, it, expect } from 'vitest'
 import { briefHash, businessWith, mergeBriefs, missingOf, readBrief, readyToBuild, siteLanguage, studioAnswersOf } from '@controller/lib/outreach/build/brief'
 import { designOf, finishRun, isRunning, MAX_BUILDS, planRun, readBuild, RUN_STALE_MS, type BuildState } from '@controller/lib/outreach/build/state'
-import { pickTheme, wornTheme, directionOf } from '@controller/lib/outreach/build/sketch'
+import { wornTheme } from '@controller/lib/outreach/build/sketch'
+import { parseThemeId, themeDirection } from '@/lib/site/themes/catalog'
 import { askedBack, besides, takenOff } from '@controller/lib/outreach/build/leave-out'
 import { stylesFor } from '@controller/lib/outreach/build/sketch-copy'
 import { contactFacts, factStatsOf, heldBrief, isFactStat, knownFacts, mergeFacts, mergeStats, ownStatsIn, readFacts, studioFactsOf } from '@controller/lib/outreach/build/facts'
-import { templateReady } from '@/lib/site/themes/pages'
 import type { BuildSeed } from '@controller/lib/outreach/build/patch'
 
 // The build's pure parts: the progressive brief, the one-run-plus-one-queued rule, the sketch's theme pick, and
@@ -399,15 +399,9 @@ describe('a failed design that never ran (the site AI down)', () => {
 })
 
 describe('the sketch theme', () => {
-  it('picks a look and colour from the owner’s words, else keeps what is worn', () => {
-    expect(pickTheme('bold and orange', 'c1')).toBe('brutalist.safety-orange')
-    // A look whose Showcase template isn't made yet falls back to one that is.
-    expect(pickTheme('modern, blue', 'c1')).toBe(templateReady('glass', 'showcase') ? 'glass.lagoon' : 'minimalist.ocean')
-    expect(pickTheme('something green', 'c1', 'minimalist.ocean')).toBe('minimalist.sage')
-    expect(pickTheme('', 'c1', 'brutalist.acid')).toBe('brutalist.acid')
-    expect(pickTheme(undefined, 'c1')).toMatch(/^glass\./)
-    expect(pickTheme(undefined, 'c1')).toBe(pickTheme(undefined, 'c1'))
-    expect(wornTheme(directionOf('glass.mint'))).toBe('glass.mint')
+  it('names the older theme a site wears, and none for any other look', () => {
+    const t = parseThemeId('glass.mint')!
+    expect(wornTheme(themeDirection(t.style, t.palette))).toBe('glass.mint')
     expect(wornTheme({ id: 'ai-direction' })).toBeNull()
   })
 })

@@ -1,50 +1,15 @@
-import { createHash, randomBytes } from 'crypto'
+import { randomBytes } from 'crypto'
 import { checkShowcaseSlug, createShowcaseDraft, type ShowcaseSiteRow } from '@/lib/showcase/store'
-import { isThemeStyle, parseThemeId, themeDirection, themeIdOf, themeOfDirection, THEME_PALETTES, type ThemeStyleId } from '@/lib/site/themes/catalog'
-import { templateReady } from '@/lib/site/themes/pages'
-import type { DesignDirection } from '@/lib/site/studio'
+import { themeIdOf, themeOfDirection } from '@/lib/site/themes/catalog'
 import type { ShowcaseBusiness } from '@/lib/showcase/types'
-import { kindPalette } from './sketch-copy'
-import { GLASS_OF, PALETTE_WORDS, STYLE_WORDS } from '@controller/lib/showcase-builder/look-words'
 
-// The call's draft and the older theme looks. A new draft wears a ready-made design (showcase-builder/pick.ts); the
-// themes here stay for the sites made before it and for a claimed site's new version (revision.ts).
-
-const DEFAULT_ORDER: ThemeStyleId[] = ['glass', 'minimalist', 'brutalist']
-
-const pickIndex = (seed: string, n: number) => parseInt(createHash('sha256').update(seed).digest('hex').slice(0, 8), 16) % n
-
-/**
- * The theme (`style.palette`) for a style description. `keep` is the theme worn now: a description that names no look
- * keeps its style, and one that names no colour keeps its palette. `hint` (the category and what they do) picks the
- * palette that suits the kind of business, only when no look is described at all.
- */
-export function pickTheme(style: string | null | undefined, seed: string, keep?: string | null, hint?: string | null): string {
-  const ready = (s: ThemeStyleId) => templateReady(s, 'showcase')
-  const words = style ?? ''
-  const cur = keep ? parseThemeId(keep) : null
-  const named = STYLE_WORDS.find(([s, re]) => re.test(words) && isThemeStyle(s) && ready(s))?.[0] as ThemeStyleId | undefined
-  // Glass (photo-led) is the default look; minimalist and brutalist only when asked for.
-  const st: ThemeStyleId = named ?? (cur && ready(cur.style) ? cur.style : (DEFAULT_ORDER.find(ready) ?? 'minimalist'))
-  const palettes = THEME_PALETTES[st]
-  const byColour = palettes.find(p => PALETTE_WORDS[p.id]?.test(words))
-  const kind = !words.trim() && hint ? kindPalette(hint) : null
-  const byKind = kind ? palettes.find(p => p.id === (st === 'glass' ? GLASS_OF[kind] : kind)) : undefined
-  const palette = byColour ?? byKind ?? (cur?.style === st ? cur.palette : palettes[pickIndex(seed, palettes.length)])
-  return themeIdOf(st, palette.id)
-}
+// The call's draft. A new draft wears a ready-made design (showcase-builder/pick.ts); a site made before it may still
+// wear an older theme look, which wornTheme names.
 
 /** The theme a studio direction wears (`style.palette`), when it came from one. */
 export function wornTheme(direction: unknown): string | null {
   const t = themeOfDirection(direction)
   return t ? themeIdOf(t.style, t.palette.id) : null
-}
-
-/** The direction for a theme id. */
-export function directionOf(themeId: string): DesignDirection {
-  const t = parseThemeId(themeId)
-  if (!t) throw new Error(`Unknown theme ${themeId}`)
-  return themeDirection(t.style, t.palette)
 }
 
 const slugBase = (name: string) =>

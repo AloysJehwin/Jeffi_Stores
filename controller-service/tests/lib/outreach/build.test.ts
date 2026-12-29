@@ -121,7 +121,7 @@ vi.mock('@/lib/site/studio', () => ({
 }))
 
 import { mergeBrief, OutreachBuildError, publish, requestChange, sketchWillDo, startDraft } from '@controller/lib/outreach/build'
-import { directionOf } from '@controller/lib/outreach/build/sketch'
+import { parseThemeId, themeDirection } from '@/lib/site/themes/catalog'
 import { dropSketchPhotos } from '@controller/lib/outreach/build/sketch-content'
 import { photoQueries } from '@controller/lib/outreach/build/sketch-copy'
 import { factStatsOf } from '@controller/lib/outreach/build/facts'
@@ -157,7 +157,7 @@ beforeEach(async () => {
   h.ai.down = false
   h.db.contacts.set(CONTACT, contact())
   h.site = { id: SITE, ownerId: SYSTEM.id, slug: 'lens-light', status: 'draft', page: null, business: { name: 'Lens & Light', profession: 'Photographer', city: 'Chennai' }, content: {} }
-  h.session = { id: 'sess-1', status: 'ready', direction: directionOf('minimalist.sage'), pages: { 'showcase:home': DOC }, brief: {} }
+  h.session = { id: 'sess-1', status: 'ready', direction: themeDirection(parseThemeId('minimalist.sage')!.style, parseThemeId('minimalist.sage')!.palette), pages: { 'showcase:home': DOC }, brief: {} }
   h.getShowcaseById.mockImplementation(async (id: string) => (id === SITE && h.site ? { ...h.site } : null))
   h.updateShowcase.mockImplementation(async (_id: string, patch: any) => (h.site = { ...h.site, ...patch, updatedAt: 'later' }))
   h.checkShowcaseSlug.mockImplementation(async (slug: string) => (slug === 'lens-light' ? { ok: false, error: 'taken' } : { ok: true, slug }))
