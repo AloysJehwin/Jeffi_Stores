@@ -130,7 +130,7 @@ const STRICTER: Record<string, Record<string, string>> = {
   wallet: same('delhivery:write', 'payment_ref', 'note'),
   'logs.sms': same('audit:write', 'delivery', 'provider', 'price'),
   'logs.whatsapp': same('audit:write', 'delivery', 'provider', 'price'),
-  audit: { user_agent: 'audit:write' },
+  audit: same('audit:write', 'entity_id', 'user_agent'),
   'purchase-orders': same('inventory:write', 'created_at', 'updated_at', 'created_by', 'changed_by'),
 }
 
