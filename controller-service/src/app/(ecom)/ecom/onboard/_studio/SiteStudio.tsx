@@ -151,24 +151,28 @@ export default function SiteStudio({
   const offline = aiDown && !built && !paidAi
   const paidWaits = aiDown && paidAi && !built && s?.status !== 'building'
   const autoSkipped = useRef(false)
-  // Ready-made themes (ThemeGallery): offered once a style is ready (and while that is being asked; undefined); they
-  // need no AI, so they work while it is offline.
+  // Ready-made themes (ThemeGallery): offered once a style is ready, while that is being asked (undefined), and when it
+  // could not be asked (null: the gallery says so and asks again); they need no AI, so they work while it is offline.
   const [themes, setThemes] = useState<ThemeAvailable | null | undefined>(undefined)
   const [gallery, setGallery] = useState(false)
   const fromTheme = themeOfDirection(s?.direction)
   const themed = !!fromTheme
-  const themesOffered = themes === undefined || (!!themes && Object.keys(themes).length > 0) || themed
+  const themesOffered = !themes || Object.keys(themes).length > 0 || themed
   // Without themes to offer, a theme choice shows as our standard pages (provisioning falls back to them too).
   const shown: SiteMode | null = mode === 'theme' && !themesOffered ? 'self' : mode
   const skip = shown === 'self'
   const showGallery = gallery || (shown === 'theme' && !built && s?.status !== 'building')
 
-  useEffect(() => {
-    fetchThemes().then(setThemes)
+  const loadThemes = useCallback(() => {
+    setThemes(undefined)
+    void fetchThemes().then(setThemes)
   }, [])
+  useEffect(loadThemes, [loadThemes])
+  // Saved as the owner's choice, so never for a design that is paid for or promised.
+  const owed = !!view?.allowance.designPaid || !!s?.free_promised_at || !!s?.free_used_at
   useEffect(() => {
-    if (themes !== undefined && !themesOffered && mode === 'theme') onModeChange('self')
-  }, [themes, themesOffered, mode, onModeChange])
+    if (view && !themesOffered && mode === 'theme' && !owed) onModeChange('self')
+  }, [view, themesOffered, mode, owed, onModeChange])
 
   // A site made from a theme shows as the theme choice (once, so "Design with AI instead" can leave it).
   const wasThemed = useRef(false)
@@ -406,6 +410,7 @@ export default function SiteStudio({
                 showToast(t('studio.site.appliedToast', { theme: label }), 'success')
               }}
               onCancel={built ? () => setGallery(false) : undefined}
+              onRetry={loadThemes}
             />
           ) : phase === 'intro' || !s ? (
             <div className="flex flex-col items-start gap-4 py-2 motion-safe:animate-fade-in-up sm:flex-row sm:items-center">
@@ -575,6 +580,7 @@ export default function SiteStudio({
                     }}
                     onBack={() => go('direction')}
                     onSelf={() => onModeChange('self')}
+                    onTheme={paidKind === 'theme' ? () => onModeChange('theme') : undefined}
                     onOffline={payOffline}
                   />
                 )}

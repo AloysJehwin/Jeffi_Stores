@@ -10,6 +10,7 @@ const owner = vi.hoisted(() => ({
   backs: [] as Record<string, unknown>[],
   draft: null as Record<string, unknown> | null,
   entry: null as Record<string, unknown> | null,
+  release: vi.fn(async () => {}),
 }))
 
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => ({ value: 'sid' }) }), headers: async () => new Headers() }))
@@ -37,6 +38,7 @@ vi.mock('@controller/lib/region/intl-billing', () => ({ platformPay: async () =>
 vi.mock('@controller/lib/provisioning/start-store', () => ({ startStoreIfReady: async () => false }))
 vi.mock('@controller/lib/compute/catalog', () => ({ computeSpecEnabled: () => false }))
 vi.mock('@controller/lib/site-studio/setup', () => ({ installedBySetup: async () => false, savedDesign: async () => null }))
+vi.mock('@controller/lib/site-studio/sessions', () => ({ releaseStoreStudio: owner.release }))
 vi.mock('@controller/lib/kyb/store', () => ({ getKybRecord: async () => null, listKybDocuments: async () => [] }))
 vi.mock('@controller/lib/billing/subscription', () => ({ currentSubscription: async () => owner.sub }))
 vi.mock('@controller/lib/billing/coupon-preview', () => ({ checkoutAddonBacks: async () => owner.backs }))
@@ -143,6 +145,13 @@ describe('ecom/onboard for a new store', () => {
   it('leaves a draft in progress as it was', async () => {
     owner.draft = { status: 'draft', current_step: 2, data: { displayName: 'Werkbank' } }
     expect(await start({ name: 'Asha' })).toEqual({ current_step: 2, data: { displayName: 'Werkbank' } })
+  })
+
+  it('gives the owner back the site a closed store wore, and opens even when that fails', async () => {
+    await start({})
+    expect(owner.release).toHaveBeenCalledWith('o-1')
+    owner.release.mockRejectedValueOnce(new Error('db down'))
+    expect(await start({ name: 'Asha' })).toMatchObject({ data: { displayName: 'Asha' } })
   })
 
   it('starts on the store when a store was chosen before (service=store), else on the choice', async () => {

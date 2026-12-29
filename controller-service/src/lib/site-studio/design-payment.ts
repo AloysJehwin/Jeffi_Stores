@@ -6,12 +6,13 @@ import { PLATFORM_ORDER_CURRENCY, createPlatformOrder } from '@controller/lib/pa
 import { issuePlatformInvoiceLater } from '@/lib/billing/platform-invoice'
 import { createAdminNotification } from '@/lib/shared/admin-notify'
 import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
-import { intlBillingEnabled } from '@controller/lib/region/intl-billing'
+import { intlBillingEnabled, platformPay } from '@controller/lib/region/intl-billing'
 import { ownerDraftRegion } from '@controller/lib/region/draft-region'
 import { benefitFor, markBenefitsUsed, releaseBenefits, type FittingBenefit } from '@controller/lib/platform-coupons/claims'
 import { designOffInr } from '@controller/lib/platform-coupons/terms'
 import { DESIGN_PRICES, allowanceOf, designPaid, type DesignKind } from './allowance'
 import { OPEN_MS, couponPayment, holdForOrder, markCouponUsed, openOrder, payByCoupon, restingHolds } from './design-coupon'
+import { chosenDesign, restoresSite } from './draft-site'
 import {
   addDesignOrder,
   getStudioSession,
@@ -58,8 +59,9 @@ export interface DesignQuote {
 type Fail = { ok: false; error: string; code?: string; status: number }
 const no = (error: string, status: number, code?: string): Fail => ({ ok: false, error, status, ...(code ? { code } : {}) })
 
-export async function designPay(ownerId: string): Promise<DesignPay> {
-  if ((await ownerDraftRegion(ownerId)).isIndia) return 'india'
+/** `abroad`: as the application itself says; without it, the country on the draft. */
+export async function designPay(ownerId: string, abroad?: boolean): Promise<DesignPay> {
+  if (abroad === undefined ? (await ownerDraftRegion(ownerId)).isIndia : !abroad) return 'india'
   return (await intlBillingEnabled()) ? 'card' : 'ask'
 }
 
@@ -91,20 +93,32 @@ export async function designQuote(ownerId: string, s: StudioSession | null): Pro
   return { pay, ai: ai.line, theme: theme.line }
 }
 
+const draftOf = async (ownerId: string) => (await import('@/lib/tenant-registry')).getDraft(ownerId)
+
 /**
- * A theme or the AI's design chosen in Your site (the draft's site.mode; none is the standard design) that is neither
- * paid for, promised free, begun before payment moved here, made already, nor payable online: the application waits for
- * the payment or the standard design (the wizard's rule: onboard/_studio/site-step.ts).
+ * A theme or the AI's design chosen in Your site (./draft-site.ts) that is neither paid for, promised free, begun before
+ * payment moved here, made already, nor payable online: the application waits for the payment or the standard design
+ * (the wizard's rule: onboard/_studio/site-step.ts). Not when the earlier store's site comes back.
  */
-export async function designUnpaid(ownerId: string): Promise<boolean> {
-  const { getDraft } = await import('@/lib/tenant-registry')
-  const mode = ((await getDraft(ownerId))?.data?.site as { mode?: string } | undefined)?.mode
-  if (mode !== 'ai' && mode !== 'theme') return false
+export async function designUnpaid(ownerId: string, abroad?: boolean): Promise<boolean> {
+  const data = (await draftOf(ownerId))?.data
+  const mode = restoresSite(data) ? null : chosenDesign(data, null)
+  if (!mode) return false
   const s = await getStudioSession(ownerId)
-  const paid = designPaid(s)
-  if (paid === 'ai' || paid === mode || s?.free_promised_at || s?.free_used_at) return false
+  if (covers(designPaid(s), mode) || s?.free_promised_at || s?.free_used_at) return false
   if (s && (s.status === 'building' || Object.keys(s.pages ?? {}).length > 0)) return false
-  return (await designPay(ownerId)) !== 'ask'
+  return (await designPay(ownerId, abroad)) !== 'ask'
+}
+
+/**
+ * A design is paid for and the application doesn't use it: our standard one is chosen (from another tab or device,
+ * say), or the earlier store's site comes back. The owner is asked before it is sent, as it can't be changed after.
+ */
+export async function designUnused(ownerId: string): Promise<boolean> {
+  const s = await getStudioSession(ownerId)
+  if (!s || !designPaid(s) || s.installed_at) return false
+  const data = (await draftOf(ownerId))?.data
+  return restoresSite(data) || !chosenDesign(data, s)
 }
 
 /** Whether a ready-made theme may be applied: paid for (an AI design covers it), promised free, the free generation
@@ -146,6 +160,10 @@ export async function createDesignOrder(
 ): Promise<DesignOrder | { ok: true; session: StudioSession } | Fail> {
   if (s.product !== 'store') return no('Only a store’s design is paid for here.', 400)
   if (covers(designPaid(s), kind)) return PAID
+  // Nothing would be made of it: the application left in another tab, or its site comes back with the store's data.
+  const draft = await draftOf(ownerId)
+  if (draft?.status === 'submitted') return no('Your application is already in, so its design can’t be paid for any more.', 409, 'submitted')
+  if (restoresSite(draft?.data)) return no('Your earlier site comes back with your store’s data, so there is no design to pay for.', 409, 'restored')
   if (s.free_promised_at) return no('This design is built free once the plan is paid.', 409, 'promised')
   if (kind === 'ai' && (s.free_used_at || !s.direction)) return no('Pick a look first.', 409, 'not_ready')
   const pay = await designPay(ownerId)
@@ -311,15 +329,15 @@ export function invoiceDesignPayments(s: StudioSession, tenantId: string): void 
 }
 
 /**
- * The application is in and its buyer's details are saved: the design paid for in Your site gets its tax invoice. From
- * abroad while online payment there is off, the design stays free for this store even if that opens before its setup;
- * before the application it follows the country (designPay), which the owner may still change.
+ * The application is in and its buyer's details are saved: the design paid for in Your site gets its tax invoice. For a
+ * store abroad while online payment there is off, the design stays free even if that opens before its setup; before the
+ * application it follows the country (designPay), which the owner may still change.
  */
 export async function designSubmitted(ownerId: string, tenantId: string): Promise<void> {
   const s = await getStudioSession(ownerId)
   if (!s) return
   invoiceDesignPayments(s, tenantId)
-  if (allowanceOf(s).payFirst && (await designPay(ownerId)) === 'ask') await promiseFreeDesign(s.id)
+  if (allowanceOf(s).payFirst && (await platformPay(tenantId)) === 'ask') await promiseFreeDesign(s.id)
 }
 
 /** The daily billing_sweep: open design orders Razorpay took money for, coupons held by orders nobody paid, and tax

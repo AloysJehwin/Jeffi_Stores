@@ -32,7 +32,8 @@ import ContactFields from '../_domains/ContactFields'
 import ReviewSitePreview from './_studio/ReviewSitePreview'
 import SiteStudio, { summaryAfter, type SiteMode, type StudioSummary } from './_studio/SiteStudio'
 import SiteBuildBanner, { buildBannerHidden } from './_studio/SiteBuildBanner'
-import { designPaidFor, siteGap } from './_studio/site-step'
+import { useLeavePaid } from './_studio/leave-paid'
+import { designPaidFor, paidSomething, siteGap } from './_studio/site-step'
 import type { StudioView } from './_studio/api'
 import GiftCard, { FreeChip } from './_studio/GiftCard'
 import StoreStep, { type DomainPick } from './StoreStep'
@@ -386,6 +387,8 @@ export default function OnboardWizard({
     }
     return c.database || c.media || c.config ? c : undefined
   }, [restoreArchive, restorePick])
+  // The earlier store's site comes back with its data: no design to choose or pay for.
+  const siteBack = restoreArchive ? !!restoreChoice?.database : !!restoreBackup && restoreOptIn
 
   const effectiveSlug = upgrade ? upgrade.slug : slugEdited ? slug : storeSlug(displayName)
   const selectedPlan = plans.find(p => p.slug === planSlug)
@@ -699,8 +702,23 @@ export default function OnboardWizard({
     return licence ? complianceText(licence, t) : storeDetailsProblem(details, t, country)
   }, [abroad, country, storeCurrency, storeZone, displayName, effectiveSlug, logoS3Key, productCats, compliance, details, t])
 
+  // Our standard design over one that is paid for: asked once, here or by the submit route, which knows of a payment
+  // made on another device.
+  const leavePaid = useLeavePaid()
+  const leftPaid = useRef(false)
+  async function chooseSite(next: SiteMode, to = step) {
+    if (next !== 'self') leftPaid.current = false
+    else if (siteMode !== 'self' && paidSomething(studio)) {
+      if (!(await leavePaid())) return
+      leftPaid.current = true
+    }
+    setSiteMode(next)
+    // Saved at once: a design paid for right after is never left without its choice on the draft.
+    void (to === step ? autosave(step, undefined, next) : goTo(to, next))
+  }
+
   // ── Final submit ─────────────────────────────────────────────────────────────
-  async function submit() {
+  async function submit(): Promise<void> {
     const domainIssue = domainPick ? contactText(domainContact, t, country) : null
     if (domainIssue) {
       showToast(t('onboard.wizard.domainContactProblem', { problem: domainIssue }), 'error')
@@ -708,6 +726,8 @@ export default function OnboardWizard({
     }
     setBusy(true)
     try {
+      // The submit route and the store's setup read the design's choice from the draft.
+      await autosave(step)
       const res = await fetch('/api/ecom/onboard/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -741,6 +761,7 @@ export default function OnboardWizard({
           legalsAccepted,
           restorePreviousData: restoreBackup && !restoreBackup.archive ? restoreOptIn : undefined,
           restore: restoreChoice,
+          withoutDesign: leftPaid.current || undefined,
           domain: domainPick ? { name: domainPick.name, contact: domainContact } : undefined,
           // Only outside India: an Indian application stays exactly as it was. No Indian licences, couriers, Route
           // payouts or own Razorpay there (IntlOnboardSchema), whatever an earlier choice of country left set.
@@ -768,6 +789,12 @@ export default function OnboardWizard({
         if (data.code === 'design_unpaid') {
           showToast(t('onboard.wizard.issue.designUnpaid'), 'error')
           void goTo(stepIndex('site'))
+          return
+        }
+        if (data.code === 'design_unused') {
+          leftPaid.current = await leavePaid(data.error)
+          if (leftPaid.current) return await submit()
+          void goTo(stepIndex(siteBack ? 'store' : 'site'))
           return
         }
         showToast(data.code === 'signup_country_closed' ? t('onboard.region.closed') : data.error || t('onboard.wizard.submitFailed'), 'error')
@@ -859,7 +886,7 @@ export default function OnboardWizard({
     }
   }, [wh.originPincode, abroad, t])
 
-  const siteGapNow = siteGap(siteMode, studio)
+  const siteGapNow = siteBack ? null : siteGap(siteMode, studio)
   /** Whether a step has what it needs; Continue follows the current one, Review checks them all. */
   function stepDone(k: WizardStepKey): boolean {
     switch (k) {
@@ -907,25 +934,26 @@ export default function OnboardWizard({
           : k === 'site' && siteGapNow === 'choose'
             ? t('onboard.wizard.issue.siteChoose')
             : k === 'site' && siteGapNow === 'pay'
-              ? t('onboard.wizard.issue.sitePay')
+              ? studio.pay === 'theme'
+                ? t('onboard.wizard.issue.sitePayOrTheme')
+                : t('onboard.wizard.issue.sitePay')
               : null
   const stepIssue = issueOf(key)
-  // A theme or the AI's design chosen and not paid for, or none chosen: the standard design is one click away.
+  // A theme or the AI's design chosen and not paid for, or none chosen: the standard design is one click away. With a
+  // theme paid for and the AI's design not, that theme is.
   const standardWay = key === 'site' && (siteGapNow === 'choose' || siteGapNow === 'pay')
-  const takeStandard = () => {
-    setSiteMode('self')
-    void goTo(step + 1, 'self')
-  }
+  const themeWay = siteGapNow === 'pay' && studio.pay === 'theme'
 
   const isLast = step === REVIEW
   // At Review: earlier steps still missing something (a draft from before the Store step asked for licences, say). Your
   // site waits quietly while the studio is read.
   const unfinished = isLast ? WIZARD_STEPS.filter(s => s.id < REVIEW && !stepDone(s.key) && !(s.key === 'site' && siteGapNow === 'wait')) : []
-  const designPaid = designPaidFor(siteMode, studio)
+  const designPaid = !siteBack && designPaidFor(siteMode, studio)
   /** Review's "Your site" row: which design, and that it is paid for. */
   function siteRow(): string {
     const join = (...parts: (string | null | false | undefined)[]) => parts.filter(Boolean).join(' · ')
     const paid = designPaid && t('onboard.wizard.value.designPaid')
+    if (siteBack) return t('onboard.wizard.value.siteRestored')
     if (!siteMode) return '—'
     if (siteMode === 'self') return t('onboard.wizard.value.siteStandard')
     if (studio.ready)
@@ -979,7 +1007,7 @@ export default function OnboardWizard({
     >
       <div className="w-full min-w-0">
         {/* The welcome gift is about the site's design: none once a design is chosen or paid for. */}
-        {!siteMode && studio.pay !== 'paid' && studio.pay !== 'theme' && <GiftCard seen={giftSeen} onSeen={onGiftSeen} />}
+        {!siteMode && !siteBack && !paidSomething(studio) && <GiftCard seen={giftSeen} onSeen={onGiftSeen} />}
         {/* Your site and Review show the build themselves. */}
         <SiteBuildBanner hidden={buildBannerHidden(siteMode ?? 'self', key)} onOpen={() => void goTo(stepIndex('site'))} onView={onStudioView} />
         <StepSlide index={step}>
@@ -988,7 +1016,7 @@ export default function OnboardWizard({
           // i18n-keys: controller.ecom.onboard.wizard.head.*, controller.ecom.onboard.intl.head.*
           title={t(`${headKey}.title`)}
           description={t(`${headKey}.description`, { amount: formatPlatformMoney(1, { fractionDigits: 0 }) })}
-          actions={key === 'site' && siteMode === 'ai' ? <FreeChip free={studio.free} pay={studio.pay} /> : undefined}
+          actions={key === 'site' && siteMode === 'ai' && !siteBack ? <FreeChip free={studio.free} pay={studio.pay} /> : undefined}
         />
 
           {/* ── Restore banner (returning owner with a prior backup) ── */}
@@ -1615,14 +1643,11 @@ export default function OnboardWizard({
             </Card>
           )}
 
-          {key === 'site' && (
+          {key === 'site' && siteBack && <p className={`${noteCls} org-peach text-foreground`}>{t('onboard.wizard.restore.siteBack')}</p>}
+          {key === 'site' && !siteBack && (
             <SiteStudio
               mode={siteMode}
-              // Saved at once: a design paid for right after is never left without its choice on the draft.
-              onModeChange={next => {
-                setSiteMode(next)
-                void autosave(step, undefined, next)
-              }}
+              onModeChange={next => void chooseSite(next)}
               storeName={displayName}
               logoUrl={logoUrl || null}
               categories={productCats}
@@ -1633,7 +1658,7 @@ export default function OnboardWizard({
 
           {key === 'review' && (
             <div className="space-y-4">
-              {(siteMode === 'theme' || siteMode === 'ai') && <ReviewSitePreview onEdit={() => goTo(stepIndex('site'))} onView={onStudioView} themeMode={siteMode === 'theme'} />}
+              {(siteMode === 'theme' || siteMode === 'ai') && !siteBack && <ReviewSitePreview onEdit={() => goTo(stepIndex('site'))} onView={onStudioView} themeMode={siteMode === 'theme'} />}
               {unfinished.length > 0 && (
                 <div role="alert" className={`${noteCls} org-peach`}>
                   <div className="font-semibold text-foreground">{t('onboard.wizard.review.unfinished')}</div>
@@ -1822,8 +1847,8 @@ export default function OnboardWizard({
                 {t('onboard.wizard.nav.toContinue', { issue: stepIssue })}
               </p>
               {standardWay && (
-                <button type="button" onClick={takeStandard} className="ecom-focus inline-flex min-h-control items-center text-xs font-semibold text-foreground-secondary underline underline-offset-2 hover:text-foreground md:min-h-0">
-                  {t('onboard.wizard.nav.takeStandard')}
+                <button type="button" onClick={() => void (themeWay ? chooseSite('theme') : chooseSite('self', step + 1))} className="ecom-focus inline-flex min-h-control items-center text-xs font-semibold text-foreground-secondary underline underline-offset-2 hover:text-foreground md:min-h-0">
+                  {themeWay ? t('studio.pay.backToTheme') : t('onboard.wizard.nav.takeStandard')}
                 </button>
               )}
             </div>

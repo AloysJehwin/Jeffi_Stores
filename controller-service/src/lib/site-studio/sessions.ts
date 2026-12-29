@@ -182,6 +182,15 @@ export async function startStudioSession(ownerId: string, restart = false, produ
   return r.rows[0] ?? (await getStudioSession(ownerId, product, siteId))!
 }
 
+/** For a new application: the site a closed store wore is the owner's to use again, as Your site shows it. */
+export async function releaseStoreStudio(ownerId: string): Promise<void> {
+  await pool().query(
+    `UPDATE site_studio_sessions SET tenant_id = NULL, installed_at = NULL, updated_at = now()
+      WHERE owner_id = $1 AND product = 'store' AND tenant_id IN (SELECT id FROM tenants WHERE status = 'terminated')`,
+    [ownerId]
+  )
+}
+
 type Patch = Partial<
   Pick<StudioSession, 'status' | 'answers' | 'brief' | 'plan' | 'directions' | 'direction' | 'catalog' | 'pages' | 'theme' | 'progress' | 'error'>
 >

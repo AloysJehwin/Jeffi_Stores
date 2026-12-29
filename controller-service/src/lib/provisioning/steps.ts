@@ -908,9 +908,9 @@ async function studioSite(studio: StudioSession, tenantId: string): Promise<Stud
 }
 
 /**
- * What build_site installs, by the owner's "Your site" choice (site.mode on the onboarding draft): nothing for our
- * standard design (none chosen reads as it); else a site finished in the studio (whatever the mode); the AI design they
- * saved there, to be built; their brief for the AI; else the default pre-built site.
+ * What build_site installs, by the owner's "Your site" choice (site.mode on the onboarding draft, read by
+ * site-studio/draft-site.ts): nothing for our standard design; else a site finished in the studio (whatever the mode);
+ * the AI design they saved there, to be built; their brief for the AI; else the default pre-built site.
  */
 async function onboardingSite(tenantId: string): Promise<OnboardingSite> {
   const { controlPlanePool, getDraft } = await import('@/lib/tenant-registry')
@@ -919,13 +919,12 @@ async function onboardingSite(tenantId: string): Promise<OnboardingSite> {
     .catch(() => null)
   const ownerId = owner?.rows?.[0]?.owner_id
   if (!ownerId) return null
-  const site = (await getDraft(ownerId).catch(() => null))?.data?.site as
-    | { mode?: string; description?: string; style?: string; references?: unknown[]; images?: boolean }
-    | undefined
-  // None chosen reads as our standard design.
-  const mode = site?.mode === 'ai' || site?.mode === 'theme' ? site.mode : null
+  const data = (await getDraft(ownerId).catch(() => null))?.data
+  const site = data?.site as { mode?: string; description?: string; style?: string; references?: unknown[]; images?: boolean } | undefined
+  const { getStudioSession, studioSiteForTenant } = await import('@controller/lib/site-studio/sessions')
+  const { chosenDesign } = await import('@controller/lib/site-studio/draft-site')
+  const mode = chosenDesign(data, await getStudioSession(ownerId).catch(() => null))
   if (!mode) return null
-  const { studioSiteForTenant } = await import('@controller/lib/site-studio/sessions')
   const studio = await studioSiteForTenant(tenantId).catch(() => null)
   if (studio) return studioSite(studio, tenantId)
   const { savedDesign, setupSiteAllowed } = await import('@controller/lib/site-studio/setup')

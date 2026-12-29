@@ -1,16 +1,19 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
 
-const m = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), pay: vi.fn(), toast: vi.fn() }))
+const m = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), pay: vi.fn(), toast: vi.fn(), themes: vi.fn() }))
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast: m.toast }) }))
 vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => async () => true }))
 vi.mock('@controller/app/(ecom)/ecom/onboard/_studio/api', async orig => ({ ...(await orig<any>()), studioGet: m.get, studioPost: m.post }))
 vi.mock('@controller/app/(ecom)/ecom/onboard/_studio/pay', async orig => ({ ...(await orig<any>()), payForDesign: m.pay }))
-vi.mock('@controller/app/(ecom)/ecom/onboard/_studio/ThemeGallery', () => ({ default: () => null, fetchThemes: async () => ({ classic: {} }) }))
+vi.mock('@controller/app/(ecom)/ecom/onboard/_studio/ThemeGallery', () => ({
+  default: ({ available, onRetry }: { available: object | null; onRetry: () => void }) => (available ? <p>The themes</p> : <button type="button" onClick={onRetry}>Read the themes again</button>),
+  fetchThemes: m.themes,
+}))
 vi.mock('@controller/app/(ecom)/ecom/onboard/_studio/BuildStep', () => ({ default: () => <p>The build</p> }))
 
 import SiteStudio, { studioSummary, summaryAfter, type StudioSummary } from '@controller/app/(ecom)/ecom/onboard/_studio/SiteStudio'
-import { designPaidFor, siteGap } from '@controller/app/(ecom)/ecom/onboard/_studio/site-step'
+import { designPaidFor, paidSomething, siteGap } from '@controller/app/(ecom)/ecom/onboard/_studio/site-step'
 import { StudioError } from '@controller/app/(ecom)/ecom/onboard/_studio/api'
 import { couponsChanged } from '@controller/app/(ecom)/ecom/_ui/coupons'
 
@@ -33,6 +36,7 @@ const scrolled = vi.fn()
 
 beforeEach(() => {
   for (const f of Object.values(m)) f.mockReset()
+  m.themes.mockResolvedValue({ classic: {} })
   scrolled.mockReset()
   Element.prototype.scrollIntoView = scrolled
 })
@@ -77,6 +81,12 @@ describe('when Your site is done', () => {
     expect(designPaidFor('ai', sum({ pay: 'theme' }))).toBe(false)
     expect(designPaidFor('theme', sum({ pay: 'paid' }))).toBe(true)
     expect(designPaidFor('ai', sum())).toBe(false)
+    // Our standard design is free, whatever was paid for before it was chosen.
+    for (const pay of ['theme', 'paid'] as const) {
+      expect(designPaidFor('self', sum({ pay }))).toBe(false)
+      expect(paidSomething(sum({ pay }))).toBe(true)
+    }
+    expect(paidSomething(sum({ pay: 'here' }))).toBe(false)
   })
 })
 
@@ -98,6 +108,48 @@ describe('Your site', () => {
     expect(await screen.findByText('Your design is paid for. The AI builds it as soon as it is back.')).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: /Design it with AI/ })).toHaveTextContent('Paid')
     expect(changed).not.toHaveBeenCalled()
+  })
+
+  it('themes that could not be read change no choice, and are asked for again', async () => {
+    const changed = vi.fn()
+    m.get.mockResolvedValue(unpaid)
+    m.themes.mockResolvedValueOnce(null)
+    render(<SiteStudio mode="theme" onModeChange={changed} storeName="Asha Silks" logoUrl={null} categories={['Sarees']} onSummary={() => {}} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Read the themes again' }))
+    expect(await screen.findByText('The themes')).toBeInTheDocument()
+    expect(m.themes).toHaveBeenCalledTimes(2)
+    expect(screen.getByRole('radio', { name: /ready-made theme/ })).toHaveAttribute('aria-checked', 'true')
+    expect(changed).not.toHaveBeenCalled()
+  })
+
+  it('with no theme ready our standard design is taken, but never over one paid for or promised', async () => {
+    m.themes.mockResolvedValue({})
+    const theme = (over: object, changed: () => void) => {
+      m.get.mockResolvedValue({ ...unpaid, ...over })
+      return render(<SiteStudio mode="theme" onModeChange={changed} storeName="Asha Silks" logoUrl={null} categories={['Sarees']} onSummary={() => {}} />)
+    }
+    const taken = vi.fn()
+    const { unmount } = theme({}, taken)
+    await waitFor(() => expect(taken).toHaveBeenCalledWith('self'))
+    unmount()
+    for (const over of [{ allowance: { ...allowance, payFirst: false, designPaid: 'theme' } }, { session: { ...session, free_promised_at: '2026-12-25T10:00:00Z' } }]) {
+      const changed = vi.fn()
+      const page = theme(over, changed)
+      await waitFor(() => expect(screen.queryByRole('radio', { name: /ready-made theme/ })).toBeNull())
+      await act(() => new Promise(r => setTimeout(r, 20)))
+      expect(changed).not.toHaveBeenCalled()
+      page.unmount()
+    }
+  })
+
+  it('with a theme paid for, the way out of paying for the AI leads back to that theme', async () => {
+    const changed = vi.fn()
+    m.get.mockResolvedValue({ ...unpaid, session: { ...session, design_paid_at: '2026-12-29T09:00:00Z', design_kind: 'theme' }, allowance: { ...allowance, designPaid: 'theme' } })
+    render(<SiteStudio mode="ai" onModeChange={changed} storeName="Asha Silks" logoUrl={null} categories={['Sarees']} onSummary={() => {}} />)
+    fireEvent.click(await screen.findByRole('button', { name: /Build my site with this look/ }))
+    expect(screen.queryByRole('button', { name: /build it myself/ })).toBeNull()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Go back to my theme' })[0])
+    expect(changed).toHaveBeenCalledWith('theme')
   })
 
   it('names both prices on the choices, and takes the payment for the chosen look right there', async () => {

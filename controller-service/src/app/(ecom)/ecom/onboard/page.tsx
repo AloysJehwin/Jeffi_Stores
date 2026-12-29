@@ -26,6 +26,7 @@ import { ADDON_INFO, type AddonId } from '@/lib/billing/addons'
 import { paymentRequired } from '@/lib/billing/payment-required'
 import { installedBySetup, savedDesign } from '@controller/lib/site-studio/setup'
 import { designPaid } from '@controller/lib/site-studio/allowance'
+import { releaseStoreStudio } from '@controller/lib/site-studio/sessions'
 import { centralRazorpay } from '@/lib/integrations/central'
 import { getKybRecord, listKybDocuments, type KybDocRow } from '@controller/lib/kyb/store'
 import type { KybUpload } from './kyb'
@@ -342,6 +343,7 @@ export default async function OnboardPage({
   // The new application gets an editable draft: autosave skips a submitted one, so the KYB checks read the previous
   // application's answers and submit couldn't record a restore choice.
   if (submitted && initialDraft) await restartDraft(owner.id, initialDraft.data)
+  await releaseStoreStudio(owner.id).catch(e => console.warn('[onboard] the closed store’s site was not released', (e as Error)?.message))
 
   return (
     <OnboardEntry

@@ -60,8 +60,8 @@ vi.mock('@controller/lib/kyb/store', () => ({
   setGstCertKey: vi.fn(),
 }))
 vi.mock('@controller/lib/kyb/analyze', () => ({ queueRecheck: vi.fn().mockResolvedValue({ count: 0, run: vi.fn() }) }))
-const r = vi.hoisted(() => ({ intl: vi.fn(), save: vi.fn(), addons: vi.fn(async () => {}), design: vi.fn(async () => {}), unpaid: vi.fn(async () => false) }))
-vi.mock('@controller/lib/site-studio/design-payment', () => ({ designSubmitted: r.design, designUnpaid: r.unpaid }))
+const r = vi.hoisted(() => ({ intl: vi.fn(), save: vi.fn(), addons: vi.fn(async () => {}), design: vi.fn(async () => {}), unpaid: vi.fn(async () => false), unused: vi.fn(async () => false) }))
+vi.mock('@controller/lib/site-studio/design-payment', () => ({ designSubmitted: r.design, designUnpaid: r.unpaid, designUnused: r.unused }))
 vi.mock('@/lib/billing/requested-addons', () => ({ setRequestedAddons: r.addons }))
 vi.mock('@controller/lib/region/intl-signups', () => ({ intlSignupsEnabled: r.intl }))
 vi.mock('@controller/lib/region/tenant-region', () => ({ saveSignupRegion: r.save }))
@@ -205,9 +205,20 @@ describe('onboard submit — store upgrade on a services workspace', () => {
     const res = await POST(req(BODY))
     expect(res.status).toBe(409)
     expect(await res.json()).toMatchObject({ code: 'design_unpaid', error: expect.stringMatching(/standard design/) })
-    expect(r.unpaid).toHaveBeenCalledWith('o-1')
+    expect(r.unpaid).toHaveBeenCalledWith('o-1', false)
     expect(m.apply).not.toHaveBeenCalled()
     expect((await POST(req(BODY))).status).toBe(200)
+  })
+
+  it('asks before an application leaves out a design that is paid for, and takes it once the owner says so', async () => {
+    r.unused.mockResolvedValue(true)
+    const res = await POST(req(BODY))
+    expect(res.status).toBe(409)
+    expect(await res.json()).toMatchObject({ code: 'design_unused', error: expect.stringMatching(/already paid for a site design/) })
+    expect(m.apply).not.toHaveBeenCalled()
+    expect((await POST(req({ ...BODY, withoutDesign: true }))).status).toBe(200)
+    expect(m.apply).toHaveBeenCalledTimes(1)
+    r.unused.mockResolvedValue(false)
   })
 
   it('still refuses a second application while one is open', async () => {
@@ -287,6 +298,8 @@ describe('onboard submit — where the business is based', () => {
     r.intl.mockResolvedValue(true)
     expect((await POST(req({ ...GERMANY, region: { country: 'de', currency: 'eur' } }))).status).toBe(200)
     expect(r.save).toHaveBeenCalledWith('t-1', { country: 'DE', currency: 'EUR' })
+    // The design's payment goes by the country of the application too.
+    expect(r.unpaid).toHaveBeenLastCalledWith('o-1', true)
   })
 
   it('never takes a sanctioned country, and refuses a zone from another country', async () => {

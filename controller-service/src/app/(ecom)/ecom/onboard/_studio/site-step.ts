@@ -19,5 +19,8 @@ export function siteGap(mode: SiteMode | null, s: StudioSummary): SiteGap | null
   return mode === 'ai' && s.description.trim().length < 10 ? 'brief' : null
 }
 
-/** The design is paid for in Your site (a theme counts only when the theme is the choice). */
-export const designPaidFor = (mode: SiteMode | null, s: StudioSummary) => s.pay === 'paid' || (mode === 'theme' && s.pay === 'theme')
+/** The chosen design is paid for (a theme's payment counts only for a theme). */
+export const designPaidFor = (mode: SiteMode | null, s: StudioSummary) => (mode === 'ai' && s.pay === 'paid') || (mode === 'theme' && paidSomething(s))
+
+/** A design was paid for in Your site, whichever is chosen now. */
+export const paidSomething = (s: StudioSummary) => s.pay === 'paid' || s.pay === 'theme'

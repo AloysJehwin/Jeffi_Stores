@@ -34,6 +34,7 @@
   "couldNotStartTheSubscriptionPleaseTry": "Impossible de démarrer l'abonnement. Veuillez réessayer.",
   "notAllowed": "Non autorisé",
   "designUnpaid": "Le design de votre site n’est pas encore payé. Revenez à Votre site pour le payer, ou prenez notre design standard, qui est gratuit.",
+  "designUnused": "Vous avez déjà payé un design pour votre site, mais cette demande ne l’utilise pas. Une fois la demande envoyée, ce choix ne peut plus être modifié.",
   "siteNotFound2": "Site introuvable",
   "invalidFormData": "Données du formulaire non valides",
   "theFileIsOver5MbUpload": "Le fichier dépasse 5 MB. Veuillez importer un fichier plus léger.",

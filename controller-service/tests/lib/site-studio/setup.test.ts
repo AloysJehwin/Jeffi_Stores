@@ -99,14 +99,25 @@ describe('startSavedDesign', () => {
 })
 
 describe('installedBySetup', () => {
-  it('not for our standard design (none chosen reads as it), a restored store, or a theme chosen over an unbuilt design', async () => {
+  it('not for our standard design, a restored store, or a theme chosen over an unbuilt design', async () => {
     const paid = { design_paid_at: '2026-12-25T10:00:00Z', design_kind: 'ai' }
     expect(await installedBySetup(session(paid))).toBe(true)
-    for (const data of [{ site: { mode: 'self' } }, { site: {} }, {}, { site: { mode: 'ai' }, restore: { database: true } }, { site: { mode: 'theme' } }]) {
+    for (const data of [{ site: { mode: 'self' } }, { site: { skip: true } }, { site: { mode: 'ai' }, restore: { database: true } }, { site: { mode: 'ai' }, restorePreviousData: true }, { site: { mode: 'theme' } }]) {
       m.draft.mockResolvedValue({ data })
       expect(await installedBySetup(session(paid))).toBe(false)
     }
     expect(await installedBySetup(session({ pages: { 'store:home': {} } }))).toBe(true)
+  })
+
+  it('no choice on the draft is our standard design, unless one is paid for, promised or begun and in no store yet', async () => {
+    const made = { pages: { 'store:home': {} } }
+    for (const draft of [{ data: { site: {} } }, { data: {} }, null]) {
+      m.draft.mockResolvedValue(draft)
+      expect(await installedBySetup(session(made))).toBe(false)
+      const owed = [{ design_paid_at: 'x', design_kind: 'ai' }, { free_promised_at: 'x' }, { free_used_at: 'x' }, { ...made, design_paid_at: 'x', design_kind: 'theme' }]
+      for (const over of owed) expect(await installedBySetup(session(over))).toBe(true)
+      expect(await installedBySetup(session({ ...made, free_used_at: 'x', installed_at: 'x' }))).toBe(false)
+    }
   })
 
   it('not for an AI design nobody paid for, unless from abroad while online payment is off', async () => {

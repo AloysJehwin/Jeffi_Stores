@@ -43,6 +43,7 @@ const http = vi.hoisted(() => ({ internalRequest: vi.fn() }))
 vi.mock('@/lib/shared/internal-http', () => http)
 vi.mock('@/lib/auth/plan-gate', () => ({ getTenantPlan: vi.fn(async () => ({ plan: 'basic', scopes: new Set(['orders:read', 'merchant_sync:read']) })) }))
 const studios = vi.hoisted(() => ({
+  getStudioSession: vi.fn(async (): Promise<any> => null),
   studioSiteForTenant: vi.fn(),
   markStudioInstalled: vi.fn(),
   buildRunning: (s: { status: string }) => s.status === 'building',
@@ -273,6 +274,7 @@ describe('build_site (k8s)', () => {
     process.env.CRON_STORE_BASE = 'http://{slug}-{service}.tenant-{slug}.svc.cluster.local:3000'
     reg.controlPlanePool.mockReturnValue({ query: vi.fn(async (sql: string) => ({ rows: sql.includes('owner_tenants') ? [{ owner_id: 'o-1' }] : [] })) })
     studios.markStudioInstalled.mockResolvedValue(undefined)
+    studios.getStudioSession.mockResolvedValue(session)
     themes.openThemeStudio.mockResolvedValue({ ok: true, session: { id: 's-1', pages: {} } })
     themes.applyTheme.mockResolvedValue({ ok: true, session })
     http.internalRequest.mockResolvedValue({ status: 200, ok: true, body: JSON.stringify({ build: { status: 'running', step: 'Installing your site' } }) })
@@ -362,6 +364,18 @@ describe('build_site (k8s)', () => {
     await advanceProvisioningJob((await siteJob()) as any, null as any)
     expect(themes.applyTheme).not.toHaveBeenCalled()
     expect(http.internalRequest).not.toHaveBeenCalled()
+  })
+
+  it('a design paid for or promised is installed though the draft holds no choice', async () => {
+    reg.getDraft.mockResolvedValue({ data: { site: { description: 'Handmade candles and soaps' } } })
+    studios.studioSiteForTenant.mockResolvedValue(session)
+    const { advanceProvisioningJob } = await import('@controller/lib/provisioning/steps')
+    for (const owed of [{ design_paid_at: 'x', design_kind: 'theme' }, { free_promised_at: 'x' }]) {
+      studios.getStudioSession.mockResolvedValue({ ...session, ...owed })
+      await advanceProvisioningJob((await siteJob()) as any, null as any)
+    }
+    expect(http.internalRequest).toHaveBeenCalledTimes(2)
+    expect(themes.applyTheme).not.toHaveBeenCalled()
   })
 
   it('our standard design, chosen or with no choice on the draft: nothing applied or sent, even with a studio site', async () => {

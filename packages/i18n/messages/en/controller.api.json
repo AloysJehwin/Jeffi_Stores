@@ -34,6 +34,7 @@
   "couldNotStartTheSubscriptionPleaseTry": "Could not start the subscription. Please try again.",
   "notAllowed": "Not allowed",
   "designUnpaid": "Your site design isn’t paid for yet. Go back to Your site to pay for it, or take our standard design, which is free.",
+  "designUnused": "You’ve already paid for a site design, but this application doesn’t use it. Once it is sent, that can’t be changed.",
   "siteNotFound2": "Site not found",
   "invalidFormData": "Invalid form data",
   "theFileIsOver5MbUpload": "The file is over 5 MB. Upload a smaller copy.",

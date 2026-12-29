@@ -16,6 +16,7 @@ vi.mock('@controller/lib/compute/catalog', () => ({
   computePlans: async () => [{ ...grow, tier: 2, active: true }],
 }))
 
+import { ConfirmProvider } from '@/contexts/ConfirmContext'
 import { ToastProvider } from '@/contexts/ToastContext'
 import { PRESETS } from '@/lib/compute/presets'
 import { listPrice } from '@controller/lib/region/list-price'
@@ -128,13 +129,15 @@ describe('a year paid at once', () => {
     cleanup()
     render(
       <ToastProvider>
-        <OnboardWizard
-          owner={{ email: 'owner@example.com', name: null }}
-          plans={[{ slug: 'grow', name: 'Grow', tier: 2, monthly_price_inr: '499' }]}
-          computeEnabled
-          yearlyMonths={book.yearlyMonths}
-          initialDraft={{ current_step: 0, data: { planSlug: 'grow', interval: 'yearly' } }}
-        />
+        <ConfirmProvider>
+          <OnboardWizard
+            owner={{ email: 'owner@example.com', name: null }}
+            plans={[{ slug: 'grow', name: 'Grow', tier: 2, monthly_price_inr: '499' }]}
+            computeEnabled
+            yearlyMonths={book.yearlyMonths}
+            initialDraft={{ current_step: 0, data: { planSlug: 'grow', interval: 'yearly' } }}
+          />
+        </ConfirmProvider>
       </ToastProvider>
     )
     await waitFor(() => expect(screen.getByText(/Billed yearly/).textContent).toContain(year), { timeout: 4000 })

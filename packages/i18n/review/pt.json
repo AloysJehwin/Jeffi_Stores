@@ -42569,5 +42569,14 @@
   "controller.ecom.onboard.wizard.value.siteAiPaidBack": "claude (session translation)",
   "controller.ecom.onboard.wizard.value.siteAiUnfinished": "claude (session translation)",
   "controller.ecom.onboard.wizard.review.designPaidNote": "claude (session translation)",
-  "controller.api.designUnpaid": "claude (session translation)"
+  "controller.api.designUnpaid": "claude (session translation)",
+  "controller.ecom.onboard.wizard.issue.sitePayOrTheme": "claude (session translation)",
+  "controller.ecom.onboard.wizard.restore.siteBack": "claude (session translation)",
+  "controller.ecom.onboard.wizard.value.siteRestored": "claude (session translation)",
+  "controller.ecom.studio.pay.backToTheme": "claude (session translation)",
+  "controller.ecom.studio.site.leavePaidTitle": "claude (session translation)",
+  "controller.ecom.studio.site.leavePaidMessage": "claude (session translation)",
+  "controller.ecom.studio.site.leavePaid": "claude (session translation)",
+  "controller.ecom.studio.themes.failed": "claude (session translation)",
+  "controller.api.designUnused": "claude (session translation)"
 }
