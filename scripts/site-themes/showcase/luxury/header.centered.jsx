@@ -1,4 +1,4 @@
-// label: The name centred in wide-spaced capitals on a dark band, the sections as a quiet line under a thin rule, the main way to reach them small at its end
+// label: The name centred in wide-spaced capitals on a dark band, the sections as a quiet line under a thin rule, the main way to reach them small at its end; on a phone the line holds a menu that opens the sections as a quiet list
 // needs:
 export default function Section() {
   return (
@@ -14,8 +14,27 @@ export default function Section() {
                     <span className="min-w-0 break-words text-center font-display text-xl font-normal uppercase leading-snug tracking-[0.28em] sm:text-2xl lg:text-3xl text-balance">{b.name}</span>
                   </Link>
                 </div>
-                <div className="flex items-center gap-3 border-t border-primary-300/40 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-8">
-                  <nav aria-label={w.label.sections} className="min-w-0 flex-1 lg:col-start-2">
+                <div className="flex items-start gap-3 border-t border-primary-300/40 md:items-center lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-8">
+                  <details className="group min-w-0 flex-1 md:hidden">
+                    <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 text-xs font-medium uppercase tracking-[0.24em] text-white/90 [&::-webkit-details-marker]:hidden">
+                      <span aria-hidden="true" className="flex w-5 flex-col gap-1">
+                        <span className="h-0.5 rounded-full bg-current transition group-open:translate-y-1.5 group-open:rotate-45" />
+                        <span className="h-0.5 rounded-full bg-current transition group-open:opacity-0" />
+                        <span className="h-0.5 rounded-full bg-current transition group-open:-translate-y-1.5 group-open:-rotate-45" />
+                      </span>
+                      <span>{w.label.sections}</span>
+                    </summary>
+                    <nav aria-label={w.label.sections} className="pb-4">
+                      <div className="flex flex-col">
+                        {w.nav.map((n, i) => (
+                          <Link key={i} href={n.href} className="flex min-h-12 items-center text-sm font-medium uppercase tracking-[0.24em] text-white/90 transition-colors hover:text-primary-300">
+                            {n.label}
+                          </Link>
+                        ))}
+                      </div>
+                    </nav>
+                  </details>
+                  <nav aria-label={w.label.sections} className="hidden min-w-0 flex-1 md:block lg:col-start-2">
                     <div className="-ms-5 overflow-x-auto ps-5 [scrollbar-width:none] sm:ms-0 sm:ps-0">
                       <div className="flex w-max lg:mx-auto">
                         {w.nav.map((n, i) => (
@@ -34,7 +53,7 @@ export default function Section() {
                     href={w.reach.href}
                     target={w.reach.target}
                     aria-label={w.reach.label}
-                    className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 border border-primary-300 px-3 text-xs font-medium uppercase tracking-[0.24em] text-primary-300 transition-colors hover:bg-primary-300 hover:text-secondary-900 sm:px-5 lg:col-start-3 lg:justify-self-end"
+                    className="mt-0.5 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 border border-primary-300 px-3 text-xs font-medium uppercase tracking-[0.24em] text-primary-300 transition-colors hover:bg-primary-300 hover:text-secondary-900 sm:px-5 md:mt-0 lg:col-start-3 lg:justify-self-end"
                   >
                     <Icon name={w.reach.icon} size="sm" />
                     <span className="hidden sm:inline">{w.reach.label}</span>

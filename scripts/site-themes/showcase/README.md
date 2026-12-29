@@ -78,6 +78,9 @@ Classes are Tailwind with theme tokens only: `primary-*`, `accent-*`, `secondary
 
 - Phone first: the classes without a prefix are the phone layout; `sm`/`md`/`lg` add the wider ones. Taps at least
   44 px (`min-h-11`).
+- A calm phone top: the name or logo, one button and a menu. Nothing is sticky or fixed below `md`, no row of the header
+  scrolls sideways (its sections sit behind a `details` menu whose list opens in the page's flow, covering nothing),
+  and a picture above the headline is at most 16:9 on a phone, so the headline and the main action stay in the first screen.
 - One focal point per section, and in the opening the offer, the main action and a proof (a picture, their name, their
   place) in the first screen.
 - Rhythm: tight groups, generous separation, more space above a heading than below it; sections alternate in weight.

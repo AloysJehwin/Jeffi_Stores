@@ -10,7 +10,7 @@ export default function Section() {
             <section className="bg-primary-700 text-white">
               <div className="mx-auto max-w-7xl px-5 pb-12 pt-10 sm:px-8 sm:pb-16 sm:pt-14 lg:pb-20 lg:pt-16">
                 <Reveal effect="fade-up">
-                  <h1 className="break-words font-display text-5xl/[0.9] font-normal uppercase tracking-tight sm:text-7xl/[0.88] lg:text-8xl/[0.86] text-balance">{w.headline}</h1>
+                  <h1 className="break-words font-display text-4xl/[0.92] font-normal uppercase tracking-tight sm:text-7xl/[0.88] lg:text-8xl/[0.86] text-balance">{w.headline}</h1>
                 </Reveal>
                 <p className="mt-6 flex flex-wrap gap-2">
                   <span className="bg-secondary-900 px-3 py-2 font-display text-lg/[1] font-normal uppercase tracking-wide text-accent-400">{w.eyebrow}</span>

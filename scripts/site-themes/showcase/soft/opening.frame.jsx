@@ -11,7 +11,7 @@ export default function Section() {
                 {p => (
                   <div className="mx-auto max-w-6xl">
                     {p.image && (
-                      <div className="relative aspect-[4/3] overflow-hidden rounded-[2rem] bg-primary-50 sm:aspect-[16/9] lg:aspect-[21/9]">
+                      <div className="relative aspect-[16/9] overflow-hidden rounded-[2rem] bg-primary-50 lg:aspect-[21/9]">
                         <div className="absolute inset-0">
                           <Image src={p.image} alt={p.alt} aspect="auto" fit="cover" sizes="100vw" priority className="h-full w-full object-cover" />
                         </div>

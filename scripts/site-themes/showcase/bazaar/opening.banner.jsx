@@ -19,7 +19,7 @@ export default function Section() {
               <div className="mx-auto max-w-6xl px-4 pb-12 pt-8 sm:px-6 md:grid md:grid-cols-12 md:items-end md:gap-10 md:pb-16 md:pt-12">
                 <div className="md:col-span-7">
                   <Reveal effect="fade-up">
-                    <h1 className="break-words font-display text-5xl font-extrabold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl text-balance">{w.headline}</h1>
+                    <h1 className="break-words font-display text-4xl font-extrabold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl text-balance">{w.headline}</h1>
                   </Reveal>
                   <p className="mt-5 flex flex-wrap gap-2">
                     <span className="rounded-md bg-accent-400 px-2.5 py-1 text-sm font-bold text-secondary-900">{w.eyebrow}</span>

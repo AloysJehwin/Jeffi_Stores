@@ -46,7 +46,7 @@ export default function Section() {
                   </div>
                 </Reveal>
                 <div className="min-w-0 lg:flex-1">
-                  <h1 className="font-display text-5xl font-bold leading-[1.05] tracking-tight text-secondary-900 text-balance break-words sm:text-6xl lg:text-5xl xl:text-6xl">{w.headline}</h1>
+                  <h1 className="font-display text-4xl font-bold leading-[1.05] tracking-tight text-secondary-900 text-balance break-words sm:text-6xl lg:text-5xl xl:text-6xl">{w.headline}</h1>
                   <p className="mt-5 max-w-prose text-lg text-secondary-900/80 text-pretty md:text-xl">{w.lead}</p>
                   <div className="mt-8 flex flex-wrap gap-3">
                     <Link href={w.reach.href} target={w.reach.target} className="inline-flex min-h-12 grow items-center justify-center gap-2 rounded-full bg-primary-700 px-7 text-base font-bold text-white shadow-lg shadow-primary-900/20 transition hover:-translate-y-0.5 hover:bg-primary-800 sm:grow-0">

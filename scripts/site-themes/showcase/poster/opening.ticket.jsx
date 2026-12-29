@@ -11,7 +11,7 @@ export default function Section() {
               <div className="mx-auto flex max-w-7xl flex-col border-y-8 border-secondary-900 md:flex-row">
                 <div className="min-w-0 flex-1 bg-primary-700 px-5 py-10 text-white sm:px-10 sm:py-14 lg:px-14 lg:py-16">
                   <Reveal effect="fade-up">
-                    <h1 className="break-words font-display text-5xl/[0.92] font-normal uppercase tracking-tight sm:text-6xl/[0.9] lg:text-7xl/[0.88] text-balance">{w.headline}</h1>
+                    <h1 className="break-words font-display text-4xl/[0.92] font-normal uppercase tracking-tight sm:text-6xl/[0.9] lg:text-7xl/[0.88] text-balance">{w.headline}</h1>
                   </Reveal>
                   <p className="mt-6 max-w-prose text-lg leading-relaxed text-white/90 sm:text-xl text-pretty">{w.lead}</p>
                   <div className="mt-8 flex flex-wrap gap-3">

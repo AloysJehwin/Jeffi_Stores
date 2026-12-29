@@ -12,7 +12,7 @@ export default function Section() {
                 {p => (
                   <div className="flex flex-col lg:min-h-[38rem] lg:flex-row">
                     {p.image && (
-                      <div className="relative aspect-[4/3] sm:aspect-[16/9] lg:aspect-auto lg:w-1/2">
+                      <div className="relative aspect-[16/9] lg:aspect-auto lg:w-1/2">
                         <div className="absolute inset-0">
                           <Image src={p.image} alt={p.alt} aspect="auto" fit="cover" sizes="(min-width: 1024px) 50vw, 100vw" priority className="h-full w-full object-cover" />
                         </div>
@@ -20,7 +20,7 @@ export default function Section() {
                     )}
                     <div className={p.image ? "flex flex-col justify-center border-t-8 border-secondary-900 px-5 py-10 sm:px-8 sm:py-14 lg:w-1/2 lg:border-s-8 lg:border-t-0 lg:px-12 xl:px-16" : "mx-auto w-full max-w-7xl px-5 py-12 sm:px-8 sm:py-16 lg:py-24"}>
                       <Reveal effect="fade-up">
-                        <h1 className="break-words font-display text-5xl/[0.9] font-normal uppercase tracking-tight sm:text-7xl/[0.88] lg:text-6xl/[0.9] xl:text-7xl/[0.88] text-balance">{w.headline}</h1>
+                        <h1 className="break-words font-display text-4xl/[0.92] font-normal uppercase tracking-tight sm:text-7xl/[0.88] lg:text-6xl/[0.9] xl:text-7xl/[0.88] text-balance">{w.headline}</h1>
                       </Reveal>
                       <p className="mt-6 max-w-prose text-lg leading-relaxed text-secondary-900/90 sm:text-xl text-pretty">{w.lead}</p>
                       <div className="mt-8 flex flex-wrap gap-3">
