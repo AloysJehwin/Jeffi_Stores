@@ -28,7 +28,8 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { fmtQty } from '@/lib/shared/number-display'
 import { REPLACEMENT_FIELDS, REQUEST_SEARCH } from '@/lib/filters/fields/returns'
 import RequestCardsLoading from '../returns/_components/RequestCardsLoading'
-import Ltr from '@/components/ui/Ltr'
+import { useCardDetails, type CardDetail } from '@/components/admin/kit/card-details'
+import { RequestDetails, useRequestDetails } from '../returns/_components/request-details'
 
 interface ReplacementRow {
   id: string
@@ -103,12 +104,7 @@ const STATUS_TABS = [
 
 const DMY = { day: 'numeric', month: 'numeric', year: 'numeric' } as const
 
-function customerName(row: ReplacementRow, unknown: string) {
-  const full = `${row.first_name || ''} ${row.last_name || ''}`.trim()
-  return full || row.customer_name || unknown
-}
-
-function ReplacementCard({ row, onValuated }: { row: ReplacementRow; onValuated: () => void }) {
+function ReplacementCard({ row, details, onValuated }: { row: ReplacementRow; details: CardDetail<ReplacementRow>[]; onValuated: () => void }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const f = useStoreFormatters()
@@ -176,52 +172,7 @@ function ReplacementCard({ row, onValuated }: { row: ReplacementRow; onValuated:
 
       <div className="p-4 space-y-4">
         {/* Customer + reason */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm [&>*]:min-w-0">
-          <div>
-            <p className="text-foreground-secondary text-xs mb-0.5">{t('returns.cols.customer')}</p>
-            <p className="font-medium text-foreground">{customerName(row, t('returns.card.unknown'))}</p>
-            <p className="text-foreground-muted text-xs break-words">{row.user_email || row.customer_email || ''}</p>
-          </div>
-          <div>
-            <p className="text-foreground-secondary text-xs mb-0.5">{t('returns.cols.reason')}</p>
-            {/* i18n-keys: admin.commerce.returns.reason.* */}
-            <p className="font-medium text-foreground">{REASON_KEYS[row.reason] ? t(`returns.reason.${REASON_KEYS[row.reason]}`) : row.reason}</p>
-          </div>
-          {row.rvp_awb_number && (
-            <div>
-              <p className="text-foreground-secondary text-xs mb-0.5">RVP AWB</p>{/* i18n-ignore */}
-              <p className="font-mono text-sm text-foreground break-all"><Ltr>{row.rvp_awb_number}</Ltr></p>
-              {row.rvp_created_at && (
-                <p className="text-xs text-foreground-muted">
-                  {f.date(row.rvp_created_at, DMY)}
-                </p>
-              )}
-            </div>
-          )}
-          {row.return_tracking_number && (
-            <div>
-              <p className="text-foreground-secondary text-xs mb-0.5">{t('returns.card.returnTracking')}</p>
-              <p className="font-mono text-sm text-foreground break-words"><Ltr>{row.return_tracking_number}</Ltr></p>
-            </div>
-          )}
-          {row.received_at && (
-            <div>
-              <p className="text-foreground-secondary text-xs mb-0.5">{t('returns.card.receivedAt')}</p>
-              <p className="font-medium text-foreground">{f.date(row.received_at, DMY)}</p>
-            </div>
-          )}
-          {row.replacement_order_id && row.replacement_order_number && (
-            <div>
-              <p className="text-foreground-secondary text-xs mb-0.5">{t('replacements.card.order')}</p>
-              <Link
-                href={ap(`/admin/orders/${row.replacement_order_id}/view`)}
-                className="text-sm font-medium text-accent-500 hover:text-accent-600 underline"
-              >
-                #{row.replacement_order_number}
-              </Link>
-            </div>
-          )}
-        </div>
+        <RequestDetails row={row} details={details} />
 
         {/* Items */}
         {row.items && row.items.length > 0 && (
@@ -386,6 +337,7 @@ function ReplacementCard({ row, onValuated }: { row: ReplacementRow; onValuated:
 
 const OUTCOMES = ['all', 'approved', 'rejected']
 const PAGE_SIZE = 20
+const rowId = (r: ReplacementRow) => String(r.id)
 
 export default function AdminReplacementsClient() {
   const t = useTranslations('admin.commerce')
@@ -421,6 +373,7 @@ export default function AdminReplacementsClient() {
   })
   const replacements = list.rows
   useExportRows('replacements', replacements.map(r => String(r.id)))
+  const details = useCardDetails({ list: 'replacements', details: useRequestDetails<ReplacementRow>(REASON_KEYS, true), rows: replacements, id: rowId })
 
   return (
     <div className="space-y-4">
@@ -490,7 +443,7 @@ export default function AdminReplacementsClient() {
       ) : (
         <div className="space-y-3" data-tour="replacements.list">
           {replacements.map(row => (
-            <ReplacementCard key={row.id} row={row} onValuated={list.reload} />
+            <ReplacementCard key={row.id} row={row} details={details} onValuated={list.reload} />
           ))}
         </div>
       )}

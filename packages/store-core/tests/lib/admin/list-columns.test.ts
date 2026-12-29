@@ -16,7 +16,7 @@ import { query, queryMany } from '@/lib/shared/db'
 const root = path.resolve(__dirname, '../../../../..')
 const MESSAGES = path.join(root, 'packages/i18n/messages')
 const labelsOf = (locale: string): Record<string, string> => JSON.parse(fs.readFileSync(path.join(MESSAGES, locale, 'admin.kit.json'), 'utf8')).listTools.columns.label
-const OWN_LISTS = ['orders', 'products', 'customers', 'coupons', 'brands', 'suppliers', 'business_customers', 'business_rfqs', 'enquiries', 'messaging', 'review_forms', 'subscriptions', 'wallet', 'amazon.listings', 'quotations', 'purchase-orders', 'cash_sale', 'packing_slips', 'pickups']
+const OWN_LISTS = ['orders', 'products', 'customers', 'coupons', 'brands', 'suppliers', 'business_customers', 'business_rfqs', 'enquiries', 'messaging', 'review_forms', 'subscriptions', 'wallet', 'amazon.listings', 'quotations', 'purchase-orders', 'cash_sale', 'packing_slips', 'pickups', 'returns', 'replacements']
 const lists = Object.values(FILTER_ENTITIES).filter(e => listColumnsOf(e).length)
 
 beforeEach(() => {
@@ -36,6 +36,8 @@ describe('the extra columns of the admin lists', () => {
     const seen = new Set<string>()
     for (const f of [...walk(path.join(root, 'admin-service/src/app')), ...walk(path.join(root, 'packages/store-core/src/components'))]) {
       const src = fs.readFileSync(f, 'utf8')
+      // A card list holds the person's columns as its cards' details.
+      for (const [, key] of src.matchAll(/useCardDetails\(\{ list: '([^']+)'/g)) seen.add(key)
       if (!src.includes('<DataTable')) continue
       // A literal key of the registry, or one worked out in the file (a sales channel's products).
       for (const [, key, expr] of src.matchAll(/exportKey=(?:"([^"]+)"|\{(\w+)\})/g)) {
