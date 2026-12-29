@@ -110,6 +110,8 @@ export const PATCHES = [
   { file: 'infra/deploy/k8s/hotfix/lib.sh', find: 'ai-gateway) echo ai-platform ;;', replace: 'ai-gateway) echo ai-gateway-service ;;' },
   { file: 'infra/deploy/k8s/bootstrap/build-push-ecr.sh', optional: true, find: 'the build context is the ai-platform folder.', replace: 'the build context is the ai-gateway-service folder.' },
   { file: 'infra/deploy/ai-platform/overlays/razer/kustomization.yaml', optional: true, find: '#   kubectl apply -k deploy/overlays/razer', replace: '#   kubectl apply -k infra/deploy/ai-platform/overlays/razer' },
+  // A test's regex escapes the slashes of the path core-resize.sh prints, which no rule reads.
+  { file: 'infra/deploy/azure/postgres/apply.test.mjs', find: 'way back: bash deploy\\/azure\\/core-resize\\.sh', replace: 'way back: bash infra\\/deploy\\/azure\\/core-resize\\.sh' },
   // Folders that are not store code, for the locale check: tooling and the AI and voice services; infra/shared is.
   {
     file: 'infra/scripts/lib/store-locale.mjs',
