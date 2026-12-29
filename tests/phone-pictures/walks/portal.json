@@ -109,7 +109,7 @@
   ]
  },
  {
-  "path": "/onboard",
+  "path": "/onboard?mode=add-store",
   "name": "onboard-contact",
   "do": [
    {

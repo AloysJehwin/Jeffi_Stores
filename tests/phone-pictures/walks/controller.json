@@ -115,13 +115,13 @@
     "shot": "top"
    },
    {
-    "to": "Coupon"
+    "to": "css=[role=combobox]:has-text(\"No coupon\")"
    },
    {
     "shot": "coupon"
    },
    {
-    "tap": "Coupon"
+    "tap": "css=[role=combobox]:has-text(\"No coupon\")"
    },
    {
     "wait": 400

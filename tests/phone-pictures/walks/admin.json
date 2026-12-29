@@ -37,7 +37,7 @@
     "wait": 3000
    },
    {
-    "tap": "Operation"
+    "tap": "css=[role=combobox]:has-text(\"Choose operation\")"
    },
    {
     "wait": 400
