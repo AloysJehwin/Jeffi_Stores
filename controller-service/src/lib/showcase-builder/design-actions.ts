@@ -3,6 +3,7 @@ import { getShowcaseById, type ShowcaseSiteRow } from '@/lib/showcase/store'
 import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
 import type { ShowcaseDesignAction, ShowcaseDesignState } from '@/lib/site/themes/showcase'
 import type { StudioSession } from '@controller/lib/site-studio/sessions'
+import { inOrder } from '@controller/lib/outreach/build/site-queue'
 import { left } from './budget'
 import { changeSite, type ChangeDone } from './change-site'
 import { AI_MIN_INR, designState, drawDesign, moveSection, recipeOf, setWord, showSection, useDesign, useSection, type DesignResult } from './design'
@@ -50,16 +51,21 @@ export async function runDesignAction(site: ShowcaseSiteRow, a: ShowcaseDesignAc
       const saved = await setWord(site, a.key, a.text)
       return saved ? { ok: true, state: await designStateOf(saved) } : { ok: false, status: 404, error: 'Your site could not be found. Reload the page.' }
     }
-    case 'write': {
-      if ((await left(site)) < AI_MIN_INR) return { ok: false, status: 402, error: 'The AI for this site is used up. Every text can still be changed by hand, for free.', code: 'budget' }
-      const r = await writeWords(site, { notes: a.notes })
-      return r.ok ? { ok: true, state: await designStateOf(r.site) } : r
-    }
-    case 'change': {
-      const r = await changeSite(site, a.wish, 'portal')
-      return { ok: true, state: { ...(await designStateOf(r.site)), done: r.done } }
-    }
+    case 'write':
+    case 'change':
+      // In the site's turn, the call's own: a request sent with another reads the budget after the one before spent.
+      return inOrder(site.id, async () => aiAction((await getShowcaseById(site.id)) ?? site, a))
   }
+}
+
+async function aiAction(site: ShowcaseSiteRow, a: Extract<ShowcaseDesignAction, { action: 'write' | 'change' }>): Promise<DesignAnswer> {
+  if (a.action === 'change') {
+    const r = await changeSite(site, a.wish, 'portal')
+    return { ok: true, state: { ...(await designStateOf(r.site)), done: r.done } }
+  }
+  if ((await left(site)) < AI_MIN_INR) return { ok: false, status: 402, error: 'The AI for this site is used up. Every text can still be changed by hand, for free.', code: 'budget' }
+  const r = await writeWords(site, { notes: a.notes })
+  return r.ok ? { ok: true, state: await designStateOf(r.site) } : r
 }
 
 /** The session as it would look in a design (and colour set), for the preview before the owner picks it. */

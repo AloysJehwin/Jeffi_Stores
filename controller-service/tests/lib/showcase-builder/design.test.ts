@@ -41,6 +41,7 @@ vi.mock('@controller/lib/site-studio/funded', () => ({ funded: async (_id: strin
 vi.mock('@/lib/site/studio/ai', () => ({ askJson: vi.fn(), StudioBudgetError: class StudioBudgetError extends Error {}, StudioAiDownError: class StudioAiDownError extends Error {} }))
 vi.mock('@controller/lib/showcase-builder/write-words', () => ({ writeWords: vi.fn(), rewriteWord: vi.fn() }))
 vi.mock('@controller/lib/showcase-builder/change-site', () => ({ changeSite: vi.fn() }))
+vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ connect: async () => Promise.reject(new Error('no database here')) }) }))
 
 import { showcaseDesign, showcaseDesigns, versionOf, type SectionKind } from '@/lib/site/themes/showcase'
 import { LOOK_PALETTES } from '@/lib/site/themes/showcase/palettes'
@@ -283,6 +284,20 @@ describe('the portal\'s design actions', () => {
     await runDesignAction(h.site, { action: 'start' })
     h.session.spent_inr = SHOWCASE_SITE_BUDGET_INR
     expect(await runDesignAction(h.site, { action: 'write' })).toMatchObject({ ok: false, status: 402, code: 'budget' })
+  })
+
+  it('takes AI requests for a site one at a time, so one sent with another reads what the first spent', async () => {
+    await runDesignAction(h.site, { action: 'start' })
+    const { writeWords } = await import('@controller/lib/showcase-builder/write-words')
+    vi.mocked(writeWords).mockImplementation(async site => {
+      await new Promise(r => setTimeout(r, 5))
+      h.session = { ...h.session, spent_inr: SHOWCASE_SITE_BUDGET_INR }
+      return { ok: true, site }
+    })
+    const [a, b] = await Promise.all([runDesignAction(h.site, { action: 'write' }), runDesignAction(h.site, { action: 'write' })])
+    expect(a).toMatchObject({ ok: true })
+    expect(b).toMatchObject({ ok: false, status: 402, code: 'budget' })
+    expect(writeWords).toHaveBeenCalledTimes(1)
   })
 
   it('a word answers the state with it written', async () => {
