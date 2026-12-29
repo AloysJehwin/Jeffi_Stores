@@ -27,6 +27,17 @@ export const sessionShowcase = (session: { owner_id: string; site_id?: string | 
  */
 const ownerWorkspace = (ownerId: string, name: string): Promise<string | null> => businessWorkspace(ownerId, name).catch(() => null)
 
+/** The worn design drawn again for what the site has now (a review hidden, the hours given), as the call does; no AI, never fails a save. */
+async function refit(site: ShowcaseSiteRow | null): Promise<void> {
+  if (!site) return
+  try {
+    // Loaded here: design.ts reaches this file again through publish.ts.
+    await (await import('./design')).refitDesign(site)
+  } catch (err) {
+    console.warn(`[showcase] design not drawn again for ${site.id}:`, ((err as Error)?.message || 'unknown error').slice(0, 300))
+  }
+}
+
 /**
  * The Details step (or the editor's forms) saved for `siteId`, or, without one, a new draft created on the first save
  * that has a name and an address. `content` is left as it is when not sent. A draft's address may change; a live
@@ -38,7 +49,12 @@ export async function saveShowcaseDetails(ownerId: string, siteId: unknown, inpu
   // The page's words and the wishes kept for a custom design stay unless the input sends its own.
   const kept = site ? { words: site.content?.words, wishes: site.content?.wishes } : {}
   const content = input.content === undefined ? undefined : cleanContent({ ...kept, ...(input.content && typeof input.content === 'object' ? input.content : {}) })
-  if (input.business === undefined && site) return content ? done(await updateShowcase(site.id, { content })) : { ok: true, site }
+  if (input.business === undefined && site) {
+    if (!content) return { ok: true, site }
+    const updated = await updateShowcase(site.id, { content })
+    await refit(updated)
+    return done(updated)
+  }
   // The map link read as its place now (a few seconds at most), unless the site already had it for this link.
   const business = await withMapPin(cleanBusiness(input.business), site?.business)
   if (!site) {
@@ -49,6 +65,7 @@ export async function saveShowcaseDetails(ownerId: string, siteId: unknown, inpu
   // The details save even when the new address can't be taken; the answer says why it wasn't.
   const saved = await updateShowcase(site.id, { business, ...(content ? { content } : {}) })
   if (!saved) return done(null)
+  await refit(saved)
   if (typeof input.slug === 'string' && input.slug.trim() && input.slug.trim().toLowerCase() !== saved.slug) {
     const moved = await setShowcaseSlug(saved.id, input.slug)
     return moved.ok ? moved : { ...moved, field: 'slug' }

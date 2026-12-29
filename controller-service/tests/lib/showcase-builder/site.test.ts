@@ -4,10 +4,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 // A new Showcase draft joins the owner's workspace of the same business only; another business's draft has none
 // until it is published and gets its own.
 
-const m = vi.hoisted(() => ({ createShowcaseDraft: vi.fn(), businessWorkspace: vi.fn(), getOwnedShowcase: vi.fn(), updateShowcase: vi.fn() }))
+const m = vi.hoisted(() => ({ createShowcaseDraft: vi.fn(), businessWorkspace: vi.fn(), getOwnedShowcase: vi.fn(), updateShowcase: vi.fn(), refitDesign: vi.fn() }))
 vi.mock('@/lib/showcase/store', () => ({ createShowcaseDraft: m.createShowcaseDraft, getOwnedShowcase: m.getOwnedShowcase, updateShowcase: m.updateShowcase }))
 vi.mock('@/lib/showcase/builder-data', () => ({ setShowcaseSlug: vi.fn() }))
 vi.mock('@/lib/showcase/workspace', () => ({ businessWorkspace: m.businessWorkspace }))
+vi.mock('@controller/lib/showcase-builder/design', () => ({ refitDesign: m.refitDesign }))
 
 import { saveShowcaseDetails } from '@controller/lib/showcase-builder/site'
 
@@ -40,6 +41,24 @@ describe('saveShowcaseDetails, the content', () => {
     m.updateShowcase.mockImplementation(async (_id: string, patch: object) => ({ id: SITE, slug: 'lens', ...patch }))
     await saveShowcaseDetails('owner-1', SITE, { content: { services: [{ title: 'Portraits' }] } })
     expect(m.updateShowcase.mock.calls[0][1].content).toMatchObject({ services: [{ title: 'Portraits' }], words: { headline: 'Light, done well' }, wishes })
+  })
+
+  it('draws the worn design again for what the site has now, as a call does, and a failed redraw does not fail the save', async () => {
+    const SITE = '8b2f2c52-1b7e-4a39-9a4f-0d6c0b7c2d13'
+    m.getOwnedShowcase.mockResolvedValue({ id: SITE, slug: 'lens', business: { name: 'Lens & Light' }, content: { services: [], work: [], reviews: [], stats: [], faqs: [] } })
+    m.updateShowcase.mockImplementation(async (_id: string, patch: object) => ({ id: SITE, slug: 'lens', ...patch }))
+    const reviews = [{ name: 'Asha R', quote: 'Lovely', hidden: true }]
+    expect(await saveShowcaseDetails('owner-1', SITE, { content: { reviews } })).toMatchObject({ ok: true })
+    expect(m.refitDesign.mock.calls[0][0]).toMatchObject({ id: SITE, content: { reviews: [{ name: 'Asha R', hidden: true }] } })
+    m.refitDesign.mockRejectedValueOnce(new Error('db down'))
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    expect(await saveShowcaseDetails('owner-1', SITE, { business: { name: 'Lens & Light', hours: '9 to 6' } })).toMatchObject({ ok: true })
+    expect(m.refitDesign).toHaveBeenCalledTimes(2)
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('design not drawn again'), 'db down')
+    warn.mockRestore()
+    // Nothing saved, nothing drawn.
+    await saveShowcaseDetails('owner-1', SITE, {})
+    expect(m.refitDesign).toHaveBeenCalledTimes(2)
   })
 })
 
