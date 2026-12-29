@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { addNumbers, emptyNumbers, emptyWay, goalState, isCounted, isSpan, spanRange, totalOf, WAYS, type Goal } from '@controller/lib/marketing/new-stores/model'
 import { wayOf, type SignUpFacts } from '@controller/lib/marketing/new-stores/way'
-import { broughtWords, costWords, goalWords, type T } from '@controller/lib/marketing/new-stores/words'
+import { costWords, dayWords, goalWords, wayWords, type T } from '@controller/lib/marketing/new-stores/words'
 import { FROM_CONTACT, FROM_SHOP_LIST } from '@controller/lib/store-preview/model'
 
 const nothing: SignUpFacts = { partner: false, preview: null, called: false, whatsapp: false, mailed: false, googleClick: false, utm: null, campaign: false }
@@ -85,9 +85,10 @@ describe('where the goal stands', () => {
 
   it('says it in one sentence', () => {
     const day = (d: string) => d
-    expect(goalWords(t, goalState(goal, 0, 0, '2033-03-10'), day)).toBe('goal.behind{"count":1,"due":1,"day":"2033-03-10"}')
-    expect(goalWords(t, goalState(goal, 1, 0, '2033-03-10'), day)).toBe('goal.next{"count":4,"day":"2033-03-20"}')
-    expect(goalWords(t, goalState(goal, 6, 0, '2033-04-02'), day)).toBe('goal.reached')
+    expect(goalWords(t, goalState(goal, 0, 0, '2033-03-10'), 'en')).toBe('goal.behind{"count":1,"due":1,"day":"10 March"}')
+    expect(goalWords(t, goalState(goal, 1, 0, '2033-03-10'), 'en')).toBe('goal.next{"count":4,"day":"20 March"}')
+    expect(goalWords(t, goalState(goal, 6, 0, '2033-04-02'), 'en')).toBe('goal.reached')
+    expect(dayWords('2033-01-01', 'hi')).toBe('1 जनवरी')
   })
 })
 
@@ -109,7 +110,9 @@ describe('the numbers', () => {
   })
 
   it('leaves the zeros out of a sentence', () => {
-    expect(broughtWords(t, 'calls', { ...emptyWay(), contacts: 12, paid: 1 })).toEqual(['brought.contacts{"count":12}', 'brought.paid{"count":1}'])
-    expect(broughtWords(t, 'own', { ...emptyWay(), contacts: 4, signups: 2 })).toEqual(['brought.signups{"count":2}'])
+    expect(wayWords(t, 'calls', { ...emptyWay(), contacts: 12, paid: 1 })).toBe('brought.contacts{"count":12}, brought.paid{"count":1}')
+    expect(wayWords(t, 'own', { ...emptyWay(), contacts: 4, signups: 2 })).toBe('brought.signups{"count":2}')
+    expect(wayWords(t, 'calls', { ...emptyWay(), cost: { paise: 0, gaps: ['call_price'] } })).toBe('cost.line{"cost":"cost.unknown"}')
+    expect(wayWords(t, 'calls', emptyWay())).toBeNull()
   })
 })

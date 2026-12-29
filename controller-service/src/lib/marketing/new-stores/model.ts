@@ -129,7 +129,6 @@ export interface NewStoresView {
   /** The evening mail: off until somebody switches it on. */
   mail: { on: boolean; to: string[] }
   team: TeamMember[]
-  at: string
 }
 export interface KeptDays {
   rows: KeptDay[]

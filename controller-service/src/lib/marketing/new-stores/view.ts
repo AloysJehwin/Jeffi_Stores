@@ -14,6 +14,6 @@ export async function newStoresView(span: Span, canWrite: boolean, now = new Dat
   const [numbers, members] = await Promise.all([numbersFor(range, stores), canWrite ? team() : []])
   return {
     span, range, numbers, goal, state: goal && counted && goalState(goal, counted.stores, counted.left, today),
-    unseen: stores.filter(s => s.unseen).length, mail, team: members, at: now.toISOString(),
+    unseen: stores.filter(s => s.unseen).length, mail, team: members,
   }
 }

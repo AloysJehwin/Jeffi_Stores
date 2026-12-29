@@ -10,7 +10,7 @@ import { controlPlanePool } from '@/lib/tenant-registry'
 import { KEEP_HOUR } from './days'
 import { totalOf, WAYS, type NewStoresView, type Numbers } from './model'
 import type { NewStoreSettings } from './settings'
-import { broughtWords, costWords, goalWords, type T } from './words'
+import { dayWords, goalWords, wayWords, type T } from './words'
 import { newStoresView } from './view'
 
 // The evening mail to our own team: today's kept row and where the goal stands. Off until somebody switches it on
@@ -19,27 +19,25 @@ import { newStoresView } from './view'
 export async function eveningMail(today: Numbers, all: Pick<NewStoresView, 'goal' | 'state' | 'numbers'>, day: string, email: string) {
   const m = await mailFor('controller.marketing.newStores', { kind: 'controller', email })
   const t = m.t as T
-  const date = (d: string) => m.f.date(new Date(`${d}T12:00:00Z`), { day: 'numeric', month: 'long' })
+  const date = dayWords(day, m.locale)
   const url = `${controllerBaseUrl()}/marketing/new-stores`
   // i18n-keys: controller.marketing.newStores.ways.*
   const rows = WAYS.flatMap((w): [string, string][] => {
-    const words = broughtWords(t, w, today[w])
-    const cost = today[w].cost
-    return words.length || cost.paise || cost.gaps.length ? [[t(`ways.${w}`), [...words, t('mail.cost', { cost: costWords(t, cost) })].join(', ')]] : []
+    const words = wayWords(t, w, today[w])
+    return words ? [[t(`ways.${w}`), words]] : []
   })
-  const total = totalOf(all.numbers)
-  const since: [string, string][] = [[t('spans.all'), [...broughtWords(t, null, total), t('mail.cost', { cost: costWords(t, total.cost) })].join(', ')]]
-  const lead = all.goal && all.state ? `${t('goal.count', { count: all.state.stores, planned: all.goal.planned })} ${goalWords(t, all.state, date)}` : t('goal.none')
-  const title = t('mail.title', { day: date(day) })
+  const since: [string, string][] = [[t(all.goal ? 'spans.all' : 'spans.month'), wayWords(t, null, totalOf(all.numbers)) ?? t('nothing')]]
+  const lead = all.goal && all.state ? `${t('goal.count', { count: all.state.stores, planned: all.goal.planned })}. ${goalWords(t, all.state, m.locale)}` : t('goal.none')
+  const title = t('mail.title', { day: date })
   const table = (r: [string, string][]) => factsTable(r.map(([a, b]) => [escapeHtml(a), escapeHtml(b)]))
   return {
-    subject: all.goal && all.state ? t('mail.subject', { day: date(day), count: all.state.stores, planned: all.goal.planned }) : title,
+    subject: all.goal && all.state ? t('mail.subject', { day: date, count: all.state.stores, planned: all.goal.planned }) : title,
     html: mailShell({
       brand: platformBrandName(), ...m.frame, kicker: t('title'), title, preheader: lead,
-      content: `<p>${escapeHtml(lead)}</p>${rows.length ? table(rows) : `<p>${escapeHtml(t('mail.quiet'))}</p>`}${table(since)}<div class="cta"><a href="${escapeHtml(url)}" class="button" style="color:#ffffff;">${escapeHtml(t('mail.open'))}</a></div>`,
+      content: `<p>${escapeHtml(lead)}</p>${rows.length ? table(rows) : `<p>${escapeHtml(t('quiet'))}</p>`}${table(since)}<div class="cta"><a href="${escapeHtml(url)}" class="button" style="color:#ffffff;">${escapeHtml(t('mail.open'))}</a></div>`,
       footerLines: [escapeHtml(t('mail.footer'))],
     }),
-    text: [title, '', lead, '', ...(rows.length ? rows : [[t('mail.quiet'), '']]).map(r => r.filter(Boolean).join(': ')), '', ...since.map(r => r.join(': ')), '', url].join('\n'),
+    text: [title, '', lead, '', ...(rows.length ? rows.map(r => r.join(': ')) : [t('quiet')]), '', since[0].join(': '), '', url].join('\n'),
     locale: m.locale,
   }
 }

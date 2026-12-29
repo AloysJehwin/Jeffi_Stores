@@ -18,18 +18,15 @@ export const ADS_WAIT_DAYS = 7
 const RUN_DAYS = 45
 const NO_ANSWER: CostGap[] = ['google_ads', 'meta_ads']
 
-const IST = `'Asia/Kolkata'`
-
 interface Row {
   day: string
   numbers: Numbers
   closed: boolean
-  /** Written after its last minute. */
-  whole: boolean
+  kept_at: Date
 }
 
 const DAYS = `
-  SELECT to_char(d.day, 'YYYY-MM-DD') AS day, d.numbers, d.closed_at IS NOT NULL AS closed, d.kept_at >= ((d.day + 1)::timestamp AT TIME ZONE ${IST}) AS whole
+  SELECT to_char(d.day, 'YYYY-MM-DD') AS day, d.numbers, d.closed_at IS NOT NULL AS closed, d.kept_at
     FROM new_store_days d WHERE d.day BETWEEN $1::date AND $2::date ORDER BY d.day`
 
 const between = async (from: string, to: string): Promise<Row[]> => (await controlPlanePool().query(DAYS, [from, to])).rows
@@ -68,13 +65,15 @@ export async function keepDays(stores: StoreFact[], settings: Pick<NewStoreSetti
   const rows = new Map((await between(first, today)).map(r => [r.day, r]))
   // From here on no day may be missing.
   const since = settings.goal?.from ?? [...rows.keys()][0]
+  // Written before its last minute: the rest of the evening is missing.
+  const unfinished = (r: Row) => istToday(new Date(r.kept_at)) <= r.day
   const written: string[] = []
   for (let day = first; day <= today; day = addDays(day, 1)) {
     const row = rows.get(day)
     if (row?.closed) continue
     const due = day === today
       ? !row && zonedHour(TIME_ZONE, now) >= KEEP_HOUR
-      : row ? day <= finalUpTo || !row.whole : !!since && day >= since
+      : row ? day <= finalUpTo || unfinished(row) : !!since && day >= since
     if (!due) continue
     await write(day, stores, today, now)
     written.push(day)

@@ -1012,8 +1012,10 @@
       "paid": "{count, plural, one {{count} first payment} other {{count} first payments}}"
     },
     "nothing": "Nothing yet",
+    "quiet": "Nothing happened on this day.",
     "notCounted": "Not counted for this way",
     "cost": {
+      "line": "cost {cost}",
       "unknown": "unknown",
       "partly": "at least {amount}",
       "incomplete": "Some costs are missing",
@@ -1026,12 +1028,12 @@
       }
     },
     "evenings": {
-      "title": "Evenings",
+      "title": "Day by day",
       "hint": "The numbers of each day, kept at 20:00 India time. A day is final two days later.",
       "open": "Not final yet",
-      "empty": "No evening kept yet. The first one follows at 20:00 India time.",
-      "failed": "The evenings could not be loaded.",
-      "noun": "evenings"
+      "empty": "No day kept yet. The first one follows at 20:00 India time.",
+      "failed": "The days could not be loaded.",
+      "noun": "days"
     },
     "settings": {
       "title": "Goal and evening mail",
@@ -1068,8 +1070,6 @@
     "mail": {
       "title": "{day}: what the day brought",
       "subject": "{day}: {count} of {planned} stores",
-      "cost": "cost {cost}",
-      "quiet": "Nothing happened today.",
       "open": "Open the page",
       "footer": "You get this mail because somebody switched it on for you in the controller, under Marketing, New stores."
     }
