@@ -455,11 +455,13 @@ describe('placeCall', () => {
     expect(h.scheduleTask.mock.calls[0][0].dueAt).toEqual(late)
   })
 
-  it('refuses a contact that is not engaged, DND, or over a quota', async () => {
+  it('refuses a contact that is not engaged, DND on any contact of the number, or over a quota', async () => {
     expect(await placeCall.run(ctx({}, { status: 'calling' }), {})).toMatchObject({ ok: false, error: 'not_engaged' })
     expect(await placeCall.run(ctx({}, { dnd_status: 'dnd' }), {})).toMatchObject({ ok: false, error: 'dnd' })
     h.agentCallQuota.mockResolvedValueOnce('call_limit')
     expect(await placeCall.run(ctx(), {})).toMatchObject({ ok: false, error: 'call_limit' })
+    h.query.mockImplementation(async (sql: string) => ({ rows: String(sql).includes("dnd_status = 'dnd'") ? [{}] : [], rowCount: 1 }))
+    expect(await placeCall.run(ctx(), {})).toMatchObject({ ok: false, error: 'dnd' })
     expect(h.scheduleTask).not.toHaveBeenCalled()
   })
 })

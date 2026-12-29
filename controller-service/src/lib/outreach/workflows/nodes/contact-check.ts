@@ -35,7 +35,8 @@ export const contactCheck: NodeExecutor = {
         }
         if (!optedIn) reasons.push('no_whatsapp_consent')
       }
-      if ((channel === 'sms' || channel === 'call') && c.dnd_status === 'dnd') reasons.push('dnd')
+      if (channel === 'sms' && c.dnd_status === 'dnd') reasons.push('dnd')
+      if (channel === 'call' && (await (await import('../../dnd-checked')).onDndList(c))) reasons.push('dnd')
       if (channel === 'call') {
         const { inCallingWindow } = await import('../../worker')
         if (!inCallingWindow(ctx.now, state) && !isTestNumber(state, c.phone)) reasons.push('outside_calling_window')

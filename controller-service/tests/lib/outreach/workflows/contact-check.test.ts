@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const h = vi.hoisted(() => ({ gate: vi.fn(), state: vi.fn(), consent: vi.fn(), window: vi.fn() }))
+const h = vi.hoisted(() => ({ gate: vi.fn(), state: vi.fn(), consent: vi.fn(), window: vi.fn(), onDnd: vi.fn() }))
 vi.mock('@controller/lib/outreach/agent/guards', () => ({ contactGate: (...a: unknown[]) => h.gate(...a) }))
 vi.mock('@controller/lib/outreach/program-state', () => ({ getProgramState: (...a: unknown[]) => h.state(...a) }))
 vi.mock('@controller/lib/outreach/agent/runtime', () => ({ settingsProgram: () => 'showcase-offer' }))
 vi.mock('@controller/lib/outreach/agent/store', () => ({ shopperConsent: (...a: unknown[]) => h.consent(...a) }))
 vi.mock('@controller/lib/outreach/worker', () => ({ inCallingWindow: (...a: unknown[]) => h.window(...a) }))
+vi.mock('@controller/lib/outreach/dnd-checked', () => ({ onDndList: (...a: unknown[]) => h.onDnd(...a) }))
 vi.mock('@controller/lib/outreach/workflows/nodes/shared', () => ({ errText: (e: any) => String(e?.message || 'error') }))
 
 import { contactCheck } from '@controller/lib/outreach/workflows/nodes/contact-check'
@@ -20,6 +21,7 @@ beforeEach(() => {
   h.state.mockResolvedValue({ enabled: true, test_numbers: [] })
   h.consent.mockResolvedValue({ userId: null, marketingOptOut: false, whatsappOptIn: false })
   h.window.mockReturnValue(true)
+  h.onDnd.mockImplementation(async (c: { dnd_status?: string }) => c.dnd_status === 'dnd')
 })
 
 describe('contact.check', () => {
@@ -102,6 +104,12 @@ describe('contact.check', () => {
     expect(await contactCheck.execute(ctx({ channel: 'sms' }, { dnd_status: 'dnd' }))).toMatchObject({ port: 'blocked', output: { reason: 'dnd' } })
     expect(await contactCheck.execute(ctx({ channel: 'call' }, { dnd_status: 'dnd' }))).toMatchObject({ port: 'blocked', output: { reason: 'dnd' } })
     expect(await contactCheck.execute(ctx({ channel: 'any' }, { dnd_status: 'dnd' }))).toMatchObject({ port: 'ok' })
+    // A call asks after the whole number: another contact of it on the list blocks it; an SMS reads this contact.
+    h.onDnd.mockResolvedValue(true)
+    expect(await contactCheck.execute(ctx({ channel: 'call' }))).toMatchObject({ port: 'blocked', output: { reason: 'dnd' } })
+    expect(h.onDnd.mock.calls.at(-1)![0]).toMatchObject({ phone: '+919876543210' })
+    expect(await contactCheck.execute(ctx({ channel: 'sms' }))).toMatchObject({ port: 'ok' })
+    h.onDnd.mockImplementation(async (c: { dnd_status?: string }) => c.dnd_status === 'dnd')
     expect(await contactCheck.execute(ctx({ channel: 'whatsapp' }, { dnd_status: 'dnd', consent_whatsapp_at: 'x' }))).toMatchObject({ port: 'ok' })
   })
 

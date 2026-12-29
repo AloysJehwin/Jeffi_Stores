@@ -5,6 +5,7 @@ import { agentCallQuota, taskQuota, taskTime } from '../guards'
 import * as runs from '../runs'
 import type { ToolDef } from '../types'
 import { outreachPool } from '../../db'
+import { onDndList } from '../../dnd-checked'
 import { ALL, applyOptOut, callbackTime, callsAnyHour, isEngaged, moveOrAlready, nv, refusal, s, setCall, str, tryMove } from './common'
 import { attachedOutcomes } from './jobs'
 import { leaveQuestion, teamHasIt, tellTeam, wantsCall } from './team'
@@ -177,7 +178,7 @@ export const placeCall: ToolDef<typeof placeCallArgs> = {
   async run(ctx) {
     const { contact, now, limits, actor, run } = ctx
     if (!isEngaged(contact)) return refusal('not_engaged', ctx)
-    if (contact.dnd_status === 'dnd') return refusal('dnd', ctx)
+    if (await onDndList(contact)) return refusal('dnd', ctx)
     const q = (await agentCallQuota(contact.id, limits, now)) ?? (await taskQuota(contact.id, limits))
     if (q) return refusal(q, ctx)
     if (!run) return refusal('no_run', ctx)
