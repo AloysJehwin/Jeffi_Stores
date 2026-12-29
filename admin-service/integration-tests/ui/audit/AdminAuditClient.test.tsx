@@ -10,7 +10,7 @@ vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), use
 let filterQuery = ''
 vi.mock('@/components/admin/kit/list-filters', () => ({
   useFilterQuery: () => filterQuery,
-  ListFilters: ({ entity, exportable, windowDays }: any) => <div data-window={windowDays}>filters:{entity}:{String(exportable)}</div>,
+  ListFilters: ({ entity, exportable, windowDays, children }: any) => <div data-window={windowDays}>filters:{entity}:{String(exportable)}{children}</div>,
 }))
 vi.mock('@admin/app/(admin)/admin/audit/AuditLoadingParts', () => ({ LogRowsSkeleton: () => <div>log-skeleton</div> }))
 vi.mock('@/components/admin/channels/ui', () => ({
@@ -149,6 +149,19 @@ describe('AdminAuditClient', () => {
     expect(await screen.findByTitle('mail-m1')).toHaveAttribute('srcdoc', '<p>Hello</p>')
     expect(fetchMock).toHaveBeenCalledWith('/api/admin/audit/mail-log/m1', { credentials: 'include' })
     expect(screen.getByText('cc@x.test')).toBeInTheDocument()
+  })
+
+  it('mail log: on phones its refresh is one of the list tools, not a line of its own', async () => {
+    sp = new URLSearchParams('tab=mail_log')
+    render(asAdmin(<AdminAuditClient />))
+    await screen.findByText('Order shipped')
+    const [wide, phone] = screen.getAllByRole('button', { name: 'Refresh' })
+    expect(wide.parentElement).toHaveClass('max-md:hidden')
+    expect(phone.parentElement).toHaveClass('hidden', 'max-md:contents')
+    expect(phone.closest('[data-window]')).not.toBeNull()
+    const before = listCalls().length
+    fireEvent.click(phone)
+    await waitFor(() => expect(listCalls().length).toBeGreaterThan(before))
   })
 
   it('mail log: OTP bodies are redacted and failures show the error', async () => {

@@ -26,7 +26,7 @@ export function Card({ title, hint, action, children, flush }: { title?: ReactNo
           {action}
         </div>
       )}
-      <div data-card-pad="" className={flush ? '' : `px-4 pb-4 md:px-5 md:pb-5 ${title || action ? '' : 'pt-4 md:pt-5'}`}>
+      <div data-card-pad="" data-flush={flush ? '' : undefined} className={flush ? '' : `px-4 pb-4 md:px-5 md:pb-5 ${title || action ? '' : 'pt-4 md:pt-5'}`}>
         <InnerCards>{children}</InnerCards>
       </div>
     </section>

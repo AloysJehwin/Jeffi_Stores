@@ -1796,7 +1796,7 @@
       "openReturns": "Offene Rücksendeanfragen",
       "rtoInTransit": "RTO unterwegs",
       "unpaidOnline": "Unbezahlte Online-Bestellungen",
-      "awaitingPayment": "Rs {amount} warten auf Zahlung",
+      "awaitingPayment": "₹{amount} warten auf Zahlung",
       "service": "Service & Bewertungen",
       "openChats": "Offene Support-Chats",
       "chatsInRange": "Chats im Zeitraum",
@@ -7583,12 +7583,12 @@
     },
     "suppliers": {
       "payablesOverdue": {
-        "title": "Überfällige Lieferantenrechnungen über Rs {amount}",
+        "title": "Überfällige Lieferantenrechnungen über ₹{amount}",
         "sub": "{count, plural, one {{count} Rechnung} other {{count} Rechnungen}}"
       },
       "payablesDue": {
         "sub": "{count, plural, one {{count} Rechnung} other {{count} Rechnungen}}",
-        "title": "Rs {amount} in den nächsten {days} Tagen an Lieferanten fällig"
+        "title": "₹{amount} in den nächsten {days} Tagen an Lieferanten fällig"
       },
       "poOverdue": {
         "title": "{count, plural, one {{count} Einkaufsbestellung} other {{count} Einkaufsbestellungen}} über dem erwarteten Datum",
@@ -7885,7 +7885,7 @@
         "sub": "Ältester: {company}, vor {days} T."
       },
       "overdue": {
-        "title": "Rs {amount} von B2B-Käufern seit über {days} Tagen ausstehend",
+        "title": "₹{amount} von B2B-Käufern seit über {days} Tagen ausstehend",
         "sub": "{count, plural, one {{count} unbezahlte Bestellung} other {{count} unbezahlte Bestellungen}}",
         "titleAbroad": "{amount} von B2B-Käufern seit über {days} Tagen ausstehend"
       },
@@ -8049,7 +8049,7 @@
         "title": "{count, plural, one {{count} gesendete Einkaufsbestellung ohne erwartetes Lieferdatum} other {{count} gesendete Einkaufsbestellungen ohne erwartetes Lieferdatum}}"
       },
       "payables": {
-        "title": "Überfällige Lieferantenrechnungen über Rs {amount}",
+        "title": "Überfällige Lieferantenrechnungen über ₹{amount}",
         "sub": "{count, plural, one {{count} Rechnung} other {{count} Rechnungen}}"
       },
       "drafts": {

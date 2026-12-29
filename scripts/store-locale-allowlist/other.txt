@@ -53,7 +53,6 @@ packages/store-core/src/lib/setup-guide/how-to.ts money  # how-to texts of India
 packages/store-core/src/lib/setup-guide/registry.ts money  # the e-way bill and e-invoice steps need gst:read, an India-only scope, so a store abroad never sees them
 packages/store-core/src/lib/setup-guide/status.ts money  # fmtDate's en-IN day month year ('5 Jan 2027') reads the same abroad; the wallet balance is written in the wallet's own currency
 packages/store-core/src/lib/shared/automation-emails.ts money  # India's mails keep their whole-rupee prices as rendered; a store abroad's are reworded per recipient in its own currency (wordPrices, storeTemplate, storeWorth)
-packages/store-core/src/lib/shared/crm-insights-attention.ts money  # India's attention list keeps its Rs figure; a store abroad reads its own currency (moneyText)
 packages/store-core/src/lib/shared/cron-jobs.ts time  # label of the platform's own onboarding-reminder job (no tenant scope), which writes to Jeffi's owners on India's clock
 packages/store-core/src/lib/shared/customer-notes-notify.ts money  # India's English note mail keeps its en-IN date; a store abroad words it on its own clock (m.f.date)
 packages/store-core/src/lib/shared/daily-briefing.ts money  # India's briefing keeps whole rupees; a store abroad words amounts in its own currency (fmtMoney with data.currency)

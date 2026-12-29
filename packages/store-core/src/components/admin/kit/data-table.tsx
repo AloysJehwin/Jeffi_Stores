@@ -8,7 +8,7 @@ import { EmptyState, ErrorState, TableSkeleton, type EmptyStateProps } from './s
 import { InfiniteFooter, useReveal, useServerPages, type InfiniteControl, type LoadPage } from './infinite'
 import { Pager, usePagedRows, EMBEDDED_PAGE_SIZE, type PagerControl } from './pager'
 import { SortArrow, SortBar, useListSort, type SortType } from './list-sort'
-import { StackedCard } from './stacked-card'
+import { StackedCard, flushInset } from './stacked-card'
 import { ChosenCard, ColumnCard, TickCard, type CardHead } from './column-card'
 import { useExportRows } from '@/components/admin/export/export-rows'
 import { ListBusy } from './list-busy'
@@ -197,7 +197,7 @@ function useWide(from = 768): boolean | null {
 }
 
 const MobileCardRow = memo(function MobileCardRow<T>({ r, render }: { r: T; render: (r: T) => ReactNode }) {
-  return <div>{render(r)}</div>
+  return <>{render(r)}</> // No box around it: in a card the last one has no line under it (globals.css).
 }) as <T>(p: { r: T; render: (r: T) => ReactNode }) => ReactNode
 
 export function DataTable<T>(props: DataTableProps<T>) {
@@ -341,7 +341,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
         {toolbar}
       </DataToolbar>
     ) : (
-      <div className="flex flex-wrap items-center gap-2">
+      <div className={`flex flex-wrap items-center gap-2 ${bare ? flushInset : ''}`}>
         {search && (
           <div className="relative min-w-[200px] flex-1">
             <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
@@ -388,7 +388,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
     body = (
       <>
         {(mobile || mobileCard) && wide !== true && (
-          <div className={`space-y-3 ${lg ? 'lg:hidden' : 'md:hidden'} ${bare && mobileCard === autoCard ? 'px-3' : ''}`}>
+          <div className={`space-y-3 ${lg ? 'lg:hidden' : 'md:hidden'} ${bare && mobileCard && !mobile ? `${flushInset} max-md:[[data-card]_&>[data-list-card]]:!mt-0` : ''}`}>
             <SortBar cols={sortCols} sort={sortKey} dir={listSort.dir} onChange={listSort.set} count={countLine} chips={chips} busy={waiting} />
             <OwnColumnLines lines={ownCols.lines} card={card}>
               {typeof mobile === 'function'
@@ -490,7 +490,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
       </ListBusy>
       {wide === false && bar}
       {pagerCtl ? (
-        !loading && !props.error && (bare ? <Pager className="px-3 pb-3" control={pagerCtl} noun={noun} /> : <Pager dock control={pagerCtl} noun={noun} />)
+        !loading && !props.error && (bare ? <Pager className={`px-3 pb-3 ${flushInset}`} control={pagerCtl} noun={noun} /> : <Pager dock control={pagerCtl} noun={noun} />)
       ) : (
         !loading && !props.error && !firstPageError && (visible.length > 0 || control.hasMore || control.error) && <InfiniteFooter shown={visible.length} control={control} noun={noun} />
       )}

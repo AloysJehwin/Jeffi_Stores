@@ -222,10 +222,8 @@ export interface AttentionCounts {
 const RANK = { high: 0, medium: 1, low: 2 } as const
 
 export function buildAttention(c: AttentionCounts, cur: CrmKpis, prev: CrmKpis, currency: string = DEFAULT_CURRENCY): OverviewAttention[] {
-  // India keeps "Rs" and lakh grouping; a store abroad reads its own currency and grouping.
   const tag = numberTagFor(currency, 'en')
-  const rs = (n: number) =>
-    currency === DEFAULT_CURRENCY ? `Rs ${Math.round(n).toLocaleString(tag)}` : moneyText(Math.round(n), currency, { maximumFractionDigits: 0 })
+  const rs = (n: number) => moneyText(Math.round(n), currency, { maximumFractionDigits: 0 })
   const plural = (n: number, one: string, many: string) => `${n.toLocaleString(tag)} ${n === 1 ? one : many}`
   const out: OverviewAttention[] = []
   if (c.highValueQuiet > 0)

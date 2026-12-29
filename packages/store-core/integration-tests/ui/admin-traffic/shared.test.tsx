@@ -12,6 +12,8 @@ describe('traffic shared', () => {
     expect(screen.getByText('new')).toBeInTheDocument()
     rerender(<Change cur={50} prev={100} />)
     expect(screen.getByText('-50.0%')).toBeInTheDocument()
+    rerender(<Change cur={5000} prev={1} />)
+    expect(screen.getByText('>999%')).toBeInTheDocument()
   })
 
   it('PointChange shows percentage points or nothing when a rate is missing', () => {

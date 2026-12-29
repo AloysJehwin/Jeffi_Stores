@@ -48,6 +48,16 @@ describe('ConnectionsGear', () => {
     expect(screen.queryByText(/View only/)).toBeNull()
   })
 
+  it('opens the dialog at the page root, so it shows although a phone keeps the gear in the closed "…" menu', () => {
+    const { container } = render(
+      <ConnectionsGear title="Amazon Ads" scope="amazon_ads" state="none" open onOpenChange={vi.fn()}>
+        body
+      </ConnectionsGear>
+    )
+    expect(container).toContainElement(screen.getByRole('button', { name: /^Amazon Ads/ }))
+    expect(container).not.toContainElement(screen.getByRole('dialog', { name: 'Amazon Ads' }))
+  })
+
   it('closes from the X button, the backdrop and Escape, but not from inside the dialog', () => {
     const onOpenChange = vi.fn()
     render(

@@ -32,9 +32,10 @@ import { CATALOG, answer, json } from './catalog'
 let layouts = { mine: {}, store: {}, canPublish: false }
 const fetchMock = vi.fn((url: string, init?: RequestInit) => answer(url, init, layouts))
 let phone = false
+const media = (q: string) => ({ matches: phone && q.includes('max-width'), addEventListener: () => {}, removeEventListener: () => {} })
 beforeAll(() => {
   vi.stubGlobal('fetch', fetchMock)
-  vi.stubGlobal('matchMedia', (q: string) => ({ matches: phone && q.includes('max-width'), addEventListener: () => {}, removeEventListener: () => {} }))
+  vi.stubGlobal('matchMedia', media)
 })
 beforeEach(() => {
   phone = false
@@ -655,6 +656,8 @@ describe('useAdjustable', () => {
 })
 
 describe('the hint for touch screens', () => {
+  afterEach(() => void vi.stubGlobal('matchMedia', media))
+
   it('stands before the first card, once per device', () => {
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: q === '(pointer: coarse)', addEventListener: () => {}, removeEventListener: () => {} }))
     localStorage.removeItem('jeffi.adjust-hint.v1')
@@ -666,6 +669,17 @@ describe('the hint for touch screens', () => {
     first.unmount()
     render(<WidgetArea area="adjust.hint.kpis">{kpis}</WidgetArea>)
     expect(screen.queryByText('Press and hold a card to adjust it.')).toBeNull()
+  })
+
+  it('is one line of text on a phone, 16 above the first card', () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q === '(pointer: coarse)' || q.includes('max-width'), addEventListener: () => {}, removeEventListener: () => {} }))
+    localStorage.removeItem('jeffi.adjust-hint.v1')
+    render(<WidgetArea area="adjust.hint.kpis">{kpis}</WidgetArea>)
+    const hint = screen.getByText('Press and hold a card to adjust it.')
+    expect(hint.style.marginBottom).toBe('16px')
+    // No box around it, and its button (32 px, 44 to the finger) doesn't make the line higher.
+    expect(hint.className).toMatch(/max-md:bg-transparent max-md:p-0/)
+    expect(screen.getByRole('button', { name: 'Close' }).className).toMatch(/max-md:-my-2 max-md:h-control max-md:w-control max-md:hit-44/)
   })
 })
 

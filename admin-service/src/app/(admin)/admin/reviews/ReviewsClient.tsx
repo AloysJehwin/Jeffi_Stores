@@ -345,7 +345,7 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
                       {/* Review text */}
                       {review.title && <p className="font-semibold text-sm text-foreground mb-0.5 break-words">{review.title}</p>}
                       <p
-                        className={`text-sm text-foreground-secondary leading-relaxed whitespace-pre-wrap break-words ${!isExpanded ? 'line-clamp-3' : ''}`}
+                        className={`text-sm text-foreground-secondary leading-relaxed whitespace-pre-wrap break-words ${!isExpanded && review.comment.length > 160 ? 'line-clamp-3' : ''}`}
                       >
                         {review.comment}
                       </p>

@@ -106,7 +106,7 @@ describe('cards', () => {
       fireEvent.mouseEnter(container.querySelectorAll('rect[fill="transparent"]')[0])
       return screen.getByText(/250/).textContent
     }
-    expect(read()).toBe('Rs 250')
+    expect(read()).toBe('₹250')
     rerender(<KeyedTrendCard title="Spend" data={data} keys={['sms']} granularity="day" />)
     expect(read()).toBe('€250')
   })

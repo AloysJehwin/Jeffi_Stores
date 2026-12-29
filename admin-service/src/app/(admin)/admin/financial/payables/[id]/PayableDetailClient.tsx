@@ -41,7 +41,7 @@ function PaymentCard({ p }: { p: any }) {
   const formatDate = useDay()
   const money = useWholeMoney()
   return (
-    <div className="rounded-xl border border-border-default bg-surface-elevated p-4 space-y-1.5">
+    <div data-list-card="" className="rounded-xl border border-border-default bg-surface-elevated p-4 space-y-1.5">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs text-foreground-muted">{formatDate(p.payment_date)}</span>
         <span className="font-semibold text-foreground text-sm tabular-nums">{money(parseFloat(p.amount))}</span>

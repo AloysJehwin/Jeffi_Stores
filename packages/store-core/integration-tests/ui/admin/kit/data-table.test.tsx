@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, within } from '@testing-library/react'
+import postcss from 'postcss'
+import tailwindcss from 'tailwindcss'
 
 const push = vi.fn()
 let search = ''
@@ -35,6 +37,7 @@ vi.mock('@/components/admin/AdminTypeahead', () => ({
 }))
 
 import { DataTable, DataToolbar, type DataCol } from '@/components/admin/kit/data-table'
+import { Card } from '@/components/admin/kit/card'
 import { SelectionBar } from '@/components/admin/kit/selection-bar'
 import { useExportRowsSnapshot } from '@/components/admin/export/export-rows'
 
@@ -155,6 +158,26 @@ describe('DataTable (client mode)', () => {
     render(<DataTable rows={rows} cols={cols} rowKey={r => r.id} selectable mobileCard={r => <article>{`card ${r.name}`}</article>} />)
     expect(screen.getByText('card Alpha')).toBeInTheDocument()
     expect(screen.queryByRole('checkbox')).toBeNull()
+  })
+
+  // globals.css turns list cards in a card into rows with a line under all but the last.
+  it('in a card its phone cards are rows: from the edge of the title, with no gap between them', async () => {
+    media(false)
+    render(
+      <Card title="Items" flush>
+        <DataTable bare rows={rows} cols={cols} rowKey={r => r.id} mobileCard={r => <article data-list-card="">{`card ${r.name}`}</article>} />
+      </Card>
+    )
+    const list = screen.getByText('card Bravo').parentElement!
+    expect(list.lastElementChild).toHaveTextContent('card Charlie')
+    expect(list.closest('[data-flush]')).not.toBeNull()
+    const css = await postcss([tailwindcss({ content: [{ raw: list.className }], corePlugins: { preflight: false } })]).process('@tailwind utilities', { from: undefined })
+    const found: string[] = []
+    css.root.walkDecls(/^(padding-left|margin-top)$/, d => {
+      const { selector } = d.parent as postcss.Rule
+      if (selector.startsWith('[data-')) found.push(`${selector.split(' ')[0]}${selector.endsWith('>[data-list-card]') ? ' row' : ''} ${d.prop}: ${d.value}`)
+    })
+    expect(found.sort()).toEqual(['[data-card] row margin-top: 0px', '[data-flush] padding-left: 1rem'])
   })
 })
 

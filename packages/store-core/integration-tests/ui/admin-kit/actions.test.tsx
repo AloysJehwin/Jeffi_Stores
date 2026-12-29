@@ -161,6 +161,11 @@ describe('DetailHeader on a phone', () => {
     }
   })
 
+  it('draws the letters of an avatar at the size of its small box', () => {
+    render(<DetailHeader title="X" media={<div className="h-12 w-12 text-lg">AR</div>} />)
+    expect(screen.getByText('AR').parentElement).toHaveClass('max-md:[&>:not(svg)]:!size-7', 'max-md:[&>:not(svg)]:!text-xs')
+  })
+
   it('with only facts "Details" is its own button, and with no status there is no status line', () => {
     render(<DetailHeader title="X" identifiers={[{ label: 'Id', value: 'abc' }]} />)
     expect(document.querySelector('[data-status-line]')).toBeNull()

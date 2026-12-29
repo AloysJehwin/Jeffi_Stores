@@ -194,9 +194,9 @@ describe('ScanClient', () => {
     expect(fetchMock).toHaveBeenCalledWith('/api/admin/products/by-sku?q=DR-18')
     expect(screen.getByText('Power Drill')).toBeInTheDocument()
     expect(screen.getByText('18V')).toBeInTheDocument()
-    expect(screen.getByText('Rs. 1180.00')).toBeInTheDocument()
-    expect(screen.getByText('Rs. 1500.00')).toBeInTheDocument()
-    expect(screen.getByText('Rs. 1000.00')).toBeInTheDocument()
+    expect(screen.getByText('₹1,180.00')).toBeInTheDocument()
+    expect(screen.getByText('₹1,500.00')).toBeInTheDocument()
+    expect(screen.getByText('₹1,000.00')).toBeInTheDocument()
     expect(screen.getByText('Bosch')).toBeInTheDocument()
     expect(screen.getByText('8901234567890')).toBeInTheDocument()
     expect(await screen.findByText('A-01-2')).toBeInTheDocument()
@@ -209,7 +209,7 @@ describe('ScanClient', () => {
     productRes = json(true, { item: { ...item, variant_id: null, variant_name: null, price_ex_gst: null, price_varies: true } })
     render(asAdmin(<ScanClient />))
     await scan('DR-18')
-    expect(await screen.findByText('From Rs. 1180.00')).toBeInTheDocument()
+    expect(await screen.findByText('From ₹1,180.00')).toBeInTheDocument()
   })
 
   it('shows "Not assigned to any shelf" when the stock lookup fails', async () => {

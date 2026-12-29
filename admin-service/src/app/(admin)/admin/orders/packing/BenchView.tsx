@@ -126,11 +126,14 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
   )
 
   const shownOrder = useRef<string | null>(null)
+  const workRef = useRef<HTMLElement>(null)
   useEffect(() => {
     const id = bench?.order.id ?? null
     if (id === shownOrder.current) return
     shownOrder.current = id
     onOrderChange?.(id)
+    // On a phone the order opens under the queue: bring its top into view.
+    if (id && window.matchMedia?.('(max-width: 767.98px)').matches) workRef.current?.scrollIntoView?.({ block: 'start' })
   }, [bench?.order.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Every scan and box is saved as it happens, so a draft is just the order left on its session.
@@ -352,14 +355,17 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
   const more = !!bench && moreFor === bench.order.id
   const moreLabel = flags.length ? kt('actions.moreChipsLabel', { count: flags.length }) : kt('actions.details')
 
+  // With no order open a phone, where the queue stands above, keeps only what the queue doesn't say itself.
+  const idle = canWrite || !queue.length ? 'max-md:hidden' : 'max-md:min-h-0'
+
   // Same split as the message templates page: the queue scrolls on its own, the open order fills the rest.
   return (
     <div className="grid grid-cols-1 gap-5 max-md:gap-4 lg:h-full lg:min-h-[28rem] lg:grid-cols-[320px_minmax(0,1fr)]">
       <QueueList queue={queue} activeOrderId={bench?.order.id ?? null} onOpen={openOrder} pick={pick} onTogglePick={() => setPick(p => !p)} bins={bins} highlightBin={bin} onBin={setBin} loading={!loaded} />
-      <section className="flex min-h-[28rem] min-w-0 flex-col overflow-hidden rounded-xl border border-border-default bg-surface-elevated lg:min-h-0">
+      <section ref={workRef} className={`flex min-h-[28rem] min-w-0 scroll-mt-4 flex-col overflow-hidden rounded-xl border border-border-default bg-surface-elevated lg:min-h-0 ${bench ? '' : idle}`}>
         {!bench ? (
-          <div className="flex flex-1 flex-col items-center justify-center gap-2 px-4 py-16 text-center">
-            <PackageOpen className="h-10 w-10 text-foreground-muted" />
+          <div className="flex flex-1 flex-col items-center justify-center gap-2 px-4 py-16 max-md:py-4 text-center">
+            <PackageOpen className="h-10 w-10 max-md:hidden text-foreground-muted" />
             <p className="text-sm font-medium text-foreground">{queue.length || !loaded ? (canWrite ? t('bench.pickOne') : t('bench.readOnly')) : t('bench.nothing')}</p>
           </div>
         ) : (

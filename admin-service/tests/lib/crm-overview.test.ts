@@ -126,7 +126,7 @@ describe('crm overview builders', () => {
   it("words a quiet high-value customer's lifetime value in the store's currency", () => {
     const cur = toKpis({ active_customers: 5, repeat_customers: 1, orders: 5, revenue: 100 })
     const counts = { highValueQuiet: 2, highValueQuietLtv: 123456, noSecondOrder: 0, criticalNoTask: 0, newLeads: 0 }
-    expect(buildAttention(counts, cur, cur)[0].sub).toContain('Rs 1,23,456')
+    expect(buildAttention(counts, cur, cur)[0].sub).toContain('₹1,23,456')
     expect(buildAttention(counts, cur, cur, 'EUR')[0].sub).toContain('€123,456')
   })
 })

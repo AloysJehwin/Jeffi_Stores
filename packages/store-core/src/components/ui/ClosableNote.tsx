@@ -50,7 +50,8 @@ function subscribe(onChange: () => void) {
 }
 
 /** A coloured note: two lines at most, "More" opens the rest, "×" closes it, and a closed note stays closed on this
- *  device (`id`: one per note and record, e.g. `order-cod:<id>`). A note that blocks the work (`blocking`) has no "×".
+ *  device (`id`: one per note and record, e.g. `order-cod:<id>`). A note that blocks the work (`blocking`) has no "×";
+ *  with `onClose` the "×" calls that and remembers nothing (a note about what just happened, due again the next time).
  *  `actions` (a pay button) stay under the text, never cut. docs/MOBILE_UI.md, "Notes". */
 export default function ClosableNote({
   id,
@@ -60,6 +61,7 @@ export default function ClosableNote({
   children,
   actions,
   blocking,
+  onClose,
   className = '',
 }: {
   id: string
@@ -69,6 +71,7 @@ export default function ClosableNote({
   children?: ReactNode
   actions?: ReactNode
   blocking?: boolean
+  onClose?: () => void
   className?: string
 }) {
   const t = useTranslations('ui.note')
@@ -105,7 +108,7 @@ export default function ClosableNote({
       {!blocking && (
         <button
           type="button"
-          onClick={() => rememberClosed(id)}
+          onClick={() => (onClose ? onClose() : rememberClosed(id))}
           aria-label={t('close')}
           title={t('close')}
           className="-my-1 flex h-control w-control shrink-0 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 max-md:relative max-md:hit-44"
