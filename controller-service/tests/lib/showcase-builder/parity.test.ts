@@ -117,7 +117,7 @@ const WISHES = [
   'remove the reviews',
   'put the questions above the services',
   'show the services differently',
-  'change the headline to "Fresh every morning"',
+  'the button should say "Order now"',
   'change the colours',
   'bring back the reviews',
   'make it look more elegant',
@@ -138,11 +138,11 @@ describe('the call and the portal', () => {
   })
 
   it('leave with the portal buttons the page the same words leave on the call', async () => {
-    const call = await byCall(['remove the reviews', 'show the services differently', 'change the headline to "Fresh every morning"', 'bring back the reviews'])
+    const call = await byCall(['remove the reviews', 'show the services differently', 'the button should say "Order now"', 'bring back the reviews'])
     const portal = await byPortal([
       { action: 'hide', kind: 'reviews' },
       { action: 'section', kind: 'services', version: 'next' },
-      { action: 'word', key: 'headline', text: 'Fresh every morning' },
+      { action: 'word', key: 'cta', text: 'Order now' },
       { action: 'show', kind: 'reviews' },
     ])
     expect(portal).toEqual(call)
