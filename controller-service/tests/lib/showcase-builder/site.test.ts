@@ -135,6 +135,19 @@ describe('saveShowcaseDetails, the map link', () => {
     expect(m.updateShowcase.mock.calls[0][1].business).toMatchObject({ hours: '9 to 6', mapUrl: SHORT, mapPin: pin, language: 'ta' })
   })
 
+  it('the form sends the link back as it came in, trimmed or emptied, and never the pin or the language', () => {
+    const site = { id: SITE, slug: 'lens', business: { name: 'Lens & Light', mapUrl: SHORT, mapPin: { from: SHORT, lat: 13.05, lng: 80.25 }, language: 'ta' } }
+    const f = formFromSite(site as unknown as ClientSite).business
+    expect(f.mapUrl).toBe(SHORT)
+    const back = businessFromForm(f)
+    expect(back.mapUrl).toBe(SHORT)
+    expect(back).not.toHaveProperty('mapPin')
+    expect(back).not.toHaveProperty('language')
+    expect(businessFromForm({ ...f, mapUrl: `  ${SHORT} ` }).mapUrl).toBe(SHORT)
+    expect(businessFromForm({ ...f, mapUrl: '' }).mapUrl).toBe('')
+    expect(formFromSite({ ...site, business: { name: 'Lens & Light' } } as unknown as ClientSite).business.mapUrl).toBe('')
+  })
+
   it('with the form’s copy, a link left as it was keeps the one written meanwhile, and an emptied one goes with its pin', async () => {
     const placePin = { from: PLACE, lat: 13.0512, lng: 80.2489 }
     const shortPin = { from: SHORT, lat: 13.0512, lng: 80.2489 }
