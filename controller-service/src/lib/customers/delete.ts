@@ -151,13 +151,18 @@ const STEPS: Record<DeleteStep, (pool: Q, tenantId: string, payer: Payer, record
     }
   },
   // The sites and their addresses: site-{slug} is free again, own domains stop pointing here. Leads, versions, visits
-  // and preview links go with each site (foreign keys).
+  // and preview links are named too: live may lack the foreign keys that take them along.
   sites: async (pool, id) => {
     const r = await pool.query(
       `WITH s AS (SELECT id FROM showcase_sites WHERE tenant_id = $1),
             d AS (DELETE FROM tenant_custom_domains WHERE showcase_site_id IN (SELECT id FROM s) RETURNING 1),
             tr AS (DELETE FROM showcase_translations WHERE site_id IN (SELECT id FROM s) RETURNING 1),
             st AS (DELETE FROM site_studio_sessions WHERE site_id IN (SELECT id FROM s) RETURNING 1),
+            l AS (DELETE FROM showcase_leads WHERE site_id IN (SELECT id FROM s)),
+            v AS (DELETE FROM showcase_site_revisions WHERE site_id IN (SELECT id FROM s)),
+            p AS (DELETE FROM showcase_preview_tokens WHERE site_id IN (SELECT id FROM s)),
+            e AS (DELETE FROM showcase_events WHERE site_id IN (SELECT id FROM s)),
+            vs AS (DELETE FROM showcase_sessions WHERE site_id IN (SELECT id FROM s)),
             x AS (DELETE FROM showcase_sites WHERE id IN (SELECT id FROM s) RETURNING 1)
        SELECT (SELECT count(*) FROM x) AS sites, (SELECT count(*) FROM d) AS domains`,
       [id]

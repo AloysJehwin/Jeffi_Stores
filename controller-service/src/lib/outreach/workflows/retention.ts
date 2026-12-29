@@ -1,5 +1,6 @@
 import { outreachPool } from '../db'
 import { recordEvent } from '../events'
+import { deleteRuns } from './run-rows'
 import { getWorkflowRow, WorkflowError } from './store'
 import type { WorkflowActor, WorkflowGlobalSettings } from './types'
 
@@ -56,7 +57,7 @@ export async function updateGlobalSettings(patch: { retentionDays?: number; aler
   return getGlobalSettings()
 }
 
-/** Purges finished runs (steps and logs cascade) and orphaned executions past retention; at most hourly unless forced. */
+/** Purges finished runs (with their steps and logs) and orphaned executions past retention; at most hourly unless forced. */
 export async function cleanupWorkflowData(o: { force?: boolean; now?: Date } = {}): Promise<{ runs: number; executions: number; at: string } | null> {
   const db = outreachPool()
   let runs = 0
@@ -78,15 +79,16 @@ export async function cleanupWorkflowData(o: { force?: boolean; now?: Date } = {
       days = claim.rows[0].retention_days
     }
     for (let i = 0; i < MAX_BATCHES; i++) {
-      const del = await db.query(
-        `DELETE FROM workflow_runs WHERE id IN (
+      const gone = await deleteRuns(
+        db,
+        `id IN (
            SELECT r.id FROM workflow_runs r JOIN workflows w ON w.id = r.workflow_id
            WHERE r.status IN ('completed','failed','cancelled') AND r.finished_at IS NOT NULL AND r.annotation IS NULL
              AND r.finished_at < now() - make_interval(days => COALESCE((w.settings->>'retentionDays')::int, $1))
            LIMIT ${BATCH})`,
         [days]
       )
-      const n = del.rowCount ?? 0
+      const n = gone.length
       runs += n
       if (n < BATCH) break
     }
@@ -102,6 +104,7 @@ export async function cleanupWorkflowData(o: { force?: boolean; now?: Date } = {
     await db.query(`DELETE FROM workflow_events WHERE status IN ('delivered', 'expired') AND COALESCE(delivered_at, created_at) < now() - interval '7 days'`).catch(() => {})
     // Insights (WP4.2): the daily stats outlive the runs; they go after 400 days.
     await db.query(`DELETE FROM workflow_stats_daily WHERE day < (now() AT TIME ZONE 'Asia/Kolkata')::date - 400`).catch(() => {})
+    await import('../reply-files').then(f => f.eraseLeftFiles()).catch(e => console.error('[outreach] files of erased contacts are still there:', (e as Error)?.message))
   } catch (e) {
     console.error('[workflow] cleanup failed', e)
   }

@@ -8,6 +8,7 @@ import type { DndTick } from './dnd-gate'
 import { coerceRow, subjectInput, workflowInputs, type WorkflowInput } from './inputs'
 import type { RecipientDisplay } from './recipient'
 import { cancelRun, listRuns, startRun, type RunSubjectInput, type WorkflowRunListRow } from './runs'
+import { deleteRuns } from './run-rows'
 import { getVersion, getWorkflowRow, WorkflowError } from './store'
 import { snapshotDraftForTest } from './test-version'
 import type { WorkflowActor, WorkflowGraph } from './types'
@@ -528,7 +529,7 @@ export async function deleteExecution(id: string, actor: WorkflowActor): Promise
       await client.query('ROLLBACK')
       return null
     }
-    const runs = (await client.query(`DELETE FROM workflow_runs WHERE execution_id = $1`, [id])).rowCount ?? 0
+    const runs = (await deleteRuns(client, `execution_id = $1`, [id])).length
     // Cancel above turned the series' waiting occurrences to cancelled; never started, they hold only the rows.
     const occurrences =
       (

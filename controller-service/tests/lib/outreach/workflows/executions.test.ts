@@ -642,14 +642,14 @@ describe('deleteExecution', () => {
       if (s.startsWith('SELECT id FROM workflow_runs')) return { rows: [{ id: 'r1' }] }
       if (s.startsWith('SELECT e.*')) return { rows: [{ ...execRow, status: 'cancelled' }] }
       if (s.startsWith('SELECT id, workflow_id, parent_id FROM workflow_executions')) return { rows: [{ id: 'e1', workflow_id: 'w1', parent_id: 'root' }] }
-      if (s.startsWith('DELETE FROM workflow_runs')) return { rows: [], rowCount: 3 }
+      if (s.startsWith('WITH gone AS (DELETE FROM workflow_runs')) return { rows: [{ id: 'r1' }, { id: 'r2' }, { id: 'r3' }] }
       if (s.startsWith('DELETE FROM workflow_executions WHERE id <>')) return { rows: [], rowCount: 2 }
       if (s.startsWith('DELETE FROM workflow_executions WHERE id = $1')) return { rows: [], rowCount: 1 }
       return { rows: [] }
     })
     expect(await deleteExecution('e1', actor)).toEqual({ runs: 3, occurrences: 2 })
     expect(h.cancelRun).toHaveBeenCalledWith('r1', actor)
-    expect(sqlCalls('DELETE FROM workflow_runs')[0][1]).toEqual(['e1'])
+    expect(sqlCalls('WITH gone AS (DELETE FROM workflow_runs WHERE execution_id = $1')[0][1]).toEqual(['e1'])
     expect(sqlCalls('DELETE FROM workflow_executions WHERE id <>')[0][1]).toEqual(['e1', 'root'])
     expect(sqlCalls('DELETE FROM workflow_executions WHERE id = $1')[0][1]).toEqual(['e1'])
     expect(sqlCalls('COMMIT')).toHaveLength(1)

@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { readFileSync } from 'fs'
+import path from 'path'
 
 const reg = vi.hoisted(() => ({
   controlPlanePool: vi.fn(),
@@ -166,6 +168,17 @@ describe('deleteCustomer', () => {
     expect(await deleteCustomer(ID, { actor, walletAckInr: 200 })).toEqual({ ok: false, error: 'walletNotAcknowledged' })
     expect(query.mock.calls.some(c => /UPDATE tenants/.test(c[0]))).toBe(false)
     expect(await deleteCustomer(ID, { actor, walletAckInr: 250 })).toMatchObject({ ok: true, recordRemoved: false })
+  })
+
+  // Live lacks many of our foreign keys: what they would take along has to be named.
+  it('names every table whose rows hang on a site', async () => {
+    const query = fakePool({ sites: [{ slug: 'acme', domains: null }] })
+    await deleteCustomer(ID, { actor })
+    const sql = query.mock.calls.map(c => c[0] as string).find(q => /DELETE FROM showcase_sites/.test(q))!
+    const keys = readFileSync(path.resolve(__dirname, '../../../../showcase-service/database/platform-only/foreign-keys.sql'), 'utf8')
+    const hang = [...keys.matchAll(/ALTER TABLE ONLY public\.(\w+)\s+ADD CONSTRAINT \w+ FOREIGN KEY \([\w, ]+\) REFERENCES public\.showcase_(?:sites|sessions)\([\w, ]+\) ON DELETE CASCADE/g)].map(k => k[1])
+    expect(hang.length).toBeGreaterThan(3)
+    expect(hang.filter(t => !sql.includes(`DELETE FROM ${t} WHERE site_id IN`))).toEqual([])
   })
 
   it('runs every step in order, ends the subscription, keeps the record and logs start and end', async () => {

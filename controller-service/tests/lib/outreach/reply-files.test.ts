@@ -4,16 +4,16 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 const h = vi.hoisted(() => ({
   getWhatsAppProvider: vi.fn(), downloadMedia: vi.fn(),
   getFileRow: vi.fn(), readFileBytes: vi.fn(), storeFile: vi.fn(), ensureSystemFolder: vi.fn(),
-  query: vi.fn(), queryMany: vi.fn(), queryOne: vi.fn(), bumpUsage: vi.fn(), del: vi.fn(),
+  tx: vi.fn(), queryMany: vi.fn(), queryOne: vi.fn(), bumpUsage: vi.fn(), del: vi.fn(),
 }))
 vi.mock('@/lib/shared/messaging', () => ({ getWhatsAppProvider: h.getWhatsAppProvider }))
 vi.mock('@/lib/drive/files', () => ({ getFileRow: h.getFileRow, readFileBytes: h.readFileBytes, storeFile: h.storeFile }))
 vi.mock('@/lib/drive/folders', () => ({ ensureSystemFolder: h.ensureSystemFolder }))
-vi.mock('@/lib/shared/db', () => ({ query: h.query, queryMany: h.queryMany, queryOne: h.queryOne }))
+vi.mock('@/lib/shared/db', () => ({ queryMany: h.queryMany, queryOne: h.queryOne, withTransaction: (fn: (db: unknown) => unknown) => fn({ query: h.tx }) }))
 vi.mock('@/lib/vault/files', () => ({ bumpUsage: h.bumpUsage }))
 vi.mock('@/lib/vault/storage', () => ({ getStorageDriver: () => ({ delete: h.del }) }))
 
-import { eraseKeptFiles, isKeptSticker, keepReplyMedia, keptBytes, keptFile, keptFiles, mediaUrl } from '@controller/lib/outreach/reply-files'
+import { eraseKeptFiles, eraseLeftFiles, isKeptSticker, keepReplyMedia, keptBytes, keptFile, keptFiles, mediaUrl } from '@controller/lib/outreach/reply-files'
 import type { InboundMediaRef } from '@controller/lib/outreach/reply-media'
 
 const CID = '11111111-1111-1111-1111-111111111111'
@@ -40,7 +40,6 @@ beforeEach(() => {
   h.storeFile.mockImplementation(async (i: { name: string; mime: string; bytes: Buffer }) =>
     row({ id: i.name === 'menu.pdf' ? F2 : F1, name: i.name, mime_type: i.mime, size_bytes: String(i.bytes.length) })
   )
-  h.query.mockResolvedValue({ rows: [], rowCount: 1 })
   h.bumpUsage.mockResolvedValue(undefined)
   h.del.mockResolvedValue(undefined)
 })
@@ -51,8 +50,9 @@ describe('keepReplyMedia', () => {
     const out = await keepReplyMedia(contact, [image, pdf], { ...opts, number: 'ecom' })
     expect(h.getWhatsAppProvider).toHaveBeenCalledWith('ecom')
     expect(h.downloadMedia.mock.calls.map(c => c[0])).toEqual(['MEDIA1', 'MEDIA2'])
-    expect(h.ensureSystemFolder).toHaveBeenNthCalledWith(1, 'outreach', 'Outreach', { visibility: 'team' })
-    expect(h.ensureSystemFolder).toHaveBeenNthCalledWith(2, `outreach:${CID}`, 'Test Bakery', { parentId: 'folder-root', visibility: 'team' })
+    // Private: what strangers send is not for everybody with access to the flagship's Drive.
+    expect(h.ensureSystemFolder).toHaveBeenNthCalledWith(1, 'outreach', 'Outreach', { visibility: 'private' })
+    expect(h.ensureSystemFolder).toHaveBeenNthCalledWith(2, `outreach:${CID}`, 'Test Bakery', { parentId: 'folder-root', visibility: 'private' })
     expect(h.storeFile).toHaveBeenCalledWith({ bytes: BYTES, name: 'photo-12345678.jpg', mime: 'image/jpeg', folderId: 'folder-contact', source: 'whatsapp', maxBytes: 5 * MB })
     expect(h.storeFile).toHaveBeenCalledWith({ bytes: BYTES, name: 'menu.pdf', mime: 'application/pdf', folderId: 'folder-contact', source: 'whatsapp', maxBytes: 100 * MB })
     expect(out).toEqual([
@@ -213,39 +213,50 @@ describe('keptFiles and keptBytes', () => {
 })
 
 describe('eraseKeptFiles', () => {
+  const inFolder = (files: unknown[]) => h.tx.mockImplementation(async (sql: string) => ({ rows: sql.startsWith('SELECT id FROM drive_folders') ? [{ id: 'folder-contact' }] : sql.startsWith('DELETE FROM drive_files') ? files : [] }))
+  const files = [
+    row({ id: F1, storage_key: 'drive/f1.jpg', thumbnail_key: 'drive/f1.thumb.webp', size_bytes: '2048' }),
+    row({ id: F2, storage_key: 'drive/f2.pdf', thumbnail_key: null, size_bytes: '100', deleted_at: '2026-12-01T00:00:00Z' }),
+  ]
+
   it('is 0 when the contact has no folder', async () => {
-    h.queryOne.mockResolvedValue(null)
+    h.tx.mockResolvedValue({ rows: [] })
     expect(await eraseKeptFiles(CID)).toBe(0)
-    expect(h.queryOne).toHaveBeenCalledWith(expect.stringContaining('FROM drive_folders WHERE system_key = $1'), [`outreach:${CID}`])
-    expect(h.queryMany).not.toHaveBeenCalled()
-    expect(h.query).not.toHaveBeenCalled()
+    expect(h.tx.mock.calls).toEqual([[expect.stringMatching(/FROM drive_folders WHERE system_key = \$1 FOR UPDATE$/), [`outreach:${CID}`]]])
     expect(h.del).not.toHaveBeenCalled()
+    expect(h.bumpUsage).not.toHaveBeenCalled()
   })
 
-  it('deletes every file (trashed ones too) with its object, thumbnail and usage, then the folder', async () => {
-    h.queryOne.mockResolvedValue({ id: 'folder-contact' })
-    h.queryMany.mockResolvedValue([
-      row({ id: F1, storage_key: 'drive/f1.jpg', thumbnail_key: 'drive/f1.thumb.webp', size_bytes: '2048' }),
-      row({ id: F2, storage_key: 'drive/f2.pdf', thumbnail_key: null, size_bytes: '100', deleted_at: '2026-12-01T00:00:00Z' }),
-    ])
+  it('holds the folder, deletes every file (trashed ones too) with its object and thumbnail, then the folder and the usage', async () => {
+    inFolder(files)
     expect(await eraseKeptFiles(CID)).toBe(2)
-    expect(h.queryMany).toHaveBeenCalledWith(expect.stringContaining('FROM drive_files WHERE folder_id = $1'), ['folder-contact'])
-    expect(h.del.mock.calls.map(c => c[0])).toEqual(['drive/f1.jpg', 'drive/f1.thumb.webp', 'drive/f2.pdf'])
-    expect(h.query.mock.calls).toEqual([
-      ['DELETE FROM drive_files WHERE id = $1', [F1]],
-      ['DELETE FROM drive_files WHERE id = $1', [F2]],
+    expect(h.tx.mock.calls.slice(1)).toEqual([
+      ['DELETE FROM drive_files WHERE folder_id = $1 OR id = ANY($2::uuid[]) RETURNING *', ['folder-contact', []]],
       ['DELETE FROM drive_folders WHERE id = $1', ['folder-contact']],
     ])
-    expect(h.bumpUsage.mock.calls).toEqual([[-2048, -1], [-100, -1]])
+    expect(h.del.mock.calls.map(c => c[0])).toEqual(['drive/f1.jpg', 'drive/f1.thumb.webp', 'drive/f2.pdf'])
+    expect(h.bumpUsage.mock.calls).toEqual([[-2148, -2]])
   })
 
-  it('goes on when the storage cannot delete an object', async () => {
-    h.queryOne.mockResolvedValue({ id: 'folder-contact' })
-    h.queryMany.mockResolvedValue([row({ thumbnail_key: 'drive/f1.thumb.webp' })])
-    h.del.mockRejectedValue(new Error('NoSuchKey'))
-    expect(await eraseKeptFiles(CID)).toBe(1)
-    expect(h.del).toHaveBeenCalledTimes(2)
-    expect(h.query).toHaveBeenCalledWith('DELETE FROM drive_files WHERE id = $1', [F1])
-    expect(h.bumpUsage).toHaveBeenCalledWith(-2048, -1)
+  it('takes the files kept while the contact was erased, when their folder is gone already', async () => {
+    h.tx.mockImplementation(async (sql: string) => ({ rows: sql.startsWith('DELETE FROM drive_files') ? [files[0]] : [] }))
+    expect(await eraseKeptFiles(CID, [F1])).toBe(1)
+    expect(h.tx.mock.calls.slice(1)).toEqual([[expect.stringContaining('DELETE FROM drive_files'), [null, [F1]]]])
+    expect(h.del.mock.calls.map(c => c[0])).toEqual(['drive/f1.jpg', 'drive/f1.thumb.webp'])
+  })
+
+  it('fails inside its transaction when the storage does, so the rows stay for the next try', async () => {
+    inFolder(files)
+    h.del.mockRejectedValueOnce(new Error('storage down'))
+    await expect(eraseKeptFiles(CID)).rejects.toThrow('storage down')
+    expect(h.bumpUsage).not.toHaveBeenCalled()
+  })
+
+  it('eraseLeftFiles does the same for contacts that are gone', async () => {
+    h.queryMany.mockResolvedValue([{ contact_id: CID }, { contact_id: OTHER }])
+    inFolder([files[0]])
+    expect(await eraseLeftFiles()).toBe(2)
+    expect(h.queryMany).toHaveBeenCalledWith(expect.stringContaining('NOT EXISTS (SELECT 1 FROM outreach_contacts'))
+    expect(h.tx.mock.calls.filter(c => c[0].startsWith('SELECT')).map(c => c[1])).toEqual([[`outreach:${CID}`], [`outreach:${OTHER}`]])
   })
 })

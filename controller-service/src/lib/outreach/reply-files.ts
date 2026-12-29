@@ -2,14 +2,15 @@ import 'server-only'
 import { getWhatsAppProvider } from '@/lib/shared/messaging'
 import { getFileRow, readFileBytes, storeFile, type DriveFileRow } from '@/lib/drive/files'
 import { ensureSystemFolder } from '@/lib/drive/folders'
-import { query, queryMany, queryOne } from '@/lib/shared/db'
+import { queryMany, queryOne, withTransaction } from '@/lib/shared/db'
 import { bumpUsage } from '@/lib/vault/files'
 import { getStorageDriver } from '@/lib/vault/storage'
 import { notKept, type InboundMediaRef, type ReplyMedia, type ReplyMediaKind } from './reply-media'
 
-// The files a contact sent on WhatsApp, kept in the platform's Drive under Outreach/<contact> (team visibility, like the
-// support inbox's chats): private, served to the team by /api/admin/ecom/outreach/contacts/<id>/media/<file>. Only a copy
-// placed on their site is public (site-picture.ts). A file that cannot be kept never stops the message.
+// The files a contact sent on WhatsApp, kept in the platform's Drive under Outreach/<contact>. The folders are private:
+// in the Drive only platform admins see them (the flagship's staff share that Drive), and the outreach team gets a file
+// by its id from /api/admin/ecom/outreach/contacts/<id>/media/<file>. Only a copy placed on their site is public
+// (site-picture.ts). A file that cannot be kept never stops the message.
 
 // WhatsApp's own limits per kind; the Drive's cap (and the provider's download cap) still apply.
 const MB = 1024 * 1024
@@ -37,9 +38,9 @@ const bareMime = (m: string | null | undefined) => (m || '').split(';')[0].trim(
 
 /** Outreach/<business>: where a contact's files live. */
 async function contactFolder(c: Contact): Promise<string> {
-  const root = await ensureSystemFolder('outreach', 'Outreach', { visibility: 'team' })
+  const root = await ensureSystemFolder('outreach', 'Outreach', { visibility: 'private' })
   const name = [c.business_name, c.owner_name].map(s => s?.trim()).find(Boolean) || `Contact ${c.id.slice(0, 8)}`
-  return ensureSystemFolder(folderKey(c.id), name, { parentId: root, visibility: 'team' })
+  return ensureSystemFolder(folderKey(c.id), name, { parentId: root, visibility: 'private' })
 }
 
 function fileName(r: InboundMediaRef, sid: string | null, i: number, mime: string): string {
@@ -106,21 +107,31 @@ export async function keptFiles(contactId: string, opts: { kind?: string; limit?
 
 export const keptBytes = (f: DriveFileRow) => readFileBytes(f)
 
-/** Erasing a contact: every file kept from them (trashed ones too) and their folder. How many files went. */
-export async function eraseKeptFiles(contactId: string): Promise<number> {
-  const folder = await queryOne<{ id: string }>(`SELECT id FROM drive_folders WHERE system_key = $1`, [folderKey(contactId)])
-  if (!folder) return 0
-  const rows = await queryMany<DriveFileRow>(`SELECT * FROM drive_files WHERE folder_id = $1`, [folder.id])
+/** Erasing a contact: every file kept from them (trashed ones too) and their folder. `ids`: files kept meanwhile. How many files went. */
+export async function eraseKeptFiles(contactId: string, ids: string[] = []): Promise<number> {
   const driver = getStorageDriver()
+  const rows = await withTransaction(async db => {
+    // The folder is held: a file still being stored waits, then finds no folder and removes itself (storeFile).
+    const folder = (await db.query<{ id: string }>(`SELECT id FROM drive_folders WHERE system_key = $1 FOR UPDATE`, [folderKey(contactId)])).rows[0]
+    if (!folder && !ids.length) return []
+    const files = (await db.query<DriveFileRow>(`DELETE FROM drive_files WHERE folder_id = $1 OR id = ANY($2::uuid[]) RETURNING *`, [folder?.id ?? null, ids])).rows
+    if (folder) await db.query(`DELETE FROM drive_folders WHERE id = $1`, [folder.id])
+    // Before the commit: when the storage fails, the rows stay and the clean-up tries again.
+    await Promise.all(files.flatMap(f => [f.storage_key, f.thumbnail_key]).map(k => k && driver.delete(k)))
+    return files
+  })
+  // A trashed file still counts until it is purged (drive purgeTrash).
+  if (rows.length) await bumpUsage(-rows.reduce((n, f) => n + Number(f.size_bytes), 0), -rows.length)
+  return rows.length
+}
+
+/** What is left of contacts already erased, because their files could not be removed then. How many files went. */
+export async function eraseLeftFiles(): Promise<number> {
+  const left = await queryMany<{ contact_id: string }>(
+    `SELECT substring(d.system_key from 10) AS contact_id FROM drive_folders d
+      WHERE d.system_key LIKE 'outreach:%' AND NOT EXISTS (SELECT 1 FROM outreach_contacts c WHERE c.id::text = substring(d.system_key from 10)) LIMIT 20`
+  )
   let gone = 0
-  for (const r of rows) {
-    await driver.delete(r.storage_key).catch(() => {})
-    if (r.thumbnail_key) await driver.delete(r.thumbnail_key).catch(() => {})
-    await query(`DELETE FROM drive_files WHERE id = $1`, [r.id])
-    // A trashed file still counts until it is purged (drive purgeTrash).
-    await bumpUsage(-Number(r.size_bytes), -1)
-    gone++
-  }
-  await query(`DELETE FROM drive_folders WHERE id = $1`, [folder.id])
+  for (const { contact_id } of left) gone += await eraseKeptFiles(contact_id)
   return gone
 }

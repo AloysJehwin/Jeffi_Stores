@@ -128,6 +128,8 @@ describe.skipIf(!API_DB_ENABLED)('deleting a customer without a store (real DB)'
     const lines = (await cp.query(`SELECT ref, status FROM billing_lines WHERE tenant_id = $1 ORDER BY ref`, [tenantA])).rows
     expect(lines.map((l: { status: string }) => l.status)).toEqual(['ended', 'ended'])
 
+    expect((await cp.query(`SELECT count(*)::int AS n FROM showcase_leads WHERE site_id = $1`, [paidSite.id])).rows).toEqual([{ n: 0 }])
+
     // Logins went with the keys; the papers and payments stay with the closed record.
     expect(await count('tenant_integration_credentials', tenantA)).toBe(0)
     expect(await count('tenant_social_accounts', tenantA)).toBe(0)
