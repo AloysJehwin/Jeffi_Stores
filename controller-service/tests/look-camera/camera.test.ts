@@ -112,4 +112,13 @@ describe("the browser's pipe", () => {
     p.close(new Error('the browser closed'))
     await expect(waiting).rejects.toThrow('the browser closed')
   })
+
+  it('fails what waits and what is sent later when the browser resets the pipe, without throwing', async () => {
+    const { p, read, sent } = pipe()
+    const waiting = p.send('Page.navigate')
+    read.emit('error', Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' }))
+    await expect(waiting).rejects.toThrow('ECONNRESET')
+    await expect(p.send('Page.captureScreenshot')).rejects.toThrow('ECONNRESET')
+    expect(sent).toHaveLength(1)
+  })
 })

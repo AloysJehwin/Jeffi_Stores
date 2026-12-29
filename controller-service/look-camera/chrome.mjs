@@ -105,8 +105,12 @@ export class Pipe {
     this.n = 0
     this.waiting = new Map()
     this.handlers = new Map()
+    this.dead = null
     const dec = new StringDecoder('utf8')
     let buf = ''
+    // A browser that dies resets the pipe: what waits fails, nothing throws.
+    read.on('error', err => this.close(err))
+    write.on?.('error', err => this.close(err))
     read.on('data', chunk => {
       buf += dec.write(chunk)
       for (let i = buf.indexOf('\0'); i >= 0; i = buf.indexOf('\0')) {
@@ -132,6 +136,7 @@ export class Pipe {
   }
 
   send(method, params = {}, sessionId) {
+    if (this.dead) return Promise.reject(this.dead)
     const id = ++this.n
     return new Promise((resolve, reject) => {
       this.waiting.set(id, { resolve, reject })
@@ -144,8 +149,9 @@ export class Pipe {
     return () => this.handlers.set(method, (this.handlers.get(method) ?? []).filter(x => x !== f))
   }
 
-  /** The browser is gone: everything waiting fails. */
+  /** The browser is gone: everything waiting fails, and so does anything sent later. */
   close(err) {
+    this.dead ??= err
     for (const w of this.waiting.values()) w.reject(err)
     this.waiting.clear()
   }
