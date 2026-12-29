@@ -28,10 +28,10 @@ export async function POST(request: NextRequest) {
   const body = (await readJson(request)) ?? {}
   const opened = await openThemeStudio(owner.id, 'store')
   if (!opened.ok) return fail(opened.error, opened.status, opened.code ? { code: opened.code } : undefined)
-  if (body.action === 'open') return NextResponse.json(studioView(opened.session))
+  if (body.action === 'open') return NextResponse.json(await studioView(opened.session))
   if (body.action !== 'apply') return fail('Unknown action.')
   if (!(await themeAllowed(owner.id, opened.session))) return fail(PAY_FIRST, 402, { code: 'pay_first' })
   const applied = await applyTheme(opened.session, body.theme, { replace: body.replace === true })
   if (!applied.ok) return fail(applied.error, applied.status, applied.code ? { code: applied.code } : undefined)
-  return NextResponse.json(studioView(applied.session))
+  return NextResponse.json(await studioView(applied.session))
 }

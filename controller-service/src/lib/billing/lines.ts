@@ -1,9 +1,9 @@
 import 'server-only'
 import type { PoolClient } from 'pg'
+import { SHOWCASE_PRICES_INR } from '@jeffi/pricing'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { AD_FREE_PRICE_INR } from '@/lib/billing/ad-free'
 import { getMessagingAddonPricing } from '@/lib/billing/messaging-addon'
-import { SHOWCASE_MULTILINGUAL_PRICE_INR, SHOWCASE_PRICE_INR } from '@/lib/showcase/types'
 import { showcaseHost } from '@/lib/showcase/host'
 import type { BillingInterval } from '@controller/lib/payments/razorpay-subscriptions'
 import type { StoreMoney } from '@controller/lib/region/country-prices'
@@ -147,9 +147,9 @@ export const STORE_ONLY: readonly LineKind[] = ['store_plan', 'messaging_addon',
  */
 export async function listPricePaise(kind: LineKind, tenantId: string, m?: StoreMoney): Promise<number> {
   const priced = (inr: number, plan: { slug: string; size: string } | null = null) => (m ? lineMinor(m, kind, inr, plan) : Math.round(inr * 100))
-  if (kind === 'showcase_site') return priced(SHOWCASE_PRICE_INR)
+  if (kind === 'showcase_site') return priced(SHOWCASE_PRICES_INR.showcase_site)
   if (kind === 'ad_free') return priced(AD_FREE_PRICE_INR)
-  if (kind === 'showcase_multilingual') return priced(SHOWCASE_MULTILINGUAL_PRICE_INR)
+  if (kind === 'showcase_multilingual') return priced(SHOWCASE_PRICES_INR.showcase_multilingual)
   if (kind === 'messaging_addon') return priced((await getMessagingAddonPricing()).priceInr)
   const r = await controlPlanePool().query<{ price: string | null; fee: string | null; slug: string | null; preset: string | null }>(
     `SELECT c.price_inr_month AS price, p.monthly_price_inr AS fee, p.slug, c.preset FROM tenants t LEFT JOIN plans p ON p.id = t.plan_id

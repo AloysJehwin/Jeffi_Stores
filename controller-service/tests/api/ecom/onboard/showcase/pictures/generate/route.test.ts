@@ -51,6 +51,14 @@ describe('/api/ecom/onboard/showcase/pictures/generate', () => {
     expect(mockMake).toHaveBeenCalledWith(site, 'a cake', 'square', 20)
   })
 
+  it('takes the price with its currency, and answers what was charged in it', async () => {
+    const charged = { amount: 0.25, currency: 'USD', text: '$0.25' }
+    mockMake.mockResolvedValue({ ok: true, url: 'https://cdn.test/a.webp', alt: 'a cake', charged })
+    const res = await post({ siteId: 's-1', words: 'a cake', shape: 'square', price: { amount: 0.25, currency: 'USD' } })
+    expect(await res.json()).toEqual({ url: 'https://cdn.test/a.webp', alt: 'a cake', charged })
+    expect(mockMake).toHaveBeenCalledWith(site, 'a cake', 'square', { amount: 0.25, currency: 'USD' })
+  })
+
   it('passes a refusal on with its reason', async () => {
     mockMake.mockResolvedValue({ ok: false, status: 402, code: 'wallet_low', extra: { neededInr: 12 } })
     const res = await post({ siteId: 's-1', words: 'a cake', priceInr: 20 })

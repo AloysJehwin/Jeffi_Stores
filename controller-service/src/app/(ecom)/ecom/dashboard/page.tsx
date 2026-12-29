@@ -8,6 +8,7 @@ import { StatusPill } from '@controller/components/admin/ecom/EcomUI'
 import { TENANT_STATUS } from '@controller/components/admin/ecom/cells'
 import { serviceStates } from '@controller/lib/ecom/service-states'
 import { readTenantRegion } from '@controller/lib/region/tenant-region'
+import { pagePrices } from '../_ui/page-prices'
 import SiteReachabilityBadge from './SiteReachabilityBadge'
 import ServicesClient from './services/ServicesClient'
 import Hero, { type HeroAction } from './_components/overview/Hero'
@@ -46,13 +47,15 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
   // The greeting and the date follow the store's clock, its sales are in its currency.
   const storeRegion = readTenantRegion(tenant.id).catch(() => INDIA_REGION)
 
-  const [services, wallet, data, showcase, region] = await Promise.all([
+  const [services, wallet, data, showcase, region, prices] = await Promise.all([
     serviceStates(tenant),
     // The prepaid wallet, as the Wallet page reads it (the settlement ledger's balance is a different figure).
     getTenantWallet(tenant.id, 0).catch(() => null),
     isStore ? loadStore(tenant, owner.id, tenants, isLive, storeRegion) : loadWorkspace(tenant, owner.id),
     loadShowcase(owner.id),
     storeRegion,
+    // The month its site costs, in the workspace's billing card.
+    !isStore && hasService(tenant, 'showcase') ? getLocale().then(locale => pagePrices({ tenantId: tenant.id }, locale)) : null,
   ])
   // A store reads its API use only once an API service is on.
   const usage = data.kind === 'workspace' ? data.usage : API_SERVICES.some(s => services[s].status === 'live') ? await loadUsage(tenant.id) : null
@@ -143,7 +146,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
         {data.kind === 'store' ? (
           <StoreOverview tenant={tenant} region={region} isLive={isLive} building={building} data={data} planName={planName} balance={balance} cards={cards} addOns={addOns} locale={locale} />
         ) : (
-          <WorkspaceOverview tenant={tenant} services={services} data={data} steps={steps} showcaseOnly={showcaseOnly} balance={balance} cards={cards} addOns={addOns} locale={locale} zone={zone} />
+          <WorkspaceOverview tenant={tenant} services={services} data={data} steps={steps} showcaseOnly={showcaseOnly} balance={balance} cards={cards} addOns={addOns} showcasePrice={prices?.showcase_site.text ?? null} locale={locale} zone={zone} />
         )}
       </div>
     </>

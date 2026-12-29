@@ -124,7 +124,7 @@ export interface PaidGenerationResult<T> {
  * platform's database:
  *
  *   const { chargedInr, result } = await runPaidGeneration(
- *     { tenantId, capInr: SHOWCASE_REDESIGN_PRICE_INR, flat: { budgetInr: 100 }, ref: `showcase:${site.id}:${run}`, label: 'Showcase redesign', feature: 'showcase_generation' },
+ *     { tenantId, capInr, flat: { budgetInr: 100 }, ref: `showcase:${site.id}:${run}`, label: 'Showcase redesign', feature: 'showcase_generation' },
  *     () => designAndSavePage(...)
  *   )
  */

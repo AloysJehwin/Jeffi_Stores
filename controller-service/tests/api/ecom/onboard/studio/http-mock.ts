@@ -37,6 +37,7 @@ export function httpMock(m: Mocks) {
       const raw = await r.json().catch(() => null)
       return raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null
     },
-    studioView: (s: { id?: string; pages?: object; catalog?: unknown } | null) => (s ? { session: { id: s.id, hasCatalog: !!s.catalog, ...s } } : { session: null }),
+    pricedAllowance: async () => ({ free: 'available' }),
+    studioView: async (s: { id?: string; pages?: object; catalog?: unknown } | null) => (s ? { session: { id: s.id, hasCatalog: !!s.catalog, ...s } } : { session: null }),
   }
 }

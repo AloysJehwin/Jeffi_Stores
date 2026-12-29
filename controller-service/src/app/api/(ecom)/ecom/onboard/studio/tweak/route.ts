@@ -5,6 +5,7 @@ import { buildRunning, saveStudioPage } from '@controller/lib/site-studio/sessio
 import { BUDGET_INR, COST } from '@controller/lib/site-studio/allowance'
 import { reload, studioCtx } from '@controller/lib/site-studio/build'
 import { claimCorrection, runCorrection } from '@controller/lib/site-studio/corrections'
+import type { Charged } from '@controller/lib/showcase/price-view'
 import { WALLET_URL } from '@controller/lib/showcase-builder/build'
 import { PaidGenerationError } from '@/lib/ai/paid-generation'
 
@@ -12,7 +13,8 @@ export const dynamic = 'force-dynamic'
 export const maxDuration = 180
 
 // The owner picked a section in the preview and said what to change. Body: { page: "store:home", blockId, instruction,
-// priceInr? }. One correction: free within the day's allowance, else charged (priceInr: the price the owner saw).
+// price? }. One correction: free within the week's allowance, else charged (price: the one the owner saw, { amount,
+// currency }; priceInr: the same in rupees).
 export async function POST(request: NextRequest) {
   const ctx = await studioOf(request)
   if (ctx instanceof NextResponse) return ctx
@@ -29,9 +31,9 @@ export async function POST(request: NextRequest) {
   if (buildRunning(session)) return fail('Your site is being built. Wait for it to finish first.', 409, { code: 'running' })
   const down = await aiUnavailable()
   if (down) return down
-  const claim = await claimCorrection(session, COST.tweak, body?.priceInr)
+  const claim = await claimCorrection(session, COST.tweak, body?.price ?? body?.priceInr)
   if (!claim.ok) return fail(claim.error, claim.status, claim.extra)
-  let chargedInr = 0
+  let charge: Charged = { chargedInr: 0 }
   try {
     // Saved inside the run, so a change that can't be saved isn't charged.
     const run = await runCorrection(claim.correction, BUDGET_INR.small, 'Site studio change', async () => {
@@ -39,11 +41,11 @@ export async function POST(request: NextRequest) {
       // The section keeps its place and whether it is hidden.
       await saveStudioPage(session.id, key, { ...doc, blocks: { ...doc.blocks, [blockId]: { ...next, id: blockId, ...(block.visibility ? { visibility: block.visibility } : {}) } } })
     })
-    chargedInr = run.chargedInr
+    charge = { chargedInr: run.chargedInr, charged: run.charged }
   } catch (err) {
     if (err instanceof PaidGenerationError) return fail(err.message, err.status, { ...err.body(), topUpUrl: WALLET_URL })
     console.error('[studio] tweak failed:', (err as Error).message)
     return aiDownFrom(err) ?? fail('The AI could not make that change. Try saying it another way.', 502)
   }
-  return NextResponse.json({ ...studioView(await reload(session.id)), page: key, blockId, chargedInr })
+  return NextResponse.json({ ...(await studioView(await reload(session.id))), page: key, blockId, ...charge })
 }

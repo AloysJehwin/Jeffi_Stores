@@ -1,32 +1,33 @@
 // @vitest-environment node
 import { describe, it, expect, vi } from 'vitest'
 
-// The custom design's price: an amount with its currency, read in one place, compared and shown as it is, never
-// converted; yen has no decimals.
+// The custom design's price: an amount with its currency, read from the price book in one place, recorded and shown as it
+// is, never converted; yen has no decimals.
 
-const wallet = vi.hoisted(() => ({ currency: 'jpy ' as string | null }))
-vi.mock('@/lib/payments/wallet', () => ({ getWalletBalance: vi.fn(async () => (wallet.currency === null ? Promise.reject(new Error('away')) : { balance: 5000, currency: wallet.currency })) }))
+const item = vi.hoisted(() => vi.fn())
+vi.mock('@controller/lib/region/item-price', () => ({ itemPriceFor: item }))
 
-import { cleanPrice, customPrice, inCurrency, samePrice, walletCurrency } from '@controller/lib/showcase-custom/price'
+import { customPrice, takenAs } from '@controller/lib/showcase-custom/price'
 import { priceText } from '@controller/lib/showcase-custom/price-text'
-import { SHOWCASE_REDESIGN_PRICE_INR } from '@/lib/showcase/types'
+
+const USD = { amount: 2.49, currency: 'USD' }
 
 describe('custom design price', () => {
-  it('is read in one place, in rupees until the price book is there', async () => {
-    expect(await customPrice('t-1')).toEqual({ amount: SHOWCASE_REDESIGN_PRICE_INR, currency: 'INR' })
-    expect(await walletCurrency('t-1')).toBe('JPY')
-    wallet.currency = null
-    expect(await walletCurrency('t-1')).toBeNull()
+  it('is the price book’s for the workspace that pays', async () => {
+    item.mockResolvedValueOnce({ amount: 199, currency: 'INR' }).mockResolvedValueOnce(USD).mockResolvedValueOnce(null)
+    expect(await customPrice(null)).toEqual({ amount: 199, currency: 'INR' })
+    expect(await customPrice('t-1')).toEqual(USD)
+    expect(await customPrice('t-2')).toBeNull()
+    expect(item.mock.calls).toEqual([['showcase_redesign', { tenantId: null }], ['showcase_redesign', { tenantId: 't-1' }], ['showcase_redesign', { tenantId: 't-2' }]])
   })
 
-  it('takes only a whole price from the page, and compares amount and currency', () => {
-    expect(cleanPrice({ amount: 2.494, currency: 'usd' })).toEqual({ amount: 2.49, currency: 'USD' })
-    expect(cleanPrice({ amount: 380.4, currency: 'JPY' })).toEqual({ amount: 380, currency: 'JPY' })
-    for (const bad of [null, 199, { amount: 0, currency: 'INR' }, { amount: -5, currency: 'INR' }, { amount: 199, currency: 'RUPEE' }, { amount: Number.NaN, currency: 'INR' }]) expect(cleanPrice(bad)).toBeNull()
-    expect(samePrice({ amount: 199, currency: 'INR' }, { amount: 199.001, currency: 'INR' })).toBe(true)
-    expect(samePrice({ amount: 199, currency: 'INR' }, { amount: 199, currency: 'USD' })).toBe(false)
-    expect(samePrice({ amount: 199, currency: 'INR' }, null)).toBe(false)
-    expect(inCurrency(380.6, 'JPY')).toEqual({ amount: 381, currency: 'JPY' })
+  it('is recorded in rupees as the ledger gave it, in another currency as it was confirmed', () => {
+    expect(takenAs({ amount: 199, currency: 'INR' }, 199)).toEqual({ amount: 199, currency: 'INR' })
+    expect(takenAs({ amount: 199, currency: 'INR' }, 0)).toEqual({ amount: 0, currency: 'INR' })
+    // A try from before prices had a currency.
+    expect(takenAs(null, 150)).toEqual({ amount: 150, currency: 'INR' })
+    expect(takenAs(USD, 188.64)).toEqual(USD)
+    expect(takenAs(USD, 0)).toEqual({ amount: 0, currency: 'USD' })
   })
 
   it('is shown in its own currency: rupees and yen whole, dollars with cents', () => {

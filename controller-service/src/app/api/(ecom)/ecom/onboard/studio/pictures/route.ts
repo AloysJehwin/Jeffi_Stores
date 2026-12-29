@@ -25,5 +25,5 @@ export async function POST(request: NextRequest) {
     console.error('[studio] product photos failed again:', r.error)
     return fail('Product photos could not be made right now: the image service is not available. Your pages are kept; try again later.', 503, { code: 'pictures_unavailable' })
   }
-  return NextResponse.json({ ...studioView(await reload(session.id)), pictures: r.made })
+  return NextResponse.json({ ...(await studioView(await reload(session.id))), pictures: r.made })
 }

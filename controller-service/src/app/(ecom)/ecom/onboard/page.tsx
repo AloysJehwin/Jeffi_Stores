@@ -1,7 +1,7 @@
 import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { INDIA_REGION } from '@jeffi/i18n'
 import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { listPlans, getOwnerTenants, getDraft, hasService, reopenDraft, restartDraft, getOwnerBankAccount, controlPlanePool } from '@/lib/tenant-registry'
@@ -36,6 +36,7 @@ import { readTenantRegion } from '@controller/lib/region/tenant-region'
 import { StoreRegionProvider } from '@controller/components/ecom/StoreRegion'
 import { loadUsdInr } from '@/lib/billing/fx'
 import { YEARLY_MULTIPLIER } from '@controller/lib/billing/lines'
+import { visitorPrices } from '../_ui/page-prices'
 import { typedStoreName } from '../_ui/store-name'
 
 export const dynamic = 'force-dynamic'
@@ -90,7 +91,7 @@ function StatusLayout({
 export default async function OnboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ mode?: string; plan?: string; interval?: string; again?: string; service?: string; name?: string }>
+  searchParams: Promise<{ mode?: string; plan?: string; interval?: string; again?: string; service?: string; name?: string; country?: string }>
 }) {
   const sid = (await cookies()).get(OWNER_COOKIE)?.value
   const h = await headers()
@@ -291,9 +292,16 @@ export default async function OnboardPage({
   }
 
   // "Free business website" sign-ups skip the service picker, as if they had picked Showcase there (service=store: the store).
-  if ((await searchParams).service === 'showcase') redirect('/onboard/showcase')
+  const query = await searchParams
+  if (query.service === 'showcase') redirect('/onboard/showcase')
 
-  const [plans, draft, query, addons, usdRate] = await Promise.all([listPlans('store', { cached: true }), getDraft(owner.id), searchParams, addonPrices().catch(() => []), dollarRate()])
+  const [plans, draft, addons, usdRate, showcase] = await Promise.all([
+    listPlans('store', { cached: true }),
+    getDraft(owner.id),
+    addonPrices().catch(() => []),
+    dollarRate(),
+    getLocale().then(locale => visitorPrices(query.country, locale)),
+  ])
 
   // The store the last application made was stopped or closed: say so, and what comes next, until they start again.
   const last = all[0]
@@ -347,6 +355,7 @@ export default async function OnboardPage({
       usdRate={usdRate}
       yearlyMonths={YEARLY_MULTIPLIER}
       startWithStore={query.service === 'store'}
+      showcasePrice={showcase.showcase_site.text}
     />
   )
 }

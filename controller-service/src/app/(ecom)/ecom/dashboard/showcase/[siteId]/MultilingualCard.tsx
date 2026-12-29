@@ -4,15 +4,14 @@ import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { ArrowRight } from 'lucide-react'
 import { TIME_ZONE, intlTag } from '@jeffi/i18n'
-import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import Toggle from '@/components/ui/Toggle'
 import type { MultilingualState } from '@controller/lib/ecom/multilingual-state'
 import { Card } from '../../_components/Card'
 import { LineCouponNote } from '../../../_ui/CouponBill'
+import { priceOf, withPrice, type Priced } from '../../../_ui/shown-price'
 
-const inr = (n: number) => formatPlatformMoney(n, { fractionDigits: Number.isInteger(n) ? 0 : 2 })
 // The add-on's end is Jeffi's billing, on Indian time like the billing page.
 const fmtDate = (iso: string, locale: string) => new Date(iso).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric', timeZone: TIME_ZONE })
 
@@ -29,14 +28,14 @@ export default function MultilingualCard({
 }: {
   siteId: string
   tenantSlug: string
-  initial: MultilingualState
+  initial: MultilingualState & Priced
   /** The languages visitors can pick, in their own script. */
   languages: string
   lead?: { label: string; href: string } | null
   /** A line taken along in the site's free days starts with its first payment, on this day. */
   startsOn?: string | null
   /** After a change: the page's own payment step may have moved with it. */
-  onChange?: (next: MultilingualState) => void
+  onChange?: (next: MultilingualState & Priced) => void
 }) {
   const t = useTranslations('controller.ecom.showcaseMultilingual')
   const locale = useLocale()
@@ -44,7 +43,7 @@ export default function MultilingualCard({
   const confirm = useConfirm()
   const [s, setS] = useState(initial)
   const [busy, setBusy] = useState(false)
-  const price = t('price', { amount: inr(s.priceInr) })
+  const price = t('price', { amount: priceOf(s).text })
 
   // Still in the free days: taken out, they end at once.
   const free = s.lineStatus === 'trial'
@@ -68,8 +67,9 @@ export default function MultilingualCard({
         window.location.href = data.checkoutUrl
         return
       }
-      setS(data)
-      onChange?.(data)
+      const next = withPrice(data as MultilingualState & Priced, s.price)
+      setS(next)
+      onChange?.(next)
       showToast(action === 'add' ? t('added') : free ? t('removedNow') : t('removed'), 'success')
     } catch {
       showToast(t('error'), 'error')

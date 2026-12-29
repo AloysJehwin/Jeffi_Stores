@@ -25,5 +25,5 @@ export async function POST(request: NextRequest) {
     pages: plan.pages.map(p => (p.optional && typeof enabled[p.key] === 'boolean' ? { ...p, enabled: enabled[p.key] as boolean } : p)),
   }
   const saved = await updateStudioSession(session.id, { plan: next })
-  return NextResponse.json(studioView(saved))
+  return NextResponse.json(await studioView(saved))
 }

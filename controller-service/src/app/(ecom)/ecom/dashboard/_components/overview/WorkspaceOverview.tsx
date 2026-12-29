@@ -4,8 +4,7 @@ import { BadgeCheck, KeyRound, PanelsTopLeft, Wallet } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { hasService, type TenantRow } from '@/lib/tenant-registry'
-import { SHOWCASE_FREE_DAYS, SHOWCASE_PRICE_INR } from '@/lib/showcase/types'
-import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
+import { SHOWCASE_FREE_DAYS } from '@/lib/showcase/types'
 import type { ApiService, ServiceState } from '@controller/lib/ecom/service-states'
 import { secondaryBtn } from '../../../onboard/ui'
 import AddStoreClient from '../../add-store/AddStoreClient'
@@ -31,6 +30,7 @@ export default function WorkspaceOverview({
   balance,
   cards,
   addOns,
+  showcasePrice,
   locale,
   zone,
 }: {
@@ -42,6 +42,8 @@ export default function WorkspaceOverview({
   balance: number
   cards: ServiceCardsProps
   addOns: ReactNode
+  /** What a Showcase site costs this workspace a month; null without the service. */
+  showcasePrice: string | null
   locale: string
   /** The workspace's IANA time zone. */
   zone: string
@@ -106,7 +108,7 @@ export default function WorkspaceOverview({
             <div className="space-y-2.5">
               <Row label={t('overview.plan')} value={<span className="font-semibold">{t('overview.billing.payAsYouGo')}</span>} />
               {showcaseOnly && <Row label={t('overview.walletBalance')} value={fmtBalance(balance)} />}
-              {hasShowcase && <Row label={t('overview.billing.showcaseSite')} value={t('overview.priceMonth', { amount: formatPlatformMoney(SHOWCASE_PRICE_INR, { fractionDigits: 0 }) })} />}
+              {showcasePrice && <Row label={t('overview.billing.showcaseSite')} value={t('overview.priceMonth', { amount: showcasePrice })} />}
             </div>
             <p className="mt-3 text-sm text-foreground-secondary">
               {hasShowcase ? t('overview.billing.noSubscriptionShowcase', { count: SHOWCASE_FREE_DAYS }) : t('overview.billing.noSubscription')}

@@ -1,15 +1,18 @@
 import 'server-only'
 import { randomUUID } from 'node:crypto'
+import { priceChanged } from '@jeffi/pricing'
 import type { Owner } from '@/lib/tenant-registry'
 import { walletCanPay } from '@/lib/payments/wallet'
 import type { ShowcaseSiteRow } from '@/lib/showcase/store'
 import { ensureShowcaseWorkspace } from '@/lib/showcase/workspace'
 import { showcaseWalletTenant } from '@controller/lib/showcase/billing'
+import { moneyToAdd, walletMoney } from '@controller/lib/showcase/price-view'
+import { walletCharge } from '@controller/lib/showcase/wallet-price'
 import { WALLET_URL } from '@controller/lib/showcase-builder/build'
 import { studioAiAvailable } from '@controller/lib/site-studio/http'
 import { applyDesign } from './apply'
 import { budgetLeft, holdRef, refundOnce, settleDeadTry } from './money'
-import { cleanPrice, customPrice, inCurrency, samePrice, walletCurrency } from './price'
+import { customPrice, takenAs } from './price'
 import { getCustom, insertCustom, latestCustom, move, saveWishes } from './store'
 import { customDesignOn, MAX_CHANGE_WISHES, MAX_TRIES, OPENINGS_MIN_INR } from './switch'
 import { cleanWishes, wishesFromCall, wishesReady } from './wishes'
@@ -71,13 +74,15 @@ export async function saveCustomWishes(site: ShowcaseSiteRow, raw: unknown): Pro
 
 /**
  * What a design costs the site's workspace: the price it was confirmed at once past its wishes, else the price now, and
- * none while the wallet holds another currency than the price (nothing is converted; confirming would refuse it too).
+ * none while the wallet can't be charged in the price's currency (confirming would refuse it too).
  */
 export async function priceFor(site: ShowcaseSiteRow, d: Pick<CustomDesign, 'stage' | 'tenantId' | 'custom'> | null): Promise<Price | null> {
   if (d?.custom.price && d.stage !== 'wishes') return d.custom.price
   const tenantId = d?.tenantId ?? (await showcaseWalletTenant(site).catch(() => null))
-  const [price, currency] = await Promise.all([customPrice(tenantId), tenantId ? walletCurrency(tenantId) : null])
-  return price && (!currency || currency === price.currency) ? price : null
+  const price = await customPrice(tenantId)
+  if (!price || !tenantId) return price
+  const charge = await walletCharge(tenantId, price)
+  return charge.ok || charge.code !== 'no_price' ? price : null
 }
 
 // A try starts only once the one before is settled: one left open (its run could not settle it) is given back; one that
@@ -86,9 +91,7 @@ async function settleTryBefore(d: CustomDesign): Promise<FlowResult | null> {
   if (!d.chargeRef || !d.tenantId) return null
   const taken = await settleDeadTry(d.tenantId, d.chargeRef, false)
   if (!(taken > 0)) return null
-  const currency = d.custom.price?.currency ?? (await walletCurrency(d.tenantId))
-  if (!currency) return refuse(503, 'wallet_unavailable')
-  const charged = inCurrency(taken, currency)
+  const charged = takenAs(d.custom.price, taken)
   if ((d.custom.openings?.length ?? 0) >= 2) {
     const on = await move(d.id, { from: ['wishes'], to: 'choose', by: 'free', set: { charged, error: null } })
     return on ? { ok: true, design: on } : refuse(409, 'busy')
@@ -101,9 +104,10 @@ export async function confirmCustom(site: ShowcaseSiteRow, seen: unknown): Promi
   const d = await current(site, ['wishes'])
   if (!isDesign(d)) return d
   const known = d.tenantId ?? (await showcaseWalletTenant(site).catch(() => null))
-  const price = await customPrice(known)
+  const price = await customPrice(known).catch(() => undefined)
+  if (price === undefined) return refuse(503, 'wallet_unavailable')
   if (!price) return refuse(409, 'no_price')
-  if (!samePrice(price, cleanPrice(seen))) return refuse(409, 'price_changed', { price })
+  if (priceChanged(seen, price)) return refuse(409, 'price_changed', { price })
   if (!wishesReady(d.wishes)) return refuse(400, 'wishes')
   const before = await settleTryBefore(d)
   if (before) return before
@@ -114,13 +118,12 @@ export async function confirmCustom(site: ShowcaseSiteRow, seen: unknown): Promi
   if (!(await studioAiAvailable())) return refuse(503, 'ai_down')
   const tenantId = known ?? (await ensureShowcaseWorkspace(site).catch(() => null))
   if (!tenantId) return refuse(402, 'wallet_low', { price, topUpUrl: null })
-  // The wallet pays in its own currency: one the price is not in is refused, never converted.
-  const currency = await walletCurrency(tenantId)
-  if (!currency) return refuse(503, 'wallet_unavailable')
-  if (currency !== price.currency) return refuse(409, 'no_price')
-  const wallet = await walletCanPay(tenantId, price.amount).catch(() => null)
+  // Taken in rupees or at the rate the wallet is shown at in the price's currency; a wallet with neither is refused.
+  const charge = await walletCharge(tenantId, price)
+  if (!charge.ok) return refuse(charge.code === 'no_price' ? 409 : 503, charge.code)
+  const wallet = await walletCanPay(tenantId, charge.inr).catch(() => null)
   if (!wallet) return refuse(503, 'wallet_unavailable')
-  if (!wallet.ok) return refuse(402, 'wallet_low', { balance: inCurrency(wallet.balance, currency), needed: inCurrency(wallet.shortInr, currency), price, topUpUrl: WALLET_URL })
+  if (!wallet.ok) return refuse(402, 'wallet_low', { balance: walletMoney(wallet.balance, charge.rate), needed: moneyToAdd(wallet.shortInr, charge.rate), price, topUpUrl: WALLET_URL })
   const worker = randomUUID()
   const tries = (d.custom.tries ?? 0) + 1
   const next = await move(d.id, {

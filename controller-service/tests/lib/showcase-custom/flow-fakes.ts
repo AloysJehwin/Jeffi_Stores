@@ -1,8 +1,16 @@
-// Stand-ins for flow.test.ts and paid.test.ts: the revisions table (each change a compare-and-set, as store.ts does it in SQL) and the
-// AI wallet's holds and charge rows, routed on the SQL text.
+import { vi } from 'vitest'
+import { creditInrFor, type WalletRate } from '@jeffi/pricing'
+
+// Stand-ins for flow.test.ts and paid.test.ts: the revisions table (each change a compare-and-set, as store.ts does it in SQL), the
+// AI wallet's holds and charge rows, routed on the SQL text, and the wallet itself.
 
 export interface Wallet {
+  /** The ledger's rupees, `currency` theirs. */
   balance: number
+  currency: string
+  /** The rate a store abroad sees its wallet at. */
+  shown?: WalletRate
+  ledger: Map<string, number>
   holds: Map<string, Record<string, any>>
   usage: { price: number; walletRef: string }[]
 }
@@ -82,6 +90,23 @@ export function fakeRevisions() {
   }
   return { rows, clock, die, api }
 }
+
+/** @/lib/payments/wallet: a credit in the store's own currency moves the balance it sees by exactly that. */
+export const fakeWallet = (w: Wallet) => ({
+  getWalletBalance: vi.fn(async () => ({ balance: w.balance, minBalance: 0, currency: w.currency, unlimited: false, ...(w.shown ? { shown: w.shown } : {}) })),
+  walletCanPay: vi.fn(async (_t: string, amount: number) => ({ ok: w.balance >= amount, balance: w.balance, floor: 0, unlimited: false, shortInr: Math.max(0, amount - w.balance) })),
+  creditWallet: vi.fn(async (o: any) => {
+    if (w.ledger.has(o.externalRef)) return { ok: true, credited: false, balance: w.balance }
+    const inr = o.own ? creditInrFor(w.balance, o.own.minor, w.shown!) : o.amountInr
+    w.ledger.set(o.externalRef, inr)
+    w.balance += inr
+    return { ok: true, credited: true, balance: w.balance }
+  }),
+  setWalletRate: vi.fn(async (_t: string, r: WalletRate) => {
+    w.shown = { currency: r.currency, perInr: r.perInr }
+    return { ok: true, moved: 0 }
+  }),
+})
 
 /** ai_wallet_holds and ai_usage, for the hold helpers and the charge rows. */
 export const fakeSql = (w: Wallet) => (text: string, p: any[] = []) => {

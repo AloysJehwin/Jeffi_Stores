@@ -1,4 +1,4 @@
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import type { ReactNode } from 'react'
 import { ArrowRight, Mail, MessageCircle, Rocket } from 'lucide-react'
 import { ecomMetadata } from '@controller/lib/ecom/seo'
@@ -9,6 +9,7 @@ import { FilmRow, FilmSound } from '../_demo/DemoVideos'
 import { DEMO_VIDEOS_READY, FEATURE_FILMS, HERO_FILM } from '../_demo/demo-videos'
 import { Display, Eyebrow } from '../_ui'
 import { SUPPORT_EMAIL } from '../_ui/contact'
+import { visitorPrices } from '../_ui/page-prices'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,8 +22,9 @@ const pad = 'w-full px-4 sm:px-6 lg:px-12'
 const more = 'ecom-focus inline-flex items-center gap-1 text-sm font-semibold ecom-accent-text hover:underline max-md:min-h-control'
 
 /** Help, the third entry of the top bar: ways to reach us, the films, the questions and what the bar no longer lists. */
-export default async function EcomHelpPage() {
-  const [t, { plans, fromInr }] = await Promise.all([getTranslations('controller.ecom'), loadPlanFacts()])
+export default async function EcomHelpPage({ searchParams }: { searchParams: Promise<{ country?: string }> }) {
+  const [{ country }, locale] = await Promise.all([searchParams, getLocale()])
+  const [t, { plans, fromInr }, prices] = await Promise.all([getTranslations('controller.ecom'), loadPlanFacts(), visitorPrices(country, locale)])
   const pricingNote = fromInr ? t('site.faq.pricingNoteFrom', { price: fromLabel(t, fromInr) }) : t('site.faq.pricingNote')
   return (
     <div className="bg-surface text-foreground">
@@ -67,7 +69,7 @@ export default async function EcomHelpPage() {
       )}
 
       <div id="questions" className="scroll-mt-24">
-        <Faq domainAnswer={domainAnswer(t, plans)} pricingNote={pricingNote} />
+        <Faq domainAnswer={domainAnswer(t, plans)} pricingNote={pricingNote} showcasePrice={prices.showcase_site.text} />
       </div>
 
       <section aria-labelledby="help-more" className={`${pad} pb-14 sm:pb-20`}>

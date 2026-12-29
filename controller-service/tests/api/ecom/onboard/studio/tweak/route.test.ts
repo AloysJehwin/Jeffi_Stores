@@ -103,6 +103,16 @@ describe('POST /api/ecom/onboard/studio/tweak', () => {
     })
   })
 
+  it('claims at the price shown with its currency, and answers what was charged in it', async () => {
+    const charged = { amount: 0.25, currency: 'USD', text: '$0.25' }
+    m.run.mockResolvedValue({ charged })
+    const { priceInr: _p, ...body } = GOOD
+    const answer = await (await post({ ...body, price: { amount: 0.25, currency: 'USD' } })).json()
+    expect(m.claim).toHaveBeenCalledWith(SESSION, 1, { amount: 0.25, currency: 'USD' })
+    expect(answer.charged).toEqual(charged)
+    expect(answer).not.toHaveProperty('chargedInr')
+  })
+
   it('402s with a top-up link on a paid-generation error, and 502s on any other failure', async () => {
     m.run.mockRejectedValue(new m.PaidGenerationError('Add money'))
     const low = await post(GOOD)

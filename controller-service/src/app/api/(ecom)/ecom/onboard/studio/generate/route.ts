@@ -4,6 +4,7 @@ import { buildRunning, claimBuild } from '@controller/lib/site-studio/sessions'
 import { AFTER_LIVE, AFTER_LIVE_PAID, AFTER_PAYMENT, PAY_FIRST, allowanceOf } from '@controller/lib/site-studio/allowance'
 import { reload, runStudioBuild } from '@controller/lib/site-studio/build'
 import { showcaseGenerate } from '@controller/lib/showcase-builder/generate'
+import { requestLocale } from '@controller/lib/showcase/request-locale'
 import { themeOfDirection } from '@/lib/site/themes/catalog'
 
 export const dynamic = 'force-dynamic'
@@ -36,8 +37,9 @@ export async function POST(request: NextRequest) {
     if (buildRunning(session)) return fail('Your site is already being built.', 409, { code: 'running' })
     return fail(afterLive, 403, { code: 'after_live' })
   }
+  const locale = await requestLocale()
   return sseResponse(async send => {
     await runStudioBuild(claimed, send)
-    send('done', studioView(await reload(claimed.id)))
+    send('done', await studioView(await reload(claimed.id), locale))
   })
 }

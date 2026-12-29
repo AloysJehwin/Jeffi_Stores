@@ -65,6 +65,8 @@ const book = (tax: PlanPriceBook['tax'], offer: BookOffer | null = null): PlanPr
   }
 }
 const page = async (country?: string) => render(await PricingPage({ searchParams: Promise.resolve(country ? { country } : {}) }))
+/** The countries whose prices were read, each once: the plans and the Showcase prices both ask for theirs. */
+const asked = () => [...new Set(s.asked)]
 
 beforeEach(() => {
   vi.unstubAllEnvs()
@@ -78,7 +80,7 @@ beforeEach(() => {
 describe('the pricing page', () => {
   it('shows India’s prices from the book: plans from their smallest size, the managed database’s extra, GST in the prices', async () => {
     await page()
-    expect(s.asked).toEqual(['IN'])
+    expect(asked()).toEqual(['IN'])
     expect(document.querySelector('[data-plan-price="grow"]')?.textContent).toContain(bookMoney(s.book!, 1180))
     expect(document.querySelector('[data-plan-price="scale"]')?.textContent).toContain(bookMoney(s.book!, 2950))
     expect(screen.getAllByText(`+${bookMoney(s.book!, 1180)}/mo`).length).toBeGreaterThan(0)
@@ -95,7 +97,7 @@ describe('the pricing page', () => {
     s.intl = true
     s.book = book(NONE)
     await page('de')
-    expect(s.asked).toEqual(['DE'])
+    expect(asked()).toEqual(['DE'])
     expect((screen.getByLabelText('Prices for') as HTMLSelectElement).value).toBe('DE')
     expect(s.faq.map(f => f.a).join(' ')).toMatch(/No tax is added outside India/)
     expect(s.faq.map(f => f.a).join(' ')).not.toMatch(/GST/)
@@ -106,7 +108,7 @@ describe('the pricing page', () => {
     await page('DE')
     s.intl = true
     await page('BR')
-    expect(s.asked).toEqual(['IN', 'IN'])
+    expect(asked()).toEqual(['IN'])
   })
 
   it('says the prices come at sign-up when the book can’t be made, and quotes no tax rate', async () => {
@@ -157,6 +159,41 @@ describe('the pricing page', () => {
     await page()
     expect(screen.getByText('Add a design made only for you')).toBeTruthy()
     expect(screen.getByText(`${bookMoney(s.book!, 199)} once`)).toBeTruthy()
+  })
+
+  it('lists them in the country’s own money once its prices are billed, with no dollar figure beside them', async () => {
+    const options = Intl.DateTimeFormat.prototype.resolvedOptions
+    vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(function (this: Intl.DateTimeFormat) {
+      return { ...options.call(this), timeZone: 'America/New_York' }
+    })
+    vi.stubEnv('SHOWCASE_CUSTOM_DESIGN', 'on')
+    s.intl = true
+    s.book = {
+      ...book(NONE),
+      currency: 'USD',
+      fx: { perInr: 0.01, asOf: '2026-12-28' },
+      addons: [{ id: 'showcase_site', month: splitTax(3, NONE) }, { id: 'showcase_multilingual', month: splitTax(1.5, NONE) }],
+      units: [{ id: 'showcase_redesign', amount: 2.5 }],
+    }
+    await page('us')
+    expect(asked()).toEqual(['US'])
+    const costs = screen.getByText('Your site').closest('dl')!.textContent
+    expect(costs).toContain('Free for 7 days, then $3/month')
+    expect(costs).toContain('+$1.50/month')
+    expect(costs).toContain('$2.50 once')
+    expect(costs).not.toMatch(/₹|≈/)
+  })
+
+  it('lists them in rupees to a visitor abroad while billing there is off, and when the prices can’t be made', async () => {
+    s.intl = true
+    s.book = book(NONE)
+    await page('de')
+    expect(screen.getByText('Free for 7 days, then ₹200/month')).toBeTruthy()
+    cleanup()
+    s.book = null
+    await page('de')
+    expect(screen.getByText('Free for 7 days, then ₹200/month')).toBeTruthy()
+    expect(screen.getByText('+₹99/month')).toBeTruthy()
   })
 
   it('says nothing about a cut of each sale while its switch is off', async () => {

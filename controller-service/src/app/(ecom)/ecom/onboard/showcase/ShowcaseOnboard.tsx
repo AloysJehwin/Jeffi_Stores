@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ArrowLeft, ArrowRight, ExternalLink, Loader2 } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
@@ -44,11 +45,14 @@ export default function ShowcaseOnboard({
   owner,
   initialSite,
   siteUrl,
+  price,
 }: {
   owner: { email: string; name: string | null }
   initialSite: ClientSite | null
   /** Where the site opens once published (null until it has an address). */
   siteUrl: string | null
+  /** What a month costs after the free days, in the currency of the workspace that pays. */
+  price: string
 }) {
   const t = useTranslations('controller.ecom')
   const steps: RailStep[] = [
@@ -56,6 +60,7 @@ export default function ShowcaseOnboard({
     { label: t('showcase.yourSite'), icon: 'site', desc: t('showcase.onboard.designedLive') },
   ]
   const { showToast } = useToast()
+  const router = useRouter()
   const d = useShowcaseDetails(initialSite, owner.email, putSiteInUrl)
   const slugOk = d.slug.state === 'ok'
   const problemKey = detailsProblem(d.form, slugOk)
@@ -73,13 +78,20 @@ export default function ShowcaseOnboard({
     top.current?.scrollIntoView({ block: 'start' })
   }, [step, published])
 
+  // The publish panel names the month of the workspace that pays, and the site's address: both follow the details saved
+  // since the page was read (the draft itself, another business name).
+  function openStep(i: number) {
+    if (i === 1 && step !== 1) router.refresh()
+    setStep(i)
+  }
+
   async function next() {
     if (problem) return showToast(problem, 'error')
     setContinuing(true)
     const ok = await d.saveNow()
     setContinuing(false)
     if (!ok) return showToast(d.saveError?.error ?? t('showcase.onboard.saveFailed'), 'error')
-    setStep(1)
+    openStep(1)
   }
 
   const ready = designReady ?? !!d.site?.hasPage
@@ -94,7 +106,7 @@ export default function ShowcaseOnboard({
       steps={steps}
       current={published ? steps.length : step}
       groupTitle={t('shared.serviceName.showcase')}
-      onSelect={i => setStep(i)}
+      onSelect={openStep}
       saving={d.saving}
     >
       <div ref={top} className="w-full min-w-0 scroll-mt-24">
@@ -153,7 +165,7 @@ export default function ShowcaseOnboard({
                 <DesignStep onReady={setDesignReady} onSiteChanged={() => void d.refresh(true)}>
                   <CustomDesignOffer siteId={site?.id} />
                 </DesignStep>
-                <PublishPanel site={site} ready={ready} blocker={problem} siteUrl={siteUrl} onPublished={p => setPublished(p)} />
+                <PublishPanel site={site} ready={ready} blocker={problem} siteUrl={siteUrl} price={price} onPublished={p => setPublished(p)} />
                 {problem && <p className={`${noteCls} org-peach break-words text-foreground motion-safe:animate-fade-in`}>{problem} {t('showcase.onboard.backToDetails')}</p>}
               </div>
               <div className="mt-6">

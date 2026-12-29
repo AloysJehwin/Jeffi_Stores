@@ -1,19 +1,23 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import type { Wallet } from './flow-fakes'
 
 // Money already paid on a custom design, over the stand-ins of flow.test.ts: a try whose price was taken never goes
 // back to the wishes, a taken try found at a new confirm goes on or is paid back first, and the controller's sweep goes
-// on with paid stages and pays back failed designs without the owner looking, also with the switch off.
+// on with paid stages and pays back failed designs without the owner looking, also with the switch off. And the price
+// in a store's own currency: taken from the rupee ledger at its wallet's rate, recorded and paid back as it was seen.
 
-const w = vi.hoisted(() => ({ balance: 1000, currency: 'INR', ledger: new Map<string, number>(), holds: new Map<string, Record<string, any>>(), usage: [] as { price: number; walletRef: string }[] }))
+const w = vi.hoisted((): Wallet => ({ balance: 1000, currency: 'INR', ledger: new Map(), holds: new Map(), usage: [] }))
 const prices = vi.hoisted(() => ({ now: { amount: 199, currency: 'INR' } as { amount: number; currency: string } | null }))
 const q = vi.hoisted(() => ({ jobs: [] as (() => Promise<unknown>)[], errors: [] as unknown[] }))
 const engine = vi.hoisted(() => ({ openings: vi.fn(), rest: vi.fn(), look: vi.fn(), changes: vi.fn() }))
 const apply = vi.hoisted(() => vi.fn())
 const keep = vi.hoisted(() => vi.fn())
+const country = vi.hoisted(() => ({ storeTerms: vi.fn(), fixTenantPrices: vi.fn() }))
 const site = vi.hoisted(() => ({ id: '5a5a5a5a-0000-4000-8000-000000000001', content: { wishes: [{ from: 'call', text: 'Warm, and quick to book a table', at: '2026-12-28T09:00:00Z' }] } }) as any)
 
 const db = await vi.hoisted(async () => (await import('./flow-fakes')).fakeRevisions())
 const sql = await vi.hoisted(async () => (await import('./flow-fakes')).fakeSql(w))
+const wallet = await vi.hoisted(async () => (await import('./flow-fakes')).fakeWallet(w))
 
 vi.mock('@controller/lib/showcase-custom/store', () => db.api)
 vi.mock('@controller/lib/showcase-custom/engine', () => ({ customEngine: engine }))
@@ -46,20 +50,13 @@ vi.mock('@jeffi/wallet', () => ({
     w.ledger.set(o.externalRef, -o.amountInr)
   },
 }))
-vi.mock('@controller/lib/showcase-custom/price', async orig => ({ ...(await orig<object>()), customPrice: vi.fn(async () => prices.now) }))
-vi.mock('@/lib/payments/wallet', () => ({
-  getWalletBalance: vi.fn(async () => ({ balance: w.balance, minBalance: 0, currency: w.currency, unlimited: false })),
-  walletCanPay: vi.fn(async (_t: string, amount: number) => ({ ok: w.balance >= amount, balance: w.balance, floor: 0, unlimited: false, shortInr: Math.max(0, amount - w.balance) })),
-  creditWallet: vi.fn(async (o: any) => {
-    if (w.ledger.has(o.externalRef)) return { ok: true, credited: false, balance: w.balance }
-    w.ledger.set(o.externalRef, o.amountInr)
-    w.balance += o.amountInr
-    return { ok: true, credited: true, balance: w.balance }
-  }),
-}))
+vi.mock('@controller/lib/region/item-price', () => ({ itemPriceFor: vi.fn(async () => prices.now) }))
+vi.mock('@controller/lib/region/country-prices', () => country)
+vi.mock('@/lib/payments/wallet', () => wallet)
 
 import { chooseOpening, confirmCustom, customState, startCustom } from '@controller/lib/showcase-custom/flow'
 import { sweepCustoms } from '@controller/lib/showcase-custom/worker'
+import { itemPriceFor } from '@controller/lib/region/item-price'
 import { meterAiCost } from '@/lib/ai/cost-meter'
 
 const INR = { amount: 199, currency: 'INR' }
@@ -90,7 +87,7 @@ beforeEach(() => {
   db.rows.length = 0
   db.clock.now = Date.parse('2026-12-29T10:00:00Z')
   db.die.before = db.die.after = db.die.fail = undefined
-  Object.assign(w, { balance: 1000, currency: 'INR' })
+  Object.assign(w, { balance: 1000, currency: 'INR', shown: undefined })
   prices.now = { ...INR }
   w.ledger.clear()
   w.holds.clear()
@@ -98,7 +95,7 @@ beforeEach(() => {
   q.jobs.length = q.errors.length = 0
   process.env.SHOWCASE_CUSTOM_DESIGN = 'on'
   delete process.env.SHOWCASE_CUSTOM_BUDGET_INR
-  for (const f of [...Object.values(engine), apply, keep]) f.mockReset()
+  for (const f of [...Object.values(engine), ...Object.values(country), apply, keep]) f.mockReset()
   engine.openings.mockImplementation(async () => (meterAiCost(18), { openings: [OPENING('Warm'), OPENING('Bold')], brief: {}, plan: {}, answers: {} }))
   engine.rest.mockImplementation(async () => (meterAiCost(55), MADE))
   engine.look.mockImplementation(async () => (meterAiCost(15), { page: null, look: { checked: 'code', findings: [], repaired: [], at: '2026-12-29T10:00:00Z' } }))
@@ -189,5 +186,87 @@ describe('custom design: money already paid', () => {
     expect(latest()).toMatchObject({ stage: 'ready', charged: INR })
     expect(engine.rest).toHaveBeenCalledTimes(2)
     expect(w.balance).toBe(801)
+  })
+})
+
+describe('custom design: paid in the store’s own currency', () => {
+  const USD = { amount: 2.49, currency: 'USD' }
+  // A made-up version of a country's prices: what one rupee is worth in its currency.
+  const sells = (price: typeof USD, perInr: number) => {
+    prices.now = price
+    country.storeTerms.mockResolvedValue({ currency: price.currency, perInr, inrRate: 1 / perInr, set: { id: 'set-1', country: 'US', rateAsOf: '2026-12-01' } })
+  }
+  async function pay(price: typeof USD) {
+    await startCustom(OWNER, site)
+    expect(await confirmCustom(site, price)).toMatchObject({ ok: true })
+    await drain()
+  }
+  async function cannotBeMade() {
+    engine.rest.mockRejectedValue(new Error('the page did not come out'))
+    await chooseOpening(site, 0)
+    await drain()
+    for (let i = 0; i < 3; i++) {
+      await customState(site)
+      await drain()
+    }
+  }
+
+  it('takes a dollar price at the wallet’s rate, records it in dollars and pays back exactly that', async () => {
+    sells(USD, 0.0132)
+    await pay(USD)
+    expect(itemPriceFor).toHaveBeenCalledWith('showcase_redesign', { tenantId: '11111111-1111-4111-8111-111111111111' })
+    expect(latest()).toMatchObject({ stage: 'choose', charged: USD, custom: { price: USD } })
+    // The store's first payment in dollars fixes its prices and its wallet's rate: $13.20 less $2.49 is $10.71.
+    expect(country.fixTenantPrices).toHaveBeenCalledWith('11111111-1111-4111-8111-111111111111', 'US', null, 'set-1')
+    expect(w.shown).toEqual({ currency: 'USD', perInr: 0.0132 })
+    expect(w.balance).toBeCloseTo(811.36)
+    expect(paidRows()).toEqual([{ price: 188.64, walletRef: `aigen:showcase-custom:${latest().id}:1` }])
+
+    await cannotBeMade()
+    expect(latest()).toMatchObject({ stage: 'failed', charged: USD, refundedAt: expect.any(String) })
+    expect(wallet.creditWallet).toHaveBeenCalledWith(expect.objectContaining({ own: { currency: 'USD', minor: 249 } }))
+    expect(w.balance).toBeCloseTo(1000)
+    expect(w.usage.at(-1)).toEqual({ price: -188.64, walletRef: `refund:${latest().chargeRef}` })
+  })
+
+  it('takes whole yen and pays back the same, never a fraction', async () => {
+    w.balance = 5000
+    sells({ amount: 380, currency: 'JPY' }, 1.9)
+    await pay({ amount: 380, currency: 'JPY' })
+    expect(latest().charged).toEqual({ amount: 380, currency: 'JPY' })
+    expect(w.balance).toBe(4800)
+    await cannotBeMade()
+    expect(wallet.creditWallet).toHaveBeenCalledWith(expect.objectContaining({ own: { currency: 'JPY', minor: 380 } }))
+    expect(w.balance).toBe(5000)
+  })
+
+  it('says what a wallet too low has and needs in the currency it is shown in, and fixes nothing yet', async () => {
+    w.balance = 100
+    sells(USD, 0.0132)
+    await startCustom(OWNER, site)
+    expect(await confirmCustom(site, USD)).toMatchObject({ ok: false, status: 402, code: 'wallet_low', extra: { balance: { amount: 1.32, currency: 'USD' }, needed: { amount: 1.17, currency: 'USD' }, price: USD } })
+    // The Indian price is not the price there.
+    expect(await confirmCustom(site, INR)).toMatchObject({ ok: false, status: 409, code: 'price_changed', extra: { price: USD } })
+    expect(w.shown).toBeUndefined()
+    expect(latest()).toMatchObject({ stage: 'wishes', attempts: 0 })
+  })
+
+  it('takes nothing when the wallet can’t be kept in the price’s currency, and counts no try', async () => {
+    sells(USD, 0.0132)
+    country.fixTenantPrices.mockRejectedValueOnce(new Error('these prices are gone'))
+    await pay(USD)
+    expect(latest()).toMatchObject({ stage: 'wishes', attempts: 0, error: 'openings_failed', charged: null })
+    expect(engine.openings).not.toHaveBeenCalled()
+    expect(w.holds.size).toBe(0)
+    expect(w.balance).toBe(1000)
+  })
+
+  it('takes rupees from a store abroad while billing there is off, its wallet left in rupees', async () => {
+    country.storeTerms.mockResolvedValue({ currency: 'INR', perInr: null, inrRate: 1, set: null })
+    await toChoose()
+    expect(latest()).toMatchObject({ charged: INR, custom: { price: INR } })
+    expect(w.balance).toBe(801)
+    expect(w.shown).toBeUndefined()
+    expect(country.fixTenantPrices).not.toHaveBeenCalled()
   })
 })

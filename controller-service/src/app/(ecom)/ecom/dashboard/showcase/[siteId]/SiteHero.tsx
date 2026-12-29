@@ -6,10 +6,10 @@ import { useTranslations } from 'next-intl'
 import { ExternalLink } from 'lucide-react'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { LookIcon, LookNote, useOwnCard, valueSize, valueStyle } from '@controller/components/controller/own-card'
-import type { ShowcaseConsoleState } from '@controller/lib/showcase/state'
 import { BrowserFrame } from '../../../BrowserFrame'
 import { CountUp, Reveal, Zari } from '../../../_ui/motion'
 import { LiveFrame, Tilt } from '../SitePreview'
+import type { PricedSite } from '../hosting-text'
 import type { NextKind } from '../next-step'
 import NextStep, { type NextStepProps } from './NextStep'
 
@@ -50,7 +50,7 @@ function Stat({ label, value, format, sub }: { label: string; value: number; for
 }
 
 /** The top of a site's page: the site as it looks (a click opens it) beside the one thing to do now, and its figures. */
-export default function SiteHero({ s, kind, ...step }: { s: ShowcaseConsoleState; kind: NextKind } & Omit<NextStepProps, 's' | 'kind'>) {
+export default function SiteHero({ s, kind, ...step }: { s: PricedSite; kind: NextKind } & Omit<NextStepProps, 's' | 'kind'>) {
   const t = useTranslations('controller.ecom')
   // Read after mounting, so the server and the browser draw the same first page.
   const [now, setNow] = useState<number | null>(null)
