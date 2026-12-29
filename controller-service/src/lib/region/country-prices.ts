@@ -267,6 +267,8 @@ export interface StoreMoney {
   terms: StoreTerms
   /** The book's money for the store: its version's own prices and rate, or rupees. */
   money: BookMoney
+  /** The version it is priced at, when not rupees (for a page that prices a pick as the bill would). */
+  rule?: CountryPriceRule | null
 }
 
 /**
@@ -279,7 +281,7 @@ export async function storeMoney(tenantId: string): Promise<StoreMoney> {
   if (region.isIndia) return { terms: RUPEE_TERMS('india'), money: RUPEES }
   if (!(await intlBillingEnabled())) return { terms: RUPEE_TERMS('ask'), money: RUPEES }
   const { terms, set } = await termsFor(normalCountry(region.country) || HOME_COUNTRY, tenantId)
-  return { terms, money: set ? moneyOf(set) : RUPEES }
+  return { terms, money: set ? moneyOf(set) : RUPEES, rule: set }
 }
 
 export const storeTerms = async (tenantId: string): Promise<StoreTerms> => (await storeMoney(tenantId)).terms

@@ -29,6 +29,13 @@ describe('accruePartnerCommission', () => {
     expect(w.query.mock.calls.find(c => String(c[0]).startsWith('INSERT'))![0]).toContain('ON CONFLICT (charge_id) DO NOTHING')
   })
 
+  it('converts a refund already on a charge abroad at its rate before taking it off', async () => {
+    // A $46.98 charge at ₹84 is 394632 paise; a $4.99 refund is ₹419.16 of it, leaving 352716 to earn 10% on.
+    const w = pool({ charge: { refunded_paise: 499, currency: 'USD', inr_rate: '84.000000', charged_at: '2026-03-01T00:00:00Z' } })
+    expect(await accruePartnerCommission('t1', 'c1', 394632, w.pool)).toBe(1)
+    expect(w.inserts).toEqual([['p1', 'c1', 'merchant', 't1', 352716, 35271]])
+  })
+
   it('books nothing when the merchant has no active partner, no first payment, or the window has passed', async () => {
     expect(await accruePartnerCommission('t1', 'c1', 49900, pool({ merchants: [] }).pool)).toBe(0)
     expect(await accruePartnerCommission('t1', 'c1', 49900, pool({ first: null }).pool)).toBe(0)

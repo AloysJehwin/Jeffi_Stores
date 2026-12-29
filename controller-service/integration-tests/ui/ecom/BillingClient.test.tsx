@@ -81,6 +81,33 @@ describe('BillingClient', () => {
     expect(noLines.textContent).not.toMatch(/GST/)
   })
 
+  it("shows a bill in the store's own currency in it, and the plan's price before there is one", () => {
+    const eur = (props: Partial<React.ComponentProps<typeof BillingClient>>) => (
+      <StoreRegionProvider country="DE" currency="EUR">
+        <ToastProvider>
+          <BillingClient tenant={tenant()} plans={plans} overview={overview()} isStore {...props} />
+        </ToastProvider>
+      </StoreRegionProvider>
+    )
+    // Made-up: €42.99 a month on a euro bill, next charge on 5 Dec.
+    const bill = overview({
+      currency: 'EUR',
+      current: { ...overview().current, currency: 'EUR', amountPaise: 4299, paymentMethod: 'card' },
+      lines: [line({ currency: 'EUR', amountPaise: 4299 })],
+      monthlyPaise: 4299,
+      cyclePaise: 4299,
+    })
+    const { container, unmount } = render(eur({ overview: bill }))
+    expect(screen.getByText('€42.99 on 5 Dec 2026')).toBeInTheDocument()
+    expect(screen.getAllByText('€42.99/mo').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('€42.99').length).toBeGreaterThan(0)
+    expect(container.textContent).not.toMatch(/₹/)
+    unmount()
+    const { container: none } = render(eur({ overview: overview({ currency: 'EUR', current: null, lines: [], monthlyPaise: 0, cyclePaise: 0 }), priceInrMonth: 1500, priceOwn: { minor: 1599, currency: 'EUR' } }))
+    expect(screen.getAllByText('€15.99/mo').length).toBeGreaterThan(0)
+    expect(none.textContent).not.toMatch(/₹/)
+  })
+
   it('shows yearly totals and the yearly price for yearly billing', () => {
     view({ tenant: tenant({ billing_interval: 'yearly' }), overview: overview({ current: { ...overview().current, interval: 'yearly' }, lines: [], cyclePaise: 1178820 }), priceInrMonth: 1500 })
     expect(screen.getByText('Yearly billing')).toBeInTheDocument()

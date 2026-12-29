@@ -3780,7 +3780,8 @@
         "documentsRevenue": "दस्तावेज़ राजस्व",
         "shipping": "शिपिंग {amount}",
         "serversRevenue": "सर्वर राजस्व",
-        "awsMargin": "AWS अनु. {cost}, मार्जिन {margin}"
+        "awsMargin": "AWS अनु. {cost}, मार्जिन {margin}",
+        "inOwn": "इनमें {amounts}, हर चार्ज की दर पर"
       },
       "revenueTitle": "समय के साथ राजस्व",
       "revenueAria": "समय के साथ प्लेटफ़ॉर्म राजस्व",

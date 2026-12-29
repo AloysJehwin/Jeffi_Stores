@@ -3780,7 +3780,8 @@
         "documentsRevenue": "ದಾಖಲೆಗಳ ಆದಾಯ",
         "shipping": "ಶಿಪ್ಪಿಂಗ್ {amount}",
         "serversRevenue": "ಸರ್ವರ್ ಆದಾಯ",
-        "awsMargin": "AWS ಅಂದಾಜು {cost}, ಮಾರ್ಜಿನ್ {margin}"
+        "awsMargin": "AWS ಅಂದಾಜು {cost}, ಮಾರ್ಜಿನ್ {margin}",
+        "inOwn": "ಇದರಲ್ಲಿ {amounts}, ಪ್ರತಿ ಶುಲ್ಕದ ದರದಲ್ಲಿ"
       },
       "revenueTitle": "ಕಾಲಾನುಕ್ರಮದಲ್ಲಿ ಆದಾಯ",
       "revenueAria": "ಕಾಲಾನುಕ್ರಮದಲ್ಲಿ ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಆದಾಯ",

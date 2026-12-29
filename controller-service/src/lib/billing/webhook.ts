@@ -70,7 +70,7 @@ export async function onBillingSubscription(type: string, event: any, ctx: Billi
     case 'subscription.pending':
       if (stale || GONE.includes(sub.status)) return
       await setStatus(sub, 'pending')
-      await notifyBilling(sub.tenantId, { kind: 'payment_pending', amountInr: sub.amountPaise / 100, payUrl: entity.short_url ?? sub.checkoutUrl }).catch(() => {})
+      await notifyBilling(sub.tenantId, { kind: 'payment_pending', amount: sub.amountPaise / 10 ** minorDigits(sub.currency), currency: sub.currency, payUrl: entity.short_url ?? sub.checkoutUrl }).catch(() => {})
       return
     case 'subscription.halted':
       if (stale || GONE.includes(sub.status)) return

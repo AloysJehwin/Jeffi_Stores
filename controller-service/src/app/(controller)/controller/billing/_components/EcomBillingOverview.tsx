@@ -9,7 +9,7 @@ import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { TrendChart, RankedBars, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import type { EcomBillingOverview as Data } from '@controller/lib/overviews/ecom-billing'
 import { lineKindText } from '@controller/components/admin/ecom/detail/BillingTables'
-import { otherSalesText } from '@controller/components/admin/ecom/cells'
+import { money as moneyIn, otherSalesText } from '@controller/components/admin/ecom/cells'
 import type { Translate } from '@controller/components/controller/infrastructure/format'
 import { attentionItems } from '../../_components/console-text'
 import { ECOM_BILLING_INSIGHTS } from '../../_components/ecom-insights'
@@ -34,6 +34,10 @@ const seriesFor = (t: Translate): SeriesDef[] => [
   { key: 'wallet_usage', label: t('billing.overview.series.walletUsage'), color: 'rgb(224 123 63)', kind: 'line', axis: 'money' },
 ]
 
+/** Of the collected total, what was charged in other currencies, in their own (each at its charge's rate in the total). */
+const inOwnText = (t: Translate, other: Data['current']['collected_other'] | undefined, locale: string) =>
+  other?.length ? t('billing.overview.kpi.inOwn', { amounts: other.map(o => moneyIn(o.amount, o.currency, 2, locale)).join(', ') }) : null
+
 // i18n-keys: controller.console.billing.overview.intervals.*
 const renewalCols = (t: Translate, locale: string): Col<Renewal>[] => [
   {
@@ -56,7 +60,7 @@ const renewalCols = (t: Translate, locale: string): Col<Renewal>[] => [
     render: r => <span className="capitalize">{t.has(`billing.overview.intervals.${r.interval}`) ? t(`billing.overview.intervals.${r.interval}`) : r.interval}</span>,
   },
   { key: 'due', label: t('billing.overview.cols.due'), render: r => dateIn(r.due, locale), sort: r => r.due },
-  { key: 'amount', label: t('billing.overview.cols.amount'), num: true, render: r => money(r.amount), sort: r => r.amount },
+  { key: 'amount', label: t('billing.overview.cols.amount'), num: true, render: r => (r.own != null ? moneyIn(r.own, r.currency, 2, locale) : money(r.amount)), sort: r => r.amount },
 ]
 
 const planCols = (t: Translate): Col<Plan>[] => [
@@ -135,11 +139,14 @@ export default function EcomBillingOverview() {
                 label={t('billing.overview.series.subscriptions')}
                 value={money(d.current.collected)}
                 delta={d.deltas.collected}
-                sub={
+                sub={[
                   d.current.subscription_refunds
                     ? t('billing.overview.kpi.chargesRefunded', { count: count(d.current.charges), amount: money(d.current.subscription_refunds) })
-                    : t('billing.overview.kpi.charges', { count: count(d.current.charges) })
-                }
+                    : t('billing.overview.kpi.charges', { count: count(d.current.charges) }),
+                  inOwnText(t, d.current.collected_other, locale),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
               />
               <Kpi
                 key="gmv"

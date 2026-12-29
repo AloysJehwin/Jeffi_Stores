@@ -557,6 +557,15 @@ describe('a wallet shown in the store\'s own currency', () => {
     expect(ledgerInsert()![1]).toEqual([T, 'domain', -100, 'domain:1', 'Domain', 'USD', -132])
   })
 
+  it('says a shortfall in dollars', async () => {
+    // ₹75.76 shows as $1.00; a $4.99 charge leaves $3.99 to top up.
+    txScript([{ rowCount: 0 }, usd('75.76'), { rowCount: 0 }])
+    expect(await debitWallet({ tenantId: T, amountInr: 1, category: 'showcase', externalRef: 'site-2', note: 'Site', floorInr: 0, own: { currency: 'USD', minor: 499 } })).toEqual({
+      ok: false,
+      error: 'Insufficient wallet balance: Site needs $4.99 and the wallet must keep $0.00 after it ($4.99 in total), but the balance is $1.00. Recharge at least $3.99 to continue.',
+    })
+  })
+
   it('refunds a charge with exactly the cents it took', async () => {
     txScript([{ rowCount: 0 }, usd('379.55'), { rows: [{ currency: 'USD', amount_minor: '-499' }] }, { rowCount: 1 }, { rows: [{ balance: '757.58' }] }])
     expect(await creditWallet({ tenantId: T, amountInr: 380, category: 'showcase', externalRef: 'site-1:rf', note: 'Refund', refundOf: 'site-1' })).toEqual({ ok: true, credited: true, balance: 757.58 })

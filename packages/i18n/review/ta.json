@@ -21850,6 +21850,7 @@
   "controller.console.billing.overview.kpi.documentsRevenue": "claude (session translation)",
   "controller.console.billing.overview.kpi.each": "claude (session translation)",
   "controller.console.billing.overview.kpi.fees": "claude (session translation)",
+  "controller.console.billing.overview.kpi.inOwn": "claude (session translation)",
   "controller.console.billing.overview.kpi.messagingChannels": "claude (session translation)",
   "controller.console.billing.overview.kpi.messagingRevenue": "claude (session translation)",
   "controller.console.billing.overview.kpi.mrr": "claude (session translation)",

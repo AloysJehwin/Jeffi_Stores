@@ -438,5 +438,12 @@
       "pause": "Jeda",
       "resume": "Lanjutkan"
     }
+  },
+  "billing": {
+    "overview": {
+      "kpi": {
+        "inOwn": "termasuk {amounts} dengan kurs tiap tagihan"
+      }
+    }
   }
 }

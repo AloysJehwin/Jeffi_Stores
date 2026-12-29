@@ -3780,7 +3780,8 @@
         "documentsRevenue": "ഡോക്യുമെന്റ് വരുമാനം",
         "shipping": "ഷിപ്പിംഗ് {amount}",
         "serversRevenue": "സെർവർ വരുമാനം",
-        "awsMargin": "AWS ഏകദേശം {cost}, മാർജിൻ {margin}"
+        "awsMargin": "AWS ഏകദേശം {cost}, മാർജിൻ {margin}",
+        "inOwn": "ഇതിൽ {amounts}, ഓരോ ചാർജിന്റെയും നിരക്കിൽ"
       },
       "revenueTitle": "കാലക്രമത്തിലുള്ള വരുമാനം",
       "revenueAria": "കാലക്രമത്തിലുള്ള പ്ലാറ്റ്‌ഫോം വരുമാനം",

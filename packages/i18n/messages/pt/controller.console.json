@@ -429,5 +429,12 @@
         "missing": "Nenhuma LUT para {year}: as lojas no exterior não recebem fatura até que uma seja informada."
       }
     }
+  },
+  "billing": {
+    "overview": {
+      "kpi": {
+        "inOwn": "incl. {amounts} à taxa de cada cobrança"
+      }
+    }
   }
 }

@@ -29037,6 +29037,7 @@
   "controller.api.workflowNotFound": "claude-opus-5-5",
   "controller.api.yourPhoneCheckExpiredStartAgain": "claude-opus-5-5",
   "controller.api.yourStoreIsNotLiveYet": "claude-opus-5-5",
+  "controller.console.billing.overview.kpi.inOwn": "claude (session translation)",
   "controller.console.certportal.certs.adminPanel": "claude-opus-5-5",
   "controller.console.certportal.certs.controllerAt": "claude-opus-5-5",
   "controller.console.certportal.certs.download": "claude-opus-5-5",

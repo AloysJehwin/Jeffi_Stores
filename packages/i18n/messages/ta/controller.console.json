@@ -3780,7 +3780,8 @@
         "documentsRevenue": "ஆவணச் சேவை வருவாய்",
         "shipping": "ஷிப்பிங் {amount}",
         "serversRevenue": "சர்வர் வருவாய்",
-        "awsMargin": "AWS மதிப்பீடு {cost}, மார்ஜின் {margin}"
+        "awsMargin": "AWS மதிப்பீடு {cost}, மார்ஜின் {margin}",
+        "inOwn": "இதில் {amounts}, ஒவ்வொரு கட்டணத்தின் விகிதத்தில்"
       },
       "revenueTitle": "காலப்போக்கில் வருவாய்",
       "revenueAria": "காலப்போக்கில் பிளாட்ஃபார்ம் வருவாய்",

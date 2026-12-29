@@ -3780,7 +3780,8 @@
         "documentsRevenue": "డాక్యుమెంట్‌ల ఆదాయం",
         "shipping": "షిప్పింగ్ {amount}",
         "serversRevenue": "సర్వర్‌ల ఆదాయం",
-        "awsMargin": "AWS అంచనా {cost}, మార్జిన్ {margin}"
+        "awsMargin": "AWS అంచనా {cost}, మార్జిన్ {margin}",
+        "inOwn": "ఇందులో {amounts}, ప్రతి ఛార్జీ రేటులో"
       },
       "revenueTitle": "కాలక్రమంలో ఆదాయం",
       "revenueAria": "కాలక్రమంలో ప్లాట్‌ఫారమ్ ఆదాయం",

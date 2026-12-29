@@ -3780,7 +3780,8 @@
         "documentsRevenue": "ડૉક્યુમેન્ટ આવક",
         "shipping": "શિપિંગ {amount}",
         "serversRevenue": "સર્વર આવક",
-        "awsMargin": "AWS અંદાજે {cost}, માર્જિન {margin}"
+        "awsMargin": "AWS અંદાજે {cost}, માર્જિન {margin}",
+        "inOwn": "જેમાં {amounts}, દરેક ચાર્જના દરે"
       },
       "revenueTitle": "સમય સાથે આવક",
       "revenueAria": "સમય સાથે પ્લેટફૉર્મ આવક",

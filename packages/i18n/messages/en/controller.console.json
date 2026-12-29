@@ -3931,7 +3931,8 @@
         "documentsRevenue": "Documents revenue",
         "shipping": "shipping {amount}",
         "serversRevenue": "Servers revenue",
-        "awsMargin": "AWS est. {cost}, margin {margin}"
+        "awsMargin": "AWS est. {cost}, margin {margin}",
+        "inOwn": "incl. {amounts} at each charge's rate"
       },
       "revenueTitle": "Revenue over time",
       "revenueAria": "Platform revenue over time",

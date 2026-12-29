@@ -1,8 +1,8 @@
 import type { PoolClient } from 'pg'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { loadMargins, withPlatformMargin } from '@/lib/billing/margins'
-import { DEFAULT_CURRENCY } from '@jeffi/i18n'
-import { MixedCurrency, creditInrFor, debitInrFor, ledgerFineEnough, moveInrFor, shownMinor, type WalletRate } from '@jeffi/pricing'
+import { DEFAULT_CURRENCY, formatMoney } from '@jeffi/i18n'
+import { MixedCurrency, creditInrFor, debitInrFor, ledgerFineEnough, minorDigits, moveInrFor, shownMinor, type WalletRate } from '@jeffi/pricing'
 
 // Prepaid shipping wallet for tenants on the PLATFORM Delhivery account.
 //
@@ -212,9 +212,11 @@ async function withWalletTx<T>(tenantId: string, fn: (client: PoolClient) => Pro
   }
 }
 
-function shortfallMessage(what: string, needed: number, balance: number, floor: number): string {
+function shortfallMessage(what: string, needed: number, balance: number, floor: number, rate: WalletRate | null = null): string {
   const short = round2(needed + floor - balance)
-  return `Insufficient wallet balance: ${what} needs Rs ${needed.toFixed(2)} and the wallet must keep Rs ${floor.toFixed(2)} after it (Rs ${(needed + floor).toFixed(2)} in total), but the balance is Rs ${balance.toFixed(2)}. Recharge at least Rs ${short.toFixed(2)} to continue.`
+  // A wallet shown in the store's own currency says it in that currency.
+  const amt = (inr: number) => (rate ? formatMoney(shownMinor(inr, rate) / 10 ** minorDigits(rate.currency), { currency: rate.currency, locale: 'en' }) : `Rs ${inr.toFixed(2)}`)
+  return `Insufficient wallet balance: ${what} needs ${amt(needed)} and the wallet must keep ${amt(floor)} after it (${amt(needed + floor)} in total), but the balance is ${amt(balance)}. Recharge at least ${amt(short)} to continue.`
 }
 
 /**
@@ -694,7 +696,7 @@ export async function debitWallet(opts: {
       ])
       if (dup.rowCount) return { ok: true as const, charged: false, balance }
       if (!opts.allowNegative && balance - amount < floor) {
-        return { ok: false as const, error: shortfallMessage(opts.note, amount, balance, floor) }
+        return { ok: false as const, error: shortfallMessage(opts.note, amount, balance, floor, rate) }
       }
       const o = ownCols(rate, balance, round2(balance - amount), 5)
       await client.query(

@@ -438,5 +438,12 @@
       "pause": "Pausar",
       "resume": "Reanudar"
     }
+  },
+  "billing": {
+    "overview": {
+      "kpi": {
+        "inOwn": "incl. {amounts} al tipo de cada cobro"
+      }
+    }
   }
 }

@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { INDIA_REGION, intlTag } from '@jeffi/i18n'
+import { INDIA_REGION, formatMoney, intlTag } from '@jeffi/i18n'
+import { minorDigits } from '@jeffi/pricing'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import { migrationQuote } from '@controller/lib/billing/migrate'
 import { MANDATE_LIMIT_PAISE, sameLine, upiNeedsApproval } from '@controller/lib/billing/lines'
@@ -20,7 +21,9 @@ export async function generateMetadata() {
 
 const fmtDate = (iso: string, locale: string) =>
   new Date(iso).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
-const rupees = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
+// In the smallest unit of the bill's currency (rupees, or the store's own); rupees read as before.
+const rupees = (paise: number, currency = 'INR', locale = 'en') =>
+  currency === 'INR' ? `₹${(paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })}` : formatMoney(paise / 10 ** minorDigits(currency), { currency, locale })
 const inr = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
 
 // The switch from wallet-paid add-ons and Showcase sites to the workspace's subscription (migrate.ts).
@@ -54,11 +57,12 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
 
   const { quote, creditInr, deadline, legacy } = q
   const yearly = quote.interval === 'yearly'
-  const price = t(yearly ? 'billing.priceYr' : 'billing.priceMo', { amount: rupees(quote.cyclePaise) })
+  const cur = quote.currency ?? 'INR'
+  const price = t(yearly ? 'billing.priceYr' : 'billing.priceMo', { amount: rupees(quote.cyclePaise, cur, locale) })
   let due: string
-  if (quote.upfrontPaise > 0 && quote.startAt) due = t('billing.subscribe.dueUpfront', { upfront: rupees(quote.upfrontPaise), price, date: fmtDate(quote.startAt, locale) })
+  if (quote.upfrontPaise > 0 && quote.startAt) due = t('billing.subscribe.dueUpfront', { upfront: rupees(quote.upfrontPaise, cur, locale), price, date: fmtDate(quote.startAt, locale) })
   else if (quote.startAt) due = t('billing.subscribe.dueFrom', { price, date: fmtDate(quote.startAt, locale) })
-  else due = t(yearly ? 'billing.subscribe.dueYearly' : 'billing.subscribe.dueMonthly', { amount: rupees(quote.cyclePaise) })
+  else due = t(yearly ? 'billing.subscribe.dueYearly' : 'billing.subscribe.dueMonthly', { amount: rupees(quote.cyclePaise, cur, locale) })
   const strong = (chunks: ReactNode) => <span className="font-medium text-foreground">{chunks}</span>
 
   return (
@@ -72,8 +76,8 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
         )}
         <MoneyHero>
           <HeroLabel>{india ? t('billing.monthlyTotal') : t('billing.monthlyTotalAbroad')}</HeroLabel>
-          <p className={`mt-2 ${heroFigure}`}><Money value={quote.monthlyPaise / 100} whole /></p>
-          {yearly && <p className="mt-2 text-sm opacity-75">{t('billing.billedYear', { amount: rupees(quote.cyclePaise) })}</p>}
+          <p className={`mt-2 ${heroFigure}`}>{cur === 'INR' ? <Money value={quote.monthlyPaise / 100} whole /> : <bdi>{rupees(quote.monthlyPaise, cur, locale)}</bdi>}</p>
+          {yearly && <p className="mt-2 text-sm opacity-75">{t('billing.billedYear', { amount: rupees(quote.cyclePaise, cur, locale) })}</p>}
         </MoneyHero>
         <Card title={t('billing.subscribe.onSubscription')}>
           <ul className="-my-3 divide-y divide-border-default">
@@ -84,7 +88,7 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
                   <span className="org-gold-soft org-gold-text inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium">{t('billing.subscribe.moving')}</span>
                 )}
                 <span className="ms-auto min-w-[5.5rem] text-end text-sm font-semibold tabular-nums text-foreground">
-                  {l.amountPaise === 0 ? t('billing.subscribe.included') : t('billing.priceMo', { amount: rupees(l.amountPaise) })}
+                  {l.amountPaise === 0 ? t('billing.subscribe.included') : t('billing.priceMo', { amount: rupees(l.amountPaise, cur, locale) })}
                 </span>
               </Rise>
             ))}

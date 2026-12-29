@@ -429,5 +429,12 @@
         "missing": "Keine LUT für {year}: Shops im Ausland erhalten keine Rechnung, bis eine eingetragen ist."
       }
     }
+  },
+  "billing": {
+    "overview": {
+      "kpi": {
+        "inOwn": "inkl. {amounts} zum Kurs der jeweiligen Abbuchung"
+      }
+    }
   }
 }

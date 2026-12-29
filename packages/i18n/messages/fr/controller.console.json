@@ -438,5 +438,12 @@
       "pause": "Pause",
       "resume": "Reprendre"
     }
+  },
+  "billing": {
+    "overview": {
+      "kpi": {
+        "inOwn": "dont {amounts} au taux de chaque prélèvement"
+      }
+    }
   }
 }

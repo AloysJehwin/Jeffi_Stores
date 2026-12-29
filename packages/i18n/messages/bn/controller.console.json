@@ -3780,7 +3780,8 @@
         "documentsRevenue": "ডকুমেন্ট আয়",
         "shipping": "শিপিং {amount}",
         "serversRevenue": "সার্ভার আয়",
-        "awsMargin": "AWS আনুমানিক {cost}, মার্জিন {margin}"
+        "awsMargin": "AWS আনুমানিক {cost}, মার্জিন {margin}",
+        "inOwn": "এর মধ্যে {amounts}, প্রতিটি চার্জের হারে"
       },
       "revenueTitle": "সময় অনুযায়ী আয়",
       "revenueAria": "সময় অনুযায়ী প্ল্যাটফর্মের আয়",

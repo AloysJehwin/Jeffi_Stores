@@ -107,8 +107,15 @@ describe('failures', () => {
     st.lines = [line({ kind: 'store_plan' })]
     await onBillingSubscription('subscription.pending', ev('sub_cur', null, { short_url: 'https://rzp.io/i/pay' }), ctx)
     expect(sqls('SET status = $2').some(c => c.params[1] === 'pending')).toBe(true)
-    expect(notifyBilling).toHaveBeenCalledWith(T, expect.objectContaining({ kind: 'payment_pending', payUrl: 'https://rzp.io/i/pay' }))
+    expect(notifyBilling).toHaveBeenCalledWith(T, expect.objectContaining({ kind: 'payment_pending', currency: 'INR', payUrl: 'https://rzp.io/i/pay' }))
     expect(setSubscriptionStatus).not.toHaveBeenCalled()
+  })
+
+  it("pending abroad: the email says the amount in the bill's currency", async () => {
+    st.subs.sub_cur = sub({ amountPaise: 4698, currency: 'USD', inrRate: 84 })
+    st.lines = [line({ kind: 'store_plan', amountPaise: 4698, currency: 'USD' })]
+    await onBillingSubscription('subscription.pending', ev('sub_cur', null, { short_url: 'https://rzp.io/i/pay' }), ctx)
+    expect(notifyBilling).toHaveBeenCalledWith(T, expect.objectContaining({ kind: 'payment_pending', amount: 46.98, currency: 'USD' }))
   })
 
   it('halted: a 7-day grace; the store suspends now, sites and add-ons run until the grace ends (decision 7)', async () => {

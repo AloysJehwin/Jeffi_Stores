@@ -3780,7 +3780,8 @@
         "documentsRevenue": "दस्तऐवज महसूल",
         "shipping": "शिपिंग {amount}",
         "serversRevenue": "सर्व्हर महसूल",
-        "awsMargin": "AWS अंदाजे {cost}, मार्जिन {margin}"
+        "awsMargin": "AWS अंदाजे {cost}, मार्जिन {margin}",
+        "inOwn": "यात {amounts}, प्रत्येक शुल्काच्या दराने"
       },
       "revenueTitle": "कालानुसार महसूल",
       "revenueAria": "कालानुसार प्लॅटफॉर्म महसूल",
