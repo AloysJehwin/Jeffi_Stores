@@ -145,7 +145,7 @@ jobs:
         run: |
           set -euo pipefail
           missing=0
-          for f in $(grep -ohE '(\.github/scripts|deploy)/[A-Za-z0-9_./-]+\.sh' .github/workflows/*.yml | sort -u); do
+          for f in $(grep -ohE '(\.github/scripts|infra/deploy)/[A-Za-z0-9_./-]+\.sh' .github/workflows/*.yml | sort -u); do
             [ -f "$f" ] || { echo "::error::$f is referenced by a workflow but not committed"; missing=1; }
           done
           exit $missing
