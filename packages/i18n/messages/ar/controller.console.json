@@ -79,6 +79,10 @@
       "inbox": "صندوق الوارد",
       "incidents": "الحوادث"
     },
+    "conversation": {
+      "translateReply": "ترجمة إلى {language}",
+      "translateFailed": "تعذّرت ترجمة الرد. حاول مرة أخرى، أو أرسله كما هو."
+    },
     "incidents": {
       "title": "الحوادث",
       "new": "حادث جديد",

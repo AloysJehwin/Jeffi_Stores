@@ -2,8 +2,9 @@
 
 import { useRef, useState } from 'react'
 import Link from 'next/link'
-import { useTranslations } from 'next-intl'
-import { ArrowLeft, ChevronDown, LayoutTemplate, Paperclip, Sparkles } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { ArrowLeft, ChevronDown, Languages, LayoutTemplate, Paperclip, Sparkles } from 'lucide-react'
+import { languageName } from '@/components/chat/format'
 import AIEnrichButton, { controllerEnrichEndpoint } from '@/components/admin/AIEnrichButton'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import { FormButton, TextArea } from '@/components/admin/kit/form'
@@ -31,6 +32,8 @@ export default function PersonComposer({
   me,
   meName,
   lastInbound,
+  lang = 'en',
+  theirLang = lang,
   onPending,
   onSettled,
 }: {
@@ -41,12 +44,16 @@ export default function PersonComposer({
   meName: string | null
   /** Their last message, for the AI's context. */
   lastInbound: string | null
+  /** The member's chat language and the one they write in: a reply can be turned into theirs before it goes. */
+  lang?: string
+  theirLang?: string
   onPending: (m: PersonMessage) => void
   /** A send settled: the message (null when it failed) and the person as the server now sees them. */
   onSettled: (tempId: string | null, message: PersonMessage | null, person?: PersonDetail) => void
 }) {
   const t = useTranslations('controller.console')
   const tc = useTranslations('common')
+  const locale = useLocale()
   const [mode, setMode] = useState<Mode>('message')
   const [text, setText] = useState('')
   const [aiDrafted, setAiDrafted] = useState(false)
@@ -56,6 +63,7 @@ export default function PersonComposer({
   const [agreedFor, setAgreedFor] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
   const [drafting, setDrafting] = useState(false)
+  const [translating, setTranslating] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [routeOpen, setRouteOpen] = useState(false)
   const [cannedOpen, setCannedOpen] = useState(false)
@@ -196,6 +204,16 @@ export default function PersonComposer({
     setAiDrafted(!!d.text)
   }
 
+  const translate = async () => {
+    setTranslating(true)
+    setError(null)
+    const r = await fetch(`${INBOX_BASE}/${person.id}/translate`, { method: 'POST', headers: JSON_HDR, body: JSON.stringify({ lang: theirLang, text: text.trim() }) }).catch(() => null)
+    setTranslating(false)
+    const d = r?.ok ? ((await r.json().catch(() => null)) as { text?: string } | null) : null
+    if (d?.text) setText(d.text)
+    else setError(t('support.conversation.translateFailed'))
+  }
+
   const toggleCanned = async () => {
     const open = !cannedOpen
     setCannedOpen(open)
@@ -272,6 +290,11 @@ export default function PersonComposer({
       {person.owner && (
         <FormButton type="button" variant="secondary" className="whitespace-nowrap max-md:h-control" pending={drafting} pendingLabel={t('support.conversation.drafting')} onClick={draft}>
           <Sparkles className="me-1 h-3.5 w-3.5" aria-hidden /> {t('support.conversation.aiDraft')}
+        </FormButton>
+      )}
+      {mode === 'message' && theirLang !== lang && text.trim() && (
+        <FormButton type="button" variant="secondary" className="whitespace-nowrap max-md:h-control" pending={translating} onClick={translate}>
+          <Languages className="me-1 h-3.5 w-3.5" aria-hidden /> {t('support.conversation.translateReply', { language: languageName(theirLang, locale) })}
         </FormButton>
       )}
       <FormButton type="button" variant="secondary" className="whitespace-nowrap max-md:h-control" aria-expanded={cannedOpen} onClick={toggleCanned}>

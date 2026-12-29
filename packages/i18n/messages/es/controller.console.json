@@ -79,6 +79,10 @@
       "inbox": "Bandeja de entrada",
       "incidents": "Incidencias"
     },
+    "conversation": {
+      "translateReply": "Traducir al {language}",
+      "translateFailed": "No se pudo traducir la respuesta. Vuelve a intentarlo o envíala tal como está."
+    },
     "incidents": {
       "title": "Incidencias",
       "new": "Nueva incidencia",

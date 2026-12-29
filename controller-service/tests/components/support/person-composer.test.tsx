@@ -39,6 +39,21 @@ const reply = () => screen.getByLabelText('Reply') as HTMLTextAreaElement
 const sendTemplate = () => screen.getByText('Send template').closest('button') as HTMLButtonElement
 
 describe('PersonComposer', () => {
+  it('turns the reply into the language they write in before it goes', async () => {
+    let answer = json({ text: 'मैं लॉग देख रहा हूँ', same: false })
+    fetchMock.mockImplementation(async (input: string, init?: RequestInit) => (/\/people\/c1\/translate$/.test(String(input)) && init?.method === 'POST' ? answer : json({})))
+    render(<PersonComposer person={personDetail({ channels: [channelState('chat')], replyChannel: 'chat' })} view="all" me="u1" meName="Test Agent" lastInbound="Hello" lang="en" theirLang="hi" onPending={onPending} onSettled={onSettled} />)
+    expect(screen.queryByRole('button', { name: 'Translate to Hindi' })).toBeNull()
+    fireEvent.change(reply(), { target: { value: 'I am checking the logs' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Translate to Hindi' }))
+    await waitFor(() => expect(reply().value).toBe('मैं लॉग देख रहा हूँ'))
+    expect(posts(/\/people\/c1\/translate$/)).toEqual([{ lang: 'hi', text: 'I am checking the logs' }])
+    answer = json({ code: 'wallet_empty' }, 402)
+    fireEvent.click(screen.getByRole('button', { name: 'Translate to Hindi' }))
+    expect(await screen.findByText('Could not translate the reply. Try again, or send it as it is.')).toBeTruthy()
+    expect(reply().value).toBe('मैं लॉग देख रहा हूँ')
+  })
+
   it('sends the reply to the channel picked in All', async () => {
     show(personDetail({ channels: [channelState('chat'), channelState('email')], replyChannel: 'chat' }))
     expect(screen.getByText('Reply goes to Help chat')).toBeTruthy()
