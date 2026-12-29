@@ -11,6 +11,7 @@ import {
   checkProductOp,
   deriveFromMrpEx,
   isProductOp,
+  productChangedCount,
   restoreProductUnit,
 } from '@admin/app/api/(admin)/admin/controls/product-ops'
 import { syncLegacyImagesToMedia } from '@/lib/catalog/product-media'
@@ -167,11 +168,33 @@ describe('applyProductOp', () => {
     ])
     const r = await applyProductOp(db, 'set_selling_unit', { unit: 'box', factor: 12, display_label: 'Box', max_qty: null }, ['p1'], { inheritToVariants: true })
     expect(r.updated).toBe(1)
-    expect(r.snapshot.variantUnits).toEqual([{ variant_id: 'v1', product_id: 'p1', before: { variant_unit: 'pcs' } }])
+    expect(r.snapshot.variantUnits).toEqual([{ variant_id: 'v1', product_id: 'p1', before: { variant_unit: 'pcs' }, after: { unit: null, variant_unit: 'pcs' } }])
     expect(db.writes(/^INSERT INTO product_units \(product_id, unit/)[0][1]).toEqual(['p1', 'box', 12, 'count', 'Box', 1, null, 1])
     expect(db.writes(/^UPDATE product_units SET is_base = false/)).toHaveLength(1)
     expect(db.writes(/^INSERT INTO product_units \(product_id, variant_id/)).toHaveLength(1)
     expect(db.writes(/^UPDATE product_variants SET unit/)[0][1]).toEqual(['box', ['p1']])
+  })
+
+  it('set_selling_unit: keeps the unit row it made, the option row it took over, and what each holds after', async () => {
+    let written = false
+    const query = vi.fn(async (sql: string, p: any[] = []) => {
+      if (/^UPDATE product_variants SET unit/.test(sql)) written = true
+      if (/FROM products p\s+LEFT JOIN product_units/.test(sql)) return { rows: [{ id: 'p1', name: 'P', unit: written ? 'box' : 'pcs', factor: written ? '12.0000' : '1.0000' }] }
+      if (/AS variant_id/.test(sql))
+        return { rows: ['v1', 'v2'].map(v => ({ variant_id: v, product_id: 'p1', variant_unit: written ? 'box' : 'pc', unit: written ? 'box' : 'pc' })) }
+      if (/^SELECT pv\.id, pv\.product_id FROM product_variants/.test(sql)) return { rows: [{ id: 'v1', product_id: 'p1' }, { id: 'v2', product_id: 'p1' }] }
+      if (/^SELECT is_base/.test(sql)) return { rows: p[0] === 'v2' ? [{ is_base: false, unit: 'box', factor: '10.0000' }] : [] }
+      if (/RETURNING id$/.test(sql)) return { rows: [{ id: `row-${p[1]}` }] }
+      return { rows: [] }
+    })
+    const r = await applyProductOp({ query }, 'set_selling_unit', { unit: 'box', factor: 12 }, ['p1'], { inheritToVariants: true })
+    const pc = { unit: 'pc', variant_unit: 'pc' }
+    const box = { unit: 'box', variant_unit: 'box' }
+    expect(r.snapshot.variantUnits).toEqual([
+      { variant_id: 'v1', product_id: 'p1', before: pc, after: box, made: 'row-v1' },
+      { variant_id: 'v2', product_id: 'p1', before: pc, after: box, was: { unit: 'box', factor: '10.0000' } },
+    ])
+    expect(r.snapshot.products).toEqual([{ id: 'p1', name: 'P', before: { unit: 'pcs', factor: '1.0000' }, after: { unit: 'box', factor: '12.0000' } }])
   })
 
   it('set_selling_unit: the base unit upsert names the whole one-base index, in the change and in its rollback', async () => {
@@ -236,14 +259,37 @@ describe('restoreProductUnit', () => {
     expect(db.query).not.toHaveBeenCalled()
   })
 
-  it('puts an image slot back as it was', async () => {
+  const OLD = { id: 'img1', product_id: 'p1', image_url: 'u', display_order: 0, is_primary: true }
+  const MAIN_GUARD = 'NOT EXISTS (SELECT 1 FROM product_images WHERE product_id = $2 AND is_primary)'
+
+  it('puts an image slot of an older entry back as it was, as main only while no other picture is', async () => {
     const db = fakeDb()
-    const row = { id: 'img1', product_id: 'p1', image_url: 'u', display_order: 0, is_primary: true }
-    expect(await restoreProductUnit(db, 'set_images', { kind: 'productImages', row: { product_id: 'p1', rows: [row] } })).toBe('restored')
-    expect(db.query.mock.calls[0]).toEqual(['DELETE FROM product_images WHERE product_id = $1 AND display_order = $2', ['p1', 0]])
-    expect(db.query.mock.calls[1][0]).toMatch(/^INSERT INTO product_images/)
-    expect(db.query.mock.calls[1][1].slice(0, 3)).toEqual(['img1', 'p1', 'u'])
+    expect(await restoreProductUnit(db, 'set_images', { kind: 'productImages', row: { product_id: 'p1', rows: [OLD] } })).toBe('restored')
+    expect(db.query.mock.calls[0][1]).toEqual(['p1', ['img1']])
+    expect(db.query.mock.calls[1]).toEqual(['DELETE FROM product_images WHERE product_id = $1 AND display_order = $2', ['p1', 0]])
+    expect(db.query.mock.calls[2][0]).toMatch(/^INSERT INTO product_images/)
+    expect(db.query.mock.calls[2][0]).toContain(MAIN_GUARD)
+    expect(db.query.mock.calls[2][1].slice(0, 3)).toEqual(['img1', 'p1', 'u'])
     expect(syncLegacyImagesToMedia).toHaveBeenCalledWith('p1', db)
+  })
+
+  it('takes out only the picture the change made, while it still holds the slot', async () => {
+    const row = { product_id: 'p1', rows: [OLD], made: 'img9' }
+    const at = (rows: any[]) => fakeDb([[/^SELECT id, display_order FROM product_images/, rows]])
+    const db = at([{ id: 'img9', display_order: 0 }])
+    expect(await restoreProductUnit(db, 'set_images', { kind: 'productImages', row })).toBe('restored')
+    expect(db.query.mock.calls[0][1]).toEqual(['p1', ['img1', 'img9']])
+    expect(db.query.mock.calls[1]).toEqual(['DELETE FROM product_images WHERE id = $1', ['img9']])
+    expect(db.query.mock.calls[2][0]).toContain(MAIN_GUARD)
+    // Moved or deleted by the merchant since: the product's pictures stay as they are.
+    for (const rows of [[{ id: 'img9', display_order: 2 }], []]) {
+      const moved = at(rows)
+      expect(await restoreProductUnit(moved, 'set_images', { kind: 'productImages', row })).toBe('changed')
+      expect(moved.query).toHaveBeenCalledTimes(1)
+    }
+    const back = at([{ id: 'img1', display_order: 0 }])
+    expect(await restoreProductUnit(back, 'set_images', { kind: 'productImages', row })).toBe('already')
+    expect(back.query).toHaveBeenCalledTimes(1)
   })
 
   it('restores a base unit, or removes the one the change made', async () => {
@@ -255,5 +301,59 @@ describe('restoreProductUnit', () => {
     await restoreProductUnit(db, 'set_selling_unit', { kind: 'variantUnits', row: { variant_id: 'v1', product_id: 'p1', before: { variant_unit: 'pcs' } } })
     expect(db.query.mock.calls[2]).toEqual(['UPDATE product_variants SET unit = $1, updated_at = NOW() WHERE id = $2', ['pcs', 'v1']])
     expect(db.query.mock.calls[3][0]).toMatch(/^DELETE FROM product_units WHERE variant_id = \$1/)
+  })
+
+  const STEP_DOWN = /^UPDATE product_units SET is_base = false WHERE variant_id = \$1 AND sub_variant_id IS NULL AND is_base = true AND unit <> \$2/
+  const PC = { unit: 'pc', factor: '1.0000', dimension: 'count', variant_unit: 'pc' }
+
+  it('gives an option its own base unit back: the row the change made goes, the old base steps up again', async () => {
+    const db = fakeDb([[/AS at_after/, [{ at_after: true, at_before: false }]]])
+    const row = { variant_id: 'v1', product_id: 'p1', before: PC, after: { unit: 'box', variant_unit: 'box' }, made: 'u9' }
+    expect(await restoreProductUnit(db, 'set_selling_unit', { kind: 'variantUnits', row })).toBe('restored')
+    const [state, variant, made, down, up] = db.query.mock.calls
+    expect(state[0]).toContain('JOIN product_variants p ON p.id')
+    expect(state[0]).toMatch(/FOR UPDATE OF p$/)
+    expect(variant).toEqual(['UPDATE product_variants SET unit = $1, updated_at = NOW() WHERE id = $2', ['pc', 'v1']])
+    expect(made).toEqual(['DELETE FROM product_units WHERE id = $1', ['u9']])
+    expect([down[0], down[1]]).toEqual([expect.stringMatching(STEP_DOWN), ['v1', 'pc']])
+    expect(up[0]).toMatch(/^INSERT INTO product_units \(product_id, variant_id/)
+    expect(up[1].slice(0, 4)).toEqual(['p1', 'v1', 'pc', '1.0000'])
+  })
+
+  it('puts back an option row the change took over, and leaves options changed since alone', async () => {
+    const db = fakeDb([[/AS at_after/, [{ at_after: true, at_before: false }]]])
+    const was = { unit: 'box', factor: '10.0000', dimension: 'count', display_label: null, min_qty: '1', max_qty: null, qty_step: '1' }
+    const row = { variant_id: 'v1', product_id: 'p1', before: PC, after: { unit: 'box', variant_unit: 'box' }, was }
+    expect(await restoreProductUnit(db, 'set_selling_unit', { kind: 'variantUnits', row })).toBe('restored')
+    const back = db.writes(/^UPDATE product_units SET factor = \$3/)
+    expect(back[0][0]).toContain('is_base = false')
+    expect(back[0][1]).toEqual(['v1', 'box', '10.0000', 'count', null, '1', null, '1'])
+    expect(db.writes(/^DELETE/)).toHaveLength(0)
+    for (const [state, result] of [[{ at_after: false, at_before: false }, 'changed'], [{ at_after: false, at_before: true }, 'already']] as const) {
+      const left = fakeDb([[/AS at_after/, [state]]])
+      expect(await restoreProductUnit(left, 'set_selling_unit', { kind: 'variantUnits', row })).toBe(result)
+      expect(left.query).toHaveBeenCalledTimes(1)
+    }
+  })
+
+  it('an older entry can finish too: the base the change set steps down before the old one steps up', async () => {
+    const db = fakeDb()
+    await restoreProductUnit(db, 'set_selling_unit', { kind: 'variantUnits', row: { variant_id: 'v1', product_id: 'p1', before: PC } })
+    const sqls = db.query.mock.calls.map(([sql]) => sql)
+    expect(sqls[1]).toMatch(STEP_DOWN)
+    expect(sqls[2]).toMatch(/^INSERT INTO product_units \(product_id, variant_id/)
+  })
+
+  it('counts the pictures and units a rollback would leave as they are', async () => {
+    const pics = fakeDb([[/x\.e \? 'made'/, [{ n: 2 }]]])
+    expect(await productChangedCount(pics, 'log-1', 'set_images')).toBe(2)
+    expect(pics.query.mock.calls[0][1]).toEqual(['log-1', 'productImages'])
+    const units = fakeDb([
+      [/JOIN products p ON/, [{ n: 1 }]],
+      [/JOIN product_variants p ON/, [{ n: 3 }]],
+    ])
+    expect(await productChangedCount(units, 'log-1', 'set_selling_unit')).toBe(4)
+    expect(units.query.mock.calls.map(c => c[1])).toEqual([['log-1', 'products'], ['log-1', 'variantUnits']])
+    expect(units.query.mock.calls[1][0]).toContain("DISTINCT ON (x.e->>'variant_id')")
   })
 })

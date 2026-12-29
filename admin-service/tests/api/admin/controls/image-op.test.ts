@@ -96,7 +96,7 @@ describe('stageImage', () => {
 describe('applyImageOp', () => {
   const OLD = { id: 'img1', product_id: P1, image_url: 'u', display_order: 0, is_primary: true, alt_text: 'Old alt' }
   const db = () => {
-    const query = vi.fn(async (sql: string, _p?: any) => ({ rows: /^SELECT/.test(sql) ? [OLD] : [] }))
+    const query = vi.fn(async (sql: string, _p?: any) => ({ rows: /^SELECT/.test(sql) ? [OLD] : /RETURNING id$/.test(sql) ? [{ id: 'img9' }] : [] }))
     return { query }
   }
 
@@ -110,7 +110,8 @@ describe('applyImageOp', () => {
     expect(insert.slice(0, 3)).toEqual([P1, 'https://cdn.test/new.jpg', 'https://cdn.test/new-t.jpg'])
     expect(insert.slice(-3)).toEqual(['Old alt', 0, true])
     expect(syncLegacyImagesToMedia).toHaveBeenCalledWith(P1, d)
-    expect(r).toEqual({ updated: 1, snapshot: { productImages: [{ product_id: P1, rows: [OLD] }] }, logValue: { slot: 1 } })
+    // The row made here is kept by id: a rollback takes out only that one.
+    expect(r).toEqual({ updated: 1, snapshot: { productImages: [{ product_id: P1, rows: [OLD], made: 'img9' }] }, logValue: { slot: 1 } })
     forgetStaged('imports/a.jpg')
   })
 

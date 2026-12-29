@@ -7,7 +7,7 @@ import type { ImageSlotRow, OpResult } from './product-ops'
 
 // set_images: one image slot (1-based) replaced on every selected product that has it. The upload is staged in
 // storage when the job starts, so a job resumed after a restart still has it. Old objects are never deleted, so a
-// rollback puts the old rows back as they were.
+// rollback puts the old rows back as they were, in place of the row the job made while that still holds the slot.
 
 const IMG_BUCKET = process.env.S3_BUCKET_NAME || 'jeffi-stores-bucket'
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
@@ -141,18 +141,19 @@ export async function applyImageOp(db: Db, o: ImageOptions, ids: string[]): Prom
     }
     const u = await acquire(o, pid)
     await db.query(`DELETE FROM product_images WHERE id = $1`, [old.id])
-    await db.query(
+    const made = await db.query(
       `INSERT INTO product_images (
          product_id, image_url, thumbnail_url, s3_bucket, s3_key, s3_thumbnail_key,
          file_name, file_size, mime_type, width, height, alt_text, display_order, is_primary
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id`,
       [
         pid, u.url, u.thumbnailUrl, IMG_BUCKET, u.s3Key, u.s3ThumbnailKey, u.fileName, u.fileSize, u.mimeType, u.width, u.height,
         o.alt ?? old.alt_text, order, order === 0 ? true : old.is_primary,
       ]
     )
     await syncLegacyImagesToMedia(pid, db as any)
-    productImages.push({ product_id: pid, rows: [old] })
+    // The row made here: a rollback takes out only that one.
+    productImages.push({ product_id: pid, rows: [old], made: made.rows[0]?.id })
   }
   return { updated: ids.length, snapshot: { productImages }, logValue: { slot: o.slot } }
 }

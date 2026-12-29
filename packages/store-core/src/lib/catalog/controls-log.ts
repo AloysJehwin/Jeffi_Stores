@@ -119,13 +119,16 @@ export async function countChanged(db: Db, logId: string, kind: string, table: s
     [logId, kind]
   )
   const cols = keys.rows.map(r => r.k as string)
-  if (!cols.length) return 0
-  const c = rowCompare(table, cols)
+  return cols.length ? countLeft(db, logId, kind, rowCompare(table, cols)) : 0
+}
+
+/** countChanged with a comparison of its own: `c` sets a snapshot row `s.e` beside what it is about now; `key` names that. */
+export async function countLeft(db: Db, logId: string, kind: string, c: ReturnType<typeof rowCompare>, key = 'id'): Promise<number> {
   // A row captured twice: its newest capture decides, as the rollback goes newest first.
   const r = await db.query(
     `SELECT count(*)::int AS n
-       FROM (SELECT DISTINCT ON (x.e->>'id') x.e FROM ${SNAPSHOT_ROWS}
-              WHERE l.id = $1 AND jsonb_typeof(x.e->'after') = 'object' ORDER BY x.e->>'id', x.i DESC) s
+       FROM (SELECT DISTINCT ON (x.e->>'${key}') x.e FROM ${SNAPSHOT_ROWS}
+              WHERE l.id = $1 AND jsonb_typeof(x.e->'after') = 'object' ORDER BY x.e->>'${key}', x.i DESC) s
        ${c.joins}
       WHERE NOT (${c.atAfter}) AND NOT (${c.atBefore})`,
     [logId, kind]

@@ -2,7 +2,7 @@ import { getTranslations } from 'next-intl/server'
 import { round2 } from '@/lib/catalog/gst'
 import { adminApi } from '@/lib/i18n/api-text'
 import { isPackCalledUnit } from '@/lib/catalog/selling-unit'
-import { captureAfter, countChanged, restoreRow, type Db, type Restored, type SnapshotRow } from '@/lib/catalog/controls-log'
+import { SNAPSHOT_ROWS, captureAfter, countChanged, countLeft, restoreRow, type Db, type Restored, type SnapshotRow } from '@/lib/catalog/controls-log'
 import { FORCED_STOCK_SYNC } from '@/lib/catalog/stock-controls'
 import { BULK_OPS, OpValueError, applyBulkOp, checkBulkOp } from './bulk-ops'
 
@@ -10,8 +10,16 @@ import { BULK_OPS, OpValueError, applyBulkOp, checkBulkOp } from './bulk-ops'
 // in one transaction with its before-snapshot; a rollback writes the snapshots back.
 
 export type { SnapshotRow }
-export type VariantUnitRow = { variant_id: string; product_id: string; before: Record<string, unknown> | null }
-export type ImageSlotRow = { product_id: string; rows: Record<string, unknown>[] }
+// made: the unit or picture row a change added, which its rollback takes out; was: an option's own row the change took over.
+export type VariantUnitRow = {
+  variant_id: string
+  product_id: string
+  before: Record<string, unknown> | null
+  after?: Record<string, unknown>
+  made?: string
+  was?: Record<string, unknown>
+}
+export type ImageSlotRow = { product_id: string; rows: Record<string, unknown>[]; made?: string }
 export type OperationSnapshot = {
   products?: SnapshotRow[]
   variants?: SnapshotRow[]
@@ -178,32 +186,30 @@ async function applyPrices(db: Db, operation: string, n: number, ids: string[]):
 }
 
 const UNIT_COLS = ['unit', 'factor', 'dimension', 'display_label', 'min_qty', 'max_qty', 'qty_step']
+const unitCols = (r: any) => Object.fromEntries(UNIT_COLS.map(c => [c, r[c]]))
+const PRODUCT_UNITS = `SELECT p.id, p.name, ${UNIT_COLS.map(c => `pu.${c}`).join(', ')}
+       FROM products p
+       LEFT JOIN product_units pu ON pu.product_id = p.id AND pu.is_base = true AND pu.variant_id IS NULL AND pu.sub_variant_id IS NULL
+      WHERE p.id = ANY($1::uuid[])`
+// Each variant's base unit row and product_variants.unit change too.
+const VARIANT_UNITS = `SELECT pv.id AS variant_id, pv.product_id, pv.unit AS variant_unit, ${UNIT_COLS.map(c => `pu.${c}`).join(', ')}
+         FROM product_variants pv
+         LEFT JOIN product_units pu ON pu.variant_id = pv.id AND pu.sub_variant_id IS NULL AND pu.is_base = true
+        WHERE pv.product_id = ANY($1::uuid[]) AND pv.is_active = true`
 
 async function applyUnit(db: Db, value: any, ids: string[], inherit: boolean): Promise<OpResult> {
   const u = await unitValue(value)
-  const snapshot: OperationSnapshot = { products: [], variantUnits: [] }
-  const rows = await db.query(
-    `SELECT p.id, p.name, ${UNIT_COLS.map(c => `pu.${c}`).join(', ')}
-       FROM products p
-       LEFT JOIN product_units pu ON pu.product_id = p.id AND pu.is_base = true AND pu.variant_id IS NULL AND pu.sub_variant_id IS NULL
-      WHERE p.id = ANY($1::uuid[])`,
-    [ids]
-  )
-  snapshot.products = rows.rows.map(r => ({ id: r.id, name: r.name, before: Object.fromEntries(UNIT_COLS.map(c => [c, r[c]])) }))
+  const products: SnapshotRow[] = (await db.query(PRODUCT_UNITS, [ids])).rows.map(r => ({ id: r.id, name: r.name, before: unitCols(r) }))
+  const snapshot: OperationSnapshot = { products, variantUnits: [] }
+  const variants = new Map<string, VariantUnitRow>()
   if (inherit) {
-    // Each variant's base unit row and product_variants.unit change too.
-    const v = await db.query(
-      `SELECT pv.id AS variant_id, pv.product_id, pv.unit AS variant_unit, ${UNIT_COLS.map(c => `pu.${c}`).join(', ')}
-         FROM product_variants pv
-         LEFT JOIN product_units pu ON pu.variant_id = pv.id AND pu.sub_variant_id IS NULL AND pu.is_base = true
-        WHERE pv.product_id = ANY($1::uuid[]) AND pv.is_active = true`,
-      [ids]
-    )
+    const v = await db.query(VARIANT_UNITS, [ids])
     snapshot.variantUnits = v.rows.map(r => ({
       variant_id: r.variant_id,
       product_id: r.product_id,
-      before: r.unit == null ? { variant_unit: r.variant_unit } : { ...Object.fromEntries(UNIT_COLS.map(c => [c, r[c]])), variant_unit: r.variant_unit },
+      before: r.unit == null ? { variant_unit: r.variant_unit } : { ...unitCols(r), variant_unit: r.variant_unit },
     }))
+    for (const r of snapshot.variantUnits) variants.set(r.variant_id, r)
   }
   // The one-base partial index is the target, so renaming the unit doesn't create a duplicate.
   for (const id of ids) {
@@ -217,28 +223,46 @@ async function applyUnit(db: Db, value: any, ids: string[], inherit: boolean): P
   }
   if (inherit) {
     // Variants without units of their own already inherit the product's set; only those with their own set
-    // (which replaces the product's whole) get the unit as their base.
-    const variants = await db.query(
+    // (which replaces the product's whole) get the unit as their base. The row with the job's unit is one made here
+    // (a rollback takes it out) or one the option had (a rollback puts it back as it was).
+    const own = await db.query(
       `SELECT pv.id, pv.product_id FROM product_variants pv
         WHERE pv.product_id=ANY($1::uuid[]) AND pv.is_active=true
           AND EXISTS (SELECT 1 FROM product_units pu WHERE pu.variant_id = pv.id AND pu.sub_variant_id IS NULL)`,
       [ids]
     )
-    for (const v of variants.rows) {
+    for (const v of own.rows) {
+      const prior = (
+        await db.query(`SELECT is_base, ${UNIT_COLS.join(', ')} FROM product_units WHERE variant_id = $1 AND sub_variant_id IS NULL AND unit = $2`, [
+          v.id,
+          u.unit,
+        ])
+      ).rows[0]
       await db.query(
         `UPDATE product_units SET is_base = false WHERE variant_id = $1 AND sub_variant_id IS NULL AND is_base = true AND unit != $2`,
         [v.id, u.unit]
       )
-      await db.query(
+      const made = await db.query(
         `INSERT INTO product_units (product_id, variant_id, unit, factor, dimension, display_label, min_qty, max_qty, qty_step, is_base, is_purchase_default)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, true, false)
          ON CONFLICT (variant_id, unit) WHERE variant_id IS NOT NULL AND sub_variant_id IS NULL
-         DO UPDATE SET factor=$4, dimension=$5, display_label=$6, min_qty=$7, max_qty=$8, qty_step=$9, is_base=true, updated_at=NOW()`,
+         DO UPDATE SET factor=$4, dimension=$5, display_label=$6, min_qty=$7, max_qty=$8, qty_step=$9, is_base=true, updated_at=NOW()
+         RETURNING id`,
         [v.product_id, v.id, u.unit, u.factor, u.dimension, u.display_label, u.minQ, u.maxQ, u.stepQ]
       )
+      const snap = variants.get(v.id)
+      if (snap && !prior) snap.made = made.rows[0]?.id
+      if (snap && prior && !prior.is_base) snap.was = unitCols(prior)
     }
     await db.query(`UPDATE product_variants SET unit=$1, updated_at=NOW() WHERE product_id=ANY($2::uuid[]) AND is_active=true`, [u.unit, ids])
+    for (const r of (await db.query(VARIANT_UNITS, [ids])).rows) {
+      const snap = variants.get(r.variant_id)
+      if (snap) snap.after = { ...unitCols(r), variant_unit: r.variant_unit }
+    }
   }
+  // As withAfter keeps for the other operations.
+  const after = new Map((await db.query(PRODUCT_UNITS, [ids])).rows.map(r => [r.id, unitCols(r)]))
+  for (const p of products) p.after = after.get(p.id) ?? {}
   return { updated: ids.length, snapshot, logValue: value }
 }
 
@@ -279,12 +303,42 @@ export async function applyProductOp(
 // A pack from before may have been called "unit", which is a single piece.
 const unitName = (b: any) => (isPackCalledUnit(b.unit, b.factor) ? 'pack' : b.unit)
 
-async function restoreUnit(db: Db, kind: 'products' | 'variantUnits', row: any): Promise<void> {
+// A unit snapshot row `s.e` beside its base unit row now: the product's, or an option's with the option's own unit.
+// A pack once called "unit" went back as "pack".
+function unitCompare(kind: 'products' | 'variantUnits') {
+  const product = kind === 'products'
+  const same = (side: 'a' | 'b') =>
+    UNIT_COLS.map(c =>
+      c === 'unit' && side === 'b'
+        ? `(t.unit IS NOT DISTINCT FROM b.unit OR (t.unit = 'pack' AND lower(btrim(b.unit)) = 'unit') IS TRUE)`
+        : `t.${c} IS NOT DISTINCT FROM ${side}.${c}`
+    ).join(' AND ') + (product ? '' : ` AND p.unit IS NOT DISTINCT FROM (s.e->'${side === 'a' ? 'after' : 'before'}'->>'variant_unit')`)
+  return {
+    joins: `JOIN ${product ? 'products' : 'product_variants'} p ON p.id = (s.e->>'${product ? 'id' : 'variant_id'}')::uuid
+            LEFT JOIN product_units t ON ${product ? 't.product_id = p.id AND t.variant_id IS NULL' : 't.variant_id = p.id'} AND t.sub_variant_id IS NULL AND t.is_base
+            CROSS JOIN LATERAL jsonb_populate_record(NULL::product_units, s.e->'after') a
+            CROSS JOIN LATERAL jsonb_populate_record(NULL::product_units, s.e->'before') b`,
+    atAfter: same('a'),
+    atBefore: same('b'),
+  }
+}
+
+async function restoreUnit(db: Db, kind: 'products' | 'variantUnits', row: any): Promise<Restored> {
   const b = row.before ?? {}
+  if (row.after) {
+    const c = unitCompare(kind)
+    const state = (
+      await db.query(`SELECT ${c.atAfter} AS at_after, ${c.atBefore} AS at_before FROM (SELECT $1::jsonb AS e) s ${c.joins} FOR UPDATE OF p`, [
+        JSON.stringify(row),
+      ])
+    ).rows[0]
+    if (!state || state.at_before) return 'already'
+    if (!state.at_after) return 'changed'
+  }
   if (kind === 'products') {
     if (b.unit == null) {
       await db.query(`DELETE FROM product_units WHERE product_id = $1 AND is_base = true AND variant_id IS NULL`, [row.id])
-      return
+      return 'restored'
     }
     await db.query(
       `INSERT INTO product_units (product_id, unit, factor, dimension, display_label, min_qty, max_qty, qty_step, is_base, is_purchase_default)
@@ -293,14 +347,28 @@ async function restoreUnit(db: Db, kind: 'products' | 'variantUnits', row: any):
        DO UPDATE SET unit=$2, factor=$3, dimension=$4, display_label=$5, min_qty=$6, max_qty=$7, qty_step=$8, updated_at=NOW()`,
       [row.id, unitName(b), b.factor, b.dimension, b.display_label, b.min_qty, b.max_qty, b.qty_step]
     )
-    return
+    return 'restored'
   }
   await db.query(`UPDATE product_variants SET unit = $1, updated_at = NOW() WHERE id = $2`, [b.variant_unit ?? null, row.variant_id])
+  if (row.made) await db.query(`DELETE FROM product_units WHERE id = $1`, [row.made])
+  const w = row.was
+  if (w)
+    await db.query(
+      `UPDATE product_units SET factor = $3, dimension = $4, display_label = $5, min_qty = $6, max_qty = $7, qty_step = $8, is_base = false, updated_at = NOW()
+        WHERE variant_id = $1 AND sub_variant_id IS NULL AND unit = $2`,
+      [row.variant_id, w.unit, w.factor, w.dimension, w.display_label, w.min_qty, w.max_qty, w.qty_step]
+    )
   if (b.unit == null) {
-    // No base unit row before: remove the one the operation made (sub-variant rows carry their variant_id; they stay).
-    await db.query(`DELETE FROM product_units WHERE variant_id = $1 AND sub_variant_id IS NULL AND is_base = true`, [row.variant_id])
-    return
+    // No base unit row before. Older entries don't name the row the change made: the option's base row goes (sub-variant
+    // rows carry their variant_id; they stay).
+    if (!row.after) await db.query(`DELETE FROM product_units WHERE variant_id = $1 AND sub_variant_id IS NULL AND is_base = true`, [row.variant_id])
+    return 'restored'
   }
+  // One base row per option: whichever is base now steps down first.
+  await db.query(`UPDATE product_units SET is_base = false WHERE variant_id = $1 AND sub_variant_id IS NULL AND is_base = true AND unit <> $2`, [
+    row.variant_id,
+    unitName(b),
+  ])
   await db.query(
     `INSERT INTO product_units (product_id, variant_id, unit, factor, dimension, display_label, min_qty, max_qty, qty_step, is_base, is_purchase_default)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, true, false)
@@ -308,6 +376,7 @@ async function restoreUnit(db: Db, kind: 'products' | 'variantUnits', row: any):
      DO UPDATE SET factor=$4, dimension=$5, display_label=$6, min_qty=$7, max_qty=$8, qty_step=$9, is_base=true, updated_at=NOW()`,
     [row.product_id, row.variant_id, unitName(b), b.factor, b.dimension, b.display_label, b.min_qty, b.max_qty, b.qty_step]
   )
+  return 'restored'
 }
 
 const IMAGE_COLS = [
@@ -315,40 +384,53 @@ const IMAGE_COLS = [
   'file_name', 'file_size', 'mime_type', 'width', 'height', 'alt_text', 'display_order', 'is_primary',
 ]
 
-// The slot's old row goes back verbatim: its S3 objects were never deleted.
-async function restoreImage(db: Db, snap: ImageSlotRow): Promise<void> {
-  for (const r of snap.rows) {
-    await db.query(`DELETE FROM product_images WHERE product_id = $1 AND display_order = $2`, [snap.product_id, r.display_order])
-    await db.query(
-      `INSERT INTO product_images (${IMAGE_COLS.join(', ')}) VALUES (${IMAGE_COLS.map((_, i) => `$${i + 1}`).join(',')})`,
-      IMAGE_COLS.map(c => r[c])
-    )
-  }
+// The main picture goes back as main only while no other is: the merchant may have chosen another since.
+const IMAGE_VALUES = IMAGE_COLS.map((c, i) =>
+  c === 'is_primary' ? `COALESCE($${i + 1}::boolean, false) AND NOT EXISTS (SELECT 1 FROM product_images WHERE product_id = $2 AND is_primary)` : `$${i + 1}`
+).join(', ')
+
+// The slot's old row goes back verbatim (its S3 objects were never deleted), in place of the row the job made while that
+// still holds the slot. Older entries don't name that row: whatever holds the slot goes.
+async function restoreImage(db: Db, snap: ImageSlotRow): Promise<Restored> {
+  const old = snap.rows[0]
+  if (!old) return 'already'
+  const now = await db.query(`SELECT id, display_order FROM product_images WHERE product_id = $1 AND id = ANY($2::uuid[]) FOR UPDATE`, [
+    snap.product_id,
+    [old.id, snap.made].filter(Boolean),
+  ])
+  if (now.rows.some(r => r.id === old.id)) return 'already'
+  if (snap.made) {
+    if (!now.rows.some(r => r.id === snap.made && Number(r.display_order) === Number(old.display_order))) return 'changed'
+    await db.query(`DELETE FROM product_images WHERE id = $1`, [snap.made])
+  } else await db.query(`DELETE FROM product_images WHERE product_id = $1 AND display_order = $2`, [snap.product_id, old.display_order])
+  await db.query(`INSERT INTO product_images (${IMAGE_COLS.join(', ')}) VALUES (${IMAGE_VALUES})`, IMAGE_COLS.map(c => old[c]))
   await (await import('@/lib/catalog/product-media')).syncLegacyImagesToMedia(snap.product_id, db as any)
+  return 'restored'
 }
+
+// Pictures a rollback would leave: the job's picture no longer holds the slot and the old one is not back.
+const IMAGES_LEFT = `SELECT count(*)::int AS n FROM ${SNAPSHOT_ROWS}
+  WHERE l.id = $1 AND x.e ? 'made'
+    AND NOT EXISTS (SELECT 1 FROM product_images i WHERE i.id = (x.e->'rows'->0->>'id')::uuid)
+    AND NOT EXISTS (SELECT 1 FROM product_images i WHERE i.id = (x.e->>'made')::uuid AND i.display_order = (x.e->'rows'->0->>'display_order')::int)`
 
 export type ProductUnit = { kind: keyof OperationSnapshot; row: any }
 const TABLES: Partial<Record<keyof OperationSnapshot, string>> = KIND_TABLES
 
 /** Writes one snapshot unit back unless it was changed since. Returns false for an operation this can't roll back. */
 export async function restoreProductUnit(db: Db, operation: string, unit: ProductUnit): Promise<Restored | false> {
-  if (operation === 'set_images') {
-    if (unit.kind !== 'productImages') return false
-    await restoreImage(db, unit.row)
-    return 'restored'
-  }
-  if (operation === 'set_selling_unit') {
-    if (unit.kind !== 'products' && unit.kind !== 'variantUnits') return false
-    await restoreUnit(db, unit.kind, unit.row)
-    return 'restored'
-  }
+  if (operation === 'set_images') return unit.kind === 'productImages' ? restoreImage(db, unit.row) : false
+  if (operation === 'set_selling_unit') return unit.kind === 'products' || unit.kind === 'variantUnits' ? restoreUnit(db, unit.kind, unit.row) : false
   const table = TABLES[unit.kind]
   if (!table || !(isProductOp(operation) || operation === FORCED_STOCK_SYNC)) return false
   return restoreRow(db, table, unit.row)
 }
 
 /** The rows a rollback of the entry would leave as they are. */
-export async function productChangedCount(db: Db, logId: string, _operation: string): Promise<number> {
+export async function productChangedCount(db: Db, logId: string, operation: string): Promise<number> {
+  if (operation === 'set_images') return (await db.query(IMAGES_LEFT, [logId, 'productImages'])).rows[0]?.n ?? 0
+  if (operation === 'set_selling_unit')
+    return (await countLeft(db, logId, 'products', unitCompare('products'))) + (await countLeft(db, logId, 'variantUnits', unitCompare('variantUnits'), 'variant_id'))
   let n = 0
   for (const [kind, table] of Object.entries(KIND_TABLES)) n += await countChanged(db, logId, kind, table)
   return n
