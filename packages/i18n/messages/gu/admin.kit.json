@@ -381,7 +381,10 @@
         "parent_sku": "પેરેન્ટ SKU",
         "price": "કિંમત",
         "issues": "સમસ્યાઓ",
-        "synced_at": "સિંક થયું"
+        "synced_at": "સિંક થયું",
+        "warehouse": "વેરહાઉસ",
+        "pickup_slot": "પિકઅપ સમય",
+        "packages": "પેકેજ"
       }
     },
     "run": {

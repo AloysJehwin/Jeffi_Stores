@@ -381,7 +381,10 @@
         "parent_sku": "ಪೇರೆಂಟ್ SKU",
         "price": "ಬೆಲೆ",
         "issues": "ಸಮಸ್ಯೆಗಳು",
-        "synced_at": "ಸಿಂಕ್ ಆಗಿದೆ"
+        "synced_at": "ಸಿಂಕ್ ಆಗಿದೆ",
+        "warehouse": "ಗೋದಾಮು",
+        "pickup_slot": "ಪಿಕಪ್ ಸಮಯ",
+        "packages": "ಪ್ಯಾಕೇಜ್‌ಗಳು"
       }
     },
     "run": {

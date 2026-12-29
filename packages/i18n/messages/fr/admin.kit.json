@@ -381,7 +381,10 @@
         "parent_sku": "SKU parent",
         "price": "Prix",
         "issues": "Problèmes",
-        "synced_at": "Synchronisé"
+        "synced_at": "Synchronisé",
+        "warehouse": "Entrepôt",
+        "pickup_slot": "Créneau d’enlèvement",
+        "packages": "Colis"
       }
     },
     "run": {

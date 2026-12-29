@@ -381,7 +381,10 @@
         "parent_sku": "पॅरेंट SKU",
         "price": "किंमत",
         "issues": "समस्या",
-        "synced_at": "सिंक झाले"
+        "synced_at": "सिंक झाले",
+        "warehouse": "गोदाम",
+        "pickup_slot": "पिकअपची वेळ",
+        "packages": "पॅकेज"
       }
     },
     "run": {

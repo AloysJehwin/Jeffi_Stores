@@ -381,7 +381,10 @@
         "parent_sku": "প্যারেন্ট SKU",
         "price": "দাম",
         "issues": "সমস্যা",
-        "synced_at": "সিঙ্ক হয়েছে"
+        "synced_at": "সিঙ্ক হয়েছে",
+        "warehouse": "গুদাম",
+        "pickup_slot": "পিকআপের সময়",
+        "packages": "প্যাকেজ"
       }
     },
     "run": {

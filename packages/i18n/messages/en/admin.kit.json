@@ -381,7 +381,10 @@
         "parent_sku": "Parent SKU",
         "price": "Price",
         "issues": "Issues",
-        "synced_at": "Synced"
+        "synced_at": "Synced",
+        "warehouse": "Warehouse",
+        "pickup_slot": "Pickup slot",
+        "packages": "Packages"
       }
     },
     "run": {

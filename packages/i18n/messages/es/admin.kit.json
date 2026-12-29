@@ -381,7 +381,10 @@
         "parent_sku": "SKU principal",
         "price": "Precio",
         "issues": "Problemas",
-        "synced_at": "Sincronizado"
+        "synced_at": "Sincronizado",
+        "warehouse": "Almacén",
+        "pickup_slot": "Franja de recogida",
+        "packages": "Paquetes"
       }
     },
     "run": {

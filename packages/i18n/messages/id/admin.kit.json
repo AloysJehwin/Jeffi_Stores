@@ -381,7 +381,10 @@
         "parent_sku": "SKU induk",
         "price": "Harga",
         "issues": "Masalah",
-        "synced_at": "Disinkronkan"
+        "synced_at": "Disinkronkan",
+        "warehouse": "Gudang",
+        "pickup_slot": "Jadwal penjemputan",
+        "packages": "Paket"
       }
     },
     "run": {

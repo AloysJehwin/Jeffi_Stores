@@ -381,7 +381,10 @@
         "parent_sku": "SKU الرئيسي",
         "price": "السعر",
         "issues": "المشكلات",
-        "synced_at": "تاريخ المزامنة"
+        "synced_at": "تاريخ المزامنة",
+        "warehouse": "المستودع",
+        "pickup_slot": "موعد الاستلام",
+        "packages": "الطرود"
       }
     },
     "run": {

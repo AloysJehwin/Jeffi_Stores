@@ -381,7 +381,10 @@
         "parent_sku": "పేరెంట్ SKU",
         "price": "ధర",
         "issues": "సమస్యలు",
-        "synced_at": "సింక్ అయింది"
+        "synced_at": "సింక్ అయింది",
+        "warehouse": "గిడ్డంగి",
+        "pickup_slot": "పికప్ సమయం",
+        "packages": "ప్యాకేజీలు"
       }
     },
     "run": {

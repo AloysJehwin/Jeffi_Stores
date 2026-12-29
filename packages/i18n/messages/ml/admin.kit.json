@@ -381,7 +381,10 @@
         "parent_sku": "പാരന്റ് SKU",
         "price": "വില",
         "issues": "പ്രശ്നങ്ങൾ",
-        "synced_at": "സിങ്ക് ചെയ്തത്"
+        "synced_at": "സിങ്ക് ചെയ്തത്",
+        "warehouse": "വെയർഹൗസ്",
+        "pickup_slot": "പിക്കപ്പ് സമയം",
+        "packages": "പാക്കേജുകൾ"
       }
     },
     "run": {
