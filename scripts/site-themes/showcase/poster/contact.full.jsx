@@ -51,10 +51,10 @@ export default function Section() {
                           <div>
                             <p className="break-words font-display text-2xl/[1.1] font-normal uppercase tracking-tight">{b.fullAddress}</p>
                             {b.mapUrl && (
-                              <Link href={b.mapUrl} target="_blank" className="mt-2 inline-flex min-h-11 items-center gap-2 font-semibold underline decoration-2 underline-offset-4">
+                              b.hasMap ? <BusinessMap className="mt-2 w-full border-4 border-secondary-900 bg-white" /> : (<Link href={b.mapUrl} target="_blank" className="mt-2 inline-flex min-h-11 items-center gap-2 font-semibold underline decoration-2 underline-offset-4">
                                 {w.label.directions}
                                 <Icon name="arrow-up-right" size="xs" className="rtl:-scale-x-100" />
-                              </Link>
+                              </Link>)
                             )}
                           </div>
                         </div>

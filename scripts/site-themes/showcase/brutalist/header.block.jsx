@@ -14,7 +14,7 @@ export default function Section() {
                       <Image src={b.logo} alt={b.name} aspect="1:1" fit="contain" priority />
                     </span>
                   ) : (
-                    <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center border-2 border-secondary-900 bg-primary-500 font-display text-xl font-bold uppercase text-secondary-900">{b.initial}</span>
+                    <BusinessMark className="h-11 w-11 shrink-0 border-2 border-secondary-900" />
                   )}
                   <span className="line-clamp-2 break-words font-display text-base font-bold uppercase leading-tight tracking-tight text-secondary-900 sm:text-lg lg:text-xl">{b.name}</span>
                 </Link>

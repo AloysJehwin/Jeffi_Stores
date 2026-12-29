@@ -9,7 +9,7 @@ export default function Section() {
             {b => (
               <div className="mx-auto max-w-6xl px-5 pb-8 pt-14 text-center sm:px-8 md:pt-20">
                 <Link href="#top" className="inline-flex min-h-11 max-w-full items-center justify-center gap-3">
-                  {b.logo && <Image src={b.logo} alt={b.name} aspect="1:1" fit="contain" sizes="48px" className="h-11 w-11 shrink-0" />}
+                  {b.logo ? <Image src={b.logo} alt={b.name} aspect="1:1" fit="contain" sizes="48px" className="h-11 w-11 shrink-0" /> : <BusinessMark className="h-11 w-11 shrink-0" />}
                   <span className="min-w-0 break-words font-display text-3xl font-bold leading-tight tracking-tight sm:text-4xl text-balance">{b.name}</span>
                 </Link>
                 {w.footer_line && <p className="mx-auto mt-4 max-w-xl font-display text-lg italic leading-snug text-white/90 sm:text-xl text-balance">{w.footer_line}</p>}

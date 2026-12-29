@@ -38,6 +38,7 @@ export default function Section() {
                       </Link>
                     )}
                   </div>
+                  {b.hasMap && <BusinessMap className="mt-8 w-full overflow-hidden rounded-3xl bg-white shadow-lg shadow-primary-900/10" />}
                 </div>
                 <div className="relative min-w-0 lg:flex-1">
                   <span aria-hidden="true" className="absolute inset-0 rotate-2 rounded-[2rem] bg-accent-400" />

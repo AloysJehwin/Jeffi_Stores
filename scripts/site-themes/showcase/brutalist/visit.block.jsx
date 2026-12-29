@@ -21,10 +21,10 @@ export default function Section() {
                         </dt>
                         <dd className="mt-3 break-words font-display text-xl font-bold uppercase leading-tight">{b.fullAddress}</dd>
                         <dd className="mt-4">
-                          <Link href={b.mapUrl} target="_blank" className="inline-flex min-h-11 items-center gap-2 border-2 border-secondary-900 bg-primary-500 px-4 font-mono text-sm font-bold uppercase tracking-wider">
+                          {b.hasMap ? <BusinessMap optional className="w-full border-2 border-secondary-900 bg-white" /> : (<Link href={b.mapUrl} target="_blank" className="inline-flex min-h-11 items-center gap-2 border-2 border-secondary-900 bg-primary-500 px-4 font-mono text-sm font-bold uppercase tracking-wider">
                             {w.label.directions}
                             <Icon name="arrow-up-right" size="sm" />
-                          </Link>
+                          </Link>)}
                         </dd>
                       </div>
                     )}

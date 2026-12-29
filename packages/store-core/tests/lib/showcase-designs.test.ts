@@ -13,6 +13,7 @@ import { designPage, designSections, needsOf, showcaseDesign, showcaseDesigns, s
 import { SHOWCASE_APPROACHES } from '@/lib/site/studio/plan-showcase'
 import { SHOWCASE_TRADES } from '@/lib/showcase/words'
 import { DATA, LITTLE, LITTLE_CONTENT, RICH, RICH_CONTENT, deadLinks, drawPage, emptyPictures, factCounts, halfRows, saidTwice, viewOf } from '../helpers/showcase-pages'
+import { monogram } from '@/lib/site/monogram'
 
 const DESIGNS = showcaseDesigns()
 
@@ -226,6 +227,38 @@ describe('every service, question and review can be read', () => {
       expect(shown('services', MANY.services.map(s => s.title)), `${d.id}: services`).toEqual([])
       expect(shown('questions', MANY.faqs.map(f => f.q)), `${d.id}: questions`).toEqual([])
       expect(shown('reviews', MANY.reviews.map(r => r.quote)), `${d.id}: reviews`).toEqual([])
+    }
+  }, 300_000)
+})
+
+describe('the mark and the map', () => {
+  const LINK = 'https://maps.google.com/?q=18.5204,73.8567'
+  const MAPPED = { ...RICH, mapUrl: LINK, mapPin: { from: LINK, lat: 18.5204, lng: 73.8567 } }
+  const marks = (el: Element | null) => [...(el?.querySelectorAll('svg[viewBox="0 0 64 64"] text') ?? [])].map(x => x.textContent)
+  const draw = async (d: (typeof DESIGNS)[number], business: typeof RICH) => (await drawPage(designSections(d, { has: needsOf(business, RICH_CONTENT) }).map(v => v.source), viewOf(business, RICH_CONTENT))).root
+
+  it('shows the two letters wherever a design shows a mark and there is no logo, the logo where there is one', async () => {
+    for (const d of DESIGNS) {
+      const root = await draw(d, RICH)
+      expect(marks(root.querySelector('header')), `${d.id}: header`).toEqual([monogram(RICH.name)])
+      expect(designSections(d, { has: needsOf(RICH, RICH_CONTENT) }).filter(v => /\bb\.initial\b/.test(v.source)).map(v => v.id), `${d.id}: one letter`).toEqual([])
+      expect(marks((await draw(d, { ...RICH, logo: '/uploads/logo.png' })).querySelector('header')), `${d.id}: logo`).toEqual([])
+    }
+  }, 300_000)
+
+  it('shows the map once where the place is known, in the visit or contact section, in place of its directions link', async () => {
+    for (const d of DESIGNS) {
+      const root = await draw(d, MAPPED)
+      const maps = [...root.querySelectorAll('iframe[src*="google.com/maps"]')]
+      expect(maps.length, `${d.id}: one map`).toBe(1)
+      const home = maps[0].closest('#visit, #contact')
+      expect(home, `${d.id}: where`).not.toBeNull()
+      expect([...home!.querySelectorAll('a')].filter(a => /directions/i.test(a.textContent ?? '')).length, `${d.id}: directions`).toBe(1)
+      const plain = await draw(d, RICH)
+      expect(plain.querySelector('iframe'), `${d.id}: no map without the place`).toBeNull()
+      if (home!.id === 'visit') expect(plain.querySelector('#visit')?.textContent, `${d.id}: the visit without a map`).toContain(RICH.address)
+      const sources = designSections(d, { has: needsOf(MAPPED, RICH_CONTENT) }).map(v => v.source)
+      expect(sources.filter(s => s.includes('<BusinessMap')).length, `${d.id}: one section draws it`).toBe(1)
     }
   }, 300_000)
 })

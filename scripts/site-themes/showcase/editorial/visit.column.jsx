@@ -20,14 +20,14 @@ export default function Section() {
                       <dd className="mt-3 break-words font-display text-2xl leading-snug sm:text-3xl">{b.fullAddress}</dd>
                       {b.mapUrl && (
                         <dd className="mt-5">
-                          <Link
+                          {b.hasMap ? <BusinessMap optional className="w-full border border-secondary-900/30 bg-white" /> : (<Link
                             href={b.mapUrl}
                             target="_blank"
                             className="inline-flex min-h-11 items-center gap-2 border border-white/60 px-5 text-sm font-semibold text-white transition-colors hover:bg-white hover:text-secondary-900"
                           >
                             <Icon name="map-pin" size="sm" />
                             {w.label.directions}
-                          </Link>
+                          </Link>)}
                         </dd>
                       )}
                     </div>

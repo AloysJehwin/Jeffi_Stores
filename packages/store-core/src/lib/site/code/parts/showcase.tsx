@@ -77,10 +77,13 @@ defineCodeComponent({
 defineCodeComponent({
   name: 'BusinessMap',
   pages: PAGES,
-  props: z.object({}),
+  props: z.object({
+    optional: z.boolean().default(false).describe('true beside the address rows: the section shows without the map, which only the map would otherwise carry'),
+  }),
   describe:
-    "The business's place on Google's map with a link for directions, from the map link they gave; nothing without one (their address rows stay the way to find them). It belongs in the contact section; className styles its frame (border, rounding, background).",
-  count: async (_props, data) => {
+    "The business's place on Google's map with a link for directions, from the map link they gave; nothing without one (their address rows stay the way to find them). It belongs in the visit or contact section; className styles its frame (border, rounding, background).",
+  count: async (props, data) => {
+    if ((props as { optional?: boolean }).optional) return 1
     const v = await view(data)
     return v && mapView(v.business, v.country) ? 1 : 0
   },

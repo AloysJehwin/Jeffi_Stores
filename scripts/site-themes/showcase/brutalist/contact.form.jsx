@@ -38,6 +38,7 @@ export default function Section() {
                       </li>
                     )}
                   </ul>
+                  {b.hasMap && <BusinessMap className="mt-8 w-full border-2 border-secondary-900 bg-white" />}
                 </div>
                 <div className="relative self-start lg:col-span-7">
                   <span aria-hidden="true" className="absolute inset-0 translate-x-3 translate-y-3 bg-secondary-900" />

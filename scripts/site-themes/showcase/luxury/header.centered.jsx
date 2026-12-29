@@ -10,7 +10,7 @@ export default function Section() {
               <div className="mx-auto max-w-7xl px-5 sm:px-8">
                 <div className="flex justify-center py-6 sm:py-8 lg:py-10">
                   <Link href="#top" className="inline-flex min-h-11 max-w-full items-center justify-center gap-3 lg:flex-col lg:gap-4">
-                    {b.logo && <Image src={b.logo} alt="" aspect="1:1" fit="contain" sizes="56px" priority className="h-10 w-10 shrink-0 lg:h-14 lg:w-14" />}
+                    {b.logo ? <Image src={b.logo} alt="" aspect="1:1" fit="contain" sizes="56px" priority className="h-10 w-10 shrink-0 lg:h-14 lg:w-14" /> : <BusinessMark className="h-10 w-10 shrink-0 lg:h-14 lg:w-14" />}
                     <span className="min-w-0 break-words text-center font-display text-xl font-normal uppercase leading-snug tracking-[0.28em] sm:text-2xl lg:text-3xl text-balance">{b.name}</span>
                   </Link>
                 </div>

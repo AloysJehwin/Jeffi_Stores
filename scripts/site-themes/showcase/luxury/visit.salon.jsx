@@ -19,14 +19,14 @@ export default function Section() {
                       <dd className="mx-auto mt-4 max-w-xs break-words font-display text-xl leading-snug sm:text-2xl text-balance">{b.fullAddress}</dd>
                       {b.mapUrl && (
                         <dd className="mt-6">
-                          <Link
+                          {b.hasMap ? <BusinessMap optional className="w-full border border-secondary-900/30 bg-white" /> : (<Link
                             href={b.mapUrl}
                             target="_blank"
                             className="inline-flex min-h-11 items-center justify-center gap-2 border border-secondary-900 px-5 text-xs font-medium uppercase tracking-[0.24em] text-secondary-900 transition-colors hover:bg-secondary-900 hover:text-white"
                           >
                             <Icon name="map-pin" size="xs" />
                             {w.label.directions}
-                          </Link>
+                          </Link>)}
                         </dd>
                       )}
                     </div>

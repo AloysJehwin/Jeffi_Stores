@@ -46,6 +46,7 @@ export default function Section() {
                       )}
                     </ul>
                   )}
+                  {b.hasMap && <BusinessMap className="mt-8 w-full overflow-hidden rounded-lg border border-secondary-900/15 bg-white" />}
                 </div>
                 <div className="rounded-lg border border-secondary-900/15 bg-surface p-5 sm:p-8 lg:col-span-7 lg:self-start">
                   <LeadForm className="grid grid-cols-1 gap-5" fields={["name", "phone", "email", "message"]} />

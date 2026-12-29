@@ -25,10 +25,10 @@ export default function Section() {
                           <dt className="text-xs font-semibold uppercase tracking-[0.18em] text-secondary-600">{w.label.address}</dt>
                           <dd className="mt-1 break-words text-lg font-medium text-secondary-900">{b.fullAddress}</dd>
                           <dd className="mt-2">
-                            <Link href={b.mapUrl} target="_blank" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary-700 px-5 text-sm font-semibold text-white transition hover:bg-primary-800 whitespace-nowrap">
+                            {b.hasMap ? <BusinessMap optional className="w-full overflow-hidden rounded-2xl border border-white/70 bg-white/80" /> : (<Link href={b.mapUrl} target="_blank" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary-700 px-5 text-sm font-semibold text-white transition hover:bg-primary-800 whitespace-nowrap">
                               {w.label.directions}
                               <Icon name="arrow-up-right" size="xs" />
-                            </Link>
+                            </Link>)}
                           </dd>
                         </div>
                       </div>

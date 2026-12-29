@@ -18,9 +18,7 @@ export default function Section() {
                           <Image src={b.logo} alt={b.name} fit="contain" sizes="(min-width: 1024px) 320px, (min-width: 768px) 256px, 160px" priority className="h-full w-full" />
                         </div>
                       ) : (
-                        <div aria-hidden="true" className="absolute inset-0 flex -rotate-3 items-center justify-center rounded-[2rem] bg-accent-400 font-display text-7xl font-bold text-secondary-900 shadow-xl shadow-primary-900/15 md:rounded-[3.5rem] md:text-8xl">
-                          {b.initial}
-                        </div>
+                        <BusinessMark className="absolute inset-0 -rotate-3 rounded-[2rem] shadow-xl shadow-primary-900/15 md:rounded-[3.5rem]" />
                       )}
                       <span aria-hidden="true" className="absolute -bottom-3 -end-3 h-10 w-10 rounded-full bg-primary-700 md:-bottom-5 md:-end-5 md:h-16 md:w-16" />
                     </div>

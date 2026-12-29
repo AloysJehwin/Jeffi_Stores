@@ -16,7 +16,7 @@ export default function Section() {
                           {p.image ? (
                             <Image src={p.image} alt={p.alt} aspect="4:5" sizes="(min-width: 1024px) 28vw, 40vw" priority className="rounded-[1.25rem]" />
                           ) : (
-                            <div aria-hidden="true" className="flex aspect-[4/5] items-center justify-center rounded-[1.25rem] bg-accent-400 font-display text-5xl font-bold text-secondary-900 lg:text-8xl">{b.initial}</div>
+                            <div aria-hidden="true" className="flex aspect-[4/5] items-center justify-center rounded-[1.25rem] bg-accent-400"><BusinessMark className="aspect-square w-1/2 rounded-2xl" /></div>
                           )}
                         </div>
                       )}
@@ -27,7 +27,7 @@ export default function Section() {
                           {p.image ? (
                             <Image src={p.image} alt={p.alt} aspect="4:5" sizes="(min-width: 1024px) 24vw, 36vw" className="rounded-[1.25rem]" />
                           ) : (
-                            <div aria-hidden="true" className="flex aspect-[4/5] items-center justify-center rounded-[1.25rem] bg-primary-200 font-display text-5xl font-bold text-secondary-900 lg:text-7xl">{b.initial}</div>
+                            <div aria-hidden="true" className="flex aspect-[4/5] items-center justify-center rounded-[1.25rem] bg-primary-200"><BusinessMark className="aspect-square w-1/2 rounded-2xl" /></div>
                           )}
                         </div>
                       )}
@@ -38,7 +38,7 @@ export default function Section() {
                           {p.image ? (
                             <Image src={p.image} alt={p.alt} aspect="4:5" sizes="(min-width: 1024px) 22vw, 34vw" className="rounded-[1.25rem]" />
                           ) : (
-                            <div aria-hidden="true" className="flex aspect-[4/5] items-center justify-center rounded-[1.25rem] bg-primary-100 font-display text-5xl font-bold text-secondary-900 lg:text-7xl">{b.initial}</div>
+                            <div aria-hidden="true" className="flex aspect-[4/5] items-center justify-center rounded-[1.25rem] bg-primary-100"><BusinessMark className="aspect-square w-1/2 rounded-2xl" /></div>
                           )}
                         </div>
                       )}
@@ -58,7 +58,7 @@ export default function Section() {
                     </Link>
                   </div>
                   <div className="mt-8 flex items-center gap-3">
-                    <span aria-hidden="true" className="flex h-10 w-10 shrink-0 rotate-6 items-center justify-center rounded-full bg-accent-400 font-display text-lg font-bold text-secondary-900">{b.initial}</span>
+                    {b.logo ? <span className="block h-10 w-10 shrink-0 rotate-6 rounded-full overflow-hidden bg-white"><Image src={b.logo} alt="" aspect="1:1" fit="contain" sizes="40px" /></span> : <BusinessMark className="h-10 w-10 shrink-0 rotate-6 rounded-full" />}
                     <p className="min-w-0 text-sm text-secondary-900/80">
                       <span className="block font-display text-base font-bold text-secondary-900 break-words">{b.name}</span>
                       <span className="block break-words">{w.eyebrow}</span>
