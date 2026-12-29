@@ -845,6 +845,7 @@
     "services": "Services",
     "testimonials": "Testimonials",
     "numbers": "Numbers",
+    "showAll": "Show all ({count})",
     "map": {
       "title": "Map of {name}",
       "show": "Show the map",

@@ -845,6 +845,7 @@
     "services": "الخدمات",
     "testimonials": "آراء العملاء",
     "numbers": "أرقام",
+    "showAll": "عرض الكل ({count})",
     "map": {
       "title": "خريطة {name}",
       "show": "عرض الخريطة",

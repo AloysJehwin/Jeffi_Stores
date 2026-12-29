@@ -845,6 +845,7 @@
     "services": "સેવાઓ",
     "testimonials": "ગ્રાહકોના અભિપ્રાય",
     "numbers": "આંકડા",
+    "showAll": "બધું જુઓ ({count})",
     "map": {
       "title": "નકશો: {name}",
       "show": "નકશો બતાવો",

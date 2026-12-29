@@ -845,6 +845,7 @@
     "services": "सेवा",
     "testimonials": "ग्राहकांचे अभिप्राय",
     "numbers": "आकडेवारी",
+    "showAll": "सर्व पहा ({count})",
     "map": {
       "title": "नकाशा: {name}",
       "show": "नकाशा दाखवा",

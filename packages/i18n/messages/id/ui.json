@@ -845,6 +845,7 @@
     "services": "Layanan",
     "testimonials": "Testimoni",
     "numbers": "Angka",
+    "showAll": "Lihat semua ({count})",
     "map": {
       "title": "Peta {name}",
       "show": "Tampilkan peta",
