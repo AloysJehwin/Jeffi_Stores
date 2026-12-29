@@ -149,16 +149,22 @@ describe('updateIncident', () => {
     expect(r?.diff).toEqual({ status: { from: 'investigating', to: 'closed' } })
     expect(mainUpdate()![0]).toContain('closed_at = COALESCE(closed_at, now())')
     expect(mainUpdate()![0]).not.toContain('fixed_at')
+    expect(calls('UPDATE support_incident_reports')).toHaveLength(0)
   })
 
-  it('a fix stamps its time; a reopen clears both', async () => {
+  it('a fix stamps its time; a reopen clears both, and who was told', async () => {
     await run({ status: 'fixing' }, { status: 'fixed' }, { status: 'fixed' })
     expect(mainUpdate()![0]).toContain('fixed_at = COALESCE(fixed_at, now())')
     expect(mainUpdate()![0]).toContain('closed_at = NULL')
+    expect(calls('UPDATE support_incident_reports')).toHaveLength(0)
     db.query.mockReset()
-    await run({ status: 'closed', fixed_at: NOW, closed_at: NOW }, { status: 'investigating' }, { status: 'investigating' })
+    await run({ status: 'closed', fixed_at: NOW, closed_at: NOW, notified_at: NOW }, { status: 'investigating' }, { status: 'investigating' })
     expect(mainUpdate()![0]).toContain('fixed_at = NULL')
     expect(mainUpdate()![0]).toContain('closed_at = NULL')
+    expect(mainUpdate()![0]).toContain('notified_at = NULL')
+    const [told, args] = calls('UPDATE support_incident_reports')[0]
+    expect(told).toContain('SET notify_state = NULL, notify_error = NULL, notified_at = NULL WHERE incident_id = $1')
+    expect(args).toEqual([IID])
   })
 
   it('taking a new one up sets when it was answered, and the timeline keeps the name', async () => {

@@ -317,7 +317,7 @@ export interface IncidentPatch {
 /**
  * Applies a change and writes one timeline entry per field that moved. Leaving new or getting someone sets when it was
  * first taken up; fixed and closed set their times, closing one that was never fixed does not count as a fix, and a
- * reopen clears both.
+ * reopen clears both and who was told of the fix (the timeline keeps that notice).
  */
 export async function updateIncident(id: string, p: IncidentPatch, actor: Actor): Promise<{ incident: Incident; diff: Record<string, { from: unknown; to: unknown }> } | null> {
   const before = await getIncident(id)
@@ -347,7 +347,10 @@ export async function updateIncident(id: string, p: IncidentPatch, actor: Actor)
     else if (status !== 'closed') sets.push('fixed_at = NULL')
     sets.push(status === 'closed' ? 'closed_at = COALESCE(closed_at, now())' : 'closed_at = NULL')
   }
+  const reopened = !!diff.status && status !== 'fixed' && status !== 'closed' && !!before.fixedAt
+  if (reopened) sets.push('notified_at = NULL')
   await pool().query(`UPDATE support_incidents SET ${sets.join(', ')}, updated_at = now() WHERE id = $1`, args)
+  if (reopened) await pool().query(`UPDATE support_incident_reports SET notify_state = NULL, notify_error = NULL, notified_at = NULL WHERE incident_id = $1`, [id])
   const after = (await getIncident(id))!
   for (const key of Object.keys(diff) as (keyof IncidentPatch)[]) {
     const kind: IncidentEventKind = key === 'status' ? 'status' : key === 'severity' ? 'severity' : key === 'ownerId' ? 'owner' : 'edit'

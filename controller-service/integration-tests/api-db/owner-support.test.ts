@@ -255,6 +255,50 @@ describe.skipIf(!API_DB_ENABLED)('owner support (real DB)', () => {
     }
   })
 
+  it('a reopened incident fixed again tells every reporter again, and the timeline keeps the first notice', async () => {
+    const incidents = await import('@controller/lib/owner-support/incidents/store')
+    const notify = await import('@controller/lib/owner-support/incidents/notify')
+    const actor = { id: agentId, name: 'Test Member' }
+    const people: string[] = []
+    const convs: string[] = []
+    const inc = await incidents.createIncident({ title: `apitest-${tag} again`, area: 'checkout', detail: null, severity: 'major', ownerId: null }, actor)
+    try {
+      for (let i = 0; i < 2; i++) {
+        const o = crypto.randomUUID()
+        await cp.query(`INSERT INTO owners (id, email, name) VALUES ($1, $2, $3)`, [o, `apitest-sup-${tag}-a${i}@jeffi.test`, `Reporter ${i}`])
+        people.push(o)
+        const c = await cp.query(
+          `INSERT INTO owner_support_conversations (owner_id, tenant_id, channel, reply_token) VALUES ($1, $2, 'chat', $3) RETURNING id`,
+          [o, tenantId, crypto.randomBytes(12).toString('hex')]
+        )
+        convs.push(String(c.rows[0].id))
+        await incidents.addReport(inc.id, { source: 'owner', conversationId: convs[i], tenantId, channel: 'chat', excerpt: 'Checkout fails', media: [], reportedAt: null }, actor)
+      }
+      deliver.deliverReply.mockReset()
+      deliver.deliverReply.mockResolvedValue({ ok: true, error: null, provider: 'chat', providerMessageId: null })
+      await incidents.updateIncident(inc.id, { status: 'fixed' }, actor)
+      expect(await notify.sendNotice(inc.id, 'It is fixed', actor)).toEqual({ sent: 2, failed: 0, refused: 0 })
+      expect(await incidents.getIncident(inc.id)).toMatchObject({ untold: 0 })
+
+      // The fault comes back: nobody has heard of the next fix yet.
+      await incidents.updateIncident(inc.id, { status: 'investigating' }, actor)
+      expect(await incidents.getIncident(inc.id)).toMatchObject({ untold: 2, notifiedAt: null, fixedAt: null })
+      expect((await incidents.listReports(inc.id)).map(r => r.notify)).toEqual([null, null])
+      await incidents.updateIncident(inc.id, { status: 'fixed' }, actor)
+      expect(await notify.sendNotice(inc.id, 'Fixed again', actor)).toEqual({ sent: 2, failed: 0, refused: 0 })
+      expect(deliver.deliverReply).toHaveBeenCalledTimes(4)
+      expect((await incidents.listEvents(inc.id)).filter(e => e.kind === 'notify').map(e => e.body)).toEqual(['It is fixed', 'Fixed again'])
+    } finally {
+      deliver.deliverReply.mockReset()
+      await cp.query(`DELETE FROM support_incident_reports WHERE incident_id = $1`, [inc.id])
+      await cp.query(`DELETE FROM support_incident_events WHERE incident_id = $1`, [inc.id])
+      await cp.query(`DELETE FROM support_incidents WHERE id = $1`, [inc.id])
+      await cp.query(`DELETE FROM owner_support_messages WHERE conversation_id = ANY($1::uuid[])`, [convs]).catch(() => {})
+      await cp.query(`DELETE FROM owner_support_conversations WHERE id = ANY($1::uuid[])`, [convs]).catch(() => {})
+      await cp.query(`DELETE FROM owners WHERE id = ANY($1::uuid[])`, [people]).catch(() => {})
+    }
+  })
+
   it('two notices sent at once tell every reporter once, and a send cut off ten minutes ago is free again', async () => {
     const incidents = await import('@controller/lib/owner-support/incidents/store')
     const notify = await import('@controller/lib/owner-support/incidents/notify')
