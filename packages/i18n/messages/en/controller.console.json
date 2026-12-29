@@ -4899,6 +4899,7 @@
         "create": "Create incident",
         "title": "Title",
         "titleHint": "People who reported it see this title in their portal.",
+        "titleExample": "For example: Payment fails at checkout",
         "severity": "How bad",
         "area": "What is affected",
         "detail": "Details for the team",

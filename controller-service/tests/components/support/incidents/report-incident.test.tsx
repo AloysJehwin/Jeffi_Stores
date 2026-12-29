@@ -66,9 +66,15 @@ describe('ReportIncident', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Report as incident' }))
     await screen.findByText('#7 Checkout fails')
     fireEvent.click(screen.getByRole('button', { name: 'New incident' }))
-    expect(((await screen.findByLabelText('Title')) as HTMLInputElement).value).toBe('Checkout is broken')
+    // The team writes the title everyone on it reads; never the reporter's own words.
+    const title = (await screen.findByLabelText('Title')) as HTMLInputElement
+    expect(title.value).toBe('')
+    expect(title.placeholder).toBe('For example: Payment fails at checkout')
+    expect((screen.getByRole('button', { name: 'Create incident' }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.change(title, { target: { value: 'Card payments fail' } })
     fireEvent.click(screen.getByRole('button', { name: 'Create incident' }))
     expect(await screen.findByText('Added to incident #9.')).toBeTruthy()
+    expect(body(BASE)).toMatchObject({ title: 'Card payments fail', area: 'checkout' })
     expect(body(BASE).reports).toEqual([{ conversationId: 'c1', excerpt: 'Checkout is broken. Cards fail', media: true }])
   })
 

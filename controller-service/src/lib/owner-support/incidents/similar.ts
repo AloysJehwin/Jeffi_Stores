@@ -1,6 +1,8 @@
 // Do people write about the same thing? Word overlap on what they wrote, in any script: no AI call, no data leaves.
 // Client-safe and pure, so the grouping is tested on its own.
 
+import type { IncidentArea } from './types'
+
 // Words that say nothing about the problem (English and the usual Hinglish fillers).
 const STOP = new Set(
   (
@@ -75,4 +77,23 @@ export function rankBySimilarity<T>(text: string, list: T[], textOf: (x: T) => s
     .filter(s => s.score > 0)
     .sort((a, b) => b.score - a.score)
     .map(s => s.x)
+}
+
+// Words that point to one area; five letters or more also match longer forms (deliver → delivery, delivered).
+const AREA_WORDS: [IncidentArea, string[]][] = [
+  ['storefront', ['storefront', 'website', 'homepage', 'theme', 'banner']],
+  ['checkout', ['checkout', 'cart', 'carts', 'coupon']],
+  ['payments', ['payment', 'upi', 'razorpay', 'refund', 'payout', 'gateway']],
+  ['orders', ['order', 'shipping', 'shipment', 'deliver', 'courier', 'shiprocket', 'tracking', 'awb']],
+  ['admin', ['admin', 'dashboard', 'inventory']],
+  ['messages', ['whatsapp', 'sms', 'email', 'otp', 'message', 'notification']],
+  ['domains', ['domain', 'dns', 'ssl', 'certificate']],
+  ['billing', ['billing', 'subscription', 'wallet', 'plan', 'plans']],
+]
+
+/** The area a text is about, only when its words point to exactly one; otherwise null. */
+export function guessArea(text: string): IncidentArea | null {
+  const ws = [...words(text)]
+  const hit = AREA_WORDS.filter(([, keys]) => ws.some(w => keys.some(k => w === k || (k.length >= 5 && w.startsWith(k)))))
+  return hit.length === 1 ? hit[0][0] : null
 }

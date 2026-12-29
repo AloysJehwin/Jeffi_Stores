@@ -114,7 +114,7 @@ export default function IncidentForm({
     >
       <div className="space-y-3">
         <FormField label={t('support.incidents.form.title')} htmlFor="incident-title" hint={t('support.incidents.form.titleHint')}>
-          <TextInput id="incident-title" dir="auto" value={title} maxLength={MAX_TITLE} onChange={e => setTitle(e.target.value)} />
+          <TextInput id="incident-title" dir="auto" value={title} maxLength={MAX_TITLE} placeholder={t('support.incidents.form.titleExample')} onChange={e => setTitle(e.target.value)} />
         </FormField>
         <FormField label={t('support.incidents.form.severity')}>
           <SegmentedControl

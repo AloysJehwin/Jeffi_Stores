@@ -142,6 +142,7 @@
         "create": "Buat insiden",
         "title": "Judul",
         "titleHint": "Orang yang melaporkannya melihat judul ini di portal mereka.",
+        "titleExample": "Contoh: Pembayaran gagal saat checkout",
         "severity": "Seberapa parah",
         "area": "Yang terdampak",
         "detail": "Detail untuk tim",

@@ -142,6 +142,7 @@
         "create": "Criar incidente",
         "title": "Título",
         "titleHint": "Quem relatou vê este título no próprio portal.",
+        "titleExample": "Por exemplo: o pagamento falha ao finalizar a compra",
         "severity": "Gravidade",
         "area": "O que foi afetado",
         "detail": "Detalhes para a equipe",

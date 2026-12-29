@@ -6,11 +6,11 @@ import { ChevronDown, Lightbulb, X } from 'lucide-react'
 import { FormButton } from '@/components/admin/kit/form'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
+import { guessArea } from '@controller/lib/owner-support/incidents/similar'
 import { INCIDENTS_BASE, type IncidentSuggestion, type SuggestionsResponse } from '@controller/lib/owner-support/incidents/types'
 import { agoText, channelText } from '../text'
 import type { IncidentDraft } from './IncidentForm'
 
-const firstLine = (s: string) => s.split(/[.!?\n]/)[0].trim().slice(0, 80)
 // Suggestions put away stay away on this device; the messages themselves stay in the inbox.
 const HIDDEN = 'incident-suggestions-hidden'
 const readHidden = (): string[] => {
@@ -72,7 +72,7 @@ export default function IncidentSuggestions({ onCreate }: { onCreate: (draft: In
                 <ChevronDown className={`h-3.5 w-3.5 transition-transform ${shown === s.key ? 'rotate-180' : ''}`} aria-hidden />
               </button>
               {canWrite && (
-                <FormButton type="button" variant="secondary" onClick={() => onCreate({ title: firstLine(s.items[0]?.text ?? ''), reports: s.items.map(i => ({ conversationId: i.conversationId, excerpt: i.text })) })}>
+                <FormButton type="button" variant="secondary" onClick={() => onCreate({ area: guessArea(s.words.join(' ')) ?? undefined, reports: s.items.map(i => ({ conversationId: i.conversationId, excerpt: i.text })) })}>
                   {t('support.incidents.suggest.create')}
                 </FormButton>
               )}

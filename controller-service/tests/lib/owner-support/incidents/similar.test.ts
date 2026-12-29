@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { groupSimilar, overlap, rankBySimilarity, words } from '@controller/lib/owner-support/incidents/similar'
+import { groupSimilar, guessArea, overlap, rankBySimilarity, words } from '@controller/lib/owner-support/incidents/similar'
 
 const sorted = (s: Iterable<string>) => [...s].sort()
 
@@ -59,5 +59,16 @@ describe('rankBySimilarity', () => {
       { id: 'c', t: 'checkout slow' },
     ]
     expect(rankBySimilarity('payment error at checkout', list, x => x.t).map(x => x.id)).toEqual(['b', 'c'])
+  })
+})
+
+describe('guessArea', () => {
+  it('names the area only when the words point to one', () => {
+    expect(guessArea('My orders are not delivered since Monday')).toBe('orders')
+    expect(guessArea('Payments failing, UPI shows an error')).toBe('payments')
+    expect(guessArea('The WhatsApp OTP never arrives')).toBe('messages')
+    expect(guessArea('Checkout fails when I place an order')).toBeNull()
+    expect(guessArea('It is not working, please help')).toBeNull()
+    expect(guessArea('')).toBeNull()
   })
 })

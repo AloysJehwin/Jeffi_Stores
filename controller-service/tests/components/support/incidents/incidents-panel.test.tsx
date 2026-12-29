@@ -103,12 +103,13 @@ describe('IncidentsPanel', () => {
     expect(screen.getByText('error at checkout')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Open incident' }))
     expect(await screen.findByText('With 2 reports')).toBeTruthy()
-    expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Checkout shows an error')
+    expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('')
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Checkout error' } })
     fireEvent.click(screen.getByRole('button', { name: 'Create incident' }))
     await waitFor(() => expect(onSelect).toHaveBeenCalledWith(NEW_ID))
     const [, init] = fetchMock.mock.calls.find(([u, i]) => u === BASE && i?.method === 'POST')!
     expect(JSON.parse(init.body)).toEqual({
-      title: 'Checkout shows an error', area: 'other', severity: 'minor', ownerId: null,
+      title: 'Checkout error', area: 'checkout', severity: 'minor', ownerId: null,
       reports: [{ conversationId: 'c2', excerpt: 'Checkout shows an error. Please help' }, { conversationId: 'w1', excerpt: 'error at checkout' }],
     })
   })

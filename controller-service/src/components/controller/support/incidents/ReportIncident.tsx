@@ -9,13 +9,13 @@ import { FormButton, FormField, TextArea } from '@/components/admin/kit/form'
 import Toggle from '@/components/ui/Toggle'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import type { PersonDetail } from '@controller/lib/owner-support/inbox-types'
+import { guessArea } from '@controller/lib/owner-support/incidents/similar'
 import { INCIDENTS_BASE, MAX_EXCERPT, teamMediaUrl, type Incident, type SuggestionsResponse } from '@controller/lib/owner-support/incidents/types'
 import { responseError } from '../text'
 import IncidentForm from './IncidentForm'
 import { incidentUrl, mediaLabel, STATUS_TONE, statusText } from './labels'
 import MediaPreview from './MediaPreview'
 
-const firstLine = (s: string) => s.split(/[.!?\n]/)[0].trim().slice(0, 80)
 
 /** From a conversation: add what the person wrote and sent to an open incident (closest first), or open a new one with it. */
 export default function ReportIncident({ person, onOpen }: { person: PersonDetail; onOpen: (incidentId: string) => void }) {
@@ -170,7 +170,8 @@ export default function ReportIncident({ person, onOpen }: { person: PersonDetai
       </Dialog>
       <IncidentForm
         open={creating}
-        draft={{ title: firstLine(excerpt), reports: [{ conversationId: person.id, excerpt: excerpt.trim() || undefined, media: withMedia }] }}
+        // The title is the team's own words, never what a reporter wrote: everyone on the incident reads it.
+        draft={{ area: guessArea(excerpt) ?? undefined, reports: [{ conversationId: person.id, excerpt: excerpt.trim() || undefined, media: withMedia }] }}
         onClose={() => setCreating(false)}
         onSaved={d => {
           setCreating(false)

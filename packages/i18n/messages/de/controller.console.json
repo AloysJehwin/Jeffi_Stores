@@ -142,6 +142,7 @@
         "create": "Störung anlegen",
         "title": "Titel",
         "titleHint": "Wer die Störung gemeldet hat, sieht diesen Titel im eigenen Portal.",
+        "titleExample": "Zum Beispiel: Zahlung an der Kasse schlägt fehl",
         "severity": "Schweregrad",
         "area": "Was betroffen ist",
         "detail": "Details für das Team",

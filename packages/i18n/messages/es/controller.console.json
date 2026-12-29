@@ -142,6 +142,7 @@
         "create": "Crear incidencia",
         "title": "Título",
         "titleHint": "Quienes la reportaron ven este título en su portal.",
+        "titleExample": "Por ejemplo: el pago falla al finalizar la compra",
         "severity": "Gravedad",
         "area": "Qué está afectado",
         "detail": "Detalles para el equipo",

@@ -142,6 +142,7 @@
         "create": "Créer l’incident",
         "title": "Titre",
         "titleHint": "Les personnes qui l’ont signalé voient ce titre dans leur portail.",
+        "titleExample": "Par exemple : le paiement échoue à la validation de la commande",
         "severity": "Gravité",
         "area": "Ce qui est touché",
         "detail": "Détails pour l’équipe",
