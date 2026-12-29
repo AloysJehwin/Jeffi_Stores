@@ -75,6 +75,7 @@ CREATE TABLE IF NOT EXISTS public.ecom_campaigns (
     kind             character varying(20) NOT NULL DEFAULT 'broadcast', -- broadcast | drip | follow_up | reengagement
     status           character varying(16) NOT NULL DEFAULT 'draft',     -- draft | scheduled | running | paused | completed | cancelled
     segment_id       uuid,
+    scenario         character varying(40),                                -- the automatic campaign it is (lib/ecom-campaigns/scenarios); null = made by hand
     steps            jsonb NOT NULL DEFAULT '[]'::jsonb,
     start_at         timestamp with time zone,
     started_at       timestamp with time zone,

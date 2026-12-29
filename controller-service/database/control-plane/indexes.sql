@@ -164,6 +164,7 @@ CREATE INDEX IF NOT EXISTS idx_ecom_campaign_contacts_email ON public.ecom_campa
 CREATE INDEX IF NOT EXISTS idx_ecom_campaign_contacts_phone ON public.ecom_campaign_contacts USING btree (phone) WHERE (phone IS NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_ecom_campaign_contacts_tags ON public.ecom_campaign_contacts USING gin (tags);
 CREATE INDEX IF NOT EXISTS idx_ecom_campaigns_due ON public.ecom_campaigns USING btree (status, start_at) WHERE (status IN ('scheduled','running'));
+CREATE UNIQUE INDEX IF NOT EXISTS uq_ecom_campaigns_scenario ON public.ecom_campaigns USING btree (scenario) WHERE (scenario IS NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS uq_ecom_campaign_recipients_send ON public.ecom_campaign_recipients USING btree (campaign_id, contact_id, step, channel) WHERE (contact_id IS NOT NULL AND test = false);
 CREATE INDEX IF NOT EXISTS idx_ecom_campaign_recipients_campaign ON public.ecom_campaign_recipients USING btree (campaign_id, sent_at DESC);
 CREATE INDEX IF NOT EXISTS idx_ecom_campaign_recipients_destination ON public.ecom_campaign_recipients USING btree (destination, sent_at DESC);

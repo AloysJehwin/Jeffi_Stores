@@ -105,7 +105,7 @@ export function cleanCampaign(b: any, prev?: Campaign | null): CampaignInput {
   }
 }
 
-const FIELDS = ['id', 'name', 'kind', 'status', 'segment_id', 'steps', 'start_at', 'started_at', 'completed_at', 'quiet_start', 'quiet_end',
+const FIELDS = ['id', 'name', 'kind', 'status', 'segment_id', 'scenario', 'steps', 'start_at', 'started_at', 'completed_at', 'quiet_start', 'quiet_end',
   'rate_per_minute', 'daily_limit', 'require_consent', 'last_run_at', 'last_error', 'created_at', 'updated_at']
 const COLS = FIELDS.join(', ')
 
@@ -141,11 +141,11 @@ export async function getCampaign(id: string): Promise<Campaign | null> {
   return r.rows[0] ?? null
 }
 
-export async function createCampaign(input: CampaignInput, actor: string | null): Promise<Campaign> {
+export async function createCampaign(input: CampaignInput, actor: string | null, scenario: string | null = null): Promise<Campaign> {
   const r = await pool().query(
-    `INSERT INTO ecom_campaigns (name, kind, segment_id, steps, start_at, quiet_start, quiet_end, rate_per_minute, daily_limit, require_consent, created_by)
-     VALUES ($1,$2,$3,$4::jsonb,$5,$6,$7,$8,$9,$10,$11) RETURNING ${COLS}`,
-    [input.name, input.kind, input.segment_id, JSON.stringify(input.steps), input.start_at, input.quiet_start, input.quiet_end, input.rate_per_minute, input.daily_limit, input.require_consent, actor]
+    `INSERT INTO ecom_campaigns (name, kind, segment_id, steps, start_at, quiet_start, quiet_end, rate_per_minute, daily_limit, require_consent, created_by, scenario)
+     VALUES ($1,$2,$3,$4::jsonb,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING ${COLS}`,
+    [input.name, input.kind, input.segment_id, JSON.stringify(input.steps), input.start_at, input.quiet_start, input.quiet_end, input.rate_per_minute, input.daily_limit, input.require_consent, actor, scenario]
   )
   return r.rows[0]
 }
@@ -161,9 +161,10 @@ export async function updateCampaign(id: string, input: CampaignInput): Promise<
   return r.rows[0] ?? null
 }
 
+/** Not while it sends, and not a scenario that has started: its recipients are what keeps anybody from getting it twice. */
 export async function deleteCampaign(id: string): Promise<boolean> {
   if (!UUID.test(id)) return false
-  const r = await pool().query(`DELETE FROM ecom_campaigns WHERE id = $1 AND status <> 'running'`, [id])
+  const r = await pool().query(`DELETE FROM ecom_campaigns WHERE id = $1 AND status <> 'running' AND (scenario IS NULL OR started_at IS NULL)`, [id])
   return (r.rowCount ?? 0) > 0
 }
 
@@ -185,6 +186,7 @@ export async function applyAction(id: string, action: CampaignAction, actor: str
   if (action === 'duplicate') {
     return createCampaign({ ...cleanCampaign({}, c), name: `${c.name} (copy)`.slice(0, 160), start_at: null }, actor)
   }
+  if (c.scenario && action === 'cancel') throw new CampaignError('Pause a scenario to stop it', 409)
   if (!FROM[action].includes(c.status)) throw new CampaignError(`Cannot ${action.replace('_', ' ')} a ${c.status} campaign`, 409)
   const set =
     action === 'schedule' ? `status = 'scheduled', start_at = COALESCE(start_at, now())`

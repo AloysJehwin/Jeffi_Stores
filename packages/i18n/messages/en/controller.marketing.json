@@ -4,6 +4,7 @@
     "description": "Email, WhatsApp and SMS campaigns that market ecom's plans and apps to prospects and merchants, from datasets you import or sync.",
     "tabs": {
       "campaigns": "Campaigns",
+      "scenarios": "Scenarios",
       "data": "Data",
       "segments": "Segments",
       "unsubscribes": "Unsubscribes",
@@ -86,6 +87,110 @@
           "yes": "Yes",
           "empty": "No reminders sent yet.",
           "noun": "reminders"
+        }
+      }
+    },
+    "scenarios": {
+      "one": "Scenario",
+      "intro": "Messages that go out on their own to people who signed up with us. Each person gets each one once, never at night. WhatsApp only goes to people who allowed it.",
+      "editorHint": "The people are found on their own, right before each send. WhatsApp and SMS only go to those who allowed it.",
+      "unread": "We couldn't read who matches. Try again in a moment.",
+      "state": {
+        "none": "Not set up",
+        "off": "Off",
+        "on": "On",
+        "paused": "Paused"
+      },
+      "channels": {
+        "both": "Email and WhatsApp.",
+        "email": "Email only.",
+        "whatsapp": "WhatsApp only."
+      },
+      "figures": {
+        "people": "Match now",
+        "whatsapp": "Allow WhatsApp",
+        "sent": "Sent",
+        "opened": "Opened",
+        "clicked": "Clicked"
+      },
+      "template": {
+        "waiting": "WhatsApp starts on its own once Meta approves the template {slug}.",
+        "missing": "For WhatsApp, add the template {slug} from the library and get it approved by Meta."
+      },
+      "actions": {
+        "setUp": "Set up",
+        "on": "Turn on",
+        "pause": "Pause",
+        "people": "Show people",
+        "open": "Text and results"
+      },
+      "confirm": {
+        "title": "Turn on \"{name}\"?",
+        "body": "People who match now: {n}. From then on it goes to everyone who matches, once each."
+      },
+      "done": {
+        "setUp": "Set up. Check the text and send yourself a test, then turn it on.",
+        "saved": "Saved.",
+        "on": "Turned on. The first messages go out in a minute, but never at night.",
+        "paused": "Paused. Nothing more goes out."
+      },
+      "wait": {
+        "hours": "Wait (hours)",
+        "days": "Wait (days)",
+        "hint": "From {min} to {max}. The list below follows along.",
+        "save": "Save the wait"
+      },
+      "people": {
+        "noun": "people",
+        "name": "Name",
+        "store": "Store",
+        "city": "City",
+        "contact": "Contact",
+        "whatsapp": "WhatsApp",
+        "written": "Written to",
+        "unsubscribed": "Unsubscribed",
+        "none": "Nobody matches right now."
+      },
+      "items": {
+        "signup_not_started": {
+          "name": "Signed up, shop not started",
+          "what": "Has an account but never opened the shop setup.",
+          "when": "Goes out {n} hours after signing up."
+        },
+        "setup_unfinished": {
+          "name": "Setup not finished",
+          "what": "Stopped part-way through the setup. The reminder emails go out separately, so this one only uses WhatsApp.",
+          "when": "Goes out {n} hours after their last change."
+        },
+        "plan_unpaid": {
+          "name": "Approved, not paid yet",
+          "what": "The shop is approved, but the first payment is missing.",
+          "when": "Goes out {n} hours after the approval."
+        },
+        "country_open": {
+          "name": "Their country is open now",
+          "what": "Joined the waiting list, and we have opened in their country since.",
+          "when": "Goes out as soon as their country is open."
+        },
+        "site_without_shop": {
+          "name": "Website live, no shop yet",
+          "what": "Has a live website with us but no online shop.",
+          "when": "Goes out {n} days after the website went live."
+        },
+        "wrote_no_account": {
+          "name": "Wrote to us, no account yet",
+          "what": "Wrote to our support by email, got an answer and hasn't signed up.",
+          "when": "Goes out {n} days after their last message."
+        },
+        "owner_away": {
+          "name": "Owner away for a while",
+          "what": "Runs a shop with us but hasn't signed in to the dashboard.",
+          "when": "Goes out after {n} days without a sign-in."
+        },
+        "store_ended": {
+          "name": "Shop closed",
+          "what": "Ended the plan and has no other shop with us.",
+          "when": "Goes out {n} days after the shop closed."
         }
       }
     },

@@ -1,17 +1,20 @@
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { getCampaign } from './campaigns'
 import { normalizeEmail, normalizePhone } from './contacts'
+import { syncDataset } from './datasets'
+import { scenarioAudience } from './scenarios/dataset'
 import { audienceWhere, getSegment, SUPPRESSED_SQL } from './segments'
 import { deliver, renderStep, type Rendered } from './send'
 import { stopIfFailing } from './stop'
 import { pool, suppressedAmong } from './suppression'
 import { findTemplate } from './templates'
 import { newToken } from './tracking'
-import { stepChannels, type Campaign, type Channel, type Contact, type Segment, type Step } from './types'
+import { stepChannels, type Campaign, type Channel, type Contact, type Segment } from './types'
 
 // The sender, run every minute by the ecom_campaigns cron. Per campaign and tick: nothing in its quiet hours (IST),
 // at most rate_per_minute messages and daily_limit a day, and a platform-wide cap. Each send first claims its recipient row (unique per
 // contact, step and channel), so a message goes out at most once; a destination two contacts share gets it once.
+// A scenario (scenarios/) runs on until it is paused: its people are read anew before each run.
 
 export const GLOBAL_PER_TICK = 300
 const BATCH = 200
@@ -38,11 +41,19 @@ const DEST: Record<Channel, { col: string; valid: string }> = {
 
 type Candidate = Pick<Contact, 'id' | 'name' | 'email' | 'phone' | 'company' | 'city' | 'fields' | 'consent'> & { destination: string; suppressed: boolean }
 
+const needsYes = (c: Campaign, channel: Channel) => c.require_consent || (!!c.scenario && channel !== 'email')
+
+/** A scenario's people wait, with no row written, until they allow WhatsApp or SMS and while another campaign wrote to them within a day. */
+const scenarioSql = (c: Campaign, channel: Channel) =>
+  `${needsYes(c, channel) ? `c.consent = 'opted_in' AND ` : ''}NOT EXISTS (SELECT 1 FROM ecom_campaign_recipients z WHERE z.destination = ${DEST[channel].col} AND z.channel = $3
+     AND z.campaign_id <> $1 AND NOT z.test AND z.status IN ('sending', 'sent') AND z.sent_at > now() - interval '24 hours') AND `
+
 /** Contacts due this step on this channel: step 0 is the segment; a later step is who got the one before, delayHours ago. */
-function candidateSql(campaignId: string, k: number, step: Step, channel: Channel, segment: Segment, p: unknown[]): string {
-  p.push(campaignId, k, channel)
+function candidateSql(c: Campaign, k: number, channel: Channel, segment: Segment, p: unknown[]): string {
+  const step = c.steps[k]
+  p.push(c.id, k, channel)
   const d = DEST[channel]
-  const base = `${d.valid} AND NOT EXISTS (SELECT 1 FROM ecom_campaign_recipients r WHERE r.campaign_id = $1 AND r.contact_id = c.id AND r.step = $2 AND r.channel = $3 AND NOT r.test)`
+  const base = `${c.scenario ? scenarioSql(c, channel) : ''}${d.valid} AND NOT EXISTS (SELECT 1 FROM ecom_campaign_recipients r WHERE r.campaign_id = $1 AND r.contact_id = c.id AND r.step = $2 AND r.channel = $3 AND NOT r.test)`
   if (k === 0) return `${base} AND ${audienceWhere(segment.dataset_ids, segment.rules, p)}`
   p.push(step.delayHours)
   const prev = `FROM ecom_campaign_recipients q WHERE q.campaign_id = $1 AND q.contact_id = c.id AND q.step = $2 - 1 AND NOT q.test`
@@ -53,7 +64,7 @@ function candidateSql(campaignId: string, k: number, step: Step, channel: Channe
 
 async function candidates(c: Campaign, k: number, channel: Channel, segment: Segment, limit: number): Promise<Candidate[]> {
   const p: unknown[] = []
-  const where = candidateSql(c.id, k, c.steps[k], channel, segment, p)
+  const where = candidateSql(c, k, channel, segment, p)
   p.push(limit)
   const r = await pool().query(
     `SELECT c.id, c.name, c.email, c.phone, c.company, c.city, c.fields, c.consent, ${DEST[channel].col} AS destination, ${SUPPRESSED_SQL} AS suppressed
@@ -87,8 +98,8 @@ export interface Readiness {
 export async function readiness(c: Campaign): Promise<Readiness & { segment: Segment | null }> {
   const problems: string[] = []
   const blocked: Readiness['blocked'] = {}
-  const segment = c.segment_id ? await getSegment(c.segment_id) : null
-  if (!segment) problems.push(c.segment_id ? 'The segment was deleted; pick another' : 'Pick a segment to send to')
+  const segment = c.scenario ? await scenarioAudience(c.scenario) : c.segment_id ? await getSegment(c.segment_id) : null
+  if (!segment) problems.push(c.scenario ? 'The list of people is missing; set the scenario up again' : c.segment_id ? 'The segment was deleted; pick another' : 'Pick a segment to send to')
   if (!c.steps.length) problems.push('Add at least one step')
   const flags = await getFeatureFlags().catch(() => null)
   if (flags && !flags.whatsappEnabled) blocked.whatsapp = 'WhatsApp is switched off in Site Controls'
@@ -98,8 +109,12 @@ export async function readiness(c: Campaign): Promise<Readiness & { segment: Seg
       const t = s[ch]
       if (!t) continue
       const found = await findTemplate(ch, t.slug).catch(() => null)
-      if (!found) problems.push(`Step ${i + 1}: ${ch === 'sms' ? 'SMS' : 'WhatsApp'} template ${t.slug} is not in the library`)
-      else if (!found.approved) problems.push(`Step ${i + 1}: WhatsApp template ${t.slug} is not approved on the sending provider`)
+      const problem = !found ? `Step ${i + 1}: ${ch === 'sms' ? 'SMS' : 'WhatsApp'} template ${t.slug} is not in the library`
+        : !found.approved ? `Step ${i + 1}: WhatsApp template ${t.slug} is not approved on the sending provider` : null
+      if (!problem) continue
+      // A scenario's emails go out meanwhile; the messages follow by themselves once the template is there.
+      if (c.scenario) blocked[ch] ??= problem
+      else problems.push(problem)
     }
   }
   return { problems, blocked, segment }
@@ -153,6 +168,7 @@ export async function runCampaign(c: Campaign, budget: number, deadline: number)
   }
   let remaining = Math.min(budget, c.rate_per_minute, await leftToday(c))
   if (remaining <= 0) return out
+  if (c.scenario) await syncDataset(ready.segment.dataset_ids[0])
   let rows = 0
   let drained = true
   // Under a daily limit, people already written to get their next step before new ones get the first.
@@ -180,7 +196,7 @@ export async function runCampaign(c: Campaign, budget: number, deadline: number)
         for (const x of batch) {
           rows++
           const reason = x.consent === 'opted_out' ? 'opted_out'
-            : c.require_consent && x.consent !== 'opted_in' ? 'no_consent'
+            : needsYes(c, ch) && x.consent !== 'opted_in' ? 'no_consent'
             : x.suppressed ? 'unsubscribed'
             : seen.has(x.destination) ? 'duplicate' : null
           if (reason) {
@@ -213,7 +229,7 @@ export async function runCampaign(c: Campaign, budget: number, deadline: number)
   }
   const blockedNote = Object.values(ready.blocked).join('; ')
   out.error = blockedNote || undefined
-  if (drained && !Object.keys(ready.blocked).length && !(await waiting(c))) out.completed = true
+  if (!c.scenario && drained && !Object.keys(ready.blocked).length && !(await waiting(c))) out.completed = true
   return out
 }
 
@@ -222,7 +238,7 @@ export async function runDue(now = new Date()): Promise<TickResult[]> {
   const claimed = await pool().query(
     `UPDATE ecom_campaigns SET lock_until = now() + interval '55 seconds'
       WHERE id IN (SELECT id FROM ecom_campaigns WHERE status IN ('scheduled', 'running') AND (start_at IS NULL OR start_at <= now())
-                      AND (lock_until IS NULL OR lock_until < now()) ORDER BY start_at NULLS FIRST LIMIT 10 FOR UPDATE SKIP LOCKED)
+                      AND (lock_until IS NULL OR lock_until < now()) ORDER BY last_run_at NULLS FIRST, start_at LIMIT 25 FOR UPDATE SKIP LOCKED)
       RETURNING id`
   )
   const results: TickResult[] = []
@@ -303,7 +319,7 @@ export async function testSend(campaignId: string, stepIndex: number, to: { emai
       continue
     }
     const tmpl = ch === 'email' ? null : step[ch]!
-    const problem = tmpl && ready.problems.find(p => p.startsWith(`Step ${stepIndex + 1}:`) && p.includes(tmpl.slug))
+    const problem = tmpl && [...ready.problems, ...Object.values(ready.blocked)].find(p => p.startsWith(`Step ${stepIndex + 1}:`) && p.includes(tmpl.slug))
     if (problem) {
       out.push({ channel: ch, to: destination, status: 'skipped', reason: problem })
       continue
@@ -346,16 +362,18 @@ export interface DryRun {
   sample: string | null
 }
 
-/** What the first step would do now, with nothing written or sent. */
+/** What the first step would do now; nothing is sent. */
 export async function dryRun(campaignId: string): Promise<DryRun> {
   const c = await getCampaign(campaignId)
   if (!c) throw new Error('not_found')
   const ready = await readiness(c)
+  // One already running refreshes the list itself.
+  if (c.scenario && ready.segment) await syncDataset(ready.segment.dataset_ids[0]).catch(() => null)
   const first: ChannelReach[] = []
   const step = c.steps[0]
   if (ready.segment && step) {
     for (const ch of stepChannels(step)) {
-      const p: unknown[] = [c.id, ch, c.require_consent]
+      const p: unknown[] = [c.id, ch, needsYes(c, ch)]
       const where = audienceWhere(ready.segment.dataset_ids, ready.segment.rules, p)
       const d = DEST[ch]
       const r = await pool().query(

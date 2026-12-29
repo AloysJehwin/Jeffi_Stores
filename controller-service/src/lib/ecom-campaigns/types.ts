@@ -17,7 +17,7 @@ export interface Dataset {
   id: string
   name: string
   source: DatasetSource
-  source_ref: { spreadsheetId?: string; sheetTitle?: string; kind?: PlatformKind; listId?: string; fileName?: string }
+  source_ref: { spreadsheetId?: string; sheetTitle?: string; kind?: PlatformKind; listId?: string; fileName?: string; scenario?: string; after?: number }
   mapping: Mapping
   columns: string[]
   default_consent: 'opted_in' | 'unknown'
@@ -120,6 +120,8 @@ export interface Campaign {
   kind: CampaignKind
   status: CampaignStatus
   segment_id: string | null
+  /** The automatic campaign it is (scenarios/catalog.ts): its people are found live, never picked. */
+  scenario: string | null
   steps: Step[]
   start_at: string | null
   started_at: string | null

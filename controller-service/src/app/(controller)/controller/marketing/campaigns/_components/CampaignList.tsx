@@ -21,7 +21,8 @@ function Campaigns({ canWrite }: { canWrite: boolean }) {
   const { data, error, loading } = useLoad<{ campaigns: CampaignRow[] }>(API)
   if (loading && !data) return <TableSkeleton rows={6} cols={6} />
   if (error) return <ErrorState body={error} />
-  const rows = data?.campaigns ?? []
+  // The scenarios have their own tab.
+  const rows = (data?.campaigns ?? []).filter(c => !c.scenario)
   if (!rows.length)
     return (
       <EmptyState
