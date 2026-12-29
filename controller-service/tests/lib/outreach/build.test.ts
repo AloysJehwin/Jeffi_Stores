@@ -81,7 +81,7 @@ const h = vi.hoisted(() => {
     resolveMapPin: vi.fn(async (): Promise<unknown> => null),
     models: [] as string[],
     ai: { down: false },
-    cp: vi.fn(async () => ({ rows: [] as unknown[], rowCount: 1 })),
+    cp: vi.fn(async (..._a: any[]) => ({ rows: [] as unknown[], rowCount: 1 })),
   }
 })
 
@@ -576,7 +576,7 @@ describe('one language per site, and their own numbers', () => {
   })
 
   it('asks the everyday questions on the first link, answers them with the ways to reach the business, and only in English', async () => {
-    const asked = (call?: unknown[]) => JSON.parse(String(call?.[1]?.[1] ?? 'null'))
+    const asked = (call?: any[]) => JSON.parse(String(call?.[1]?.[1] ?? 'null'))
     const sketchPatch = () => asked([...h.cp.mock.calls].reverse().find(c => /"faqs"/.test(String(c[1]?.[1] ?? ''))))
     h.cp.mockClear()
     await startDraft(CONTACT, { businessName: 'Lens & Light', language: 'ta' })

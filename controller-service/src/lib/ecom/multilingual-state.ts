@@ -13,7 +13,7 @@ export interface MultilingualState extends LineBillingState {
 }
 
 /** What the site page and its API show for the Multilingual add-on (a showcase_multilingual line, ref = the site). */
-export async function multilingualState(site: Pick<ShowcaseSiteRow, 'id' | 'tenantId' | 'ownerId'>): Promise<MultilingualState> {
+export async function multilingualState(site: Pick<ShowcaseSiteRow, 'id' | 'tenantId' | 'ownerId' | 'business'>): Promise<MultilingualState> {
   const tenantId = await showcaseWalletTenant(site)
   if (!tenantId) return { priceInr: SHOWCASE_MULTILINGUAL_PRICE_INR, lineStatus: null, endsAt: null, checkoutUrl: null, active: false, canAdd: false }
   const [line, sub, active] = await Promise.all([

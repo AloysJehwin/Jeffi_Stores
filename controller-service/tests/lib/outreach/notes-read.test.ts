@@ -11,7 +11,7 @@ People love the fresh ghee sweets and quick service. Also sells savouries and gi
 Map: https://maps.app.goo.gl/AbCdEf123.`
 const ALL = [...NOTE_FIELDS, 'notes']
 const NOW = new Date('2026-12-28T10:00:00Z')
-const reply = (o: Record<string, unknown>) => vi.fn(async () => JSON.stringify(o))
+const reply = (o: Record<string, unknown>) => vi.fn(async (..._a: any[]) => JSON.stringify(o))
 const MODEL = {
   address: '14 Temple Street, Testpur', city: 'Testpur', hours: '9am to 9pm, closed Tuesday', owner_name: 'Meena', rating: 4.6, rating_source: 'Google',
   review_count: 1240, years_running: null, since_year: 2010, customers_like: ['fresh ghee sweets', 'quick service', 'free parking'], services: ['savouries', 'gift boxes'],

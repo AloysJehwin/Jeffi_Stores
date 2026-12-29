@@ -27,6 +27,6 @@ describe('wishes on the call', () => {
     const c = asWish(w, 'look', 'the colours')
     expect(wishData('change_started', c)).toEqual({ change_id: w.id, asked: 'make it blue', what: 'look', label: 'the colours', seconds: 3 })
     expect(wishData('change_applied', { ...c, partly: true }, { theme: 'x' }, T0 + 12_000)).toEqual({ change_id: w.id, asked: 'make it blue', what: 'look', label: 'the colours', took: 12, partly: true, theme: 'x' })
-    expect(wishData('change_started', asWish(w, 'text', 'the texts on the page', 60)).seconds).toBe(60)
+    expect(wishData('change_started', asWish(w, 'text', 'the texts on the page', 60))).toMatchObject({ seconds: 60 })
   })
 })

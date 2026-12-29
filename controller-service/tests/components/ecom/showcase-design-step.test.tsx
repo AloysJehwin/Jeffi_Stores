@@ -68,7 +68,7 @@ let refuse: { status: number; code: string } | null
 // A site with a page of its own from before (an AI design or a theme): starting keeps that page and wears no design.
 let ownPage: boolean
 
-function answer(s: ShowcaseDesignState, a: ShowcaseDesignAction): ShowcaseDesignState & { done?: string } {
+function answer(s: ShowcaseDesignState, a: ShowcaseDesignAction): ShowcaseDesignState & { done?: { ok: boolean; noted?: true; said: string } } {
   if (a.action === 'start') return ownPage ? s : { ...s, design: { id: 'glass-local', colours: 'mint' } }
   if (a.action === 'design') return { ...s, design: { id: a.design, colours: a.colours ?? 'mint' } }
   if (a.action === 'hide' || a.action === 'show') return { ...s, sections: s.sections.map(x => (x.kind === a.kind ? { ...x, hidden: a.action === 'hide' } : x)) }
