@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { api, btnPrimary, FormField, FormGrid, TextInput, useActionToast } from '@/components/admin/kit'
+import TimeSelect from '@/components/admin/TimeSelect'
 import CountryPhoneInput from './CountryPhoneInput'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
@@ -76,6 +77,11 @@ export default function WarehouseForm({ warehouse, onSaved, onCancel }: { wareho
       <TextInput id={`wh-${k}`} type={extra.type} maxLength={extra.max} value={f[k] as string} onChange={set(k)} disabled={extra.disabled} />
     </FormField>
   )
+  const time = (k: 'opens_at' | 'closes_at' | 'cutoff_time', label: string, hint?: string) => (
+    <FormField label={label} htmlFor={`wh-${k}`} error={errors[k]} hint={hint}>
+      <TimeSelect id={`wh-${k}`} step={15} clearable value={f[k]} onChange={v => setF(x => ({ ...x, [k]: v }))} />
+    </FormField>
+  )
   const codeLocked = !!warehouse?.code_locked
 
   return (
@@ -98,9 +104,9 @@ export default function WarehouseForm({ warehouse, onSaved, onCancel }: { wareho
         )}
         {text('email', t('form.email'), { type: 'email' })}
         {text('gstin', abroad ? t('form.taxId') : t('form.gstin'), { max: 20 })}
-        {text('opens_at', t('form.opensAt'), { type: 'time' })}
-        {text('closes_at', t('form.closesAt'), { type: 'time' })}
-        {text('cutoff_time', t('form.cutoff'), { type: 'time', hint: t('form.cutoffHint') })}
+        {time('opens_at', t('form.opensAt'))}
+        {time('closes_at', t('form.closesAt'))}
+        {time('cutoff_time', t('form.cutoff'), t('form.cutoffHint'))}
       </FormGrid>
       <div>
         <p className="mb-1.5 text-xs font-medium text-foreground-secondary">{t('form.workingDays')}</p>

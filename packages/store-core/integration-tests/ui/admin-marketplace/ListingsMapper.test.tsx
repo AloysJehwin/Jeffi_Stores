@@ -253,6 +253,25 @@ describe('ListingsMapper', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  it('suggests the categories with a saved mapping and sends any other as typed', async () => {
+    const f = routeFetch([['/listings/export', res({ error: 'Not a template' }, false)], [BASE, res(payload({ categories: ['Drills', 'Tools'] }))]])
+    renderAs(<ListingsMapper channel="myntra" />)
+    await screen.findByText('Cordless Drill')
+    fireEvent.click(screen.getByLabelText('Select Hammer'))
+    fireEvent.click(screen.getByRole('button', { name: 'Fill a listing template' }))
+    const dialog = await screen.findByRole('dialog')
+    const category = within(dialog).getByRole('combobox', { name: 'Myntra category' })
+    expect(category).toHaveValue('Drills')
+    fireEvent.click(category)
+    fireEvent.click(screen.getByRole('option', { name: 'Tools' }))
+    expect(category).toHaveValue('Tools')
+    fireEvent.change(category, { target: { value: 'Ladders' } })
+    fireEvent.change(dialog.querySelector('input[type="file"]')!, { target: { files: [new File(['x'], 'blank.xlsx')] } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Read columns' }))
+    await waitFor(() => expect(callsTo(f, '/listings/export')).toHaveLength(1))
+    expect((callsTo(f, '/listings/export')[0][1]!.body as FormData).get('category')).toBe('Ladders')
+  })
+
   it('lists submission batches and pages long lists', async () => {
     const many = Array.from({ length: 61 }, (_, i) => unit({ key: `k${i}`, name: `Unit ${i}`, ourSku: `S${i}`, listing: null }))
     routeFetch([[BASE, res(payload({ units: many, tasks: [{ task_id: 'T-1', status: 'done', row_count: 5, success_count: 4, error_count: 1, submitted_at: '2026-01-02T10:00:00.000Z' }] }))]])

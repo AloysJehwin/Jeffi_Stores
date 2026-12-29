@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react'
 import { ClipboardPaste, Copy, ImageIcon, Ungroup, Languages, Loader2, Plus, Scissors, Sparkles, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import Select from '@/components/ui/Select'
 import { LANGUAGES } from '@/lib/site/studio/languages'
 import type { CodeNode } from '@jeffi/site-blocks'
 import { findNode } from '@jeffi/site-blocks/design'
@@ -105,23 +106,16 @@ export default function Inspector({ tree, id, canWrite, onSelect, onText, onDone
               <button type="button" className={btn} disabled={ai.busy} onClick={() => ai.text(fields[0].id, fields[0].value, 'shorten')}>
                 <Scissors className="h-3.5 w-3.5" /> {t('inspector.shorten')}
               </button>
-              <label className="inline-flex items-center gap-1 text-xs text-foreground-secondary">
-                <Languages className="h-3.5 w-3.5" />
-                <select
-                  aria-label={t('inspector.translateInto')}
-                  className="h-7 max-md:h-control rounded-md border border-border-default bg-surface px-1 text-xs"
-                  disabled={ai.busy}
-                  value=""
-                  onChange={e => e.target.value && ai.text(fields[0].id, fields[0].value, 'translate', e.target.value)}
-                >
-                  <option value="">{t('inspector.translate')}</option>
-                  {LANGUAGES.map(l => (
-                    <option key={l} value={l}>
-                      {t(`inspector.languages.${l.toLowerCase()}`)}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <Select<string>
+                value=""
+                placeholder={t('inspector.translate')}
+                aria-label={t('inspector.translateInto')}
+                disabled={ai.busy}
+                prefix={<Languages className="h-3.5 w-3.5 shrink-0" />}
+                triggerClassName={btn}
+                options={LANGUAGES.map(l => ({ value: l, label: t(`inspector.languages.${l.toLowerCase()}`) }))}
+                onChange={l => ai.text(fields[0].id, fields[0].value, 'translate', l)}
+              />
             </div>
           )}
         </div>

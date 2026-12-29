@@ -5,6 +5,8 @@ const nav = vi.hoisted(() => ({ refresh: vi.fn() }))
 const scopes = vi.hoisted(() => ({ canWrite: true }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: nav.refresh }) }))
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => scopes.canWrite }))
+const confirm = vi.hoisted(() => vi.fn())
+vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => confirm }))
 // Stand-ins for the custom select and date picker: a plain <select> / <input> with the same accessible names.
 vi.mock('@/components/admin/AdminSelect', () => ({
   default: ({ ariaLabel, value, options, onChange }: any) => (
@@ -33,6 +35,7 @@ beforeEach(() => {
   scopes.canWrite = true
   fetchMock.mockReset()
   nav.refresh.mockReset()
+  confirm.mockReset().mockResolvedValue(true)
   vi.stubGlobal('fetch', fetchMock)
 })
 afterEach(() => {
@@ -362,18 +365,16 @@ describe('DeleteBillButton', () => {
   const label = 'Sarvam 2026-11-01'
   const del = () => fireEvent.click(screen.getByRole('button', { name: `Delete ${label}` }))
 
-  it('does nothing when the confirmation is declined', () => {
-    const confirm = vi.fn(() => false)
-    vi.stubGlobal('confirm', confirm)
+  it('does nothing when the confirmation is declined', async () => {
+    confirm.mockResolvedValue(false)
     render(<DeleteBillButton id="bill-1" label={label} />)
     del()
-    expect(confirm).toHaveBeenCalledWith(`Delete the bill "${label}"?`)
+    await waitFor(() => expect(confirm).toHaveBeenCalledWith({ title: `Delete ${label}`, message: `Delete the bill "${label}"?`, variant: 'danger' }))
     expect(fetchMock).not.toHaveBeenCalled()
     expect(nav.refresh).not.toHaveBeenCalled()
   })
 
   it('sends DELETE with the encoded id once confirmed, then refreshes', async () => {
-    vi.stubGlobal('confirm', vi.fn(() => true))
     fetchMock.mockResolvedValue(reply(true, {}))
     render(<DeleteBillButton id="a b/1" label={label} />)
     del()
@@ -385,7 +386,6 @@ describe('DeleteBillButton', () => {
   })
 
   it('shows the API error beside the button and does not refresh', async () => {
-    vi.stubGlobal('confirm', vi.fn(() => true))
     fetchMock.mockResolvedValue(reply(false, { error: 'Bill not found' }, 404))
     render(<DeleteBillButton id="bill-1" label={label} />)
     del()
@@ -398,7 +398,6 @@ describe('DeleteBillButton', () => {
     ['the status code', () => fetchMock.mockResolvedValue(badJson(500)), 'Failed (500)'],
     ['a network error', () => fetchMock.mockRejectedValue(new Error('offline')), 'Network error'],
   ])('falls back to %s', async (_n, fail, text) => {
-    vi.stubGlobal('confirm', vi.fn(() => true))
     fail()
     render(<DeleteBillButton id="bill-1" label={label} />)
     del()

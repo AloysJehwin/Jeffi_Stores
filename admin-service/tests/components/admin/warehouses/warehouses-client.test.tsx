@@ -70,6 +70,18 @@ describe('WarehousesClient', () => {
     await waitFor(() => expect(calls.find(c => c.method === 'POST')?.body).toMatchObject({ name: 'North', pincode: '110001' }))
   })
 
+  it('takes the opening times from our own list', async () => {
+    const calls = stubFetch({ 'GET /api/admin/warehouses': { warehouses: [warehouse()] }, 'PATCH /api/admin/warehouses/w1': { warehouse: { id: 'w1' } } })
+    render(<WarehousesClient />)
+    fireEvent.click(await screen.findByText('Edit'))
+    const opens = screen.getByLabelText('Opens at')
+    expect(opens.tagName).toBe('BUTTON')
+    fireEvent.click(opens)
+    fireEvent.click(screen.getByRole('option', { name: '09:15' }))
+    fireEvent.click(screen.getByText('Save changes'))
+    await waitFor(() => expect(calls.find(c => c.method === 'PATCH')?.body).toMatchObject({ opens_at: '09:15' }))
+  })
+
   it('locks the code once shelf labels use it', async () => {
     stubFetch({ 'GET /api/admin/warehouses': { warehouses: [warehouse({ code_locked: true })] } })
     render(<WarehousesClient />)

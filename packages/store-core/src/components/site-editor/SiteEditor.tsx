@@ -6,6 +6,7 @@ import { Copy, Monitor, Move, Plus, Redo2, Rocket, Smartphone, Tablet, Trash2, U
 import { DEFAULT_THEME, insertBlock, isTagNode, moveBlock, removeBlock, updateBlock, type Block, type CodeNode } from '@jeffi/site-blocks'
 import { DesignError, findNode, freshId, treeIds, type Breakpoint, type DesignOp } from '@jeffi/site-blocks/design'
 import { classOps, setPanelValue, type PanelProp } from '@/lib/site/code/classes'
+import Select from '@/components/ui/Select'
 import type { SiteEditorHost } from './host'
 import Inspector from './Inspector'
 import Layers from './Layers'
@@ -764,7 +765,7 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
       const t = e.target as HTMLElement | null
       if (t?.closest('input, textarea, select, [contenteditable]')) return
       const mod = e.metaKey || e.ctrlKey
-      if (!mod && (e.key === 'Delete' || e.key === 'Backspace') && t?.closest('[data-site-editor]')) {
+      if (!mod && (e.key === 'Delete' || e.key === 'Backspace') && t?.closest('[data-site-editor]') && !t.closest('[role="combobox"]')) {
         e.preventDefault()
         return handlers.current({ type: `${P}key`, action: 'delete' })
       }
@@ -1006,19 +1007,18 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
                 <button type="button" className={smallBtn} onClick={addSection}>
                   <Plus className="h-3.5 w-3.5" /> {t('section.addAfter')}
                 </button>
-                <select
-                  aria-label={t('section.addSlideAfter')}
-                  className={smallBtn}
+                <Select<SlideTemplateId | ''>
                   value=""
-                  onChange={e => e.target.value && addSlide(e.target.value as SlideTemplateId)}
-                >
-                  <option value="">{t('section.addSlide')}</option>
-                  {SLIDE_TEMPLATES.filter(s => host.storeData || s.id !== 'product').map(s => (
-                    <option key={s.id} value={s.id} title={t(`slideTemplates.${s.id}.description`)}>
-                      {t(`slideTemplates.${s.id}.label`)}
-                    </option>
-                  ))}
-                </select>
+                  placeholder={t('section.addSlide')}
+                  aria-label={t('section.addSlideAfter')}
+                  triggerClassName={smallBtn}
+                  options={SLIDE_TEMPLATES.filter(s => host.storeData || s.id !== 'product').map(s => ({
+                    value: s.id,
+                    label: t(`slideTemplates.${s.id}.label`),
+                    hint: t(`slideTemplates.${s.id}.description`),
+                  }))}
+                  onChange={id => id && addSlide(id)}
+                />
                 <button type="button" className={smallBtn} aria-label={t('section.duplicate')} disabled={sectionLocked(block.id)} onClick={() => duplicateSection(block.id)}>
                   <Copy className="h-3.5 w-3.5" /> {t('actions.duplicate')}
                 </button>
