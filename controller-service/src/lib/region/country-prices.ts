@@ -1,14 +1,15 @@
 import 'server-only'
 import {
-  BILLED_CURRENCIES, PROPOSAL_RATES_AS_OF, PROPOSED_SETS, localMonthly, localUnit, minorDigits, normalPrice, ownItemPrice, ownPlanPrice, perInr,
-  providerFor, ruleProblem,
-  type CountryPriceRule, type PriceRounding,
+  PROPOSAL_RATES_AS_OF, PROPOSED_SETS, localMonthly, localUnit, minorDigits, normalPrice, ownItemPrice, ownPlanPrice, perInr, ruleProblem, storeTermsOf,
+  type CountryPriceRule, type PriceRounding, type StoreTerms, type TermsSet,
 } from '@jeffi/pricing'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { controllerAudit } from '@/lib/controller-auth/audit'
 import { PLATFORM_CURRENCY } from '@/hooks/usePlatformMoney'
 import { HOME_COUNTRY, SIGNUP_ALLOWLIST, normalCountry } from './signup-countries'
 import { intlBillingEnabled } from './intl-billing'
+import { billedCurrencies } from './billing-settings'
+import { readTenantRegion } from './tenant-region'
 
 // Each country's prices abroad (country_price_sets): a draft, the founder's confirmation, the history, and the version a
 // store pays (tenant_price_sets, fixed when it subscribes). countryMoney is what the price book (./plan-prices.ts) uses.
@@ -223,19 +224,53 @@ export function moneyOf(set: CountryPriceRule): BookMoney {
   }
 }
 
-/** Whether billing can charge a store in this currency today. */
-export const chargeable = (currency: string): boolean => BILLED_CURRENCIES.includes(currency) && !!providerFor(currency)
+const ENDED_SUBSCRIPTION = ['cancelled', 'completed', 'expired', 'superseded', 'abandoned']
+
+/** The currency of the store's running subscription (a checkout not paid yet counts), when it has one. */
+export async function subscribedCurrency(tenantId: string): Promise<string | null> {
+  const { rows } = await q(`SELECT currency FROM billing_subscriptions WHERE tenant_id = $1 AND is_current AND status <> ALL($2::text[]) LIMIT 1`, [
+    tenantId,
+    ENDED_SUBSCRIPTION,
+  ])
+  return rows[0]?.currency ? String(rows[0].currency).trim() : null
+}
+
+const termsSet = (s: CountrySet): TermsSet => ({ id: s.id, country: s.country, currency: s.currency, rate: s.rate, factor: s.factor, rateAsOf: s.rateAsOf })
+
+/** The rule's inputs for a country (and a store there): its fixed version, else the one in force, and its subscription. */
+async function termsFor(code: string, tenantId: string | null): Promise<{ terms: StoreTerms; set: CountrySet | null }> {
+  const [ticked, fixedAny, subscribed] = await Promise.all([
+    billedCurrencies(),
+    tenantId ? tenantSet(tenantId).catch(() => null) : null,
+    tenantId ? subscribedCurrency(tenantId).catch(() => null) : null,
+  ])
+  const fixed = fixedAny?.country === code ? fixedAny : null
+  const live = fixed || subscribed || !ticked.some(c => c !== PLATFORM_CURRENCY) ? null : await liveSet(code).catch(() => null)
+  const terms = storeTermsOf({ india: false, switchOn: true, ticked, fixed: fixed && termsSet(fixed), live: live && termsSet(live), subscribed })
+  return { terms, set: terms.set ? (terms.set.id === fixed?.id ? fixed : live) : null }
+}
+
+const RUPEE_TERMS = (pay: StoreTerms['pay']) => storeTermsOf({ india: pay === 'india', switchOn: pay !== 'ask', ticked: [], fixed: null, live: null, subscribed: null })
 
 /**
- * The money a country's book is in. Rupees, as today, unless all hold: the country is abroad, billing charges a currency
- * besides rupees, INTL_BILLING_ENABLED is on, the country has confirmed prices (the store's own fixed version first) and a
- * provider charges their currency. India never reads anything here.
+ * What a store is charged in (@jeffi/pricing storeTermsOf): India rupees; switch off asks, as today; on, its own currency
+ * once its country's prices are confirmed and the currency is ticked, else an international card in rupees.
+ */
+export async function storeTerms(tenantId: string): Promise<StoreTerms> {
+  const region = await readTenantRegion(tenantId)
+  if (region.isIndia) return RUPEE_TERMS('india')
+  if (!(await intlBillingEnabled())) return RUPEE_TERMS('ask')
+  return (await termsFor(normalCountry(region.country) || HOME_COUNTRY, tenantId)).terms
+}
+
+/**
+ * The money a country's book is in: the same rule. Rupees, as today, unless the country is abroad, INTL_BILLING_ENABLED
+ * is on, its confirmed prices (the store's own fixed version first) are in a currency the console ticked and a provider
+ * charges, and the store doesn't already pay in rupees. India never reads anything here.
  */
 export async function countryMoney(country: string, opts: { tenantId?: string | null } = {}): Promise<BookMoney> {
   const code = normalCountry(country) || HOME_COUNTRY
-  if (code === HOME_COUNTRY || !BILLED_CURRENCIES.some(c => c !== PLATFORM_CURRENCY)) return RUPEES
-  if (!(await intlBillingEnabled())) return RUPEES
-  const fixed = opts.tenantId ? await tenantSet(opts.tenantId).catch(() => null) : null
-  const set = fixed?.country === code ? fixed : await liveSet(code).catch(() => null)
-  return set?.country === code && chargeable(set.currency) ? moneyOf(set) : RUPEES
+  if (code === HOME_COUNTRY || !(await intlBillingEnabled())) return RUPEES
+  const { set } = await termsFor(code, opts.tenantId || null)
+  return set ? moneyOf(set) : RUPEES
 }

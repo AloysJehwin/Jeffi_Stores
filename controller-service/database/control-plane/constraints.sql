@@ -259,6 +259,9 @@ ALTER TABLE ONLY public.billing_lines ADD CONSTRAINT billing_lines_amount_check 
 ALTER TABLE ONLY public.billing_charges ADD CONSTRAINT billing_charges_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.billing_charges ADD CONSTRAINT billing_charges_payment_key UNIQUE (razorpay_payment_id);
 ALTER TABLE ONLY public.billing_charges ADD CONSTRAINT billing_charges_amount_check CHECK (amount_paise >= 0 AND refunded_paise BETWEEN 0 AND amount_paise);
+ALTER TABLE ONLY public.billing_subscriptions ADD CONSTRAINT billing_subscriptions_currency_check CHECK (currency ~ '^[A-Z]{3}$' AND inr_rate > 0);
+ALTER TABLE ONLY public.billing_lines ADD CONSTRAINT billing_lines_currency_check CHECK (currency ~ '^[A-Z]{3}$');
+ALTER TABLE ONLY public.billing_charges ADD CONSTRAINT billing_charges_currency_check CHECK (currency ~ '^[A-Z]{3}$' AND inr_rate > 0);
 
 -- Ecom attribution and the offline conversions owed to Google Ads for it.
 ALTER TABLE ONLY public.owner_attribution ADD CONSTRAINT owner_attribution_pkey PRIMARY KEY (owner_id);

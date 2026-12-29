@@ -1,6 +1,7 @@
 import { DEFAULT_ABROAD_RATES, WHATSAPP_FEE_USD, type AbroadRate } from './abroad'
 
 export * from './abroad'
+export * from './billing-terms'
 export * from './country-prices'
 export * from './money'
 export * from './showcase-prices'

@@ -4,6 +4,7 @@ type Row = Record<string, unknown>
 const state = vi.hoisted(() => ({
   billed: ['INR'] as string[],
   on: false,
+  country: 'US',
   rows: {} as Record<string, Row[]>,
   sql: [] as { sql: string; params: unknown[] }[],
 }))
@@ -21,12 +22,13 @@ vi.mock('@/lib/tenant-registry', () => ({
 }))
 vi.mock('@/lib/controller-auth/audit', () => ({ controllerAudit: vi.fn(async () => {}) }))
 vi.mock('@controller/lib/region/intl-billing', () => ({ intlBillingEnabled: vi.fn(async () => state.on) }))
+vi.mock('@controller/lib/region/tenant-region', () => ({ readTenantRegion: vi.fn(async () => ({ country: state.country, isIndia: state.country === 'IN' })) }))
 
 import { PROPOSAL_RATES_AS_OF, PROPOSED_SETS, localMonthly, localUnit } from '@jeffi/pricing'
 import { controllerAudit } from '@/lib/controller-auth/audit'
 import { intlBillingEnabled } from '@controller/lib/region/intl-billing'
 import {
-  RUPEES, confirmDraft, countryMoney, discardDraft, draftProposal, fixTenantPrices, moveTenantPrices, saveDraft,
+  RUPEES, confirmDraft, countryMoney, discardDraft, draftProposal, fixTenantPrices, moveTenantPrices, saveDraft, storeTerms,
 } from '@controller/lib/region/country-prices'
 
 const row = (over: Row = {}): Row => ({
@@ -40,6 +42,7 @@ const asked = (part: string) => state.sql.filter(s => s.sql.includes(part))
 beforeEach(() => {
   state.billed.splice(0, state.billed.length, 'INR')
   state.on = false
+  state.country = 'US'
   state.rows = {}
   state.sql = []
   vi.mocked(controllerAudit).mockClear()
@@ -55,14 +58,33 @@ describe('countryMoney', () => {
     expect(intlBillingEnabled).not.toHaveBeenCalled()
   })
 
-  it('stays in rupees abroad while billing charges rupees only, or while the switch is off', async () => {
+  it('stays in rupees abroad while the switch is off, or while billing charges rupees only', async () => {
     state.rows = { 'FROM country_price_sets WHERE country': [row()] }
-    expect(await countryMoney('US')).toBe(RUPEES)
-    expect(intlBillingEnabled).not.toHaveBeenCalled()
     state.billed.push('USD')
     expect(await countryMoney('US')).toBe(RUPEES)
     expect(intlBillingEnabled).toHaveBeenCalledTimes(1)
     expect(state.sql).toEqual([])
+    state.billed.splice(1)
+    state.on = true
+    expect(await countryMoney('US')).toBe(RUPEES)
+    expect(asked('FROM country_price_sets')).toEqual([])
+  })
+
+  it('reads the currencies the console ticked before the code’s', async () => {
+    state.on = true
+    state.rows = { 'FROM platform_infra': [{ value: '["USD","XYZ","usd"]' }], 'FROM country_price_sets WHERE country': [row()] }
+    expect((await countryMoney('US')).currency).toBe('USD')
+    state.rows['FROM platform_infra'] = [{ value: '["INR"]' }]
+    state.billed.push('USD')
+    expect(await countryMoney('US')).toBe(RUPEES)
+  })
+
+  it('keeps a store that pays in rupees in rupees after its currency is ticked', async () => {
+    state.billed.push('USD')
+    state.on = true
+    state.rows = { 'FROM billing_subscriptions': [{ currency: 'INR' }], 'FROM country_price_sets WHERE country': [row()] }
+    expect(await countryMoney('US', { tenantId: 't1' })).toBe(RUPEES)
+    expect(asked('FROM billing_subscriptions')[0].params).toEqual(['t1', ['cancelled', 'completed', 'expired', 'superseded', 'abandoned']])
   })
 
   it("converts with the country's confirmed prices once all is on, own plan and item prices first", async () => {
@@ -103,6 +125,33 @@ describe('countryMoney', () => {
     expect(asked('FROM tenant_price_sets t JOIN')[0].params).toEqual(['t1'])
     state.rows['FROM country_price_sets WHERE country'] = []
     expect((await countryMoney('GB', { tenantId: 't1' })).currency).toBe('INR')
+  })
+})
+
+describe('storeTerms: the three states', () => {
+  it('India pays in rupees; abroad with the switch off is asked, as today', async () => {
+    state.country = 'IN'
+    expect(await storeTerms('t1')).toMatchObject({ pay: 'india', currency: 'INR' })
+    state.country = 'US'
+    expect(await storeTerms('t1')).toMatchObject({ pay: 'ask', currency: 'INR', set: null })
+    expect(state.sql).toEqual([])
+  })
+
+  it('switch on: a card in rupees until the prices are confirmed and the currency ticked, then the own currency', async () => {
+    state.on = true
+    expect(await storeTerms('t1')).toMatchObject({ pay: 'card', currency: 'INR', set: null })
+    state.rows = { 'FROM country_price_sets WHERE country': [row()] }
+    expect(await storeTerms('t1')).toMatchObject({ pay: 'card', currency: 'INR', set: null })
+    state.billed.push('USD')
+    const t = await storeTerms('t1')
+    expect(t).toMatchObject({ pay: 'card', currency: 'USD', chargeable: true, set: { id: 'set-us-1', currency: 'USD' } })
+    expect(t.perInr).toBeCloseTo(0.0107, 6)
+  })
+
+  it('a store subscribed in its currency keeps it, charging nothing new, after the currency is unticked', async () => {
+    state.on = true
+    state.rows = { 'FROM tenant_price_sets t JOIN': [row()], 'FROM billing_subscriptions': [{ currency: 'USD' }] }
+    expect(await storeTerms('t1')).toMatchObject({ currency: 'USD', chargeable: false })
   })
 })
 
