@@ -18,7 +18,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { app: admin, port: 3011, walks: admin }
           - { app: controller, port: 3013, walks: controller portal } # it serves the owner portal too
     services:
       postgres:
@@ -81,6 +80,7 @@ jobs:
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f "$f"
           done
           npx tsx --tsconfig tests/responsive/tsconfig.sweep.json tests/phone-pictures/seed.ts --sessions
+          (cd messaging-service && MESSAGING_DATABASE_URL="$DATABASE_URL" node --import tsx scripts/seed-catalog.ts | tail -3)
       - name: Start ${{ matrix.app }} and take the pictures
         timeout-minutes: 15
         run: |
@@ -89,6 +89,8 @@ jobs:
           if [ "${{ matrix.app }}" = admin ]; then
             (cd document-service && DOCUMENTS_DATABASE_URL="$DATABASE_URL" PORT=3102 npm start > ../docs.log 2>&1) &
           fi
+          # The controller's templates come from this one; it sends nothing here.
+          (cd messaging-service && MESSAGING_DATABASE_URL="$DATABASE_URL" MESSAGING_API_ONLY=1 PORT=3101 npm start > ../messaging.log 2>&1) &
           npx next start ${{ matrix.app }}-service -p ${{ matrix.port }} > app.log 2>&1 &
           for i in $(seq 1 60); do
             code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:${{ matrix.port }}/api/health || true)
@@ -104,7 +106,7 @@ jobs:
         name: Logs, with the app's last lines when something failed
         run: |
           mkdir -p phone-out
-          for f in app.log docs.log shots.log; do [ ! -f "$f" ] || cp "$f" phone-out/; done
+          for f in app.log docs.log messaging.log shots.log; do [ ! -f "$f" ] || cp "$f" phone-out/; done
           if [ "${{ job.status }}" != success ] || grep -q '  ERR ' shots.log; then tail -80 app.log || true; fi
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

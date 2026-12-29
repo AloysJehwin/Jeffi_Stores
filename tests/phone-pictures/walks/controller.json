@@ -1,1 +1,5 @@
-[]
+[
+ {"path":"/templates","name":"templates","do":[{"wait":3000},{"shot":"top"},{"tap":"Show"},{"wait":400},{"shot":"show-open"},{"tap":"css=[role=\"listbox\"] [role=\"option\"]:nth-of-type(3)"},{"wait":900},{"shot":"controller-only"},{"tap":"css=ul li button.w-full"},{"wait":1800},{"shot":"opened-own"},{"tap":"Publish to stores"},{"wait":1500},{"shot":"published"}]},
+ {"path":"/templates?channel=whatsapp","name":"templates-wa","do":[{"wait":3000},{"shot":"top"},{"tap":"css=ul li button.w-full"},{"wait":1800},{"shot":"opened"},{"key":"End"},{"wait":500},{"shot":"end"}]},
+ {"path":"/templates?channel=sms","name":"templates-sms","do":[{"wait":3000},{"shot":"top"}]}
+]
