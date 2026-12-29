@@ -13,8 +13,8 @@ export async function recordEvent(
     `INSERT INTO outreach_events (contact_id, call_id, kind, data, actor) VALUES ($1,$2,$3,$4,$5)`,
     [contactId, opts.callId ?? null, kind, opts.data === undefined ? null : JSON.stringify(opts.data), opts.actor ?? null]
   )
-  // A change to their site goes to the call they are on, if any (call-news.ts).
-  if (contactId && CHANGE.test(kind) && process.env.VOICE_SERVICE_URL) void import('./call-news').then(m => m.carryChange(contactId, kind, opts.data)).catch(() => {})
+  // A change to their site goes to the call they are on, if any; its end, once that call is over, to WhatsApp or the team (call-news.ts).
+  if (contactId && CHANGE.test(kind) && process.env.VOICE_SERVICE_URL) void import('./call-news').then(m => { void m.carryChange(contactId, kind, opts.data); void m.afterCall(contactId, kind, opts.data) }).catch(() => {})
 }
 
 export async function listEvents(opts: { contactId?: string; limit?: number } = {}): Promise<OutreachEvent[]> {

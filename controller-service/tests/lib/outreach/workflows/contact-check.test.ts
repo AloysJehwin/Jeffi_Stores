@@ -104,11 +104,12 @@ describe('contact.check', () => {
     expect(await contactCheck.execute(ctx({ channel: 'sms' }, { dnd_status: 'dnd' }))).toMatchObject({ port: 'blocked', output: { reason: 'dnd' } })
     expect(await contactCheck.execute(ctx({ channel: 'call' }, { dnd_status: 'dnd' }))).toMatchObject({ port: 'blocked', output: { reason: 'dnd' } })
     expect(await contactCheck.execute(ctx({ channel: 'any' }, { dnd_status: 'dnd' }))).toMatchObject({ port: 'ok' })
-    // A call asks after the whole number: another contact of it on the list blocks it; an SMS reads this contact.
+    // SMS and calls ask after the whole number: another contact of it on the list blocks both.
     h.onDnd.mockResolvedValue(true)
     expect(await contactCheck.execute(ctx({ channel: 'call' }))).toMatchObject({ port: 'blocked', output: { reason: 'dnd' } })
     expect(h.onDnd.mock.calls.at(-1)![0]).toMatchObject({ phone: '+919876543210' })
-    expect(await contactCheck.execute(ctx({ channel: 'sms' }))).toMatchObject({ port: 'ok' })
+    expect(await contactCheck.execute(ctx({ channel: 'sms' }))).toMatchObject({ port: 'blocked', output: { reason: 'dnd' } })
+    expect(h.onDnd.mock.calls.at(-1)![0]).toMatchObject({ phone: '+919876543210' })
     h.onDnd.mockImplementation(async (c: { dnd_status?: string }) => c.dnd_status === 'dnd')
     expect(await contactCheck.execute(ctx({ channel: 'whatsapp' }, { dnd_status: 'dnd', consent_whatsapp_at: 'x' }))).toMatchObject({ port: 'ok' })
   })
