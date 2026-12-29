@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "874873380eb807d43948b94e84b0b9976e78e29c806b6437f6bfa0a57965b0e5",
+ "manifestHash": "70ab32c787c4637222b978ba8abe6e3177963d56e27eeae98235485b21cdef67",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -76134,6 +76134,36 @@
    "noBody": true,
    "summary": "DELETE → deletes the contact's data: the contact, its calls, messages and timeline, and its Showcase on ecom (site, studio session, recordings and pictures). The ecom account and any suppression of the number stay.",
    "command": "platform outreach-contacts delete"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/outreach/contacts/{id}/media/{fileId}",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/contacts/{id}/media/{fileId}",
+   "gatewayPath": "/v1/platform/ecom/outreach/contacts/{id}/media/{fileId}",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/contacts/[id]/media/[fileId]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    },
+    {
+     "name": "fileId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "A file the contact sent on WhatsApp, kept under them (outreach/reply-files.ts): for the team, never public.",
+   "command": "platform outreach-contacts-media get"
   },
   {
    "id": "platform GET /api/admin/ecom/outreach/events",
