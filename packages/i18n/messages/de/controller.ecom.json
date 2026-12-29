@@ -2759,7 +2759,8 @@
         "blurb": "Ein Anteil an einem Server und einer Datenbank, gemeinsam mit anderen neuen Shops."
       },
       "basic": {
-        "label": "Basic"
+        "label": "Basic",
+        "blurb": "Ihr eigener Server mit der Datenbank darauf, jede Nacht gesichert."
       },
       "small": {
         "label": "Klein",

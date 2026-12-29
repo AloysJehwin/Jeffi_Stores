@@ -32367,6 +32367,7 @@
   "controller.ecom.compute.podSize.medium": "claude-opus-5-5",
   "controller.ecom.compute.podSize.small": "claude-opus-5-5",
   "controller.ecom.compute.pool.price": "claude-opus-5-5",
+  "controller.ecom.compute.preset.basic.blurb": "claude-opus-5-5",
   "controller.ecom.compute.preset.basic.label": "claude-opus-5-5",
   "controller.ecom.compute.preset.large.blurb": "claude-opus-5-5",
   "controller.ecom.compute.preset.large.label": "claude-opus-5-5",

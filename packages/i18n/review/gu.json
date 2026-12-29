@@ -29217,6 +29217,7 @@
   "controller.ecom.compute.podSize.medium": "claude (session translation)",
   "controller.ecom.compute.podSize.small": "claude (session translation)",
   "controller.ecom.compute.pool.price": "claude (session translation)",
+  "controller.ecom.compute.preset.basic.blurb": "claude (session translation)",
   "controller.ecom.compute.preset.basic.label": "claude (session translation)",
   "controller.ecom.compute.preset.large.blurb": "claude (session translation)",
   "controller.ecom.compute.preset.large.label": "claude (session translation)",

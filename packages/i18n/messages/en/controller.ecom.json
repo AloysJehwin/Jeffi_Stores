@@ -2759,7 +2759,8 @@
         "blurb": "A share of a server and database with other new stores."
       },
       "basic": {
-        "label": "Basic"
+        "label": "Basic",
+        "blurb": "Your own server with the database on it, backed up every night."
       },
       "small": {
         "label": "Small",

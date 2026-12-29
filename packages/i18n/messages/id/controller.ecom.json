@@ -2759,7 +2759,8 @@
         "blurb": "Berbagi server dan database dengan toko baru lainnya."
       },
       "basic": {
-        "label": "Dasar"
+        "label": "Dasar",
+        "blurb": "Server Anda sendiri dengan database di dalamnya, dicadangkan setiap malam."
       },
       "small": {
         "label": "Kecil",

@@ -2759,7 +2759,8 @@
         "blurb": "Une part d'un serveur et d'une base de données partagés avec d'autres nouvelles boutiques."
       },
       "basic": {
-        "label": "Basique"
+        "label": "Basique",
+        "blurb": "Votre propre serveur avec la base de données dessus, sauvegardé chaque nuit."
       },
       "small": {
         "label": "Petit",

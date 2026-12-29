@@ -8,7 +8,7 @@ export default function CampaignsListLoading() {
   return (
     <div className="space-y-3">
       <div className="flex flex-col gap-2 sm:flex-row">
-        <Sk className="h-control min-w-0 flex-1 rounded-lg" />
+        <Sk className="h-control min-w-0 shrink-0 rounded-lg sm:flex-1" />
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex h-control w-fit items-center gap-1 rounded-lg border border-border-default bg-surface-elevated p-0.5">
             {/* i18n-keys: admin.customers.campaigns.list.statusFilter.* */}
