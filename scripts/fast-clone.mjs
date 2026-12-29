@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process'
 
 const REPO = 'AloysJehwin/Jeffi_Stores'
 // Every Next app and service folder stays in every role: the schema load, type check and tests read them all.
-const GRAPH = 'graphify-out' // knowledge graph for AI agents, half of the checkout
+const GRAPH = 'graphify-out' // the old common code graph, half of the checkout until it is removed; maps are fetched
 const ROLES = {
   web: [GRAPH, 'mobile-service/client', 'ai-platform', 'voice-service', 'scripts/demo-films'],
   mobile: [GRAPH, 'ai-platform', 'voice-service', 'scripts/demo-films'],

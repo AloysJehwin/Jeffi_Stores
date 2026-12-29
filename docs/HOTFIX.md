@@ -150,7 +150,7 @@ After a deploy, `backmerge.sh` opens one PR into main per hotfix that main does 
   - If it doesn't apply there either, the conflict markers are committed.
   - Either way the PR is a **draft** labelled `hotfix-conflict`, with the files named in its body. CI fails on markers, so it cannot merge unresolved.
 - **A reverted hotfix.** If it is reverted on production before its back-merge lands, close that PR. The hotfix and its revert net out.
-- **Graph check.** `check-conventions.mjs` lets a `backmerge/` PR into main through with a stale graphify graph. The next work branch refreshes it.
+- **Code maps.** No branch carries them: CI rebuilds them after the back-merge reaches `main` (`.github/workflows/code-map.yml`).
 
 ## Drift: keeping main, production and what is live equal
 

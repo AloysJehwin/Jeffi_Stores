@@ -215,16 +215,16 @@ rm -rf admin-service/.next storefront-service/.next
 `--filter=blob:none` downloads history without file contents; git fetches them when you need them, so
 `git log -p` and `git blame` on old commits need the network.
 
-Roles leave folders you will not touch out of the checkout (`graphify-out/` is half of it). Every app and
-service folder stays, because the schema load, type check and tests read them.
+Roles leave folders you will not touch out of the checkout (the old common graph, `graphify-out/`, is half of it
+while it is still there). Every app and service folder stays, because the schema load, type check and tests read them.
 
 ```bash
 node scripts/fast-clone.mjs --here --role web
 ```
 
 `web` also leaves out the Expo app, `ai-platform`, the voice service and the demo films; `mobile` and `ai` keep
-their own parts; `full` restores everything (needed if you or an AI agent use the knowledge graph in
-`graphify-out/`).
+their own parts; `full` restores everything. The code maps don't need it: `npm run graphify:fetch` brings them from
+branch `code-maps` into each unit's `graphify-out/`, whatever the role.
 
 Most of the history's weight is old versions of `graphify-out/graph.json`, then design source files that are
 no longer in the tree. Removing them would mean rewriting history, which we have not done.
@@ -252,6 +252,7 @@ How it differs from this repository:
 | Getting the code | One partial clone | Workspace clone, then `oss/assemble.mjs` (`--shallow` for speed) |
 | Credentials | team, aws or offline | offline, or your own sandbox keys |
 | Local store (`--tenant`), `jeffi_test` (`--test-db`) | Available | Scripts are not exported; setup skips them |
-| `docs/`, `graphify-out/`, `fast-clone.mjs` | Present | Not exported |
+| `docs/`, `fast-clone.mjs` | Present | Not exported |
+| Code maps | `npm run graphify:fetch` (branch `code-maps`) | In each service repo's `graphify-out/`, written by the export |
 
 `setup` and `dev:profile` reach the workspace with the first export after they are merged to `main`.

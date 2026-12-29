@@ -649,6 +649,10 @@ jobs:
         run: node --test deploy/cron-runner.test.mjs deploy/k8s/bootstrap/cron-scripts.test.mjs
       - name: The managed Postgres scripts pick the right tier, roots and target, and the move's dry runs change nothing
         run: node --test deploy/azure/postgres/apply.test.mjs deploy/k8s/db/target.test.mjs deploy/k8s/db/release-db.test.mjs deploy/azure/pg-managed/pg-managed.test.mjs
+      - name: A merged Jeffi-ERP contribution joins the open promotion, and races and conflicts lose nothing
+        run: node --test oss/tests/*.test.mjs
+      - name: One code map per unit, published on code-maps, and never committed
+        run: node --test scripts/graphify.test.mjs
 
   # docs/CODE_STYLE.md on the pull request's diff. The job succeeds without checking anything on other events, so a
   # release (which needs every job green) is not held by it.

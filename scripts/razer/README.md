@@ -205,20 +205,20 @@ starts it afresh and keeps its place and its share of memory meanwhile, so a que
 restart onto a bundler that needs more, Turbopack → webpack for the storefront, queues again). A preview that dies (most often out of memory: the storefront's home alone takes about 5 GB) is
 reported by `shots`, `status` and `preview --list`, with the reason.
 
-## Graph updates
+## Code maps
 
-graphify runs on the box (`run <branch> -- npm run graphify:update -- <services>`), but the next sync of that copy
-resets what it wrote. Bring the change back as a patch in the same command, graphify's own output on stderr so that
-stdout is only the patch:
+CI builds every unit's map after each push to `main` (`npm run graphify:fetch` reads them). A branch's own maps are
+built here: `graphify:update` writes them into each unit's `graphify-out/` (gitignored), and the next sync of that
+copy resets them, so carry them back in the same command, graphify's own output on stderr so that stdout is only the
+archive:
 
 ```bash
-node scripts/razer/run.mjs run <branch> -- 'npm run graphify:update -- admin store-core >&2 && git diff --binary -- graphify-out' > /tmp/graph.patch
-git apply /tmp/graph.patch
+node scripts/razer/run.mjs run <branch> -- 'npm run graphify:update -- admin store-core >&2 && npm run --silent graphify -- pack admin store-core' > /tmp/maps.tar
+npm run graphify -- unpack /tmp/maps.tar
 ```
 
-Apply it in a laptop checkout at the commit the box synced (the branch's pushed head), with `graphify-out/` clean.
-`--binary` matters: `graph.json` diffs as binary. Two services took 4 minutes and peaked near 7 GB (the first run on the
-box, with no cache, 21 minutes); the patch was about 4 MB.
+`unpack` takes only map files out of the archive. Two services took 4 minutes and peaked near 7 GB (the first run on
+the box, with no cache, 21 minutes). Maps are never committed.
 
 ## Box layout
 

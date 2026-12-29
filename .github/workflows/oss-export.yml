@@ -72,6 +72,9 @@ jobs:
         run: |
           echo "name=${SLUG}[bot]" >> "$GITHUB_OUTPUT"
           echo "email=$(gh api "users/$SLUG%5Bbot%5D" --jq .id)+${SLUG}[bot]@users.noreply.github.com" >> "$GITHUB_OUTPUT"
+      - name: The code maps (each service repo gets its own; without them a repo keeps the map it has)
+        if: steps.ready.outputs.ok
+        run: git fetch --quiet --no-tags origin +refs/heads/code-maps:refs/remotes/origin/code-maps || echo "::notice::No code maps published yet; every repo keeps its map."
       - name: Export
         if: steps.ready.outputs.ok
         env:
