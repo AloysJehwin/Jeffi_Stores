@@ -68,10 +68,15 @@ export async function saveCustomWishes(site: ShowcaseSiteRow, raw: unknown): Pro
   return saved ? { ok: true, design: saved } : refuse(409, 'stage')
 }
 
-/** What a design costs the site's workspace: the price it was confirmed at once past its wishes, else the price now. */
+/**
+ * What a design costs the site's workspace: the price it was confirmed at once past its wishes, else the price now, and
+ * none while the wallet holds another currency than the price (nothing is converted; confirming would refuse it too).
+ */
 export async function priceFor(site: ShowcaseSiteRow, d: Pick<CustomDesign, 'stage' | 'tenantId' | 'custom'> | null): Promise<Price | null> {
   if (d?.custom.price && d.stage !== 'wishes') return d.custom.price
-  return customPrice(d?.tenantId ?? (await showcaseWalletTenant(site).catch(() => null)))
+  const tenantId = d?.tenantId ?? (await showcaseWalletTenant(site).catch(() => null))
+  const [price, currency] = await Promise.all([customPrice(tenantId), tenantId ? walletCurrency(tenantId) : null])
+  return price && (!currency || currency === price.currency) ? price : null
 }
 
 /** The owner confirms what we will make at the price they saw, in its currency: the price is held and the two openings are made. */

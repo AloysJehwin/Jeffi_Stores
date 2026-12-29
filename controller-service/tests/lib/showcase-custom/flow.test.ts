@@ -145,7 +145,7 @@ vi.mock('@/lib/payments/wallet', () => ({
   }),
 }))
 
-import { askChanges, chooseOpening, confirmCustom, customState, goBackToOld, saveCustomWishes, startCustom, useNewDesign } from '@controller/lib/showcase-custom/flow'
+import { askChanges, chooseOpening, confirmCustom, customState, goBackToOld, priceFor, saveCustomWishes, startCustom, useNewDesign } from '@controller/lib/showcase-custom/flow'
 import { holdBudget, refundOnce } from '@controller/lib/showcase-custom/money'
 import { resumeStage } from '@controller/lib/showcase-custom/worker'
 import { meterAiCost, metered } from '@/lib/ai/cost-meter'
@@ -534,6 +534,19 @@ describe('custom design: the price in the wallet’s currency', () => {
     expect(await confirmCustom(site, INR)).toMatchObject({ ok: false, status: 409, code: 'no_price' })
     expect(w.holds.size).toBe(0)
     expect(latest()).toMatchObject({ stage: 'wishes', charged: null })
+  })
+
+  it('shows no price a wallet in another currency would pay, and once paid always the price that was paid', async () => {
+    await startCustom(OWNER, site)
+    expect(await priceFor(site, latest() as any)).toEqual(INR)
+    w.currency = 'USD'
+    expect(await priceFor(site, latest() as any)).toBeNull()
+    w.currency = 'INR'
+    expect(await confirmCustom(site, INR)).toMatchObject({ ok: true })
+    await drain()
+    w.currency = 'USD'
+    prices.now = { amount: 249, currency: 'INR' }
+    expect(await priceFor(site, latest() as any)).toEqual(INR)
   })
 
   it('pays nothing back into a wallet that now holds another currency than the one paid: a person decides', async () => {
