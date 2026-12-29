@@ -4,7 +4,8 @@ import { createElement, type ReactNode } from 'react'
 // What every ready-made Showcase version passes beyond compiling (showcase-versions.test.ts): the template rules and
 // the craft floor of scripts/site-themes/showcase/README.md, the critique's heading and picture notes, every word
 // readable at AA in each of its look's five palettes at every screen size, and a draw alone for each of five kinds of
-// business it fits: no empty picture place, no half-empty row, no fact or sentence twice.
+// business it fits: no empty picture place, no half-empty row, no fact or sentence twice. On a phone nothing is held on
+// the screen and a header shows no row that scrolls sideways: the sections sit behind its menu.
 
 vi.mock('@/lib/shared/db', () => ({ queryMany: vi.fn(async () => []), queryOne: vi.fn(async () => null), query: vi.fn(), withTransaction: vi.fn() }))
 vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: { href: string; children?: ReactNode }) => createElement('a', { href, ...rest }, children) }))
@@ -23,6 +24,9 @@ import { UI_STYLE_IDS } from '@/lib/site/studio/ui-styles'
 import { DATA, compileShowcase, drawPage, emptyPictures, factCounts, halfRows, saidTwice, viewOf } from '../helpers/showcase-pages'
 
 const VERSIONS = SHOWCASE_VERSION_FILES.flatMap(f => f.versions)
+/** A header's rows that scroll sideways on a phone screen (a row hidden below a breakpoint is not one). */
+const sidewaysOnPhone = (root: HTMLElement) =>
+  [...root.querySelectorAll('[class~="overflow-x-auto"]')].filter(el => !el.closest('[class~="hidden"]')).map(el => el.getAttribute('class') ?? '')
 /** A label or eyebrow set right above a heading: the heading carries its own weight. */
 const LABEL_ABOVE = /<(p|span|div)\b[^>]*>(?:(?!<\/\1>).)*?\{w\.(?:label\.\w+|eyebrow)\}(?:(?!<\/\1>).)*?<\/\1>\s*<h[1-3]\b/s
 
@@ -122,7 +126,8 @@ describe('the looks', () => {
 describe('every version', () => {
   for (const v of VERSIONS)
     it(`${v.id}: template rules, critique, words readable in all five palettes`, async () => {
-      const { ast } = await compileShowcase(v.source)
+      const { ast, classes } = await compileShowcase(v.source)
+      expect(classes.filter(c => c === 'sticky' || c === 'fixed'), 'held on the screen of a phone').toEqual([])
       expect(await runTemplateMode({ style: 'minimalist', product: 'showcase' }, async () => templateLint(ast)), 'template rules').toEqual([])
       expect(LABEL_ABOVE.test(v.source), 'a label above a heading').toBe(false)
       expect(v.source.split('<Reveal').length - 1, 'motion').toBeLessThanOrEqual(v.kind === 'opening' ? 1 : 0)
@@ -146,6 +151,7 @@ describe('every version', () => {
         expect(halfRows(root), `${at}: half-empty rows`).toEqual([])
         for (const [fact, n] of Object.entries(factCounts(root, business))) expect(n, `${at}: ${fact} twice`).toBeLessThanOrEqual(1)
         expect(saidTwice(root, business.name), `${at}: said twice`).toEqual([])
+        if (v.kind === 'header') expect(sidewaysOnPhone(root), `${at}: a row that scrolls sideways on a phone`).toEqual([])
       }
     }, 60_000)
 })

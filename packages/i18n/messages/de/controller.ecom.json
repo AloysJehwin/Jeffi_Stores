@@ -3747,11 +3747,8 @@
       "closePreview": "Vorschau schließen",
       "backHome": "Zurück zur Startseite",
       "listLabel": "Themes",
-      "pageWears": "Ihre Seite verwendet das Theme <b>{theme}</b>.",
-      "offer": "<b>Oder beginnen Sie mit einem fertigen Theme:</b> fünf Stile in fünf Farbpaletten, sofort einsatzbereit mit Ihren Daten. Kostenlos, und Ihr kostenloses KI-Design bleibt für später erhalten.",
       "change": "Theme ändern",
       "browse": "Themes durchsuchen",
-      "pageReady": "Ihre Seite ist im Theme {theme} fertig. Ändern Sie unten alles nach Ihren Wünschen.",
       "introStoreBase": "Fünf Stile mit je fünf Farbpaletten. Ihr Name, Ihr Logo und Ihre Kontaktdaten werden automatisch eingefügt, dazu Beispielprodukte, bis Ihre eigenen da sind. Danach können Sie alles ändern: Abschnitte verschieben, Texte bearbeiten oder die KI fragen.",
       "confirmMessagePaid": "Es ersetzt Ihre aktuellen Seiten einschließlich aller daran vorgenommenen Änderungen."
     },
@@ -4403,9 +4400,6 @@
       "youtubeHint": "@ihrunternehmen oder ein Kanal-Link",
       "notProfile": "Das sieht nicht nach einem {network}-Profil aus."
     },
-    "themes": {
-      "coming": "<name>Fertige Designs</name> – bald in diesem Ablauf verfügbar"
-    },
     "publish": {
       "failed": "Ihre Website konnte nicht veröffentlicht werden. Versuchen Sie es erneut.",
       "offline": "Ihre Website konnte nicht veröffentlicht werden: Prüfen Sie Ihre Internetverbindung.",
@@ -4485,58 +4479,10 @@
       }
     },
     "studio": {
-      "phase": {
-        "brief": "Briefing",
-        "plan": "Abschnitte",
-        "direction": "Stil",
-        "build": "Erstellen"
-      },
-      "brief": {
-        "sellTitle": "Was machen Sie?",
-        "sellHint": "Ihre Arbeit und Leistungen, in Ihren eigenen Worten.",
-        "sellPlaceholder": "z. B. Natürliche Hochzeits- und Pre-Wedding-Fotografie in ganz Tamil Nadu",
-        "audienceTitle": "Wer sind Ihre Kunden?",
-        "audienceHint": "Wer zu Ihnen kommt und warum man sich für Sie entscheidet.",
-        "audiencePlaceholder": "z. B. Paare, die ihre Hochzeit planen, und Familien für Porträts",
-        "notesHint": "Was Ihr Unternehmen besonders macht. Ihr Logo aus den Details wird ebenfalls verwendet.",
-        "notesPlaceholder": "z. B. Zwölf Jahre hinter der Kamera; Alben innerhalb von drei Wochen geliefert",
-        "finish": "Meine Seite planen",
-        "finishing": "Ihre Seite wird geplant …"
-      },
-      "startOverTitle": "Neu beginnen?",
-      "startOverPaid": "Ihre Antworten, Abschnitte und das Design werden gelöscht, ebenso die Seite im Studio (Ihre Live-Website bleibt unverändert, bis Sie erneut veröffentlichen). Das Gestalten einer neuen Seite kostet {price} von Ihrem Guthaben.",
-      "startOverUsed": "Ihre Antworten, Abschnitte und das Design werden zurückgesetzt, ebenso die Seite im Studio (Ihre Live-Website bleibt unverändert, bis Sie erneut veröffentlichen). Das Gestalten einer neuen Seite kostet eine Neugestaltung aus Ihrem Guthaben.",
-      "startOverFree": "Ihre Antworten, Abschnitte und das Design werden zurückgesetzt.",
-      "startOver": "Neu beginnen",
-      "seePage": "Ihre Seite ansehen",
-      "pickLook": "Wählen Sie zuerst einen Look",
-      "confirmTitle": "Ihre Seite in diesem Design gestalten?",
-      "confirmMessage": "Das kostet {price} aus Ihrem Guthaben. Wenn die Seite nicht erstellt werden kann, wird Ihnen nichts berechnet.",
-      "designPaid": "Meine Seite gestalten · {price}",
-      "redesignCost": "Eine Neugestaltung kostet {price} aus Ihrem Guthaben; wenn die Seite nicht erstellt werden kann, wird Ihnen nichts berechnet.",
-      "continueFree": "Weiter gestalten · Kostenlos",
-      "designFree": "Meine Seite gestalten · Kostenlos",
-      "aiDown": "<strong>Die KI-Gestaltung ist gerade nicht verfügbar.</strong> Ihre Angaben sind gespeichert; kommen Sie in Kürze wieder, um Ihre Seite zu gestalten.",
-      "checkAgain": "Erneut prüfen",
-      "stillDown": "Die KI-Gestaltung ist weiterhin nicht verfügbar. Bitte versuchen Sie es in Kürze erneut.",
-      "backAgain": "Die KI-Gestaltung ist wieder verfügbar.",
-      "addMoney": "Guthaben aufladen",
-      "dismiss": "Ausblenden",
-      "changesDown": "KI-Änderungen sind gerade nicht verfügbar. Ihre Seite bleibt erhalten.",
-      "freeBlockedPrice": "<strong>Die KI-Gestaltung dieser Website ist nicht kostenlos.</strong> Die kostenlose KI-Gestaltung gilt jeweils für nur eine unbezahlte Website, und eine andere Ihrer Websites ist noch nicht bezahlt. Um diese kostenlos zu gestalten, veröffentlichen und bezahlen Sie die andere Website oder schließen Sie sie ab – oder gestalten Sie diese jetzt für {price} aus Ihrem Guthaben.",
-      "freeBlocked": "<strong>Die KI-Gestaltung dieser Website ist nicht kostenlos.</strong> Die kostenlose KI-Gestaltung gilt jeweils für nur eine unbezahlte Website, und eine andere Ihrer Websites ist noch nicht bezahlt. Um diese kostenlos zu gestalten, veröffentlichen und bezahlen Sie die andere Website oder schließen Sie sie ab – oder gestalten Sie diese jetzt zum Preis einer Neugestaltung aus Ihrem Guthaben.",
-      "opening": "Studio wird geöffnet…",
-      "introTitle": "Ihre Seite mit KI gestalten",
-      "introBody": "Beantworten Sie ein paar Fragen, wählen Sie ein Design, und die KI gestaltet Ihre Seite rund um Ihre Angaben, Arbeiten und Bewertungen – live auf Desktop und Smartphone.",
-      "firstFree": "Ihre erste Gestaltung ist kostenlos.",
-      "start": "Starten",
-      "stepsAria": "Schritte im Studio",
-      "seeLooks": "Looks ansehen",
-      "chooseLook": "Look auswählen",
-      "hiddenSections": "Abschnitte für Ihre Leistungen, Arbeiten, Bewertungen, Kennzahlen und Fragen bleiben ausgeblendet, bis Sie diese unter „Angaben“ hinzufügen."
+      "addMoney": "Guthaben aufladen"
     },
     "onboard": {
-      "designedLive": "Live von KI gestaltet",
+      "designedLive": "Design wählen, dann veröffentlichen",
       "saveFailed": "Ihre Angaben konnten nicht gespeichert werden. Bitte versuchen Sie es erneut.",
       "changesLive": "Ihre Änderungen sind live",
       "shareIt": "<site>{url}</site>. Teilen Sie sie überall: Anfragen über das Formular erreichen Sie als Leads.",
@@ -4548,7 +4494,7 @@
       "optionalNote": "Alles optional, und Sie können es später ergänzen. Die KI gestaltet für jede ausgefüllte Angabe einen Abschnitt.",
       "saved": "Gespeichert",
       "continue": "Weiter",
-      "siteBlurb": "Gestalten Sie Ihre Seite mit KI: Sie wird rund um Ihre Angaben, Ihre Arbeiten und die Aussagen Ihrer Kunden aufgebaut. Ihre erste Gestaltung ist kostenlos.",
+      "siteBlurb": "Ihre Seite ist schon da, mit Ihren Angaben. Probieren Sie andere Designs und Farben aus, ändern Sie jeden Abschnitt und jeden Text und veröffentlichen Sie sie dann.",
       "backToDetails": "Gehen Sie zurück zu „Angaben“, um sie zu vervollständigen."
     },
     "analytics": {
@@ -4881,6 +4827,75 @@
           "body": "Rufen Sie die Person an oder schreiben Sie ihr und markieren Sie die Anfrage anschließend als erledigt."
         }
       }
+    },
+    "design": {
+      "tabsLabel": "Ihre Seite gestalten",
+      "tabs": {
+        "designs": "Design",
+        "sections": "Abschnitte",
+        "texts": "Texte"
+      },
+      "loading": "Ihre Seite wird eingerichtet…",
+      "retry": "Erneut versuchen",
+      "trying": "Vorschau: {name} auf Ihrer Seite",
+      "wearing": "Design: {name}",
+      "changing": "Ihre Seite wird geändert…",
+      "use": "Dieses Design verwenden",
+      "keep": "Meines behalten",
+      "colours": "Farben",
+      "colourSet": "Farbset {name}",
+      "designs": "Designs",
+      "designsHint": "Tippen Sie auf eines, um Ihre Seite darin zu sehen. Erst wenn Sie es verwenden, ändert sich etwas.",
+      "worn": "Auf Ihrer Seite",
+      "fitsLess": "Am besten mit mehr Angaben",
+      "kinds": {
+        "header": "Kopfzeile",
+        "opening": "Einstieg",
+        "services": "Leistungen",
+        "why": "Warum wir",
+        "story": "Über uns",
+        "numbers": "Zahlen",
+        "work": "Arbeiten",
+        "reviews": "Bewertungen",
+        "steps": "So funktioniert es",
+        "questions": "Fragen",
+        "visit": "Standort",
+        "call": "Kontakt aufnehmen",
+        "contact": "Kontakt",
+        "footer": "Fußzeile"
+      },
+      "hidden": "Ausgeblendet",
+      "another": "Andere Variante",
+      "anotherOf": "Andere Variante von {section}",
+      "show": "{section} einblenden",
+      "hide": "{section} ausblenden",
+      "up": "{section} nach oben verschieben",
+      "down": "{section} nach unten verschieben",
+      "fields": {
+        "eyebrow": "Kurze Zeile",
+        "headline": "Überschrift",
+        "lead": "Einleitungstext",
+        "cta": "Hauptschaltfläche",
+        "cta2": "Zweite Schaltfläche",
+        "footer": "Schlusszeile",
+        "pointTitle": "Grund {n}: Überschrift",
+        "pointText": "Grund {n}: Text",
+        "stepTitle": "Schritt {n}: Überschrift",
+        "stepText": "Schritt {n}: Text",
+        "title": "Überschrift",
+        "intro": "Zeile unter der Überschrift",
+        "text": "Text"
+      },
+      "neutral": "Vorlagentext",
+      "write": "Für mich schreiben",
+      "writeHint": "Schreibt alle Texte Ihrer Seite auf einmal, aus Ihren Angaben.",
+      "writeNotes": "Worauf sollen wir achten? (optional)",
+      "writing": "Wird geschrieben…",
+      "change": "Sagen Sie, was sich ändern soll",
+      "changeHint": "Zum Beispiel: ruhiger wirken oder die Bewertungen weiter oben.",
+      "changePlaceholder": "Was soll sich ändern?",
+      "send": "Senden",
+      "budgetSpent": "Das KI-Kontingent dieser Seite ist aufgebraucht. Alle Texte können Sie weiterhin selbst ändern."
     }
   },
   "showcaseRevision": {

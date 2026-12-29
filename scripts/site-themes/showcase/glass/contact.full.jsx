@@ -41,7 +41,7 @@ export default function Section() {
                             <div className="min-w-0">
                               <dt className="text-xs font-semibold uppercase tracking-[0.18em] text-secondary-600">{w.label.email}</dt>
                               <dd className="mt-1 break-all text-base font-medium text-secondary-900">
-                                <Link href={b.emailUrl} className="underline decoration-primary-200 underline-offset-4 hover:decoration-primary-700">{b.email}</Link>
+                                <Link href={b.emailUrl} className="inline-flex min-h-11 max-w-full items-center underline decoration-primary-200 underline-offset-4 hover:decoration-primary-700">{b.email}</Link>
                               </dd>
                             </div>
                           </div>

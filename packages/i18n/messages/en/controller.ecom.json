@@ -3747,11 +3747,8 @@
       "closePreview": "Close the preview",
       "backHome": "Back to the home page",
       "listLabel": "Themes",
-      "pageWears": "Your page wears the <b>{theme}</b> theme.",
-      "offer": "<b>Or start from a ready-made theme:</b> five styles in five colour palettes, ready at once with your details. Free, and your free AI design stays for later.",
       "change": "Change theme",
       "browse": "Browse themes",
-      "pageReady": "Your page is ready in the {theme} theme. Change anything you like below.",
       "introStoreBase": "Five styles, five colour palettes each. Your name, logo and contact details fill it in, with sample products until yours arrive. Then change anything: move sections, edit the words, or ask the AI.",
       "confirmMessagePaid": "It replaces the pages you have now, along with any changes made to them."
     },
@@ -4403,9 +4400,6 @@
       "youtubeHint": "@yourbusiness or a channel link",
       "notProfile": "That doesn't look like a {network} profile."
     },
-    "themes": {
-      "coming": "<name>Ready-made themes</name> — coming in this flow"
-    },
     "publish": {
       "failed": "Your site could not be published. Try again.",
       "offline": "Your site could not be published: check your connection.",
@@ -4485,58 +4479,10 @@
       }
     },
     "studio": {
-      "phase": {
-        "brief": "Brief",
-        "plan": "Sections",
-        "direction": "Look",
-        "build": "Build"
-      },
-      "brief": {
-        "sellTitle": "What do you do?",
-        "sellHint": "Your work and services, in your own words.",
-        "sellPlaceholder": "e.g. Candid wedding and pre-wedding photography across Tamil Nadu",
-        "audienceTitle": "Who are your clients?",
-        "audienceHint": "Who comes to you, and why they choose you.",
-        "audiencePlaceholder": "e.g. Couples planning their wedding, and families for portraits",
-        "notesHint": "What makes your business special. Your logo from Details is used too.",
-        "notesPlaceholder": "e.g. Twelve years behind the camera; albums delivered in three weeks",
-        "finish": "Plan my page",
-        "finishing": "Planning your page…"
-      },
-      "startOverTitle": "Start over?",
-      "startOverPaid": "Your answers, sections and look are cleared, and so is the page in the studio (your live site stays as it is until you publish again). Designing a new page costs {price} from your wallet.",
-      "startOverUsed": "Your answers, sections and look are cleared, and so is the page in the studio (your live site stays as it is until you publish again). Designing a new page costs a redesign from your wallet.",
-      "startOverFree": "Your answers, sections and look are cleared.",
-      "startOver": "Start over",
-      "seePage": "See your page",
-      "pickLook": "Pick a look first",
-      "confirmTitle": "Design your page in this look?",
-      "confirmMessage": "It costs {price} from your wallet. If the page can’t be made, you aren’t charged.",
-      "designPaid": "Design my page · {price}",
-      "redesignCost": "A redesign costs {price} from your wallet; you aren’t charged if the page can’t be made.",
-      "continueFree": "Continue designing · Free",
-      "designFree": "Design my page · Free",
-      "aiDown": "<strong>AI design isn’t available right now.</strong> Your details are saved; come back in a little while to design your page.",
-      "checkAgain": "Check again",
-      "stillDown": "AI design is still not available. Try again in a little while.",
-      "backAgain": "AI design is available again.",
-      "addMoney": "Add money to your wallet",
-      "dismiss": "Dismiss",
-      "changesDown": "AI changes aren’t available right now. Your page is kept.",
-      "freeBlockedPrice": "<strong>This site’s AI design isn’t free.</strong> The free AI design is for one unpaid site at a time, and another of your sites hasn’t been paid for yet. To design this one free, publish and pay for that site, or finish it; or design this one now for {price} from your wallet.",
-      "freeBlocked": "<strong>This site’s AI design isn’t free.</strong> The free AI design is for one unpaid site at a time, and another of your sites hasn’t been paid for yet. To design this one free, publish and pay for that site, or finish it; or design this one now for the redesign price from your wallet.",
-      "opening": "Opening the studio…",
-      "introTitle": "Design your page with AI",
-      "introBody": "Answer a few questions, pick a look, and the AI designs your page around your details, work and reviews, live on desktop and phone.",
-      "firstFree": "Your first design is free.",
-      "start": "Start",
-      "stepsAria": "Studio steps",
-      "seeLooks": "See the looks",
-      "chooseLook": "Choose a look",
-      "hiddenSections": "Sections for your services, work, reviews, numbers and questions stay hidden until you add them in Details."
+      "addMoney": "Add money to your wallet"
     },
     "onboard": {
-      "designedLive": "Designed live by AI",
+      "designedLive": "Choose a design, then publish",
       "saveFailed": "Your details could not be saved. Try again.",
       "changesLive": "Your changes are live",
       "shareIt": "<site>{url}</site>. Share it anywhere: enquiries from its form come to you as leads.",
@@ -4548,7 +4494,7 @@
       "optionalNote": "All optional, and you can add them later. The AI designs a section for each one you fill in.",
       "saved": "Saved",
       "continue": "Continue",
-      "siteBlurb": "Design your page with AI: it is built around your details, your work and what clients say. Your first design is free.",
+      "siteBlurb": "Your page is already here, with your details. Try other designs and colours, change any section or text, then publish it.",
       "backToDetails": "Go back to Details to finish them."
     },
     "analytics": {
@@ -4881,6 +4827,75 @@
           "body": "Call or message the person, then mark the enquiry handled."
         }
       }
+    },
+    "design": {
+      "tabsLabel": "Design your page",
+      "tabs": {
+        "designs": "Design",
+        "sections": "Sections",
+        "texts": "Texts"
+      },
+      "loading": "Setting up your page…",
+      "retry": "Try again",
+      "trying": "Trying {name} on your page",
+      "wearing": "Design: {name}",
+      "changing": "Changing your page…",
+      "use": "Use this design",
+      "keep": "Keep mine",
+      "colours": "Colours",
+      "colourSet": "Colour set {name}",
+      "designs": "Designs",
+      "designsHint": "Tap one to see your page in it. Nothing changes until you use it.",
+      "worn": "On your page",
+      "fitsLess": "Best with more details",
+      "kinds": {
+        "header": "Header",
+        "opening": "Opening",
+        "services": "Services",
+        "why": "Why us",
+        "story": "About",
+        "numbers": "Numbers",
+        "work": "Work",
+        "reviews": "Reviews",
+        "steps": "How it works",
+        "questions": "Questions",
+        "visit": "Location",
+        "call": "Get in touch",
+        "contact": "Contact",
+        "footer": "Footer"
+      },
+      "hidden": "Hidden",
+      "another": "Another version",
+      "anotherOf": "Another version of {section}",
+      "show": "Show {section}",
+      "hide": "Hide {section}",
+      "up": "Move {section} up",
+      "down": "Move {section} down",
+      "fields": {
+        "eyebrow": "Short line",
+        "headline": "Headline",
+        "lead": "Opening text",
+        "cta": "Main button",
+        "cta2": "Second button",
+        "footer": "Closing line",
+        "pointTitle": "Reason {n}: heading",
+        "pointText": "Reason {n}: text",
+        "stepTitle": "Step {n}: heading",
+        "stepText": "Step {n}: text",
+        "title": "Heading",
+        "intro": "Line under the heading",
+        "text": "Text"
+      },
+      "neutral": "Starting text",
+      "write": "Write it for me",
+      "writeHint": "Writes every text on your page from your details, in one go.",
+      "writeNotes": "Anything to keep in mind (optional)",
+      "writing": "Writing…",
+      "change": "Say what to change",
+      "changeHint": "For example: a calmer look, or the reviews higher up.",
+      "changePlaceholder": "What should change?",
+      "send": "Send",
+      "budgetSpent": "The AI allowance for this site is used up. You can still change every text yourself."
     }
   },
   "showcaseRevision": {

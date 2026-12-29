@@ -3747,11 +3747,8 @@
       "closePreview": "Cerrar la vista previa",
       "backHome": "Volver a la página de inicio",
       "listLabel": "Temas",
-      "pageWears": "Tu página usa el tema <b>{theme}</b>.",
-      "offer": "<b>O empieza con un tema predefinido:</b> cinco estilos en cinco paletas de colores, listos al instante con tus datos. Es gratis, y tu diseño gratuito con IA queda disponible para más adelante.",
       "change": "Cambiar tema",
       "browse": "Ver temas",
-      "pageReady": "Tu página está lista con el tema {theme}. Cambia lo que quieras a continuación.",
       "introStoreBase": "Cinco estilos, con cinco paletas de color cada uno. Se rellena con tu nombre, logotipo y datos de contacto, con productos de muestra hasta que lleguen los tuyos. Después puedes cambiar lo que quieras: mover secciones, editar los textos o pedírselo a la IA.",
       "confirmMessagePaid": "Sustituirá las páginas que tienes ahora, junto con los cambios que les hayas hecho."
     },
@@ -4403,9 +4400,6 @@
       "youtubeHint": "@tunegocio o un enlace al canal",
       "notProfile": "No parece un perfil de {network}."
     },
-    "themes": {
-      "coming": "<name>Temas prediseñados</name>: próximamente en este proceso"
-    },
     "publish": {
       "failed": "No se pudo publicar tu sitio. Inténtalo de nuevo.",
       "offline": "No se pudo publicar tu sitio: revisa tu conexión.",
@@ -4485,58 +4479,10 @@
       }
     },
     "studio": {
-      "phase": {
-        "brief": "Resumen",
-        "plan": "Planificar",
-        "direction": "Dirección",
-        "build": "Crear"
-      },
-      "brief": {
-        "sellTitle": "¿A qué te dedicas?",
-        "sellHint": "Tu trabajo y tus servicios, con tus propias palabras.",
-        "sellPlaceholder": "p. ej., Fotografía espontánea de bodas y preboda en todo Tamil Nadu",
-        "audienceTitle": "¿Quiénes son tus clientes?",
-        "audienceHint": "Quiénes acuden a ti y por qué te eligen.",
-        "audiencePlaceholder": "p. ej., Parejas que planean su boda y familias que buscan retratos",
-        "notesHint": "Lo que hace especial a tu negocio. También se usa tu logotipo de Detalles.",
-        "notesPlaceholder": "p. ej., Doce años detrás de la cámara; álbumes entregados en tres semanas",
-        "finish": "Planificar mi página",
-        "finishing": "Planificando tu página…"
-      },
-      "startOverTitle": "¿Empezar de nuevo?",
-      "startOverPaid": "Se borrarán tus respuestas, secciones y diseño, así como la página en el estudio (tu sitio publicado seguirá igual hasta que vuelvas a publicar). Diseñar una página nueva tiene un precio de {price}, que se descontará de tu monedero.",
-      "startOverUsed": "Se borran tus respuestas, secciones y estilo, y también la página en el estudio (tu sitio publicado se mantiene igual hasta que vuelvas a publicar). Diseñar una página nueva cuesta un rediseño, que se descuenta de tu monedero.",
-      "startOverFree": "Se borran tus respuestas, secciones y estilo.",
-      "startOver": "Empezar de nuevo",
-      "seePage": "Ver tu página",
-      "pickLook": "Primero elige un estilo",
-      "confirmTitle": "¿Diseñar tu página con este estilo?",
-      "confirmMessage": "Cuesta {price} de tu monedero. Si no se puede crear la página, no se te cobra nada.",
-      "designPaid": "Diseñar mi página · {price}",
-      "redesignCost": "Un rediseño cuesta {price} de tu monedero; no se te cobra nada si no se puede crear la página.",
-      "continueFree": "Seguir diseñando · Gratis",
-      "designFree": "Diseñar mi página · Gratis",
-      "aiDown": "<strong>El diseño con IA no está disponible en este momento.</strong> Tus datos están guardados; vuelve en un rato para diseñar tu página.",
-      "checkAgain": "Volver a comprobar",
-      "stillDown": "El diseño con IA sigue sin estar disponible. Inténtalo de nuevo en un rato.",
-      "backAgain": "El diseño con IA vuelve a estar disponible.",
-      "addMoney": "Añadir dinero a tu monedero",
-      "dismiss": "Descartar",
-      "changesDown": "Los cambios con IA no están disponibles en este momento. Tu página se conserva.",
-      "freeBlockedPrice": "<strong>El diseño con IA de este sitio no es gratuito.</strong> El diseño gratuito con IA es para un solo sitio sin pagar a la vez, y otro de tus sitios aún no se ha pagado. Para diseñar este gratis, publica y paga ese sitio, o termínalo; o diseña este ahora por {price} de tu monedero.",
-      "freeBlocked": "<strong>El diseño con IA de este sitio no es gratuito.</strong> El diseño gratuito con IA es para un solo sitio sin pagar a la vez, y otro de tus sitios aún no se ha pagado. Para diseñar este gratis, publica y paga ese sitio, o termínalo; o diseña este ahora por el precio de un rediseño, que se descuenta de tu monedero.",
-      "opening": "Abriendo el estudio…",
-      "introTitle": "Diseña tu página con IA",
-      "introBody": "Responde unas preguntas, elige un estilo y la IA diseñará tu página a partir de tus datos, tus trabajos y tus reseñas, en directo en ordenador y móvil.",
-      "firstFree": "Tu primer diseño es gratis.",
-      "start": "Empezar",
-      "stepsAria": "Pasos del estudio",
-      "seeLooks": "Ver los estilos",
-      "chooseLook": "Elige un estilo",
-      "hiddenSections": "Las secciones de servicios, trabajos, reseñas, cifras y preguntas permanecen ocultas hasta que las añadas en Datos."
+      "addMoney": "Añadir dinero a tu monedero"
     },
     "onboard": {
-      "designedLive": "Diseñado en directo con IA",
+      "designedLive": "Elige un diseño y publica",
       "saveFailed": "No se han podido guardar tus datos. Inténtalo de nuevo.",
       "changesLive": "Tus cambios ya están publicados",
       "shareIt": "<site>{url}</site>. Compártelo donde quieras: las consultas que lleguen desde su formulario te llegarán como contactos.",
@@ -4548,7 +4494,7 @@
       "optionalNote": "Todo es opcional y puedes añadirlo más tarde. La IA diseña una sección para cada uno que completes.",
       "saved": "Guardado",
       "continue": "Continuar",
-      "siteBlurb": "Diseña tu página con IA: se crea a partir de tus datos, tus trabajos y lo que dicen tus clientes. Tu primer diseño es gratis.",
+      "siteBlurb": "Tu página ya está aquí, con tus datos. Prueba otros diseños y colores, cambia cualquier sección o texto y luego publícala.",
       "backToDetails": "Vuelve a Datos para completarlos."
     },
     "analytics": {
@@ -4881,6 +4827,75 @@
           "body": "Llama o escribe a la persona y luego marca la consulta como atendida."
         }
       }
+    },
+    "design": {
+      "tabsLabel": "Diseña tu página",
+      "tabs": {
+        "designs": "Diseño",
+        "sections": "Secciones",
+        "texts": "Textos"
+      },
+      "loading": "Preparando tu página…",
+      "retry": "Reintentar",
+      "trying": "Probando {name} en tu página",
+      "wearing": "Diseño: {name}",
+      "changing": "Cambiando tu página…",
+      "use": "Usar este diseño",
+      "keep": "Quedarme con el mío",
+      "colours": "Colores",
+      "colourSet": "Combinación de colores {name}",
+      "designs": "Diseños",
+      "designsHint": "Toca uno para ver tu página con él. Nada cambia hasta que lo uses.",
+      "worn": "En tu página",
+      "fitsLess": "Mejor con más datos",
+      "kinds": {
+        "header": "Encabezado",
+        "opening": "Apertura",
+        "services": "Servicios",
+        "why": "Por qué elegirnos",
+        "story": "Sobre nosotros",
+        "numbers": "Cifras",
+        "work": "Trabajos",
+        "reviews": "Reseñas",
+        "steps": "Cómo funciona",
+        "questions": "Preguntas",
+        "visit": "Ubicación",
+        "call": "Contáctanos",
+        "contact": "Contacto",
+        "footer": "Pie de página"
+      },
+      "hidden": "Oculta",
+      "another": "Otra versión",
+      "anotherOf": "Otra versión de {section}",
+      "show": "Mostrar {section}",
+      "hide": "Ocultar {section}",
+      "up": "Subir {section}",
+      "down": "Bajar {section}",
+      "fields": {
+        "eyebrow": "Línea corta",
+        "headline": "Titular",
+        "lead": "Texto de apertura",
+        "cta": "Botón principal",
+        "cta2": "Segundo botón",
+        "footer": "Línea final",
+        "pointTitle": "Motivo {n}: título",
+        "pointText": "Motivo {n}: texto",
+        "stepTitle": "Paso {n}: título",
+        "stepText": "Paso {n}: texto",
+        "title": "Título",
+        "intro": "Línea bajo el título",
+        "text": "Texto"
+      },
+      "neutral": "Texto inicial",
+      "write": "Escríbelo por mí",
+      "writeHint": "Escribe todos los textos de tu página a partir de tus datos, de una vez.",
+      "writeNotes": "¿Algo a tener en cuenta? (opcional)",
+      "writing": "Escribiendo…",
+      "change": "Di qué cambiar",
+      "changeHint": "Por ejemplo: un aspecto más tranquilo o las reseñas más arriba.",
+      "changePlaceholder": "¿Qué debería cambiar?",
+      "send": "Enviar",
+      "budgetSpent": "Se agotó el saldo de IA de este sitio. Aún puedes cambiar cada texto tú mismo."
     }
   },
   "showcaseRevision": {

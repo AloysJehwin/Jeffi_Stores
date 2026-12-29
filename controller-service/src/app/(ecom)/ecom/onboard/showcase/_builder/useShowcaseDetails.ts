@@ -15,14 +15,18 @@ const DELAY_MS = 1200
 
 export type SlugState = { state: 'idle' | 'checking' | 'ok' } | { state: 'taken'; error: string }
 
+// The page's words and the wishes kept for a custom design are the design step's: the form's copy of them may be old,
+// so it never sends them and the server keeps its own.
+const formContent = (c: DetailsForm['content']) => Object.fromEntries(Object.entries(c).filter(([k]) => k !== 'words' && k !== 'wishes'))
+
 /** The save request for the form as it stands, or null while it can't be saved. */
-function saveRequest(f: DetailsForm, cur: { site: ClientSite | null; slug: SlugState }, savedContent: DetailsForm['content']) {
+export function saveRequest(f: DetailsForm, cur: { site: ClientSite | null; slug: SlugState }, savedContent: DetailsForm['content']) {
   if (!canSave(f)) return null
   // A new site needs its address to be free; an existing one keeps its own until a free one is chosen.
   const slugOk = cur.slug.state === 'ok'
   if (!cur.site && !slugOk) return null
   const sendContent = f.content !== savedContent || !cur.site
-  const body = JSON.stringify({ ...(cur.site ? { siteId: cur.site.id } : {}), ...(slugOk ? { slug: f.slug } : {}), business: businessFromForm(f.business), ...(sendContent ? { content: f.content } : {}) })
+  const body = JSON.stringify({ ...(cur.site ? { siteId: cur.site.id } : {}), ...(slugOk ? { slug: f.slug } : {}), business: businessFromForm(f.business), ...(sendContent ? { content: formContent(f.content) } : {}) })
   return { body, sendContent }
 }
 
@@ -66,9 +70,10 @@ export function useShowcaseDetails(initialSite: ClientSite | null, ownerEmail = 
   /**
    * The site again from the server: a design run fills lists that were empty (starter services and questions, mood
    * pictures), and those come into the form, which would otherwise save its empty ones over them. Lists the owner has
-   * filled stay as they are.
+   * filled stay as they are. `whole`, after "Say what to change" (which may change a detail or a picture): the form
+   * takes the details and content as the server has them, unless the owner has changes not saved yet.
    */
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (whole = false) => {
     const id = current.current.site?.id
     if (!id) return
     const data = await fetch(`${BASE}?${new URLSearchParams({ site: id })}`, { cache: 'no-store' })
@@ -77,6 +82,11 @@ export function useShowcaseDetails(initialSite: ClientSite | null, ownerEmail = 
     const next = data?.site as ClientSite | null | undefined
     if (!next) return
     setSite(next)
+    if (whole && !unsaved.current) {
+      const fresh = formFromSite(next)
+      savedContent.current = fresh.content
+      return setFormState(f => ({ ...fresh, slug: f.slug }))
+    }
     setFormState(f => {
       const c = f.content
       const theirs = next.content
@@ -190,16 +200,4 @@ export function useShowcaseDetails(initialSite: ClientSite | null, ownerEmail = 
   }, [])
 
   return { form, setForm, site, setSite, saving, saveError, dirty, saved, saveNow, slug, refresh }
-}
-
-/** When a design run ends (the studio's session leaves 'building'), the form takes in what it added. */
-export function useRefreshAfterBuild(status: string | undefined, refresh: () => Promise<void>) {
-  const building = useRef(false)
-  useEffect(() => {
-    if (status === 'building') building.current = true
-    else if (building.current) {
-      building.current = false
-      void refresh()
-    }
-  }, [status, refresh])
 }

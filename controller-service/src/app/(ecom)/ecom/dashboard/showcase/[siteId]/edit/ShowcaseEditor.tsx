@@ -10,21 +10,17 @@ import DrawnCheck from '../../DrawnCheck'
 import Truncate from '../../Truncate'
 import { Segmented } from '../../../../_ui'
 import { noteCls, secondaryBtn } from '../../../../onboard/ui'
-import type { StudioView } from '../../../../onboard/_studio/api'
-import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
 import type { ClientSite } from '@controller/lib/showcase-builder/site'
 import BusinessFields from '../../../../onboard/showcase/_builder/BusinessFields'
 import ContentFields from '../../../../onboard/showcase/_builder/ContentFields'
-import ShowcaseStudio from '../../../../onboard/showcase/_builder/ShowcaseStudio'
-import ThemesEntry from '../../../../onboard/showcase/_builder/ThemesEntry'
-import ShowcaseThemes from '../../../../onboard/_studio/ShowcaseThemes'
+import DesignStep from '../../../../onboard/showcase/_design/DesignStep'
+import CustomDesignOffer from '../custom/CustomDesignOffer'
 import PublishPanel from '../../../../onboard/showcase/_builder/PublishPanel'
 import { detailsProblem } from '../../../../onboard/showcase/_builder/model'
-import { useRefreshAfterBuild, useShowcaseDetails } from '../../../../onboard/showcase/_builder/useShowcaseDetails'
-import { usePictureDesk } from '../../../../onboard/showcase/_builder/usePictureDesk'
+import { useShowcaseDetails } from '../../../../onboard/showcase/_builder/useShowcaseDetails'
 
-// The dashboard's Showcase editor. Design: the studio in Showcase mode (live preview, the section outline to drag,
-// the picked section's words and pictures, AI changes, "Design this page again" charged to the wallet). Details and
+// The dashboard's Showcase editor. Design: the signup's design step (designs and colour sets tried on the page, each
+// section's versions, the words; "Write it for me" and "Say what to change" from the site's AI budget). Details and
 // Content: the same fields as the signup, saved to the site as they change. Publish puts design changes live.
 
 type Tab = 'design' | 'details' | 'content'
@@ -37,17 +33,11 @@ export default function ShowcaseEditor({ owner, initialSite, siteUrl }: { owner:
   const reduce = useReducedMotion()
   const d = useShowcaseDetails(initialSite, owner.email)
   const [tab, setTab] = useState<Tab>('design')
-  const pictures = usePictureDesk(d, tab === 'design')
-  const [studio, setStudio] = useState<StudioView | null>(null)
-  // Applying a theme replaces the page: the studio remounts to load it.
-  const [studioKey, setStudioKey] = useState(0)
+  // Whether the worn design shows a section; null until the design step says (or while it wears an older page).
+  const [designReady, setDesignReady] = useState<boolean | null>(null)
   const site = d.site ?? initialSite
-  useRefreshAfterBuild(studio?.session?.status, d.refresh)
   const problem = detailsProblem(d.form, d.slug.state === 'ok')
-  const page = studio?.session?.pages?.[SHOWCASE_PAGE_KEY]
-  const ready = (!!page && page.sections.length > 0 && studio?.session?.status !== 'building') || (!studio && site.hasPage)
-  const c = d.form.content
-  const hasContent = c.services.length + c.work.length + c.reviews.length + c.stats.length + c.faqs.length > 0
+  const ready = designReady ?? site.hasPage
   const live = site.status !== 'draft'
 
   return (
@@ -105,19 +95,12 @@ export default function ShowcaseEditor({ owner, initialSite, siteUrl }: { owner:
       </div>
 
       <div className="space-y-4">
-        {/* The studio stays mounted while the owner edits details, so its preview and outline keep their place. */}
+        {/* The design step stays mounted while the owner edits details, so its tab and preview keep their place; it
+            reads the page again when it is shown after a save. */}
         <motion.div hidden={tab !== 'design'} className="space-y-4" initial={false} animate={{ opacity: tab === 'design' ? 1 : 0 }} transition={{ duration: reduce ? 0 : 0.4, ease: EASE }}>
-          <ThemesEntry>
-            <ShowcaseThemes
-              name={d.form.business.name.trim() || t('showcase.yourBusiness')}
-              view={studio}
-              onApplied={v => {
-                setStudio(v)
-                setStudioKey(k => k + 1)
-              }}
-            />
-          </ThemesEntry>
-          <ShowcaseStudio key={studioKey} businessName={d.form.business.name} logoUrl={d.form.business.logo || null} hasContent={hasContent} pictures={pictures} onView={setStudio} />
+          <DesignStep onReady={setDesignReady} onSiteChanged={() => void d.refresh(true)} active={tab === 'design'} saved={d.saved}>
+            <CustomDesignOffer siteId={site.id} />
+          </DesignStep>
           <PublishPanel
             site={site}
             ready={ready}

@@ -7,7 +7,7 @@ export default function Section() {
         <section className="relative isolate overflow-hidden bg-surface px-3 pb-4 pt-3 sm:px-5">
           <BusinessPicture index={0}>
             {p => (
-              <div className="relative isolate flex min-h-[36rem] flex-col justify-end overflow-hidden rounded-[2rem] sm:min-h-[40rem] sm:rounded-[2.5rem] lg:min-h-[46rem]">
+              <div className="relative isolate flex min-h-[30rem] flex-col justify-end overflow-hidden rounded-[2rem] sm:min-h-[40rem] sm:rounded-[2.5rem] lg:min-h-[46rem]">
                 {p.image ? (
                   <div className="absolute inset-0 -z-10">
                     <Image src={p.image} alt={p.alt} aspect="auto" fit="cover" sizes="100vw" priority className="h-full w-full object-cover" />

@@ -6,7 +6,7 @@ export default function Section() {
       {w => (
         <Business>
           {b => (
-            <header id="top" className="sticky top-0 z-40 w-full px-3 pt-3 sm:px-5">
+            <header id="top" className="w-full px-3 pt-3 sm:px-5 md:sticky md:top-0 md:z-40">
               <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 rounded-full border border-white/70 bg-white/70 ps-2 pe-1.5 shadow-lg shadow-primary-900/10 backdrop-blur-xl sm:h-16 sm:ps-3">
                 <Link href="#top" className="flex min-h-11 min-w-0 items-center gap-3 text-secondary-900">
                   {b.logo ? (
