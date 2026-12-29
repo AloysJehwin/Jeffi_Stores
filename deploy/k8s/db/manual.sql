@@ -322,6 +322,18 @@ DO $$ BEGIN
   END IF;
 END $$;
 
+-- The mails to listed shops (new tables: nothing to validate).
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'outreach_mail_threads_shop_id_fkey' AND conrelid = 'public.outreach_mail_threads'::regclass) THEN
+    ALTER TABLE ONLY public.outreach_mail_threads ADD CONSTRAINT outreach_mail_threads_shop_id_fkey FOREIGN KEY (shop_id) REFERENCES public.outreach_shops(id) ON DELETE SET NULL;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'outreach_mails_thread_id_fkey' AND conrelid = 'public.outreach_mails'::regclass) THEN
+    ALTER TABLE ONLY public.outreach_mails ADD CONSTRAINT outreach_mails_thread_id_fkey FOREIGN KEY (thread_id) REFERENCES public.outreach_mail_threads(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+
 -- The audit trigger of a new table (the diff creates no triggers).
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_audit_tax_rates' AND tgrelid = 'public.tax_rates'::regclass) THEN

@@ -11,6 +11,7 @@ export const dynamic = 'force-dynamic'
 type Ctx = { params: Promise<{ action: string; token: string }> }
 
 const PIXEL = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64')
+const none = (everything?: boolean) => (everything ? 'gets no more messages or calls from Jeffi Commerce.' : 'gets no more marketing from Jeffi Commerce.')
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 function page(title: string, inner: string, status = 200): NextResponse {
@@ -36,10 +37,10 @@ export async function GET(req: NextRequest, { params }: Ctx) {
   if (action === 'u') {
     const t = await unsubscribeTarget(token).catch(() => null)
     if (!t) return page('Link not recognised', '<p style="margin:0;line-height:1.5">This unsubscribe link is not valid. Reply to any of our emails and we will remove you.</p>', 404)
-    if (t.unsubscribed) return page('You are unsubscribed', `<p style="margin:0;line-height:1.5">${esc(maskDestination(t.destination))} gets no more marketing from Jeffi Commerce.</p>`)
+    if (t.unsubscribed) return page('You are unsubscribed', `<p style="margin:0;line-height:1.5">${esc(maskDestination(t.destination))} ${none(t.everything)}</p>`)
     return page(
       'Unsubscribe?',
-      `<p style="margin:0 0 18px;line-height:1.5">Stop marketing messages from Jeffi Commerce to ${esc(maskDestination(t.destination))}? Messages about your account still arrive.</p>
+      `<p style="margin:0 0 18px;line-height:1.5">${t.everything ? `Stop all messages and calls from Jeffi Commerce to ${esc(maskDestination(t.destination))}?` : `Stop marketing messages from Jeffi Commerce to ${esc(maskDestination(t.destination))}? Messages about your account still arrive.`}</p>
 <form method="post"><button type="submit" style="background:#111827;color:#fff;border:0;border-radius:8px;padding:10px 18px;font-size:15px;cursor:pointer">Unsubscribe</button></form>`
     )
   }
@@ -52,5 +53,5 @@ export async function POST(_req: NextRequest, { params }: Ctx) {
   const t = await unsubscribe(token).catch(() => null)
   if (!t) return page('Link not recognised', '<p style="margin:0;line-height:1.5">This unsubscribe link is not valid.</p>', 404)
   if (t.test) return page('Test send', '<p style="margin:0;line-height:1.5">This was a test message, so nothing changed.</p>')
-  return page('You are unsubscribed', `<p style="margin:0;line-height:1.5">${esc(maskDestination(t.destination))} gets no more marketing from Jeffi Commerce.</p>`)
+  return page('You are unsubscribed', `<p style="margin:0;line-height:1.5">${esc(maskDestination(t.destination))} ${none(t.everything)}</p>`)
 }

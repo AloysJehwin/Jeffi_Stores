@@ -9,11 +9,17 @@ const CATEGORY: Record<ShopTrade, string> = {
   books: 'book and stationery shop', sports: 'sports shop', music: 'music shop', baby: 'baby goods shop', pets: 'pet shop', garden: 'flower and garden shop', auto: 'vehicle parts shop',
 }
 
+const filled = (all: Record<string, string | null | undefined>): StartValues => Object.fromEntries(Object.entries(all).filter((e): e is [string, string] => !!e[1]))
+
 /** A listed shop as the inputs of a call. The map's own link stays out: the workflows ask for one of Google Maps. */
-export function callValues(s: ShopRow): StartValues {
-  const all = {
+export const callValues = (s: ShopRow): StartValues =>
+  filled({
     business_name: s.name, phone: s.phone, category: CATEGORY[s.trade], city: s.city, address: s.address, language: s.language,
     hours: hoursInEnglish(s.hours), source: 'open_map',
-  }
-  return Object.fromEntries(Object.entries(all).filter((e): e is [string, string] => !!e[1]))
-}
+  })
+
+/** The same shop as the inputs of a mail. */
+export const mailValues = (s: ShopRow): StartValues =>
+  filled({
+    business_name: s.name, email: s.email, category: CATEGORY[s.trade], city: s.city, country: s.country, region: s.region, found_on: 'openstreetmap.org', seen: s.seen?.note, shop: s.id,
+  })

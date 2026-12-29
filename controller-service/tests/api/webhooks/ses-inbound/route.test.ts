@@ -13,6 +13,7 @@ const m = vi.hoisted(() => ({
   inbound: vi.fn(),
   onCustomer: vi.fn(),
   ownerInbound: vi.fn(),
+  business: vi.fn(),
 }))
 
 vi.mock('@aws-sdk/client-s3', () => ({ S3Client: class { send = m.send }, GetObjectCommand: class { constructor(public input: unknown) {} } }))
@@ -25,6 +26,7 @@ vi.mock('@/lib/payments/upi/alerts', () => ({ handleUpgAlertEmail: m.upg }))
 vi.mock('@controller/lib/support/email-inbound', () => ({ handleInboundEmail: m.inbound }))
 vi.mock('@/lib/support/agent', () => ({ onCustomerMessage: m.onCustomer }))
 vi.mock('@controller/lib/owner-support/inbound', () => ({ handleOwnerEmail: m.ownerInbound }))
+vi.mock('@controller/lib/outreach/mail/inbound', () => ({ handleBusinessMail: m.business }))
 
 import { POST } from '@controller/app/api/(public)/webhooks/ses-inbound/route'
 
@@ -94,6 +96,23 @@ describe('POST /api/webhooks/ses-inbound', () => {
     await POST(req(env(n)))
     expect(m.ownerInbound).toHaveBeenCalledWith(expect.objectContaining({ token: null, verified: false }))
     m.ownerInbound.mockRejectedValue(new Error('db down'))
+    expect((await POST(req(env(n)))).status).toBe(503)
+  })
+
+  it('hello+<token>@ is a business answering us: with its raw mail, what it answers and whether a machine wrote it', async () => {
+    const token = 'a1'.repeat(16)
+    const to = `hello+${token}@reply.jeffistores.in`
+    const n = { ...note(), receipt: { ...note().receipt, recipients: [to] } }
+    expect((await POST(req(env(n)))).status).toBe(204)
+    expect(m.business).toHaveBeenCalledWith(
+      expect.objectContaining({ sesId: 'ses-1', token, from: 'priya@x.in', subject: 'Re: order', text: 'Thanks, got it.', refs: ['<ref@x.in>'], automatic: false, verified: true, raw: RAW })
+    )
+    expect(m.ownerInbound).not.toHaveBeenCalled()
+
+    m.send.mockResolvedValue({ Body: { transformToByteArray: async () => new Uint8Array(Buffer.from(RAW.replace('Subject', 'Auto-Submitted: auto-replied\r\nSubject'))) } })
+    await POST(req(env({ ...n, receipt: { ...n.receipt, recipients: ['hello@reply.jeffistores.in'] } })))
+    expect(m.business).toHaveBeenLastCalledWith(expect.objectContaining({ token: null, automatic: true }))
+    m.business.mockRejectedValue(new Error('db down'))
     expect((await POST(req(env(n)))).status).toBe(503)
   })
 

@@ -1,3 +1,4 @@
+import type { MailState } from '../mail/model'
 import type { ShopWay } from './contact-rules'
 
 // Shops from the open map that could open a store. Client-safe: no DB, no env.
@@ -88,6 +89,10 @@ export interface ShopRow extends MapShop {
   region: string
   status: ShopStatus
   createdAt: string
+  /** What a person saw about the address on the shop's own page. */
+  seen: { note: string; by: string; at: string } | null
+  /** Where our mails to it stand. */
+  mail: MailState | null
 }
 
 export interface ShopList {

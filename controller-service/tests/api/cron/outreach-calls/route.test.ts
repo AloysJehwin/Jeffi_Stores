@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
-const h = vi.hoisted(() => ({ run: vi.fn(), agent: vi.fn(), jobs: vi.fn(), sweep: vi.fn(), shops: vi.fn(), previews: vi.fn() }))
+const h = vi.hoisted(() => ({ run: vi.fn(), agent: vi.fn(), jobs: vi.fn(), sweep: vi.fn(), shops: vi.fn(), previews: vi.fn(), noes: vi.fn(), mails: vi.fn(), oldMails: vi.fn() }))
 const run = h.run
 vi.mock('@controller/lib/outreach/workflows/engine', () => ({
   emitWorkflowEvent: vi.fn(async () => ({ resumed: 0 })),
@@ -17,6 +17,9 @@ vi.mock('@controller/lib/outreach/agent/runtime', () => ({ runDueAgentTasks: h.a
 vi.mock('@controller/lib/outreach/places/leads', () => ({ sweepPlacesCache: h.sweep }))
 vi.mock('@controller/lib/outreach/shops/store', () => ({ sweepShops: h.shops }))
 vi.mock('@controller/lib/store-preview/store', () => ({ sweepPreviews: h.previews }))
+vi.mock('@controller/lib/outreach/mail/no-contact', () => ({ spreadNoes: h.noes }))
+vi.mock('@controller/lib/outreach/mail/send', () => ({ sendDue: h.mails }))
+vi.mock('@controller/lib/outreach/mail/threads', () => ({ sweepMails: h.oldMails }))
 
 vi.mock('@controller/lib/outreach/workflows/retention', () => ({ cleanupWorkflowData: vi.fn(async () => null) }))
 
@@ -33,6 +36,9 @@ beforeEach(() => {
   h.sweep.mockResolvedValue({ removed: 0, cleared: 0, previews: 0 })
   h.shops.mockResolvedValue({ deleted: 0, cleared: 0 })
   h.previews.mockResolvedValue(3)
+  h.noes.mockResolvedValue(1)
+  h.mails.mockResolvedValue({ sent: 2, ended: 0 })
+  h.oldMails.mockResolvedValue(0)
   vi.stubEnv('CRON_SECRET', 'test-cron-secret')
 })
 afterEach(() => vi.unstubAllEnvs())
@@ -52,7 +58,9 @@ describe('GET /api/cron/outreach-calls', () => {
     h.agent.mockResolvedValue(agent)
     const res = await call()
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ ...summary, jobs: { claimed: 0, started: 0, deferred: 0, cancelled: 0, failed: 0 }, agent, places: { removed: 0, cleared: 0, previews: 0 }, shops: { deleted: 0, cleared: 0 }, storePreviews: 3 })
+    expect(await res.json()).toEqual({ ...summary, jobs: { claimed: 0, started: 0, deferred: 0, cancelled: 0, failed: 0 }, agent, places: { removed: 0, cleared: 0, previews: 0 }, shops: { deleted: 0, cleared: 0 }, storePreviews: 3, noes: 1, mails: { sent: 2, ended: 0 }, oldMails: 0 })
+    // A no is heard before anybody is called.
+    expect(h.noes.mock.invocationCallOrder[0]).toBeLessThan(run.mock.invocationCallOrder[0])
   })
 
   it('500s when the Places cache sweep throws, after every other step ran', async () => {
@@ -81,7 +89,7 @@ describe('GET /api/cron/outreach-calls', () => {
     h.agent.mockRejectedValue(new Error('agent boom'))
     const res = await call()
     expect(res.status).toBe(500)
-    expect(await res.json()).toEqual({ ...summary, jobs: expect.anything(), agent: null, places: expect.anything(), shops: expect.anything(), storePreviews: 3, error: 'agent boom' })
+    expect(await res.json()).toEqual({ ...summary, jobs: expect.anything(), agent: null, places: expect.anything(), shops: expect.anything(), storePreviews: 3, noes: 1, mails: { sent: 2, ended: 0 }, oldMails: 0, error: 'agent boom' })
   })
 
   it('no longer runs the workflows (the worker does)', async () => {

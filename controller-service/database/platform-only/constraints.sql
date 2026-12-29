@@ -102,6 +102,15 @@ ALTER TABLE ONLY public.outreach_shops ADD CONSTRAINT outreach_shops_pkey PRIMAR
 ALTER TABLE ONLY public.outreach_shops ADD CONSTRAINT outreach_shops_source_key UNIQUE (source, source_ref);
 ALTER TABLE ONLY public.outreach_shops ADD CONSTRAINT outreach_shops_way_check CHECK ((way = ANY (ARRAY['call'::text, 'mail'::text, 'mail_check'::text])));
 ALTER TABLE ONLY public.outreach_shops ADD CONSTRAINT outreach_shops_status_check CHECK ((status = ANY (ARRAY['found'::text, 'dropped'::text])));
+ALTER TABLE ONLY public.outreach_mail_settings ADD CONSTRAINT outreach_mail_settings_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.outreach_mail_settings ADD CONSTRAINT outreach_mail_settings_one_check CHECK ((id = 1));
+ALTER TABLE ONLY public.outreach_mail_settings ADD CONSTRAINT outreach_mail_settings_mode_check CHECK ((mode = ANY (ARRAY['draft'::text, 'test'::text, 'live'::text])));
+ALTER TABLE ONLY public.outreach_mail_domains ADD CONSTRAINT outreach_mail_domains_pkey PRIMARY KEY (domain);
+ALTER TABLE ONLY public.outreach_mail_threads ADD CONSTRAINT outreach_mail_threads_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.outreach_mail_threads ADD CONSTRAINT outreach_mail_threads_token_key UNIQUE (token);
+ALTER TABLE ONLY public.outreach_mail_threads ADD CONSTRAINT outreach_mail_threads_state_check CHECK ((state = ANY (ARRAY['draft'::text, 'queued'::text, 'sent'::text, 'replied'::text, 'no_answer'::text, 'stopped'::text, 'failed'::text])));
+ALTER TABLE ONLY public.outreach_mails ADD CONSTRAINT outreach_mails_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.outreach_mails ADD CONSTRAINT outreach_mails_step_key UNIQUE (thread_id, step);
 ALTER TABLE ONLY public.team_wa_conversations ADD CONSTRAINT team_wa_conversations_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.team_wa_conversations ADD CONSTRAINT team_wa_conversations_phone_key UNIQUE (phone);
 ALTER TABLE ONLY public.team_wa_conversations ADD CONSTRAINT team_wa_conversations_status_check CHECK ((status = ANY (ARRAY['open'::text, 'pending'::text, 'resolved'::text])));

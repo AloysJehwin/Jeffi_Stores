@@ -57,3 +57,6 @@ ALTER TABLE ONLY public.team_wa_conversations ADD CONSTRAINT team_wa_conversatio
 ALTER TABLE ONLY public.team_wa_conversations ADD CONSTRAINT team_wa_conversations_consent_by_fkey FOREIGN KEY (consent_by) REFERENCES public.controller_users(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.team_wa_messages ADD CONSTRAINT team_wa_messages_conversation_id_fkey FOREIGN KEY (conversation_id) REFERENCES public.team_wa_conversations(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.team_wa_messages ADD CONSTRAINT team_wa_messages_author_id_fkey FOREIGN KEY (author_id) REFERENCES public.controller_users(id) ON DELETE SET NULL;
+
+ALTER TABLE ONLY public.outreach_mail_threads ADD CONSTRAINT outreach_mail_threads_shop_id_fkey FOREIGN KEY (shop_id) REFERENCES public.outreach_shops(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.outreach_mails ADD CONSTRAINT outreach_mails_thread_id_fkey FOREIGN KEY (thread_id) REFERENCES public.outreach_mail_threads(id) ON DELETE CASCADE;

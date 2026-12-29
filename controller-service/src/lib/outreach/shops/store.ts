@@ -1,7 +1,7 @@
 import 'server-only'
 import { outreachPool } from '../db'
 import { recordEvent } from '../events'
-import { suppressedAmong } from '../suppress'
+import { refusedAmong } from '../mail/no-contact'
 import { CONTACT_RULES, type ShopWay } from './contact-rules'
 import {
   SHOP_DROPPED_DAYS, SHOP_KEEP_DAYS, SHOP_SEARCHES_PER_HOUR, SHOPS_PAGE_SIZE,
@@ -22,22 +22,24 @@ export class ShopSearchError extends Error {
   }
 }
 
-/** Shops that are contacts already, asked not to be called, or stand on the list under another entry of the map. */
+/** Shops that are contacts already, said no to us, were written to, or stand on the list under another entry of the map. */
 async function knownAmong(shops: MapShop[]): Promise<Set<string>> {
   const phones = shops.flatMap(s => s.phone ?? [])
   const mails = shops.flatMap(s => s.email ?? [])
-  const [suppressed, taken] = await Promise.all([
-    suppressedAmong(phones),
+  const [refused, taken] = await Promise.all([
+    refusedAmong({ phones, emails: mails }),
     outreachPool().query(
       `SELECT phone AS contact, NULL AS ref FROM outreach_contacts WHERE phone = ANY($1::text[])
        UNION ALL
-       SELECT COALESCE(phone, email), source_ref FROM outreach_shops WHERE phone = ANY($1::text[]) OR email = ANY($2::text[])`,
+       SELECT COALESCE(phone, email), source_ref FROM outreach_shops WHERE phone = ANY($1::text[]) OR email = ANY($2::text[])
+       UNION ALL
+       SELECT t.address, s.source_ref FROM outreach_mail_threads t LEFT JOIN outreach_shops s ON s.id = t.shop_id WHERE t.address = ANY($2::text[]) AND NOT t.is_test`,
       [phones, mails]
     ),
   ])
   const refs = new Map(shops.map(s => [s.phone ?? s.email, s.ref]))
   const known = (taken.rows as { contact: string; ref: string | null }[]).filter(r => r.ref !== refs.get(r.contact)).map(r => r.contact)
-  return new Set([...suppressed, ...known])
+  return new Set([...refused, ...known])
 }
 
 /** One search of the map; what may be contacted goes on the list, a shop found again is brought up to date. */
@@ -65,7 +67,9 @@ async function save(country: string, region: string, shops: MapShop[], actor: st
             website text, social text, hours text, way text, "listedAt" timestamptz)
      ON CONFLICT (source, source_ref) DO UPDATE SET name = EXCLUDED.name, trade = EXCLUDED.trade, region = EXCLUDED.region, city = EXCLUDED.city,
             address = EXCLUDED.address, language = EXCLUDED.language, phone = EXCLUDED.phone, email = EXCLUDED.email, website = EXCLUDED.website,
-            social = EXCLUDED.social, hours = EXCLUDED.hours, way = EXCLUDED.way, listed_at = EXCLUDED.listed_at, updated_at = now()
+            social = EXCLUDED.social, hours = EXCLUDED.hours, way = EXCLUDED.way, listed_at = EXCLUDED.listed_at, updated_at = now(),
+            -- What a person saw was about the address before.
+            seen_note = CASE WHEN outreach_shops.email IS NOT DISTINCT FROM EXCLUDED.email THEN outreach_shops.seen_note END
       WHERE outreach_shops.status = 'found'
      RETURNING (xmax = 0) AS added`,
     [JSON.stringify(shops), country, region, actor]
@@ -93,6 +97,7 @@ const toRow = (r: Record<string, any>): ShopRow => ({
   id: r.id, ref: r.source_ref, name: r.name, trade: r.trade, country: r.country, region: r.region, city: r.city, address: r.address,
   language: r.language, phone: r.phone, email: r.email, website: r.website, social: r.social, hours: r.hours, way: r.way, status: r.status,
   listedAt: iso(r.listed_at), createdAt: iso(r.created_at) as string,
+  seen: r.seen_note ? { note: r.seen_note, by: r.seen_by ?? '', at: iso(r.seen_at) as string } : null, mail: r.mail_state ?? null,
 })
 
 export async function listShops(f: ShopFilter = {}): Promise<ShopList> {
@@ -117,7 +122,7 @@ export async function listShops(f: ShopFilter = {}): Promise<ShopList> {
   const w = where.join(' AND ')
   const db = outreachPool()
   const [rows, count] = await Promise.all([
-    db.query(`SELECT * FROM outreach_shops WHERE ${w} ORDER BY (website IS NULL) DESC, listed_at DESC NULLS LAST, id LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`, params),
+    db.query(`SELECT *, (SELECT t.state FROM outreach_mail_threads t WHERE t.shop_id = outreach_shops.id AND NOT t.is_test) AS mail_state FROM outreach_shops WHERE ${w} ORDER BY (website IS NULL) DESC, listed_at DESC NULLS LAST, id LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`, params),
     db.query(`SELECT count(*)::int AS n FROM outreach_shops WHERE ${w}`, params),
   ])
   return { rows: rows.rows.map(toRow), total: count.rows[0]?.n ?? 0, page, pageSize }
@@ -137,12 +142,25 @@ export async function setShopStatus(ids: string[], status: ShopStatus, actor: st
   return n
 }
 
+/**
+ * A person looked at the shop's own page and wrote down what stands there about its address. Australia's rules ask for
+ * that before a mail (contact-rules.ts, way mail_check).
+ */
+export async function noteSeen(id: string, note: string, actor: string): Promise<boolean> {
+  const r = await outreachPool().query(
+    `UPDATE outreach_shops SET seen_note = $2, seen_by = $3, seen_at = now(), updated_at = now() WHERE id = $1 AND way = 'mail_check' AND status = 'found' AND name <> ''`,
+    [id, note, actor]
+  )
+  if (r.rowCount) await recordEvent(null, 'shop_seen', { actor, data: { id } })
+  return !!r.rowCount
+}
+
 /** Deletes shops nobody used or found again, and every detail of a dropped one but its map reference. */
 export async function sweepShops(): Promise<{ deleted: number; cleared: number }> {
   const db = outreachPool()
   const gone = await db.query(`DELETE FROM outreach_shops WHERE status = 'found' AND updated_at < now() - make_interval(days => $1::int)`, [SHOP_KEEP_DAYS])
   const cleared = await db.query(
-    `UPDATE outreach_shops SET name = '', city = NULL, address = NULL, phone = NULL, email = NULL, website = NULL, social = NULL, hours = NULL
+    `UPDATE outreach_shops SET name = '', city = NULL, address = NULL, phone = NULL, email = NULL, website = NULL, social = NULL, hours = NULL, seen_note = NULL, seen_by = NULL, seen_at = NULL
       WHERE status = 'dropped' AND name <> '' AND updated_at < now() - make_interval(days => $1::int)`,
     [SHOP_DROPPED_DAYS]
   )

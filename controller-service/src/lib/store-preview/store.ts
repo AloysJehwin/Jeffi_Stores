@@ -112,6 +112,12 @@ export async function noteOpened(token: string): Promise<boolean> {
   return !!row
 }
 
+/** The shop hears of it only now (a mail with its link): its days begin again. */
+export async function renewPreview(url: string): Promise<void> {
+  const token = url.split('/').pop() ?? ''
+  if (PREVIEW_TOKEN.test(token)) await controlPlanePool().query(`UPDATE store_previews SET expires_at = now() + make_interval(days => $2::int) WHERE token = $1 AND ${LIVE}`, [token, PREVIEW_DAYS])
+}
+
 /** An owner made this shop theirs: the first one counts. */
 export async function noteTaken(token: string, ownerId: string): Promise<void> {
   await controlPlanePool().query(`UPDATE store_previews SET taken_by = $2::uuid, taken_at = now() WHERE token = $1 AND ${LIVE} AND taken_at IS NULL`, [token, ownerId])

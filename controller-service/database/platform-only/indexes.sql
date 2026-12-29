@@ -65,6 +65,13 @@ CREATE INDEX IF NOT EXISTS idx_outreach_place_searches_created ON public.outreac
 CREATE INDEX IF NOT EXISTS idx_outreach_shops_country ON public.outreach_shops (status, country, region);
 CREATE INDEX IF NOT EXISTS idx_outreach_shops_phone ON public.outreach_shops (phone) WHERE phone IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_outreach_shops_email ON public.outreach_shops (email) WHERE email IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_outreach_mail_threads_address ON public.outreach_mail_threads (address) WHERE NOT is_test;
+CREATE INDEX IF NOT EXISTS idx_outreach_mail_threads_state ON public.outreach_mail_threads (state, updated_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_outreach_mail_threads_shop ON public.outreach_mail_threads (shop_id) WHERE NOT is_test;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_outreach_mail_threads_run ON public.outreach_mail_threads (run_id, run_key);
+CREATE INDEX IF NOT EXISTS idx_outreach_mails_due ON public.outreach_mails (due_at) WHERE sent_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_outreach_mails_sent ON public.outreach_mails (sent_at) WHERE sent_at IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_outreach_mails_message ON public.outreach_mails (message_id) WHERE message_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_team_wa_conversations_recent ON public.team_wa_conversations (status, last_message_at DESC NULLS LAST);
 CREATE INDEX IF NOT EXISTS idx_team_wa_conversations_contact ON public.team_wa_conversations (contact_id) WHERE contact_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_team_wa_messages_conversation ON public.team_wa_messages (conversation_id, created_at DESC, id DESC);

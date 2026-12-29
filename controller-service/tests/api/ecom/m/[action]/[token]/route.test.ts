@@ -53,6 +53,15 @@ describe('ecom/m (public tracking links)', () => {
     expect(html).toContain('masked(a@b.c)')
   })
 
+  it('u tells a business we wrote to first that calls end too, and speaks of no account', async () => {
+    vi.mocked(unsubscribeTarget).mockResolvedValue({ destination: 'a@b.c', unsubscribed: false, everything: true } as any)
+    const html = await (await call(GET, 'u')).text()
+    expect(html).toContain('Stop all messages and calls')
+    expect(html).not.toContain('account')
+    vi.mocked(unsubscribe).mockResolvedValue({ destination: 'a@b.c', test: false, everything: true } as any)
+    expect(await (await call(POST, 'u', '', 'POST')).text()).toContain('gets no more messages or calls')
+  })
+
   it('u says so when already unsubscribed, and 404s for an unknown token', async () => {
     vi.mocked(unsubscribeTarget).mockResolvedValueOnce({ destination: 'a@b.c', unsubscribed: true } as any).mockResolvedValueOnce(null)
     const done = await call(GET, 'u')

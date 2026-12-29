@@ -1,5 +1,6 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { ecomOrigin } from '@/lib/google-ads/ecom-presets'
+import { mailTarget, stopByLink } from '@controller/lib/outreach/mail/opt-out'
 import { addSuppression, pool } from './suppression'
 
 // Per-recipient links on ecom.<root>/api/ecom/m/<o|c|u>/<token>: the open pixel, signed click redirects (so the
@@ -65,12 +66,14 @@ export interface UnsubscribeTarget {
   channel: string
   test: boolean
   unsubscribed: boolean
+  /** Not only marketing ends: nobody writes or calls (a business we wrote to first). */
+  everything?: boolean
 }
 
 export async function unsubscribeTarget(token: string): Promise<UnsubscribeTarget | null> {
   if (!TOKEN.test(token)) return null
   const r = await pool().query(`SELECT destination, channel, test, unsubscribed_at IS NOT NULL AS unsubscribed FROM ecom_campaign_recipients WHERE token = $1`, [token])
-  return r.rows[0] ?? (await reminderTarget(token))
+  return r.rows[0] ?? (await reminderTarget(token)) ?? (await mailTarget(token))
 }
 
 /** The same link in an onboarding reminder (onboarding_reminders.token): unsubscribed once the address is on the list. */
@@ -87,7 +90,9 @@ async function reminderTarget(token: string): Promise<UnsubscribeTarget | null> 
 /** Adds the address to the global list and marks its contacts opted out. A test send changes nothing. */
 export async function unsubscribe(token: string): Promise<UnsubscribeTarget | null> {
   const t = await unsubscribeTarget(token)
-  if (!t || t.test) return t
+  if (!t) return null
+  if (t.everything) return { ...t, unsubscribed: (await stopByLink(token)) && !t.test }
+  if (t.test) return t
   await addSuppression(t.destination, 'unsubscribed', 'link')
   const col = t.channel === 'email' ? 'email' : 'phone'
   await pool().query(`UPDATE ecom_campaign_contacts SET consent = 'opted_out', updated_at = now() WHERE ${col} = $1 AND consent <> 'opted_out'`, [t.destination])

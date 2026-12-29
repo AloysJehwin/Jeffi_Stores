@@ -273,5 +273,8 @@ CREATE TABLE IF NOT EXISTS public.outreach_shops (
     listed_at timestamp with time zone,
     found_by text,
     created_at timestamp with time zone NOT NULL DEFAULT now(),
-    updated_at timestamp with time zone NOT NULL DEFAULT now()
+    updated_at timestamp with time zone NOT NULL DEFAULT now(),
+    seen_note text,                                    -- what a person saw about the address on the shop's own page (way mail_check)
+    seen_by text,
+    seen_at timestamp with time zone
 );
