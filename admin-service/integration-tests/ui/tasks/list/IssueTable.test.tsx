@@ -53,6 +53,7 @@ describe('IssueTable', () => {
     fireEvent.click(within(table).getByText('Count stock'))
     expect(onOpen).toHaveBeenCalledWith('OPS-3')
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+    expect(document.querySelector('[data-own-lines]')).toBeNull()
   })
 
   it('gives writers row checkboxes with shift for a range and select-all', () => {
@@ -81,5 +82,19 @@ describe('IssueTable', () => {
     const cards = screen.getAllByRole('listitem')
     expect(cards[0]).toHaveTextContent('Asha')
     expect(cards[0]).not.toHaveTextContent('High')
+    expect(cards[0].querySelector('[data-own-lines]')).toHaveTextContent('SprintBacklogLabels')
+    expect(cards[0]).not.toHaveTextContent('Updated')
+  })
+
+  it('adds the chosen columns a phone card lacks as lines under it, in the chosen order', () => {
+    render(
+      <ListColumnsProvider initial={{ choices: { tasks: ['title', 'updated', 'labels', 'sprint', 'key'] }, meta: {} }}>
+        <IssueTable rows={rows as any} projects={[project]} sprintName={() => 'Sprint 4'} onOpen={vi.fn()} />
+      </ListColumnsProvider>
+    )
+    const lines = screen.getAllByRole('listitem')[0].querySelector('[data-own-lines]')!
+    expect([...lines.children].filter((_, i) => i % 2 === 0).map(c => c.textContent)).toEqual(['Updated', 'Labels', 'Sprint'])
+    expect(lines).toHaveTextContent('Sprint 4')
+    expect(lines).toHaveTextContent('warehouse')
   })
 })

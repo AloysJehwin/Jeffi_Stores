@@ -2,7 +2,7 @@
 
 import { Fragment, useMemo, type ReactNode } from 'react'
 import type { DataCol } from './data-table'
-import { useAskValues, useOwnColumns } from './own-columns'
+import { useAskValues, useListColumnsState, useOwnColumns } from './own-columns'
 
 // A card list's details under the list's column menu, no table needed: the menu shows, hides and orders them and
 // adds the list's extra columns, whose values are read for the cards on screen.
@@ -22,6 +22,12 @@ export function useCardDetails<T>({ list, details, rows, id }: { list: string; d
   const own = useOwnColumns({ list }, cols, id, false)
   useAskValues(own.need, rows)
   return useMemo(() => own.cols.map(c => ({ key: c.key, label: String(c.label), render: c.render, extra: c.key.startsWith('+') })), [own.cols])
+}
+
+/** Once the person chose the list's columns: the chosen details a card does not show by itself, in the chosen order. */
+export function useLackingDetails<T>(list: string, chosen: CardDetail<T>[], onCard: ReadonlySet<string>): CardDetail<T>[] {
+  const picked = !!useListColumnsState()?.choices[list]?.length
+  return useMemo(() => (picked ? chosen.filter(d => !onCard.has(d.key)) : []), [picked, chosen, onCard])
 }
 
 /** Details as label and value lines, for a card without a details grid. */

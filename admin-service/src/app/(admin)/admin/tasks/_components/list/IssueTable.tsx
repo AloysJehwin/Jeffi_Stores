@@ -8,7 +8,7 @@ import { Avatar, IssueKey, PriorityIcon, StatusPill, TypeIcon } from '../ui'
 import { dueTone } from '../board/board-logic'
 import { findStatus, type ListRow } from './list-logic'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
-import { useCardDetails } from '@/components/admin/kit/card-details'
+import { DetailLines, useCardDetails, useLackingDetails } from '@/components/admin/kit/card-details'
 
 // The issue list: key, type, title, status, priority, assignee, due, sprint, labels, updated.
 // A row click opens the side panel; writers get a checkbox per row for the bulk bar. The list's column menu
@@ -19,6 +19,8 @@ const th = 'px-3 py-2 text-start text-[11px] font-semibold uppercase tracking-wi
 const td = 'px-3 py-2 align-middle'
 const box = 'h-4 w-4 cursor-pointer rounded border-border-default accent-accent-500'
 const rowId = (r: ListRow) => r.id
+// What a phone card shows by itself; the other chosen columns go under it as lines.
+const ON_CARD: ReadonlySet<string> = new Set(['type', 'key', 'status', 'title', 'priority', 'assignee', 'due'])
 
 interface IssueCol {
   key: string
@@ -173,6 +175,7 @@ export default function IssueTable({ rows, projects, sprintName, onOpen, selecti
   const byKey = new Map(cols.map(c => [c.key, c]))
   const shown = chosen.map((d): IssueCol => byKey.get(d.key) ?? { key: d.key, label: d.label, th, td: `${td} whitespace-nowrap text-xs`, render: d.render })
   const on = new Set(chosen.map(d => d.key))
+  const lacking = useLackingDetails('tasks', chosen, ON_CARD)
 
   return (
     <>
@@ -249,6 +252,7 @@ export default function IssueTable({ rows, projects, sprintName, onOpen, selecti
                 )}
                 {on.has('due') && dueCell(r)}
               </div>
+              <DetailLines r={r} details={lacking} />
             </div>
           </li>
         ))}
