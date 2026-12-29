@@ -78,6 +78,9 @@ const SKIP_POSITIVE: Array<[RegExp, string]> = [
 ]
 const skipReason = (url: string) => SKIP_POSITIVE.find(([re]) => re.test(url))?.[1] ?? null
 
+// POSTs that only answer, storing and sending nothing: <area>:read is enough (the write-scope audit names each with its reason).
+const onlyAnswers = (url: string) => /\/support\/people\/[^/]+\/translate$/.test(url)
+
 const asRequest = async (method: string, url: string, sid?: string, body?: unknown) => {
   const { NextRequest } = await import('next/server')
   const headers: Record<string, string> = { 'x-forwarded-host': 'controller.localhost' }
@@ -195,8 +198,18 @@ describe.skipIf(!API_DB_ENABLED)('controller scope matrix (real handlers, real c
     }
   })
 
+  describe('POSTs that only answer: :read is enough', () => {
+    for (const r of rwRoutes.filter(x => x.method === 'POST' && onlyAnswers(x.url))) {
+      it(`${r.method} ${r.url}`, async () => {
+        const call = await handlerFor(r, r.method)
+        const res = await call(await asRequest(r.method, r.url, await sidFor([`${r.area!}:read` as ControllerScope]), {}))
+        expect(res.status).toBe(400)
+      })
+    }
+  })
+
   describe('mutating routes: :read alone is refused', () => {
-    for (const r of rwRoutes.filter(x => !isReadMethod(x.method) && x.area)) {
+    for (const r of rwRoutes.filter(x => !isReadMethod(x.method) && x.area && !onlyAnswers(x.url))) {
       it(`${r.method} ${r.url} needs ${scopeFor(r.area!, r.method)}`, async () => {
         const call = await handlerFor(r, r.method)
         const sid = await sidFor([`${r.area!}:read` as ControllerScope])
