@@ -8,7 +8,7 @@ import type { KybGate } from '../../business/KybChecklist'
 import { primaryBtn } from '../../../onboard/ui'
 import { Card } from '../Card'
 import ProgressRing from '../ProgressRing'
-import { fmt } from '../finance'
+import { fmtIn } from '../finance'
 import { Stagger, StaggerItem } from '../../../_ui/motion'
 
 type T = ReturnType<typeof useTranslations>
@@ -34,8 +34,9 @@ export interface Step {
   cta: string
 }
 
-/** An API workspace's way to its first send: verified, a service on, money in the wallet, a key. */
-export function workspaceSteps(t: T, locale: string, services: Record<ApiService, ServiceState>, kyb: KybGate | null, balance: number, minBalance: number, keys: number, india = true): Step[] {
+/** An API workspace's way to its first send: verified, a service on, money in the wallet, a key. The wallet's amounts
+ *  are as the Wallet page shows them, in `currency` (rupees without one). */
+export function workspaceSteps(t: T, locale: string, services: Record<ApiService, ServiceState>, kyb: KybGate | null, balance: number, minBalance: number, keys: number, india = true, currency?: string | null): Step[] {
   const added = API_SERVICES.filter(s => services[s].status !== 'off')
   const gates = kyb ? added.map(s => kyb.services[s]) : []
   // Nothing added yet: verified enough for at least one service.
@@ -69,9 +70,9 @@ export function workspaceSteps(t: T, locale: string, services: Record<ApiService
     {
       title: t('overview.steps.topUp.title'),
       detail: funded
-        ? t('overview.steps.topUp.available', { amount: fmt(balance) })
+        ? t('overview.steps.topUp.available', { amount: fmtIn(balance, currency, locale) })
         : balance > 0
-          ? t('overview.steps.topUp.below', { amount: fmt(balance), minimum: fmt(minBalance) })
+          ? t('overview.steps.topUp.below', { amount: fmtIn(balance, currency, locale), minimum: fmtIn(minBalance, currency, locale) })
           : t('overview.steps.topUp.paidFrom'),
       done: funded,
       href: '/dashboard/wallet',

@@ -5,7 +5,7 @@ import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { hasService, type TenantRow } from '@/lib/tenant-registry'
 import type { ApiService, ServiceState } from '@controller/lib/ecom/service-states'
 import HostText from '../HostText'
-import { Money, fmt } from '../finance'
+import { Money, fmtIn } from '../finance'
 import { CountUp, Stagger } from '../../../_ui/motion'
 import type { ShowcaseSummary, Usage } from './data'
 import ServiceTile from './ServiceTile'
@@ -41,7 +41,8 @@ export interface ServiceCardsProps {
   services: Record<ApiService, ServiceState>
   showcase: ShowcaseSummary
   usage: Usage
-  wallet: { balance: number; minBalance: number; unlimited?: boolean } | null
+  /** As the Wallet page shows it, in `currency` (rupees without one). */
+  wallet: { balance: number; minBalance: number; currency?: string | null; unlimited?: boolean } | null
   /** False for a store abroad, whose documents carry no GST. */
   india?: boolean
 }
@@ -137,8 +138,8 @@ export default function ServiceCards({ tenant, store, services, showcase, usage,
     name: t('overview.service.wallet'),
     icon: Wallet,
     state: wallet ? (funded ? { label: t('overview.service.funded'), tone: 'live' } : { label: t('overview.service.topUpNeeded'), tone: 'wait' }) : undefined,
-    value: wallet ? <Money value={wallet.balance} /> : '—',
-    detail: wallet && !wallet.unlimited && wallet.minBalance > 0 ? t('overview.service.minimum', { amount: fmt(wallet.minBalance) }) : t('overview.service.walletLine'),
+    value: wallet ? <Money value={wallet.balance} currency={wallet.currency} /> : '—',
+    detail: wallet && !wallet.unlimited && wallet.minBalance > 0 ? t('overview.service.minimum', { amount: fmtIn(wallet.minBalance, wallet.currency) }) : t('overview.service.walletLine'),
     href: '/dashboard/wallet',
     cta: open,
   }

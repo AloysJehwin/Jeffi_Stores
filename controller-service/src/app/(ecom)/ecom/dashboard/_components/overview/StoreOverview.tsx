@@ -37,6 +37,7 @@ export default function StoreOverview({
   data,
   planName,
   balance,
+  currency,
   cards,
   addOns,
   locale,
@@ -47,7 +48,9 @@ export default function StoreOverview({
   building: boolean
   data: StoreData
   planName: string
+  /** The wallet's balance as the Wallet page shows it, and its currency. */
   balance: number
+  currency: string
   cards: ServiceCardsProps
   addOns: ReactNode
   locale: string
@@ -105,7 +108,7 @@ export default function StoreOverview({
         </div>
       )}
 
-      <MoneyTiles area="portal.overview.store.kpis" balance={{ label: t('overview.walletBalance'), value: balance }} totals={billing.totals} currency={region.currency} />
+      <MoneyTiles area="portal.overview.store.kpis" balance={{ label: t('overview.walletBalance'), value: balance, currency }} totals={billing.totals} currency={region.currency} />
 
       <QuickActions title={t('overview.quickLinks')} items={actions} />
 
