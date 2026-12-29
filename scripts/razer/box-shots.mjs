@@ -450,8 +450,9 @@ export async function cmdShots(a) {
   } else if (o.base) base = o.base.replace(/\/$/, '')
   const dir = `${ROOT}/shots/${o.dest.replace(/[^A-Za-z0-9._-]/g, '')}`
   fs.mkdirSync(dir, { recursive: true })
-  // Pictures of a preview start in less room: a console preview's own share leaves 1.8 GB, and a queue would outlast its idle time.
-  const freeSlot = await slot(`${app} ${(o.paths ?? walks.map(x => x.name).join(',')).slice(0, 60)}`, 'shots', o.base?.startsWith('preview:') ? { gb: 1.5, why: '' } : undefined)
+  // Pictures of a preview start in less room: beside a controller preview 1.2 GB are left, and a queue would outlast its
+  // idle time. The browser takes about 0.8 GB.
+  const freeSlot = await slot(`${app} ${(o.paths ?? walks.map(x => x.name).join(',')).slice(0, 60)}`, 'shots', o.base?.startsWith('preview:') ? { gb: 1.1, why: '' } : undefined)
   if (o['deployed-api'] && !Object.keys(routes).length) die('--deployed-api goes with --base preview:<branch>')
   // The business app's own API is only /api/health and /ready: its sign-in and data calls are served by the store's
   // other services, which a preview doesn't run.
