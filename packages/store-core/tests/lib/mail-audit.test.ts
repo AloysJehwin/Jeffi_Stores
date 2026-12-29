@@ -190,6 +190,7 @@ describe('sendAuditedMail', () => {
   })
 
   it('sends links into the admin through its hand-over page, and logs them so', async () => {
+    vi.stubEnv('PLATFORM_ROOT_DOMAIN', 'example.in')
     await sendAuditedMail({
       to: 'owner@example.com',
       subject: 'New order',
@@ -203,6 +204,7 @@ describe('sendAuditedMail', () => {
     expect(mail.text).toBe('Open https://admin-acme.example.in/open?to=/orders/o1')
     const [, args] = mockQueryOne.mock.calls.at(-1)!
     expect(args[6]).toContain('/open?to=/orders/o1')
+    vi.unstubAllEnvs()
   })
 
   it('passes attachments through to sendMail', async () => {

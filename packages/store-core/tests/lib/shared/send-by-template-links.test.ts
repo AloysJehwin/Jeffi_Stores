@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 const sent = vi.hoisted(() => ({ fetch: vi.fn() }))
 vi.mock('@jeffi/resilience', () => ({ resilientFetch: sent.fetch }))
@@ -22,9 +22,11 @@ const A = 'https://admin-acme.example.in'
 const body = () => JSON.parse(sent.fetch.mock.calls.at(-1)![2].body)
 
 beforeEach(() => {
+  vi.stubEnv('PLATFORM_ROOT_DOMAIN', 'example.in')
   sent.fetch.mockReset()
   sent.fetch.mockResolvedValue({ ok: true, json: async () => ({ id: 'm1', status: 'sent' }) })
 })
+afterEach(() => vi.unstubAllEnvs())
 
 describe('sendByTemplate and links into the admin', () => {
   it('sends WhatsApp links and buttons through the hand-over page', async () => {

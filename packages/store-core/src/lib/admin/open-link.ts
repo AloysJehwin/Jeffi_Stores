@@ -1,8 +1,15 @@
 // Links into the admin from outside it (mails, WhatsApp) go through its hand-over page, /open?to=<path> on an admin
 // host (/admin/open locally), which gives the page to an admin already open (components/admin/pwa/OpenHandoff).
 
-/** An admin host serves the panel at its root (lib/shared/admin-path). */
-const ADMIN_HOST = /^admin[.-]/i
+// Our admin hosts serve the panel at their root (lib/shared/admin-path): the platform's admin.<root> and a store's
+// admin-<slug>.<root>, admin.localhost and admin-<slug>.localhost in dev. Any other admin.* host is another company's
+// (admin.google.com) or a shop's own domain. Mail links are built on PLATFORM_DOMAIN, hosts read PLATFORM_ROOT_DOMAIN.
+const roots = () => {
+  const env = [process.env.PLATFORM_ROOT_DOMAIN, process.env.PLATFORM_DOMAIN].filter((r): r is string => !!r)
+  return [...(env.length ? env : ['jeffistores.in']), 'localhost'].map(r => r.toLowerCase())
+}
+const ourAdminHost = (host: string) =>
+  roots().some(r => host === `admin.${r}` || (host.endsWith(`.${r}`) && /^admin-[a-z0-9-]+$/.test(host.slice(0, -r.length - 1))))
 
 // The bare panel, sign-in, invitations, one-time links, files and the API open where they point.
 const ROOT = /^\/(?:admin\/?)?$/
@@ -28,7 +35,7 @@ export function viaOpen(href: string): string {
   } catch {
     return href
   }
-  if ((u.protocol !== 'https:' && u.protocol !== 'http:') || !ADMIN_HOST.test(u.hostname) || u.username || u.password) return href
+  if ((u.protocol !== 'https:' && u.protocol !== 'http:') || !ourAdminHost(u.hostname) || u.username || u.password) return href
   if (ROOT.test(u.pathname) || DIRECT.test(u.pathname) || ONE_TIME.test(u.search)) return href
   return `${u.origin}/open?to=${asQuery(u.pathname + u.search + u.hash)}`
 }

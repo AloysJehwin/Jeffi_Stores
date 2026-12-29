@@ -1,7 +1,13 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { viaOpen, viaOpenLinks, viaOpenText, viaOpenVars, openTarget, launchTarget, isOpenPage, takesLinks } from '@/lib/admin/open-link'
 
 const A = 'https://admin-acme.example.in'
+
+beforeEach(() => {
+  vi.unstubAllEnvs()
+  vi.stubEnv('PLATFORM_ROOT_DOMAIN', 'example.in')
+  vi.stubEnv('PLATFORM_DOMAIN', '')
+})
 
 describe('viaOpen', () => {
   it('sends a link to an admin page through the hand-over page, readable and whole', () => {
@@ -29,6 +35,25 @@ describe('viaOpen', () => {
       'not a link',
     ])
       expect(viaOpen(href)).toBe(href)
+  })
+
+  it("leaves the admin sites of other companies and a shop's own admin- domain alone", () => {
+    for (const href of [
+      'https://admin.google.com/ac/users',
+      'https://admin.shopify.com/store/acme/orders',
+      'https://admin-tools-shop.in/products/drill',
+      'https://admin-acme.example.in.evil.example/orders/o1',
+      'https://admin-acme.shop.example.in/orders/o1',
+    ])
+      expect(viaOpen(href)).toBe(href)
+    expect(viaOpenText('Users: https://admin.google.com/ac/users')).toBe('Users: https://admin.google.com/ac/users')
+  })
+
+  it('knows the store admins on the domain mail links are built with', () => {
+    vi.stubEnv('PLATFORM_ROOT_DOMAIN', '')
+    vi.stubEnv('PLATFORM_DOMAIN', 'other.in')
+    expect(viaOpen('https://admin-acme.other.in/orders/o1')).toBe('https://admin-acme.other.in/open?to=/orders/o1')
+    expect(viaOpen(`${A}/orders/o1`)).toBe(`${A}/orders/o1`)
   })
 })
 
