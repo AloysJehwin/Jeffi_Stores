@@ -133,6 +133,7 @@ export default function ControlsClient({
   // Source is either a fresh upload or an existing gallery image.
   const [imageSource, setImageSource] = useState<'upload' | 'gallery'>('upload')
   const [imageFile, setImageFile] = useState<File | null>(null)
+  const [imagePreview, setImagePreview] = useState<string | null>(null)
   const [imageSlot, setImageSlot] = useState('1')
   const [imageAlt, setImageAlt] = useState('')
   const [imageError, setImageError] = useState<string | null>(null)
@@ -144,6 +145,17 @@ export default function ControlsClient({
     image_url: string
     file_name: string
   } | null>(null)
+  // The picked file's preview address: made once, given back when another file takes its place.
+  useEffect(() => {
+    if (!imageFile) return setImagePreview(null)
+    const url = URL.createObjectURL(imageFile)
+    setImagePreview(url)
+    return () => URL.revokeObjectURL(url)
+  }, [imageFile])
+  const picked =
+    imageSource === 'upload'
+      ? imageFile && { name: imageFile.name, url: imagePreview }
+      : selectedGallery && { name: selectedGallery.file_name, url: selectedGallery.thumbnail_url || selectedGallery.image_url }
   const [applying, setApplying] = useState(false)
   const [applyError, setApplyError] = useState<string | null>(null)
   const [applySuccess, setApplySuccess] = useState<string | null>(null)
@@ -1015,26 +1027,17 @@ export default function ControlsClient({
                         </div>
 
                         {/* Selected preview (shared for both sources) */}
-                        {(imageSource === 'upload' && imageFile) || (imageSource === 'gallery' && selectedGallery) ? (
+                        {picked ? (
                           <div className="flex items-center gap-3">
-                            <div className="relative w-20 h-20 rounded-lg overflow-hidden border border-border-default shrink-0">
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img
-                                src={
-                                  imageSource === 'upload' && imageFile
-                                    ? URL.createObjectURL(imageFile)
-                                    : selectedGallery!.thumbnail_url || selectedGallery!.image_url
-                                }
-                                alt={imageSource === 'upload' && imageFile ? imageFile.name : selectedGallery!.file_name}
-                                className="w-full h-full object-cover"
-                              />
-                            </div>
+                            <div
+                              role="img"
+                              aria-label={picked.name}
+                              className="w-20 h-20 rounded-lg border border-border-default bg-cover bg-center shrink-0"
+                              style={picked.url ? { backgroundImage: `url(${JSON.stringify(picked.url)})` } : undefined}
+                            />
                             <div className="min-w-0">
-                              <p
-                                title={imageSource === 'upload' && imageFile ? imageFile.name : selectedGallery!.file_name}
-                                className="text-sm text-foreground truncate"
-                              >
-                                {imageSource === 'upload' && imageFile ? imageFile.name : selectedGallery!.file_name}
+                              <p title={picked.name} className="text-sm text-foreground truncate">
+                                {picked.name}
                               </p>
                               <p className="text-xs text-foreground-muted">
                                 {imageSource === 'upload' ? t('controls.images.uploadedFile') : t('controls.images.fromGallery')}

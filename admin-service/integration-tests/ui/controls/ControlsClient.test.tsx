@@ -252,9 +252,13 @@ describe('ControlsClient', () => {
     fireEvent.change(input, { target: { files: [new File(['x'], 'doc.pdf', { type: 'application/pdf' })] } })
     expect(screen.getByText('"doc.pdf" — only JPEG, PNG, WebP allowed.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Apply to 2 products' })).toBeDisabled()
-    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:x' }))
+    let n = 0
+    const made = vi.fn(() => `blob:${++n}`)
+    const givenBack = vi.fn()
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: made, revokeObjectURL: givenBack }))
     fireEvent.change(input, { target: { files: [new File(['x'], 'new.png', { type: 'image/png' })] } })
     expect(screen.getByText('new.png')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'new.png' })).toHaveStyle({ backgroundImage: 'url("blob:1")' })
     fetchMock.mockImplementation(async (url: string, init?: any) => {
       if (url === '/api/admin/controls' && init?.method === 'POST') return json(true, { success: true, log_id: 'l7', status: 'queued', total: 1, skipped: 1 })
       if (url.includes('rollback?')) return json(true, { logs: [] })
@@ -272,6 +276,9 @@ describe('ControlsClient', () => {
     expect(post[1].body.get('operation')).toBe('set_images')
     expect(post[1].body.get('slot')).toBe('1')
     expect(post[1].body.get('image_0').name).toBe('new.png')
+    // One preview address per picked file, however often the page draws; given back once the file is gone.
+    expect(made).toHaveBeenCalledTimes(1)
+    expect(givenBack).toHaveBeenCalledWith('blob:1')
   })
 
   it('picks a gallery image for the replacement', async () => {
