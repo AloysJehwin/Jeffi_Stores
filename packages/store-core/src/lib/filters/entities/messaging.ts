@@ -1,7 +1,7 @@
 import { escapeLike, type FieldKeys, type FieldSql, type FilterEntity } from '@jeffi/list-filters'
 import { MESSAGING_FIELDS } from '../fields/messaging'
 import { localTime } from './shared'
-import { byAdmin, changedBy, lc } from './columns'
+import { byAdmin, changedBy, lc, needs } from './columns'
 
 // Messaging broadcasts (email_campaigns c). Template campaigns are email-only; library ones list
 // their channels (email / sms / whatsapp / push) as keys of c.channels.
@@ -44,7 +44,8 @@ export const MESSAGING_ENTITY: FilterEntity<MessagingKey> = {
     byAdmin('created_by', 'c.created_by'),
     changedBy(['email_campaigns'], 'c.id'),
     lc('subject', 'c.subject'),
-    lc('scheduled_at', 'c.scheduled_at', 'datetime'),
+    // Shown only while a campaign waits; a sent one's nowhere.
+    ...needs('mailer:write', lc('scheduled_at', 'c.scheduled_at', 'datetime')),
     lc('sent_at', 'c.sent_at', 'datetime'),
   ],
   fields: MESSAGING_FIELDS,

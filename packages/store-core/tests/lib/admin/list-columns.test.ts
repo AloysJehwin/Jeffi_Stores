@@ -124,6 +124,7 @@ const STRICTER: Record<string, Record<string, string>> = {
   returns: { phone: 'orders:read', ...same('returns:write', 'reviewed_at', 'reviewed_by', 'updated_at') },
   replacements: { phone: 'orders:read', ...same('replacements:write', 'reviewed_at', 'reviewed_by', 'updated_at') },
   reviews: { delivered_at: 'orders:read', updated_at: 'reviews:write' },
+  messaging: { scheduled_at: 'mailer:write' },
   pickups: same('warehouses:write', 'warehouse', 'pickup_slot', 'packages', 'cancelled_at'),
   'amazon.listings': same('merchant_sync:write', 'asin', 'parent_sku', 'price', 'issues', 'synced_at'),
   wallet: same('delhivery:write', 'payment_ref', 'note'),
