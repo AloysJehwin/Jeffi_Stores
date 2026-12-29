@@ -7,6 +7,7 @@ import { askedBack, besides, takenOff } from '@controller/lib/outreach/build/lea
 import { stylesFor } from '@controller/lib/outreach/build/sketch-copy'
 import { contactFacts, factStatsOf, heldBrief, isFactStat, knownFacts, mergeFacts, mergeStats, ownStatsIn, readFacts, studioFactsOf } from '@controller/lib/outreach/build/facts'
 import { templateReady } from '@/lib/site/themes/pages'
+import type { BuildSeed } from '@controller/lib/outreach/build/patch'
 
 // The build's pure parts: the progressive brief, the one-run-plus-one-queued rule, the sketch's theme pick, and
 // routing a spoken change to a section when the AI can't.
@@ -125,6 +126,9 @@ describe('real data from the lead', () => {
   it('names the directory a rating comes from, never Google for another one', () => {
     const jd = readFacts({ google_rating: '4.7', review_count: 120, rating_source: 'Just Dial' })
     expect(jd).toEqual({ rating: 4.7, reviewCount: 120, ratingSource: 'Justdial' })
+    // The call's notes come as a BuildSeed, with the seed's spelling.
+    const seed: BuildSeed = { rating: 4.2, reviewCount: 30, ratingSource: 'Just Dial' }
+    expect(readFacts(seed)).toEqual({ rating: 4.2, reviewCount: 30, ratingSource: 'Justdial' })
     expect(factStatsOf(jd)).toEqual([
       { value: '4.7★', label: 'on Justdial' },
       { value: '120', label: 'Justdial reviews' },

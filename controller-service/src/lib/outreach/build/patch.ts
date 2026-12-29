@@ -31,6 +31,8 @@ export interface BuildSeed {
   /** Real data from the lead (see build/facts.ts): Google rating and review count, years running, the map link, notes about the business. */
   rating?: number | string
   reviewCount?: number | string
+  /** Where rating and count were given when not Google (the call's `rating_source`): "Justdial", "Zomato"; none means Google. */
+  ratingSource?: string
   yearsRunning?: number | string
   mapsUrl?: string
   notes?: string
