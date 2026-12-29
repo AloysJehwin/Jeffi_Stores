@@ -1,7 +1,10 @@
 # Jeffi Stores with a database of its own
 
-Plan, 29 Dec 2026. Nothing here is built. The founder decides the layout (B, C or D below), the four points under
-"To decide" and when.
+Plan, 29 Dec 2026. Nothing here is built.
+
+**Founder, 29 Dec: not now.** Jeffi Stores stays on the core and in the one database (layout A). Only the managed
+Postgres move goes ahead, then the core goes to 16 GB (`deploy/azure/postgres/README.md`, "The 16 GB core"). The
+plan is kept for later: the layout (B, C, D or E below), the four points under "To decide" and when stay open.
 
 ## Why
 
@@ -164,13 +167,98 @@ Prices: Azure's retail list for Central India (25 Dec 2026) and our AWS price ta
 | B. A second database on the same managed server | ₹0: Azure bills the server, not databases | **recommended**; on the Azure credit |
 | C. A second managed server | about ₹17,800 (a second `Standard_D2ds_v5` like the first; Central India offers us nothing smaller) | isolation that today's load doesn't need (the database averages about a third of a vCPU) |
 | D. Its own store server, like a paying store | AWS, paid in cash: about ₹2,900 (t4g.medium) to ₹5,100 (t4g.large) with disk and address | store servers run in us-east-1, half a world from shoppers in India and from the control plane on the Azure core; also lifts the rule that nothing is provisioned for the flagship |
+| E. Its own Azure server for the shop, the database as B (or C) | about ₹3,960 for the server; the core shrinks by ₹1,940, then ₹4,097 | below, "Jeffi Stores on its own Azure server" |
 
 The code work is the same for B, C and D; D adds provisioning Jeffi Stores as a store and moving its hosts to the AWS
 edge. B becomes C later by the same move with another endpoint.
 
+## Jeffi Stores on its own Azure server (layout E)
+
+The founder's idea (29 Dec): Jeffi Stores as a tenant on Azure with a server and a managed database of its own, so the
+core keeps only the platform (the controller with the ecom portal, which are one app:
+`packages/store-core/src/lib/service-routing.ts:9`) and shrinks. Measured and priced on 29 Dec; nothing built.
+
+**Azure provisioning today.**
+- Built: the core, its network, Key Vault and backups (`deploy/azure/`); the managed Postgres, ready to create
+  (`deploy/azure/postgres/`); one k3s cluster across both clouds, AWS nodes joining the Azure core over Tailscale
+  (`packages/store-core/src/lib/k8s/node-user-data.ts`); in the controller, `tenants.cloud` (only Jeffi Stores' row
+  says `azure`), the Infrastructure page's nodes and Azure costs, and Azure team access.
+- Not built (Track D of `docs/plans/CONTROLLER_PANEL_PLAN.md`, phase 5): the provisioning engine has an AWS provider
+  (EC2, EBS, S3, RDS, Route 53) and a stub only (`controller-service/src/lib/provisioning/index.ts`), `compute_prices`
+  holds AWS prices only, and a node's join reads its token from AWS Secrets Manager.
+- The controller never provisions Jeffi Stores (`kind = 'flagship'`), so its server is built like the core, with Bicep
+  and cloud-init. Track D is not needed for it.
+
+**What the core runs** (29 Dec, 09:00 IST, `kubectl top`; the cluster has two nodes, the core and the AWS edge, and no
+store has pods of its own):
+
+| Part | Memory in use | CPU requested |
+| --- | --- | --- |
+| The shop: storefront, admin, business (2 pods each) | 1.9 GiB | 0.34 vCPU |
+| Messaging, documents | 0.3 GiB | 0.10 vCPU |
+| The platform: controller, AI gateway, voice, Showcase, public API, mobile, Redis | 2.6 GiB | 1.00 vCPU |
+| The database pod | 2.3 GiB | 0.50 vCPU |
+| Monitoring, system, cert-manager | 3.7 GiB | 0.43 vCPU |
+| k3s, containerd, the OS | about 3.2 GiB | |
+| **The node** | **14.0 of 31.3 GiB** | **2.37 of 4 vCPU** |
+
+**What moves: the shop.** Messaging and documents serve the platform too (the controller sends through them), so they
+stay on the core until Jeffi Stores has its own database; then it gets pods of its own for them, pinned to it, as
+every store's workload has.
+
+**The core afterwards** (the database managed, the shop moved): about 9.8 GiB in use, about 10.5 GiB at the week's
+peaks, 1.53 vCPU requested.
+- `D4ps_v6` (4 vCPU, 16 GiB) fits at once, about 3 GiB under the 85% line.
+- `E2ps_v6` (2 vCPU, 16 GiB) fits the memory and the requests (1.6 allowed; 1.23 with the AI gateway asking 0.05 a
+  pod), but the peaks at :00 and :30 are the cron jobs' pods, which stay on the core: `E2ps_v6` after the cron change.
+
+**Jeffi Stores' server:** `Standard_D2ps_v6` (2 vCPU, 8 GiB, Arm like the core, so the same images run).
+- Load: the shop's 1.9 GiB, about 0.8 GiB for k3s and the OS, about 4 GiB during a release, under the 6.8 GiB line.
+- Open to our subscription without a zone, as the core is (`az vm list-skus`, 29 Dec). `D2pls_v6` (4 GiB) is closed to
+  us in Central India, and `B2pls_v2` (4 GiB, burstable) is too tight for a release.
+- Labelled like a store's own server (`jeffi.io/role=dedicated`, `jeffi.io/tenant=platform`, the same taint).
+- It joins as an agent over Tailscale, so the AWS edge reaches its pods too.
+- It has its own public IP and Traefik (as the AWS edge has, `deploy/k8s/edge/traefik-edge.yaml`) for Jeffi Stores'
+  hosts, plus a CoreDNS and a Redis of its own. The shop then keeps selling while the core restarts or is resized.
+  While the core is down it can't be rescheduled, and calls to the platform (AI, messages) wait.
+
+**Prices** (Azure's retail list for Central India, 29 Dec, at ₹92.9 to the dollar):
+
+| Item | A month |
+| --- | --- |
+| Jeffi Stores' server, `D2ps_v6` | ₹3,134 ($33.73) |
+| Its disk, 64 GiB Standard SSD (E6) | ₹490 |
+| Its public IP | ₹339 |
+| **Jeffi Stores' server, all in** | **₹3,963** |
+| The core: `E4ps_v6` (today), `D4ps_v6`, `E2ps_v6` | ₹8,206, ₹6,266, ₹4,110 |
+| A managed Postgres server (`D2ds_v5`, 64 GB) | about ₹17,800 |
+
+**A month in all, with the managed Postgres move:**
+
+| Layout | Core | Jeffi Stores' server | Databases | Total |
+| --- | --- | --- | --- | --- |
+| One core (the current plan) | ₹8,206; ₹6,266 after 3 to 4 weeks | | ₹17,800 | ₹26,006; then ₹24,066 |
+| E with B (its database on the shared managed server) | ₹6,266; ₹4,110 after the cron change | ₹3,963 | ₹17,800 | ₹28,029; then ₹25,873 |
+| E with C (a managed server of its own) | the same | ₹3,963 | ₹35,600 | ₹45,829; then ₹43,673 |
+
+E with B costs about ₹1,800 to ₹2,000 a month more than one core, and once the core is `E2ps_v6` about the same as
+today's core with the managed database. C doubles the database bill for isolation the load doesn't need. A second
+node also pulls the images from ECR: a little more AWS traffic, a few hundred rupees a month at most.
+
+**What it takes:** no application code while the shop's pods stay unpinned (they serve by host, as today).
+- A Bicep module for the server (from `deploy/azure/modules/core-vm.bicep`) and cloud-init that joins k3s as an agent.
+  The join token comes from Key Vault through the server's managed identity (the AWS join reads Secrets Manager).
+- In the Azure overlay, the shop's three Deployments move to the new node, with Traefik, CoreDNS and Redis there.
+  In Route 53, `admin`, `business` and `origin` (CloudFront's origin for the root and `www`) point to its IP.
+- Then `core-resize.sh Standard_D4ps_v6`.
+- About 3 to 4 days. Nothing goes down: the shop's pods roll over (two of each), and DNS moves on a short TTL.
+- Pinning the shop to Jeffi Stores (`SERVICE_TENANT_SLUG`), and its own messaging and documents, need it to have a
+  store context: that is the database work above (about 11 days for B).
+- The founder: yes to the server's price and its region (Central India, as the core).
+
 ## To decide
 
-1. **Layout:** B, C or D.
+1. **Layout:** B, C, D or E.
 2. **Staff:** the controller signs in against `admins` and `auth_sessions` in the main database. After the move they
    are two lists: the controller's staff in the main database, the store's staff in its own. Proposed: copy every
    member to both at the move, then each side manages its own.
@@ -204,7 +292,10 @@ day; D adds 3 to 5 days.
 ## Order
 
 1. The managed Postgres move (`deploy/azure/postgres/README.md`), one change at a time.
-2. The four decisions above.
-3. The code change, released dark, after the folder move of the 28 Dec round, so the same files aren't worked on
+2. For E: Jeffi Stores' server and the shop's move once the switch has settled, then the core to `D4ps_v6`.
+3. The four decisions above.
+4. The code change, released dark, after the folder move of the 28 Dec round, so the same files aren't worked on
    twice.
-4. The rehearsal, then the move on a quiet night.
+5. The rehearsal, then the move on a quiet night. For E, the shop is then pinned to Jeffi Stores, with messaging and
+   documents of its own.
+6. For E: the core to `E2ps_v6` after the cron change.

@@ -10,7 +10,7 @@ PostgreSQL flexible server, `jeffi-prod-pg`, with a private address in the core'
 | The move | `deploy/azure/pg-managed/` (`rehearse.sh`, `switch.sh`, `back.sh`) |
 | Alerts | `deploy/azure/postgres/alerts.bicep`, made by `apply.sh` once `PG_ALERT_EMAILS` names who gets them |
 | A server abroad for a while | `apply.sh` with `PG_LOCATION` (`region-net.bicep`), `route.sh`, `retire.sh`: [Another region now](#another-region-now-central-india-later) |
-| The core's size afterwards | `deploy/azure/core-resize.sh`: [Half the core](#half-the-core) |
+| The core's size afterwards | `deploy/azure/core-resize.sh`: [The 16 GB core](#the-16-gb-core) |
 | Who does what, and when | [Runbook](#runbook), then [Afterwards](#afterwards) |
 
 ## The one switch
@@ -219,7 +219,8 @@ founder tells to. Each live change waits for its typed word.
 | T + 19 | the checks below, then thaw (`thaw`) | operator | 3 to 5 min | shops back |
 | T + 24 | smoke, finish (the backup job runs on) | operator | 5 to 15 min | nothing |
 | the next day | alerts quiet, the console's login watch, Coroot's error rates, one 4-hourly backup of the managed server | operator | | |
-| 14 days on | retire the pod ([Afterwards](#afterwards)) | operator, founder's yes | a release | nothing |
+| 7 to 14 days on | retire the pod ([Afterwards](#afterwards)), the earliest once its conditions hold | operator, founder's yes | a release | nothing |
+| 7 days later | the core to 16 GB ([The 16 GB core](#the-16-gb-core)) | operator, founder's yes | 5 to 10 min | every shop down |
 
 About 15 minutes without shops (12 to 18): the freeze scales every Deployment to zero, the platform's and the stores'.
 Webhooks sent in those minutes fail and rely on their senders retrying them.
@@ -251,7 +252,7 @@ price list, 25 Dec 2026):
 | Maintenance | Sunday 20:30 UTC, Monday 02:00 IST | quiet hours; a change takes effect from the month after the next notice | |
 | The switch | a weekday night at 02:00 IST, not the maintenance night, a release day or a sale; founder reachable | about 15 minutes without shops | |
 | Alert mail | nobody (no alert rules) | the founder names who gets them | under $1 a month |
-| Retiring the pod | 14 days after the switch | until then `back.sh` copies back without loss | the pod's disk, about $10 a month |
+| Retiring the pod | 7 to 14 days after the switch | until then `back.sh` copies back without loss; the core can't go to 16 GB before | the pod's disk, about $10 a month |
 
 Server and storage come to about $192 a month, against about $72 planned in November for B2s; the pod costs only its
 disk today.
@@ -323,19 +324,40 @@ promoted; "promote to primary" needs virtual endpoints, whose host names the ser
 cover; and a direct copy between two managed servers needs a second name, which `target.sh`, CI and the services'
 URLs don't know. This way every step ends in a state that has run before, and two short downtimes are the price.
 
-## Half the core
+## The 16 GB core
 
-`bash deploy/azure/core-resize.sh Standard_E2ps_v6` (2 vCPU, 16 GB, half of today's `Standard_E4ps_v6`) checks the
-size against the load since `SINCE` (default the last 7 days): average CPU at most half the new vCPUs, the 95th
-percentile of the 5-minute peaks within them, memory in use at its peak at most 85% of the new memory. It also reads
-the requests of the pods on the core with kubectl (`AZ_KUBECONFIG`, default `~/.kube/jeffi-azure.yaml`; node
-`K8S_NODE`, default `core`): at most 80% of the new size, because the scheduler leaves a pod waiting where its requests
-don't fit, and the rest is for a release's extra pod. Today's load doesn't fit: the pod's database is on the core, and
-even without it the CPU requests are above 1.6 vCPU, 80% of 2. The peaks at :00 and :30, about 50 job pods at once, end
-with the release that brings the cron runner. Once the database runs on the managed server and the pod is retired,
-`SINCE` set to the later of the two days measures what is left; `Standard_D4ps_v6` (4 vCPU, 16 GB) is the middle way.
-`--apply` (typed: the size) restarts the VM, 5 to 10 minutes without the platform; the way back is the same script with
-the old size.
+Founder, 29 Dec: once the database runs on the managed server, the core goes from 32 GB to 16 GB, with everything
+else on it as today, Jeffi Stores included. Azure offers both 16 GB sizes as a resize of the running core, and
+`Standard_E4ps_v6` back (`az vm list-vm-resize-options`, 29 Dec). Pay-as-you-go in Central India:
+
+| Size | vCPU | Memory | A month | Saves |
+| --- | --- | --- | --- | --- |
+| `Standard_E4ps_v6` (today) | 4 | 32 GB | $88.33 | |
+| `Standard_D4ps_v6` | 4 | 16 GB | $67.45 | $20.88 (₹1,940) |
+| `Standard_E2ps_v6` | 2 | 16 GB | $44.24 | $44.09 (₹4,097) |
+
+`core-resize.sh` checks the size against the load since `SINCE` (default the last 7 days): average CPU at most half the
+new vCPUs, the 95th percentile of the 5-minute peaks within them, memory in use at its peak at most 85% of the new
+memory. It also reads the requests of the pods on the core with kubectl (`AZ_KUBECONFIG`, default
+`~/.kube/jeffi-azure.yaml`; node `K8S_NODE`, default `core`): at most 80% of the new size, because the scheduler leaves
+a pod waiting where its requests don't fit.
+
+In order:
+1. **The pod retired** (Afterwards), the earliest 7 days after the switch. Until then it holds about 2.3 GB (3 GB
+   requested), and the check refuses both sizes: last week's peak was 14.5 GB in use, and 85% of 16 GB is 13.6.
+2. **A release's extra pods.** Every Deployment starts its new pod before the old one stops (`maxSurge: 1`,
+   `maxUnavailable: 0`), about 3 GB more while they all roll. The six with two pods (storefront, admin, business,
+   controller, AI gateway, public API) change to `maxSurge: 0`, `maxUnavailable: 1`: one pod serves while the other is
+   replaced, and a release adds about 1 GB. One-pod services keep the surge, or they would be down.
+3. **Seven days measured** without the pod: `SINCE=<the day it was retired>`.
+4. **The dry run, smaller size first.** `bash deploy/azure/core-resize.sh Standard_E2ps_v6` passes once the scheduled
+   jobs run from one permanent runner instead of 83 CronJobs (no more 50 pods at once at :00 and :30) and the CPU
+   requests are under 1.6 vCPU: 1.86 today without the pod, of which the AI gateway asks 0.4 and uses about 0.004.
+   Otherwise `Standard_D4ps_v6`, which fits once the pod is gone: about 12.3 of the 13.6 GB allowed at last week's peak.
+5. **The resize** on a weekday night at 02:00 IST, `--apply` (typed: the size): one restart, 5 to 10 minutes without
+   the platform, every shop included. The way back is the same script with `Standard_E4ps_v6`, the same restart.
+
+Afterwards Coroot shows the node's memory. In use above 85% for days, or pods waiting for room: the way back.
 
 ## Afterwards
 
