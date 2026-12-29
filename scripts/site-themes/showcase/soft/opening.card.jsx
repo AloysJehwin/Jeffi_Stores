@@ -1,4 +1,4 @@
-// label: One large white rounded card floating on a soft band: the picture inset with rounded corners, the headline and the actions beside it
+// label: One large white rounded card floating on a soft band: the picture inset with rounded corners, the headline and the actions beside it; on a phone the words come first, the picture under them
 // needs: photo
 export default function Section() {
   return (
@@ -10,16 +10,7 @@ export default function Section() {
               <BusinessPicture index={0}>
                 {p => (
                   <div className={p.image ? "mx-auto grid max-w-6xl overflow-hidden rounded-[2rem] bg-white shadow-xl shadow-primary-900/5 md:grid-cols-2" : "mx-auto max-w-4xl rounded-[2rem] bg-white text-center shadow-xl shadow-primary-900/5"}>
-                    {p.image && (
-                      <div className="p-3 sm:p-4">
-                        <div className="relative aspect-[16/9] overflow-hidden rounded-[1.5rem] bg-primary-50 md:aspect-auto md:h-full md:min-h-[26rem]">
-                          <div className="absolute inset-0">
-                            <Image src={p.image} alt={p.alt} aspect="auto" fit="cover" sizes="(min-width: 768px) 50vw, 100vw" priority className="h-full w-full object-cover" />
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                    <div className={p.image ? "flex flex-col justify-center px-6 pb-8 pt-3 sm:px-10 sm:pb-10 md:py-12" : "px-6 py-12 sm:px-12 md:py-16"}>
+                    <div className={p.image ? "flex flex-col justify-center px-6 pb-3 pt-8 sm:px-10 sm:pt-10 md:py-12" : "px-6 py-12 sm:px-12 md:py-16"}>
                       <Reveal effect="fade-up">
                         <h1 className="break-words font-display text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl text-balance">{w.headline}</h1>
                         <p className={p.image ? "mt-5 max-w-prose text-lg leading-relaxed text-secondary-900/90 text-pretty" : "mx-auto mt-5 max-w-prose text-lg leading-relaxed text-secondary-900/90 text-pretty"}>{w.lead}</p>
@@ -45,6 +36,15 @@ export default function Section() {
                         {b.location && <span className="rounded-full bg-primary-50 px-3.5 py-1 text-sm font-medium text-primary-700">{b.location}</span>}
                       </p>
                     </div>
+                    {p.image && (
+                      <div className="p-3 sm:p-4 md:order-first">
+                        <div className="relative aspect-[16/9] overflow-hidden rounded-[1.5rem] bg-primary-50 md:aspect-auto md:h-full md:min-h-[26rem]">
+                          <div className="absolute inset-0">
+                            <Image src={p.image} alt={p.alt} aspect="auto" fit="cover" sizes="(min-width: 768px) 50vw, 100vw" priority className="h-full w-full object-cover" />
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
               </BusinessPicture>

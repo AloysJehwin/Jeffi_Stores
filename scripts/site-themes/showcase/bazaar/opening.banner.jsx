@@ -9,7 +9,7 @@ export default function Section() {
             <section className="bg-primary-700 text-white">
               <BusinessPicture index={0}>
                 {p => p.image && (
-                  <div className="relative aspect-[16/9] overflow-hidden bg-primary-800 md:aspect-[21/9]">
+                  <div className="relative aspect-[16/9] overflow-hidden bg-primary-800 md:aspect-[3/1]">
                     <div className="absolute inset-0">
                       <Image src={p.image} alt={p.alt} aspect="auto" fit="cover" sizes="100vw" priority className="h-full w-full object-cover" />
                     </div>
