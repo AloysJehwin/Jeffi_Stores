@@ -96,6 +96,9 @@ jobs:
             sleep 2
           done
           [ "$code" != 000 ] || exit 1
+          # A redirect names the host without its port, as on live: port 80 leads to the app too.
+          sudo iptables -t nat -A OUTPUT -d 127.0.0.1 -p tcp --dport 80 -j REDIRECT --to-ports ${{ matrix.port }}
+          sudo ip6tables -t nat -A OUTPUT -d ::1 -p tcp --dport 80 -j REDIRECT --to-ports ${{ matrix.port }} || true
           node tests/phone-pictures/shoot.mjs ${{ matrix.walks }} | tee shots.log
       - if: always()
         name: Logs, with the app's last lines when something failed

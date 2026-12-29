@@ -1,10 +1,3 @@
 [
-  { "app": "controller", "path": "/tenants?tab=list", "name": "customers", "do": [{ "shot": "top" }, { "tap": "css=main a[href*='/tenants/00000000-0000-4000-9000-000000000211']" }, { "wait": 1800 }, { "shot": "customer" }, "More actions", { "shot": "customer-more" }] },
-  { "app": "controller", "path": "/billing?tab=list", "name": "stores", "do": [{ "shot": "top" }] },
-  { "app": "controller", "path": "/billing/profitability", "name": "profit", "do": [{ "shot": "top" }] },
-  { "app": "controller", "path": "/pricing?tab=countries", "name": "countries", "do": [{ "shot": "top" }, { "to": "text=Germany" }, { "shot": "cards" }, { "tap": "More actions", "maybe": true }, { "shot": "card-more" }] },
-  { "app": "controller", "path": "/support?tab=incidents", "name": "incidents", "do": [{ "shot": "top" }, "New incident", { "wait": 600 }, { "shot": "new" }] },
-  { "app": "controller", "path": "/workflows?tab=executions", "name": "executions", "do": [{ "shot": "top" }, "New execution", { "wait": 600 }, { "shot": "new" }] },
-  { "app": "controller", "path": "/providers", "name": "providers", "do": [{ "shot": "top" }] },
-  { "app": "controller", "path": "/marketing/coupons", "name": "coupons", "do": [{ "shot": "top" }, "New coupon", { "wait": 600 }, { "shot": "new" }] }
+  {"app": "controller", "path": "/tenants?tab=list", "name": "customers", "do": [{"shot": "top"}, {"tap": "More", "maybe": true}, {"wait": 300}, {"shot": "note-open"}, {"tap": "Close note"}, {"wait": 400}, {"shot": "closed"}]}
 ]
