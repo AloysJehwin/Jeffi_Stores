@@ -327,8 +327,8 @@ URLs don't know. This way every step ends in a state that has run before, and tw
 ## The 16 GB core
 
 Founder, 29 Dec: once the database runs on the managed server, the core goes from 32 GB to 16 GB, with everything
-else on it as today, Jeffi Stores included. Azure offers both 16 GB sizes as a resize of the running core, and
-`Standard_E4ps_v6` back (`az vm list-vm-resize-options`, 29 Dec). Pay-as-you-go in Central India:
+else on it as today, Jeffi Stores included. Azure offers both 16 GB sizes as a resize of the running core
+(`az vm list-vm-resize-options`, 29 Dec). Pay-as-you-go in Central India:
 
 | Size | vCPU | Memory | A month | Saves |
 | --- | --- | --- | --- | --- |
@@ -344,18 +344,22 @@ a pod waiting where its requests don't fit.
 
 In order:
 1. **The pod retired** (Afterwards), the earliest 7 days after the switch. Until then it holds about 2.3 GB (3 GB
-   requested), and the check refuses both sizes: last week's peak was 14.5 GB in use, and 85% of 16 GB is 13.6.
-2. **A release's extra pods.** Every Deployment starts its new pod before the old one stops (`maxSurge: 1`,
-   `maxUnavailable: 0`), about 3 GB more while they all roll. The six with two pods (storefront, admin, business,
-   controller, AI gateway, public API) change to `maxSurge: 0`, `maxUnavailable: 1`: one pod serves while the other is
-   replaced, and a release adds about 1 GB. One-pod services keep the surge, or they would be down.
+   requested), and the check refuses both sizes: 14.6 GB in use at the peak (dry run, 29 Dec), over 13.6 (85% of
+   16 GB).
+2. **Less room taken by a release** (recommended, in any release before the resize). Every Deployment starts its new
+   pod before the old one stops (`maxSurge: 1`, `maxUnavailable: 0`), about 3 GB more while they all roll. The six
+   with two pods (storefront, admin, business, controller, AI gateway, public API) change to `maxSurge: 0`,
+   `maxUnavailable: 1`: one pod serves while the other is replaced, and a release adds about 1 GB. One-pod services
+   keep the surge, or they would be down.
 3. **Seven days measured** without the pod: `SINCE=<the day it was retired>`.
-4. **The dry run, smaller size first.** `bash deploy/azure/core-resize.sh Standard_E2ps_v6` passes once the scheduled
-   jobs run from one permanent runner instead of 83 CronJobs (no more 50 pods at once at :00 and :30) and the CPU
-   requests are under 1.6 vCPU: 1.86 today without the pod, of which the AI gateway asks 0.4 and uses about 0.004.
-   Otherwise `Standard_D4ps_v6`, which fits once the pod is gone: about 12.3 of the 13.6 GB allowed at last week's peak.
+4. **The dry run.** `bash deploy/azure/core-resize.sh Standard_D4ps_v6` fits once the pod is gone: about 12.4 of the
+   13.6 GB allowed at last week's peak; the CPU fits already. `Standard_E2ps_v6` (2 vCPU) needs more first: the
+   scheduled jobs from one permanent runner instead of 83 CronJobs (the 5-minute peaks are 2.99 vCPU, mostly the 50
+   cron pods at once at :00 and :30) and the CPU requests under 1.6 vCPU (1.86 without the pod; the AI gateway asks
+   0.4 and uses about 0.004). So `Standard_D4ps_v6` first; `Standard_E2ps_v6` only once a later dry run passes.
 5. **The resize** on a weekday night at 02:00 IST, `--apply` (typed: the size): one restart, 5 to 10 minutes without
-   the platform, every shop included. The way back is the same script with `Standard_E4ps_v6`, the same restart.
+   the platform, every shop included. The way back is the same script with `Standard_E4ps_v6`, the same restart, if
+   Azure has the room then: Central India is short of capacity, and the script checks first.
 
 Afterwards Coroot shows the node's memory. In use above 85% for days, or pods waiting for room: the way back.
 
