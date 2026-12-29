@@ -189,6 +189,7 @@ const REPLY_OUTPUTS = [
   { key: 'hasMedia', type: 'boolean', help: 'True when the reply carried media.' },
   { key: 'messageId', type: 'string', help: 'The provider message id of the reply.' },
   { key: 'sent', type: 'boolean', help: 'Whether the question went out (false: held back, the run takes "timeout").' },
+  { key: 'error', type: 'string', help: 'On the error exit: why our message did not arrive, in plain words (not on WhatsApp, phone off…).' },
 ] as const
 
 const WA_OPERATIONS: readonly OperationSpec[] = [
@@ -252,6 +253,14 @@ const WHATSAPP: NodeSpec = {
       displayOptions: forOps(['send_template']),
     },
     { key: 'timeoutMinutes', label: 'Time out after (minutes)', kind: 'minutes', required: true, default: 1440, displayOptions: forOps(['send_and_wait', 'wait_reply']) },
+    {
+      key: 'endIfUndelivered',
+      label: 'End if our message does not arrive',
+      kind: 'boolean',
+      default: false,
+      help: 'When on: if the message this step is about fails, or still shows only "sent" an hour later, the step takes the error exit and says why. For "Wait for reply" that is the last message sent to them.',
+      displayOptions: forOps(['send_and_wait', 'wait_reply']),
+    },
     ...TOOL_FIELDS,
   ],
 }
@@ -328,7 +337,7 @@ const ASK: NodeSpec = {
   label: 'Ask on WhatsApp and wait',
   category: 'message',
   description:
-    'Asks one question on WhatsApp (a free answer, reply buttons or a list) and waits for the answer. Answered, no answer in time, stopped (they opted out) and failed (it could not be asked) each have their own exit. The answer is kept on the contact.',
+    'Asks one question on WhatsApp (a free answer, reply buttons or a list) and waits for the answer. Answered, no answer in time, stopped (they opted out) and failed (it could not be asked, or it did not arrive) each have their own exit. The answer is kept on the contact.',
   app: 'WhatsApp',
   icon: 'brand-whatsapp',
   ports: ['answered', 'no_answer', 'stopped', 'failed'],
@@ -344,7 +353,7 @@ const ASK: NodeSpec = {
     { key: 'via', type: 'string', help: '"question", or "template" when the chat was closed and the template went.' },
     { key: 'reminded', type: 'boolean', help: 'True when the reminder went.' },
     { key: 'reason', type: 'string', help: 'Why it stopped: opted_out, suppressed or taken_over; "timeout" on no answer.' },
-    { key: 'error', type: 'string', help: 'Why it could not ask (failed exit).' },
+    { key: 'error', type: 'string', help: 'Why it could not ask, or why the question did not arrive, in plain words (failed exit).' },
   ],
   fields: [
     TO,

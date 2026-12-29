@@ -230,9 +230,20 @@
         }
       }
     },
+    "whatsapp": {
+      "fields": {
+        "endIfUndelivered": {
+          "label": "End if our message does not arrive",
+          "help": "When on: if the message this step is about fails, or still shows only \"sent\" an hour later, the step takes the error exit and says why. For \"Wait for reply\" that is the last message sent to them."
+        }
+      },
+      "outputs": {
+        "error": "On the error exit: why our message did not arrive, in plain words (not on WhatsApp, phone off…)."
+      }
+    },
     "whatsappAsk": {
       "label": "Ask on WhatsApp and wait",
-      "description": "Asks one question on WhatsApp (a free answer, reply buttons or a list) and waits for the answer. Answered, no answer in time, stopped (they opted out) and failed (it could not be asked) each have their own exit. The answer is kept on the contact.",
+      "description": "Asks one question on WhatsApp (a free answer, reply buttons or a list) and waits for the answer. Answered, no answer in time, stopped (they opted out) and failed (it could not be asked, or it did not arrive) each have their own exit. The answer is kept on the contact.",
       "fields": {
         "question": {
           "help": "Up to 1024 characters, in the language the person speaks."
@@ -291,7 +302,7 @@
         "via": "\"question\", or \"template\" when the chat was closed and the template went.",
         "reminded": "True when the reminder went.",
         "reason": "Why it stopped: opted_out, suppressed or taken_over; \"timeout\" on no answer.",
-        "error": "Why it could not ask (failed exit)."
+        "error": "Why it could not ask, or why the question did not arrive, in plain words (failed exit)."
       }
     },
     "emailSend": {
@@ -461,6 +472,7 @@
             "webhook": "Webhook received",
             "workflowFinished": "Another workflow finished",
             "approvalDecided": "Approval decided",
+            "messageFailed": "Our message did not arrive",
             "custom": "Custom event (by name)"
           }
         },
@@ -503,6 +515,7 @@
             "sitePublished": "Showcase site published",
             "agentFinished": "AI agent finished",
             "webhook": "Webhook received",
+            "messageFailed": "Our message did not arrive",
             "custom": "Custom event (by name)"
           }
         }

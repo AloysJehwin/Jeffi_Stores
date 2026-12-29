@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { api } from '@/components/admin/kit/core'
+import Toggle from '@/components/ui/Toggle'
 import { EXEC_API } from './types'
 
 export type DndEvidence = 'consent' | 'checked'
@@ -45,10 +46,9 @@ export default function DndTick({ standing, evidence, onChange, disabled }: { st
     <fieldset className="mt-1.5 min-w-0" data-testid="dnd-tick">
       <legend className="text-xs text-amber-700 dark:text-amber-400">{t('unchecked')}</legend>
       {(['consent', 'checked'] as const).map(e => (
-        <label key={e} className="flex min-h-8 items-center gap-2 text-xs text-foreground">
-          <input type="checkbox" className="shrink-0" checked={evidence === e} disabled={disabled} onChange={x => onChange(x.target.checked ? e : undefined)} />
-          <span className="min-w-0">{t(e)}</span>
-        </label>
+        <div key={e} className="flex h-control items-center">
+          <Toggle checked={evidence === e} disabled={disabled} label={t(e)} onChange={on => onChange(on ? e : undefined)} />
+        </div>
       ))}
     </fieldset>
   )

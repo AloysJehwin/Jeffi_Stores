@@ -1231,7 +1231,8 @@
             "events": [
               "site.published",
               "whatsapp.reply",
-              "call.incoming"
+              "call.incoming",
+              "message.failed"
             ],
             "timeoutMinutes": 2880
           },
@@ -1974,7 +1975,8 @@
               "site.published",
               "whatsapp.reply",
               "call.incoming",
-              "timeout"
+              "timeout",
+              "message.failed"
             ],
             "fallback": "none"
           },
@@ -2211,6 +2213,24 @@
           "position": {
             "x": 5512,
             "y": 900
+          }
+        },
+        {
+          "id": "lost",
+          "type": "team",
+          "label": "Tell the team",
+          "config": {
+            "operation": "notify_staff",
+            "title": "WhatsApp did not reach {{lead.business_name}}",
+            "message": "Why: {{nodes.watch.reason}}. Reach them another way, by phone or SMS.",
+            "severity": "warning"
+          },
+          "position": {
+            "x": 5560,
+            "y": 400
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         }
       ],
@@ -3295,6 +3315,24 @@
           "from": "cut_from",
           "fromPort": "nudge",
           "to": "nudge"
+        },
+        {
+          "id": "watch.message.failed>lost~watch_by",
+          "from": "watch_by",
+          "fromPort": "message.failed",
+          "to": "lost"
+        },
+        {
+          "id": "lost.out>watch",
+          "from": "lost",
+          "fromPort": "out",
+          "to": "watch"
+        },
+        {
+          "id": "lost.error>watch",
+          "from": "lost",
+          "fromPort": "error",
+          "to": "watch"
         }
       ],
       "groups": [

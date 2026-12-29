@@ -11,6 +11,7 @@ const WAIT_EVENTS: readonly { value: WorkflowEventKind; label: string }[] = [
   { value: 'webhook', label: 'Webhook received' },
   { value: 'workflow.finished', label: 'Another workflow finished' },
   { value: 'approval.decided', label: 'Approval decided' },
+  { value: 'message.failed', label: 'Our message did not arrive' },
   { value: 'custom', label: 'Custom event (by name)' },
 ]
 

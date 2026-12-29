@@ -26,8 +26,10 @@ import { claimOf } from '@controller/lib/outreach/workflows/engine/events'
 
 const NOW = new Date('2026-12-29T06:00:00.000Z')
 const later = (min: number) => new Date(NOW.getTime() + min * 60_000)
-const ctx = (config: Record<string, unknown>, nodes: Record<string, unknown> = {}, o: { now?: Date; dry?: boolean; contact?: Record<string, unknown> } = {}) =>
-  ({ config, now: o.now ?? NOW, dry: o.dry, contact: { id: 'c1', phone: '+919876543210', status: 'contacted', ...o.contact }, workflow: { id: 'w1' }, run: { id: 'r1', steps: 4, context: { vars: {}, nodes, trigger: { data: {} } } }, node: { id: 'ask_hours' } }) as any
+// The step's "failed" exit leads to a team step, as in the Showcase templates.
+const ROUTED = { nodes: [], edges: [{ id: 'e1', from: 'ask_hours', fromPort: 'failed', to: 'team' }] }
+const ctx = (config: Record<string, unknown>, nodes: Record<string, unknown> = {}, o: { now?: Date; dry?: boolean; contact?: Record<string, unknown>; graph?: unknown } = {}) =>
+  ({ config, now: o.now ?? NOW, dry: o.dry, contact: { id: 'c1', phone: '+919876543210', status: 'contacted', ...o.contact }, workflow: { id: 'w1' }, graph: o.graph ?? ROUTED, run: { id: 'r1', steps: 4, context: { vars: {}, nodes, trigger: { data: {} } } }, node: { id: 'ask_hours' } }) as any
 const reply = (data: Record<string, unknown>) => ({ kind: 'whatsapp.reply' as const, subjectType: 'contact' as const, subjectId: 'c1', data: { ...data, ...replyKeys(data.text, data.buttonId) } })
 
 /** Parks the step and gives back what it kept, as the engine stores it on the run. */
@@ -50,7 +52,7 @@ describe('Ask on WhatsApp and wait: asking', () => {
   it('a free question inside the window goes as text and waits for a reply or their stop, until the deadline', async () => {
     const { r } = await parked({ question: 'What are your opening hours?', timeoutMinutes: 120 })
     expect(h.callTool).toHaveBeenCalledWith(expect.anything(), 'sendWhatsAppText', { text: 'What are your opening hours?' })
-    expect(r.wait).toEqual({ event: 'whatsapp.reply', events: ['contact.stopped'], match: {}, timeoutAt: later(120).toISOString() })
+    expect(r.wait).toEqual({ event: 'whatsapp.reply', events: ['contact.stopped', 'message.failed'], match: {}, timeoutAt: later(120).toISOString() })
     expect(r.output).toMatchObject({ kind: 'free', via: 'question', questionSent: true, saveAs: 'ask_hours', sent: true })
   })
 
@@ -152,6 +154,70 @@ describe('Ask on WhatsApp and wait: a closed chat', () => {
     expect(h.callTool).not.toHaveBeenCalled()
     expect(r.output).toMatchObject({ via: 'template', questionSent: true })
     expect(await whatsappAsk.resume!(ctx({}, nodes), reply({ text: 'We open 9 to 8, closed Sunday' }))).toMatchObject({ port: 'answered', output: { answer: 'We open 9 to 8, closed Sunday' } })
+  })
+})
+
+describe('Ask on WhatsApp and wait: a question that does not arrive', () => {
+  const failure = (data: Record<string, unknown>) => ({
+    kind: 'message.failed' as const,
+    subjectType: 'contact' as const,
+    subjectId: 'c1',
+    data: { contactId: 'c1', channel: 'whatsapp', kind: 'text', reason: 'not on WhatsApp', reasonKey: 'not_on_whatsapp', providerError: '(#131026) Message undeliverable', runId: 'r1', sentAt: NOW.toISOString(), ...data },
+  })
+
+  it('keeps its own message ids, or when a text went, and listens for their failure', async () => {
+    const { r } = await parked({ question: 'Open on Sundays?', answerType: 'buttons', options: ['Yes', 'No'] })
+    expect(r.wait.events).toEqual(['contact.stopped', 'message.failed'])
+    expect(r.output).toMatchObject({ sentIds: ['m2'], sentTimes: [] })
+    expect((await parked({ question: 'Hours?' })).r.output).toMatchObject({ sentIds: [], sentTimes: ['2026-12-29T05:59:59.000Z'] })
+    h.open.mockReturnValue(false)
+    expect((await parked({ question: 'Hours?', template: 'chat/start' })).r.output).toMatchObject({ sentIds: ['t1'] })
+  })
+
+  it('its own failed message ends the wait on "failed" with the reason in words', async () => {
+    const { nodes } = await parked({ question: 'Open on Sundays?', answerType: 'buttons', options: ['Yes', 'No'] })
+    const r: any = await whatsappAsk.resume!(ctx({}, nodes), failure({ messageId: 'm2' }))
+    expect(r).toMatchObject({
+      port: 'failed',
+      output: { ok: false, sent: true, answer: '', error: 'not on WhatsApp', reasonKey: 'not_on_whatsapp', failedMessageId: 'm2', failedSeen: ['m2'], channel: 'whatsapp', providerError: '(#131026) Message undeliverable' },
+    })
+    expect(h.query).not.toHaveBeenCalled()
+  })
+
+  it('a text is matched by when it went; a later message, another run or an SMS keeps it waiting', async () => {
+    const { nodes } = await parked({ question: 'Hours?' })
+    expect(await whatsappAsk.resume!(ctx({}, nodes), failure({ messageId: 'o9', sentAt: later(5).toISOString() }))).toEqual({ keepWaiting: true })
+    expect(await whatsappAsk.resume!(ctx({}, nodes), failure({ messageId: 'o8', runId: 'r2' }))).toEqual({ keepWaiting: true })
+    expect(await whatsappAsk.resume!(ctx({}, nodes), failure({ messageId: 'o7', channel: 'sms' }))).toEqual({ keepWaiting: true })
+    const r: any = await whatsappAsk.resume!(ctx({}, nodes), failure({ messageId: 'o6', undelivered: true, reason: 'not delivered: phone off or no WhatsApp', reasonKey: 'undelivered' }))
+    expect(r).toMatchObject({ port: 'failed', output: { error: 'not delivered: phone off or no WhatsApp', reasonKey: 'undelivered', undelivered: true } })
+  })
+
+  it('a failure another step already acted on is not acted on again; a dry run never ends on one', async () => {
+    const { nodes } = await parked({ question: 'Open on Sundays?', answerType: 'buttons', options: ['Yes', 'No'] })
+    expect(await whatsappAsk.resume!(ctx({}, { ...nodes, earlier: { failedMessageId: 'm2' } }), failure({ messageId: 'm2' }))).toEqual({ keepWaiting: true })
+    expect(await whatsappAsk.resume!(ctx({}, {}, { dry: true }), failure({ messageId: 'm2' }))).toEqual({ keepWaiting: true })
+  })
+
+  it('at its reminder time a failure the wait missed ends it on "failed" and no reminder goes', async () => {
+    const { nodes } = await parked({ question: 'Open on Sundays?', answerType: 'buttons', options: ['Yes', 'No'], timeoutMinutes: 600, remindAfterMinutes: 120 })
+    h.choice.mockClear()
+    h.query.mockResolvedValueOnce({ rows: [{ data: failure({ messageId: 'm2', reason: 'blocked us', reasonKey: 'blocked' }).data }] })
+    const r: any = await whatsappAsk.resume!(ctx({}, nodes, { now: later(120) }), 'timeout')
+    expect(r).toMatchObject({ port: 'failed', output: { error: 'blocked us', failedMessageId: 'm2' } })
+    expect(h.query.mock.calls[0][0]).toContain("kind = 'message.failed'")
+    expect(h.query.mock.calls[0][1][0]).toBe('c1')
+    expect(h.choice).not.toHaveBeenCalled()
+  })
+
+  it('with nothing on "failed" (published before that branch) a failure keeps it waiting and the reminder goes as before', async () => {
+    const { nodes } = await parked({ question: 'Open on Sundays?', answerType: 'buttons', options: ['Yes', 'No'], timeoutMinutes: 600, remindAfterMinutes: 120 })
+    const bare = { nodes: [], edges: [{ id: 'e1', from: 'ask_hours', fromPort: 'answered', to: 'next' }] }
+    expect(await whatsappAsk.resume!(ctx({}, nodes, { graph: bare }), failure({ messageId: 'm2' }))).toEqual({ keepWaiting: true })
+    h.query.mockClear()
+    const r: any = await whatsappAsk.resume!(ctx({ question: 'Open on Sundays?', answerType: 'buttons', options: ['Yes', 'No'] }, nodes, { now: later(120), graph: bare }), 'timeout')
+    expect(r.port).not.toBe('failed')
+    expect(h.query.mock.calls.some((c: unknown[]) => String(c[0]).includes("kind = 'message.failed'"))).toBe(false)
   })
 })
 

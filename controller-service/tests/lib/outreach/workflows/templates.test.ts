@@ -160,6 +160,37 @@ describe('the Showcase site builder in the templates', () => {
     expect(await renderTemplateAsync(message, { nodes: { preview: { error: 'provider_error' }, preview_again: { error: 'not_on_whatsapp' } } })).toBe('not_on_whatsapp')
   })
 
+  it('a WhatsApp of ours that does not arrive tells the team why, and the run goes on', async () => {
+    const graph = (key: string) => getWorkflowTemplate(key)!.build({ showcaseAgentId: 'agent-1' })
+    type G = ReturnType<typeof graph>
+    const to = (g: G, from: string, fromPort: string) => g.edges.filter(e => e.from === from && e.fromPort === fromPort).map(e => e.to)
+    const node = (g: G, id: string) => g.nodes.find(n => n.id === id)!
+    const notify = (message: string) => ({ type: 'team', config: { operation: 'notify_staff', message: expect.stringContaining(message) }, settings: { onError: 'errorOutput' } })
+
+    const wa = graph('showcase-whatsapp')
+    expect(node(wa, 'decision').config).toMatchObject({ operation: 'wait_reply', endIfUndelivered: true })
+    expect(to(wa, 'decision', 'error')).toEqual(['not_delivered'])
+    expect(node(wa, 'not_delivered')).toMatchObject(notify('{{nodes.decision.error}}'))
+    for (const port of ['out', 'error']) expect(to(wa, 'not_delivered', port)).toEqual(['person'])
+
+    // The call template keeps watching after the team is told; the failure it acted on is not acted on again.
+    const call = graph('showcase-call')
+    expect(node(call, 'watch').config.events).toContain('message.failed')
+    expect(to(call, 'watch_by', 'message.failed')).toEqual(['lost'])
+    expect(node(call, 'lost')).toMatchObject(notify('{{nodes.watch.reason}}'))
+    for (const port of ['out', 'error']) expect(to(call, 'lost', port)).toEqual(['watch'])
+    expect(to(call, 'ask_missing', 'failed')).toEqual(['ask_alert'])
+
+    // Short calls: a link that does not arrive within 2 minutes is told to the team; call 2 still goes ahead.
+    const short = graph('showcase-short-calls')
+    expect(to(short, 'send', 'out')).toEqual(['arrived'])
+    expect(node(short, 'arrived').config).toEqual({ resume: 'events', events: ['message.failed'], timeoutMinutes: 2 })
+    expect(to(short, 'arrived_by', 'message.failed')).toEqual(['lost'])
+    expect(to(short, 'arrived_by', 'timeout')).toEqual(['settle'])
+    for (const port of ['out', 'error']) expect(to(short, 'lost', port)).toEqual(['settle'])
+    expect(await renderTemplateAsync(node(short, 'lost').config.message, { nodes: { arrived: { reason: 'not on WhatsApp' } } })).toBe('Why: not on WhatsApp. Call 2 still goes ahead; send the preview another way.')
+  })
+
   it('a call cut off before an outcome is called back once after 3 minutes, or their call is taken; a second cut-off takes the slow path', async () => {
     const g = getWorkflowTemplate('showcase-call')!.build({ showcaseAgentId: 'agent-1' })
     const to = (from: string, fromPort: string) => g.edges.filter(e => e.from === from && e.fromPort === fromPort).map(e => e.to)
