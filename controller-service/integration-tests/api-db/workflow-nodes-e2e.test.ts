@@ -151,6 +151,9 @@ describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engin
     await q(`UPDATE workflow_runs SET wake_at = now() - interval '1 minute', lease_until = NULL WHERE id = $1`, [runId])
     await engine.runDueWorkflows(new Date())
   }
+  // What a send leaves behind: the run reached its contact.
+  const messaged = (runId: string) =>
+    q(`INSERT INTO outreach_messages (contact_id, direction, body, status, workflow_run_id) SELECT subject_id::uuid, 'out', 'e2e', 'sent', id FROM workflow_runs WHERE id = $1`, [runId])
   const outMessages = async (contactId: string) => (await q(`SELECT body, status FROM outreach_messages WHERE contact_id = $1 AND direction = 'out' ORDER BY created_at`, [contactId])).rows
   const fill = (v: unknown, out: unknown, runId: string): unknown =>
     v === '$run' ? runId : typeof v === 'string' && v.startsWith('$node.') ? resolvePath(out, v.slice(6)) : Array.isArray(v) ? v.map(x => fill(x, out, runId)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fill(x, out, runId)])) : v
@@ -760,11 +763,15 @@ describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engin
   })
 
   describe('flow.dedupe and event.emit', () => {
-    it('flow.dedupe lets a contact through once: the second run for the same contact takes repeat', async () => {
+    it('flow.dedupe lets a contact through once: a run after one that reached them takes repeat', async () => {
       const phone = nextPhone()
       const wf = await publish('dedupe twice', graphOf('flow.dedupe', { window: 30, key: 'once' }))
       const first = await startProduction(wf.id, phone)
       expect(await runOf(first.runId)).toMatchObject({ status: 'completed', outcome: 'port:first' })
+      // The first run ended without a call or a message: their turn is not used up.
+      const reached = await startProduction(wf.id, phone)
+      expect(await runOf(reached.runId)).toMatchObject({ status: 'completed', outcome: 'port:first' })
+      await messaged(reached.runId)
       const second = await startProduction(wf.id, phone)
       expect(await runOf(second.runId)).toMatchObject({ status: 'completed', outcome: 'port:repeat' })
       expect((await stepsOf(second.runId)).find(s => s.node_id === 'n')!.output).toMatchObject({ first: false, key: 'once' })
@@ -785,6 +792,7 @@ describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engin
       const phone = nextPhone()
       const wf = await publish('dedupe key', graphOf('flow.dedupe', { window: 30, key: '{{trigger.data.order}}' }))
       const a = await startProduction(wf.id, phone, { order: 'A1' })
+      await messaged(a.runId)
       const b = await startProduction(wf.id, phone, { order: 'B2' })
       const c = await startProduction(wf.id, phone, { order: 'A1' })
       expect((await runOf(a.runId)).outcome).toBe('port:first')
