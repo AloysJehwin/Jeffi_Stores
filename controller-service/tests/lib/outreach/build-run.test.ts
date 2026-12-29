@@ -67,7 +67,6 @@ vi.mock('@/lib/site/studio', () => ({
 
 import { runLoop } from '@controller/lib/outreach/build/run'
 import { wordsHash } from '@controller/lib/outreach/build/brief'
-import { kindPalette, kindText } from '@controller/lib/outreach/build/sketch-copy'
 
 const BRIEF = { whatTheyDo: 'Wedding photography', audience: 'Couples', highlights: ['Drone shots'] }
 const site = { id: SITE, ownerId: SYSTEM.id, status: 'draft', slug: 'lens', business: { name: 'Lens & Light' }, content: {} }
@@ -125,7 +124,7 @@ describe('the words run', () => {
     h.session = { ...h.session, direction: null, pages: {} }
     h.firstDesign.mockResolvedValue({ ok: true, site, session: h.session })
     await runLoop(CONTACT, 'run-1')
-    expect(h.firstDesign).toHaveBeenCalledWith(site, { wish: undefined, kind: kindPalette(kindText('Photographer', BRIEF.whatTheyDo)) })
+    expect(h.firstDesign).toHaveBeenCalledWith(site, { wish: undefined })
     expect(h.firstDesign.mock.invocationCallOrder[0]).toBeLessThan(h.writeWords.mock.invocationCallOrder[0])
     h.firstDesign.mockResolvedValue({ ok: false, status: 500, error: 'no design' })
     h.contact.extra.build = running()

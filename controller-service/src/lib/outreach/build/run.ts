@@ -17,7 +17,6 @@ import { finishRun, readBuild, withContact, writeExtra } from './state'
 import { tellWishes } from './wishes'
 import { reconcileBrief } from './reconcile'
 import { redraw } from './site-queue'
-import { kindPalette, kindText } from './sketch-copy'
 import { contactFacts, factStatsOf, writeFactStats } from './facts'
 
 // The words of a call's site, in the background once a person has spoken (build.ts mergeBrief): the one design they saw
@@ -70,7 +69,7 @@ async function runOnce(contactId: string): Promise<RunResult> {
   const spent = async () => Number((await getStudioSessionById(session.id))?.spent_inr ?? 0)
   // The design they saw stays; a site whose design never landed gets its first now (no AI).
   if (!recipeOf(session) && !session.pages?.[SHOWCASE_PAGE_KEY]) {
-    const r = await firstDesign(site, { wish: brief.style, kind: kindPalette(kindText(contact.category, brief.whatTheyDo)) })
+    const r = await firstDesign(site, { wish: brief.style })
     if (!r.ok) return { ok: false, kind, error: r.error }
     site = r.site
   }

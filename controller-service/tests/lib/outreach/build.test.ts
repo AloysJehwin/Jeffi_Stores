@@ -123,7 +123,7 @@ vi.mock('@/lib/site/studio', () => ({
 import { mergeBrief, OutreachBuildError, publish, requestChange, sketchWillDo, startDraft } from '@controller/lib/outreach/build'
 import { directionOf } from '@controller/lib/outreach/build/sketch'
 import { dropSketchPhotos } from '@controller/lib/outreach/build/sketch-content'
-import { kindPalette, kindText, photoQueries } from '@controller/lib/outreach/build/sketch-copy'
+import { photoQueries } from '@controller/lib/outreach/build/sketch-copy'
 import { factStatsOf } from '@controller/lib/outreach/build/facts'
 import { STARTER_QUESTIONS } from '@/lib/showcase/starter'
 
@@ -236,7 +236,7 @@ describe('startDraft', () => {
     expect(r).toEqual({ siteId: SITE, previewUrl: 'https://site-lens-light-chennai.jeffistores.in/preview?t=tok' })
     const draft = h.createShowcaseDraft.mock.calls[0][0]
     expect(draft).toMatchObject({ ownerId: SYSTEM.id, tenantId: null, slug: 'lens-light-chennai', business: { name: 'Lens & Light', profession: 'Photographer', city: 'Chennai' } })
-    expect(h.firstDesign).toHaveBeenCalledWith(expect.objectContaining({ id: SITE }), { wish: undefined, kind: kindPalette(kindText('Photographer', '')) })
+    expect(h.firstDesign).toHaveBeenCalledWith(expect.objectContaining({ id: SITE }), { wish: undefined })
     expect(row()).toMatchObject({ showcase_site_id: SITE, status: 'building', extra: { build: { state: 'idle', builds: 0, callLanguage: 'ta' } } })
     expect(events('draft_started')[0].data).toMatchObject({ site_id: SITE, slug: 'lens-light-chennai', previewUrl: r.previewUrl, theme: 'glass-local.mint' })
     expect(events('status_change')[0].data).toMatchObject({ from: 'interested', to: 'building' })
@@ -257,14 +257,15 @@ describe('startDraft', () => {
     expect(h.mintPreview).toHaveBeenCalledTimes(3)
   })
 
-  it('picks its one design in the colours of its kind of business, and the look they named on the start form', async () => {
+  it('hands the engine its kind of business on the site and the look they named on the start form', async () => {
     h.db.contacts.set(CONTACT, contact({ category: 'Plant nursery' }))
     await startDraft(CONTACT, { businessName: 'Lens & Light', language: 'en' })
-    expect(h.firstDesign.mock.calls[0][1]).toEqual({ wish: undefined, kind: 'sage' })
+    expect(h.firstDesign.mock.calls[0][0].business.profession).toBe('Plant nursery')
+    expect(h.firstDesign.mock.calls[0][1]).toEqual({ wish: undefined })
     h.db.contacts.set(CONTACT, contact({ extra: { brief: { style: 'simple and clean' } } }))
     h.site = { ...h.site, page: null }
     await startDraft(CONTACT, { businessName: 'Lens & Light', language: 'en' })
-    expect(h.firstDesign.mock.calls[1][1]).toEqual({ wish: 'simple and clean', kind: kindPalette(kindText('Photographer', '')) })
+    expect(h.firstDesign.mock.calls[1][1]).toEqual({ wish: 'simple and clean' })
   })
 
   it('a design that cannot be worn leaves the link as it is, and is recorded', async () => {

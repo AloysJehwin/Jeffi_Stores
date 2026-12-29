@@ -34,10 +34,12 @@ vi.mock('@/lib/site/studio/ai', () => ({ askJson: vi.fn(), StudioBudgetError: cl
 vi.mock('@controller/lib/showcase-builder/write-words', () => ({ writeWords: vi.fn(), rewriteWord: vi.fn() }))
 vi.mock('@controller/lib/showcase-builder/change-site', () => ({ changeSite: vi.fn() }))
 
-import { versionOf, type SectionKind } from '@/lib/site/themes/showcase'
+import { showcaseDesign, showcaseDesigns, versionOf, type SectionKind } from '@/lib/site/themes/showcase'
+import { LOOK_PALETTES } from '@/lib/site/themes/showcase/palettes'
+import { KIND_PALETTES, PALETTE_WORDS, STYLE_WORDS } from '@controller/lib/showcase-builder/look-words'
 import { designPreviewSession, runDesignAction } from '@controller/lib/showcase-builder/design-actions'
 import { moveSection, placed, recipeOf, refitDesign, setWord, showSection, useDesign, useSection } from '@controller/lib/showcase-builder/design'
-import { firstDesign, pickDesign } from '@controller/lib/showcase-builder/pick'
+import { firstDesign, pickDesign, siteKind } from '@controller/lib/showcase-builder/pick'
 import { left, leftOf, SHOWCASE_SITE_BUDGET_INR } from '@controller/lib/showcase-builder/budget'
 
 const BAKERY = {
@@ -74,6 +76,31 @@ describe('pickDesign', () => {
     const p = pickDesign({ trade: 'food', has: ['hours'], seed: 'site-1', wish: 'something simple and blue' })
     expect(p.design.startsWith('minimalist-')).toBe(true)
     expect(p.colours).toBe('ocean')
+    const lux = pickDesign({ trade: 'food', has: ['hours'], seed: 'site-1', wish: 'elegant, in burgundy' })
+    expect(lux.design.startsWith('luxury-')).toBe(true)
+    expect(lux.colours).toBe('burgundy')
+    const craft = pickDesign({ trade: 'food', has: ['hours'], seed: 'site-1', wish: 'handmade, honey colours' })
+    expect(craft.design.startsWith('crafted-')).toBe(true)
+    expect(craft.colours).toBe('honey')
+  })
+
+  it('knows every look in words: the look, each of its colours and the colours of each kind of business', () => {
+    for (const look of new Set(showcaseDesigns().map(d => d.look))) {
+      expect(STYLE_WORDS.some(([l]) => l === look)).toBe(true)
+      const ids = LOOK_PALETTES[look].map(p => p.id)
+      expect(ids.filter(id => !PALETTE_WORDS[id])).toEqual([])
+      expect(Object.keys(KIND_PALETTES[look] ?? {}).sort()).toEqual(['blush', 'mono-ink', 'ocean', 'sage', 'sand'])
+      expect(Object.values(KIND_PALETTES[look] ?? {}).filter(id => !ids.includes(id))).toEqual([])
+    }
+  })
+
+  it('reads the kind of business from the site itself: its trade, else its services', () => {
+    const as = (profession: string, services = BAKERY.content.services) => siteKind({ business: { ...BAKERY.business, profession }, content: { ...BAKERY.content, services } } as never)
+    expect(as('Bakery')).toBe('sand')
+    expect(as('cake_shop')).toBe('sand')
+    expect(as('Photographer', [{ title: 'Cake smash shoots' }])).toBe('mono-ink')
+    expect(as('', [{ title: 'Yoga and meditation' }])).toBe('sage')
+    expect(as('Shop', [])).toBeNull()
   })
 })
 
@@ -89,6 +116,12 @@ describe('firstDesign', () => {
     expect(kinds()).toContain('contact')
     expect(h.session.theme.primary).toMatch(/^#/)
     expect(h.copies).toBe(1)
+  })
+
+  it('wears the colours of its kind of business when none were named', async () => {
+    await firstDesign(h.site)
+    const r = recipeOf(h.session)!
+    expect(r.colours).toBe(KIND_PALETTES[showcaseDesign(r.id)!.look]!.sand)
   })
 
   it('keeps a page the site already has unless told to replace it', async () => {

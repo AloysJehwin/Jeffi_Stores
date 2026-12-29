@@ -14,7 +14,7 @@ import { businessWith, siteLanguageCode, type InferredBrief, type StoredBrief } 
 import { factStatsOf, isFactStat, mergeStats, ownStatsIn, writeFactStats, writeReviews, type BuildFacts } from './facts'
 import { redraw } from './site-queue'
 import { wornTheme } from './sketch'
-import { clashes, categoryName, deriveProfession, kindPalette, kindText, photoQueries, sketchCopy, statLine } from './sketch-copy'
+import { clashes, categoryName, deriveProfession, photoQueries, sketchCopy, statLine } from './sketch-copy'
 
 // What makes the sketch look finished while the call goes on: clean copy, services and numbers from what the owner said
 // (sketch-copy.ts), and pictures nothing waits for. Each place is searched in the stock libraries (two searches at a time), then gets a mood
@@ -310,7 +310,7 @@ export async function fillSketch(site: ShowcaseSiteRow, brief: StoredBrief, cont
   // The design worn is the one they saw through the link and stays; only a studio that never got one takes its first here.
   let session = await getStudioSession(fresh.ownerId, 'showcase', fresh.id)
   if (session && !session.pages?.[SHOWCASE_PAGE_KEY]) {
-    const r = await firstDesign(fresh, { wish: brief.style, kind: kindPalette(kindText(contact.category, brief.whatTheyDo)) }).catch(err => (console.warn(`[outreach-build] no design for ${fresh.id}: ${errText(err)}`), null))
+    const r = await firstDesign(fresh, { wish: brief.style }).catch(err => (console.warn(`[outreach-build] no design for ${fresh.id}: ${errText(err)}`), null))
     if (r?.ok) session = r.session
   }
 

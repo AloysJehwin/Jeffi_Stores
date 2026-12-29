@@ -21,7 +21,6 @@ import { designOf, isRunning, MAX_BUILDS, planRun, readBuild, withContact, write
 import { createOutreachDraft } from './build/sketch'
 import { startRun } from './build/run'
 import { dropSketchPhotos, fillSketch, startPictures, writeFirstLink } from './build/sketch-content'
-import { kindPalette, kindText } from './build/sketch-copy'
 import { contactFacts, currentFacts, dropReviews, factStatsOf, heldBrief, mergeFacts, pastedReviews, readFacts, refreshFactStats, type BuildFacts } from './build/facts'
 import { leadOf, type BriefPatch, type BuildSeed } from './build/patch'
 import { corrections, joinPlans, nameOf, otherName, personSaid, planFacts, readStamps, tradeOf, withPlan, writeFacts, type FactSource } from './lead-facts'
@@ -167,8 +166,7 @@ export async function startDraft(contactId: string, input: { businessName: strin
   let theme: string | null = null
   if (ours && !site.page) {
     const b0 = readBrief(made.contact.extra)
-    const kind = kindPalette(kindText(tradeOf(made.contact, seedText(seed?.whatTheyDo)), b0.whatTheyDo ?? seedText(seed?.whatTheyDo)))
-    const worn = await firstDesign(site, { wish: b0.style, kind }).catch(err => ({ ok: false as const, error: errText(err) }))
+    const worn = await firstDesign(site, { wish: b0.style }).catch(err => ({ ok: false as const, error: errText(err) }))
     const recipe = worn.ok ? recipeOf(worn.session) : null
     if (recipe) theme = `${recipe.id}.${recipe.colours}`
     else {

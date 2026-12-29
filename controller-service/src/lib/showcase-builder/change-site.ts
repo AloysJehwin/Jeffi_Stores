@@ -9,7 +9,7 @@ import { LOOK_PALETTES } from '@/lib/site/themes/showcase/palettes'
 import { siteFunded } from './budget'
 import { moveSection, recipeOf, setWord, showSection, siteTrade, useDesign, useSection, whatItHas, type DesignResult, type Place } from './design'
 import { PALETTE_WORDS, STYLE_WORDS } from './look-words'
-import { pickDesign } from './pick'
+import { pickDesign, siteKind } from './pick'
 import { changePhoto } from './change-photo'
 import { rewriteWord } from './write-words'
 import { startShowcaseStudio } from './studio'
@@ -301,7 +301,7 @@ async function act(site: ShowcaseSiteRow, route: Route, wish: string, from: Wish
     case 'look': {
       // Another design than the one worn, in any of its colours.
       const avoid = ctx.design && ctx.look ? LOOK_PALETTES[ctx.look as keyof typeof LOOK_PALETTES].map(p => ({ design: ctx.design!, colours: p.id })) : []
-      const next = pickDesign({ trade: siteTrade(site), has: whatItHas(site), wish, avoid, seed: `${site.id}:${wish}` })
+      const next = pickDesign({ trade: siteTrade(site), has: whatItHas(site), wish, kind: siteKind(site), avoid, seed: `${site.id}:${wish}` })
       return fromDesign(await useDesign(site, next.design, { colours: next.colours }), 'look', 'the look', `The page now wears the ${showcaseDesign(next.design)?.name ?? 'new'} design.`)
     }
     case 'section':
