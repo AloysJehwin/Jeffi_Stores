@@ -88,6 +88,7 @@
       "viewAll": "الكل",
       "search": "ابحث بالعنوان أو #الرقم",
       "filters": "عوامل التصفية",
+      "showResults": "عرض النتائج",
       "any": "أي",
       "loadError": "تعذّر تحميل الحوادث.",
       "saveError": "تعذّر حفظ الحادث.",
@@ -224,7 +225,8 @@
         "line": "{count, plural, zero {لم يكتب أحد عن: {words}} one {كتب شخص واحد عن: {words}} two {كتب شخصان عن: {words}} few {كتب {count} أشخاص عن: {words}} many {كتب {count} شخصًا عن: {words}} other {كتب {count} شخص عن: {words}}}",
         "show": "عرض",
         "hide": "إخفاء",
-        "create": "فتح حادث"
+        "create": "فتح حادث",
+        "dismiss": "إخفاء هذا الاقتراح"
       },
       "report": {
         "button": "الإبلاغ كحادث",

@@ -29,6 +29,8 @@ describe('SitesList', () => {
     const open = within(rows[0]).getByRole('link', { name: 'Open Acme in a new tab' })
     expect(open.getAttribute('href')).toBe('https://site-acme.jeffistores.in?jeffi_preview=1')
     expect(open.getAttribute('target')).toBe('_blank')
+    // A phone sees only the top of the preview, so the step stays in the first screen.
+    expect(rows[0].querySelector('.max-md\\:max-h-32')).not.toBeNull()
     expect(hrefs(rows[0])).toEqual(
       expect.arrayContaining([
         '/dashboard/showcase/a1/edit?tenant=ecom',

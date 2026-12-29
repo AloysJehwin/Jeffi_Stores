@@ -145,6 +145,15 @@ describe('ShowcaseClient', () => {
     expect(body(f)).toEqual({ action: 'autopay', languages: true })
   })
 
+  it('keeps a phone\'s first screen for the site and its step: the menu beside the name, a short preview, no list of languages', () => {
+    const { container } = view(site(trial), null, { multilingual: { priceInr: 99, lineStatus: null, endsAt: null, checkoutUrl: null, active: false, canAdd: false } })
+    const row = screen.getByRole('heading', { level: 1, name: 'Acme Studio' }).parentElement!.parentElement!
+    expect(row.className).toContain('max-md:flex-nowrap')
+    expect(container.querySelector('.max-md\\:max-h-36')).not.toBeNull()
+    const box = screen.getByRole('checkbox', { name: /^Also show it in more languages/ })
+    expect(box.closest('label')!.querySelector('.max-md\\:hidden')?.textContent).toBeTruthy()
+  })
+
   it('shows the API error when an action fails', async () => {
     mockFetch(false, { error: 'Wallet locked' })
     view(site())

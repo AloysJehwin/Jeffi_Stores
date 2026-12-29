@@ -18,6 +18,8 @@ describe('HeroStart', () => {
     expect(screen.getByRole('button', { name: 'Start your store' }).getAttribute('type')).toBe('submit')
     expect(screen.getByText(FACTS)).toBeTruthy()
     expect(screen.queryByText('Now open outside India')).toBeNull()
+    // On a phone the headline is a size smaller, so the field and the button sit in the first screen.
+    expect(screen.getByRole('heading', { level: 1 }).className).toMatch(/(^| )text-4xl( |$)/)
   })
 
   it('draws the store under the name being typed', () => {

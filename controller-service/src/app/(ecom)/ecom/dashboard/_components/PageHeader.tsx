@@ -8,6 +8,8 @@ export default function PageHeader({
   actions,
   crumbs,
   status,
+  folded,
+  briefOnPhone,
 }: {
   title: string
   eyebrow?: string
@@ -17,15 +19,19 @@ export default function PageHeader({
   crumbs?: Crumb[]
   /** The one line under the title saying where the thing stands now. */
   status?: ReactNode
+  /** The actions fold behind "…" on a phone (ActionCorner): there they stay at the top end, beside the title. */
+  folded?: boolean
+  /** A phone leaves the description out, so the name and the main action share one row. */
+  briefOnPhone?: boolean
 }) {
   return (
     <div className="mb-8 max-md:mb-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
+      <div className={`flex flex-wrap items-end justify-between gap-4 ${folded ? 'max-md:flex-nowrap max-md:items-start' : ''}`}>
+        <div className={`min-w-0 ${folded ? 'max-md:flex-1' : ''}`}>
           <Crumbs eyebrow={eyebrow} crumbs={crumbs} />
           <h1 className="font-display text-2xl sm:text-3xl font-black text-foreground leading-tight break-words">{title}</h1>
           {status && <div className="mt-1.5 flex min-w-0 items-center gap-2 text-sm font-medium text-foreground-secondary">{status}</div>}
-          {description && <p className="text-sm text-foreground-secondary mt-2 max-w-2xl break-words">{description}</p>}
+          {description && <p className={`text-sm text-foreground-secondary mt-2 max-w-2xl break-words ${briefOnPhone ? 'max-md:hidden' : ''}`}>{description}</p>}
         </div>
         {actions && <div className="flex max-w-full flex-wrap items-center gap-2 flex-shrink-0">{actions}</div>}
       </div>

@@ -43,7 +43,19 @@ export default function SupportTabs({
     window.history.replaceState(null, '', url)
   }, [initialTab])
 
-  const show = (next: Shown, params: { c?: string | null; i?: string | null } = {}) => {
+  // An incident opened from the list is a step of its own: the phone's back gesture returns to the list.
+  useEffect(() => {
+    const onPop = () => {
+      const q = new URLSearchParams(window.location.search)
+      const next = q.get('tab')
+      setTab(next === 'incidents' || next === 'canned' ? next : 'inbox')
+      setIncident(q.get('i'))
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
+
+  const show = (next: Shown, params: { c?: string | null; i?: string | null } = {}, push = false) => {
     setTab(next)
     const url = new URL(window.location.href)
     if (next === 'inbox') url.searchParams.delete('tab')
@@ -53,16 +65,22 @@ export default function SupportTabs({
       else url.searchParams.delete(k)
     }
     if (next !== 'incidents') url.searchParams.delete('i')
-    window.history.replaceState(null, '', url)
+    if (push) window.history.pushState({ supportIncidentFrom: tab }, '', url)
+    else window.history.replaceState(null, '', url)
   }
   const openConversation = (id: string) => {
     setOpenId(id)
     setInboxKey(k => k + 1)
     show('inbox', { c: id })
   }
-  const openIncident = (id: string | null) => {
+  const openIncident = (id: string | null, push = !!id) => {
+    // Back to the list takes back the step that opening one from the list added.
+    if (!id && window.history.state?.supportIncidentFrom === 'incidents') {
+      window.history.back()
+      return
+    }
     setIncident(id)
-    show('incidents', { i: id })
+    show('incidents', { i: id }, push)
   }
 
   return (
@@ -75,7 +93,7 @@ export default function SupportTabs({
               { id: 'incidents', label: t('support.tabs.incidents') },
             ]}
             value={tab}
-            onChange={v => (v === 'incidents' ? openIncident(incident) : show('inbox'))}
+            onChange={v => (v === 'incidents' ? openIncident(incident, false) : show('inbox'))}
           />
         </div>
       )}

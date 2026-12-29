@@ -141,8 +141,11 @@ export default function IncidentDetail({ id, onBack, onOpenConversation, onChang
         <div className="mx-auto grid max-w-6xl gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
           <div className="min-w-0 space-y-4">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge tone={STATUS_TONE[i.status]}>{statusText(t, i.status)}</Badge>
-              <Badge tone={SEVERITY_TONE[i.severity]}>{severityText(t, i.severity)}</Badge>
+              {/* A phone shows state and severity once, in the controls above. */}
+              <span className="contents max-md:hidden">
+                <Badge tone={STATUS_TONE[i.status]}>{statusText(t, i.status)}</Badge>
+                <Badge tone={SEVERITY_TONE[i.severity]}>{severityText(t, i.severity)}</Badge>
+              </span>
               <Badge>{areaText(t, i.area)}</Badge>
               {i.detail && <p className="basis-full whitespace-pre-wrap break-words text-sm text-foreground-secondary" dir="auto">{i.detail}</p>}
             </div>
@@ -240,7 +243,8 @@ export default function IncidentDetail({ id, onBack, onOpenConversation, onChang
               )}
             </section>
           </div>
-          <aside className="min-w-0 space-y-3 rounded-xl border border-border-default bg-surface-elevated p-4 lg:self-start">
+          {/* On a phone state, severity and owner come first, before the reports and the timeline. */}
+          <aside className="min-w-0 space-y-3 rounded-xl border border-border-default bg-surface-elevated p-4 lg:self-start max-md:order-first">
             <AdminSelect
               id="incident-state"
               label={t('support.incidents.form.state')}

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Plus, Search, SlidersHorizontal, Siren } from 'lucide-react'
+import { Plus, Search, SlidersHorizontal, Siren, X } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { Badge, Kpi } from '@/components/admin/kit/core'
 import { Dialog } from '@/components/admin/kit/dialog'
@@ -38,13 +38,25 @@ const chip = (on: boolean) =>
 
 /** Support's Incidents tab: the cards, suggestions, the list with its filters, and one incident when picked. */
 export default function IncidentsPanel({ selected, onSelect, onOpenConversation }: { selected: string | null; onSelect: (id: string | null) => void; onOpenConversation: (conversationId: string) => void }) {
-  if (selected) return <IncidentDetail id={selected} onBack={() => onSelect(null)} onOpenConversation={onOpenConversation} />
-  return <IncidentList onSelect={onSelect} />
+  // The list stays laid out under an open incident, so going back finds its filters, pages and scroll as they were.
+  return (
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <div inert={selected ? true : undefined} aria-hidden={selected ? true : undefined} className="flex min-h-0 flex-1 flex-col">
+        <IncidentList onSelect={onSelect} />
+      </div>
+      {selected && (
+        <div className="absolute inset-0 z-10 flex flex-col bg-surface-secondary">
+          <IncidentDetail id={selected} onBack={() => onSelect(null)} onOpenConversation={onOpenConversation} />
+        </div>
+      )}
+    </div>
+  )
 }
 
 function IncidentList({ onSelect }: { onSelect: (id: string) => void }) {
   const t = useTranslations('controller.console')
   const tc = useTranslations('common')
+  const tk = useTranslations('admin.kit')
   const canWrite = useCanWrite('support:write')
   const [view, setView] = useState<View>('open')
   const [severity, setSeverity] = useState<IncidentSeverity | ''>('')
@@ -107,6 +119,9 @@ function IncidentList({ onSelect }: { onSelect: (id: string) => void }) {
 
   const cards = data?.cards
   const filtered = !!(severity || area)
+  const chips: { key: string; name: string; value: string; clear: () => void }[] = []
+  if (severity) chips.push({ key: 'severity', name: t('support.incidents.form.severity'), value: severityText(t, severity), clear: () => setSeverity('') })
+  if (area) chips.push({ key: 'area', name: t('support.incidents.form.area'), value: areaText(t, area), clear: () => setArea('') })
   return (
     <div className="min-h-0 flex-1 overflow-y-auto p-4 max-md:p-3">
       <div className="mx-auto max-w-6xl space-y-4">
@@ -140,11 +155,30 @@ function IncidentList({ onSelect }: { onSelect: (id: string) => void }) {
               className="h-control w-full rounded-lg border border-border-default bg-surface-elevated ps-8 pe-2 text-sm text-foreground placeholder:text-foreground-muted"
             />
           </label>
-          <span className="relative">
-            <IconButton icon={SlidersHorizontal} label={t('support.incidents.filters')} onClick={() => setFilters(true)} />
-            {filtered && <span className="absolute end-1 top-1 h-2 w-2 rounded-full bg-primary-500" aria-hidden />}
-          </span>
+          {/* The number of filters on shows on the button; each one is a chip below that one tap removes. */}
+          <button
+            type="button"
+            onClick={() => setFilters(true)}
+            aria-label={chips.length ? tk('filters.titleCount', { count: chips.length }) : t('support.incidents.filters')}
+            title={t('support.incidents.filters')}
+            className={`control-md shrink-0 border ${chips.length ? 'gap-1 px-2 border-accent-500/50 bg-accent-500/5 text-accent-600' : 'control-icon border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
+          >
+            <SlidersHorizontal className="h-4 w-4" aria-hidden />
+            {chips.length > 0 && <span className="text-xs font-semibold tabular-nums">{chips.length}</span>}
+          </button>
         </div>
+        {chips.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {chips.map(c => (
+              <span key={c.key} className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full border border-accent-200 bg-accent-50 px-2 py-1 text-xs text-accent-700 dark:border-accent-700 dark:bg-accent-900/20 dark:text-accent-300">
+                <span className="truncate">{c.value}</span>
+                <button type="button" onClick={c.clear} aria-label={tk('filters.removeNamed', { label: c.name })} className="relative hit-44 shrink-0">
+                  <X className="h-3 w-3" aria-hidden />
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
         {error && <ErrorState title={t('support.incidents.loadError')} body={error} actionNode={<FormButton type="button" variant="secondary" onClick={() => void load()}>{tc('actions.retry')}</FormButton>} bare />}
         {!error && !data && <p className="text-sm text-foreground-muted">{t('support.loading')}</p>}
         {data && rows.length === 0 && (
@@ -188,7 +222,7 @@ function IncidentList({ onSelect }: { onSelect: (id: string) => void }) {
               {tc('actions.clear')}
             </FormButton>
             <FormButton type="button" onClick={() => setFilters(false)}>
-              {tc('actions.close')}
+              {t('support.incidents.showResults')}
             </FormButton>
           </>
         }

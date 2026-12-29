@@ -84,6 +84,38 @@ describe('SupportTabs incidents', () => {
     expect(await screen.findByText('Is my store down?')).toBeTruthy()
   })
 
+  it('opening an incident from the list is a step the back gesture undoes, and the list keeps its search', async () => {
+    window.history.replaceState({}, '', '/support?tab=incidents')
+    render(<SupportTabs me="u1" meName="Test Agent" initialTab="incidents" />)
+    fireEvent.change(await screen.findByRole('searchbox', { name: 'Search title or #number' }), { target: { value: 'checkout' } })
+    const steps = window.history.length
+    fireEvent.click(await screen.findByRole('button', { name: /Checkout fails/ }))
+    expect(await screen.findByRole('heading', { name: '#7 Checkout fails' })).toBeTruthy()
+    expect(window.history.length).toBe(steps + 1)
+    expect(window.history.state).toMatchObject({ supportIncidentFrom: 'incidents' })
+    // What the back gesture does: the browser is at the list's address again and says so.
+    window.history.replaceState({}, '', '/support?tab=incidents')
+    fireEvent(window, new PopStateEvent('popstate'))
+    expect(await screen.findByRole('button', { name: /Checkout fails/ })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: '#7 Checkout fails' })).toBeNull()
+    expect((screen.getByRole('searchbox', { name: 'Search title or #number' }) as HTMLInputElement).value).toBe('checkout')
+  })
+
+  it('the back arrow takes back that step, so the list is behind it once, as before', async () => {
+    window.history.replaceState({}, '', '/support?tab=incidents')
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {
+      window.history.replaceState({}, '', '/support?tab=incidents')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    })
+    render(<SupportTabs me="u1" meName="Test Agent" initialTab="incidents" />)
+    fireEvent.click(await screen.findByRole('button', { name: /Checkout fails/ }))
+    await screen.findByRole('heading', { name: '#7 Checkout fails' })
+    fireEvent.click(screen.getByRole('button', { name: 'Incidents' }))
+    expect(back).toHaveBeenCalledTimes(1)
+    expect(await screen.findByRole('button', { name: /Checkout fails/ })).toBeTruthy()
+    back.mockRestore()
+  })
+
   it('opens the incident of an ?i= link', async () => {
     render(<SupportTabs me="u1" meName="Test Agent" initialTab="incidents" initialIncident={IID} />)
     expect(await screen.findByRole('heading', { name: '#7 Checkout fails' })).toBeTruthy()

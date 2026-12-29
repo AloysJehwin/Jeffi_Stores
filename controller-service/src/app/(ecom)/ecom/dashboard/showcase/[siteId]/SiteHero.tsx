@@ -66,7 +66,10 @@ export default function SiteHero({ s, kind, ...step }: { s: ShowcaseConsoleState
           <Tilt>
             <div className="group relative">
               <BrowserFrame caption={s.host} alt={t('showcase.preview.title', { name: s.name })}>
-                <LiveFrame url={s.previewUrl} name={s.name} status={s.status} />
+                {/* A phone sees the top of the site, so the next step below still fits the first screen. */}
+                <div className="overflow-hidden max-md:max-h-36">
+                  <LiveFrame url={s.previewUrl} name={s.name} status={s.status} />
+                </div>
               </BrowserFrame>
               {live && (
                 // A sibling over the frame, not around it: an iframe can't sit inside a link.

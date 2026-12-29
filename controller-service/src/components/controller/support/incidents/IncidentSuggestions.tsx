@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { ChevronDown, Lightbulb } from 'lucide-react'
+import { ChevronDown, Lightbulb, X } from 'lucide-react'
 import { FormButton } from '@/components/admin/kit/form'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
@@ -11,6 +11,16 @@ import { agoText, channelText } from '../text'
 import type { IncidentDraft } from './IncidentForm'
 
 const firstLine = (s: string) => s.split(/[.!?\n]/)[0].trim().slice(0, 80)
+// Suggestions put away stay away on this device; the messages themselves stay in the inbox.
+const HIDDEN = 'incident-suggestions-hidden'
+const readHidden = (): string[] => {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(HIDDEN) ?? '[]')
+    return Array.isArray(v) ? v.filter((k): k is string => typeof k === 'string') : []
+  } catch {
+    return []
+  }
+}
 
 /** Several people lately wrote about the same thing and none of it is in an incident: one click opens one with all of them. */
 export default function IncidentSuggestions({ onCreate }: { onCreate: (draft: IncidentDraft) => void }) {
@@ -18,6 +28,15 @@ export default function IncidentSuggestions({ onCreate }: { onCreate: (draft: In
   const canWrite = useCanWrite('support:write')
   const [items, setItems] = useState<IncidentSuggestion[]>([])
   const [shown, setShown] = useState<string | null>(null)
+  const [hidden, setHidden] = useState<string[]>([])
+  useEffect(() => setHidden(readHidden()), [])
+  const putAway = (key: string) => {
+    const next = [...hidden.filter(k => k !== key), key].slice(-200)
+    setHidden(next)
+    try {
+      localStorage.setItem(HIDDEN, JSON.stringify(next))
+    } catch {}
+  }
 
   const load = useCallback(async () => {
     const r = await fetch(`${INCIDENTS_BASE}/suggestions`).catch(() => null)
@@ -29,14 +48,15 @@ export default function IncidentSuggestions({ onCreate }: { onCreate: (draft: In
   }, [load])
   useLiveRefresh(() => void load())
 
-  if (!items.length) return null
+  const open = items.filter(s => !hidden.includes(s.key))
+  if (!open.length) return null
   return (
     <section aria-labelledby="incident-suggestions" className="rounded-xl border border-amber-500/30 bg-amber-500/10">
       <h3 id="incident-suggestions" className="flex items-center gap-2 px-4 pt-3 text-sm font-semibold text-foreground">
         <Lightbulb className="h-4 w-4 text-amber-600 dark:text-amber-400" aria-hidden /> {t('support.incidents.suggest.title')}
       </h3>
       <ul className="divide-y divide-amber-500/20 px-4 pb-1">
-        {items.map(s => (
+        {open.map(s => (
           <li key={s.key} className="py-2.5">
             <div className="flex flex-wrap items-center gap-2">
               <p className="min-w-0 flex-1 basis-56 text-sm text-foreground">
@@ -56,6 +76,15 @@ export default function IncidentSuggestions({ onCreate }: { onCreate: (draft: In
                   {t('support.incidents.suggest.create')}
                 </FormButton>
               )}
+              <button
+                type="button"
+                onClick={() => putAway(s.key)}
+                aria-label={t('support.incidents.suggest.dismiss')}
+                title={t('support.incidents.suggest.dismiss')}
+                className="inline-flex h-control w-control shrink-0 items-center justify-center rounded-lg text-foreground-muted hover:bg-amber-500/10 hover:text-foreground"
+              >
+                <X className="h-4 w-4" aria-hidden />
+              </button>
             </div>
             {shown === s.key && (
               <ul className="mt-2 space-y-1.5">

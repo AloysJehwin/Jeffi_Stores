@@ -88,6 +88,7 @@
       "viewAll": "Todas",
       "search": "Buscar título o #número",
       "filters": "Filtros",
+      "showResults": "Ver resultados",
       "any": "Cualquiera",
       "loadError": "No se pudieron cargar las incidencias.",
       "saveError": "No se pudo guardar la incidencia.",
@@ -224,7 +225,8 @@
         "line": "{count, plural, one {{count} persona escribió sobre: {words}} many {{count} personas escribieron sobre: {words}} other {{count} personas escribieron sobre: {words}}}",
         "show": "Mostrar",
         "hide": "Ocultar",
-        "create": "Abrir incidencia"
+        "create": "Abrir incidencia",
+        "dismiss": "Ocultar esta sugerencia"
       },
       "report": {
         "button": "Reportar como incidencia",

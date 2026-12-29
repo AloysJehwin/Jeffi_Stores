@@ -184,6 +184,7 @@ export default function ShowcaseClient({
         title={s.name}
         crumbs={[{ label: t('shared.serviceName.showcase'), href: `/dashboard/showcase${query}` }]}
         status={statusLine}
+        folded
         actions={
           <ActionCorner className="flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 max-md:flex-nowrap max-md:gap-1.5">
             <Link href={editHref} className={secondary}>

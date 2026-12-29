@@ -4845,6 +4845,7 @@
       "viewAll": "All",
       "search": "Search title or #number",
       "filters": "Filters",
+      "showResults": "Show results",
       "any": "Any",
       "loadError": "Could not load incidents.",
       "saveError": "Could not save the incident.",
@@ -4981,7 +4982,8 @@
         "line": "{count, plural, one {{count} person wrote about: {words}} other {{count} people wrote about: {words}}}",
         "show": "Show",
         "hide": "Hide",
-        "create": "Open incident"
+        "create": "Open incident",
+        "dismiss": "Put this suggestion away"
       },
       "report": {
         "button": "Report as incident",

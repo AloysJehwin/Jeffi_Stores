@@ -88,6 +88,7 @@
       "viewAll": "Alle",
       "search": "Titel oder #Nummer suchen",
       "filters": "Filter",
+      "showResults": "Ergebnisse anzeigen",
       "any": "Beliebig",
       "loadError": "Störungen konnten nicht geladen werden.",
       "saveError": "Die Störung konnte nicht gespeichert werden.",
@@ -224,7 +225,8 @@
         "line": "{count, plural, one {{count} Person schrieb über: {words}} other {{count} Personen schrieben über: {words}}}",
         "show": "Anzeigen",
         "hide": "Ausblenden",
-        "create": "Störung eröffnen"
+        "create": "Störung eröffnen",
+        "dismiss": "Diesen Vorschlag ausblenden"
       },
       "report": {
         "button": "Als Störung melden",

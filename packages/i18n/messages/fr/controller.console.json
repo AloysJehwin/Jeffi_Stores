@@ -88,6 +88,7 @@
       "viewAll": "Tous",
       "search": "Rechercher un titre ou un #numéro",
       "filters": "Filtres",
+      "showResults": "Voir les résultats",
       "any": "Indifférent",
       "loadError": "Impossible de charger les incidents.",
       "saveError": "Impossible d’enregistrer l’incident.",
@@ -224,7 +225,8 @@
         "line": "{count, plural, one {{count} personne a écrit au sujet de : {words}} many {{count} personnes ont écrit au sujet de : {words}} other {{count} personnes ont écrit au sujet de : {words}}}",
         "show": "Afficher",
         "hide": "Masquer",
-        "create": "Ouvrir un incident"
+        "create": "Ouvrir un incident",
+        "dismiss": "Masquer cette suggestion"
       },
       "report": {
         "button": "Signaler comme incident",

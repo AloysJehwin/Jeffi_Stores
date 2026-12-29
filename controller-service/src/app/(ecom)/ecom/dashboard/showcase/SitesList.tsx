@@ -74,7 +74,10 @@ export default function SitesList({ sites, tenantSlug, revisions = {} }: { sites
                       <span className="h-2 w-2 rounded-full" style={{ background: 'var(--org-gold)' }} />
                       <span className="h-2 w-2 rounded-full" style={{ background: 'var(--org-sage-deep)' }} />
                     </div>
-                    <LiveFrame url={s.previewUrl} name={s.name} status={s.status} />
+                    {/* A phone sees the top of the site, so the name, its state and its step stay in the first screen. */}
+                    <div className="overflow-hidden max-md:max-h-32">
+                      <LiveFrame url={s.previewUrl} name={s.name} status={s.status} />
+                    </div>
                     {live ? (
                       <a
                         href={s.previewUrl}

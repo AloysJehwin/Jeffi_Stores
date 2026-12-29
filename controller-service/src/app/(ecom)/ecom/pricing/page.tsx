@@ -172,11 +172,11 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
         <div aria-hidden className="ecom-float-slow absolute -top-28 -end-24 -z-10 h-[300px] w-[300px] rounded-full sm:-top-36 sm:h-[460px] sm:w-[460px]" style={{ background: 'radial-gradient(circle at 30% 30%, var(--org-gold-soft), var(--org-sand) 60%, transparent 72%)' }} />
         <div aria-hidden className="ecom-float absolute top-24 end-[18%] -z-10 hidden h-14 w-14 rounded-full sm:block" style={{ background: 'var(--org-gold)', opacity: 0.55 }} />
         <div aria-hidden className="ecom-float absolute bottom-6 start-[44%] -z-10 hidden h-24 w-24 rotate-12 rounded-3xl sm:block" style={{ background: 'var(--org-rose-deep)', opacity: 0.5 }} />
-        <div className="w-full px-4 sm:px-6 lg:px-12 pt-12 pb-8 sm:pt-20 sm:pb-10">
+        <div className="w-full px-4 sm:px-6 lg:px-12 pt-8 pb-6 sm:pt-20 sm:pb-10">
           <Reveal>
             <Eyebrow>{t('pricing.heroEyebrow')}</Eyebrow>
-            <h1 className="mt-3 font-display font-black text-5xl lg:text-7xl tracking-tight">{t('pricing.title')}</h1>
-            <p className="mt-4 sm:mt-5 text-lg text-foreground-secondary max-w-2xl">
+            <h1 className="mt-3 break-words font-display font-black text-4xl sm:text-5xl lg:text-7xl tracking-tight">{t('pricing.title')}</h1>
+            <p className="mt-3 sm:mt-5 text-base sm:text-lg text-foreground-secondary max-w-2xl">
               {t('pricing.intro')}
             </p>
             {intlOpen && <p className="mt-3 text-base text-foreground-secondary max-w-2xl">{t('pricing.sellAnywhere')}</p>}
@@ -191,7 +191,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
       </section>
 
       {/* The plans and their sizes, monthly or yearly, from the price book the plan choice uses too */}
-      <section className="w-full px-4 sm:px-6 lg:px-12 pt-10 pb-8 sm:pt-14 sm:pb-10">
+      <section className="w-full px-4 sm:px-6 lg:px-12 pt-6 pb-8 sm:pt-14 sm:pb-10">
         {offer && (
           <p className="mb-8 rounded-2xl org-gold-soft px-4 py-3 text-center text-sm font-semibold text-foreground">
             {t('pricing.book.offerTitle', {
@@ -232,7 +232,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
                 className={`min-w-0 px-0.5 text-center text-[11px] leading-tight font-semibold break-words ${p.slug === 'growth' ? 'ecom-accent-text' : 'text-foreground'}`}
               >
                 {p.name}
-                <div className="mt-0.5 text-[10px] font-normal text-foreground-muted">
+                <div className="mt-0.5 text-[11px] font-normal text-foreground-muted">
                   {fromLabel(p)}
                   {inRupees && <Usd inr={monthFrom(p.slug)} className="block" />}
                 </div>

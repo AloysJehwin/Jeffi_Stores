@@ -88,6 +88,7 @@
       "viewAll": "Semua",
       "search": "Cari judul atau #nomor",
       "filters": "Filter",
+      "showResults": "Tampilkan hasil",
       "any": "Apa saja",
       "loadError": "Insiden tidak dapat dimuat.",
       "saveError": "Insiden tidak dapat disimpan.",
@@ -224,7 +225,8 @@
         "line": "{count, plural, other {{count} orang menulis tentang: {words}}}",
         "show": "Tampilkan",
         "hide": "Sembunyikan",
-        "create": "Buka insiden"
+        "create": "Buka insiden",
+        "dismiss": "Sembunyikan saran ini"
       },
       "report": {
         "button": "Laporkan sebagai insiden",

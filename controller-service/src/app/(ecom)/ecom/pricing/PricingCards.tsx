@@ -80,7 +80,7 @@ export default function PricingCards({ book }: { book: PlanPriceBook }) {
 
   return (
     <>
-      <div className="mb-8 flex flex-col items-center sm:mb-10">
+      <div className="mb-6 flex flex-col items-center sm:mb-10">
         <Segmented<PriceInterval>
           ariaLabel={t('pricing.intervalAria')}
           value={interval}
@@ -90,7 +90,7 @@ export default function PricingCards({ book }: { book: PlanPriceBook }) {
             {
               value: 'yearly',
               label: t('pricing.yearly'),
-              count: saved > 0 ? <span className="rounded-full px-2 py-0.5 text-[10px] font-bold org-gold-soft org-gold-text">{t('pricing.book.saveMonths', { count: saved })}</span> : undefined,
+              count: saved > 0 ? <span className="rounded-full px-2 py-0.5 text-[11px] font-bold org-gold-soft org-gold-text md:text-[10px]">{t('pricing.book.saveMonths', { count: saved })}</span> : undefined,
             },
           ]}
         />

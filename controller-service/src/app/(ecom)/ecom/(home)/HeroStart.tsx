@@ -27,14 +27,14 @@ export default function HeroStart({ facts, abroad }: { facts: string; abroad: bo
             {t('site.home.v2.heroChipAbroad')}
           </p>
         )}
-        <Display as="h1" className="max-w-3xl text-5xl sm:text-6xl xl:text-7xl">
+        <Display as="h1" className="max-w-3xl text-4xl sm:text-6xl xl:text-7xl">
           <WordReveal text={t('site.home.heroLine1')} />
           <br />
           <WordReveal text={t('site.home.heroLine2')} className="ecom-accent-text" delay={0.25} />
         </Display>
         <Reveal delay={0.35}>
           <p className="mt-5 max-w-xl text-lg leading-relaxed text-foreground-secondary sm:mt-6 sm:text-xl">{t('site.home.heroBody')}</p>
-          <form action={localize('/signup')} method="get" className="mt-8 max-w-xl">
+          <form action={localize('/signup')} method="get" className="mt-6 max-w-xl sm:mt-8">
             <label htmlFor="hero-shop-name" className="mb-2 block text-sm font-semibold text-foreground">
               {t('site.home.v3.start.label')}
             </label>

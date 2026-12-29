@@ -59,6 +59,15 @@ describe('IncidentDetail', () => {
     expect(container.querySelector('video')?.getAttribute('src')).toBe(`${URL_}/files?event=e2`)
   })
 
+  it('puts state, severity and owner first on a phone, and says state and severity there only once', async () => {
+    const { container } = open()
+    await screen.findByRole('heading', { name: '#7 Checkout fails' })
+    expect(container.querySelector('aside')?.className).toContain('max-md:order-first')
+    const badges = container.querySelector('span.contents')!
+    expect(badges.className).toContain('max-md:hidden')
+    expect(badges.textContent).toBe('Looking into itMajor')
+  })
+
   it('opens the conversation of a report', async () => {
     const onOpenConversation = vi.fn()
     render(<IncidentDetail id={IID} onBack={vi.fn()} onOpenConversation={onOpenConversation} />)

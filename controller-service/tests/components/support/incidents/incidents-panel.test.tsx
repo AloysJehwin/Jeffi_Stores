@@ -29,6 +29,7 @@ let listed = list()
 let suggested: unknown = SUGGEST
 
 beforeEach(() => {
+  localStorage.removeItem('incident-suggestions-hidden')
   h.canWrite = true
   listed = list()
   suggested = SUGGEST
@@ -74,6 +75,20 @@ describe('IncidentsPanel', () => {
     await waitFor(() => expect(urls()).toContain(`${BASE}?status=fixed&q=%237`))
   })
 
+  it('counts the filters on their button, shows each as a chip one tap removes, and ends the sheet in Show results', async () => {
+    render(<IncidentsPanel selected={null} onSelect={vi.fn()} onOpenConversation={vi.fn()} />)
+    await screen.findByText('Logo upload')
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'How bad' }))
+    fireEvent.click(await screen.findByRole('option', { name: 'Critical' }))
+    await waitFor(() => expect(urls()).toContain(`${BASE}?status=open&severity=critical`))
+    fireEvent.click(screen.getByRole('button', { name: 'Show results' }))
+    expect(await screen.findByRole('button', { name: 'Filters (1)' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove How bad filter' }))
+    expect(await screen.findByRole('button', { name: 'Filters' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull()
+  })
+
   it('says when nothing is open', async () => {
     listed = list([])
     render(<IncidentsPanel selected={null} onSelect={vi.fn()} onOpenConversation={vi.fn()} />)
@@ -114,6 +129,18 @@ describe('IncidentsPanel', () => {
 })
 
 describe('IncidentSuggestions', () => {
+  it('puts a suggestion away, and it stays away on this device', async () => {
+    const first = render(<IncidentSuggestions onCreate={vi.fn()} />)
+    expect(await screen.findByText('2 people wrote about: checkout, error')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Put this suggestion away' }))
+    expect(first.container.textContent).toBe('')
+    expect(JSON.parse(localStorage.getItem('incident-suggestions-hidden')!)).toEqual(['c2'])
+    cleanup()
+    const again = render(<IncidentSuggestions onCreate={vi.fn()} />)
+    await waitFor(() => expect(urls().filter(u => u.startsWith(`${BASE}/suggestions`))).toHaveLength(2))
+    expect(again.container.textContent).toBe('')
+  })
+
   it('shows nothing while nobody writes about the same thing', async () => {
     suggested = { suggestions: [], matches: [], said: null, media: [] }
     const { container } = render(<IncidentSuggestions onCreate={vi.fn()} />)

@@ -88,6 +88,7 @@
       "viewAll": "Todos",
       "search": "Buscar título ou #número",
       "filters": "Filtros",
+      "showResults": "Ver resultados",
       "any": "Qualquer",
       "loadError": "Não foi possível carregar os incidentes.",
       "saveError": "Não foi possível salvar o incidente.",
@@ -224,7 +225,8 @@
         "line": "{count, plural, one {{count} pessoa escreveu sobre: {words}} many {{count} pessoas escreveram sobre: {words}} other {{count} pessoas escreveram sobre: {words}}}",
         "show": "Mostrar",
         "hide": "Ocultar",
-        "create": "Abrir incidente"
+        "create": "Abrir incidente",
+        "dismiss": "Ocultar esta sugestão"
       },
       "report": {
         "button": "Reportar como incidente",
