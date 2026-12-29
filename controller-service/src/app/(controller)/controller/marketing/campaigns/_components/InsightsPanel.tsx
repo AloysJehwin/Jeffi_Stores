@@ -14,7 +14,7 @@ export default function InsightsPanel({ id, refresh }: { id: string; refresh: nu
   const { data, error } = useLoad<{ insights: Insights }>(`${API}/${id}/insights?r=${refresh}`)
   if (error) return <ErrorState body={error} />
   const i = data?.insights
-  const tot: Counts & { tests: number } = i?.totals ?? { sent: 0, failed: 0, skipped: 0, suppressed: 0, sending: 0, opened: 0, clicked: 0, unsubscribed: 0, tests: 0 }
+  const tot: Counts & { tests: number } = i?.totals ?? { sent: 0, failed: 0, skipped: 0, suppressed: 0, sending: 0, opened: 0, clicked: 0, unsubscribed: 0, bounced: 0, complained: 0, tests: 0 }
   const common = (label: (r: any) => string): Col<any>[] => [
     { key: 'what', label: '', render: label },
     { key: 'sent', label: t('campaigns.insights.sent'), render: (r: Counts) => count(r.sent), num: true },
@@ -30,6 +30,7 @@ export default function InsightsPanel({ id, refresh }: { id: string; refresh: nu
         <Kpi key="open_rate" label={t('campaigns.insights.openRate')} value={rate(tot.opened, tot.sent)} sub={t('campaigns.insights.opens', { n: tot.opened })} />
         <Kpi key="click_rate" label={t('campaigns.insights.clickRate')} value={rate(tot.clicked, tot.sent)} sub={t('campaigns.insights.clicks', { n: tot.clicked })} />
         <Kpi key="failed" label={t('campaigns.insights.failed')} value={count(tot.failed)} sub={t('campaigns.insights.skippedN', { n: tot.skipped + tot.suppressed })} />
+        <Kpi key="returned" label={t('campaigns.insights.returned')} value={count(tot.bounced)} sub={t('campaigns.insights.reported', { n: tot.complained })} />
         <Kpi key="unsubscribed" label={t('campaigns.insights.unsubscribed')} value={count(tot.unsubscribed)} sub={rate(tot.unsubscribed, tot.sent)} />
       </WidgetArea>
       <WidgetArea area="console.marketing.campaigns.insights.daily" kind="blocks" cols={1}>

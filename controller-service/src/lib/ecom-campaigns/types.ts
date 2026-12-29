@@ -127,6 +127,8 @@ export interface Campaign {
   quiet_start: number
   quiet_end: number
   rate_per_minute: number
+  /** Messages per India day across all channels; null = no limit. */
+  daily_limit: number | null
   require_consent: boolean
   last_run_at: string | null
   last_error: string | null

@@ -22,10 +22,10 @@ import CampaignViewClient from '@controller/app/(controller)/controller/marketin
 const API = '/api/controller/marketing/campaigns'
 const campaign = (over: Record<string, unknown> = {}) => ({
   id: 'c1', name: 'Spring trial', kind: 'broadcast', status: 'draft', segment_id: 's1', start_at: null, quiet_start: 21, quiet_end: 9,
-  rate_per_minute: 60, require_consent: false, last_error: null, last_run_at: null, started_at: null,
+  rate_per_minute: 60, daily_limit: null, require_consent: false, last_error: null, last_run_at: null, started_at: null,
   steps: [{ id: 'a', delayHours: 0, when: 'all', email: { subject: 'Hi', body: 'Try ecom' } }], ...over,
 })
-const zero = { sent: 0, failed: 0, skipped: 0, suppressed: 0, sending: 0, opened: 0, clicked: 0, unsubscribed: 0 }
+const zero = { sent: 0, failed: 0, skipped: 0, suppressed: 0, sending: 0, opened: 0, clicked: 0, unsubscribed: 0, bounced: 0, complained: 0 }
 
 beforeEach(() => {
   h.canWrite = true

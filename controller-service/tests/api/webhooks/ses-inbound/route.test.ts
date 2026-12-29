@@ -13,10 +13,15 @@ const m = vi.hoisted(() => ({
   inbound: vi.fn(),
   onCustomer: vi.fn(),
   ownerInbound: vi.fn(),
+  listed: vi.fn(),
+  feedback: vi.fn(),
+  inbox: vi.fn(),
 }))
 
 vi.mock('@aws-sdk/client-s3', () => ({ S3Client: class { send = m.send }, GetObjectCommand: class { constructor(public input: unknown) {} } }))
-vi.mock('@controller/lib/shared/messaging/sns', () => ({ verifySns: m.verify, confirmSnsSubscription: m.confirm }))
+vi.mock('@controller/lib/shared/messaging/sns', () => ({ verifySns: m.verify, confirmSnsSubscription: m.confirm, isListedTopic: m.listed }))
+vi.mock('@controller/lib/ecom-campaigns/stop', () => ({ mailFeedback: m.feedback }))
+vi.mock('@/lib/reliability/route-inbox', () => ({ inWebhookInbox: m.inbox }))
 vi.mock('@/lib/tenant-registry/host-resolution', () => ({ lookupTenantContextBySlug: m.lookup }))
 vi.mock('@/lib/tenancy/tenant-context', () => ({ runWithTenantContext: m.runWith }))
 vi.mock('@/lib/replies/context', () => ({ parseReplyAddress: m.parseReply }))
@@ -43,6 +48,8 @@ describe('POST /api/webhooks/ses-inbound', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     m.verify.mockResolvedValue(true)
     m.confirm.mockResolvedValue(true)
+    m.listed.mockReturnValue(true)
+    m.inbox.mockImplementation((_e: unknown, fn: () => unknown) => fn())
     m.parseAlert.mockReturnValue(null)
     m.parseReply.mockReturnValue({ slug: 'acme', token: 'tok' })
     m.lookup.mockResolvedValue({ tenantId: 't-1' })
@@ -116,5 +123,22 @@ describe('POST /api/webhooks/ses-inbound', () => {
     expect((await POST(req(env(note())))).status).toBe(503)
     m.parseAlert.mockReturnValue({ slug: 'platform' })
     expect((await POST(req(env(note())))).status).toBe(503)
+  })
+
+  it('passes on addresses that are gone for good and spam reports, only from a topic we named', async () => {
+    const bounce = (bounceType: string) => ({ notificationType: 'Bounce', bounce: { bounceType, bouncedRecipients: [{ emailAddress: 'gone@x.in' }] } })
+    m.listed.mockReturnValue(false)
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    expect((await POST(req(env(bounce('Permanent'), { TopicArn: 'arn:other' })))).status).toBe(204)
+    expect(m.feedback).not.toHaveBeenCalled()
+
+    m.listed.mockReturnValue(true)
+    await POST(req(env(bounce('Transient'), { TopicArn: 'arn:ours' })))
+    expect(m.feedback).not.toHaveBeenCalled()
+    await POST(req(env(bounce('Permanent'), { TopicArn: 'arn:ours', MessageId: 'n-1' })))
+    expect(m.feedback).toHaveBeenCalledWith('gone@x.in', 'bounced')
+    expect(m.inbox.mock.calls.at(-1)?.[0]).toMatchObject({ provider: 'sns:ses-inbound', eventId: 'n-1' })
+    await POST(req(env({ notificationType: 'Complaint', complaint: { complainedRecipients: [{ emailAddress: 'no@x.in' }] } }, { TopicArn: 'arn:ours' })))
+    expect(m.feedback).toHaveBeenLastCalledWith('no@x.in', 'complaint')
   })
 })

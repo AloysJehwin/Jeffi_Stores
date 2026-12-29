@@ -82,6 +82,7 @@ CREATE TABLE IF NOT EXISTS public.ecom_campaigns (
     quiet_start      smallint NOT NULL DEFAULT 21,                         -- hours, India time; equal start and end = no quiet hours
     quiet_end        smallint NOT NULL DEFAULT 9,
     rate_per_minute  integer NOT NULL DEFAULT 60,
+    daily_limit      integer,                                              -- messages per India day; null = no limit
     require_consent  boolean NOT NULL DEFAULT false,
     lock_until       timestamp with time zone,
     last_run_at      timestamp with time zone,
@@ -107,5 +108,7 @@ CREATE TABLE IF NOT EXISTS public.ecom_campaign_recipients (
     sent_at          timestamp with time zone NOT NULL DEFAULT now(),
     opened_at        timestamp with time zone,
     clicked_at       timestamp with time zone,
-    unsubscribed_at  timestamp with time zone
+    unsubscribed_at  timestamp with time zone,
+    bounced_at       timestamp with time zone,                      -- the address does not exist or refused the mail for good
+    complained_at    timestamp with time zone                       -- the reader marked it as spam
 );

@@ -13,6 +13,8 @@ export interface Counts {
   opened: number
   clicked: number
   unsubscribed: number
+  bounced: number
+  complained: number
 }
 
 export interface Insights {
@@ -26,7 +28,8 @@ export interface Insights {
 const COUNTS = `count(*) FILTER (WHERE status = 'sent')::int AS sent, count(*) FILTER (WHERE status = 'failed')::int AS failed,
   count(*) FILTER (WHERE status = 'skipped')::int AS skipped, count(*) FILTER (WHERE status = 'suppressed')::int AS suppressed,
   count(*) FILTER (WHERE status = 'sending')::int AS sending, count(*) FILTER (WHERE opened_at IS NOT NULL)::int AS opened,
-  count(*) FILTER (WHERE clicked_at IS NOT NULL)::int AS clicked, count(*) FILTER (WHERE unsubscribed_at IS NOT NULL)::int AS unsubscribed`
+  count(*) FILTER (WHERE clicked_at IS NOT NULL)::int AS clicked, count(*) FILTER (WHERE unsubscribed_at IS NOT NULL)::int AS unsubscribed,
+  count(bounced_at)::int AS bounced, count(complained_at)::int AS complained`
 
 export async function campaignInsights(id: string, days = 30): Promise<Insights> {
   const q = (sql: string, p: unknown[] = [id]) => pool().query(sql, p).then(r => r.rows)
@@ -64,6 +67,8 @@ export interface RecipientRow {
   opened_at: string | null
   clicked_at: string | null
   unsubscribed_at: string | null
+  bounced_at: string | null
+  complained_at: string | null
 }
 
 export async function listRecipients(
@@ -76,6 +81,8 @@ export async function listRecipients(
   else if (o.status === 'opened') where.push('opened_at IS NOT NULL')
   else if (o.status === 'clicked') where.push('clicked_at IS NOT NULL')
   else if (o.status === 'unsubscribed') where.push('unsubscribed_at IS NOT NULL')
+  else if (o.status === 'bounced') where.push('bounced_at IS NOT NULL')
+  else if (o.status === 'complained') where.push('complained_at IS NOT NULL')
   if (o.channel && (CHANNELS as readonly string[]).includes(o.channel)) where.push(`channel = $${p.push(o.channel)}`)
   if (o.step != null && Number.isInteger(o.step)) where.push(`step = $${p.push(o.step)}`)
   const q = o.q?.trim()
@@ -83,7 +90,7 @@ export async function listRecipients(
   const w = where.join(' AND ')
   const [rows, total] = await Promise.all([
     pool().query(
-      `SELECT id, contact_id, step, channel, destination, name, status, reason, test, sent_at, opened_at, clicked_at, unsubscribed_at
+      `SELECT id, contact_id, step, channel, destination, name, status, reason, test, sent_at, opened_at, clicked_at, unsubscribed_at, bounced_at, complained_at
          FROM ecom_campaign_recipients WHERE ${w} ORDER BY COALESCE(sent_at, now()) DESC, id LIMIT $${p.length + 1} OFFSET $${p.length + 2}`,
       [...p, o.limit, o.offset]
     ),

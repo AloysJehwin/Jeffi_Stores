@@ -3,13 +3,14 @@ import { getCampaign } from './campaigns'
 import { normalizeEmail, normalizePhone } from './contacts'
 import { audienceWhere, getSegment, SUPPRESSED_SQL } from './segments'
 import { deliver, renderStep, type Rendered } from './send'
+import { stopIfFailing } from './stop'
 import { pool, suppressedAmong } from './suppression'
 import { findTemplate } from './templates'
 import { newToken } from './tracking'
 import { stepChannels, type Campaign, type Channel, type Contact, type Segment, type Step } from './types'
 
 // The sender, run every minute by the ecom_campaigns cron. Per campaign and tick: nothing in its quiet hours (IST),
-// at most rate_per_minute messages, and a platform-wide cap. Each send first claims its recipient row (unique per
+// at most rate_per_minute messages and daily_limit a day, and a platform-wide cap. Each send first claims its recipient row (unique per
 // contact, step and channel), so a message goes out at most once; a destination two contacts share gets it once.
 
 export const GLOBAL_PER_TICK = 300
@@ -121,6 +122,17 @@ async function finish(id: string, o: { status: string; reason?: string; provider
   )
 }
 
+/** What the daily limit (India day) still allows; Infinity without one. */
+async function leftToday(c: Campaign): Promise<number> {
+  if (!c.daily_limit) return Infinity
+  const r = await pool().query(
+    `SELECT count(*)::int AS n FROM ecom_campaign_recipients WHERE campaign_id = $1 AND NOT test AND status IN ('sending', 'sent', 'failed')
+        AND sent_at >= date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata'`,
+    [c.id]
+  )
+  return Math.max(0, c.daily_limit - r.rows[0].n)
+}
+
 export interface TickResult {
   campaignId: string
   sent: number
@@ -139,10 +151,14 @@ export async function runCampaign(c: Campaign, budget: number, deadline: number)
     out.error = ready.problems.join('; ')
     return out
   }
-  let remaining = Math.min(budget, c.rate_per_minute)
+  let remaining = Math.min(budget, c.rate_per_minute, await leftToday(c))
+  if (remaining <= 0) return out
   let rows = 0
   let drained = true
-  for (let k = 0; k < c.steps.length; k++) {
+  // Under a daily limit, people already written to get their next step before new ones get the first.
+  const order = c.steps.map((_, k) => k)
+  if (c.daily_limit) order.reverse()
+  for (const k of order) {
     for (const ch of stepChannels(c.steps[k])) {
       if (ready.blocked[ch]) {
         drained = false
@@ -224,8 +240,9 @@ export async function runDue(now = new Date()): Promise<TickResult[]> {
       const r: TickResult = budget > 0 && Date.now() < deadline ? await runCampaign(c, budget, deadline) : { campaignId: id, sent: 0, failed: 0, skipped: 0 }
       budget -= r.sent + r.failed
       results.push(r)
+      if (r.failed && !r.sent && (await stopIfFailing(id))) continue
       await pool().query(
-        `UPDATE ecom_campaigns SET last_run_at = now(), last_error = $2,
+        `UPDATE ecom_campaigns SET last_run_at = now(), last_error = CASE WHEN status = 'paused' THEN last_error ELSE $2 END,
                 status = CASE WHEN $3 AND status = 'running' THEN 'completed' ELSE status END,
                 completed_at = CASE WHEN $3 AND status = 'running' THEN now() ELSE completed_at END
           WHERE id = $1`,
@@ -323,6 +340,8 @@ export interface DryRun {
   first: ChannelReach[]
   /** Minutes to send the first step at the campaign's rate, outside quiet hours. */
   minutes: number
+  /** Days the first step takes under the daily limit; null without one. */
+  days: number | null
   preview: Partial<Record<Channel, Rendered>>
   sample: string | null
 }
@@ -368,6 +387,7 @@ export async function dryRun(campaignId: string): Promise<DryRun> {
     quietNow: inQuietHours(c),
     first,
     minutes: Math.ceil(total / Math.max(1, c.rate_per_minute)),
+    days: c.daily_limit ? Math.ceil(total / c.daily_limit) : null,
     preview,
     sample: contact === SAMPLE ? null : contact.name || contact.email || contact.phone,
   }

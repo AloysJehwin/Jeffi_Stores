@@ -66,7 +66,14 @@ export interface CampaignInput {
   quiet_start: number
   quiet_end: number
   rate_per_minute: number
+  daily_limit: number | null
   require_consent: boolean
+}
+
+const MAX_DAILY = 100_000
+const perDay = (v: unknown): number | null => {
+  const n = Math.round(Number(v))
+  return n >= 1 ? Math.min(MAX_DAILY, n) : null
 }
 
 const hour = (v: unknown, d: number) => {
@@ -93,12 +100,13 @@ export function cleanCampaign(b: any, prev?: Campaign | null): CampaignInput {
     quiet_start: hour(b?.quiet_start, prev?.quiet_start ?? 21),
     quiet_end: hour(b?.quiet_end, prev?.quiet_end ?? 9),
     rate_per_minute: Number.isFinite(rate) ? Math.min(600, Math.max(1, Math.round(rate))) : 60,
+    daily_limit: perDay(b?.daily_limit !== undefined ? b.daily_limit : prev?.daily_limit),
     require_consent: b?.require_consent !== undefined ? !!b.require_consent : prev?.require_consent ?? false,
   }
 }
 
 const FIELDS = ['id', 'name', 'kind', 'status', 'segment_id', 'steps', 'start_at', 'started_at', 'completed_at', 'quiet_start', 'quiet_end',
-  'rate_per_minute', 'require_consent', 'last_run_at', 'last_error', 'created_at', 'updated_at']
+  'rate_per_minute', 'daily_limit', 'require_consent', 'last_run_at', 'last_error', 'created_at', 'updated_at']
 const COLS = FIELDS.join(', ')
 
 export interface CampaignRow extends Campaign {
@@ -135,9 +143,9 @@ export async function getCampaign(id: string): Promise<Campaign | null> {
 
 export async function createCampaign(input: CampaignInput, actor: string | null): Promise<Campaign> {
   const r = await pool().query(
-    `INSERT INTO ecom_campaigns (name, kind, segment_id, steps, start_at, quiet_start, quiet_end, rate_per_minute, require_consent, created_by)
-     VALUES ($1,$2,$3,$4::jsonb,$5,$6,$7,$8,$9,$10) RETURNING ${COLS}`,
-    [input.name, input.kind, input.segment_id, JSON.stringify(input.steps), input.start_at, input.quiet_start, input.quiet_end, input.rate_per_minute, input.require_consent, actor]
+    `INSERT INTO ecom_campaigns (name, kind, segment_id, steps, start_at, quiet_start, quiet_end, rate_per_minute, daily_limit, require_consent, created_by)
+     VALUES ($1,$2,$3,$4::jsonb,$5,$6,$7,$8,$9,$10,$11) RETURNING ${COLS}`,
+    [input.name, input.kind, input.segment_id, JSON.stringify(input.steps), input.start_at, input.quiet_start, input.quiet_end, input.rate_per_minute, input.daily_limit, input.require_consent, actor]
   )
   return r.rows[0]
 }
@@ -146,9 +154,9 @@ export async function createCampaign(input: CampaignInput, actor: string | null)
 export async function updateCampaign(id: string, input: CampaignInput): Promise<Campaign | null> {
   const r = await pool().query(
     `UPDATE ecom_campaigns SET name = $2, kind = $3, segment_id = $4, steps = $5::jsonb, start_at = $6, quiet_start = $7, quiet_end = $8,
-            rate_per_minute = $9, require_consent = $10, updated_at = now()
+            rate_per_minute = $9, daily_limit = $10, require_consent = $11, updated_at = now()
       WHERE id = $1 AND status IN ('draft', 'scheduled', 'paused') RETURNING ${COLS}`,
-    [id, input.name, input.kind, input.segment_id, JSON.stringify(input.steps), input.start_at, input.quiet_start, input.quiet_end, input.rate_per_minute, input.require_consent]
+    [id, input.name, input.kind, input.segment_id, JSON.stringify(input.steps), input.start_at, input.quiet_start, input.quiet_end, input.rate_per_minute, input.daily_limit, input.require_consent]
   )
   return r.rows[0] ?? null
 }

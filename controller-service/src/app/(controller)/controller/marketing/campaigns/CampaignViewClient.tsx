@@ -107,6 +107,7 @@ export default function CampaignViewClient({ id, name = '' }: { id: string; name
         <span>{t(`campaigns.kinds.${c.kind}`)}</span>
         <span>{t('campaigns.view.steps', { n: c.steps.length })}</span>
         <span>{channels.map(ch => t(`campaigns.channels.${ch}`)).join(' · ')}</span>
+        {c.daily_limit && <span>{t('campaigns.view.perDay', { n: c.daily_limit })}</span>}
         {c.start_at && <span>{t('campaigns.view.startAt', { when: when(c.start_at) })}</span>}
         {c.last_run_at && <span>{t('campaigns.view.lastRun', { when: when(c.last_run_at) })}</span>}
         {c.segment_id && <Link href={`${HOME}/segments/${c.segment_id}`} className="text-accent-600 hover:underline">{t('campaigns.view.segment')}</Link>}

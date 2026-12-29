@@ -24,6 +24,7 @@ interface Form {
   quiet_start: number
   quiet_end: number
   rate_per_minute: number
+  daily_limit: number | null
   require_consent: boolean
 }
 
@@ -36,7 +37,7 @@ const EDITABLE = ['draft', 'scheduled', 'paused']
 
 const fromCampaign = (c: Campaign): Form => ({
   name: c.name, kind: c.kind, segment_id: c.segment_id ?? '', steps: c.steps, start: isoToIst(c.start_at),
-  quiet_start: c.quiet_start, quiet_end: c.quiet_end, rate_per_minute: c.rate_per_minute, require_consent: c.require_consent,
+  quiet_start: c.quiet_start, quiet_end: c.quiet_end, rate_per_minute: c.rate_per_minute, daily_limit: c.daily_limit, require_consent: c.require_consent,
 })
 
 // i18n-keys: controller.marketing.campaigns.kinds.*
@@ -48,7 +49,7 @@ export default function CampaignEditorClient({ id }: { id?: string }) {
   const canWrite = useCanWrite('marketing')
   const segments = useLoad<{ segments: Segment[] }>(`${API}/segments`)
   const existing = useLoad<{ campaign: Campaign }>(id ? `${API}/${id}` : null)
-  const [form, setForm] = useState<Form | null>(id ? null : { name: '', kind: 'broadcast', segment_id: '', steps: [newStep(0)], start: '', quiet_start: 21, quiet_end: 9, rate_per_minute: 60, require_consent: false })
+  const [form, setForm] = useState<Form | null>(id ? null : { name: '', kind: 'broadcast', segment_id: '', steps: [newStep(0)], start: '', quiet_start: 21, quiet_end: 9, rate_per_minute: 60, daily_limit: null, require_consent: false })
   const [brief, setBrief] = useState<Brief>({ goal: '', audience: '', tone: '', offer: '' })
   const [templates, setTemplates] = useState<Templates>({})
   const [saving, setSaving] = useState(false)
@@ -95,7 +96,7 @@ export default function CampaignEditorClient({ id }: { id?: string }) {
     setSaving(true)
     const payload = {
       name: form!.name, kind: form!.kind, segment_id: form!.segment_id || null, steps: form!.steps, start_at: istToIso(form!.start),
-      quiet_start: form!.quiet_start, quiet_end: form!.quiet_end, rate_per_minute: form!.rate_per_minute, require_consent: form!.require_consent,
+      quiet_start: form!.quiet_start, quiet_end: form!.quiet_end, rate_per_minute: form!.rate_per_minute, daily_limit: form!.daily_limit, require_consent: form!.require_consent,
     }
     const r = await api(id ? `${API}/${id}` : API, { method: id ? 'PATCH' : 'POST', json: payload })
     setSaving(false)
@@ -194,6 +195,9 @@ export default function CampaignEditorClient({ id }: { id?: string }) {
           </FormField>
           <FormField label={t('campaigns.editor.rate')} hint={t('campaigns.editor.rateHint')}>
             <NumberInput min={1} max={600} value={form.rate_per_minute} disabled={readOnly} onChange={e => patch({ rate_per_minute: Number(e.target.value) || 1 })} />
+          </FormField>
+          <FormField label={t('campaigns.editor.daily')} hint={t('campaigns.editor.dailyHint')}>
+            <NumberInput min={1} value={form.daily_limit ?? ''} disabled={readOnly} onChange={e => patch({ daily_limit: Number(e.target.value) || null })} />
           </FormField>
           <FormField label={t('campaigns.editor.quietStart')} hint={t('campaigns.editor.quietHint')}>
             <AdminSelect value={String(form.quiet_start)} disabled={readOnly} onChange={v => patch({ quiet_start: Number(v) })} options={HOUR_OPTIONS} />

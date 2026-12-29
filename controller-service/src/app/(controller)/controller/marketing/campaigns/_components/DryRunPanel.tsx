@@ -51,7 +51,7 @@ export default function DryRunPanel({ id }: { id: string }) {
           {Object.values(run.blocked).map(b => <p key={b} className="text-sm text-amber-600">{b}</p>)}
           {run.quietNow && <p className="text-sm text-amber-600">{t('campaigns.dry.quietNow')}</p>}
           <Table rows={run.first} cols={cols} rowKey={r => r.channel} empty={t('campaigns.dry.noAudience')} />
-          <p className="text-xs text-foreground-muted">{t('campaigns.dry.duration', { minutes: run.minutes })}</p>
+          <p className="text-xs text-foreground-muted">{t('campaigns.dry.duration', { minutes: run.minutes })}{run.days ? ` ${t('campaigns.dry.days', { n: run.days })}` : ''}</p>
           {run.preview.email?.html && (
             <div>
               <p className="mb-1 text-xs font-medium text-foreground-muted">

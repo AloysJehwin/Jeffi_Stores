@@ -398,6 +398,8 @@
       "startHint": "India time. Empty starts as soon as you schedule it.",
       "rate": "Messages per minute",
       "rateHint": "Per campaign, across all channels.",
+      "daily": "Messages per day",
+      "dailyHint": "Across all channels, India time. Empty means no limit.",
       "quietStart": "Quiet hours from",
       "quietEnd": "Quiet hours until",
       "quietHint": "India time. Nothing is sent in quiet hours; the same hour twice turns them off.",
@@ -440,6 +442,7 @@
     "view": {
       "back": "Back to campaigns",
       "steps": "{n, plural, one {{n} step} other {{n} steps}}",
+      "perDay": "At most {n} a day",
       "startAt": "Starts {when}",
       "lastRun": "Last run {when}",
       "segment": "Segment",
@@ -483,6 +486,8 @@
       "openRate": "Open rate",
       "clickRate": "Click rate",
       "unsubscribed": "Unsubscribed",
+      "returned": "Came back",
+      "reported": "{n} reported as spam",
       "opened": "Opened",
       "clicked": "Clicked",
       "opens": "{n} opens",
@@ -511,6 +516,8 @@
       "opened": "Opened",
       "clicked": "Clicked",
       "unsubscribed": "Unsubscribed",
+      "bounced": "Came back",
+      "complained": "Reported as spam",
       "showTests": "Show tests",
       "empty": "No messages yet.",
       "noun": "messages",
@@ -523,7 +530,9 @@
         "suppressed": "Unsubscribed",
         "opened": "Opened",
         "clicked": "Clicked",
-        "unsubscribed": "Unsubscribed after"
+        "unsubscribed": "Unsubscribed after",
+        "bounced": "Came back",
+        "complained": "Reported as spam"
       }
     },
     "test": {
@@ -556,6 +565,7 @@
       "noAudience": "No channels on the first step.",
       "quietNow": "It is quiet hours now: sending waits until they end.",
       "duration": "At the campaign's rate this takes about {minutes} min.",
+      "days": "With the daily limit it takes {n, plural, one {{n} day} other {{n} days}}.",
       "previewFor": "Preview for {name}",
       "sampleContact": "a sample contact"
     }
