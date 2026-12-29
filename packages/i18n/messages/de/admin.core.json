@@ -4658,6 +4658,13 @@
         "failed": "„{label}“ ist fehlgeschlagen. Der Verlauf nennt den Grund."
       },
       "undoMessage": "Damit wird zurückgesetzt, was „{label}“ geändert hat. Das läuft im Hintergrund; der Verlauf zeigt den Fortschritt.",
+      "since": {
+        "overwrites": "Diese Änderung ist älter als die Prüfung auf spätere Bearbeitungen: Was seitdem bearbeitet wurde, wird ebenfalls überschrieben.",
+        "willStay": "{count, plural, one {{count} davon wurde seitdem geändert und bleibt, wie es ist.} other {{count} davon wurden seitdem geändert und bleiben, wie sie sind.}}",
+        "left": "{count, plural, one {{count} so belassen: seitdem geändert} other {{count} so belassen: seitdem geändert}}",
+        "list": "Seitdem geändert, daher so belassen",
+        "more": "{count, plural, one {{count} weiterer; nur die ersten 50 sind aufgeführt.} other {{count} weitere; nur die ersten 50 sind aufgeführt.}}"
+      },
       "waitForIt": "Eine Änderung läuft noch. Die nächste kann starten, sobald sie fertig ist.",
       "ownerOnlyTitle": "Nur für den Shop-Inhaber",
       "ownerOnlyBody": "Sammeländerungen an Produkten, Kategorien und Marken kann nur der Shop-Inhaber vornehmen."

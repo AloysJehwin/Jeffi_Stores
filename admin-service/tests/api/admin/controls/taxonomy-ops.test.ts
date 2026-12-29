@@ -101,6 +101,15 @@ describe('applyTaxonomyOp', () => {
     expect(switchOnSale).not.toHaveBeenCalled()
   })
 
+  it('keeps what each row holds once the change is written, for the rollback check', async () => {
+    const db = fakeDb([
+      [/^SELECT id, name, is_featured FROM brands/, [{ id: 'b1', name: 'Bosch', is_featured: false }]],
+      [/^SELECT t\.id, t\.is_featured FROM brands t/, [{ id: 'b1', is_featured: true }]],
+    ])
+    const r = await applyTaxonomyOp(db, 'brands', 'set_featured', 'true', IDS)
+    expect(r.snapshot).toEqual({ brands: [{ id: 'b1', name: 'Bosch', before: { is_featured: false }, after: { is_featured: true } }] })
+  })
+
   it('refuses a bad value before writing', async () => {
     const db = fakeDb()
     expect(await refusal(applyTaxonomyOp(db, 'categories', 'set_listing_layout', 'list', ['c1']))).toBeInstanceOf(OpValueError)
@@ -111,8 +120,15 @@ describe('applyTaxonomyOp', () => {
 describe('restoreTaxonomyUnit', () => {
   it('writes a snapshot row back to its own table', async () => {
     const db = fakeDb()
-    expect(await restoreTaxonomyUnit(db, { kind: 'categories', row: { id: 'c1', before: { is_active: true, off_with: null } } })).toBe(true)
+    expect(await restoreTaxonomyUnit(db, { kind: 'categories', row: { id: 'c1', before: { is_active: true, off_with: null } } })).toBe('restored')
     expect(db.query.mock.calls[0]).toEqual(['UPDATE categories SET is_active = $2, off_with = $3, updated_at = NOW() WHERE id = $1', ['c1', true, null]])
+  })
+
+  it('leaves a row that was changed since the change as it is', async () => {
+    const db = fakeDb([[/AS at_after/, [{ at_after: false, at_before: false }]]])
+    const row = { id: 'c1', name: 'Tools', before: { is_active: true, off_with: null }, after: { is_active: false, off_with: null } }
+    expect(await restoreTaxonomyUnit(db, { kind: 'categories', row })).toBe('changed')
+    expect(db.writes(/^UPDATE/)).toHaveLength(0)
   })
 
   it('refuses a row of another table or without its values', async () => {

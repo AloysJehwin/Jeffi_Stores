@@ -4658,6 +4658,13 @@
         "failed": "\"{label}\" failed. History shows why."
       },
       "undoMessage": "This puts back what \"{label}\" changed. It runs in the background; History shows its progress.",
+      "since": {
+        "overwrites": "This change is older than the check for later edits: anything edited since then is overwritten too.",
+        "willStay": "{count, plural, one {{count} of them was changed since and stays as it is.} other {{count} of them were changed since and stay as they are.}}",
+        "left": "{count, plural, one {{count} left as it was: changed since} other {{count} left as they were: changed since}}",
+        "list": "Changed since, so left as they were",
+        "more": "{count, plural, one {{count} more; only the first 50 are listed.} other {{count} more; only the first 50 are listed.}}"
+      },
       "waitForIt": "A change is still running. The next one can start when it has finished.",
       "ownerOnlyTitle": "Only for the store owner",
       "ownerOnlyBody": "Bulk changes to products, categories and brands can only be made by the store owner."

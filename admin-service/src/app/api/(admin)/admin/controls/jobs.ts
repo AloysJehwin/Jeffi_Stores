@@ -9,8 +9,8 @@ import type { Actor } from '@/lib/catalog/controls-log'
 import { stockFollowsInventory } from '@/lib/orders/placement'
 import { taxonomyOp } from '@admin/app/(admin)/admin/controls/_components/taxonomy-operations'
 import { OpValueError } from './bulk-ops'
-import { applyProductOp, isProductOp, restoreProductUnit, type OpResult } from './product-ops'
-import { applyTaxonomyOp, restoreTaxonomyUnit } from './taxonomy-ops'
+import { applyProductOp, isProductOp, productChangedCount, restoreProductUnit, unitLabel, type OpResult } from './product-ops'
+import { applyTaxonomyOp, restoreTaxonomyUnit, taxonomyChangedCount } from './taxonomy-ops'
 import { applyImageOp, forgetStaged, type ImageOptions } from './image-op'
 
 // Every Controls run is a job on its own log row (controls_operation_log). The row is queued at once; the request's
@@ -32,6 +32,9 @@ type Job = {
   admin_id: string | null
 }
 type Unit = { kind: string; row: any }
+type Label = { id: string | null; name: string | null }
+/** A rollback slice: the rows it left as they are because they were changed since (the first ones by name). */
+type Kept = { changed: Label[]; count: number }
 
 export class ControlsBusyError extends Error {}
 export class JobStartError extends Error {
@@ -165,29 +168,50 @@ async function apply(client: PoolClient, job: Job, ids: string[]): Promise<OpRes
   return applyProductOp(client, job.operation, input, ids, { inheritToVariants: job.options?.inherit_to_variants !== false })
 }
 
-async function restore(client: PoolClient, job: Job, operation: string, units: Unit[]): Promise<void> {
+const LISTED = 50
+
+async function restore(client: PoolClient, job: Job, operation: string, units: Unit[]): Promise<Kept> {
+  const kept: Kept = { changed: [], count: 0 }
   for (const u of units) {
-    const ok = job.target === 'products' ? await restoreProductUnit(client, operation, u as any) : await restoreTaxonomyUnit(client, u)
-    if (!ok) {
+    const r = job.target === 'products' ? await restoreProductUnit(client, operation, u as any) : await restoreTaxonomyUnit(client, u)
+    if (!r) {
       const t = await getTranslations('admin.core')
       throw new OpValueError(t('api.controls.rollbackUnsupported', { operation }))
     }
+    if (r !== 'changed') continue
+    kept.count++
+    if (kept.changed.length < LISTED)
+      kept.changed.push(job.target === 'products' ? await unitLabel(client, u as any) : { id: u.row?.id ?? null, name: u.row?.name || null })
   }
+  return kept
 }
 
+// The rows a rollback left as they are: counted, the first 50 by name.
+const KEEP = `UPDATE controls_operation_log SET processed = processed + $2, changed_count = changed_count + $3,
+       changed_since = (SELECT COALESCE(jsonb_agg(x), '[]'::jsonb) FROM (SELECT x FROM jsonb_array_elements(changed_since || $4::jsonb) AS x LIMIT ${LISTED}) k),
+       heartbeat_at = NOW() WHERE id = $1`
+
 /** One slice in one transaction: the change, its snapshot and the progress, or nothing. */
-async function runSlice<T>(job: Job, items: T[], work: (client: PoolClient, items: T[]) => Promise<OpResult | null>, ids: (items: T[]) => string[]) {
+async function runSlice<T>(job: Job, items: T[], work: (client: PoolClient, items: T[]) => Promise<OpResult | Kept | null>, ids: (items: T[]) => string[]) {
   const revisions: Revision[] = []
   await withTransaction(async client => {
     await hold(client, job)
     const before = await rowsOf(client, job.target, ids(items))
-    const r = await work(client, items)
+    const out = await work(client, items)
     if (before.size) revisions.push(...revisionsOf(job.target, before, await rowsOf(client, job.target, ids(items))))
+    const r = out && 'snapshot' in out ? out : null
+    const kept = out && 'count' in out && out.count ? out : null
     await client.query(
       r
         ? `UPDATE controls_operation_log SET processed = processed + $2, snapshot = ${MERGE}, value = $4::jsonb, heartbeat_at = NOW() WHERE id = $1`
-        : `UPDATE controls_operation_log SET processed = processed + $2, heartbeat_at = NOW() WHERE id = $1`,
-      r ? [job.id, items.length, JSON.stringify(r.snapshot), JSON.stringify(r.logValue ?? null)] : [job.id, items.length]
+        : kept
+          ? KEEP
+          : `UPDATE controls_operation_log SET processed = processed + $2, heartbeat_at = NOW() WHERE id = $1`,
+      r
+        ? [job.id, items.length, JSON.stringify(r.snapshot), JSON.stringify(r.logValue ?? null)]
+        : kept
+          ? [job.id, items.length, kept.count, JSON.stringify(kept.changed)]
+          : [job.id, items.length]
     )
   })
   job.processed += items.length
@@ -215,7 +239,7 @@ async function recordFailure(job: Job, item: { id: string | null; name: string |
 async function runItems<T>(
   job: Job,
   items: T[],
-  work: (client: PoolClient, items: T[]) => Promise<OpResult | null>,
+  work: (client: PoolClient, items: T[]) => Promise<OpResult | Kept | null>,
   ids: (items: T[]) => string[],
   label: (item: T) => Promise<{ id: string | null; name: string | null }>
 ): Promise<void> {
@@ -272,10 +296,7 @@ async function work(job: Job, deadline: number): Promise<'finished' | 'paused' |
         job.rollback_of,
       ])
       const units = snapshotUnits(original?.snapshot)
-      const restoreAll = async (client: PoolClient, part: Unit[]) => {
-        await restore(client, job, original!.operation, part)
-        return null
-      }
+      const restoreAll = (client: PoolClient, part: Unit[]) => restore(client, job, original!.operation, part)
       while (job.processed < units.length) {
         if (Date.now() > deadline) return requeue(job)
         await runItems(
@@ -306,6 +327,24 @@ async function work(job: Job, deadline: number): Promise<'finished' | 'paused' |
     await finish(job, e instanceof OpValueError ? e.message : (t?.('api.controls.operationFailed') ?? 'Operation failed')).catch(() => {})
   }
   return 'finished'
+}
+
+// Entries since 29 Dec 2026 keep what the change wrote (`after`, or the picture it made): older ones can't tell.
+const FRESH = `EXISTS (SELECT 1 FROM jsonb_each(CASE WHEN jsonb_typeof(snapshot) = 'object' THEN snapshot ELSE '{}'::jsonb END) AS kv,
+                      jsonb_array_elements(CASE WHEN jsonb_typeof(kv.value) = 'array' THEN kv.value ELSE '[]'::jsonb END) AS e
+                WHERE e ? 'after' OR e ? 'made')`
+
+/** Before a rollback: how many rows it would leave as they are, or `legacy` when the entry can't tell and later changes are overwritten. */
+export async function rollbackCheck(logId: string): Promise<{ changed: number; legacy: boolean } | null> {
+  const log = await queryOne<{ operation: string; target: Target; fresh: boolean }>(
+    `SELECT operation, target, ${FRESH} AS fresh FROM controls_operation_log WHERE id = $1`,
+    [logId]
+  )
+  if (!log) return null
+  if (!log.fresh) return { changed: 0, legacy: true }
+  const db = { query }
+  const changed = log.target === 'products' ? await productChangedCount(db, logId, log.operation) : await taxonomyChangedCount(db, logId)
+  return { changed, legacy: false }
 }
 
 /** Runs the store's queued job (or a stalled one) for up to budgetMs. The cron calls it every minute. */

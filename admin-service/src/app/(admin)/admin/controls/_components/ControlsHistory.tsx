@@ -28,6 +28,9 @@ export interface ControlsLog {
   processed: number
   failed_count: number
   failures: { id: string | null; name: string | null; reason: string }[]
+  /** A rollback: the rows it left as they were because they were changed since; the first 50 by name. */
+  changed_count?: number
+  changed_since?: { id: string | null; name: string | null }[]
   error: string | null
   product_count: number
   applied_by: string | null
@@ -136,16 +139,19 @@ export default function ControlsHistory({
 
   async function rollback(log: ControlsLog) {
     const label = labelOf(log)
-    const ok = await confirm({
-      title: t('controls.confirm.undoTitle'),
-      message: t('controls.jobs.undoMessage', { label }),
-      confirmLabel: t('controls.confirm.yesUndo'),
-      cancelLabel: tc('actions.cancel'),
-      variant: 'danger',
-    })
-    if (!ok) return
     setRollingBack(log.id)
     try {
+      // What the rollback would leave as it is; without an answer the box says only what it puts back.
+      const check = await fetchJson<{ changed: number; legacy: boolean }>(`/api/admin/controls/rollback?check=${log.id}`).catch(() => null)
+      const since = check?.legacy ? t('controls.jobs.since.overwrites') : check?.changed ? t('controls.jobs.since.willStay', { count: check.changed }) : ''
+      const ok = await confirm({
+        title: t('controls.confirm.undoTitle'),
+        message: [t('controls.jobs.undoMessage', { label }), since].filter(Boolean).join(' '),
+        confirmLabel: t('controls.confirm.yesUndo'),
+        cancelLabel: tc('actions.cancel'),
+        variant: 'danger',
+      })
+      if (!ok) return
       await fetchJson('/api/admin/controls/rollback', undefined, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -219,6 +225,8 @@ export default function ControlsHistory({
               const expanded = open === log.id
               const also = alsoText(log)
               const failures = Array.isArray(log.failures) ? log.failures : []
+              const changed = Array.isArray(log.changed_since) ? log.changed_since : []
+              const changedCount = log.changed_count ?? 0
               const kept = Object.values(log.counts || {}).some(n => n > 0)
               const canRollBack = canWrite && !log.is_rollback && !log.rolled_back_at && !isActive(log.status) && kept
               const main = log.counts?.[log.operation === 'set_images' ? 'productImages' : log.target] ?? 0
@@ -262,6 +270,9 @@ export default function ControlsHistory({
                       {log.failed_count > 0 && (
                         <p className="text-xs text-red-600 dark:text-red-400">{t('controls.jobs.failedCount', { count: log.failed_count })}</p>
                       )}
+                      {changedCount > 0 && (
+                        <p className="text-xs text-amber-700 dark:text-amber-400">{t('controls.jobs.since.left', { count: changedCount })}</p>
+                      )}
                       {log.error && <p className="text-xs text-red-600 dark:text-red-400 [overflow-wrap:anywhere]">{log.error}</p>}
                     </div>
                     {canRollBack && (
@@ -282,7 +293,7 @@ export default function ControlsHistory({
                     )}
                   </div>
 
-                  {expanded && (failures.length > 0 || log.sample?.length > 0) && (
+                  {expanded && (failures.length > 0 || changed.length > 0 || log.sample?.length > 0) && (
                     <div className="px-4 pb-3 space-y-2 bg-surface">
                       {failures.length > 0 && (
                         <div className="space-y-1 pt-2">
@@ -296,6 +307,21 @@ export default function ControlsHistory({
                           </ul>
                           {log.failed_count > failures.length && (
                             <p className="text-[11px] text-foreground-muted">{t('controls.jobs.moreFailures', { count: log.failed_count - failures.length })}</p>
+                          )}
+                        </div>
+                      )}
+                      {changed.length > 0 && (
+                        <div className="space-y-1 pt-2">
+                          <p className="text-xs font-medium text-foreground">{t('controls.jobs.since.list')}</p>
+                          <ul className="space-y-0.5">
+                            {changed.map((c, i) => (
+                              <li key={`${c.id}-${i}`} className="text-xs text-foreground-secondary [overflow-wrap:anywhere]">
+                                {c.name || c.id}
+                              </li>
+                            ))}
+                          </ul>
+                          {changedCount > changed.length && (
+                            <p className="text-[11px] text-foreground-muted">{t('controls.jobs.since.more', { count: changedCount - changed.length })}</p>
                           )}
                         </div>
                       )}

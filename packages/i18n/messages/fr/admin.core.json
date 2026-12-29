@@ -4658,6 +4658,13 @@
         "failed": "« {label} » a échoué. L'historique indique pourquoi."
       },
       "undoMessage": "Cela rétablit ce que « {label} » a modifié. L'opération s'exécute en arrière-plan ; l'historique montre sa progression.",
+      "since": {
+        "overwrites": "Cette modification est antérieure à la vérification des modifications ultérieures : ce qui a été modifié depuis est aussi écrasé.",
+        "willStay": "{count, plural, one {{count} d'entre eux a été modifié depuis et reste tel quel.} many {{count} d'entre eux ont été modifiés depuis et restent tels quels.} other {{count} d'entre eux ont été modifiés depuis et restent tels quels.}}",
+        "left": "{count, plural, one {{count} laissé tel quel : modifié depuis} many {{count} laissés tels quels : modifiés depuis} other {{count} laissés tels quels : modifiés depuis}}",
+        "list": "Modifiés depuis, donc laissés tels quels",
+        "more": "{count, plural, one {{count} de plus ; seuls les 50 premiers sont listés.} many {{count} de plus ; seuls les 50 premiers sont listés.} other {{count} de plus ; seuls les 50 premiers sont listés.}}"
+      },
       "waitForIt": "Une modification est encore en cours. La suivante pourra démarrer quand elle sera terminée.",
       "ownerOnlyTitle": "Réservé au propriétaire de la boutique",
       "ownerOnlyBody": "Seul le propriétaire de la boutique peut faire des modifications groupées sur les produits, les catégories et les marques."

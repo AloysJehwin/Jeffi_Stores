@@ -4658,6 +4658,13 @@
         "failed": "\"{label}\" falhou. O histórico mostra o motivo."
       },
       "undoMessage": "Isto desfaz o que \"{label}\" alterou. É executado em segundo plano; o histórico mostra o progresso.",
+      "since": {
+        "overwrites": "Esta alteração é anterior à verificação de edições posteriores: o que tiver sido editado desde então também é substituído.",
+        "willStay": "{count, plural, one {{count} deles foi alterado desde então e fica como está.} many {{count} deles foram alterados desde então e ficam como estão.} other {{count} deles foram alterados desde então e ficam como estão.}}",
+        "left": "{count, plural, one {{count} ficou como estava: alterado desde então} many {{count} ficaram como estavam: alterados desde então} other {{count} ficaram como estavam: alterados desde então}}",
+        "list": "Alterados desde então, por isso ficaram como estavam",
+        "more": "{count, plural, one {Mais {count}; só os primeiros 50 são listados.} many {Mais {count}; só os primeiros 50 são listados.} other {Mais {count}; só os primeiros 50 são listados.}}"
+      },
       "waitForIt": "Uma alteração ainda está em andamento. A próxima pode começar quando ela terminar.",
       "ownerOnlyTitle": "Só para o dono da loja",
       "ownerOnlyBody": "Só o dono da loja pode fazer alterações em massa em produtos, categorias e marcas."

@@ -65,6 +65,19 @@ async function exec(sql: string, p: any[] = []): Promise<{ rows: any[]; rowCount
     r.value = JSON.parse(p[3])
     return out([])
   }
+  if (/^UPDATE controls_operation_log SET processed = processed \+ \$2, changed_count/.test(sql)) {
+    const r = log()
+    r.processed += p[1]
+    r.changed_count = (r.changed_count ?? 0) + p[2]
+    r.changed_since = [...(r.changed_since ?? []), ...JSON.parse(p[3])].slice(0, 50)
+    return out([])
+  }
+  if (/^SELECT operation, target, EXISTS/.test(sql)) {
+    if (!h.logs.has(p[0])) return out([])
+    const s = log().snapshot
+    const units = Array.isArray(s) ? s : Object.values(s ?? {}).flatMap(v => (Array.isArray(v) ? v : []))
+    return out([{ operation: log().operation, target: log().target, fresh: units.some((u: any) => u && ('after' in u || 'made' in u)) }])
+  }
   if (/^UPDATE controls_operation_log SET processed = processed \+ \$2, heartbeat_at/.test(sql)) {
     log().processed += p[1]
     return out([])
@@ -111,17 +124,23 @@ vi.mock('@/lib/catalog/brand-draft', () => ({ brandContentOf: (r: any) => ({ nam
 vi.mock('@/lib/orders/placement', () => ({ stockFollowsInventory: vi.fn(async () => false) }))
 vi.mock('@admin/app/api/(admin)/admin/controls/product-ops', () => ({
   applyProductOp: vi.fn(),
-  restoreProductUnit: vi.fn(async () => true),
+  restoreProductUnit: vi.fn(async () => 'restored'),
   isProductOp: (op: string) => op !== 'nope',
+  unitLabel: vi.fn(async (_db: any, u: any) => ({ id: u.row.id ?? null, name: u.row.name ?? null })),
+  productChangedCount: vi.fn(async () => 0),
 }))
-vi.mock('@admin/app/api/(admin)/admin/controls/taxonomy-ops', () => ({ applyTaxonomyOp: vi.fn(), restoreTaxonomyUnit: vi.fn(async () => true) }))
+vi.mock('@admin/app/api/(admin)/admin/controls/taxonomy-ops', () => ({
+  applyTaxonomyOp: vi.fn(),
+  restoreTaxonomyUnit: vi.fn(async () => 'restored'),
+  taxonomyChangedCount: vi.fn(async () => 0),
+}))
 vi.mock('@admin/app/api/(admin)/admin/controls/image-op', () => ({ applyImageOp: vi.fn(), forgetStaged: vi.fn() }))
 
 import core from '../../../../../packages/i18n/messages/en/admin.core.json'
-import { ControlsBusyError, JobStartError, jobBusy, runTick, snapshotUnits, startJob, startRollback } from '@admin/app/api/(admin)/admin/controls/jobs'
+import { ControlsBusyError, JobStartError, jobBusy, rollbackCheck, runTick, snapshotUnits, startJob, startRollback } from '@admin/app/api/(admin)/admin/controls/jobs'
 import { OpValueError } from '@admin/app/api/(admin)/admin/controls/bulk-ops'
-import { applyProductOp, restoreProductUnit } from '@admin/app/api/(admin)/admin/controls/product-ops'
-import { applyTaxonomyOp, restoreTaxonomyUnit } from '@admin/app/api/(admin)/admin/controls/taxonomy-ops'
+import { applyProductOp, productChangedCount, restoreProductUnit } from '@admin/app/api/(admin)/admin/controls/product-ops'
+import { applyTaxonomyOp, restoreTaxonomyUnit, taxonomyChangedCount } from '@admin/app/api/(admin)/admin/controls/taxonomy-ops'
 import { applyImageOp, forgetStaged } from '@admin/app/api/(admin)/admin/controls/image-op'
 import { recordDirectRevision } from '@/lib/admin/entity-revisions'
 import { stockFollowsInventory } from '@/lib/orders/placement'
@@ -330,7 +349,7 @@ describe('running a rollback', () => {
   it('leaves the original open after a partial rollback, so it can be rolled back again', async () => {
     vi.mocked(restoreProductUnit).mockImplementation(async (_db, _op, u: any) => {
       if (u.row.id === 'p2') throw new Error('row gone')
-      return true
+      return 'restored'
     })
     const original = finished()
     const { id } = await startRollback(original, ACTOR)
@@ -340,11 +359,20 @@ describe('running a rollback', () => {
     expect(row(original).rolled_back_at).toBeNull()
   })
 
+  it('leaves what was changed since as it is, names it, and still closes the original entry', async () => {
+    vi.mocked(restoreProductUnit).mockImplementation(async (_db, _op, u: any) => (u.row.id === 'p2' ? 'changed' : 'restored'))
+    const original = finished()
+    const { id } = await startRollback(original, ACTOR)
+    await runTick(60_000)
+    expect(row(id)).toMatchObject({ status: 'done', processed: 2, failed_count: 0, changed_count: 1, changed_since: [{ id: 'p2', name: 'p2' }] })
+    expect(row(original).rolled_back_at).toBe('now')
+  })
+
   it('restores categories through their own rows and records the revisions', async () => {
     h.tables.categories.set('c1', { id: 'c1', name: 'Tools', is_active: false })
     vi.mocked(restoreTaxonomyUnit).mockImplementation(async (_db, u: any) => {
       Object.assign(h.tables[u.kind]?.get(u.row.id) ?? {}, u.row.before)
-      return true
+      return 'restored'
     })
     const original = finished({ target: 'categories', operation: 'set_active', snapshot: { categories: [{ id: 'c1', name: 'Tools', before: { is_active: true } }], products: [{ id: 'p1', before: { is_active: true } }] } })
     const { id } = await startRollback(original, ACTOR)
@@ -353,5 +381,26 @@ describe('running a rollback', () => {
     expect(restoreProductUnit).not.toHaveBeenCalled()
     expect(recordDirectRevision).toHaveBeenCalledWith({ type: 'category', id: 'c1', before: { name: 'Tools', is_active: false }, after: { name: 'Tools', is_active: true }, actorAdminId: 'a1' })
     expect(row(id).status).toBe('done')
+  })
+})
+
+describe('checking a rollback before it starts', () => {
+  it('says that an entry from before the check overwrites later changes', async () => {
+    expect(await rollbackCheck(finished())).toEqual({ changed: 0, legacy: true })
+    expect(productChangedCount).not.toHaveBeenCalled()
+  })
+
+  it('counts what was changed since, by target', async () => {
+    vi.mocked(productChangedCount).mockResolvedValue(2)
+    vi.mocked(taxonomyChangedCount).mockResolvedValue(5)
+    const snap = { products: [{ id: 'p1', name: 'p1', before: { is_featured: false }, after: { is_featured: true } }] }
+    const products = finished({ snapshot: snap })
+    expect(await rollbackCheck(products)).toEqual({ changed: 2, legacy: false })
+    expect(productChangedCount).toHaveBeenCalledWith(expect.anything(), products, 'set_featured')
+    expect(await rollbackCheck(finished({ target: 'categories', operation: 'set_active', snapshot: snap }))).toEqual({ changed: 5, legacy: false })
+  })
+
+  it('knows no entry it cannot find', async () => {
+    expect(await rollbackCheck('missing')).toBeNull()
   })
 })

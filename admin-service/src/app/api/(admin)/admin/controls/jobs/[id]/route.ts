@@ -15,7 +15,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const { id } = await params
   const job = UUID.test(id)
     ? await queryOne<{ status: string; stalled: boolean }>(
-        `SELECT id, operation, target, status, total, processed, failed_count, failures, error, is_rollback, rollback_of,
+        `SELECT id, operation, target, status, total, processed, failed_count, failures, error, changed_count, changed_since, is_rollback, rollback_of,
                 applied_at, finished_at, rolled_back_at,
                 (status = 'queued' OR (status = 'running' AND (heartbeat_at IS NULL OR heartbeat_at < NOW() - interval '2 minutes'))) AS stalled
            FROM controls_operation_log WHERE id = $1`,

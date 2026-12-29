@@ -4658,6 +4658,13 @@
         "failed": "\"{label}\" falló. El historial muestra por qué."
       },
       "undoMessage": "Esto restaura lo que cambió \"{label}\". Se ejecuta en segundo plano; el historial muestra su progreso.",
+      "since": {
+        "overwrites": "Este cambio es anterior a la comprobación de ediciones posteriores: lo que se haya editado desde entonces también se sobrescribe.",
+        "willStay": "{count, plural, one {{count} de ellos se cambió desde entonces y se queda como está.} many {{count} de ellos se cambiaron desde entonces y se quedan como están.} other {{count} de ellos se cambiaron desde entonces y se quedan como están.}}",
+        "left": "{count, plural, one {{count} se dejó como estaba: cambiado desde entonces} many {{count} se dejaron como estaban: cambiados desde entonces} other {{count} se dejaron como estaban: cambiados desde entonces}}",
+        "list": "Cambiados desde entonces, así que se dejaron como estaban",
+        "more": "{count, plural, one {{count} más; solo se muestran los primeros 50.} many {{count} más; solo se muestran los primeros 50.} other {{count} más; solo se muestran los primeros 50.}}"
+      },
       "waitForIt": "Todavía hay un cambio en curso. El siguiente podrá empezar cuando termine.",
       "ownerOnlyTitle": "Solo para el propietario de la tienda",
       "ownerOnlyBody": "Solo el propietario de la tienda puede hacer cambios masivos en productos, categorías y marcas."

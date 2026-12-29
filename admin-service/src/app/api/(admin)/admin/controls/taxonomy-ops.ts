@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server'
 import { switchOnSale } from '@/lib/catalog/on-sale-switch'
-import { restoreRows, type Db } from '@/lib/catalog/controls-log'
+import { captureAfter, countChanged, restoreRow, type Db, type Restored } from '@/lib/catalog/controls-log'
 import {
   taxonomyColumns,
   taxonomyOp,
@@ -71,6 +71,13 @@ async function switchOne(db: Db, target: TaxonomyTarget, id: string, on: boolean
   return { [target]: [...snap([own], ownCols), ...snap(subs, ON_SALE)], products: snap(products, ON_SALE) }
 }
 
+const KINDS = ['categories', 'brands', 'products'] as const
+
+async function withAfter(db: Db, r: OpResult): Promise<OpResult> {
+  for (const kind of KINDS) await captureAfter(db, kind, r.snapshot[kind])
+  return r
+}
+
 /** Applies the operation to these categories or brands (drafts left out). Runs inside the caller's transaction. */
 export async function applyTaxonomyOp(db: Db, target: TaxonomyTarget, operation: string, value: unknown, ids: string[]): Promise<OpResult> {
   const { def, cols } = await columnsOf(target, operation, value)
@@ -80,7 +87,7 @@ export async function applyTaxonomyOp(db: Db, target: TaxonomyTarget, operation:
       for (const [k, rows] of Object.entries(await switchOne(db, target, id, cols.is_active === true)))
         (snapshot[k as 'categories' | 'brands' | 'products'] ??= []).push(...rows)
     }
-    return { updated: ids.length, snapshot, logValue: value }
+    return withAfter(db, { updated: ids.length, snapshot, logValue: value })
   }
   const names = Object.keys(cols)
   // A policy turned off keeps its window (7 days when it had none), as the edit pages save it.
@@ -93,14 +100,20 @@ export async function applyTaxonomyOp(db: Db, target: TaxonomyTarget, operation:
     ids,
     ...names.map(c => cols[c]),
   ])
-  return { updated: rows.length, snapshot: { [target]: snap(rows, snapCols) }, logValue: value }
+  return withAfter(db, { updated: rows.length, snapshot: { [target]: snap(rows, snapCols) }, logValue: value })
 }
 
 const TABLES = new Set(['categories', 'brands', 'products'])
 
-/** Writes one snapshot row back. Returns false for a row this can't restore. */
-export async function restoreTaxonomyUnit(db: Db, unit: { kind: string; row: any }): Promise<boolean> {
+/** Writes one snapshot row back unless it was changed since. Returns false for a row this can't restore. */
+export async function restoreTaxonomyUnit(db: Db, unit: { kind: string; row: any }): Promise<Restored | false> {
   if (!TABLES.has(unit.kind) || !unit.row?.id || !unit.row.before) return false
-  await restoreRows(db, unit.kind, [unit.row])
-  return true
+  return restoreRow(db, unit.kind, unit.row)
+}
+
+/** The rows a rollback of the entry would leave as they are. */
+export async function taxonomyChangedCount(db: Db, logId: string): Promise<number> {
+  let n = 0
+  for (const kind of KINDS) n += await countChanged(db, logId, kind, kind)
+  return n
 }

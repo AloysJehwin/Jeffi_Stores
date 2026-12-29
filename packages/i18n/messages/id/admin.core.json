@@ -4658,6 +4658,13 @@
         "failed": "\"{label}\" gagal. Riwayat menjelaskan alasannya."
       },
       "undoMessage": "Ini mengembalikan apa yang diubah oleh \"{label}\". Prosesnya berjalan di latar belakang; Riwayat menampilkan progresnya.",
+      "since": {
+        "overwrites": "Perubahan ini lebih lama daripada pemeriksaan suntingan sesudahnya: apa pun yang disunting sejak itu juga ditimpa.",
+        "willStay": "{count, plural, other {{count} di antaranya telah diubah sejak itu dan tetap seperti adanya.}}",
+        "left": "{count, plural, other {{count} dibiarkan seperti semula: diubah sejak itu}}",
+        "list": "Diubah sejak itu, jadi dibiarkan seperti semula",
+        "more": "{count, plural, other {{count} lagi; hanya 50 pertama yang ditampilkan.}}"
+      },
       "waitForIt": "Masih ada perubahan yang berjalan. Perubahan berikutnya bisa dimulai setelah itu selesai.",
       "ownerOnlyTitle": "Hanya untuk pemilik toko",
       "ownerOnlyBody": "Perubahan massal pada produk, kategori, dan merek hanya dapat dilakukan oleh pemilik toko."

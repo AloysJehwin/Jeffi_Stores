@@ -2,14 +2,14 @@ import { getTranslations } from 'next-intl/server'
 import { round2 } from '@/lib/catalog/gst'
 import { adminApi } from '@/lib/i18n/api-text'
 import { isPackCalledUnit } from '@/lib/catalog/selling-unit'
-import { restoreRows, type Db } from '@/lib/catalog/controls-log'
+import { captureAfter, countChanged, restoreRow, type Db, type Restored, type SnapshotRow } from '@/lib/catalog/controls-log'
 import { FORCED_STOCK_SYNC } from '@/lib/catalog/stock-controls'
 import { BULK_OPS, OpValueError, applyBulkOp, checkBulkOp } from './bulk-ops'
 
 // The product operations of Controls. The job runner (jobs.ts) works them a slice of products at a time, each slice
 // in one transaction with its before-snapshot; a rollback writes the snapshots back.
 
-export type SnapshotRow = { id: string; name?: string; before: Record<string, unknown> }
+export type { SnapshotRow }
 export type VariantUnitRow = { variant_id: string; product_id: string; before: Record<string, unknown> | null }
 export type ImageSlotRow = { product_id: string; rows: Record<string, unknown>[] }
 export type OperationSnapshot = {
@@ -24,6 +24,7 @@ export type OperationSnapshot = {
 export type OpResult = { updated: number; snapshot: OperationSnapshot; logValue: unknown }
 
 const PRICE_OPS = ['inflate_price', 'set_discount', 'set_mrp_ex_gst']
+const KIND_TABLES = { products: 'products', variants: 'product_variants', subs: 'product_sub_variants' } as const
 const PRICE_FIELDS = ['mrp_ex_gst', 'mrp', 'price_ex_gst', 'base_price', 'discount_pct']
 // Variant price rows use `price` instead of `base_price`.
 const VARIANT_PRICE_FIELDS = ['mrp_ex_gst', 'mrp', 'price_ex_gst', 'price', 'discount_pct']
@@ -241,6 +242,12 @@ async function applyUnit(db: Db, value: any, ids: string[], inherit: boolean): P
   return { updated: ids.length, snapshot, logValue: value }
 }
 
+// What each row holds once the change is written: a rollback puts back only rows that still hold it.
+async function withAfter(db: Db, r: OpResult): Promise<OpResult> {
+  for (const [kind, table] of Object.entries(KIND_TABLES)) await captureAfter(db, table, r.snapshot[kind as keyof typeof KIND_TABLES])
+  return r
+}
+
 /** Applies the operation to these products and returns their before-snapshot. Runs inside the caller's transaction. */
 export async function applyProductOp(
   db: Db,
@@ -252,7 +259,7 @@ export async function applyProductOp(
   if (PRICE_OPS.includes(operation)) {
     const n = await priceValue(operation, value)
     const snapshot = await snapshotPrices(db, operation, ids)
-    return { updated: await applyPrices(db, operation, n, ids), snapshot, logValue: value }
+    return withAfter(db, { updated: await applyPrices(db, operation, n, ids), snapshot, logValue: value })
   }
   const simple = SIMPLE[operation]
   if (simple) {
@@ -261,10 +268,10 @@ export async function applyProductOp(
     const products = rows.rows.map(r => ({ id: r.id, name: r.name, before: Object.fromEntries(simple.columns.map(c => [c, r[c]])) }))
     const set = simple.columns.length > 1 ? `${simple.columns[0]}=$1, off_with=NULL` : `${simple.columns[0]}=$1`
     await db.query(`UPDATE products SET ${set}, updated_at=NOW() WHERE id=ANY($2::uuid[])`, [v, ids])
-    return { updated: ids.length, snapshot: { products }, logValue: value }
+    return withAfter(db, { updated: ids.length, snapshot: { products }, logValue: value })
   }
   if (operation === 'set_selling_unit') return applyUnit(db, value, ids, inheritToVariants)
-  if (BULK_OPS.has(operation)) return applyBulkOp(db, operation, value, ids, { inheritToVariants })
+  if (BULK_OPS.has(operation)) return withAfter(db, await applyBulkOp(db, operation, value, ids, { inheritToVariants }))
   const t = await getTranslations('admin.core')
   throw new OpValueError(t('api.controls.unknownOperation', { operation }))
 }
@@ -321,22 +328,47 @@ async function restoreImage(db: Db, snap: ImageSlotRow): Promise<void> {
 }
 
 export type ProductUnit = { kind: keyof OperationSnapshot; row: any }
-const TABLES: Partial<Record<keyof OperationSnapshot, string>> = { products: 'products', variants: 'product_variants', subs: 'product_sub_variants' }
+const TABLES: Partial<Record<keyof OperationSnapshot, string>> = KIND_TABLES
 
-/** Writes one snapshot unit back. Returns false for an operation this can't roll back. */
-export async function restoreProductUnit(db: Db, operation: string, unit: ProductUnit): Promise<boolean> {
+/** Writes one snapshot unit back unless it was changed since. Returns false for an operation this can't roll back. */
+export async function restoreProductUnit(db: Db, operation: string, unit: ProductUnit): Promise<Restored | false> {
   if (operation === 'set_images') {
     if (unit.kind !== 'productImages') return false
     await restoreImage(db, unit.row)
-    return true
+    return 'restored'
   }
   if (operation === 'set_selling_unit') {
     if (unit.kind !== 'products' && unit.kind !== 'variantUnits') return false
     await restoreUnit(db, unit.kind, unit.row)
-    return true
+    return 'restored'
   }
   const table = TABLES[unit.kind]
   if (!table || !(isProductOp(operation) || operation === FORCED_STOCK_SYNC)) return false
-  await restoreRows(db, table, [unit.row])
-  return true
+  return restoreRow(db, table, unit.row)
+}
+
+/** The rows a rollback of the entry would leave as they are. */
+export async function productChangedCount(db: Db, logId: string, _operation: string): Promise<number> {
+  let n = 0
+  for (const [kind, table] of Object.entries(KIND_TABLES)) n += await countChanged(db, logId, kind, table)
+  return n
+}
+
+const LABELS: Record<string, string> = {
+  products: `SELECT name FROM products WHERE id = $1`,
+  productImages: `SELECT name FROM products WHERE id = $1`,
+  variants: `SELECT concat_ws(' · ', p.name, pv.variant_name) AS name FROM product_variants pv JOIN products p ON p.id = pv.product_id WHERE pv.id = $1`,
+  variantUnits: `SELECT concat_ws(' · ', p.name, pv.variant_name) AS name FROM product_variants pv JOIN products p ON p.id = pv.product_id WHERE pv.id = $1`,
+  subs: `SELECT concat_ws(' · ', p.name, pv.variant_name, psv.sub_variant_name) AS name FROM product_sub_variants psv
+           JOIN product_variants pv ON pv.id = psv.variant_id JOIN products p ON p.id = pv.product_id WHERE psv.id = $1`,
+}
+
+/** The name History lists a unit by: the product, and its option and sub-option. */
+export async function unitLabel(db: Db, unit: ProductUnit): Promise<{ id: string | null; name: string | null }> {
+  const id = unit.row?.id ?? unit.row?.variant_id ?? unit.row?.product_id ?? null
+  if (unit.row?.name) return { id, name: unit.row.name }
+  const key = unit.kind === 'variantUnits' ? unit.row?.variant_id : unit.kind === 'productImages' ? unit.row?.product_id : id
+  const sql = LABELS[unit.kind]
+  const name = sql && key ? ((await db.query(sql, [key])).rows[0]?.name ?? null) : null
+  return { id, name }
 }

@@ -15,11 +15,12 @@ vi.mock('@admin/app/api/(admin)/admin/controls/jobs', () => ({
   },
   startRollback: vi.fn(),
   runTick: vi.fn(),
+  rollbackCheck: vi.fn(),
 }))
 
 import core from '../../../../../../packages/i18n/messages/en/admin.core.json'
 import { GET, POST } from '@admin/app/api/(admin)/admin/controls/rollback/route'
-import { ControlsBusyError, JobStartError, runTick, startRollback } from '@admin/app/api/(admin)/admin/controls/jobs'
+import { ControlsBusyError, JobStartError, rollbackCheck, runTick, startRollback } from '@admin/app/api/(admin)/admin/controls/jobs'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { queryMany } from '@/lib/shared/db'
 import { afterResponse } from '@/lib/shared/after-response'
@@ -39,6 +40,23 @@ beforeEach(() => {
   vi.mocked(startRollback).mockResolvedValue({ id: 'job-9', total: 4 })
 })
 
+describe('GET /api/admin/controls/rollback?check= (before a rollback)', () => {
+  it('says what the rollback would leave as it is, for the confirm box', async () => {
+    vi.mocked(rollbackCheck).mockResolvedValue({ changed: 3, legacy: false })
+    const res = await list(`?check=${LOG}`)
+    expect([res.status, await res.json()]).toEqual([200, { changed: 3, legacy: false }])
+    expect(rollbackCheck).toHaveBeenCalledWith(LOG)
+    expect(queryMany).not.toHaveBeenCalled()
+  })
+
+  it('knows no entry it cannot find, nor a bad id', async () => {
+    vi.mocked(rollbackCheck).mockResolvedValue(null)
+    expect((await list(`?check=${LOG}`)).status).toBe(404)
+    expect((await list('?check=nope')).status).toBe(404)
+    expect(rollbackCheck).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('GET /api/admin/controls/rollback (History)', () => {
   it('shows History to the store owner only', async () => {
     vi.mocked(authenticateAdmin).mockResolvedValue(null as any)
@@ -52,7 +70,7 @@ describe('GET /api/admin/controls/rollback (History)', () => {
   it('lists the latest 50 runs with their progress and counts, not their snapshots', async () => {
     expect(await (await list()).json()).toEqual({ logs: [row(1), row(2)] })
     const [sql, params] = vi.mocked(queryMany).mock.calls[0]
-    expect(sql).toContain('l.status, l.value, l.total, l.processed, l.failed_count, l.failures, l.error')
+    expect(sql).toContain('l.status, l.value, l.total, l.processed, l.failed_count, l.failures, l.error, l.changed_count, l.changed_since')
     expect(sql).toContain('AS counts')
     expect(sql).toContain('AS sample')
     expect(sql).toContain('ORDER BY l.applied_at DESC, l.id LIMIT $1 OFFSET $2')

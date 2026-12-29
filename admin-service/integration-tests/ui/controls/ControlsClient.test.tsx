@@ -68,7 +68,7 @@ const draw = (scopes = ['controls:write']) =>
       <ControlsClient categories={[{ id: 'c1', name: 'Power Tools', parent_category_id: null }]} brands={[{ id: 'b1', name: 'Bosch' }]} specFields={[]} />
     </AdminScopesProvider>
   )
-const historyLoads = () => fetchMock.mock.calls.filter(c => String(c[0]).startsWith('/api/admin/controls/rollback?')).length
+const historyLoads = () => fetchMock.mock.calls.filter(c => String(c[0]).startsWith('/api/admin/controls/rollback?') && !String(c[0]).includes('check=')).length
 
 async function chooseOp(key: string) {
   await screen.findByText('Hammer Drill')
@@ -316,6 +316,40 @@ describe('ControlsClient', () => {
     const post = fetchMock.mock.calls.find(c => c[0] === '/api/admin/controls/rollback' && c[1]?.method === 'POST')!
     expect(JSON.parse(post[1].body)).toEqual({ log_id: 'l1' })
     await waitFor(() => expect(historyLoads()).toBe(2))
+  })
+
+  it('says in the confirm box how many rows were changed since and stay as they are', async () => {
+    const base = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url: string, init?: any) =>
+      url === '/api/admin/controls/rollback?check=l1' ? json(true, { changed: 3, legacy: false }) : base(url, init)
+    )
+    draw()
+    fireEvent.click(await screen.findByRole('button', { name: 'Rollback' }))
+    await waitFor(() => expect(confirm).toHaveBeenCalled())
+    expect(confirm.mock.calls[0][0].message).toBe(
+      'This puts back what "Inflate Price" changed. It runs in the background; History shows its progress. 3 of them were changed since and stay as they are.'
+    )
+  })
+
+  it('warns that rolling back an older change overwrites what was edited since', async () => {
+    const base = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url: string, init?: any) => (url.includes('check=') ? json(true, { changed: 0, legacy: true }) : base(url, init)))
+    draw()
+    fireEvent.click(await screen.findByRole('button', { name: 'Rollback' }))
+    await waitFor(() => expect(confirm).toHaveBeenCalled())
+    expect(confirm.mock.calls[0][0].message).toContain('This change is older than the check for later edits: anything edited since then is overwritten too.')
+  })
+
+  it('lists by name what a rollback left as it was', async () => {
+    const back = entry({ id: 'r2', operation: 'inflate_price', product_count: 3, applied_at: '2026-03-06T10:00:00Z', is_rollback: true, counts: {}, changed_count: 52, changed_since: [{ id: 'p1', name: 'Hammer Drill' }, { id: 'p2', name: null }] })
+    fetchMock.mockImplementation(async (url: string) => (url.includes('rollback?') ? json(true, { logs: [back] }) : json(true, { products })))
+    draw()
+    const line = await screen.findByText('52 left as they were: changed since')
+    fireEvent.click(line.closest('[aria-expanded]')!)
+    expect(screen.getByText('Changed since, so left as they were')).toBeInTheDocument()
+    expect(screen.getAllByText('Hammer Drill').length).toBeGreaterThan(0)
+    expect(screen.getByText('p2')).toBeInTheDocument()
+    expect(screen.getByText('50 more; only the first 50 are listed.')).toBeInTheDocument()
   })
 
   it('offers no rollback for a rollback, an entry rolled back already, or one that changed nothing', async () => {

@@ -824,6 +824,8 @@ CREATE TABLE public.controls_operation_log (
     rollback_of uuid,
     heartbeat_at timestamp with time zone,
     finished_at timestamp with time zone,
+    changed_count integer DEFAULT 0 NOT NULL,
+    changed_since jsonb DEFAULT '[]'::jsonb NOT NULL,
     CONSTRAINT controls_operation_log_pkey PRIMARY KEY (id)
 );
 

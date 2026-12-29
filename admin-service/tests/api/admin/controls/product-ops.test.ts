@@ -183,6 +183,23 @@ describe('applyProductOp', () => {
     for (const [sql] of upserts) expect(sql).toMatch(/WHERE is_base = true AND variant_id IS NULL AND sub_variant_id IS NULL\s+DO UPDATE/)
   })
 
+  it('keeps what each row holds once the change is written, for the rollback check', async () => {
+    const before = { mrp_ex_gst: '100.00', mrp: '118.00', price_ex_gst: '100.00', base_price: '118.00', discount_pct: '0' }
+    const after = { mrp_ex_gst: '110.00', mrp: '129.80', price_ex_gst: '110.00', base_price: '129.80', discount_pct: '0' }
+    const db = fakeDb([
+      [/^SELECT id, name, mrp_ex_gst/, [{ id: 'p1', name: 'P', ...before }]],
+      [/^SELECT t\.id, t\.mrp_ex_gst, t\.mrp, t\.price_ex_gst, t\.base_price, t\.discount_pct FROM products t/, [{ id: 'p1', ...after }]],
+    ])
+    const r = await applyProductOp(db, 'set_mrp_ex_gst', '110', ['p1'], { inheritToVariants: false })
+    expect(r.snapshot.products).toEqual([{ id: 'p1', name: 'P', before, after }])
+    const simple = fakeDb([
+      [/^SELECT id, name, is_featured FROM products/, [{ id: 'p1', name: 'P', is_featured: false }]],
+      [/^SELECT t\.id, t\.is_featured FROM products t/, [{ id: 'p1', is_featured: true }]],
+    ])
+    const s = await applyProductOp(simple, 'set_featured', 'true', ['p1'], { inheritToVariants: false })
+    expect(s.snapshot.products).toEqual([{ id: 'p1', name: 'P', before: { is_featured: false }, after: { is_featured: true } }])
+  })
+
   it('set_selling_unit: leaves variants alone when they are not to inherit', async () => {
     const db = fakeDb([[/FROM products p/, [{ id: 'p1', name: 'P' }]]])
     const r = await applyProductOp(db, 'set_selling_unit', { unit: 'pcs', factor: 1 }, ['p1'], { inheritToVariants: false })
@@ -198,9 +215,16 @@ describe('applyProductOp', () => {
 describe('restoreProductUnit', () => {
   it('writes snapshotted columns back to their own table', async () => {
     const db = fakeDb()
-    expect(await restoreProductUnit(db, 'inflate_price', { kind: 'variants', row: { id: 'v1', before: { mrp: 10, price: 9 } } })).toBe(true)
+    expect(await restoreProductUnit(db, 'inflate_price', { kind: 'variants', row: { id: 'v1', before: { mrp: 10, price: 9 } } })).toBe('restored')
     expect(db.query.mock.calls[0]).toEqual(['UPDATE product_variants SET mrp = $2, price = $3, updated_at = NOW() WHERE id = $1', ['v1', 10, 9]])
-    expect(await restoreProductUnit(db, 'force_stock_sync', { kind: 'products', row: { id: 'p1', before: { inventory_sync: false } } })).toBe(true)
+    expect(await restoreProductUnit(db, 'force_stock_sync', { kind: 'products', row: { id: 'p1', before: { inventory_sync: false } } })).toBe('restored')
+  })
+
+  it('leaves a row that was changed since the change as it is', async () => {
+    const db = fakeDb([[/AS at_after/, [{ at_after: false, at_before: false }]]])
+    const row = { id: 'p1', name: 'P', before: { is_featured: false }, after: { is_featured: true } }
+    expect(await restoreProductUnit(db, 'set_featured', { kind: 'products', row })).toBe('changed')
+    expect(db.writes(/^UPDATE/)).toHaveLength(0)
   })
 
   it('refuses what it cannot restore', async () => {
@@ -215,7 +239,7 @@ describe('restoreProductUnit', () => {
   it('puts an image slot back as it was', async () => {
     const db = fakeDb()
     const row = { id: 'img1', product_id: 'p1', image_url: 'u', display_order: 0, is_primary: true }
-    expect(await restoreProductUnit(db, 'set_images', { kind: 'productImages', row: { product_id: 'p1', rows: [row] } })).toBe(true)
+    expect(await restoreProductUnit(db, 'set_images', { kind: 'productImages', row: { product_id: 'p1', rows: [row] } })).toBe('restored')
     expect(db.query.mock.calls[0]).toEqual(['DELETE FROM product_images WHERE product_id = $1 AND display_order = $2', ['p1', 0]])
     expect(db.query.mock.calls[1][0]).toMatch(/^INSERT INTO product_images/)
     expect(db.query.mock.calls[1][1].slice(0, 3)).toEqual(['img1', 'p1', 'u'])
