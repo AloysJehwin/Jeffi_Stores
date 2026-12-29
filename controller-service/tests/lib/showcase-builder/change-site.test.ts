@@ -92,8 +92,9 @@ vi.mock('@controller/lib/showcase-builder/pictures', () => ({
 import { cleanContent } from '@/lib/showcase/clean'
 import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
 import { showcaseDesign, versionOf, type SectionKind } from '@/lib/site/themes/showcase'
+import { drawWithPicture, pageShows } from '@controller/lib/showcase-builder/change-photo'
 import { changeSite, routeByRules, styleSite } from '@controller/lib/showcase-builder/change-site'
-import { recipeOf, chooseDesign } from '@controller/lib/showcase-builder/design'
+import { recipeOf, chooseDesign, showSection } from '@controller/lib/showcase-builder/design'
 import { claimFree, writeWords } from '@controller/lib/showcase-builder/write-words'
 
 const BAKERY = {
@@ -439,6 +440,62 @@ describe('changeSite', () => {
     expect(kept).toHaveLength(20)
     expect(kept[0].text).toBe('wish 5')
     expect(kept[19].text).toBe('wish 24')
+  })
+})
+
+describe('a picture they sent, on the page', () => {
+  const SENT = 'https://cdn.example.com/showcase/sent.webp'
+  const work = (n: number) => Array.from({ length: n }, (_, i) => ({ title: `Cake ${i + 1}`, image: i ? `https://cdn.example.com/showcase/cake-${i}.webp` : SENT }))
+  const has = (content: Record<string, unknown>) => (h.site = { ...h.site, content: { ...h.site.content, ...content } })
+  // The site with the page its studio has now.
+  const shown = () => pageShows({ ...h.site, page: h.session.pages[SHOWCASE_PAGE_KEY] }, SENT)
+
+  it('an opening photo changes an opening without a picture for one of its look that has one', async () => {
+    await chooseDesign(h.site, 'minimalist-local')
+    has({ pictures: [{ image: SENT, at: 0 }] })
+    expect(shown()).toBe(false)
+    expect(await drawWithPicture(h.site, 'opening')).toEqual({ shown: true, drawn: true })
+    expect(versionOf(openingBlock())?.id).toBe('minimalist/opening.split')
+    expect(shown()).toBe(true)
+    expect(await drawWithPicture(h.site, 'opening')).toEqual({ shown: true, drawn: false })
+  })
+
+  it('work photos bring the gallery in once there are three; one they took off stays off', async () => {
+    await chooseDesign(h.site, 'minimalist-local')
+    has({ work: work(2) })
+    expect(await drawWithPicture(h.site, 'work')).toEqual({ shown: false, drawn: true })
+    expect([kinds().includes('work'), shown()]).toEqual([false, false])
+    has({ work: work(3) })
+    expect(await drawWithPicture(h.site, 'work')).toEqual({ shown: true, drawn: true })
+    expect([kinds().includes('work'), shown()]).toEqual([true, true])
+    await showSection(h.site, 'work', false)
+    expect(await drawWithPicture(h.site, 'work')).toEqual({ shown: false, drawn: false })
+    expect([kinds().includes('work'), shown()]).toEqual([false, false])
+  })
+
+  it('one work photo shows where the opening has a picture, but not under a photo chosen for that place', () => {
+    has({ work: work(1) })
+    expect(shown()).toBe(true)
+    has({ pictures: [{ image: 'https://cdn.example.com/showcase/shop.webp', at: 0 }] })
+    expect(shown()).toBe(false)
+  })
+
+  it('a custom design is never changed: it shows a picture only where its own page has a place for it', async () => {
+    has({ pictures: [{ image: SENT, at: 0 }] })
+    wearCustom('<section><Words>{w => <h1>{w.headline}</h1>}</Words></section>')
+    for (const kind of ['opening', 'work'] as const) expect(await drawWithPicture(h.site, kind)).toEqual({ shown: false, drawn: false })
+    expect(shown()).toBe(false)
+    wearCustom('<section><BusinessPicture className="h-64 w-full" /></section>')
+    expect(await drawWithPicture(h.site, 'opening')).toEqual({ shown: true, drawn: false })
+    expect(shown()).toBe(true)
+  })
+
+  it('a logo shows where the page reads it; without a page nothing shows', () => {
+    h.site = { ...h.site, business: { ...h.site.business, logo: SENT } }
+    expect(shown()).toBe(true)
+    expect(pageShows({ ...h.site, page: null }, SENT)).toBe(false)
+    wearCustom('<section><Words>{w => <h1>{w.headline}</h1>}</Words></section>')
+    expect(shown()).toBe(false)
   })
 })
 

@@ -60,7 +60,7 @@ const OPERATIONS: OperationSpec[] = [
     description:
       "Puts a picture the owner sent on WhatsApp on their website: as the logo, the opening photo or with their work. Only photos (JPEG, PNG, WebP) go on; a site its owner claimed is never changed. The picture they sent stays kept for the team.",
     outputs: [
-      { key: 'placed', help: 'Where the picture went: logo, photo or work.' },
+      { key: 'placed', help: 'Where the picture went: logo, photo or work; empty for a work photo the page does not show yet.' },
       { key: 'summary', help: 'What was done, in one line.' },
     ],
   },
@@ -241,7 +241,7 @@ export const SHOWCASE_NODES: Record<string, NodeSpec> = needContact({
           { value: 'work', label: 'Work photo' },
         ],
       },
-      { key: 'picture', label: 'Picture', kind: 'text', default: '{{json.mediaUrl}}', displayOptions: forOps(['picture'], ['site']), help: 'The link of a file they sent, such as a reply’s {{json.mediaUrl}}. Empty: the newest picture they sent.' },
+      { key: 'picture', label: 'Picture', kind: 'text', default: '{{json.mediaUrl}}', displayOptions: forOps(['picture'], ['site']), help: 'The link of a file they sent, such as a reply’s {{json.mediaUrl}}. Empty: the picture of the reply before this step, else the newest one they sent.' },
       { key: 'caption', label: 'Caption', kind: 'text', displayOptions: forOps(['picture'], ['site']), help: 'A few words for a work photo.' },
       { key: 'text', label: 'Answer', kind: 'textarea', required: true, displayOptions: forOps(['details'], ['site']), placeholder: '{{nodes.ask.answer}}', help: 'The owner’s message, up to 2000 characters.' },
       { key: 'businessName', label: 'Business name', kind: 'text', default: '{{input.business_name}}', displayOptions: forOps(['preview'], ['advanced']), help: 'Used only when the draft is new.' },

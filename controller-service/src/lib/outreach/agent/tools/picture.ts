@@ -12,15 +12,17 @@ const NOTE: Record<PlaceError, string> = {
   no_site: 'Their website is not started yet. The picture is kept; say it goes on once the website is made.',
   site_claimed: 'The website is theirs now and they change it in their own account. The picture is kept; say the team will look at it.',
   no_picture: 'No picture from them was found. Ask them to send it here in this chat.',
+  picture_not_kept: 'The newest picture they sent could not be saved. Ask them to send it once more in this chat.',
   not_a_picture: 'That file is not a photo (JPEG, PNG or WebP). Ask them to send it as a photo.',
   too_large: 'That picture is too large. Ask them to send a smaller one.',
   not_saved: 'The picture could not be put on the website. Say the team will put it on.',
+  not_shown: 'The picture is kept with their website, but the page does not show it yet: never say it is on the website. The page shows photos of their work once it has three, so ask for more of those; for a logo or an opening photo say the team will look at it.',
 }
 
 const PLACED: Record<PictureUse, string> = {
   logo: 'The picture is on their website as the logo.',
   photo: 'The picture is on their website as the opening photo.',
-  work: 'The picture is on their website with their work.',
+  work: 'The picture is on their website as a photo of their work.',
 }
 
 const usePictureArgs = z.object({

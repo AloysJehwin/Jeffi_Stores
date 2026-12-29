@@ -188,7 +188,7 @@ describe('a reply that carries files', () => {
     expect(await handleOutreachInbound(db.contact as any, withPhoto('wamid.20'))).toEqual({ action: 'no_reply', tools: [] })
     expect(h.keep).toHaveBeenCalledWith(db.contact, [PHOTO], { number: 'customer', providerMessageId: 'wamid.20' })
     expect(db.messages.map(m => m.body)).toEqual([`[photo: photo-1.jpg, kept at ${KEPT}]`])
-    expect(db.events.find(e => e.kind === 'whatsapp_in')!.data).toMatchObject({ has_media: true, media: [{ kind: 'image', kept: true, file_id: 'f1' }] })
+    expect(db.events.find(e => e.kind === 'whatsapp_in')!.data).toMatchObject({ has_media: true, media: [{ kind: 'image', mime: 'image/jpeg', kept: true, file_id: 'f1' }] })
     replied({ text: '', hasMedia: true, media: [{ kind: 'image', mime: 'image/jpeg', url: KEPT, name: 'photo-1.jpg', size: 2048 }], mediaUrl: KEPT, mediaKind: 'image' })
   })
 
@@ -199,7 +199,7 @@ describe('a reply that carries files', () => {
     h.keep.mockResolvedValueOnce([{ kind: 'image', mime: 'image/jpeg', url: '', kept: false, error: 'too large' }])
     await handleOutreachInbound(db.contact as any, withPhoto('wamid.22', 'our logo'))
     expect(db.messages.map(m => m.body)).toEqual(['[photo, not kept: storage unavailable]', 'our logo\n[photo, not kept: too large]'])
-    expect(db.events.filter(e => e.kind === 'whatsapp_in').map(e => e.data.media)).toEqual([[{ kind: 'image', kept: false }], [{ kind: 'image', kept: false }]])
+    expect(db.events.filter(e => e.kind === 'whatsapp_in').map(e => e.data.media)).toEqual([[{ kind: 'image', mime: 'image/jpeg', kept: false }], [{ kind: 'image', mime: 'image/jpeg', kept: false }]])
   })
 
   it('a reply in words only never loads the file store, and the workflow gets empty media fields', async () => {

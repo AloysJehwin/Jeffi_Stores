@@ -67,6 +67,9 @@ export function mediaKindOf(mime: string, hint?: string | null): ReplyMediaKind 
   return 'document'
 }
 
+/** A picture among the files they sent: a photo, or one sent as a file. A sticker is none. */
+export const isPicture = (f: { kind?: unknown; mime?: unknown }) => f.kind === 'image' || (f.kind === 'document' && String(f.mime).startsWith('image/'))
+
 const ref = (kind: ReplyMediaKind, mime: string, id: string, name?: string, caption?: string): InboundMediaRef => ({
   kind,
   mime: bareMime(mime) || 'application/octet-stream',

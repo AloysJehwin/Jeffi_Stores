@@ -376,7 +376,7 @@ export async function recordInbound(
         .then(t => t.mirrorOutreachInbound(contact, { outreachMessageId: row.id, text: m.text, providerMessageId: m.providerMessageId, hasMedia: m.hasMedia || media.length > 0, media, at }))
         .catch(e => console.error('[outreach] timeline mirror failed', (e as Error)?.message))
     }
-    const files = media.length ? { media: media.map(f => ({ kind: f.kind, kept: f.kept, ...(f.fileId ? { file_id: f.fileId } : {}) })) } : {}
+    const files = media.length ? { media: media.map(f => ({ kind: f.kind, mime: f.mime, kept: f.kept, ...(f.fileId ? { file_id: f.fileId } : {}) })) } : {}
     await recordEvent(contact.id, 'whatsapp_in', { actor: `whatsapp:${contact.phone}`, data: { message_id: row.id, provider_message_id: m.providerMessageId, has_media: !!m.hasMedia || media.length > 0, ...files } })
     return { messageId: row.id, windowExpiresAt, media, receiving: row.receiving, behind: row.behind }
   } catch (e) {

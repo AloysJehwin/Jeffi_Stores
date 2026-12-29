@@ -4,9 +4,9 @@ import { cleanContent } from '@/lib/showcase/clean'
 import { getShowcaseById, updateShowcase, type ShowcaseSiteRow } from '@/lib/showcase/store'
 import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
 import { pictureViews } from '@/lib/showcase/views'
-import { versionOf, versionsFor } from '@/lib/site/themes/showcase'
+import { showcaseDesign, versionOf, versionsFor } from '@/lib/site/themes/showcase'
 import type { ChangeDone, ChangeMessageKey } from './change-site'
-import { refitDesign, chooseSection, whatItHas } from './design'
+import { chooseSection, recipeOf, refitDesign, whatItHas } from './design'
 import { photoQuery, pickPhoto, searchPhotos } from './pictures'
 import { startShowcaseStudio } from './studio'
 
@@ -31,9 +31,38 @@ export const pageSources = (page: PageDoc | undefined): string[] =>
     return typeof source === 'string' ? source : (versionOf(block)?.source ?? '')
   })
 
-// The opening photo is the page's picture 0: a <BusinessPicture index={0}>, or one with no index.
-const showsTop = (source: string) => [...source.matchAll(/<BusinessPicture\b([^>]*)>/g)].some(m => Number(/\bindex=\{\s*(\d+)\s*\}/.exec(m[1])?.[1] ?? 0) === 0)
+// The page's pictures a section draws: <BusinessPicture index={n}>, the opening photo (0) when it names none.
+const picturesIn = (source: string) => [...source.matchAll(/<BusinessPicture\b([^>]*)>/g)].map(m => Number(/\bindex=\{\s*(\d+)\s*\}/.exec(m[1])?.[1] ?? 0))
+const showsTop = (source: string) => picturesIn(source).includes(0)
+const showsWork = (source: string) => /<Work\b/.test(source)
 const pageShowsTop = (page: PageDoc | undefined) => pageSources(page).some(showsTop)
+
+/** Whether the site's page shows this picture: as its logo, in one of the page's picture places or among the work photos. */
+export function pageShows(site: Pick<ShowcaseSiteRow, 'page' | 'business' | 'content'>, image: string): boolean {
+  const sources = pageSources(site.page ?? undefined)
+  if (site.business.logo === image) return sources.some(s => /\blogo\b/i.test(s))
+  const at = pictureViews(site.content).findIndex(p => p.image === image)
+  if (at >= 0 && sources.some(s => picturesIn(s).includes(at))) return true
+  return site.content.work.some(w => w.image === image) && sources.some(showsWork)
+}
+
+/**
+ * The page drawn again now that the site has the picture, so a version needing one fits. When it still has no place for
+ * it, the first version of `kind` in its look that has one and that the site can fill comes in; a kind they took out
+ * stays out.
+ */
+export async function drawWithPicture(site: ShowcaseSiteRow, kind: 'opening' | 'work'): Promise<{ shown: boolean; drawn: boolean }> {
+  const place = kind === 'opening' ? showsTop : showsWork
+  const drawn = await refitDesign(site)
+  const session = await startShowcaseStudio(site.ownerId, site)
+  if (pageSources(session.pages?.[SHOWCASE_PAGE_KEY]).some(place)) return { shown: true, drawn }
+  const recipe = recipeOf(session)
+  const design = recipe && !recipe.hide?.includes(kind) ? showcaseDesign(recipe.id) : null
+  const other = design ? versionsFor(design.look, kind, whatItHas(site)).find(v => place(v.source)) : undefined
+  const used = other ? await chooseSection(site, kind, other.id) : null
+  if (!used?.ok) return { shown: false, drawn }
+  return { shown: pageSources(used.session.pages?.[SHOWCASE_PAGE_KEY]).some(place), drawn: true }
+}
 
 /** A photo wish on what the page wears: `look` for a ready-made design, `custom` for a paid one, neither for none. */
 export async function photoWish(site: ShowcaseSiteRow, subject: string, worn: { look: Parameters<typeof versionsFor>[0] | null; custom: boolean; page: PageDoc | undefined }): Promise<ChangeDone> {
@@ -41,15 +70,8 @@ export async function photoWish(site: ShowcaseSiteRow, subject: string, worn: { 
   if (!worn.look) return answer(false, 'Pick a design first.', 'pickDesign')
   const got = await changePhoto(site, subject)
   if (!got.ok) return got
-  // Drawn again now that the site has a photo, so a version needing one fits.
-  const now = (await getShowcaseById(site.id)) ?? site
-  const refit = await refitDesign(now)
-  if (pageShowsTop(refit ? (await startShowcaseStudio(now.ownerId, now)).pages?.[SHOWCASE_PAGE_KEY] : worn.page)) return drawnIf(got, refit)
-  // Its opening has no picture: the first opening of its look with one that the site can fill takes its place.
-  const top = versionsFor(worn.look, 'opening', whatItHas(now)).find(v => showsTop(v.source))
-  const used = top ? await chooseSection(now, 'opening', top.id) : null
-  if (used?.ok && pageShowsTop(used.session.pages?.[SHOWCASE_PAGE_KEY])) return drawnIf(got, true)
-  return drawnIf(answer(false, 'The photo is kept, but this design shows no photo at the top.', 'photoNotShown', { kept: 'yes' }), refit || !!used?.ok)
+  const r = await drawWithPicture((await getShowcaseById(site.id)) ?? site, 'opening')
+  return drawnIf(r.shown ? got : answer(false, 'The photo is kept, but this design shows no photo at the top.', 'photoNotShown', { kept: 'yes' }), r.drawn)
 }
 
 export async function changePhoto(site: ShowcaseSiteRow, subject: string): Promise<ChangeDone> {

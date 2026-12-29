@@ -291,6 +291,30 @@ describe('a picture they sent on WhatsApp, onto their site', () => {
     expect(await showcase.execute(step({ useAs: 'work' }))).toEqual({ kind: 'fail', error: 'not_a_picture' })
   })
 
+  it('after a reply without a picture it fails and never takes an older one; behind anything else it takes the newest', async () => {
+    const after = (json: Record<string, unknown>, picture = '') => showcase.execute(step({ useAs: 'logo', picture }, { scope: { json } }))
+    const voice = { kind: 'voice', mime: 'audio/ogg', url: '/media/v1' }
+    for (const media of [[], [voice], [{ kind: 'document', mime: 'application/pdf', url: '', kept: false }]]) {
+      expect(await after({ text: 'no logo yet', media, mediaUrl: '' })).toEqual({ kind: 'fail', error: 'no_picture' })
+    }
+    for (const lost of [{ kind: 'image', mime: 'image/jpeg' }, { kind: 'document', mime: 'image/png' }]) {
+      expect(await after({ text: '', media: [{ ...lost, url: '', kept: false, error: 'too large' }], mediaUrl: '' })).toEqual({ kind: 'fail', error: 'picture_not_kept' })
+    }
+    expect(h.invokeTool).not.toHaveBeenCalled()
+    h.invokeTool.mockResolvedValue({ status: 200, ok: true, data: { placed: 'logo', note: 'On the website.' } })
+    await after({ text: 'here', media: [{ kind: 'image', mime: 'image/jpeg', url: LINK }], mediaUrl: LINK }, LINK)
+    await after({ siteId: 's1' })
+    // Its field left empty: the reply's own picture, next to another file too.
+    await after({ text: 'here', media: [voice, { kind: 'document', mime: 'image/png', url: LINK }], mediaUrl: voice.url })
+    expect(h.invokeTool.mock.calls.map(([i]) => i.args)).toEqual([{ as: 'logo', file: LINK }, { as: 'logo' }, { as: 'logo', file: LINK }])
+  })
+
+  it('a picture the page does not show is never said to be placed: a work photo waits with the site, any other fails the step', async () => {
+    h.invokeTool.mockResolvedValue({ status: 200, ok: false, error: 'not_shown', data: { note: 'The picture is kept.' } })
+    expect(await showcase.execute(step({ useAs: 'work' }))).toEqual({ kind: 'next', port: 'out', output: { ok: true, placed: '', summary: expect.stringContaining('does not show it yet') } })
+    for (const useAs of ['logo', 'photo']) expect(await showcase.execute(step({ useAs }))).toEqual({ kind: 'fail', error: 'not_shown' })
+  })
+
   it('a dry run calls no tool and says what it would place', async () => {
     expect(await showcase.execute(step({ useAs: 'work', picture: LINK }, { dry: true }))).toEqual({
       kind: 'next',

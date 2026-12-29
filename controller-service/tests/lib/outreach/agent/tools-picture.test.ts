@@ -32,7 +32,7 @@ describe('usePicture', () => {
   })
 
   it('hands as, file and caption to placeSentPicture with the contact, and says where the picture went', async () => {
-    for (const [use, where] of [['logo', 'logo'], ['photo', 'opening photo'], ['work', 'work']] as const) {
+    for (const [use, where] of [['logo', 'logo'], ['photo', 'opening photo'], ['work', 'photo of their work']] as const) {
       h.place.mockResolvedValueOnce({ ok: true, as: use, url: 'https://cdn.example.com/showcase/new.webp', fileId: 'f1' })
       const r = await usePicture.run(ctx, { as: use, file: LINK, caption: 'Our shop' })
       expect(h.place).toHaveBeenLastCalledWith(contact, { as: use, file: LINK, caption: 'Our shop' })
@@ -44,7 +44,7 @@ describe('usePicture', () => {
   })
 
   it('each refusal is an error with its own note for the agent', async () => {
-    const codes = ['no_site', 'site_claimed', 'no_picture', 'not_a_picture', 'too_large', 'not_saved'] as const
+    const codes = ['no_site', 'site_claimed', 'no_picture', 'picture_not_kept', 'not_a_picture', 'too_large', 'not_saved', 'not_shown'] as const
     const notes = new Set<string>()
     for (const error of codes) {
       h.place.mockResolvedValueOnce({ ok: false, error })
@@ -53,5 +53,11 @@ describe('usePicture', () => {
       notes.add(r.data!.note as string)
     }
     expect(notes.size).toBe(codes.length)
+  })
+
+  it('a picture the page does not show is never said to be on the website; one that was not kept is asked for again', async () => {
+    h.place.mockResolvedValueOnce({ ok: false, error: 'not_shown' }).mockResolvedValueOnce({ ok: false, error: 'picture_not_kept' })
+    expect((await usePicture.run(ctx, { as: 'work' })).data!.note).toMatch(/kept with their website.*never say it is on the website/)
+    expect((await usePicture.run(ctx, { as: 'logo' })).data!.note).toMatch(/send it once more/)
   })
 })

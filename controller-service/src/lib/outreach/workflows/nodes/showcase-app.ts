@@ -1,6 +1,7 @@
 import type { NodeResult } from '../types'
 import { dryOut, endedByOptOut, failWith, inToolMode, isDry, obj, out, runTool, safely, sendGate, subCtx, text, toolResult } from './apps-shared'
 import { nameOf } from '../../lead-facts'
+import { isPicture } from '../../reply-media'
 import { withRefusal } from '../../send-refusal'
 import { sendOnce } from './send-once'
 import { attributeMessage } from './shared'
@@ -182,10 +183,19 @@ async function get(ctx: NodeContext): Promise<NodeResult> {
 async function picture(ctx: NodeContext): Promise<NodeResult> {
   const c = ctx.config
   const as = ['logo', 'photo', 'work'].includes(String(c.useAs)) ? String(c.useAs) : 'logo'
-  const file = text(c.picture, 300)
+  let file = text(c.picture, 300)
   const caption = text(c.caption, 200)
   if (isDry(ctx)) return dryOut('picture', { as, file })
+  // Right after a reply only that reply's own picture counts: an older one was sent for something else.
+  const reply = obj(ctx.scope.json).media
+  if (!file && Array.isArray(reply)) {
+    const pictures = reply.map(obj).filter(isPicture)
+    file = text(pictures.find(f => f.kept !== false)?.url, 300)
+    if (!file) return failWith(pictures.length ? 'picture_not_kept' : 'no_picture')
+  }
   const r = await runTool(ctx, 'usePicture', { as, ...(file ? { file } : {}), ...(caption ? { caption } : {}) }, 'whatsapp')
+  // A work photo waits with the site until there are enough: nothing failed, and trying again would add it twice.
+  if (r.error === 'not_shown' && as === 'work') return out({ ok: true, placed: '', summary: 'Kept with their work photos. The page does not show it yet.' })
   if (!r.ok) return failWith(r.error ?? 'failed')
   const d = (r.data ?? {}) as Record<string, unknown>
   return out({ ok: true, placed: d.placed ?? as, summary: typeof d.note === 'string' ? d.note : '' })
