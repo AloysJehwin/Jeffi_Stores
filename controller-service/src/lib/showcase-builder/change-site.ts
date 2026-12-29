@@ -324,7 +324,8 @@ async function act(site: ShowcaseSiteRow, route: Route, wish: string, from: Wish
     case 'detail': {
       const value = route.value.replace(/\s+/g, ' ').trim().slice(0, DETAIL_MAX[route.field])
       const own = hooks.saveDetail ? await hooks.saveDetail(route.field, value) : null
-      const saved = own ?? !!(await updateShowcase(site.id, { business: { ...site.business, [route.field]: value } as ShowcaseBusiness }))
+      // On the business as it is now, not as it was before the wish was read.
+      const saved = own ?? !!(await updateShowcase(site.id, { business: { ...((await getShowcaseById(site.id)) ?? site).business, [route.field]: value } as ShowcaseBusiness }))
       return saved ? done('detail', `the ${route.field}`, true, `The ${route.field} now reads: ${value}`) : done('detail', `the ${route.field}`, false, 'Your site could not be found.')
     }
     case 'form':

@@ -1,7 +1,7 @@
 import 'server-only'
 import { googleFontsHref, normalizeTheme, type PageDoc, type ThemeTokens } from '@jeffi/site-blocks'
 import { cleanContent } from '@/lib/showcase/clean'
-import { updateShowcase, type ShowcaseSiteRow } from '@/lib/showcase/store'
+import { getShowcaseById, updateShowcase, type ShowcaseSiteRow } from '@/lib/showcase/store'
 import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
 import { cleanWords, fitWord, isTrade, tradeOf, wordSpec, wordsView, WORD_KEYS, type Trade, type WordKey } from '@/lib/showcase/words'
 import type { DesignDirection } from '@/lib/site/studio'
@@ -266,11 +266,13 @@ export async function moveSection(site: ShowcaseSiteRow, kind: SectionKind, to: 
 export async function setWord(site: ShowcaseSiteRow, key: WordKey, text: string): Promise<ShowcaseSiteRow | null> {
   const spec = wordSpec(key)
   if (!spec) return null
-  const words = cleanWords(site.content.words)
+  // On the site as it is now: what was saved while the text was written (words, pictures, services) stays.
+  const now = (await getShowcaseById(site.id)) ?? site
+  const words = cleanWords(now.content.words)
   const v = fitWord(text, spec.max)
   if (v) words[key] = v
   else delete words[key]
-  return updateShowcase(site.id, { content: cleanContent({ ...site.content, words }) })
+  return updateShowcase(site.id, { content: cleanContent({ ...now.content, words }) })
 }
 
 // The design's sections in the page's order, hidden ones where they would be: the page's own version of a kind shown,

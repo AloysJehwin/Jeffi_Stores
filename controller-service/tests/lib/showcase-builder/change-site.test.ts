@@ -195,6 +195,27 @@ describe('changeSite', () => {
     expect(h.site.content.words.headline).toBe('Warm bakes, made each morning')
   })
 
+  it('saves only its one word or detail on the site as it is then, so what the call saved meanwhile stays', async () => {
+    const meanwhile = () => {
+      h.site = {
+        ...h.site,
+        business: { ...h.site.business, about: 'We bake every morning.' },
+        content: { ...h.site.content, services: [{ title: 'Shirts' }, { title: 'Alterations' }], faqs: [{ q: 'Open on Sunday?', a: 'Yes, till noon.' }], pictures: [{ image: 'https://cdn.example.com/p.jpg', at: 0 }] },
+      }
+    }
+    h.during = meanwhile
+    h.answers.push({ text: 'Shirts stitched to fit you' })
+    const text = await changeSite(structuredClone(h.site), 'the headline should be about fitting shirts', 'call')
+    expect(text.done).toMatchObject({ what: 'text', ok: true })
+    expect(h.site.content).toMatchObject({ words: { headline: 'Shirts stitched to fit you' }, services: [{ title: 'Shirts' }, { title: 'Alterations' }], faqs: [{ q: 'Open on Sunday?' }], pictures: [{ image: 'https://cdn.example.com/p.jpg' }] })
+    h.site = structuredClone(BAKERY)
+    h.answers.push({ action: 'detail', field: 'hours', value: 'Mon to Sat, 9 am to 7 pm' })
+    const detail = await changeSite(structuredClone(h.site), 'we now close at seven', 'call')
+    expect(detail.done).toMatchObject({ what: 'detail', ok: true })
+    expect(h.site.business).toMatchObject({ hours: 'Mon to Sat, 9 am to 7 pm', about: 'We bake every morning.' })
+    expect(h.site.content.services).toHaveLength(2)
+  })
+
   it('three wishes in a row share one budget', async () => {
     h.answers.push({ text: 'Fresh bakes for every day' }, { text: 'What we bake' }, { text: 'Order your cake' })
     await changeSite(h.site, 'make the headline simpler', 'call')
