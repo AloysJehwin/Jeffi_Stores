@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 // The checks before a Showcase is sent: a number the site holds twice is kept once, and words not in the site's
-// language are reported for the words pass.
+// language are reported.
 
 const m = vi.hoisted(() => ({ query: vi.fn(), saveStudioPage: vi.fn(), updateStudioSession: vi.fn() }))
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => ({ query: m.query }) }))

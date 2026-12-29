@@ -231,7 +231,7 @@ export function studioAnswersOf(b: StoredBrief, o?: { seed?: string; category?: 
  * shown, undefined only fills an empty one; a profession that names another kind of business than what they said goes
  * either way. `inferred` gives the tagline, and the about when their words give none; on a site in another language only
  * what is written in it, and an English tagline from before goes. A tagline, about or profession written in the site's
- * language (the words pass's) stays rather than give way to one in another script, or to none on such a site.
+ * language (written before) stays rather than give way to one in another script, or to none on such a site.
  */
 export function businessWith(current: ShowcaseBusiness, b: StoredBrief, category?: string | null, inferred: InferredBrief = {}): ShowcaseBusiness {
   const next = businessFrom(current, b, category, inferred)

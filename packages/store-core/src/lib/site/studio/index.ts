@@ -12,7 +12,7 @@ export { cleanFacts, shownFacts, factPhrases, factStats, factsText, factNumbers 
 export { directions, newDirection, shuffleColours } from './directions'
 export { sampleCatalog, addPictures } from './catalog'
 export { generatePage, regeneratePage, tweakSection, generateCard, libraryPage, extractTsx, CODE_SECTION } from './generate'
-export { rewordPage, fitsSlot, wordy, type Rewording, type WordSection, type WordSlot } from './reword'
+export { wordy, type WordSection, type WordSlot } from './reword'
 export { wrongScript } from './script-check'
 export { libraryCard, librarySections, libraryStyles, libraryAllowed, type LibraryPick } from './fallback'
 export { estimateSiteCost, pageWeight, pageModel, isUtilityPage, callEstimateInr, sectionCallInr, type CostModel, type SiteCostEstimate } from './cost'

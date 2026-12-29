@@ -3,11 +3,10 @@ import { isFactLabel } from '@/lib/site/studio/facts'
 import type { WordSection, WordSlot } from '@/lib/site/studio'
 import { wordy, wrongScript } from '@/lib/site/studio/script-check'
 import type { ShowcaseSiteRow } from '@/lib/showcase/store'
-import { controlPlanePool } from '@/lib/tenant-registry'
 
-// The site's own texts (its details and lists, which the page's parts show) in another script than its language's: the
-// words pass writes them again in it beside the page's words, so a language chosen late counts for what was written
-// before. Reviews are the reviewers' words and stay; so do names, addresses, hours and the listing's numbers.
+// The site's own texts (its details and lists, which the page's parts show), for the page check to find those in another
+// script than its language's. Reviews are the reviewers' words and stay; so do names, addresses, hours and the
+// listing's numbers.
 
 export const CONTENT_SECTION = 'site-details'
 
@@ -21,7 +20,7 @@ const LISTS = {
 
 type SiteTexts = Pick<ShowcaseSiteRow, 'business' | 'content'>
 
-/** Every text of the site's details and lists the words pass may write, by its place ("services.0.title"). */
+/** Every text of the site's details and lists, by its place ("services.0.title"). */
 export function siteTexts(site: SiteTexts): WordSlot[] {
   const out: WordSlot[] = []
   for (const [k, label] of Object.entries(BUSINESS)) {
@@ -43,26 +42,8 @@ export function siteTexts(site: SiteTexts): WordSlot[] {
   return out
 }
 
-/** Those not in the script of the site's language (`locale`, English when none), as one section of the words pass. */
+/** Those not in the script of the site's language (`locale`, English when none), as one section. */
 export function contentSection(site: SiteTexts, locale?: string | null): WordSection | null {
   const words = siteTexts(site).filter(w => wrongScript(w.value, locale))
   return words.length ? { id: CONTENT_SECTION, label: "The business's details, shown by the page's parts", words } : null
-}
-
-/** Writes the new texts in, each only where it still reads as when the pass began (a starter list may land meanwhile); how many changed. */
-export async function applyContentWords(siteId: string, slots: WordSlot[], words: Record<string, string>): Promise<number> {
-  let changed = 0
-  for (const s of slots) {
-    const to = words[s.id]
-    if (!to || to === s.value) continue
-    const [where, ...rest] = s.id.split('.')
-    const column = where === 'business' ? 'business' : 'content'
-    const path = where === 'business' ? rest : [where, ...rest]
-    const r = await controlPlanePool().query(
-      `UPDATE showcase_sites SET ${column} = jsonb_set(${column}, $2::text[], to_jsonb($3::text)), updated_at = now() WHERE id = $1 AND ${column} #>> $2::text[] = $4`,
-      [siteId, path, to, s.value]
-    )
-    changed += r.rowCount ?? 0
-  }
-  return changed
 }

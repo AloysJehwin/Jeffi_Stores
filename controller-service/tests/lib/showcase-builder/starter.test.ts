@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 // Starter lists beside a Showcase's design: services and questions where the site has none; mood pictures only where
-// it has no pictures of its own, and with `keepPictures` (an outreach sketch's words pass) never over the sketch's.
+// it has no pictures of its own, and with `keepPictures` never over the sketch's.
 
 const m = vi.hoisted(() => ({ query: vi.fn(), starter: vi.fn(), pictures: vi.fn() }))
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => ({ query: m.query }) }))

@@ -16,7 +16,7 @@ import { wordSections } from './words'
 // blocks, a banner's heading on a busy picture, the accent too pale for white text) and the trees' own (words too pale for
 // their background, a skipped heading level, a picture with no description). Safe fixes are applied to the studio's page
 // and saved; what is left is returned for the log. Text that is too long is only reported (shortening it asks the AI),
-// and so are words not in the site's language (the words pass writes them again). A number the site holds twice is
+// and so are words not in the site's language. A number the site holds twice is
 // kept once. Picture places without a picture and rows with fewer items than columns need nothing here: the parts
 // draw the trade's sign and fit the columns (tiles.tsx).
 

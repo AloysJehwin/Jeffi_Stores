@@ -34,12 +34,6 @@ export async function tellWishes(contactId: string, told: WishNote[] | undefined
   for (const t of told ?? []) await tellWish(contactId, t.kind, t.wish, t.reason ? { reason: t.reason } : undefined, db)
 }
 
-/** A wish done at once: started and ended together. */
-export async function endWish(contactId: string, w: Wish, ok: boolean, extra?: Record<string, unknown>, db?: Queryable): Promise<void> {
-  await tellWish(contactId, 'change_started', w, undefined, db)
-  await tellWish(contactId, ok ? 'change_applied' : 'change_failed', w, extra, db)
-}
-
 /** An open wish: `usual` once started (how long it usually takes), `waited` seconds since it was asked. */
 export type OpenWish = { id: string; asked: string; what?: WishKind; label?: string; started: boolean; usual?: number; waited: number }
 
