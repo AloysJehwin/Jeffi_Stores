@@ -319,8 +319,10 @@ export async function fillSketch(site: ShowcaseSiteRow, brief: StoredBrief, cont
   const recipe = recipeOf(session)
   const worn = recipe ? null : session ? wornTheme(session.direction) : null
   const statsShown = !!recipe || !worn?.startsWith('brutalist.')
-  // What was noted on the call is English: on a site in another language the check's offerings stand for it.
-  const named = language && inferred.offerings?.length ? [] : copy.services
+  // What was noted on the call is English: on a site in another language the check's offerings stand for it. The start
+  // form's services lead.
+  const said = language && inferred.offerings?.length ? [] : copy.services
+  const named = [...(facts.services ?? []), ...said.filter(t => !facts.services?.some(f => f.toLowerCase() === t.toLowerCase()))]
   const titles = [...named, ...(statsShown ? [] : copy.stats.map(statLine))].slice(0, 8)
   const have = fresh.content.services ?? []
   const services = servicesWith(titles, inferred, have)

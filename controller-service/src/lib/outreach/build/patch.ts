@@ -38,4 +38,7 @@ export interface BuildSeed {
   notes?: string
   /** Reviews pasted on the start form (the input `reviews`), read into the site's reviews as they are written. */
   reviews?: string
+  /** Services on the start form (the input `services`): one per line or comma-separated, or a list. They lead the site's
+   *  services while it has none of its own. */
+  services?: string | string[]
 }

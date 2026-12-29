@@ -26,6 +26,8 @@ export interface BuildFacts {
   /** Followers on a social page, as the notes or the start form give them ("2.3k followers on Instagram"). */
   followers?: number
   followersOn?: string
+  /** Service titles the start form named (the input `services`), as written, at most 8. */
+  services?: string[]
 }
 
 const rec = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
@@ -46,6 +48,19 @@ const COUNT = /(\d{1,3}(?:,\d{2,3})+|\d+(?:\.\d+)?)\s*(k|m|lakhs?|lacs?|l)?\b\+?
 const SCALE: Record<string, number> = { k: 1e3, m: 1e6, l: 1e5, lakh: 1e5, lakhs: 1e5, lac: 1e5, lacs: 1e5 }
 const countOf = (m: RegExpExecArray) => Math.round(parseFloat(m[1].replace(/,/g, '')) * (SCALE[(m[2] ?? '').toLowerCase()] ?? 1))
 const pageIn = (s: string) => PAGES.find(([re]) => re.test(s))?.[1]
+
+/** Service titles from a list, or from text with one per line (else split by commas or semicolons); a bullet or list
+ *  number before one is dropped, repeats too. */
+export function servicesIn(v: unknown): string[] {
+  const lines = typeof v === 'string' ? v.split(/\r?\n/) : []
+  const parts: unknown[] = Array.isArray(v) ? v : lines.length > 1 ? lines : typeof v === 'string' ? v.split(/[,;]/) : []
+  const out: string[] = []
+  for (const p of parts) {
+    const t = text(p, 120).replace(/^(?:[-*\u2022\u00b7]+|\d{1,2}[.)])\s*/, '').trim()
+    if (t && !out.some(o => o.toLowerCase() === t.toLowerCase())) out.push(t)
+  }
+  return out.slice(0, 8)
+}
 
 /** A follower count with its page: a start-form value ("2.3k on Instagram"), else the first the notes state with the word. */
 export function followersIn(given: unknown, on: unknown, notes: string): Pick<BuildFacts, 'followers' | 'followersOn'> {
@@ -73,6 +88,8 @@ export function readFacts(src: unknown): BuildFacts {
   if (mapsUrl) out.mapsUrl = mapsUrl
   if (notes) out.notes = notes
   Object.assign(out, followersIn(r.followers, r.followersOn ?? r.followers_on, text(r.notes, 2000)))
+  const services = servicesIn(r.services)
+  if (services.length) out.services = services
   // Pasted text is read once; what is stored is the list it gave.
   const pasted = typeof r.reviews === 'string' ? parsePastedReviews(r.reviews) : null
   const reviews = cleanContent({ reviews: pasted ? pasted.reviews : r.reviews }).reviews
@@ -104,8 +121,8 @@ type FactsContact = { phone?: string | null; business_name?: string | null; addr
 
 /**
  * Without what described the business, trade or place a person has since corrected: another business or trade drops
- * the listing's numbers and notes (they were another lead's, or a template's example), another business or place its
- * address and map link.
+ * the listing's numbers, notes and services (they were another lead's, or a template's example), another business or
+ * place its address and map link.
  */
 export function currentFacts(c: FactsContact, f: BuildFacts): BuildFacts {
   const stale = corrections(c)
@@ -119,6 +136,7 @@ export function currentFacts(c: FactsContact, f: BuildFacts): BuildFacts {
     delete out.reviews
     delete out.followers
     delete out.followersOn
+    delete out.services
   }
   if (stale.place || stale.name) {
     delete out.mapsUrl

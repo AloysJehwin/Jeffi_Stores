@@ -115,7 +115,7 @@ describe('real data from the lead', () => {
   })
 
   it('drops the listing\'s numbers once a person names another trade or business', () => {
-    const facts = { facts: { rating: 4.6, reviewCount: 312, yearsRunning: 12, followers: 2300, followersOn: 'Instagram', mapsUrl: 'https://maps.google.com/?cid=1' } }
+    const facts = { facts: { rating: 4.6, reviewCount: 312, yearsRunning: 12, followers: 2300, followersOn: 'Instagram', services: ['Sweet boxes'], mapsUrl: 'https://maps.google.com/?cid=1' } }
     const at = '2026-12-07T18:20:00Z'
     const trade = { business_name: 'Apple Store', category: 'Refurbished phone seller', extra: { ...facts, provenance: { whatTheyDo: { source: 'call', at, was: 'Sweet shop' } } } }
     expect(contactFacts(trade)).toEqual({ mapsUrl: 'https://maps.google.com/?cid=1' })
@@ -138,6 +138,13 @@ describe('real data from the lead', () => {
     expect(other).toEqual([{ value: '4.5★', label: 'rating' }, { value: '40', label: 'reviews' }])
     expect(other.every(isFactStat)).toBe(true)
     expect(factStatsOf(readFacts({ google_rating: 4.5, rating_source: 'Google Maps' }))).toEqual([{ value: '4.5★', label: 'on Google' }])
+  })
+
+  it('reads the services the start form names: one per line or by commas, bullets and repeats dropped', () => {
+    expect(readFacts({ services: 'Birthday cakes\n- Cookies\n2. Breads\ncookies\n24 hour delivery' }).services).toEqual(['Birthday cakes', 'Cookies', 'Breads', '24 hour delivery'])
+    expect(readFacts({ services: 'Cakes, cookies; breads' }).services).toEqual(['Cakes', 'cookies', 'breads'])
+    expect(readFacts({ services: ['Cakes', ' ', 'Cakes'] }).services).toEqual(['Cakes'])
+    expect(readFacts({ services: '' })).toEqual({})
   })
 
   it('reads a follower count from the start form or the notes, and shows one worth showing', () => {

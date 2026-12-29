@@ -554,6 +554,12 @@ describe('one language per site, and their own numbers', () => {
     expect(statsWritten()).toEqual([{ value: '4.4★', label: 'on Justdial' }, { value: '1024', label: 'Justdial reviews' }])
   })
 
+  it('leads the site\'s services with the ones the start form named, a repeat once', async () => {
+    await mergeBrief(CONTACT, { whatTheyDo: 'Wedding photography' }, { services: 'Wedding albums\n- Pre-wedding shoots\nWedding albums' })
+    const patch = [...h.cp.mock.calls].map(c => String(c[1]?.[1] ?? '')).find(v => v.includes('"services"'))
+    expect(JSON.parse(patch!).services.map((s: { title: string }) => s.title).slice(0, 2)).toEqual(['Wedding albums', 'Pre-wedding shoots'])
+  })
+
   it('shows pasted reviews on the first link, and takes them off once the lead turns out to be another business', async () => {
     const reviews = 'Meena K\n5.0\n12 Mar 2024\nVery good service and on time delivery'
     const meena = [{ name: 'Meena K', quote: 'Very good service and on time delivery', rating: 5, date: '12 Mar 2024' }]
