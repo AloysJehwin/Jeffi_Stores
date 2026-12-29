@@ -1,7 +1,10 @@
 # Jeffi Stores with a database of its own
 
-Plan, 29 Dec 2026. Nothing here is built. The founder decides the layout (B, C, D or E below), the four points
-under "To decide" and when.
+Plan, 29 Dec 2026. Nothing here is built.
+
+**Founder, 29 Dec: not now.** Jeffi Stores stays on the core and in the one database (layout A). Only the managed
+Postgres move goes ahead, then the core goes to 16 GB (`deploy/azure/postgres/README.md`, "The 16 GB core"). The
+plan is kept for later: the layout (B, C, D or E below), the four points under "To decide" and when stay open.
 
 ## Why
 
