@@ -200,7 +200,7 @@ export const humanizeKey = (k: string): string => {
 }
 
 // A listing's facts that describe one business, trade and place.
-export const LISTING_FACTS = ['google_rating', 'rating', 'review_count', 'reviews', 'reviewCount', 'years_running', 'yearsRunning', 'notes']
+export const LISTING_FACTS = ['google_rating', 'rating', 'rating_source', 'review_count', 'reviews', 'reviewCount', 'years_running', 'yearsRunning', 'notes', 'customers_like']
 export const PLACE_FACTS = ['address', 'hours', 'opening_hours', 'google_maps_url', 'maps_url', 'mapsUrl']
 const LISTING_KEYS = new Set([...LISTING_FACTS, ...PLACE_FACTS])
 

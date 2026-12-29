@@ -189,6 +189,13 @@ describe('startPreview twice', () => {
     expect(previewSeed({ context: { facts } }, { business_name: 'Ravi Stores' })).toEqual({ address: '12 Anna Salai', hours: '9-9', mapsUrl: 'https://maps.google.com/?cid=1' })
     expect(previewSeed({ context: { facts } }, { business_name: 'Sri Ganesh Sweets' })).toBeUndefined()
   })
+
+  it('hands it what customers like as highlights, one per line and at most six, unless they are another business\'s', () => {
+    const customers_like = ' fresh ghee sweets \n\nquick service\n' + ['a', 'b', 'c', 'd', 'e'].join('\n')
+    const inputs = { business_name: 'Ravi Stores', customers_like, rating_source: 'Justdial' }
+    expect(previewSeed({ inputs }, { business_name: 'Ravi Stores' })?.highlights).toEqual(['fresh ghee sweets', 'quick service', 'a', 'b', 'c', 'd'])
+    expect(previewSeed({ inputs }, { business_name: 'Sri Ganesh Sweets' })).toBeUndefined()
+  })
 })
 
 describe('startPreview on a later call', () => {

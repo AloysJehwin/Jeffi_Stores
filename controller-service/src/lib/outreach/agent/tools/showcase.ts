@@ -46,7 +46,7 @@ const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s
 
 /**
  * What the run was given as the build's seed: the listing's real numbers (google_rating, review_count, years_running),
- * the city, category, address, opening hours and map link, without another business's (sameBusinessFacts). Notes stay
+ * the city, category, address, opening hours, map link and what customers like, without another business's (sameBusinessFacts). Notes stay
  * out: they may be written for the caller. The lead row's own are read by the build from the contact.
  */
 export function previewSeed(job: { inputs?: unknown; context?: unknown } | null, contact?: FactsRow): build.BuildSeed | undefined {
@@ -58,6 +58,7 @@ export function previewSeed(job: { inputs?: unknown; context?: unknown } | null,
     yearsRunning: i.years_running ?? i.yearsRunning,
     address: i.address,
     mapsUrl: i.google_maps_url ?? i.maps_url ?? i.mapsUrl,
+    ratingSource: i.rating_source ?? i.ratingSource,
   })
   const city = text(i.city, 80)
   const category = text(i.category, 120)
@@ -65,6 +66,9 @@ export function previewSeed(job: { inputs?: unknown; context?: unknown } | null,
   if (city) out.city = city
   if (category) out.whatTheyDo = category
   if (hours) out.hours = hours
+  // What customers like, one per line (the start form's customers_like): the site's highlights.
+  const liked = typeof i.customers_like === 'string' ? i.customers_like.split('\n').map(l => text(l, 200)).filter(Boolean).slice(0, 6) : []
+  if (liked.length) out.highlights = liked
   return Object.keys(out).length ? out : undefined
 }
 
