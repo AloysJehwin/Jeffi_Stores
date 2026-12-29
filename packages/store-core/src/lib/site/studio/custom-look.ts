@@ -1,4 +1,4 @@
-import { topBlocks, type Block, type PageDoc, type ThemeTokens } from '@jeffi/site-blocks'
+import { topBlocks, type Block, type CodeValue, type PageDoc, type ThemeTokens } from '@jeffi/site-blocks'
 import type { CodeNode } from '../code/ast'
 import { upgradeCodeProps } from '../code/compile'
 import { critiqueTrees, type TreeFinding } from '../code/tree-critique'
@@ -54,13 +54,30 @@ function codeSeverity(f: TreeFinding): LookSeverity {
   return f.code === 'no_alt' || f.code === 'heading_order' ? 'low' : 'medium'
 }
 
-/** What the page's code shows: contrast, lengths, picture descriptions, heading order, things off a phone's screen. */
+const classList = (v: CodeValue | undefined): string[] =>
+  !v ? [] : v.k === 'lit' ? (typeof v.v === 'string' ? v.v.split(/\s+/) : []) : v.k === 'tpl' ? v.parts.flatMap(p => (typeof p === 'string' ? p.split(/\s+/) : [])) : []
+
+/** Whether a part of the code stays fixed over the page on a phone (one shown only once opened excepted). */
+function pinnedOnPhone(n: CodeNode | undefined): boolean {
+  if (!n) return false
+  if (n.t === 'el' || n.t === 'cmp') {
+    const cls = classList(n.props?.className)
+    if (cls.some(c => /^(?:max-(?:sm|md):)?fixed$/.test(c)) && !cls.includes('hidden')) return true
+  }
+  const kids = n.t === 'el' || n.t === 'frag' ? n.children : n.t === 'cmp' ? [...(n.children ?? []), n.render?.body] : n.t === 'cond' ? [n.then, n.else] : n.t === 'each' ? [n.body] : []
+  return (kids ?? []).some(pinnedOnPhone)
+}
+const PINNED = 'On a phone a part of this section stays fixed over the page and keeps covering the content; let it scroll with the page.'
+
+/** What the page's code shows: contrast, lengths, picture descriptions, heading order, things off a phone's screen or
+ *  covering its content for good. */
 export function codeFindings(doc: PageDoc, theme: ThemeTokens): LookFinding[] {
   const sections = topBlocks(doc)
     .filter(b => b.type === 'code_section' && !b.visibility?.hidden)
     .map(b => ({ block: b.id, label: String(b.props.label ?? 'a section'), tree: upgradeCodeProps(b.props, 'showcase').tree as CodeNode | undefined }))
     .filter((x): x is { block: string; label: string; tree: CodeNode } => !!x.tree)
-  return critiqueTrees(sections, theme).map(f => ({ section: f.block, problem: f.message, severity: codeSeverity(f) }))
+  const pinned = sections.filter(s => pinnedOnPhone(s.tree)).map(s => ({ section: s.block, problem: PINNED, severity: 'high' as const }))
+  return [...critiqueTrees(sections, theme).map(f => ({ section: f.block, problem: f.message, severity: codeSeverity(f) })), ...pinned]
 }
 
 /**
@@ -119,6 +136,7 @@ export function lookPrompt(sections: { id: string; label: string }[], shots: Pag
     `Measured in the browser:\n${measured}`,
     o.fontsShown ? '' : 'The pictures show stand-in fonts (the page loads its own fonts from a host the camera may not open): do not judge the typefaces.',
     'Report what a visitor would see as wrong: text cut off, overlapping or hard to read on its background, things off the edge or making the page scroll sideways, pictures broken, blurry or badly cropped, sections that look empty or unfinished, crowded or uneven spacing, buttons too small on a phone, a section whose style does not match the rest. Do not judge the words, do not ask for new sections, do not report what is fine.',
+    'Look at the phone pictures first. Their first screen should be calm: the name, one line and one main action, no crowd of buttons. Nothing may cover the content for good: report a bar, button or box that stays over the page as it scrolls, more than one box popping up at a time, and a coloured note longer than two lines or one without a way to close it.',
     `Answer with JSON only: {"findings":[{"section":"<section id from the list>","problem":"<one sentence a designer can act on>","severity":"high|medium|low"}]}. high: a visitor notices at once; medium: it looks off; low: polish. At most ${MOST_SEEN}; none is a fine answer.`,
   ]
     .filter(Boolean)

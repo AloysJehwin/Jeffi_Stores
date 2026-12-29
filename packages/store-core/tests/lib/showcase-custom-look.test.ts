@@ -53,6 +53,23 @@ describe('what is checked', () => {
     expect(m.critiqueTrees.mock.calls[0][0].map((s: { block: string }) => s.block)).toEqual(['h', 'a', 'b'])
   })
 
+  it('finds a part fixed over the page on a phone, not one fixed on a computer only or shown only once opened', () => {
+    m.critiqueTrees.mockReturnValue([])
+    const el = (className: string, children: object[] = []) => ({ t: 'el', tag: 'div', id: 'n', props: { className: { k: 'lit', v: className } }, children })
+    const section = (id: string, tree: object) => ({ id, type: 'code_section', v: 1, props: { label: id, tree } })
+    const page = {
+      schemaVersion: 1,
+      order: ['h', 'a', 'b', 'c'],
+      blocks: {
+        h: section('h', el('sticky top-0')),
+        a: section('a', el('p-4', [{ t: 'cond', test: { k: 'lit', v: true }, then: el('fixed inset-x-0 bottom-0') }])),
+        b: section('b', el('md:fixed md:right-4')),
+        c: section('c', { t: 'cmp', name: 'Menu', props: {}, children: [el('hidden fixed inset-0')] }),
+      },
+    } as any
+    expect(codeFindings(page, THEME)).toEqual([{ section: 'a', severity: 'high', problem: expect.stringContaining('stays fixed over the page') }])
+  })
+
   it("turns the browser's measures into findings, broken pictures left out when the camera kept a host back", () => {
     const all = measuredFindings(SHOTS, false)
     expect(all.map(f => [f.section, f.severity])).toEqual([
@@ -76,6 +93,8 @@ describe('what the AI is asked and what it answers', () => {
     expect(prompt).toContain('- b "Our story" (phone 2-3, computer 4-5)')
     expect(prompt).toContain('- a: Too wide.')
     expect(prompt).toContain('stand-in fonts')
+    expect(prompt).toContain('Look at the phone pictures first')
+    expect(prompt).toContain('Nothing may cover the content for good')
     expect(lookPrompt(pageSections(PAGE), SHOTS, { fontsShown: true, measured: [] })).not.toContain('stand-in fonts')
   })
 
