@@ -20,11 +20,13 @@ export default function Section() {
                     )}
                   </div>
                   {(s.description || s.image) && (
-                    <div className="flex flex-1 flex-col gap-5 px-6 pb-7 pt-5 sm:px-8">
-                      {s.description && <p className="max-w-prose text-base text-secondary-900/80 text-pretty">{s.description}</p>}
+                    <div className="flex flex-1 flex-col gap-5 px-6 pb-7 pt-5 sm:px-8 md:flex-row md:items-start">
+                      {s.description && <p className="max-w-prose text-base text-secondary-900/80 text-pretty md:min-w-0 md:flex-1">{s.description}</p>}
                       {s.image && (
-                        <div className="mt-auto overflow-hidden rounded-2xl">
-                          <Image src={s.image} alt={s.title} aspect="16:9" sizes="(min-width: 768px) 45vw, 100vw" />
+                        <div className="relative mt-auto aspect-[16/9] overflow-hidden rounded-2xl md:ms-auto md:mt-0 md:aspect-square md:w-28 md:shrink-0 md:rotate-2 md:group-even:-rotate-2 lg:w-32">
+                          <div className="absolute inset-0">
+                            <Image src={s.image} alt={s.title} aspect="auto" fit="cover" sizes="(min-width: 768px) 128px, 100vw" className="h-full w-full object-cover" />
+                          </div>
                         </div>
                       )}
                     </div>

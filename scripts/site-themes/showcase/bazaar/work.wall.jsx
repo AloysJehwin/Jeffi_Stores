@@ -16,7 +16,7 @@ export default function Section() {
                   <div className="absolute inset-0">
                     <Image src={item.image} alt={item.title} aspect="auto" fit="cover" sizes="(min-width: 1024px) 40vw, 100vw" className="h-full w-full object-cover" />
                   </div>
-                  {item.title && <figcaption aria-hidden="true" className="absolute bottom-2 start-2 max-w-[85%] truncate rounded bg-secondary-900 px-2 py-1 text-xs font-semibold text-white">{item.title}</figcaption>}
+                  {item.title && <figcaption aria-hidden="true" className="absolute bottom-2 start-2 max-w-[85%] line-clamp-2 break-words rounded bg-secondary-900 px-2 py-1 text-xs font-semibold text-white">{item.title}</figcaption>}
                   {item.link && (
                     <Link href={item.link} target="_blank" className="absolute inset-0 rounded-md">
                       <span className="sr-only">{w.label.viewProject}</span>

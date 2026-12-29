@@ -1,4 +1,4 @@
-// label: A running ticker strip over a light page, the headline big and bold beside a tinted panel with the lead and the actions
+// label: The headline big and bold beside a tinted panel with the lead and the actions, a running ticker strip under them
 // needs:
 export default function Section() {
   return (
@@ -7,18 +7,6 @@ export default function Section() {
         <Business>
           {b => (
             <section className="bg-surface text-secondary-900">
-              <div aria-hidden="true" className="bg-accent-400 py-2.5 text-secondary-900">
-                <Marquee speed="normal" direction="left" pauseOnHover>
-                  <span className="flex items-center gap-5 px-3 font-display text-lg font-extrabold sm:text-xl">
-                    {w.cta}
-                    <Icon name="sparkle" size="sm" />
-                    {w.cta}
-                    <Icon name="sparkle" size="sm" />
-                    {w.cta}
-                    <Icon name="sparkle" size="sm" />
-                  </span>
-                </Marquee>
-              </div>
               <div className="mx-auto max-w-6xl px-4 pb-12 pt-10 sm:px-6 md:grid md:grid-cols-12 md:items-center md:gap-10 md:pb-16 md:pt-14">
                 <div className="md:col-span-7">
                   <Reveal effect="fade-up">
@@ -49,6 +37,18 @@ export default function Section() {
                     </Link>
                   </div>
                 </div>
+              </div>
+              <div aria-hidden="true" className="bg-accent-400 py-2.5 text-secondary-900">
+                <Marquee speed="normal" direction="left" pauseOnHover>
+                  <span className="flex items-center gap-5 px-3 font-display text-lg font-extrabold sm:text-xl">
+                    {w.cta}
+                    <Icon name="sparkle" size="sm" />
+                    {w.cta}
+                    <Icon name="sparkle" size="sm" />
+                    {w.cta}
+                    <Icon name="sparkle" size="sm" />
+                  </span>
+                </Marquee>
               </div>
             </section>
           )}

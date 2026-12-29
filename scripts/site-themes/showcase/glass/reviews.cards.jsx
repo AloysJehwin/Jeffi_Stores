@@ -24,7 +24,7 @@ export default function Section() {
                   <footer className="mt-6 flex items-center gap-3 border-t border-primary-100 pt-5">
                     <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-100 font-display text-sm font-semibold text-primary-700">{t.initial}</span>
                     <div className="min-w-0">
-                      <cite className="block truncate text-sm font-semibold not-italic text-secondary-900">{t.name}</cite>
+                      <cite className="line-clamp-2 break-words text-sm font-semibold not-italic text-secondary-900">{t.name}</cite>
                       {(t.rating || t.source) && (
                         <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-secondary-600 text-pretty">
                           {t.rating && (

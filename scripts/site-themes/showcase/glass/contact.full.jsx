@@ -23,7 +23,7 @@ export default function Section() {
                       {b.phoneUrl && (
                         <Link href={b.phoneUrl} className="inline-flex min-h-12 grow basis-[10rem] items-center justify-center gap-2 rounded-full bg-primary-700 px-6 text-base font-semibold text-white shadow-lg shadow-primary-900/20 transition hover:bg-primary-800">
                           <Icon name="phone" size="sm" />
-                          <span className="min-w-0 truncate">{b.phone}</span>
+                          <span className="min-w-0 break-words">{b.phone}</span>
                         </Link>
                       )}
                       {b.whatsappUrl && (

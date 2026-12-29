@@ -77,7 +77,8 @@ Classes are Tailwind with theme tokens only: `primary-*`, `accent-*`, `secondary
 ## The craft floor
 
 - Phone first: the classes without a prefix are the phone layout; `sm`/`md`/`lg` add the wider ones. Taps at least
-  44 px (`min-h-11`).
+  44 px (`min-h-11`); a button that stops growing from `sm` (`sm:grow-0`) drops its fixed width there too
+  (`sm:basis-auto`), so its words stay on one line.
 - A calm phone top: the name or logo, one button and a menu. Nothing is sticky or fixed below `md`, no row of the header
   scrolls sideways (its sections sit behind a `details` menu whose list opens in the page's flow, covering nothing),
   and a picture above the headline is at most 16:9 on a phone, so the headline and the main action stay in the first screen.
@@ -88,6 +89,9 @@ Classes are Tailwind with theme tokens only: `primary-*`, `accent-*`, `secondary
   `md:last:odd:col-span-2` on the item, `flex-wrap` with `grow`, `mosaic` or `carousel`).
 - Never an empty picture place: a version that shows a picture declares `photo` (or `photos3`) and still draws well
   without one (`{p.image && ...}` with a designed layout around it); `s.image` and `t.avatar` are always guarded.
+- A picture never stretches its neighbour: in a row of cards a service with a picture keeps the others' height (a small
+  picture beside the words from `md`) or takes a row of its own, and two tall photos never follow each other on a phone
+  (a story photo is 4:3 there).
 - No label or eyebrow above a heading: the heading carries its own weight. `w.eyebrow` sits beside the name, under the
   headline as a byline, or on a picture as a caption.
 - No numbers (01, 02) on items unless they are a real sequence (steps). No row of same-size cards of icon, heading and
@@ -95,7 +99,8 @@ Classes are Tailwind with theme tokens only: `primary-*`, `accent-*`, `secondary
   border on one side of a card or callout, no glyphs or emoji as icons.
 - Motion: at most one `Reveal`, and only in openings; the page has one authored moment.
 - Type: body text at most `max-w-prose` wide, display at most `text-8xl`, tracking no tighter than `tracking-tight`,
-  `text-balance` on headings and `text-pretty` on paragraphs, long words break (`break-words`).
+  `text-balance` on headings and `text-pretty` on paragraphs, long words break (`break-words`) and no text is cut short (no `truncate`: names and captions wrap or are clamped
+  to two lines).
 - Contrast: only the text-on-fill pairs of the look's ink rule (`LOOK_INK` in `themes/showcase/palettes.ts`), which
   hold at AA in all five of its palettes; secondary text on a coloured band is that band's ink at 90 %, never grey. A rating is the number in the
   text colour with `<Icon name="star" size="xs">` in the accent.

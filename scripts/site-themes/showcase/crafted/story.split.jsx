@@ -10,7 +10,7 @@ export default function Section() {
               <div className={p.image ? "mx-auto grid max-w-6xl items-center gap-10 md:grid-cols-12 md:gap-14" : "mx-auto max-w-3xl text-center"}>
                 {p.image && (
                   <div className="md:col-span-5">
-                    <div className="relative aspect-[4/5] overflow-hidden rounded-2xl rounded-se-[4rem] rounded-es-[4rem] bg-primary-50 shadow-lg shadow-secondary-900/10">
+                    <div className="relative aspect-[4/3] overflow-hidden rounded-2xl rounded-se-[4rem] rounded-es-[4rem] md:aspect-[4/5] bg-primary-50 shadow-lg shadow-secondary-900/10">
                       <div className="absolute inset-0">
                         <Image src={p.image} alt={p.alt} aspect="auto" fit="cover" sizes="(min-width: 768px) 40vw, 100vw" className="h-full w-full object-cover" />
                       </div>

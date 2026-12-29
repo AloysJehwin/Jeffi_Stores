@@ -20,7 +20,7 @@ export default function Section() {
                   </div>
                   {(x.title || x.link) && (
                     <figcaption className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-secondary-900/80 px-3 py-3 text-white md:px-5 md:py-4">
-                      <span className="min-w-0 truncate text-sm font-medium">{x.title}</span>
+                      <span className="line-clamp-2 min-w-0 break-words text-sm font-medium leading-snug">{x.title}</span>
                       {x.link && (
                         <Link href={x.link} target="_blank" className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-white/40 text-white transition-colors hover:bg-white hover:text-secondary-900">
                           <Icon name="arrow-up-right" size="sm" />

@@ -19,7 +19,7 @@ export default function Section() {
                       <Image src={item.image} alt={item.title} aspect="auto" fit="cover" sizes="(min-width: 1024px) 50vw, 100vw" className="h-full w-full object-cover" />
                     </div>
                   </div>
-                  {item.title && <figcaption aria-hidden="true" className="truncate bg-accent-400 px-3 py-2 font-display text-base/[1.1] font-normal uppercase tracking-wide text-secondary-900 sm:px-4 sm:text-lg/[1.1]">{item.title}</figcaption>}
+                  {item.title && <figcaption aria-hidden="true" className="line-clamp-2 break-words bg-accent-400 px-3 py-2 font-display text-base/[1.1] font-normal uppercase tracking-wide text-secondary-900 sm:px-4 sm:text-lg/[1.1]">{item.title}</figcaption>}
                   {item.link && (
                     <Link href={item.link} target="_blank" className="absolute inset-0">
                       <span className="sr-only">{w.label.viewProject}</span>

@@ -15,8 +15,10 @@ export default function Section() {
                     <div className="md:col-span-5">
                       <div className="relative">
                         <div aria-hidden="true" className="absolute -inset-3 rounded-[2.5rem] border border-white/50 bg-white/10 backdrop-blur-sm" />
-                        <div className="relative overflow-hidden rounded-3xl border border-white/70 shadow-xl shadow-primary-900/15">
-                          <Image src={p.image} alt={p.alt} aspect="4:5" fit="cover" sizes="(min-width: 768px) 40vw, 100vw" />
+                        <div className="relative aspect-[4/3] overflow-hidden rounded-3xl border border-white/70 shadow-xl shadow-primary-900/15 md:aspect-[4/5]">
+                          <div className="absolute inset-0">
+                            <Image src={p.image} alt={p.alt} aspect="auto" fit="cover" sizes="(min-width: 768px) 40vw, 100vw" className="h-full w-full object-cover" />
+                          </div>
                         </div>
                       </div>
                     </div>
