@@ -10,6 +10,7 @@ import { siteFunded } from './budget'
 import { moveSection, recipeOf, setWord, showSection, siteTrade, useDesign, useSection, whatItHas, type DesignResult, type Place } from './design'
 import { PALETTE_WORDS, STYLE_WORDS } from './look-words'
 import { pickDesign, siteKind } from './pick'
+import { customDesignOn } from '@controller/lib/showcase-custom/switch'
 import { changePhoto } from './change-photo'
 import { rewriteWord } from './write-words'
 import { startShowcaseStudio } from './studio'
@@ -235,14 +236,13 @@ export function routeTag(route: Route): { what: ChangeKind; label: string } | nu
 const fromDesign = (r: DesignResult, what: ChangeKind, label: string, said: string): ChangeDone => (r.ok ? done(what, label, true, said) : done(what, label, false, r.error))
 
 // The custom design is on sale (the switch showcase-custom/switch.ts reads): only then is a wish noted for it.
-const customOn = () => /^(1|true|on|yes)$/i.test((process.env.SHOWCASE_CUSTOM_DESIGN ?? '').trim())
 
 /** The wish kept on the site: no ready-made design can do it. */
 async function note(site: ShowcaseSiteRow, wish: string, from: WishFrom): Promise<ChangeDone> {
   const now = (await getShowcaseById(site.id)) ?? site
   const wishes = [...(now.content.wishes ?? []), { text: wish.slice(0, 300), at: new Date().toISOString(), from }]
   await updateShowcase(site.id, { content: cleanContent({ ...now.content, wishes }) })
-  const kept = customOn() ? 'Your wish is noted for a design made just for you.' : 'Your wish is noted with your site.'
+  const kept = customDesignOn() ? 'Your wish is noted for a design made just for you.' : 'Your wish is noted with your site.'
   return done('section', 'your wish', false, `That is not possible with the ready-made designs. ${kept}`, true)
 }
 
