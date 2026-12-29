@@ -4,13 +4,17 @@ import { normalizePhone } from './phone'
 import { getProgram } from './programs/_registry'
 import type { OutreachProgramState } from './types'
 
-// Compliance bounds (calls only 09:30-20:30 IST) are enforced here, not just defaulted.
-export const WINDOW_MIN = '09:30'
+// Compliance bounds (calls only 10:00-20:30 IST) are enforced here, not just defaulted. 10:00 is a cautious start until the
+// founder says otherwise: an earlier start, stored or sent, counts as 10:00 and is never refused.
+export const WINDOW_MIN = '10:00'
 export const WINDOW_MAX = '20:30'
 
 export class ProgramStateError extends Error {}
 
 const hhmm = (t: string) => String(t).slice(0, 5)
+
+/** A start before the earliest allowed one counts as the earliest. */
+export const fromEarliest = (t: string): string => (hhmm(t) < WINDOW_MIN ? WINDOW_MIN : hhmm(t))
 
 const COLS = `program, enabled, daily_cap, concurrency, to_char(window_start, 'HH24:MI') AS window_start, to_char(window_end, 'HH24:MI') AS window_end, test_numbers, default_skill_id, updated_at, updated_by`
 
@@ -24,7 +28,8 @@ export async function getProgramState(program: string): Promise<OutreachProgramS
     [program, def.defaultDailyCap, def.defaultConcurrency, def.defaultWindow.start, def.defaultWindow.end]
   )
   const r = await pool.query(`SELECT ${COLS} FROM outreach_program_state WHERE program = $1`, [program])
-  return r.rows[0]
+  const row = r.rows[0]
+  return row && typeof row.window_start === 'string' ? { ...row, window_start: fromEarliest(row.window_start) } : row
 }
 
 export interface ProgramStatePatch {
@@ -39,9 +44,9 @@ export interface ProgramStatePatch {
 
 export async function updateProgramState(program: string, patch: ProgramStatePatch, actor: { id: string | null; label: string }): Promise<OutreachProgramState> {
   const cur = await getProgramState(program)
-  const start = hhmm(patch.window_start ?? cur.window_start)
+  const start = fromEarliest(patch.window_start ?? cur.window_start)
   const end = hhmm(patch.window_end ?? cur.window_end)
-  if (start < WINDOW_MIN || end > WINDOW_MAX || start >= end) {
+  if (end > WINDOW_MAX || start >= end) {
     throw new ProgramStateError(`The calling window must sit inside ${WINDOW_MIN}-${WINDOW_MAX} IST and start before it ends`)
   }
   let tests: string[] | undefined
@@ -79,5 +84,6 @@ export async function updateProgramState(program: string, patch: ProgramStatePat
     params
   )
   await recordEvent(null, 'program_updated', { actor: actor.label, data: { program, patch: { ...patch, test_numbers: tests } } })
-  return r.rows[0]
+  const row = r.rows[0]
+  return row && typeof row.window_start === 'string' ? { ...row, window_start: fromEarliest(row.window_start) } : row
 }

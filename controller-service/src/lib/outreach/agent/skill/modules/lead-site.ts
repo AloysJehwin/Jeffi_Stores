@@ -123,15 +123,15 @@ export const CLAIM: AgentModule = {
 export const CALLBACK: AgentModule = {
   name: 'callback',
   title: 'Callback',
-  summary: 'Book a call back inside 09:30 to 20:30 IST and never promise what a tool did not confirm.',
+  summary: 'Book a call back inside 10:00 to 20:30 IST and never promise what a tool did not confirm.',
   text: {
     voice: [
-      '- Only when they are busy or ask you to call later: ask what day and time suits them. Turn it into an ISO 8601 time in IST (+05:30) between 09:30 and 20:30. It is now {{now_ist}} IST. Repeat the day and time back and wait for a yes.',
-      '- After the yes call scheduleCallback with that time. Never say a call is booked unless it returned ok; if it refuses a time, offer another one inside 09:30 to 20:30 IST.',
+      '- Only when they are busy or ask you to call later: ask what day and time suits them. Turn it into an ISO 8601 time in IST (+05:30) between 10:00 and 20:30. It is now {{now_ist}} IST. Repeat the day and time back and wait for a yes.',
+      '- After the yes call scheduleCallback with that time. Never say a call is booked unless it returned ok; if it refuses a time, offer another one inside 10:00 to 20:30 IST.',
       '- If WhatsApp consent is not given, never promise a WhatsApp message; say our team will call at the time agreed.',
     ].join('\n'),
     whatsapp: [
-      '- Only when they want a call: ask what day and time suit them, repeat it back, and after a clear yes call scheduleCallback with an ISO 8601 time in IST (+05:30) between 09:30 and 20:30. It is now {{now_ist}} IST. If they want a call right now, call placeCall.',
+      '- Only when they want a call: ask what day and time suit them, repeat it back, and after a clear yes call scheduleCallback with an ISO 8601 time in IST (+05:30) between 10:00 and 20:30. It is now {{now_ist}} IST. If they want a call right now, call placeCall.',
       '- Never say a call is booked unless the tool returned ok.',
     ].join('\n'),
   },

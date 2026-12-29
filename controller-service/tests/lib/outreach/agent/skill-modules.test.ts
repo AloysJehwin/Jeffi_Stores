@@ -72,7 +72,7 @@ describe('the module library', () => {
     expect(tools('wrap_up', 'voice')).toEqual(expect.arrayContaining(['markOutcome', 'logOutcome']))
     expect(tools('claim', 'follow_up')).toContain('sendLink')
     // facts the modules must keep honest
-    expect(moduleByName('callback')!.text.voice).toContain('09:30 and 20:30')
+    expect(moduleByName('callback')!.text.voice).toContain('10:00 and 20:30')
     expect(moduleByName('objections')!.text.voice).toMatch(/never guess a number/i)
     expect(moduleByName('greeting')!.text.voice).toContain('{{ai_answer}}')
     expect(moduleByName('greeting')!.text.voice).toMatch(/may be recorded/)
@@ -164,11 +164,11 @@ describe('rendering modules', () => {
   it('a voice skill with a callback tool gets the IST window rule, and opt-out is always there', () => {
     const p = renderSystemPrompt(skill, ctx())
     expect(p).toContain('call optOut at once and nothing else')
-    expect(p).toContain('scheduleCallback with an ISO 8601 time in IST (+05:30) between 09:30 and 20:30')
+    expect(p).toContain('scheduleCallback with an ISO 8601 time in IST (+05:30) between 10:00 and 20:30')
     const noCallback = parseSkill(raw('channels: [voice]\nmodules: [greeting, consent]\ntools:\n  voice: [endCall]')).skill!
     const q = renderSystemPrompt(noCallback, ctx())
     expect(q).toContain('call optOut at once and nothing else')
-    expect(q).not.toContain('between 09:30 and 20:30')
+    expect(q).not.toContain('between 10:00 and 20:30')
   })
 
   it('whatsapp: the writing rules, the module text filled, the code safety lines kept', () => {
@@ -390,7 +390,7 @@ describe('the lead agents built from modules', () => {
     // the default's voice tools are all available, the call-ending tools too
     const def = parseSkill(BUILTIN_SKILLS.find(b => b.slug === DEFAULT_SKILL_SLUG)!.content, { builtin: true }).skill!
     for (const t of def.meta.tools.voice) expect(s.meta.tools.voice, t).toContain(t)
-    expect(p).toContain('between 09:30 and 20:30')
+    expect(p).toContain('between 10:00 and 20:30')
     expect(s.meta.scriptVersion).toBeNull()
   })
 })

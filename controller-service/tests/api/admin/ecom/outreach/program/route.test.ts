@@ -9,6 +9,7 @@ vi.mock('@controller/lib/outreach/program-state', () => ({
   getProgramState: m.getState,
   updateProgramState: m.update,
   ProgramStateError: class ProgramStateError extends Error {},
+  WINDOW_MIN: '10:00',
 }))
 
 import { GET, PATCH } from '@controller/app/api/(admin)/admin/ecom/outreach/program/route'
@@ -83,9 +84,20 @@ describe('/api/admin/ecom/outreach/program', () => {
   })
 
   it('PATCH turns a compliance refusal into a 400', async () => {
-    m.update.mockRejectedValueOnce(new ProgramStateError('The calling window must sit inside 09:30-20:30 IST'))
+    m.update.mockRejectedValueOnce(new ProgramStateError('The calling window must sit inside 10:00-20:30 IST'))
     const res = await PATCH(patch({ window_end: '22:00' }))
     expect(res.status).toBe(400)
-    expect((await res.json()).error).toMatch(/09:30/)
+    expect((await res.json()).error).toMatch(/10:00/)
+  })
+
+  it('PATCH saves a start before 10:00 as 10:00 and says so, never refusing it', async () => {
+    m.update.mockResolvedValueOnce({ program: 'showcase-offer', window_start: '10:00', window_end: '20:30' })
+    const res = await PATCH(patch({ window_start: '09:30', window_end: '20:30' }))
+    expect(res.status).toBe(200)
+    const j = await res.json()
+    expect(j.state.window_start).toBe('10:00')
+    expect(j.note).toMatch(/start at 10:00 at the earliest/)
+    const plain = await (await PATCH(patch({ window_start: '11:00' }))).json()
+    expect(plain.note).toBeUndefined()
   })
 })

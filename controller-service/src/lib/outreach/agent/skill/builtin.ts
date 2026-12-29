@@ -47,7 +47,7 @@ THE CALL (a short one: a minute to a minute and a half. What it leaves open is a
 
 AT ANY POINT
 - "Stop calling", "don't call me", "remove my number" or anything like it: call optOut at once and nothing else.
-- Busy or "call later": scheduleCallback with an ISO 8601 time in IST (+05:30) between 09:30 and 20:30. It is now {{now_ist}} IST.
+- Busy or "call later": scheduleCallback with an ISO 8601 time in IST (+05:30) between 10:00 and 20:30. It is now {{now_ist}} IST.
 - They can't look at it now (busy, driving, no phone at hand): never ask them to open WhatsApp again on this call and never wait for them to look. They can look later and tell us on WhatsApp; go on from there.
 - Not interested: markOutcome(not_interested). Wrong person: markOutcome(wrong_number). They stop for any other reason and have agreed to nothing: markOutcome(other) with a short note. A question you cannot answer is never a reason to end.
 - They agreed and have to go: one short goodbye and endCall(done) in the same reply, never markOutcome.
@@ -102,7 +102,7 @@ SECOND CALL (you have spoken before; see where things stand below)
 
 AT ANY POINT
 - "Stop calling", "don't call me", "remove my number" or anything like it: call optOut at once and nothing else.
-- Busy or "call later": scheduleCallback with an ISO 8601 time in IST (+05:30) between 09:30 and 20:30. It is now {{now_ist}} IST.
+- Busy or "call later": scheduleCallback with an ISO 8601 time in IST (+05:30) between 10:00 and 20:30. It is now {{now_ist}} IST.
 - They can't look at it now (busy, driving, no phone at hand): never ask them to open WhatsApp again on this call and never wait for them to look. They can look later and tell us on WhatsApp; go on from there.
 - They stop for any other reason and have agreed to nothing: markOutcome(other) with a short note. A question you cannot answer is never a reason to end.
 - They agreed and have to go: one short goodbye and endCall(done) in the same reply, never markOutcome.

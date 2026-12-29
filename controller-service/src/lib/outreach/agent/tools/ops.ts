@@ -169,7 +169,7 @@ export const scheduleCallback: ToolDef<typeof scheduleCallbackArgs> = {
 const placeCallArgs = z.object({})
 export const placeCall: ToolDef<typeof placeCallArgs> = {
   name: 'placeCall',
-  description: 'Call them now, when they ask for a call on WhatsApp. The call goes out within a minute, inside calling hours (09:30 to 20:30 IST); outside them it waits for the next window.',
+  description: 'Call them now, when they ask for a call on WhatsApp. The call goes out within a minute, inside calling hours (10:00 to 20:30 IST); outside them it waits for the next window.',
   channels: ['whatsapp', 'follow_up'],
   effect: 'call',
   args: placeCallArgs,

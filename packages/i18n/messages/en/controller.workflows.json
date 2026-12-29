@@ -4205,7 +4205,7 @@
     },
     "why": {
       "phoneBusy": "The number is busy: another AI conversation, agent job or call is open on it. A test on a test number closes leftover conversations by itself; a live call still holds it.",
-      "outsideWindow": "It is outside the calling window (Executions › Settings, at most 09:30 to 20:30 IST). Live numbers are only called inside it; test numbers at any hour.",
+      "outsideWindow": "It is outside the calling window (Executions › Settings, at most 10:00 to 20:30 IST). Live numbers are only called inside it; test numbers at any hour.",
       "programDisabled": "Live outreach is off and this number is not one of the allowed test numbers (Executions › Settings).",
       "dailyCap": "Today's call limit for the program is used up (Executions › Settings › Daily call cap).",
       "concurrency": "The program is already on as many calls at once as it allows (Executions › Settings › Concurrency).",
@@ -4430,6 +4430,7 @@
       "notE164": "{number} is not in E.164 form (+919876543210)",
       "atMost": "At most {max} numbers",
       "window": "The window must sit inside {open}-{close} IST, start before end",
+      "raised": "Calls start at {open} at the earliest, so {chosen} is saved as {open}.",
       "live": "Live outreach",
       "onHelp": "On: calls and messages reach any eligible number.",
       "offHelp": "Off: only the numbers listed below can be reached.",
