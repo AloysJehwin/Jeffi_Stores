@@ -916,6 +916,8 @@
       "yearlyA": "O plano anual é cobrado uma vez por ano, a {months}× o preço mensal, então você tem 12 meses pelo preço de {months}. Você pode alternar entre mensal e anual a qualquer momento no seu painel de cobrança. Um downgrade entra em vigor na próxima renovação; um upgrade é aplicado imediatamente com crédito proporcional.",
       "payoutsQ": "Como funcionam os repasses?",
       "payoutsA": "Os pagamentos dos seus clientes são divididos ao finalizar a compra e liquidados na sua conta bancária verificada, descontadas as taxas da plataforma e do gateway. Semanalmente por padrão, ou diariamente por 5% adicionais de cada venda.",
+      "saleFeeQ": "Quanto é cobrado de cada venda?",
+      "saleFeeA": "Ficamos com {fee} de cada venda paga pela nossa conta de pagamentos e de cada pedido com pagamento na entrega recebido pela nossa conta de transportadora; com repasses diários, são {daily}. Nos pagamentos pela nossa conta, a taxa da empresa de pagamentos também é descontada. Não cobramos nada dos pagamentos na sua própria conta de pagamentos, no seu ID UPI ou na sua conta bancária, nem do dinheiro recebido pela sua própria conta de transportadora.",
       "domainQ": "Posso usar meu próprio domínio?",
       "upgradeQ": "Posso fazer upgrade ou downgrade depois?",
       "upgradeA": "A qualquer momento. O upgrade é imediato: você paga a diferença com crédito proporcional. O downgrade entra em vigor na próxima renovação, então você mantém os recursos atuais até lá.",
@@ -929,6 +931,7 @@
     "from": "a partir de",
     "choose": "Escolher {plan}",
     "billedAnnually": "Cobrança anual. Mude para mensal a qualquer momento no seu painel de cobrança.",
+    "saleFee": "Além do plano: {fee} de cada venda paga pela nossa conta de pagamentos, mais a taxa da empresa de pagamentos. Não cobramos nada dos pagamentos na sua própria conta ou no seu ID UPI.",
     "blurb": {
       "basic": "Tudo para começar: loja online completa + administração essencial.",
       "growth": "Orçamentos, CRM, devoluções, cupons, estoque.",

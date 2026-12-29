@@ -916,6 +916,8 @@
       "yearlyA": "Paket tahunan ditagih sekali setahun sebesar {months}× harga bulanan, sehingga Anda mendapatkan 12 bulan dengan harga {months} bulan. Anda dapat beralih antara bulanan dan tahunan kapan saja dari dasbor penagihan — penurunan paket berlaku pada perpanjangan berikutnya, sedangkan peningkatan paket langsung diterapkan dengan kredit prorata.",
       "payoutsQ": "Bagaimana cara kerja pencairan dana?",
       "payoutsA": "Pembayaran dari pelanggan Anda dibagi saat checkout dan dicairkan ke rekening bank Anda yang telah diverifikasi, dikurangi biaya platform + gateway. Mingguan secara default, atau harian dengan tambahan biaya 5% dari setiap penjualan.",
+      "saleFeeQ": "Berapa potongan dari setiap penjualan?",
+      "saleFeeA": "Kami mengambil {fee} dari setiap penjualan yang dibayar melalui akun pembayaran kami, dan dari setiap pesanan bayar di tempat (COD) yang uangnya ditagih akun kurir kami; dengan pencairan dana harian menjadi {daily}. Untuk pembayaran melalui akun kami, biaya perusahaan pembayaran juga dipotong. Kami tidak mengambil apa pun dari pembayaran ke akun pembayaran Anda sendiri, UPI ID Anda, atau rekening bank Anda, maupun dari uang tunai yang ditagih akun kurir Anda sendiri.",
       "domainQ": "Apakah saya dapat menggunakan domain sendiri?",
       "upgradeQ": "Apakah saya dapat meningkatkan atau menurunkan paket nanti?",
       "upgradeA": "Kapan saja. Peningkatan paket berlaku langsung — Anda dikenai selisih biayanya dengan kredit prorata. Penurunan paket berlaku pada perpanjangan berikutnya, sehingga Anda tetap dapat menggunakan fitur saat ini hingga saat itu.",
@@ -929,6 +931,7 @@
     "from": "mulai dari",
     "choose": "Pilih {plan}",
     "billedAnnually": "Ditagih tahunan. Beralih ke bulanan kapan saja dari dasbor penagihan Anda.",
+    "saleFee": "Di luar paket: {fee} dari setiap penjualan yang dibayar melalui akun pembayaran kami, ditambah biaya perusahaan pembayaran. Kami tidak mengambil apa pun dari pembayaran ke akun Anda sendiri atau UPI ID Anda.",
     "blurb": {
       "basic": "Semua yang dibutuhkan untuk memulai — situs toko lengkap + admin inti.",
       "growth": "Penawaran harga, CRM, pengembalian barang, kupon, persediaan.",

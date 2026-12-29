@@ -916,6 +916,8 @@
       "yearlyA": "El plan anual se cobra una vez al año a {months} veces el precio mensual, así que obtienes 12 meses por el precio de {months}. Puedes cambiar entre mensual y anual en cualquier momento desde tu panel de facturación: el cambio a un plan inferior se aplica en la siguiente renovación y el cambio a un plan superior se aplica de inmediato con un crédito prorrateado.",
       "payoutsQ": "¿Cómo funcionan los abonos?",
       "payoutsA": "Los pagos de tus clientes se dividen al finalizar la compra y se liquidan en tu cuenta bancaria verificada, descontando las comisiones de la plataforma y de la pasarela de pago. Por defecto, cada semana, o a diario por un 5 % adicional de cada venta.",
+      "saleFeeQ": "¿Cuánto se cobra por cada venta?",
+      "saleFeeA": "Nos quedamos con el {fee} de cada venta pagada a través de nuestra cuenta de pagos y de cada pedido contra reembolso que cobra nuestra cuenta de transportista; con abonos diarios es el {daily}. En los pagos a través de nuestra cuenta también se descuenta la comisión de la empresa de pagos. No cobramos nada de los pagos a tu propia cuenta de pagos, a tu ID de UPI o a tu cuenta bancaria, ni del efectivo que cobra tu propia cuenta de transportista.",
       "domainQ": "¿Puedo usar mi propio dominio?",
       "upgradeQ": "¿Puedo cambiar a un plan superior o inferior más adelante?",
       "upgradeA": "En cualquier momento. El cambio a un plan superior es inmediato: se te cobra la diferencia con un crédito prorrateado. El cambio a un plan inferior se aplica en tu próxima renovación, así que conservas tus funciones actuales hasta entonces.",
@@ -929,6 +931,7 @@
     "from": "desde",
     "choose": "Elegir {plan}",
     "billedAnnually": "Facturación anual. Cambia a mensual en cualquier momento desde tu panel de facturación.",
+    "saleFee": "Además del plan: el {fee} de cada venta pagada a través de nuestra cuenta de pagos, más la comisión de la empresa de pagos. No cobramos nada de los pagos a tu propia cuenta o a tu ID de UPI.",
     "blurb": {
       "basic": "Todo lo necesario para empezar: tienda online completa + administración básica.",
       "growth": "Presupuestos, CRM, devoluciones, cupones, inventario.",

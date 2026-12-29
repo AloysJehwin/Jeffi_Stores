@@ -916,6 +916,8 @@
       "yearlyA": "L'abonnement annuel est facturé une fois par an à {months} fois le prix mensuel : vous bénéficiez ainsi de 12 mois pour le prix de {months}. Vous pouvez passer de l'un à l'autre à tout moment depuis votre tableau de bord de facturation. Un passage à un forfait inférieur prend effet au prochain renouvellement, un passage à un forfait supérieur s'applique immédiatement avec un crédit au prorata.",
       "payoutsQ": "Comment fonctionnent les versements ?",
       "payoutsA": "Les paiements de vos clients sont répartis lors de la validation de la commande et versés sur votre compte bancaire vérifié, déduction faite des frais de plateforme et de passerelle. Versements hebdomadaires par défaut, ou quotidiens moyennant 5 % supplémentaires sur chaque vente.",
+      "saleFeeQ": "Quelle part de chaque vente prenez-vous ?",
+      "saleFeeA": "Nous gardons {fee} de chaque vente payée via notre compte de paiement, et de chaque commande en paiement à la livraison encaissée par notre compte transporteur ; avec les versements quotidiens, c'est {daily}. Sur les paiements via notre compte, les frais du prestataire de paiement sont aussi déduits. Nous ne prenons rien sur les paiements versés sur votre propre compte de paiement, votre identifiant UPI ou votre compte bancaire, ni sur l'argent encaissé par votre propre compte transporteur.",
       "domainQ": "Puis-je utiliser mon propre nom de domaine ?",
       "upgradeQ": "Puis-je changer de forfait plus tard ?",
       "upgradeA": "À tout moment. Le passage à un forfait supérieur est immédiat : la différence vous est facturée avec un crédit au prorata. Le passage à un forfait inférieur prend effet à votre prochain renouvellement, vous conservez donc vos fonctionnalités actuelles jusque-là.",
@@ -929,6 +931,7 @@
     "from": "à partir de",
     "choose": "Choisir {plan}",
     "billedAnnually": "Facturation annuelle. Passez à la facturation mensuelle à tout moment depuis votre tableau de bord de facturation.",
+    "saleFee": "En plus du forfait : {fee} de chaque vente payée via notre compte de paiement, plus les frais du prestataire de paiement. Nous ne prenons rien sur les paiements versés sur votre propre compte ou votre identifiant UPI.",
     "blurb": {
       "basic": "Tout pour vous lancer : boutique en ligne complète + administration de base.",
       "growth": "Devis, CRM, retours, bons de réduction, stock.",

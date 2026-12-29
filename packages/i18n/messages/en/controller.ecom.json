@@ -916,6 +916,8 @@
       "yearlyA": "Yearly is charged once a year at {months}× the monthly price, so you get 12 months for the price of {months}. You can switch between monthly and yearly anytime from your billing dashboard — a downgrade takes effect at the next renewal, an upgrade is applied immediately with a prorated credit.",
       "payoutsQ": "How do payouts work?",
       "payoutsA": "Payments from your customers are split at checkout and settled to your verified bank account, minus platform + gateway fees. Weekly by default, or daily for an extra 5% of each sale.",
+      "saleFeeQ": "How much do you take of each sale?",
+      "saleFeeA": "We keep {fee} of each sale paid through our payment account, and of each cash-on-delivery order our courier account collects; with daily payouts it is {daily}. On payments through our account, the payment company's own fee comes off too. We take nothing from payments into your own payment account, your UPI ID or your bank account, or from cash your own courier account collects.",
       "domainQ": "Can I use my own domain?",
       "upgradeQ": "Can I upgrade or downgrade later?",
       "upgradeA": "Anytime. Upgrading is immediate — you're charged the difference with a prorated credit. Downgrading takes effect at your next renewal so you keep your current features until then.",
@@ -929,6 +931,7 @@
     "from": "from",
     "choose": "Choose {plan}",
     "billedAnnually": "Billed annually. Switch to monthly anytime from your billing dashboard.",
+    "saleFee": "On top of the plan: {fee} of each sale paid through our payment account, plus the payment company's fee. We take nothing from payments into your own account or UPI ID.",
     "blurb": {
       "basic": "Everything to launch — full storefront + core admin.",
       "growth": "Quotations, CRM, returns, coupons, inventory.",

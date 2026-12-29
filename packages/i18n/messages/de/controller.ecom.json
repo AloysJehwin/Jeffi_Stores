@@ -916,6 +916,8 @@
       "yearlyA": "Die jährliche Zahlung wird einmal im Jahr zum {months}-fachen Monatspreis abgerechnet – Sie erhalten also 12 Monate zum Preis von {months}. Sie können jederzeit in Ihrem Abrechnungs-Dashboard zwischen monatlich und jährlich wechseln. Ein Downgrade wird zur nächsten Verlängerung wirksam, ein Upgrade sofort mit anteiliger Gutschrift.",
       "payoutsQ": "Wie funktionieren Auszahlungen?",
       "payoutsA": "Zahlungen Ihrer Kunden werden an der Kasse aufgeteilt und abzüglich Plattform- und Zahlungsanbietergebühren auf Ihr verifiziertes Bankkonto überwiesen. Standardmäßig wöchentlich oder täglich gegen zusätzliche 5 % jedes Verkaufs.",
+      "saleFeeQ": "Wie viel wird von jedem Verkauf einbehalten?",
+      "saleFeeA": "Wir behalten {fee} jedes Verkaufs ein, der über unser Zahlungskonto bezahlt wird, und jeder Nachnahme-Bestellung, deren Betrag unser Versandkonto kassiert; mit täglichen Auszahlungen sind es {daily}. Bei Zahlungen über unser Konto wird außerdem die Gebühr des Zahlungsanbieters abgezogen. Von Zahlungen auf Ihr eigenes Zahlungskonto, Ihre UPI-ID oder Ihr Bankkonto und von Bargeld, das Ihr eigenes Versandkonto kassiert, nehmen wir nichts.",
       "domainQ": "Kann ich meine eigene Domain verwenden?",
       "upgradeQ": "Kann ich später upgraden oder downgraden?",
       "upgradeA": "Jederzeit. Ein Upgrade gilt sofort – Ihnen wird die Differenz abzüglich einer anteiligen Gutschrift berechnet. Ein Downgrade wird zur nächsten Verlängerung wirksam, sodass Sie Ihre aktuellen Funktionen bis dahin behalten.",
@@ -929,6 +931,7 @@
     "from": "ab",
     "choose": "{plan} wählen",
     "billedAnnually": "Jährliche Abrechnung. Sie können jederzeit in Ihrem Abrechnungs-Dashboard auf monatliche Zahlung umstellen.",
+    "saleFee": "Zusätzlich zum Tarif: {fee} jedes Verkaufs, der über unser Zahlungskonto bezahlt wird, plus die Gebühr des Zahlungsanbieters. Von Zahlungen auf Ihr eigenes Konto oder Ihre UPI-ID nehmen wir nichts.",
     "blurb": {
       "basic": "Alles für den Start – kompletter Onlineshop und grundlegende Verwaltung.",
       "growth": "Angebote, CRM, Rücksendungen, Gutscheine, Lagerbestand.",

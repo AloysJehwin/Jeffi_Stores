@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import type { BookOffer, PlanPriceBook } from '@controller/lib/region/plan-price-book'
 
 const s = vi.hoisted(() => ({ intl: false, book: null as PlanPriceBook | null, asked: [] as string[], ld: [] as any[], faq: [] as { q: string; a: string }[] }))
@@ -21,6 +21,8 @@ vi.mock('@/lib/tenant-registry', () => ({
   SIGNUP_CREDIT_INR: 100,
 }))
 vi.mock('@/lib/billing/fx', () => ({ loadUsdInr: async () => ({ rate: 88 }) }))
+// Rates other than the usual 5% and 10%, so the page is seen to read them rather than type them.
+vi.mock('@/lib/payments/razorpay-route', () => ({ commissionPct: (daily?: boolean) => (daily ? 0.12 : 0.07) }))
 vi.mock('@controller/lib/billing/lines', () => ({ YEARLY_MULTIPLIER: 10 }))
 vi.mock('@controller/lib/region/intl-signups', () => ({ intlSignupsEnabled: async () => s.intl }))
 vi.mock('@controller/lib/region/plan-prices', () => ({
@@ -140,6 +142,29 @@ describe('the pricing page', () => {
     await page()
     expect(screen.getByText('Add a design made only for you')).toBeTruthy()
     expect(screen.getByText(`${bookMoney(s.book!, 199)} once`)).toBeTruthy()
+  })
+
+  it('says nothing about a cut of each sale while its switch is off', async () => {
+    await page()
+    expect(screen.queryByText(/On top of the plan/)).toBeNull()
+    expect(s.faq.some(f => f.q === 'How much do you take of each sale?')).toBe(false)
+  })
+
+  it('says what we keep of each sale, at the rate settlements use, once its switch is on; not abroad', async () => {
+    vi.stubEnv('ECOM_PRICING_SALE_FEE', 'on')
+    await page()
+    expect(screen.getByText(/^On top of the plan: 7% of each sale paid through our payment account, plus the payment company's fee\./)).toBeTruthy()
+    const a = s.faq.find(f => f.q === 'How much do you take of each sale?')?.a ?? ''
+    expect(a).toMatch(/^We keep 7% of each sale/)
+    expect(a).toMatch(/with daily payouts it is 12%/)
+    expect(a).toMatch(/We take nothing from payments into your own payment account, your UPI ID or your bank account/)
+    // Payments through our account exist only in India.
+    s.intl = true
+    s.book = book(NONE)
+    cleanup()
+    await page('de')
+    expect(screen.queryByText(/On top of the plan/)).toBeNull()
+    expect(s.faq.some(f => f.q === 'How much do you take of each sale?')).toBe(false)
   })
 
   it('describes the yearly deal with billing’s months', async () => {

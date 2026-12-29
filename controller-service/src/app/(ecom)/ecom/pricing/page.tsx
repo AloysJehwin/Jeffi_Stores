@@ -12,6 +12,7 @@ import {
   SIGNUP_CREDIT_INR,
 } from '@/lib/tenant-registry'
 import { loadUsdInr } from '@/lib/billing/fx'
+import { commissionPct } from '@/lib/payments/razorpay-route'
 import { intlSignupsEnabled } from '@controller/lib/region/intl-signups'
 import { HOME_COUNTRY, SIGNUP_ALLOWLIST, normalCountry } from '@controller/lib/region/signup-countries'
 import { planPricesFor } from '@controller/lib/region/plan-prices'
@@ -117,6 +118,10 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
     { label: t('pricing.noStore.showcaseLanguages'), price: t('pricing.noStore.showcaseLanguagesPrice', { price: money(showcaseLanguages) }), inr: showcaseLanguages },
     ...(ownDesign == null ? [] : [{ label: t('pricing.noStore.showcaseOwnDesign'), price: t('pricing.noStore.showcaseOwnDesignPrice', { price: money(ownDesign) }), inr: ownDesign }]),
   ]
+  // What we keep of a sale through our payment account, at the rate settlements use; India only, shown once the founder says so.
+  const saleFee = india && /^(1|true|on|yes)$/i.test((process.env.ECOM_PRICING_SALE_FEE ?? '').trim())
+    ? { fee: formatPercent(commissionPct(false)), daily: formatPercent(commissionPct(true)) }
+    : null
   const offer = book?.offer ?? null
   const countries = intlOpen
     ? [HOME_COUNTRY, ...SIGNUP_ALLOWLIST.filter(c => c !== HOME_COUNTRY).sort((a, b) => countryName(a, locale).localeCompare(countryName(b, locale), locale))]
@@ -150,6 +155,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
     ...(book ? [[t('pricing.faq.includesQ'), book.tax.shown ? t('pricing.faq.includesA', { gst: gstPct }) : t('pricing.book.faqIncludesAbroad')]] : []),
     [t('pricing.faq.yearlyQ'), t('pricing.faq.yearlyA', { months: book?.yearlyMonths ?? YEARLY_MULTIPLIER })],
     [t('pricing.faq.payoutsQ'), t('pricing.faq.payoutsA')],
+    ...(saleFee ? [[t('pricing.faq.saleFeeQ'), t('pricing.faq.saleFeeA', saleFee)]] : []),
     [t('pricing.faq.domainQ'), domainAnswer(t, plans)],
     [t('pricing.faq.upgradeQ'), t('pricing.faq.upgradeA')],
     ...(india ? [[t('pricing.faq.gstQ'), t('pricing.faq.gstA')]] : []),
@@ -204,6 +210,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
           </p>
         )}
         {book && book.plans.length ? <PricingCards book={book} /> : <p className="text-center text-foreground-secondary">{t('pricing.book.fallback')}</p>}
+        {saleFee && <p className="mx-auto mt-6 max-w-2xl text-center text-sm text-foreground-secondary">{t('pricing.saleFee', saleFee)}</p>}
       </section>
 
       {/* What every plan includes */}
