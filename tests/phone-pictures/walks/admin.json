@@ -1,0 +1,37 @@
+[
+  { "app": "admin", "path": "/settings/homepage", "name": "homepage", "do": [{ "shot": "top" }, { "tap": "Close", "maybe": true }, { "tap": "More actions", "maybe": true }, { "shot": "more" }] },
+  { "app": "admin", "path": "/settings/site-builder", "name": "builder", "do": [{ "shot": "top" }, { "tap": "More actions", "maybe": true }, { "shot": "more" }] },
+  { "app": "admin", "path": "/orders/packing", "name": "bench", "do": [{ "shot": "top" }, { "tap": "css=main aside li button", "maybe": true }, { "wait": 1500 }, { "shot": "order" }] },
+  { "app": "admin", "path": "/orders?tab=list", "name": "orders", "do": [{ "shot": "top" }, { "tap": "css=main a[href*='/orders/00000000-0000-4000-9000-000000000041']" }, { "wait": 1800 }, { "shot": "order-top" }, { "to": "text=Total" }, { "shot": "order-totals" }] },
+  { "app": "admin", "path": "/products?tab=list", "name": "products", "do": [{ "shot": "top" }] },
+  { "app": "admin", "path": "/customers?tab=list", "name": "customers", "do": [{ "shot": "top" }, { "tap": "css=main a[href*='/customers/00000000-0000-4000-9000-000000000031']" }, { "wait": 1800 }, { "shot": "customer-top" }, { "to": "text=Conversation history" }, { "wait": 600 }, { "shot": "customer-conversations" }] },
+  { "app": "admin", "path": "/suppliers", "name": "suppliers", "do": [{ "shot": "top" }, { "tap": "New supplier", "maybe": true }, { "wait": 800 }, { "shot": "new" }] },
+  { "app": "admin", "path": "/suppliers?tab=suppliers", "name": "supplier", "do": [{ "shot": "list" }, { "tap": "css=main a[href*='/suppliers/00000000-0000-4000-9000-000000000051']" }, { "wait": 1800 }, { "tap": "Products", "maybe": true }, { "wait": 900 }, { "shot": "products" }] },
+  { "app": "admin", "path": "/purchase-orders", "name": "po", "do": [{ "shot": "top" }] },
+  { "app": "admin", "path": "/wallet", "name": "wallet", "do": [{ "shot": "top" }] },
+  { "app": "admin", "path": "/wallet?tab=list", "name": "wallet-entries", "do": [{ "shot": "top" }, { "to": "css=[data-list-card]" }, { "shot": "entries" }] },
+  { "app": "admin", "path": "/gst", "name": "gst", "do": [{ "shot": "top" }] },
+  { "app": "admin", "path": "/financial?tab=payables", "name": "payable", "do": [{ "shot": "top" }, { "tap": "css=main a[href*='/financial/payables/00000000-0000-4000-9000-000000000081']" }, { "wait": 1800 }, { "shot": "detail" }] },
+  { "app": "admin", "path": "/quotations", "name": "quotations", "do": [{ "shot": "top" }, { "to": "text=Expiring soon" }, { "shot": "expiring" }] },
+  { "app": "admin", "path": "/reviews?tab=list", "name": "reviews", "do": [{ "shot": "top" }, { "tap": "Read more", "maybe": true }, { "shot": "more" }] },
+  { "app": "admin", "path": "/invoices", "name": "invoices", "do": [{ "shot": "top" }] },
+  { "app": "admin", "path": "/audit?tab=mail_log", "name": "maillog", "do": [{ "shot": "top" }, { "tap": "More actions", "maybe": true }, { "shot": "more" }] },
+  { "app": "admin", "path": "/amazon", "name": "amazon", "do": [{ "shot": "top" }, { "tap": "Connect", "maybe": true }, { "wait": 800 }, { "shot": "connect" }] },
+  { "app": "admin", "path": "/merchant", "name": "merchant", "do": [{ "shot": "top" }] },
+  { "app": "admin", "path": "/flipkart-ads", "name": "flipkart", "do": [{ "shot": "top" }, { "tap": "Connect", "maybe": true }, { "wait": 800 }, { "shot": "connect" }] },
+  { "app": "admin", "path": "/categories?tab=list", "name": "categories", "do": [
+    { "shot": "top" }, { "tap": "Choose columns", "or": ["More actions", "Choose columns"] }, { "wait": 700 }, { "shot": "menu" },
+    { "tap": "css=[role=\"dialog\"] [aria-label=\"Status\"]", "maybe": true }, { "tap": "css=[role=\"dialog\"] [aria-label=\"Products\"]", "maybe": true }, { "tap": "css=[role=\"dialog\"] [aria-label=\"SKU prefix\"]", "maybe": true },
+    { "wait": 300 }, { "shot": "picked" }, { "tap": "css=[role=\"dialog\"] button:has-text(\"Save\")" }, { "wait": 2500 }, { "shot": "own" }, { "to": "css=[data-own-lines]" }, { "shot": "lines" },
+    { "tap": "Choose columns", "or": ["More actions", "Choose columns"] }, { "wait": 600 }, { "tap": "css=[role=\"dialog\"] button:has-text(\"Standard\")", "maybe": true }, { "wait": 400 },
+    { "tap": "css=[role=\"dialog\"] button:has-text(\"Save\")", "maybe": true }, { "wait": 2000 }, { "shot": "standard" }
+  ] },
+  { "app": "admin", "path": "/audit?tab=audit&view=list", "name": "activity", "do": [
+    { "shot": "top" }, { "tap": "Choose columns", "or": ["More actions", "Choose columns"] }, { "wait": 700 }, { "shot": "menu" },
+    { "tap": "css=[role=\"dialog\"] [aria-label=\"IP address\"]", "maybe": true }, { "tap": "css=[role=\"dialog\"] [aria-label=\"Changes\"]", "maybe": true },
+    { "tap": "css=[role=\"dialog\"] [aria-label=\"Record ID\"]", "maybe": true }, { "tap": "css=[role=\"dialog\"] [aria-label=\"User agent\"]", "maybe": true },
+    { "wait": 300 }, { "shot": "picked" }, { "tap": "css=[role=\"dialog\"] button:has-text(\"Save\")" }, { "wait": 2500 }, { "shot": "own" },
+    { "tap": "Choose columns", "or": ["More actions", "Choose columns"] }, { "wait": 600 }, { "tap": "css=[role=\"dialog\"] button:has-text(\"Standard\")", "maybe": true }, { "wait": 400 },
+    { "tap": "css=[role=\"dialog\"] button:has-text(\"Save\")", "maybe": true }, { "wait": 2000 }, { "shot": "standard" }
+  ] }
+]

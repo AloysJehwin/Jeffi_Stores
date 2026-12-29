@@ -1,0 +1,112 @@
+# Throwaway, on branch claude/phone-pictures only (never merged): the admin's, the controller's and the owner portal's
+# pages at phone width, on made-up rows. tests/phone-pictures has the rows (seed.ts), the walks and the driver (shoot.mjs).
+name: Phone pictures
+on:
+  push:
+    branches: [claude/phone-pictures]
+permissions:
+  contents: read
+concurrency:
+  group: phone-pictures
+  cancel-in-progress: true
+jobs:
+  shoot:
+    name: Pictures · ${{ matrix.app }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { app: admin, port: 3011, walks: admin }
+          - { app: controller, port: 3013, walks: controller portal } # it serves the owner portal too
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: jeffi
+          POSTGRES_PASSWORD: jeffi
+          POSTGRES_DB: jeffi_test
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    # As ci.yml's job "browser"; test values only.
+    env:
+      DATABASE_URL: postgresql://jeffi:jeffi@localhost:5432/jeffi_test
+      JWT_SECRET: test-jwt-secret-at-least-32-bytes!!
+      CRON_SECRET: test-cron-secret
+      SERVICE_AUTH_SECRET: test-service-auth-secret
+      NEXT_PUBLIC_APP_URL: http://localhost:${{ matrix.port }}
+      SKIP_DB_CHECK: true
+      IN_PROCESS_CRON: 'false'
+      COMPUTE_SPEC_ENABLED: 'true'
+      CONTROLLER_OWNER_EMAILS: apitest-admin@jeffi.test
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/node-setup
+      - id: key
+        name: Key of the built app (every file but the tests, the workflows and the docs)
+        run: echo "key=phone-next-${{ matrix.app }}-$(git ls-tree -r HEAD | grep -vP '\t(tests|docs|\.github)/' | sha256sum | cut -c1-20)" >> "$GITHUB_OUTPUT"
+      - id: built
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ matrix.app }}-service/.next
+          key: ${{ steps.key.outputs.key }}
+      - if: steps.built.outputs.cache-hit != 'true'
+        name: Next.js build
+        run: |
+          npm run build:${{ matrix.app }}
+          rm -rf ${{ matrix.app }}-service/.next/cache ${{ matrix.app }}-service/.next/standalone # next start reads neither
+        env:
+          NEXT_BUILD_CHECKS: 'off'
+          NEXT_BUILD_CACHE: 'off'
+          NODE_OPTIONS: --max-old-space-size=8192
+      - if: steps.built.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ matrix.app }}-service/.next
+          key: ${{ steps.key.outputs.key }}
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npx playwright install --with-deps chromium
+      - name: Schema, made-up rows, sessions
+        run: |
+          set -uo pipefail
+          for f in $(node scripts/db-files.mjs platform) $(node scripts/db-files.mjs control-plane); do
+            psql "$DATABASE_URL" -q -f "$f" >/dev/null 2>"$RUNNER_TEMP/psql.err" || echo "::warning::$f: $(head -c 300 "$RUNNER_TEMP/psql.err")"
+          done
+          for f in scripts/seed-test-db.sql controller-service/database/seeds/seed-plans.sql controller-service/database/seeds/seed-provider-registry.sql; do
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f "$f"
+          done
+          npx tsx --tsconfig tests/responsive/tsconfig.sweep.json tests/phone-pictures/seed.ts --sessions
+      - name: Start ${{ matrix.app }} and take the pictures
+        timeout-minutes: 15
+        run: |
+          set -o pipefail
+          # The admin's lists of purchase orders, quotations and invoices come from this service; its pages open without it.
+          if [ "${{ matrix.app }}" = admin ]; then
+            (cd document-service && DOCUMENTS_DATABASE_URL="$DATABASE_URL" PORT=3102 npm start > ../docs.log 2>&1) &
+          fi
+          npx next start ${{ matrix.app }}-service -p ${{ matrix.port }} > app.log 2>&1 &
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:${{ matrix.port }}/api/health || true)
+            [ "$code" != 000 ] && break
+            sleep 2
+          done
+          [ "$code" != 000 ] || exit 1
+          node tests/phone-pictures/shoot.mjs ${{ matrix.walks }} | tee shots.log
+      - if: always()
+        name: Logs, with the app's last lines when something failed
+        run: |
+          mkdir -p phone-out
+          for f in app.log docs.log shots.log; do [ ! -f "$f" ] || cp "$f" phone-out/; done
+          if [ "${{ job.status }}" != success ] || grep -q '  ERR ' shots.log; then tail -80 app.log || true; fi
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: phone-${{ matrix.app }}
+          path: phone-out/
+          retention-days: 3
+          overwrite: true

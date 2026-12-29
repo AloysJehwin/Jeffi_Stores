@@ -1,0 +1,9 @@
+[
+  { "app": "portal", "path": "/onboard?mode=add-store", "name": "apply", "do": [
+    { "wait": 4500 }, { "shot": "plan" }, { "tap": "Continue →", "maybe": true }, { "wait": 3000 }, { "shot": "store" }, { "tap": "Continue →", "maybe": true }, { "wait": 3500 }, { "shot": "site" },
+    { "tap": "Start with a ready-made theme", "maybe": true }, { "wait": 3500 }, { "shot": "theme" }, { "tap": "Our standard design", "maybe": true }, { "wait": 2000 }, { "shot": "standard" },
+    { "tap": "Continue →", "maybe": true }, { "wait": 2500 }, { "shot": "next" }, { "tap": "← Back", "maybe": true }, { "wait": 1500 }, { "tap": "Design it with AI", "maybe": true }, { "wait": 3500 }, { "shot": "ai" }
+  ] },
+  { "app": "portal", "path": "/pricing", "name": "pricing", "do": [{ "wait": 2500 }, { "shot": "top" }, { "tap": "Yearly", "maybe": true }, { "wait": 1500 }, { "shot": "yearly" }] },
+  { "app": "portal", "path": "/dashboard/billing", "name": "billing", "do": [{ "wait": 1500 }, { "shot": "top" }] }
+]
