@@ -725,5 +725,82 @@
     "samples": { "1": "Asha", "2": "₹2,499", "3": "JS-10234", "4": "16 Dec" },
     "buttons": { "type": "url", "label": "Upload proof" },
     "tags": ["disputes", "payments"]
+  },
+  {
+    "slug": "merchants/shop_not_started",
+    "name": "Shop not started",
+    "use_case": "Somebody signed up with the platform but has not started their shop.",
+    "audience": "owner",
+    "meta_category": "MARKETING",
+    "body": "Hi {{1}}, your account is ready, but your online shop isn't started yet. Pick a plan, tell us about your shop, and we build it for you. Questions? Just reply here. Send STOP if you don't want these messages.\n— from {{brand_name}} team",
+    "samples": { "1": "Asha" },
+    "buttons": { "type": "url", "label": "Start my shop" },
+    "tags": ["signup"]
+  },
+  {
+    "slug": "merchants/shop_setup_unfinished",
+    "name": "Shop setup unfinished",
+    "use_case": "A new owner stopped part-way through the shop setup.",
+    "audience": "owner",
+    "meta_category": "MARKETING",
+    "body": "Hi {{1}}, your shop setup is saved and waiting at the {{2}} step. You can carry on right where you stopped. If something is unclear, reply here and we'll help you. Send STOP if you don't want these messages.\n— from {{brand_name}} team",
+    "samples": { "1": "Asha", "2": "Bank" },
+    "buttons": { "type": "url", "label": "Continue setup" },
+    "tags": ["signup"]
+  },
+  {
+    "slug": "merchants/first_payment_waiting",
+    "name": "First payment waiting",
+    "use_case": "A shop is approved and only the first payment of the plan is missing.",
+    "audience": "owner",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your application for {{2}} is approved. Only the first payment of your plan is still open. Once it arrives, we build your shop. If you need help with the payment, reply here.\n— from {{brand_name}} team",
+    "samples": { "1": "Asha", "2": "Asha Textiles" },
+    "buttons": { "type": "url", "label": "Finish payment" },
+    "tags": ["signup", "billing"]
+  },
+  {
+    "slug": "merchants/country_now_open",
+    "name": "Their country is open now",
+    "use_case": "The platform opened in the country of somebody on the waiting list.",
+    "audience": "owner",
+    "meta_category": "MARKETING",
+    "body": "Hi {{1}}, good news: we are open in {{2}} now. You joined our waiting list, and you can set up your online shop today. Questions? Just reply here. Send STOP if you don't want these messages.\n— from {{brand_name}} team",
+    "samples": { "1": "Asha", "2": "Germany" },
+    "buttons": { "type": "url", "label": "Set up my shop" },
+    "tags": ["signup"]
+  },
+  {
+    "slug": "merchants/website_add_shop",
+    "name": "Add a shop to the website",
+    "use_case": "An owner has a live website with the platform but no online shop.",
+    "audience": "owner",
+    "meta_category": "MARKETING",
+    "body": "Hi {{1}}, do visitors of {{2}} ask how they can buy from you? You can add an online shop to your website, with payments, invoices and delivery in one place. Reply here if you'd like to see how it could look. Send STOP if you don't want these messages.\n— from {{brand_name}} team",
+    "samples": { "1": "Asha", "2": "Asha Textiles" },
+    "buttons": { "type": "url", "label": "Add an online shop" },
+    "tags": ["growth"]
+  },
+  {
+    "slug": "merchants/owner_checkin",
+    "name": "Owner check-in",
+    "use_case": "A shop owner has not signed in to the dashboard for a while.",
+    "audience": "owner",
+    "meta_category": "MARKETING",
+    "body": "Hi {{1}}, it's been a while since you last signed in to your dashboard. Is everything going well with {{2}}? If something is in your way, reply here and we'll help you. Send STOP if you don't want these messages.\n— from {{brand_name}} team",
+    "samples": { "1": "Asha", "2": "Asha Textiles" },
+    "buttons": { "type": "url", "label": "Open dashboard" },
+    "tags": ["growth"]
+  },
+  {
+    "slug": "merchants/shop_ended_comeback",
+    "name": "Shop closed, come back",
+    "use_case": "An owner ended the plan and has no shop with the platform any more.",
+    "audience": "owner",
+    "meta_category": "MARKETING",
+    "body": "Hi {{1}}, your shop {{2}} has been closed for a while now. If you'd like to sell online again, reply here. We'll tell you what is still there and help you open it again. Send STOP if you don't want these messages.\n— from {{brand_name}} team",
+    "samples": { "1": "Asha", "2": "Asha Textiles" },
+    "buttons": { "type": "url", "label": "Open a shop again" },
+    "tags": ["growth"]
   }
 ]

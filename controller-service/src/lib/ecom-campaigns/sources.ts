@@ -92,17 +92,21 @@ export const PLATFORM_LABELS: Record<PlatformKind, string> = {
   outreach: 'Outreach contacts',
 }
 
-/** Platform data as a table, the same shape a file or sheet gives. */
-export async function readPlatform(kind: PlatformKind, listId?: string | null): Promise<Table> {
-  const r = await pool().query(PLATFORM_SQL[kind], [kind === 'owners' ? FLAGSHIP_TENANT_ID : kind === 'outreach' ? listId ?? null : undefined].filter(v => v !== undefined))
-  const headers = r.fields.map(f => f.name)
+/** Query rows as a table, the same shape a file or sheet gives. */
+export function toTable(headers: string[], rows: Record<string, unknown>[]): Table {
   return {
     headers,
-    rows: r.rows.map((row, i) => {
+    rows: rows.map((row, i) => {
       const cells = headers.map(h => (row[h] == null ? '' : String(row[h])))
       return { row: i + 2, cells, values: Object.fromEntries(headers.map((h, j) => [h, cells[j]])) }
     }),
   }
+}
+
+/** Platform data as a table. */
+export async function readPlatform(kind: PlatformKind, listId?: string | null): Promise<Table> {
+  const r = await pool().query(PLATFORM_SQL[kind], [kind === 'owners' ? FLAGSHIP_TENANT_ID : kind === 'outreach' ? listId ?? null : undefined].filter(v => v !== undefined))
+  return toTable(r.fields.map(f => f.name), r.rows)
 }
 
 export async function outreachLists(): Promise<{ id: string; name: string; row_count: number }[]> {

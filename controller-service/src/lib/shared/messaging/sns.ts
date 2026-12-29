@@ -35,10 +35,15 @@ function stringToSign(m: SnsEnvelope): string {
   return out
 }
 
+const listedTopics = () => (process.env.AWS_MESSAGING_SNS_TOPIC_ARNS || '').split(',').map(s => s.trim()).filter(Boolean)
+
+/** Named in AWS_MESSAGING_SNS_TOPIC_ARNS; false when that is unset (any AWS account can sign a topic of its own). */
+export const isListedTopic = (arn: string): boolean => listedTopics().includes(arn)
+
 /** Signed by SNS, from an allowed topic (AWS_MESSAGING_SNS_TOPIC_ARNS, comma-separated, when set). */
 export async function verifySns(m: SnsEnvelope): Promise<boolean> {
   if (!m?.Signature || !m.SigningCertURL || !CERT_URL.test(m.SigningCertURL)) return false
-  const allowed = (process.env.AWS_MESSAGING_SNS_TOPIC_ARNS || '').split(',').map(s => s.trim()).filter(Boolean)
+  const allowed = listedTopics()
   if (allowed.length && !allowed.includes(m.TopicArn)) return false
   let cert = certs.get(m.SigningCertURL)
   if (!cert) {

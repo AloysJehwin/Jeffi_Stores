@@ -21,6 +21,8 @@ const settled = () =>
 export function waitForReact() {
   const { asyncWrapper } = getConfig()
   configure({
+    // How long they look: the library's one second is too short on the slowest CI machine. Only a failing test waits it out.
+    asyncUtilTimeout: 5_000,
     asyncWrapper: cb =>
       asyncWrapper(async () => {
         const found = await cb()

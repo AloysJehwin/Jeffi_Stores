@@ -4,12 +4,13 @@ import { useState, type ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { ltrText } from '@jeffi/i18n'
 import { motion, useReducedMotion } from 'motion/react'
-import { Languages, Mail, Smartphone } from 'lucide-react'
+import { Languages, Mail, MessageCircle, Smartphone } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import PreferredLanguageField from '@/components/i18n/PreferredLanguageField'
 import { Card } from '../_components/Card'
 import { fieldInput, primaryBtn, secondaryBtn, ghostBtn } from '../../onboard/ui'
 import { Reveal, Zari } from '../../_ui/motion'
+import Toggle from '../../_ui/Toggle'
 import { foreignNumber } from '@controller/lib/region/signup-countries'
 import Ltr from '@/components/ui/Ltr'
 
@@ -72,7 +73,7 @@ function Hero({ email, done }: { email: string; done: number }) {
   )
 }
 
-export default function AccountClient(props: { email: string; emailVerified: boolean; phone: string | null; phoneVerified: boolean; abroad?: boolean }) {
+export default function AccountClient(props: { email: string; emailVerified: boolean; phone: string | null; phoneVerified: boolean; abroad?: boolean; whatsappNews?: string | null }) {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
   const tc = useTranslations('common')
@@ -80,6 +81,7 @@ export default function AccountClient(props: { email: string; emailVerified: boo
   const [phone, setPhone] = useState(props.phone)
   const [phoneVerified, setPhoneVerified] = useState(props.phoneVerified)
   const [emailVerified, setEmailVerified] = useState(props.emailVerified)
+  const [news, setNews] = useState(props.whatsappNews ?? null)
   const [phoneStep, setPhoneStep] = useState<null | 'number' | 'code'>(null)
   const [emailStep, setEmailStep] = useState<null | 'code'>(null)
   const [newPhone, setNewPhone] = useState('')
@@ -99,7 +101,7 @@ export default function AccountClient(props: { email: string; emailVerified: boo
   })
   const verifyPhone = () => run(async () => {
     const r = await post('/api/ecom/account/phone/verify-otp', { phone: newPhone, code })
-    if (r.ok) { setPhone(r.data.phone); setPhoneVerified(true); setPhoneStep(null); setCode(''); showToast(t('account.mobileVerified'), 'success') } else fail(r.data)
+    if (r.ok) { if (news === phone) setNews(news && r.data.phone); setPhone(r.data.phone); setPhoneVerified(true); setPhoneStep(null); setCode(''); showToast(t('account.mobileVerified'), 'success') } else fail(r.data)
   })
   const sendEmail = () => run(async () => {
     const r = await post('/api/ecom/account/email/send-otp')
@@ -112,9 +114,19 @@ export default function AccountClient(props: { email: string; emailVerified: boo
     if (r.ok) { setEmailVerified(true); setEmailStep(null); setCode(''); showToast(t('account.emailVerified'), 'success') } else fail(r.data)
   })
 
+  const turnNews = (on: boolean) => run(async () => {
+    const r = await post('/api/ecom/account/whatsapp', { on })
+    if (!r.ok) return fail(r.data)
+    setNews(r.data.phone)
+    showToast(t(on ? 'account.whatsapp.on' : 'account.whatsapp.off'), 'success')
+  })
+
   const codeField = (
     <input className={`${fieldInput} tracking-[0.4em] text-center`} inputMode="numeric" maxLength={6} placeholder="••••••" aria-label={t('account.codeAria')} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} />
   )
+
+  // Only a number they have proven: news goes nowhere else.
+  const newsTo = news ?? (phoneVerified ? phone : null)
 
   return (
     <div className="space-y-6 max-md:space-y-4 max-w-xl">
@@ -176,6 +188,18 @@ export default function AccountClient(props: { email: string; emailVerified: boo
       </Reveal>
 
       <Reveal delay={0.24}>
+        <Card title={t('account.whatsapp.title')} action={<MessageCircle className="org-gold-text h-4 w-4" aria-hidden />}>
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0 space-y-1">
+              <p className="text-sm text-foreground-secondary">{t('account.whatsapp.body')}</p>
+              <p className="text-xs text-foreground-muted">{newsTo ? t('account.whatsapp.to', { to: ltrText(newsTo, locale) }) : t('account.whatsapp.needsNumber')}</p>
+            </div>
+            <Toggle on={!!news} onChange={turnNews} label={t('account.whatsapp.title')} disabled={busy || !newsTo} />
+          </div>
+        </Card>
+      </Reveal>
+
+      <Reveal delay={0.32}>
         <Card title={tc('language')} action={<Languages className="org-gold-text h-4 w-4" aria-hidden />}>
           <PreferredLanguageField />
         </Card>

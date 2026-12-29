@@ -17,7 +17,7 @@ export interface Dataset {
   id: string
   name: string
   source: DatasetSource
-  source_ref: { spreadsheetId?: string; sheetTitle?: string; kind?: PlatformKind; listId?: string; fileName?: string }
+  source_ref: { spreadsheetId?: string; sheetTitle?: string; kind?: PlatformKind; listId?: string; fileName?: string; scenario?: string; after?: number }
   mapping: Mapping
   columns: string[]
   default_consent: 'opted_in' | 'unknown'
@@ -112,6 +112,8 @@ export interface Step {
   email?: EmailContent
   whatsapp?: TemplateContent
   sms?: TemplateContent
+  /** A coupon of the platform, by its id: {coupon} is its code, and links to our own site take it along. */
+  coupon?: string
 }
 
 export interface Campaign {
@@ -120,6 +122,8 @@ export interface Campaign {
   kind: CampaignKind
   status: CampaignStatus
   segment_id: string | null
+  /** The automatic campaign it is (scenarios/catalog.ts): its people are found live, never picked. */
+  scenario: string | null
   steps: Step[]
   start_at: string | null
   started_at: string | null
@@ -127,6 +131,8 @@ export interface Campaign {
   quiet_start: number
   quiet_end: number
   rate_per_minute: number
+  /** Messages per India day across all channels; null = no limit. */
+  daily_limit: number | null
   require_consent: boolean
   last_run_at: string | null
   last_error: string | null
@@ -138,3 +144,10 @@ export const RECIPIENT_STATUSES = ['sending', 'sent', 'failed', 'skipped', 'supp
 export type RecipientStatus = (typeof RECIPIENT_STATUSES)[number]
 
 export const stepChannels = (s: Step): Channel[] => CHANNELS.filter(c => !!s[c])
+
+/** Days between two automatic messages to one person (pause.ts), and how long whoever wrote to us gets none. */
+export const PAUSE = { default: 3, min: 1, max: 30 }
+export const ANSWERED_DAYS = 7
+
+/** How long after a message a sign-up, a payment or a visit still counts as brought by it. */
+export const OUTCOME_DAYS = 14

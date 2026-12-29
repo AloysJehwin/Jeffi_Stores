@@ -2,6 +2,8 @@ import type { PoolClient } from 'pg'
 import { ImportError } from '@controller/lib/outreach/import'
 import { fileToTable, type Table } from '@controller/lib/outreach/list-sync'
 import { autoMapping, MAX_DATASET_ROWS, prepareTable, toContact, type ContactRow, type Prepared } from './contacts'
+import { readScenario } from './scenarios/audience'
+import type { ScenarioKey } from './scenarios/catalog'
 import { readPlatform, readSheet } from './sources'
 import { pool, suppressedAmong } from './suppression'
 import type { Consent, Contact, Dataset, DatasetSource, Mapping, PlatformKind, SyncSummary } from './types'
@@ -13,6 +15,7 @@ export type Origin =
   | { source: 'google_sheet'; sheetUrl: string; sheetTitle?: string | null }
   | { source: 'manual'; columns: string[] }
   | { source: 'platform'; kind: PlatformKind; listId?: string | null }
+  | { source: 'platform'; scenario: ScenarioKey; after: number }
 
 async function readOrigin(o: Origin): Promise<{ table: Table; ref: Dataset['source_ref']; tabs?: string[] }> {
   if (o.source === 'upload') return { table: fileToTable(o.buf, o.fileName), ref: { fileName: o.fileName.slice(0, 200) } }
@@ -20,6 +23,7 @@ async function readOrigin(o: Origin): Promise<{ table: Table; ref: Dataset['sour
     const s = await readSheet(o.sheetUrl, o.sheetTitle)
     return { table: s.table, ref: { spreadsheetId: s.spreadsheetId, sheetTitle: s.sheetTitle }, tabs: s.tabs }
   }
+  if ('scenario' in o) return { table: await readScenario(o.scenario, o.after), ref: { scenario: o.scenario, after: o.after } }
   if (o.source === 'platform') return { table: await readPlatform(o.kind, o.listId), ref: { kind: o.kind, ...(o.listId ? { listId: o.listId } : {}) } }
   const headers = [...new Set(o.columns.map(c => c.trim()).filter(Boolean))].slice(0, 50)
   return { table: { headers, rows: [] }, ref: {} }
@@ -155,6 +159,7 @@ export async function syncDataset(id: string): Promise<SyncSummary> {
   try {
     let table: Table
     if (d.source === 'google_sheet') table = (await readSheet(d.source_ref.spreadsheetId!, d.source_ref.sheetTitle)).table
+    else if (d.source_ref.scenario) table = await readScenario(d.source_ref.scenario as ScenarioKey, d.source_ref.after ?? 0)
     else if (d.source === 'platform') table = await readPlatform(d.source_ref.kind!, d.source_ref.listId)
     else return await remapDataset(id, d.mapping)
     checkSize(table)

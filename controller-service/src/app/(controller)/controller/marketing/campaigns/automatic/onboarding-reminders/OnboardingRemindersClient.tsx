@@ -17,7 +17,6 @@ import Ltr from '@/components/ui/Ltr'
 export interface Schedule {
   first: number
   second: number
-  gap: number
   cap: number
   days: number
 }
@@ -87,7 +86,7 @@ export default function OnboardingRemindersClient({ schedule }: { schedule: Sche
               <li>{p('schedule.who')}</li>
               <li>{p('schedule.first', { hours: schedule.first })}</li>
               <li>{p('schedule.second', { hours: schedule.second })}</li>
-              <li>{p('schedule.gap', { hours: schedule.gap })}</li>
+              <li>{p('schedule.gap')}</li>
               <li>{p('schedule.quiet')}</li>
               <li>{p('schedule.cap', { n: schedule.cap })}</li>
               <li>{p('schedule.stop', { days: schedule.days })}</li>

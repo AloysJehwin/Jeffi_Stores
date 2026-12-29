@@ -5,6 +5,8 @@ import { OWNER_COOKIE, resolveOwnerSession } from '@/lib/auth/owner-session'
 import { extractSessionSignals } from '@/lib/auth/session-signals-request'
 import { saveDraft, getDraft } from '@/lib/tenant-registry'
 import { WIZARD_STEPS } from '@controller/app/(ecom)/ecom/onboard/steps'
+import { takesWhatsapp, whatsappOf } from '@controller/app/(ecom)/ecom/onboard/store-details'
+import { allowWhatsAppNews, endWhatsAppNews } from '@controller/lib/ecom/whatsapp-opt-in'
 import { getStudioSession } from '@controller/lib/site-studio/sessions'
 import { studioStoreContextFrom, syncStudioStore } from '@controller/lib/site-studio/context'
 import { isGstin, isPan } from '@controller/lib/catalog/tax-ids'
@@ -26,6 +28,16 @@ const Schema = z.object({
   step: z.number().int().min(0).max(WIZARD_STEPS.length - 1),
   data: z.record(z.string(), z.unknown()),
 })
+
+/** The Store step's WhatsApp box. Never ticked changes nothing: they may have said yes on the account page. */
+async function saveWhatsAppNews(ownerId: string, data: Record<string, any>) {
+  const c = data.contact
+  if (typeof c?.whatsappNews !== 'boolean') return
+  if (c.whatsappNews) {
+    const phone = whatsappOf(c, data.region?.country)
+    if (typeof phone === 'string' && takesWhatsapp(phone)) await allowWhatsAppNews(ownerId, phone)
+  } else if ((await getDraft(ownerId))?.data?.contact?.whatsappNews === true) await endWhatsAppNews(ownerId)
+}
 
 export async function POST(request: NextRequest) {
   const sid = (await cookies()).get(OWNER_COOKIE)?.value
@@ -54,6 +66,7 @@ export async function POST(request: NextRequest) {
     else if (access === 'waitlist') data.region = { country: region.country, waitlist: true, email: owner.email }
     else data.region = { country: region.country, currency: region.currency, timeZone: region.timeZone }
   }
+  await saveWhatsAppNews(owner.id, data).catch(err => console.warn('[onboard] WhatsApp news not saved', (err as Error)?.message))
   await saveDraft(owner.id, parsed.data.step, data)
   // The studio's preview shows the Store step's details: bring an existing session up to date (no AI runs).
   await getStudioSession(owner.id)

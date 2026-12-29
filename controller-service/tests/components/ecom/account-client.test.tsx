@@ -39,6 +39,27 @@ describe('AccountClient', () => {
     expect(screen.getByRole('button', { name: 'Verify email' })).toBeTruthy()
   })
 
+  it('turns WhatsApp news on for the verified number and off again', async () => {
+    render(<AccountClient {...base} phone="+919876543210" phoneVerified emailVerified />)
+    const news = screen.getByRole('switch', { name: 'WhatsApp news' })
+    expect(news.getAttribute('aria-checked')).toBe('false')
+    reply(true, { phone: '+919876543210' })
+    fireEvent.click(news)
+    await waitFor(() => expect(news.getAttribute('aria-checked')).toBe('true'))
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/ecom/account/whatsapp')
+    expect(bodyOf(0)).toEqual({ on: true })
+    reply(true, { phone: null })
+    fireEvent.click(news)
+    await waitFor(() => expect(news.getAttribute('aria-checked')).toBe('false'))
+    expect(bodyOf(1)).toEqual({ on: false })
+  })
+
+  it('offers WhatsApp news only with a verified number', () => {
+    render(<AccountClient {...base} phone="+919876543210" />)
+    expect((screen.getByRole('switch', { name: 'WhatsApp news' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByText('Add and verify a mobile number first.')).toBeTruthy()
+  })
+
   it('shows a saved but unverified phone as Not verified', () => {
     render(<AccountClient {...base} phone="+919876543210" emailVerified />)
     expect(screen.getByText('Not verified')).toBeTruthy()

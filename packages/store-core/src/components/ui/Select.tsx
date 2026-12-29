@@ -17,6 +17,8 @@ export interface Option<T extends string | number> {
   hint?: string
   /** After the label, in the trigger too, where it is never cut: a dialling code. */
   suffix?: string
+  /** Stands for the label in a narrow trigger; a screen reader still hears the label. */
+  short?: string
   /** More words the search finds it by: a code, an English name. */
   search?: string
   /** The label's language (BCP 47), so it is read in its own voice. */
@@ -220,7 +222,7 @@ export default function Select<T extends string | number>({
           lang={selected?.lang}
           className={`truncate min-w-0 ${inheritColor ? (selected ? '' : 'opacity-70') : selected ? 'text-foreground' : 'text-foreground-muted'}`}
         >
-          {selected?.label || placeholder}
+          {selected?.short ? <><span aria-hidden>{selected.short}</span><span className="sr-only">{selected.label}</span></> : selected?.label || placeholder}
         </span>
         {selected?.suffix && <> <span className="ms-1 me-auto shrink-0">{selected.suffix}</span></>}
         <Chevron open={open} tone={inheritColor ? 'opacity-80' : undefined} />

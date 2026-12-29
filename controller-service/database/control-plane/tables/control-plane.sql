@@ -323,7 +323,11 @@ CREATE TABLE IF NOT EXISTS public.owners (
     updated_at    timestamp with time zone NOT NULL DEFAULT now(),
     preferred_locale character varying(10),      -- UI and email language; NULL = never chose
     merged_into   uuid,                        -- merged in the controller into this owner (customer_merges); signs in as it
-    merged_at     timestamp with time zone
+    merged_at     timestamp with time zone,
+    terms_accepted_at timestamp with time zone,  -- ticked the privacy policy and terms at sign-up
+    terms_accepted_version character varying(20), -- POLICY_VERSION they ticked
+    whatsapp_opt_in_at timestamp with time zone, -- said yes to WhatsApp news and tips from us; NULL = never, or stopped
+    whatsapp_opt_in_phone character varying(20)  -- the number that yes holds for, E.164
 );
 
 --

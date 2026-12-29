@@ -32,7 +32,7 @@ export default function InvoiceGenerator() {
       const raw = localStorage.getItem(STORE_KEY)
       if (raw) setSeller({ ...BLANK, ...JSON.parse(raw) })
     } catch {}
-    setDate(new Date().toISOString().slice(0, 10))
+    setDate(new Date().toLocaleDateString('en-CA'))
     setLoaded(true)
   }, [])
   useEffect(() => {
