@@ -28,7 +28,7 @@ import { corrections, joinPlans, nameOf, otherName, personSaid, planFacts, readS
 import { changePage, SORRY, together, type ChangeResult } from './build/change'
 import { newWish, tellWish, tellWishes, asWish } from './build/wishes'
 import { askedBack, besides, takenOff } from './build/leave-out'
-import { requestRevision, type RevisionAsk } from './build/revision'
+import type { RevisionAsk } from './build/revision'
 import { pinLater, pinnedNow } from './build/map-pin'
 
 // The in-call Showcase build (OUTREACH_AND_ECOM_ADS_PLAN.md §2–3), behind the call tools and the WhatsApp bot:
@@ -228,9 +228,8 @@ async function ownedSite(c: OutreachContact): Promise<boolean> {
 /**
  * `partial` is what its `source` says (an input unless an agent tool names the caller or the chat); `seed` fills gaps.
  * `hold` saves the brief without starting the design and `sketch: false` leaves the sketch alone: the Business facts step (build/steps.ts).
- * On a site its owner claimed the brief is saved and the change logged for the team (change_for_owner); what they say on
- * a call or chat is built as a new version beside the site for them to publish from their dashboard (build/revision.ts,
- * `revision`), never onto it.
+ * On a site its owner claimed the brief is saved and the change logged for the team (change_for_owner), never put
+ * onto the site: its owner changes it in the dashboard. `revision` is never set any more (build/revision.ts).
  */
 export async function mergeBrief(contactId: string, partial: BriefPatch, seed?: BuildSeed, opts?: { unlimited?: boolean; hold?: boolean; sketch?: boolean; source?: FactSource }): Promise<{ building: boolean; missing: (keyof OutreachBrief)[]; design: DesignState; aiDown: boolean; owned: boolean; needsName?: boolean; revision?: RevisionAsk | null }> {
   const contact = await contactOrThrow(contactId)
@@ -295,14 +294,7 @@ export async function mergeBrief(contactId: string, partial: BriefPatch, seed?: 
     if (site) await styleSite(site, said.style).catch(err => console.warn(`[outreach-build] look not changed for ${contactId}: ${errText(err)}`))
   }
   if (r.plan.action === 'start') startRun(contactId, r.plan.next.runId!)
-  const asked = owned && !opts?.hold && (opts?.source === 'call' || opts?.source === 'chat')
-  const revision = asked
-    ? await requestRevision(contactId, opts?.source).catch(err => {
-        console.warn(`[outreach-build] new version not started for ${contactId}: ${errText(err)}`)
-        return null
-      })
-    : null
-  return { building: isRunning(r.plan.next), missing: missingOf({ ...heldBrief(r.contact), ...(person ? {} : r.brief) }), design: designOf(r.plan.next), aiDown: !!r.plan.next.waitingOnAi || siteAiKnownDown(), owned, ...(hasSite || owned ? {} : { needsName: true }), ...(owned ? { revision } : {}) }
+  return { building: isRunning(r.plan.next), missing: missingOf({ ...heldBrief(r.contact), ...(person ? {} : r.brief) }), design: designOf(r.plan.next), aiDown: !!r.plan.next.waitingOnAi || siteAiKnownDown(), owned, ...(hasSite || owned ? {} : { needsName: true }) }
 }
 
 const detailNames = (keys: LeftOut[]) => keys.map(k => (k === 'hours' ? 'opening hours' : k)).join(' and ')
@@ -319,7 +311,7 @@ async function takeOff(contactId: string, leaveOut: LeftOut[]): Promise<ChangeRe
     return { ...c0, extra: { ...rec(c0.extra), ...extra } }
   })
   await updateSketch(c, readBrief(c.extra), readBuild(c.extra))
-  return { ok: true, summary: `Done. The ${detailNames(leaveOut)} won't show on your website.` }
+  return { ok: true, changed: true, summary: `Done. The ${detailNames(leaveOut)} won't show on your website.` }
 }
 
 /** Details they had taken off, wanted again: shown as we last had them. */
@@ -343,7 +335,7 @@ async function putBack(contactId: string, keys: LeftOut[]): Promise<ChangeResult
   })
   await updateSketch(c, readBrief(c.extra), readBuild(c.extra))
   if (lost.length) return { ok: false, tell: true, summary: `We no longer have their ${detailNames(lost)}: ask, then save the answer with addDetails.` }
-  return { ok: true, summary: `Done. The ${detailNames(keys)} will show on your website again.` }
+  return { ok: true, changed: true, summary: `Done. The ${detailNames(keys)} will show on your website again.` }
 }
 
 /** One change asked for, told as a wish (build/wishes.ts): its id comes back with the answer. */

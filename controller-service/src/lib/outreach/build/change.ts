@@ -11,7 +11,7 @@ import { asWish, tellWish } from './wishes'
 // what no ready-made design can do noted on the site. One site's wishes are done one after another in the order
 // asked, across pods too (build/site-queue.ts); each is told as started, then applied or failed (build/wishes.ts).
 
-/** `tell`: something does not show yet, or is to be asked, so the agent puts the summary in its own words instead of the "done" line; `changed`: part of it does show; `error`: why nothing can be changed any more; `changeId`: the wish's id in its change_* events (build/wishes.ts). */
+/** `tell`: something does not show yet, or is to be asked, so the agent puts the summary in its own words instead of the "done" line; `changed`: it shows on the page now (all of it unless `tell`), the only result told as done; `error`: why nothing can be changed any more; `changeId`: the wish's id in its change_* events (build/wishes.ts). */
 export type ChangeResult = { ok: boolean; summary: string; tell?: boolean; changed?: boolean; error?: string; changeId?: string }
 
 /** How long requestChange waits for a change before saying it is on its way. */
@@ -23,14 +23,14 @@ export const SORRY: ChangeResult = { ok: false, summary: "I couldn't make that c
 /** The parts of one request told as one: what was taken off or shown again stands, whatever becomes of the rest. */
 export function together(a: ChangeResult | null, b: ChangeResult): ChangeResult {
   if (!a) return b
-  const shows = (r: ChangeResult) => !!r.changed || (r.ok && !r.tell)
-  const plain = [a, b].every(r => r.ok && !r.tell)
-  return { ok: a.ok || b.ok, summary: `${a.summary} ${b.summary}`, ...(plain ? {} : { tell: true, changed: shows(a) || shows(b) }) }
+  const shows = (r: ChangeResult) => !!r.changed
+  const plain = [a, b].every(r => r.ok && !r.tell && r.changed)
+  return { ok: a.ok || b.ok, summary: `${a.summary} ${b.summary}`, ...(plain ? { changed: true } : { tell: true, changed: shows(a) || shows(b) }) }
 }
 
 /** What the agent hears of a change the engine did, or could not do. */
 function answer(d: ChangeDone): ChangeResult {
-  if (d.ok) return { ok: true, summary: `Done. ${d.said}` }
+  if (d.ok) return { ok: true, changed: true, summary: `Done. ${d.said}` }
   if (d.noted) return { ok: true, tell: true, summary: "The ready-made designs can't do that, so it is noted with the site for later." }
   if (d.form) return { ok: false, tell: true, summary: 'That is one of their details: save it with addDetails.' }
   return { ok: false, summary: d.said }
