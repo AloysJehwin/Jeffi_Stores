@@ -20,12 +20,18 @@ vi.mock('@controller/app/(ecom)/ecom/onboard/_studio/SiteStudio', async orig => 
   ),
 }))
 
+// The welcome gift's own reading of the studio.
+const gift = vi.hoisted(() => ({ get: vi.fn() }))
+vi.mock('@controller/app/(ecom)/ecom/onboard/_studio/api', async orig => ({ ...(await orig<object>()), studioGet: gift.get }))
+
 import OnboardWizard from '@controller/app/(ecom)/ecom/onboard/OnboardWizard'
 import { stepIndex } from '@controller/app/(ecom)/ecom/onboard/steps'
 
 const drafts: { step: number; data: { site?: Record<string, unknown> } }[] = []
 beforeEach(() => {
   drafts.length = 0
+  localStorage.clear()
+  gift.get.mockReset().mockResolvedValue({})
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     if (url === '/api/ecom/onboard/draft' && init?.method === 'POST') drafts.push(JSON.parse(String(init.body)))
     if (url === '/api/ecom/coupons') return new Response(JSON.stringify({ coupons: [], offer: null }))
@@ -50,6 +56,14 @@ const sum = (over: object) => ({ free: 'available', ready: false, pages: 0, styl
 const continueBtn = () => screen.getByRole('button', { name: 'Continue →' })
 
 describe('OnboardWizard: Your site', () => {
+  it('shows the welcome gift until a design is chosen', async () => {
+    gift.get.mockResolvedValue({ ai: { available: true }, session: null, allowance: { free: 'available', payFirst: true } })
+    wizard()
+    expect(await screen.findByRole('status', { name: 'A gift for you' }, { timeout: 3000 })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Take a theme' }))
+    await waitFor(() => expect(screen.queryByRole('status', { name: 'A gift for you' })).toBeNull())
+  })
+
   it('starts with nothing chosen: Continue waits, and the standard design goes on with one click', async () => {
     wizard()
     expect(await screen.findByText('Chosen: nothing')).toBeInTheDocument()

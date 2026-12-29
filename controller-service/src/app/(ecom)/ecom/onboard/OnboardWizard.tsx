@@ -13,6 +13,8 @@ import { Segmented } from '../_ui'
 import { CountUp, Reveal, Zari } from '../_ui/motion'
 import CouponField from '../_ui/CouponField'
 import { AddonCouponNote, PlanCouponLine } from '../_ui/CouponBill'
+import ListPrice from '../_ui/ListPrice'
+import { listPrice } from '@controller/lib/region/list-price'
 import type { QuoteCoupon } from '@controller/lib/billing/coupon-preview'
 import { useToast } from '@/contexts/ToastContext'
 import { PhoneInput } from '../_ui/phone'
@@ -396,6 +398,9 @@ export default function OnboardWizard({
   const monthCharge = totalMonth == null ? null : Math.round(totalMonth)
   const yearCharge = monthCharge == null ? null : monthCharge * yearlyMonths
   const shownCharge = interval === 'yearly' ? yearCharge : monthCharge
+  // The regular price struck through above it, as on the pricing page: a year's is twelve regular months.
+  const listMonth = monthCharge == null ? null : listPrice(monthCharge)
+  const shownList = listMonth == null ? null : interval === 'yearly' ? listMonth * 12 : listMonth
   const priceLabel =
     monthCharge == null || yearCharge == null
       ? null
@@ -973,7 +978,8 @@ export default function OnboardWizard({
       saving={saving}
     >
       <div className="w-full min-w-0">
-        <GiftCard seen={giftSeen} onSeen={onGiftSeen} />
+        {/* The welcome gift is about the site's design: none once a design is chosen or paid for. */}
+        {!siteMode && studio.pay !== 'paid' && studio.pay !== 'theme' && <GiftCard seen={giftSeen} onSeen={onGiftSeen} />}
         {/* Your site and Review show the build themselves. */}
         <SiteBuildBanner hidden={buildBannerHidden(siteMode ?? 'self', key)} onOpen={() => void goTo(stepIndex('site'))} onView={onStudioView} />
         <StepSlide index={step}>
@@ -1083,6 +1089,7 @@ export default function OnboardWizard({
                   {selectedPlan && <div className="mt-1 font-display text-2xl font-black break-words">{selectedPlan.name}</div>}
                   {shownCharge != null && (
                     <div className="mt-2">
+                      {shownList != null && shownList > shownCharge && <ListPrice list={shownList} price={shownCharge} money={inr} style={SOFT_WHITE} />}
                       <CountUp value={shownCharge} format="inr" duration={0.6} className="font-display text-4xl font-black" />
                       <p className="mt-1 text-sm" style={SOFT_WHITE}>{[priceLabel, usd].filter(Boolean).join(' · ')}</p>
                     </div>
