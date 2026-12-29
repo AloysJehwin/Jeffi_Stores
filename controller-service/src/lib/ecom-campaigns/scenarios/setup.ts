@@ -73,7 +73,7 @@ async function people(key: ScenarioKey, after: number, campaignId: string | unde
       )
     : { rows: [] }
   const at = new Map<string, string>(r.rows.map(x => [x.destination, x.at]))
-  const held = await holds(contacts, pause)
+  const held = await holds(contacts.map(c => ({ email: c.email_valid ? c.email : null, phone: c.phone_valid ? c.phone : null })), pause)
   return contacts.map((c, i) => {
     const unsubscribed = (!!c.email && gone.has(c.email)) || (!!c.phone && gone.has(c.phone))
     const written_at = (c.email && at.get(c.email)) || (c.phone && at.get(c.phone)) || null

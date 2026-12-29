@@ -31,7 +31,10 @@ export interface AdminCoupon extends PlatformCoupon {
 }
 
 /** A coupon in the list, without its note and addresses. */
-export type CouponRow = Omit<AdminCoupon, 'note' | 'emails'>
+export interface CouponRow extends Omit<AdminCoupon, 'note' | 'emails'> {
+  /** How many people it names; 0 when it names nobody. */
+  named: number
+}
 
 export interface CouponTotals {
   running: number
@@ -64,8 +67,8 @@ export async function listCoupons(f: { state?: string; search?: string } = {}): 
     pool.query(`SELECT count(DISTINCT owner_id)::int AS n FROM platform_coupon_claims`),
   ])
   const all = rows.rows.map(r => {
-    const { note: _note, emails: _emails, ...c } = toAdminCoupon(r)
-    return c
+    const { note: _note, emails, ...c } = toAdminCoupon(r)
+    return { ...c, named: emails?.length ?? 0 }
   })
   const q = f.search?.trim().toLowerCase() ?? ''
   return {

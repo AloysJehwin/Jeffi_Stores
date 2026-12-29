@@ -32,6 +32,10 @@ describe("a step's coupon", () => {
     expect(new URL(wa.buttonUrl!).searchParams.get('coupon')).toBe('FIRST50')
   })
 
+  it("leaves a list's own column of that name alone while no coupon is picked", () => {
+    expect(renderStep({ ...step, email }, 'email', asha, { ...opts, coupon: undefined }).subject).toBe('FROM-THE-LIST for you')
+  })
+
   it('has to be picked where the text names one', () => {
     expect(() => cleanSteps([{ email }], 'broadcast')).toThrow('Step 1: the text has {coupon}, so pick a coupon')
     expect(() => cleanSteps([{ whatsapp: { slug: 'merchants/x', vars: { '1': '{{ coupon }}' } } }], 'broadcast')).toThrow('pick a coupon')
@@ -43,7 +47,7 @@ describe("a step's coupon", () => {
   it('holds the campaign while nobody can take it', async () => {
     const c = { id: 'c1', scenario: null, segment_id: 's1', steps: [{ ...step, email }, { ...step, email, coupon: ID }] } as any
     m.coupon.mockResolvedValueOnce({ code: 'FIRST50', state: 'active' })
-    expect(await readiness(c)).toMatchObject({ problems: [], codes: [undefined, 'FIRST50'] })
+    expect(await readiness(c)).toMatchObject({ problems: [], coupons: [undefined, { code: 'FIRST50' }] })
     m.coupon.mockResolvedValueOnce({ code: 'FIRST50', state: 'allTaken' })
     expect((await readiness(c)).problems).toEqual(['Step 2: the coupon FIRST50 has been taken as often as it may be'])
     m.coupon.mockResolvedValueOnce(null)

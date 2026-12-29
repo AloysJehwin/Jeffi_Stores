@@ -43,6 +43,15 @@ describe('ScenarioList', () => {
     expect(calls.find(c => c.method === 'POST')).toMatchObject({ url: `${API}/scenarios/signup_not_started`, body: { after: 24 } })
   })
 
+  it('keeps customers apart from people with nothing online yet', async () => {
+    stubApi(serve([row('shop_empty', { after: 3, template: null }), row('site_unpublished', { after: 3, template: null })]))
+    render(<ScenarioList canWrite={false} />)
+    const names = (heading: string) => Array.from(screen.getByRole('heading', { name: heading }).closest('section')!.querySelectorAll('p')).map(p => p.textContent).join(' ')
+    await screen.findByText('Shop live, no products yet')
+    expect(names('Customers')).toContain('Goes out 3 days after the shop went live.')
+    expect(names('Not online yet')).toContain('Goes out 3 days after their last change.')
+  })
+
   it('turns a draft on only after a yes, and pauses a running one', async () => {
     const calls = stubApi(serve([row('plan_unpaid', { template: 'approved', campaign: { ...running, id: 'c2', status: 'draft', sent: 0, opened: 0, clicked: 0 } }), row('owner_away', { template: 'approved', campaign: running })]))
     render(<ScenarioList canWrite />)
@@ -81,6 +90,7 @@ describe('ScenarioList', () => {
     const calls = stubApi(serve([row('plan_unpaid')]))
     render(<ScenarioList canWrite />)
     await screen.findByText('One message per person')
+    expect(screen.getByText(/Outreach itself doesn't wait\..*as long as the campaign runs\./)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
     fireEvent.change(field('Days between two messages'), { target: { value: '0' } })
     expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true)

@@ -9,6 +9,7 @@ import { REAL_OWNER as REAL } from '../people'
 import { toTable } from '../sources'
 import { pool } from '../suppression'
 import { inHours, type ScenarioKey } from './catalog'
+import { readShops, type ShopState } from './shops'
 
 // Who each scenario matches right now, read live: $1 = hours to wait. People who moved on drop out by themselves, so a
 // later step or a late run never reaches them. Our team, merged accounts and the flagship are never in it.
@@ -20,6 +21,20 @@ const PERSON = `o.name AS "Name", o.email AS "Email", COALESCE(o.whatsapp_opt_in
 const NO_WORKSPACE = `NOT EXISTS (SELECT 1 FROM owner_tenants ot WHERE ot.owner_id = o.id)`
 const WAITLISTED = `COALESCE(d.data->'region'->>'waitlist', '') = 'true'`
 const waited = (at: string) => `${at} <= now() - make_interval(hours => $1::int)`
+
+// A shop and whoever had it first. It is online since its setup finished, as the controller's home page counts it.
+const LIVE_SHOP = (more = '') => `
+    SELECT ${PERSON}, t.display_name AS "Store", t.id::text AS shop
+      FROM tenants t
+      JOIN LATERAL (SELECT min(j.updated_at) AS at FROM provisioning_jobs j WHERE j.tenant_id = t.id AND j.status = 'done') live ON live.at IS NOT NULL
+      JOIN LATERAL (SELECT ot.owner_id FROM owner_tenants ot WHERE ot.tenant_id = t.id ORDER BY ot.created_at LIMIT 1) f ON true
+      JOIN owners o ON o.id = f.owner_id LEFT JOIN onboarding_drafts d ON d.owner_id = o.id
+     WHERE ${REAL} AND t.id <> $2 AND t.status = 'active' AND 'store' = ANY(t.service_types)
+       AND ${waited('live.at')} AND live.at > now() - interval '120 days'${more}
+     ORDER BY live.at`
+/** Outreach has a trigger for the same thing (outreach/owners/triggers.ts): not on top of that. */
+const NOT_TOLD = (event: string) => `
+       AND NOT EXISTS (SELECT 1 FROM workflow_runs w WHERE w.source_ref LIKE 'owner:${event}:' || t.id || ':%' AND NOT w.is_test AND w.started_at > now() - interval '30 days')`
 
 const SQL: Record<ScenarioKey, string> = {
   signup_not_started: `
@@ -54,6 +69,18 @@ const SQL: Record<ScenarioKey, string> = {
        AND NOT EXISTS (SELECT 1 FROM owner_tenants ot JOIN tenants t ON t.id = ot.tenant_id
                         WHERE ot.owner_id = o.id AND t.status <> 'terminated' AND ('store' = ANY(t.service_types) OR t.store_request IS NOT NULL))
      ORDER BY s.published_at`,
+  // Not the ones Outreach made on a call: those belong to its own account until they are claimed.
+  site_unpublished: `
+    SELECT ${PERSON}, COALESCE(NULLIF(s.business->>'name', ''), s.slug) AS "Store"
+      FROM owners o JOIN LATERAL (SELECT * FROM showcase_sites x WHERE x.owner_id = o.id AND x.status = 'draft' AND x.page IS NOT NULL ORDER BY x.updated_at DESC LIMIT 1) s ON true
+      LEFT JOIN onboarding_drafts d ON d.owner_id = o.id
+     WHERE ${REAL} AND ${waited('s.updated_at')} AND s.updated_at > now() - interval '60 days'
+       AND NOT EXISTS (SELECT 1 FROM showcase_sites x WHERE x.owner_id = o.id AND x.published_at IS NOT NULL)
+     ORDER BY s.updated_at`,
+  payments_open: LIVE_SHOP(NOT_TOLD('setup.stalled')),
+  shop_empty: LIVE_SHOP(),
+  no_order_yet: LIVE_SHOP(NOT_TOLD('store.inactive')),
+  first_month: LIVE_SHOP(),
   // Their latest conversation, and only once it is answered: help@ also gets spam, and a mail back to a made-up address harms ours.
   wrote_no_account: `
     SELECT q.contact_name AS "Name", q.contact_email AS "Email", COALESCE(q.subject, '') AS "Subject"
@@ -84,10 +111,17 @@ const SQL: Record<ScenarioKey, string> = {
      ORDER BY t.updated_at`,
 }
 
+/** What decides it beyond the query: only the shop's own database knows (shops.ts). */
+const SHOP_TEST: Partial<Record<ScenarioKey, (s: ShopState) => boolean>> = {
+  payments_open: s => s.needsPayments,
+  shop_empty: s => s.needsProducts,
+  no_order_yet: s => s.readyToSell && !s.ordered,
+}
+
 const stepLabel = (key: string) => WIZARD_STEPS.find(s => s.key === key)?.label ?? 'Plan'
 
-/** The people a scenario matches now, as the table a dataset is made from. */
-export async function readScenario(key: ScenarioKey, after: number): Promise<Table> {
+/** The people a scenario matches now, as the table a dataset is made from; unread: the rows of shops that can't be read just now. */
+export async function readScenario(key: ScenarioKey, after: number): Promise<Table & { unread: Table['rows'] }> {
   const sql = SQL[key]
   const r = await pool().query(sql, sql.includes('$2') ? [inHours(key, after), FLAGSHIP_TENANT_ID] : [inHours(key, after)])
   let rows = r.rows.filter(x => !isSystemOwnerEmail(x.Email))
@@ -96,5 +130,13 @@ export async function readScenario(key: ScenarioKey, after: number): Promise<Tab
     const intl = await intlSignupsEnabled()
     rows = rows.filter(x => signupAccess(x.Country, intl) === 'open').map(x => ({ ...x, Country: countryName(x.Country, 'en') }))
   }
-  return toTable(r.fields.map(f => f.name), rows)
+  const test = SHOP_TEST[key]
+  let unread: typeof rows = []
+  if (test) {
+    const shops = await readShops(rows.map(x => x.shop))
+    unread = rows.filter(x => !shops.has(x.shop))
+    rows = rows.filter(x => shops.has(x.shop) && test(shops.get(x.shop)!))
+  }
+  const headers = r.fields.map(f => f.name).filter(n => n !== 'shop')
+  return { ...toTable(headers, rows), unread: toTable(headers, unread).rows }
 }

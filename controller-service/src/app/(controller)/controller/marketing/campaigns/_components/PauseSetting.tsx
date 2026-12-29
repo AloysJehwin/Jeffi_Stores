@@ -6,7 +6,7 @@ import { useToast } from '@/contexts/ToastContext'
 import { ANSWERED_DAYS, PAUSE } from '@controller/lib/ecom-campaigns/types'
 import { API, useLoad, useT } from './shared'
 
-/** The days between two automatic messages to one person: one setting for campaigns, scenarios, setup reminders and Outreach. */
+/** The days between two automatic messages to one person: one setting for campaigns, scenarios and setup reminders. Outreach's messages count, but don't wait. */
 export default function PauseSetting({ canWrite, onSaved }: { canWrite: boolean; onSaved: () => void }) {
   const t = useT()
   const { showToast } = useToast()
