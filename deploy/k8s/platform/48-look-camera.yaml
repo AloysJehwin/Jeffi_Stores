@@ -29,6 +29,7 @@ spec:
     metadata:
       labels: { app: look-camera, jeffi.io/service: look-camera }
     spec:
+      dnsConfig: { options: [{ name: ndots, value: '2' }] }
       nodeSelector: { jeffi.io/role: core }
       imagePullSecrets: [{ name: regcred }]
       automountServiceAccountToken: false
