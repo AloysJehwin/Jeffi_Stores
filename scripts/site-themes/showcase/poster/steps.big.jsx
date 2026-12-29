@@ -1,4 +1,4 @@
-// label: Three steps on a loud band, each under a thick dark rule with a giant digit; on a phone the digit beside its words, on wide screens three columns with the digit on top
+// label: Three steps on a loud band, each under a thick rule with a giant digit
 // needs:
 // facts:
 export default function Section() {

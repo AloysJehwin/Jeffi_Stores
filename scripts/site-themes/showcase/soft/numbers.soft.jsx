@@ -1,4 +1,4 @@
-// label: Numbers in white rounded chips on a pastel band, each number large and soft-coloured with its label under it, the chips always filling their row
+// label: Numbers in white rounded chips on a pastel band
 // needs: numbers2
 export default function Section() {
   return (

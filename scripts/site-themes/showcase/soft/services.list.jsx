@@ -1,4 +1,4 @@
-// label: One white rounded panel on a pastel band holding the services as calm rows with soft dividers, the price in a pastel pill at the end of each
+// label: One white rounded panel holding the services as calm rows, prices in pills
 // needs:
 export default function Section() {
   return (

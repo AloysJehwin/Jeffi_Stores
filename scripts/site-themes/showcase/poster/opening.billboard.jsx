@@ -1,4 +1,4 @@
-// label: A billboard: the headline huge across the whole width of a bright block, the tagline and the place as stickers under it, then the lead and the two actions under a thick rule
+// label: A billboard: the headline huge across a bright block, stickers under it
 // needs:
 // facts:
 export default function Section() {

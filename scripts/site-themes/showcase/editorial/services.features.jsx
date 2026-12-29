@@ -1,4 +1,4 @@
-// label: Each service a short feature with a large serif title, its picture beside it when it has one, sides alternating on wide screens
+// label: Each service a short feature with a large serif title and its picture
 // needs:
 export default function Section() {
   return (

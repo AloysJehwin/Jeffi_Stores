@@ -1,4 +1,4 @@
-// label: Where to find them on one soft card over a dark band: the heading and the directions button beside the address and the hours
+// label: One soft card over a dark band with the address, the hours and directions
 // needs: map
 // facts: address, hours
 export default function Section() {

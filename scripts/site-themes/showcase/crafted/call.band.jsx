@@ -1,4 +1,4 @@
-// label: A warm coloured band inside a stitched edge, the heading on one side and one light button on the other
+// label: A warm band inside a stitched edge, the heading beside one light button
 // needs:
 export default function Section() {
   return (

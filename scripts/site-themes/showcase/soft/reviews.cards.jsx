@@ -1,4 +1,4 @@
-// label: Kind words on white rounded cards, each signed at the top with the person's picture or initial in a pastel circle and the stars, two to a row on wide screens
+// label: Kind words on white rounded cards, each signed with a picture or initial
 // needs:
 export default function Section() {
   return (

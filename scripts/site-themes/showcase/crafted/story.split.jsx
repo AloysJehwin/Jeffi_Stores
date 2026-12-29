@@ -1,4 +1,4 @@
-// label: The story beside a tall picture with softly cut corners; without a picture, one centred column under a stitched line
+// label: The story beside a tall picture with softly cut corners
 // needs: story
 export default function Section() {
   return (

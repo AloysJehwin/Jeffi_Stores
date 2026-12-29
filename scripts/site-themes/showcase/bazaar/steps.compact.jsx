@@ -1,4 +1,4 @@
-// label: Three steps in one outlined strip ruled into cells, each number on a bright badge, arrows between them on wide screens
+// label: Three steps in one ruled strip, each number on a bright badge
 // needs:
 export default function Section() {
   return (

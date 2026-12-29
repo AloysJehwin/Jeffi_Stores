@@ -1,4 +1,4 @@
-// label: A stack: the picture across the whole width, a loud band laid over its lower edge carrying the headline, the lead, the two actions and the tagline and place as stickers; without a picture the band alone
+// label: A picture across the page, a loud band with the headline over its lower edge
 // needs: photo
 // facts:
 export default function Section() {

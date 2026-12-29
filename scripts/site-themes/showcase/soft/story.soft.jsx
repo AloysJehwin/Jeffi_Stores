@@ -1,4 +1,4 @@
-// label: The story in a pastel rounded card that leans over a picture with soft corners; without a picture the card stands alone in the centre
+// label: The story in a pastel rounded card leaning over a picture with soft corners
 // needs: story
 export default function Section() {
   return (

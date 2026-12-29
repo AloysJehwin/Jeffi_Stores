@@ -1,4 +1,4 @@
-// label: Services as big rows of capitals between thick rules, each price in a loud block at the end of its row; on a phone the price drops under the name
+// label: Services as big rows of capitals, each price in a loud block at the end
 // needs:
 // facts:
 export default function Section() {

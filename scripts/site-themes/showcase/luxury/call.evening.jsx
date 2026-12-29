@@ -1,4 +1,4 @@
-// label: A dark band with the heading centred in light capitals over a short rule and one outlined button
+// label: A dark band with the heading centred in light capitals and one outlined button
 // needs:
 export default function Section() {
   return (

@@ -1,4 +1,4 @@
-// label: Reviews in a swipeable row of thin-framed cards on a light page, each quote in the serif with the author in small capitals beneath
+// label: Reviews in a row of thin-framed cards to swipe, each quote in the serif
 // needs:
 export default function Section() {
   return (

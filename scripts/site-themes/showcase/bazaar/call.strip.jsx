@@ -1,4 +1,4 @@
-// label: A slim bright strip: the heading at the start and one dark button at the end, stacked on a phone
+// label: A slim bright strip: the heading at the start, one dark button at the end
 // needs:
 export default function Section() {
   return (

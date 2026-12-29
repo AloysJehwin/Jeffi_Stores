@@ -1,4 +1,4 @@
-// label: Each service a full-width row on a dark band: the name large on one side, the description and price on the other, thin rules between
+// label: Each service a full-width row: the name large, the words and price beside it
 // needs:
 export default function Section() {
   return (

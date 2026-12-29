@@ -1,4 +1,4 @@
-// label: The work hung as in a gallery on a light page: tall pictures large and small in turn, the second of each pair set lower, with small captions
+// label: The work hung as in a gallery: tall pictures large and small, small captions
 // needs: work3
 export default function Section() {
   return (

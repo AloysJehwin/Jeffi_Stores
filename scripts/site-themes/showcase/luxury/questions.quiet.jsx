@@ -1,4 +1,4 @@
-// label: Questions in a narrow centred column of folding rows between thin rules on a dark band, the first one open
+// label: Questions in a narrow centred column of folding rows between thin rules
 // needs:
 export default function Section() {
   return (

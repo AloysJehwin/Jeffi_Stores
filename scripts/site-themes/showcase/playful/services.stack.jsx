@@ -1,4 +1,4 @@
-// label: Services as a staggered stack of rounded rows with the price on a small tilted sticker
+// label: Services as a staggered stack of rounded rows, prices on tilted stickers
 // needs:
 export default function Section() {
   return (

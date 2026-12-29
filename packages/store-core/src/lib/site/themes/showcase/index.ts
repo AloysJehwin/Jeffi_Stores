@@ -122,5 +122,7 @@ export async function designPage(designId: string, opts: DesignPageOptions): Pro
   if (!blocks.length) return null
   const doc = normalizeDoc({ blocks: Object.fromEntries(blocks.map(b => [b.id, b])), order: blocks.map(b => b.id) })
   if (checkPageParts(doc, 'showcase', null).length) return null
-  return validateDoc(doc, siteRegistry, { audience: 'store', surface: 'web', page: 'showcase' }).doc
+  const checked = validateDoc(doc, siteRegistry, { audience: 'store', surface: 'web', page: 'showcase' })
+  if (!checked.ok) console.warn(`[showcase designs] ${designId}: sections dropped:`, checked.issues.map(i => i.message).join('; '))
+  return checked.doc
 }

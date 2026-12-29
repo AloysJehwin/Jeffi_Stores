@@ -1,4 +1,4 @@
-// label: A compact bar with the logo and the name bold at the start and the main action as a small solid button, the sections on a dark strip under it; on a phone a dark menu button beside the action opens them as a list
+// label: A compact bar with the logo, the name and a small button, sections under it
 // needs:
 export default function Section() {
   return (

@@ -1,4 +1,4 @@
-// label: Numbers big and bold on a strong colour band, ruled into cells that always fill the row
+// label: Numbers big and bold on a strong colour band, ruled into cells
 // needs: numbers2
 export default function Section() {
   return (

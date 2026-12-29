@@ -1,4 +1,4 @@
-// label: The headline big and bold beside a tinted panel with the lead and the actions, a running ticker strip under them
+// label: The headline big beside a tinted panel, a running ticker strip under them
 // needs:
 export default function Section() {
   return (

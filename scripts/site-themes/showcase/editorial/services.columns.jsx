@@ -1,4 +1,4 @@
-// label: Services set in newspaper columns under a heavy rule, a thin rule between the columns
+// label: Services set in newspaper columns under a heavy rule
 // needs:
 export default function Section() {
   return (

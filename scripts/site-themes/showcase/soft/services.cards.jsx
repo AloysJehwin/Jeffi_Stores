@@ -1,4 +1,4 @@
-// label: Services on white rounded cards with gentle shadows, each picture inset with soft corners and the price in a pastel pill; one to a row on a phone, up to three wide
+// label: Services on white rounded cards with gentle shadows, prices in pastel pills
 // needs:
 export default function Section() {
   return (

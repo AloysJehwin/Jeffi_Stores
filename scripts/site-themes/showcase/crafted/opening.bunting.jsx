@@ -1,4 +1,4 @@
-// label: A string of bunting across a tinted band, the headline large under it with the two actions and the maker's line
+// label: Bunting across a tinted band, the headline large under it with the actions
 // needs:
 export default function Section() {
   const FLAGS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]

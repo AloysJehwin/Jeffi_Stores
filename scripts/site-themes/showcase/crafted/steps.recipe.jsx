@@ -1,4 +1,4 @@
-// label: Three steps written like a recipe card: one stitched card, each step's number in a small round mark
+// label: Three steps written like a recipe card, each number in a small round mark
 // needs:
 export default function Section() {
   return (

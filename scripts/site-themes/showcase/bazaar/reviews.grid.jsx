@@ -1,4 +1,4 @@
-// label: Up to six compact outlined review cards that fill their rows, each signed with a solid initial square and the stars
+// label: Up to six compact outlined review cards, each with an initial and the stars
 // needs:
 export default function Section() {
   return (

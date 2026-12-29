@@ -1,4 +1,4 @@
-// label: Where to find them on a bright band: the heading and a loud directions button on one side, the address on a dark tile and the hours on a loud one on the other; on a phone the tiles under the button
+// label: A bright band with a loud directions button, the address and hours on tiles
 // needs: map
 // facts: address, hours
 export default function Section() {

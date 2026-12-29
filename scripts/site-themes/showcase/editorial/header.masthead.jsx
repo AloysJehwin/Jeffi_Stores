@@ -1,4 +1,4 @@
-// label: The name set like a masthead between thin rules, the sections as a running line under a double rule; on a phone a square menu button beside the action opens them as a ruled list
+// label: The name set like a masthead between thin rules, the sections as one line
 // needs:
 export default function Section() {
   return (

@@ -1,4 +1,4 @@
-// label: Reviews on loud solid cards in a row to swipe across a bright band, the rating on top of each card and the person's picture or initial under a thick rule
+// label: Reviews on loud solid cards to swipe across a bright band
 // needs:
 // facts:
 export default function Section() {

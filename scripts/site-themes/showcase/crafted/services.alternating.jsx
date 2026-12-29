@@ -1,4 +1,4 @@
-// label: Each service as a picture and words side by side, the sides changing from one to the next, the price on a soft round tag
+// label: Each service as a picture beside its words, sides changing, a round price tag
 // needs:
 export default function Section() {
   return (

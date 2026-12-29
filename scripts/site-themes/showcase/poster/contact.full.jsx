@@ -1,4 +1,4 @@
-// label: Every way to reach them on solid tiles in turning colours, the phone, the mail, the address with directions and the hours, two to a row and always closed, beside the form on wide screens and over it on a phone
+// label: Every way to reach them on solid tiles in turning colours, beside the form
 // needs:
 // facts: phone, email, address, hours
 export default function Section() {

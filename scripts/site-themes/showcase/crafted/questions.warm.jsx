@@ -1,4 +1,4 @@
-// label: Questions in one soft panel, each folding open under a stitched line, the heading held beside them on wide screens
+// label: Questions in one soft panel, each folding open under a stitched line
 // needs:
 export default function Section() {
   return (

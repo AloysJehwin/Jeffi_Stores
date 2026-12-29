@@ -1,4 +1,4 @@
-// label: Each service a full-width row on a strong colour band: the name large and bold, the description beside it and the price on a bright badge at the end
+// label: Each service a full-width row on a strong band, the price on a bright badge
 // needs:
 export default function Section() {
   return (

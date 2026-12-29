@@ -1,4 +1,4 @@
-// label: A shop window on a strong colour band: the headline and the actions beside one large picture and two smaller ones stacked
+// label: A shop window: the headline beside one large picture and two smaller ones
 // needs: photos3
 export default function Section() {
   return (

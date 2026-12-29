@@ -1,4 +1,4 @@
-// label: A shop sign: the headline big and bold on a strong colour band with the two actions, then a counter strip with the opening hours and the address
+// label: A shop sign: the headline on a strong band, then the hours and the address
 // needs: hours
 // facts: address, hours
 export default function Section() {

@@ -1,4 +1,4 @@
-// label: Three reasons on a dark strip as a tidy list beside the heading, each led by a bright check badge
+// label: Three reasons on a dark strip, each led by a bright check badge
 // needs:
 export default function Section() {
   return (

@@ -1,4 +1,4 @@
-// label: A big rounded picture with what the business is on a tilted sticker over its corner, the headline beside it
+// label: A big rounded picture with the trade on a tilted sticker, the headline beside it
 // needs: photo
 export default function Section() {
   return (

@@ -1,4 +1,4 @@
-// label: A printed rate card: one outlined panel ruled into cells, each service with its short description and the price on a tinted chip, two to a row on wide screens
+// label: A printed rate card: one ruled panel, each price on a tinted chip
 // needs:
 export default function Section() {
   return (

@@ -1,4 +1,4 @@
-// label: One kind word set large in a white rounded card centred on a pastel band, the person's picture or initial in a soft circle resting on its top edge
+// label: One kind word set large in a white rounded card on a pastel band
 // needs:
 export default function Section() {
   return (

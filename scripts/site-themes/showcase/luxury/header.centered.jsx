@@ -1,4 +1,4 @@
-// label: The name centred in wide-spaced capitals on a dark band, the sections as a quiet line under a thin rule, the main way to reach them small at its end; on a phone the line holds a menu that opens the sections as a quiet list
+// label: The name centred in wide-spaced capitals, the sections as a quiet line under it
 // needs:
 export default function Section() {
   return (

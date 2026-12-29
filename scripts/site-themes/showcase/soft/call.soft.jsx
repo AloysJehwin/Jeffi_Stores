@@ -1,4 +1,4 @@
-// label: A pastel rounded panel within the page width with one soft round shape in its corner, the heading centred over the lead and one rounded button
+// label: A pastel rounded panel with a soft round shape, the heading and one button
 // needs:
 export default function Section() {
   return (

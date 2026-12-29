@@ -12,7 +12,8 @@ import path from 'node:path'
 vi.mock('@/lib/shared/db', () => ({ queryMany: vi.fn(async () => []), queryOne: vi.fn(async () => null), query: vi.fn(), withTransaction: vi.fn() }))
 vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: { href: string; children?: ReactNode }) => createElement('a', { href, ...rest }, children) }))
 
-import { buildVersionFile, versionFileText, versionIndexText } from '@/lib/site/themes/showcase/build'
+import { buildVersionFile, readVersion, versionFileText, versionIndexText, LABEL_MAX } from '@/lib/site/themes/showcase/build'
+import { CodeSectionProps } from '@/lib/site/blocks'
 import { SHOWCASE_VERSION_FILES } from '@/lib/site/themes/showcase/versions/index'
 import type { SectionKind, SectionVersion } from '@/lib/site/themes/showcase/types'
 import { deadClasses } from '@/lib/site/code/css'
@@ -38,6 +39,12 @@ describe.skipIf(!existsSync(SOURCES))('the versions files', () => {
   })
 
   it('and their index', () => expect(readFileSync(path.join(OUT, 'index.ts'), 'utf8')).toBe(versionIndexText(looks)))
+
+  it('refuse a label longer than a code section holds', () => {
+    const text = (label: string) => `// label: ${label}\n// needs:\nexport default function Section() {\n  return null\n}\n`
+    expect(readVersion('glass', 'opening.long.jsx', text('a'.repeat(LABEL_MAX))).label).toHaveLength(LABEL_MAX)
+    expect(() => readVersion('glass', 'opening.long.jsx', text('a'.repeat(LABEL_MAX + 1)))).toThrow(/at most 80/)
+  })
 })
 
 const ANCHOR: Partial<Record<SectionKind, string>> = { services: 'services', work: 'work', reviews: 'reviews', questions: 'faq', contact: 'contact', story: 'about', visit: 'visit' }
@@ -81,6 +88,12 @@ describe('every version', () => {
   it('has versions of every look it names, each id once', () => {
     expect(VERSIONS.length).toBeGreaterThan(0)
     expect(new Set(VERSIONS.map(v => v.id)).size).toBe(VERSIONS.length)
+  })
+
+  it('fits a code section block, a label of 80 characters at most', () => {
+    expect(VERSIONS.filter(v => v.label.length > LABEL_MAX).map(v => v.id)).toEqual([])
+    const bad = VERSIONS.filter(v => !CodeSectionProps.safeParse({ label: v.label, source: v.source, version: v.id }).success)
+    expect(bad.map(v => v.id)).toEqual([])
   })
 
   for (const v of VERSIONS)

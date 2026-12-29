@@ -1,4 +1,4 @@
-// label: Questions on a loud band as a stack of folding rows in tall capitals between thick dark rules, each with a dark square that turns its plus into a cross, the first one open
+// label: Questions on a loud band as folding rows in tall capitals between thick rules
 // needs:
 // facts:
 export default function Section() {

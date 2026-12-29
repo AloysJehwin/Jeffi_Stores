@@ -1,4 +1,4 @@
-// label: The first service as a large white card with its picture beside the words, the others as compact white rows under it, two to a row on wide screens; one service alone stands as the feature
+// label: The first service as a large white card, the others as compact rows under it
 // needs:
 export default function Section() {
   return (

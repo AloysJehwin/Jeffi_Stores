@@ -1,4 +1,4 @@
-// label: Services as a centred menu on a dark band: each name runs on a dotted leader to its price, the description in small type beneath
+// label: Services as a centred menu: each name runs on a dotted leader to its price
 // needs:
 export default function Section() {
   return (

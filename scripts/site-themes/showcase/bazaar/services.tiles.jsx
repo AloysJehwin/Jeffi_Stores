@@ -1,4 +1,4 @@
-// label: Compact outlined tiles, two to a row on a phone and three wide, each with its picture and the price on a bright badge
+// label: Compact outlined tiles with a picture each, the price on a bright badge
 // needs:
 export default function Section() {
   return (

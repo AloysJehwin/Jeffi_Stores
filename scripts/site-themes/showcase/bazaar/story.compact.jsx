@@ -1,4 +1,4 @@
-// label: The story in a compact block on a tinted band beside a crisp picture; without one, a single tidy column
+// label: The story in a compact block on a tinted band beside a crisp picture
 // needs: story
 export default function Section() {
   return (

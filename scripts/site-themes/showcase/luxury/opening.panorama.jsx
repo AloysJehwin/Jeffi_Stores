@@ -1,4 +1,4 @@
-// label: A wide picture across the page, then the headline centred below it on a light page under a short rule, closed by a hairline
+// label: A wide picture across the page, the headline centred below it under a rule
 // needs: photo
 export default function Section() {
   return (

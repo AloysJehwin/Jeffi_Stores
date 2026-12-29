@@ -1,4 +1,4 @@
-// label: Like an engraved invitation: a centred panel framed by a thin double rule holds the headline, the lead and the two actions on a dark band
+// label: Like an engraved invitation: the headline in a panel framed by a double rule
 // needs:
 export default function Section() {
   return (

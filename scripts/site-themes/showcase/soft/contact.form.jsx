@@ -1,4 +1,4 @@
-// label: The ways to reach them as soft rounded rows with white icon circles, call first, beside the form in a white rounded card
+// label: Soft rounded rows with white icon circles, call first, beside the form
 // needs:
 // facts: phone, email
 export default function Section() {

@@ -129,6 +129,13 @@ describe('a design as a page doc', () => {
     expect(again!.order).not.toEqual(doc!.order)
   }, 60_000)
 
+  for (const d of DESIGNS)
+    it(`${d.id}: keeps every section of a full business through the page check`, async () => {
+      const has = needsOf(RICH, RICH_CONTENT)
+      const doc = await designPage(d.id, { has })
+      expect(doc!.order.map(id => versionOf(doc!.blocks[id])?.id)).toEqual(designSections(d, { has }).map(s => s.id))
+    }, 120_000)
+
   it('knows no design it was not given', async () => {
     expect(await designPage('nope', { has: [] })).toBeNull()
     expect(versionOf({ props: { version: 'glass/nope' } })).toBeNull()

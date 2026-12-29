@@ -1,4 +1,4 @@
-// label: The ways to reach them as solid blocks, the phone on a bright one, WhatsApp on a loud one and the mail on a dark one, beside the form under a thick bright rule; on a phone the blocks first
+// label: The ways to reach them as solid blocks in loud colours beside the form
 // needs:
 // facts: phone, email
 export default function Section() {

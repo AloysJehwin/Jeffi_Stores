@@ -1,4 +1,4 @@
-// label: A wide picture with rounded corners across the page, a white rounded card holding the headline and the actions resting on its lower edge
+// label: A wide rounded picture, a white card with the headline resting on its edge
 // needs: photo
 export default function Section() {
   return (

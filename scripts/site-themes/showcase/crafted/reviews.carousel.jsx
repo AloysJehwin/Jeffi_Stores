@@ -1,4 +1,4 @@
-// label: Reviews on soft paper cards in a row to swipe, each signed with the person's picture or initial
+// label: Reviews on soft paper cards to swipe, each with a picture or an initial
 // needs:
 export default function Section() {
   return (

@@ -1,4 +1,4 @@
-// label: A dark footer: the name and its closing line beside the sections in tidy columns, then the socials, the year and back to top in one compact row
+// label: A dark footer: the name and closing line beside the sections in columns
 // needs:
 export default function Section() {
   return (

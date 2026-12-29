@@ -1,4 +1,4 @@
-// label: The address with the directions link and the hours in two calm centred columns between thin rules on a light page
+// label: The address, the directions and the hours in two calm columns between rules
 // needs: map
 // facts: address, hours
 export default function Section() {

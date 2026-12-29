@@ -1,4 +1,4 @@
-// label: Where to find them as an info column on a dark band: the address set large with the directions link, then the hours
+// label: An info column on a dark band: the address large, the directions, the hours
 // needs: map
 // facts: address, hours
 export default function Section() {

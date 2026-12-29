@@ -7,6 +7,8 @@ import { SECTION_KINDS, isFact, isNeed, isSectionKind, type Fact, type Need, typ
 // stored source.
 
 const HEAD = /^\/\/\s*(label|needs|facts):(.*)$/
+/** A code section's label holds 80 characters (site/blocks.ts); the page check drops a block with a longer one. */
+export const LABEL_MAX = 80
 const FILE = /^([a-z]+)\.([a-z0-9-]+)\.jsx$/
 
 export function readVersion(look: UiStyleId, file: string, text: string): SectionVersion {
@@ -34,6 +36,7 @@ export function readVersion(look: UiStyleId, file: string, text: string): Sectio
     else facts = list(h[2], isFact, 'fact')
   }
   if (!label) throw new Error(`${look}/${file}: open with // label: … and // needs: …`)
+  if (label.length > LABEL_MAX) throw new Error(`${look}/${file}: the label has ${label.length} characters, at most ${LABEL_MAX}`)
   return { id: `${look}/${m[1]}.${m[2]}`, look, kind: m[1], variant: m[2], label, needs, facts, source: `${lines.slice(at).join('\n').trim()}\n` }
 }
 

@@ -1,4 +1,4 @@
-// label: A bright band with the logo or initial on a tilted round sticker and the main button
+// label: A bright band with the logo or initial on a tilted sticker and the main button
 // needs:
 export default function Section() {
   return (

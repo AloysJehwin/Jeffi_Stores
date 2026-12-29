@@ -1,4 +1,4 @@
-// label: Reviews on white rounded cards in a row to swipe on a pastel band, each opening with the stars in a soft pill and closing with the person's picture or initial
+// label: Reviews on white rounded cards to swipe on a pastel band
 // needs:
 export default function Section() {
   return (

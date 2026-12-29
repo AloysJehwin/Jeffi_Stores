@@ -1,4 +1,4 @@
-// label: Services as hand-cut paper labels with a punched hole, the price on a small round tag, two to a row on wide screens
+// label: Services as hand-cut paper labels, the price on a small round tag
 // needs:
 export default function Section() {
   return (

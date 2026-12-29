@@ -1,4 +1,4 @@
-// label: Three tilted pictures scattered beside the headline, a tidy overlapping row on a phone
+// label: Three tilted pictures scattered beside the headline
 // needs: photos3
 export default function Section() {
   return (

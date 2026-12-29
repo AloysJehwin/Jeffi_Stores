@@ -1,4 +1,4 @@
-// label: One large white rounded card floating on a soft band: the picture inset with rounded corners, the headline and the actions beside it; on a phone the words come first, the picture under them
+// label: One large white rounded card on a soft band: the picture inset, the headline
 // needs: photo
 export default function Section() {
   return (

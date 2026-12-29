@@ -1,4 +1,4 @@
-// label: A split: half picture, half loud colour block carrying the headline, the lead, the two actions and the tagline and place as stickers; on a phone the block first, then the picture
+// label: A split: half picture, half loud colour block carrying the headline
 // needs: photo
 // facts:
 export default function Section() {

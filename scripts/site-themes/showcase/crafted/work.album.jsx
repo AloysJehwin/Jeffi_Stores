@@ -1,4 +1,4 @@
-// label: Pictures of the work as prints in an album, each on its white mount with the caption in italic under it
+// label: Pictures of the work as prints in an album, the captions in italic
 // needs: work3
 export default function Section() {
   return (

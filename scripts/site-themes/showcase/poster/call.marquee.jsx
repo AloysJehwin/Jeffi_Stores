@@ -1,4 +1,4 @@
-// label: The call heading running across a dark strip in giant capitals, then a bright band with the lead and one loud main button; with reduced motion the strip gives way to the heading set still
+// label: The call heading running across a dark strip in giant capitals, a loud button
 // needs:
 // facts:
 export default function Section() {

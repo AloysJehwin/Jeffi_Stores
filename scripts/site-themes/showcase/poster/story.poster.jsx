@@ -1,4 +1,4 @@
-// label: The story on a bright band: the heading huge over a short loud bar and the words in one column, beside a big picture running to the edge; on a phone the picture under the words; without a picture one centred column
+// label: The story on a bright band, the heading huge, beside a big picture
 // needs: story
 // facts:
 export default function Section() {

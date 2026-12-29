@@ -1,4 +1,4 @@
-// label: Three steps as a calm centred sequence on a light page, each number small in a thin circle, the steps joined by a thin line
+// label: Three steps as a calm centred sequence, each number in a thin circle
 // needs:
 export default function Section() {
   return (

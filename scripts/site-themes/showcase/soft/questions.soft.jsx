@@ -1,4 +1,4 @@
-// label: Questions as white rounded cards that fold open, stacked in a calm centred column on a pastel band, the first open
+// label: Questions as white rounded cards that fold open in a calm centred column
 // needs:
 export default function Section() {
   return (

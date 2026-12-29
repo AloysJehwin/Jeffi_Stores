@@ -1,4 +1,4 @@
-// label: Three steps as numbered columns with rules between them, the large numerals the only decoration
+// label: Three numbered steps in ruled columns, large numerals the only decoration
 // needs:
 export default function Section() {
   return (
