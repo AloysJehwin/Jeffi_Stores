@@ -30,7 +30,7 @@ vi.mock('@/components/shared/QuantityInput', () => ({
 }))
 vi.mock('@/components/shared/InCartQtyHint', async (orig: () => Promise<any>) => ({ ...(await orig()), default: ({ cap }: any) => (cap.inCart ? <p>{`${cap.inCart} already in cart`}</p> : null) }))
 vi.mock('@/components/visitor/pdp/StickyAddToCartBar', () => ({ default: ({ name, adding, unitLabel }: any) => <div data-testid="sticky" data-unit={unitLabel ?? ''}>{`${name}:${adding}`}</div> }))
-vi.mock('@/components/subscriptions/SubscribeOption', () => ({ default: ({ isSubscription }: any) => <div data-testid="subscribe">{String(isSubscription)}</div> }))
+vi.mock('@/components/subscriptions/SubscribeOption', () => ({ default: ({ isSubscription, onModeChange }: any) => <div data-testid="subscribe">{String(isSubscription)}<button onClick={() => onModeChange('subscribe')}>each month</button></div> }))
 
 import ProductActions, { useProductPurchase, PurchaseButtons, PurchaseNotices, PurchaseOptions, PurchasePrice } from '@/components/visitor/ProductActions'
 import { resolveEdd } from '@/lib/shipping/edd-cache'
@@ -333,6 +333,17 @@ describe('ProductActions', () => {
     fireEvent.click(field())
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'v11' } })
     expect(screen.getAllByRole('option')).toHaveLength(1)
+  })
+
+  it('asks for an amount only where one can be chosen: not for a subscription, which counts per cycle, nor a download', () => {
+    const page = mount({ isSubscription: true })
+    expect(screen.getByText('Quantity')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('each month'))
+    expect(screen.queryByText('Quantity')).not.toBeInTheDocument()
+    expect(screen.getByText('In Stock')).toBeInTheDocument()
+    page.unmount()
+    mount({ digital: true })
+    expect(screen.queryByText('Quantity')).not.toBeInTheDocument()
   })
 
   it('passes the subscription flag and the product name to the sticky bar', () => {
