@@ -12,7 +12,7 @@ vi.mock('@/lib/tenant-registry/shared', () => ({ ROOT_DOMAIN: 'example.com' }))
 vi.mock('@controller/lib/showcase-custom/store', () => ({ move: m.move }))
 vi.mock('@controller/lib/showcase-custom/money', () => ({ holdBudget: m.holdBudget }))
 
-import { cameraToken, lookAt, previewToken, previewTokenOk, takePictures } from '@controller/lib/showcase-custom/look'
+import { cameraToken, lookAt, previewToken, previewTokenOk, takePictures, type Repair } from '@controller/lib/showcase-custom/look'
 import type { CustomDesign } from '@controller/lib/showcase-custom/types'
 import { tokenOk } from '../../../look-camera/server.mjs'
 
@@ -26,7 +26,7 @@ const measure = (id: string, extra: object = {}) => ({ id, top: 0, height: 400, 
 const shots = (a: object = {}) => [{ width: 390, screen: 844, height: 1200, images: ['p1', 'p2'], measures: { overflow: 0, sections: [measure('h'), measure('a', a), measure('b')] } }]
 const answer = (body: object, status = 200) => new Response(JSON.stringify(body), { status })
 const said = (...findings: object[]) => ({ ok: true, text: JSON.stringify({ findings }) })
-const fixed = async (b: any) => ({ ...b, props: { ...b.props, fixed: true } })
+const fixed: Repair = async b => ({ ...b, props: { ...b.props, fixed: true } })
 
 let fetchMock: ReturnType<typeof vi.fn>
 beforeEach(() => {
