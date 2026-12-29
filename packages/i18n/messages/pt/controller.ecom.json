@@ -4653,6 +4653,8 @@
       "hoursPlaceholder": "ex.: Mon–Sat, 10 am – 7 pm",
       "streetPlaceholder": "Prédio, rua e bairro",
       "pinDigits": "6 dígitos",
+      "mapLink": "Link do mapa",
+      "mapLinkHint": "Encontre sua empresa em um app de mapas, toque em Compartilhar e cole o link. Os visitantes veem como chegar ao local exato.",
       "socialTitle": "Redes sociais",
       "socialHint": "Tudo opcional. Cole o link de um perfil ou digite o nome de usuário; seu site terá um link para cada um que você adicionar.",
       "instagramHint": "@seunegocio ou instagram.com/seunegocio",

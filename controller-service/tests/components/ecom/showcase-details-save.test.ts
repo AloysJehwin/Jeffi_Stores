@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { saveRequest, withServerCopy } from '@controller/app/(ecom)/ecom/onboard/showcase/_builder/useShowcaseDetails'
-import { formFromSite } from '@controller/app/(ecom)/ecom/onboard/showcase/_builder/model'
+import { businessFromForm, formFromSite } from '@controller/app/(ecom)/ecom/onboard/showcase/_builder/model'
 import type { ClientSite } from '@controller/lib/showcase-builder/site'
 
 // The details form autosaves the business and, once the owner has changed it, the content. The page's words and the
@@ -73,5 +73,20 @@ describe('withServerCopy', () => {
     expect(f.content.reviews).toEqual([{ name: 'Asha', quote: 'Lovely buns.' }])
     // What the owner typed wins over the server where both changed.
     expect(withServerCopy({ ...mine, business: { ...mine.business, about: 'My own words.' } }, base, fresh).business.about).toBe('My own words.')
+  })
+})
+
+describe('the map link in the details form', () => {
+  it('goes back with a save as it came in, trimmed or emptied, and never with the pin or the language', () => {
+    const link = 'https://maps.app.goo.gl/AbCd1234'
+    const f = formFromSite({ ...site, business: { ...site.business, mapUrl: link, mapPin: { from: link, lat: 13.05, lng: 80.25 }, language: 'ta' } })
+    expect(f.business.mapUrl).toBe(link)
+    const back = businessFromForm(f.business)
+    expect(back.mapUrl).toBe(link)
+    expect(back).not.toHaveProperty('mapPin')
+    expect(back).not.toHaveProperty('language')
+    expect(businessFromForm({ ...f.business, mapUrl: `  ${link} ` }).mapUrl).toBe(link)
+    expect(businessFromForm({ ...f.business, mapUrl: '' }).mapUrl).toBe('')
+    expect(formFromSite(site).business.mapUrl).toBe('')
   })
 })

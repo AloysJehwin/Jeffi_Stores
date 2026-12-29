@@ -34856,6 +34856,8 @@
   "controller.ecom.showcase.business.namePlaceholder": "claude-opus-5-5",
   "controller.ecom.showcase.business.notProfile": "claude-opus-5-5",
   "controller.ecom.showcase.business.pinDigits": "claude-opus-5-5",
+  "controller.ecom.showcase.business.mapLink": "claude (session translation)",
+  "controller.ecom.showcase.business.mapLinkHint": "claude (session translation)",
   "controller.ecom.showcase.business.reachHint": "claude-opus-5-5",
   "controller.ecom.showcase.business.reachTitle": "claude-opus-5-5",
   "controller.ecom.showcase.business.sameAsPhone": "claude-opus-5-5",

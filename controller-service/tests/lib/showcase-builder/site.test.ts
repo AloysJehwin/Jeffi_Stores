@@ -10,7 +10,8 @@ vi.mock('@/lib/showcase/builder-data', () => ({ setShowcaseSlug: vi.fn() }))
 vi.mock('@/lib/showcase/workspace', () => ({ businessWorkspace: m.businessWorkspace }))
 vi.mock('@controller/lib/showcase-builder/design', () => ({ refitDesign: m.refitDesign }))
 
-import { saveShowcaseDetails } from '@controller/lib/showcase-builder/site'
+import { saveShowcaseDetails, type ClientSite } from '@controller/lib/showcase-builder/site'
+import { businessFromForm, formFromSite } from '@controller/app/(ecom)/ecom/onboard/showcase/_builder/model'
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -116,7 +117,68 @@ describe('saveShowcaseDetails, the map link', () => {
     m.updateShowcase.mockImplementation(async (_id: string, patch: object) => ({ id: SITE, slug: 'lens', ...patch }))
     await saveShowcaseDetails('owner-1', SITE, { business: { name: 'Lens & Light', mapUrl: SHORT } })
     expect(m.updateShowcase.mock.calls[0][1].business.mapPin).toEqual(pin)
+    // A request that doesn't name the link keeps it with its pin; an empty link takes both away.
     await saveShowcaseDetails('owner-1', SITE, { business: { name: 'Lens & Light', address: '9 Main Rd' } })
+    expect(m.updateShowcase.mock.calls[1][1].business).toMatchObject({ address: '9 Main Rd', mapUrl: SHORT, mapPin: pin })
+    await saveShowcaseDetails('owner-1', SITE, { business: { name: 'Lens & Light', address: '9 Main Rd', mapUrl: '' } })
+    expect(m.updateShowcase.mock.calls[2][1].business.mapUrl).toBeUndefined()
+    expect(m.updateShowcase.mock.calls[2][1].business.mapPin).toBeUndefined()
+  })
+
+  it('keeps the link, its pin and the language through a save of other fields from the Details form', async () => {
+    const pin = { from: SHORT, lat: 13.0512, lng: 80.2489 }
+    const site = { id: SITE, slug: 'lens', business: { name: 'Lens & Light', mapUrl: SHORT, mapPin: pin, language: 'ta' } }
+    m.getOwnedShowcase.mockResolvedValue(site)
+    m.updateShowcase.mockImplementation(async (_id: string, patch: object) => ({ ...site, ...patch }))
+    const form = formFromSite(site as unknown as ClientSite).business
+    await saveShowcaseDetails('owner-1', SITE, { business: businessFromForm({ ...form, hours: '9 to 6' }) })
+    expect(m.updateShowcase.mock.calls[0][1].business).toMatchObject({ hours: '9 to 6', mapUrl: SHORT, mapPin: pin, language: 'ta' })
+  })
+
+  it('with the form’s copy, a link left as it was keeps the one written meanwhile, and an emptied one goes with its pin', async () => {
+    const placePin = { from: PLACE, lat: 13.0512, lng: 80.2489 }
+    const shortPin = { from: SHORT, lat: 13.0512, lng: 80.2489 }
+    m.getOwnedShowcase
+      .mockResolvedValueOnce({ id: SITE, slug: 'lens', business: { name: 'Lens & Light', mapUrl: PLACE, mapPin: placePin } })
+      .mockResolvedValueOnce({ id: SITE, slug: 'lens', business: { name: 'Lens & Light', mapUrl: SHORT, mapPin: shortPin } })
+    m.updateShowcase.mockImplementation(async (_id: string, patch: object) => ({ id: SITE, slug: 'lens', ...patch }))
+    const base = { business: { name: 'Lens & Light', mapUrl: SHORT } }
+    await saveShowcaseDetails('owner-1', SITE, { base, business: { ...base.business, hours: '9 to 7' } })
+    expect(m.updateShowcase.mock.calls[0][1].business).toMatchObject({ hours: '9 to 7', mapUrl: PLACE, mapPin: placePin })
+    await saveShowcaseDetails('owner-1', SITE, { base, business: { ...base.business, mapUrl: '' } })
+    expect(m.updateShowcase.mock.calls[1][1].business.mapUrl).toBeUndefined()
     expect(m.updateShowcase.mock.calls[1][1].business.mapPin).toBeUndefined()
+  })
+})
+
+describe('saveShowcaseDetails, reading the link', () => {
+  it('reads the link the site has not again on a save, and a changed one at once', async () => {
+    const SITE = '6f0f1c52-1b7e-4a39-9a4f-0d6c0b7c2d12'
+    const SHORT = 'https://maps.app.goo.gl/AbCd1234'
+    const read = vi.fn(async () => Promise.reject(new Error('no network here')))
+    vi.stubGlobal('fetch', read)
+    try {
+      m.getOwnedShowcase.mockResolvedValue({ id: SITE, slug: 'lens', business: { name: 'Lens & Light', mapUrl: SHORT } })
+      m.updateShowcase.mockImplementation(async (_id: string, patch: object) => ({ id: SITE, slug: 'lens', ...patch }))
+      await saveShowcaseDetails('owner-1', SITE, { business: { name: 'Lens & Light', mapUrl: SHORT, hours: '9 to 6' } })
+      expect(read).not.toHaveBeenCalled()
+      expect(m.updateShowcase.mock.calls[0][1].business).toMatchObject({ mapUrl: SHORT, hours: '9 to 6' })
+      await saveShowcaseDetails('owner-1', SITE, { business: { name: 'Lens & Light', mapUrl: 'https://maps.app.goo.gl/EfGh5678' } })
+      expect(read).toHaveBeenCalled()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
+describe('saveShowcaseDetails, the language', () => {
+  it('keeps the language a request does not name, and takes one it names', async () => {
+    const SITE = 'be5f2c52-1b7e-4a39-9a4f-0d6c0b7c2d16'
+    m.getOwnedShowcase.mockResolvedValue({ id: SITE, slug: 'tailor', business: { name: 'Sample Tailors', language: 'ta' } })
+    m.updateShowcase.mockImplementation(async (_id: string, patch: object) => ({ id: SITE, slug: 'tailor', ...patch }))
+    await saveShowcaseDetails('owner-1', SITE, { business: { name: 'Sample Tailors', hours: '9 to 6' } })
+    expect(m.updateShowcase.mock.calls[0][1].business).toMatchObject({ hours: '9 to 6', language: 'ta' })
+    await saveShowcaseDetails('owner-1', SITE, { business: { name: 'Sample Tailors', language: 'hi' } })
+    expect(m.updateShowcase.mock.calls[1][1].business.language).toBe('hi')
   })
 })

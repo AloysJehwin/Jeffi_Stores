@@ -31428,6 +31428,8 @@
   "controller.ecom.showcase.business.namePlaceholder": "claude (session translation)",
   "controller.ecom.showcase.business.notProfile": "claude (session translation)",
   "controller.ecom.showcase.business.pinDigits": "claude (session translation)",
+  "controller.ecom.showcase.business.mapLink": "claude (session translation)",
+  "controller.ecom.showcase.business.mapLinkHint": "claude (session translation)",
   "controller.ecom.showcase.business.reachHint": "claude (session translation)",
   "controller.ecom.showcase.business.reachTitle": "claude (session translation)",
   "controller.ecom.showcase.business.sameAsPhone": "claude (session translation)",

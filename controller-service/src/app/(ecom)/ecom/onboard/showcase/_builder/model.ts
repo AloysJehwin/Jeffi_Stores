@@ -23,6 +23,8 @@ export interface BusinessForm {
   state: string
   pincode: string
   hours: string
+  /** The place's map link, as pasted: the page's directions open it. */
+  mapUrl: string
   /** As typed: a handle or a link. */
   socials: Record<SocialNetwork, string>
 }
@@ -67,13 +69,14 @@ export function formFromSite(site: ClientSite | null, ownerEmail = ''): DetailsF
       state: b.state ?? '',
       pincode: b.pincode ?? '',
       hours: b.hours ?? '',
+      mapUrl: b.mapUrl ?? '',
       socials: Object.fromEntries(SHOWCASE_SOCIALS.map(n => [n, b.socials?.[n] ?? ''])) as Record<SocialNetwork, string>,
     },
     content: { ...emptyShowcaseContent(), ...(site?.content ?? {}) },
   }
 }
 
-/** What a save sends: the form as typed (the server cleans it). */
+/** What a save sends: the form as typed (the server cleans it). Never the map pin or the language: the server keeps its own. */
 export function businessFromForm(f: BusinessForm): Record<string, unknown> {
   return {
     name: f.name,
@@ -89,6 +92,7 @@ export function businessFromForm(f: BusinessForm): Record<string, unknown> {
     state: f.state,
     pincode: f.pincode,
     hours: f.hours,
+    mapUrl: f.mapUrl.trim(),
     socials: f.socials,
   }
 }

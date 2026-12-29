@@ -4653,6 +4653,8 @@
       "hoursPlaceholder": "مثال: Mon–Sat, 10 am – 7 pm",
       "streetPlaceholder": "المبنى والشارع والمنطقة",
       "pinDigits": "6 أرقام",
+      "mapLink": "رابط الخريطة",
+      "mapLinkHint": "ابحث عن نشاطك التجاري في تطبيق خرائط، واضغط على مشاركة، ثم الصق الرابط. يحصل الزوار على الاتجاهات إلى المكان بالضبط.",
       "socialTitle": "روابط التواصل الاجتماعي",
       "socialHint": "جميعها اختيارية. الصق رابط الملف الشخصي أو اكتب اسم المستخدم، وسيرتبط موقعك بكل حساب تضيفه.",
       "instagramHint": "@yourbusiness أو instagram.com/yourbusiness",

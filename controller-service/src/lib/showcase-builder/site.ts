@@ -2,7 +2,7 @@ import 'server-only'
 import { businessWorkspace } from '@/lib/showcase/workspace'
 import { createShowcaseDraft, getOwnedShowcase, updateShowcase, type ShowcaseSiteRow } from '@/lib/showcase/store'
 import { setShowcaseSlug } from '@/lib/showcase/builder-data'
-import { cleanBusiness, cleanContent } from '@/lib/showcase/clean'
+import { cleanBusiness, cleanContent, cleanMapPin } from '@/lib/showcase/clean'
 import { cleanWords, tradeOf, type ShowcaseWords } from '@/lib/showcase/words'
 import { withMapPin } from '@/lib/showcase/map-link'
 import type { ShowcaseBusiness, ShowcaseView } from '@/lib/showcase/types'
@@ -48,13 +48,41 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stri
  * a copy older than a write made meanwhile ("Write it for me", the call) never erases it; what they changed is theirs.
  */
 function untouched<T extends object>(sent: T, base: object, now: object): T {
-  const out: Record<string, unknown> = { ...sent }
+  const out: Record<string, unknown> = { ...rec(sent) }
   for (const k of new Set([...Object.keys(sent), ...Object.keys(base), ...Object.keys(now)])) {
     if (!same(rec(sent)[k], rec(base)[k])) continue
     if (rec(now)[k] === undefined) delete out[k]
     else out[k] = rec(now)[k]
   }
   return out as T
+}
+
+// What a request leaves unnamed stays as the site has it: the map link with its pin, and the language, which no form has.
+const KEPT_UNNAMED = { mapUrl: ['mapUrl', 'mapPin'], language: ['language'] } as const
+
+function keptUnnamed(sent: ShowcaseBusiness, raw: Record<string, unknown>, now: object): ShowcaseBusiness {
+  const out: Record<string, unknown> = { ...rec(sent) }
+  for (const [named, keys] of Object.entries(KEPT_UNNAMED)) {
+    if (named in raw) continue
+    for (const k of keys) {
+      if (rec(now)[k] === undefined) delete out[k]
+      else out[k] = rec(now)[k]
+    }
+  }
+  return out as ShowcaseBusiness
+}
+
+/** A pin only beside the link it was read from: a link changed or emptied takes its pin along. */
+function ownPin(b: ShowcaseBusiness): ShowcaseBusiness {
+  const { mapPin, ...rest } = b
+  return mapPin && cleanMapPin(mapPin, b.mapUrl ?? '') ? b : rest
+}
+
+/** The site's own link keeps the pin it has, or none, unread (the form autosaves); a changed link is read again. */
+async function pinned(b: ShowcaseBusiness, before: ShowcaseBusiness | undefined): Promise<ShowcaseBusiness> {
+  if (!before || (b.mapUrl ?? '') !== (before.mapUrl ?? '')) return withMapPin(b, before)
+  const pin = b.mapPin ?? cleanMapPin(before.mapPin, b.mapUrl ?? '')
+  return pin ? { ...b, mapPin: pin } : b
 }
 
 /** The page words without the ones stored over a tagline, About or profession the owner changed: theirs show at once. */
@@ -70,7 +98,8 @@ function freedWords(site: ShowcaseSiteRow, after: ShowcaseBusiness): ShowcaseWor
 /**
  * The Details step (or the editor's forms) saved for `siteId`, or, without one, a new draft created on the first save
  * that has a name and an address. `content` is left as it is when not sent. A draft's address may change; a live
- * site's not. A `siteId` the owner doesn't own is refused. With `base`, only what the owner changed is written.
+ * site's not. A `siteId` the owner doesn't own is refused. With `base`, only what the owner changed is written. A
+ * business that doesn't name the map link or the language keeps the site's; an empty link goes with its pin.
  */
 export async function saveShowcaseDetails(ownerId: string, siteId: unknown, input: { slug?: unknown; business?: unknown; content?: unknown; base?: unknown }): Promise<SaveResult> {
   const site = siteId == null || siteId === '' ? null : await ownedShowcase(ownerId, siteId)
@@ -86,9 +115,10 @@ export async function saveShowcaseDetails(ownerId: string, siteId: unknown, inpu
     await refit(updated)
     return done(updated)
   }
-  // The map link read as its place now (a few seconds at most), unless the site already had it for this link.
-  const sent = cleanBusiness(input.business)
-  const business = await withMapPin(site && base.business !== undefined ? untouched(sent, cleanBusiness(base.business), site.business) : sent, site?.business)
+  const sent = site ? keptUnnamed(cleanBusiness(input.business), rec(input.business), site.business) : cleanBusiness(input.business)
+  const merged = site && base.business !== undefined ? untouched(sent, cleanBusiness(base.business), site.business) : sent
+  // A new map link read as its place now (a few seconds at most).
+  const business = await pinned(ownPin(merged), site?.business)
   if (!site) {
     if (business.name.length < 2) return { ok: false, error: 'Give your business a name.', field: 'name' }
     const created = await createShowcaseDraft({ ownerId, tenantId: await ownerWorkspace(ownerId, business.name), slug: String(input.slug ?? ''), business, content })
