@@ -340,6 +340,37 @@ describe.skipIf(!API_DB_ENABLED)('owner support (real DB)', () => {
     }
   })
 
+  it('taking a report out puts the first report back to the earliest one left, or to when the incident was opened', async () => {
+    const incidents = await import('@controller/lib/owner-support/incidents/store')
+    const actor = { id: agentId, name: 'Test Member' }
+    const convs: string[] = []
+    const inc = await incidents.createIncident({ title: `apitest-${tag} first`, area: 'checkout', detail: null, severity: 'major', ownerId: null }, actor)
+    const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString()
+    try {
+      const reps = []
+      for (const days of [20, 2]) {
+        const c = await cp.query(
+          `INSERT INTO owner_support_conversations (owner_id, tenant_id, channel, reply_token) VALUES ($1, $2, 'chat', $3) RETURNING id`,
+          [ownerId, tenantId, crypto.randomBytes(12).toString('hex')]
+        )
+        convs.push(String(c.rows[0].id))
+        reps.push(await incidents.addReport(inc.id, { source: 'owner', conversationId: convs.at(-1)!, tenantId, channel: 'chat', excerpt: 'Checkout fails', media: [], reportedAt: ago(days) }, actor))
+      }
+      const first = async () => Date.parse((await incidents.getIncident(inc.id))!.firstReportedAt)
+      expect(await first()).toBe(Date.parse(reps[0]!.reportedAt))
+      // The 20-day-old one was added by mistake.
+      await incidents.removeReport(inc.id, reps[0]!.id)
+      expect(await first()).toBe(Date.parse(reps[1]!.reportedAt))
+      await incidents.removeReport(inc.id, reps[1]!.id)
+      expect(await first()).toBe(Date.parse(inc.createdAt))
+    } finally {
+      await cp.query(`DELETE FROM support_incident_reports WHERE incident_id = $1`, [inc.id])
+      await cp.query(`DELETE FROM support_incident_events WHERE incident_id = $1`, [inc.id])
+      await cp.query(`DELETE FROM support_incidents WHERE id = $1`, [inc.id])
+      await cp.query(`DELETE FROM owner_support_conversations WHERE id = ANY($1::uuid[])`, [convs]).catch(() => {})
+    }
+  })
+
   it('two notices sent at once tell every reporter once, and a send cut off ten minutes ago is free again', async () => {
     const incidents = await import('@controller/lib/owner-support/incidents/store')
     const notify = await import('@controller/lib/owner-support/incidents/notify')

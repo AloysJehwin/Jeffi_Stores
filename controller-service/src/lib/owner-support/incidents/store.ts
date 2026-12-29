@@ -284,10 +284,15 @@ export async function addReport(incidentId: string, rep: ReportInput, actor: Act
   return added.rows[0] ? toReport(added.rows[0]) : null
 }
 
+/** Takes a report out; the first report is again the earliest one left, or when the incident was opened. */
 export async function removeReport(incidentId: string, reportId: string): Promise<IncidentReport | null> {
   const found = await pool().query(`${REPORT_SELECT} WHERE r.id = $1 AND r.incident_id = $2`, [reportId, incidentId])
   if (!found.rows[0]) return null
   await pool().query(`DELETE FROM support_incident_reports WHERE id = $1`, [reportId])
+  await pool().query(
+    `UPDATE support_incidents i SET first_reported_at = LEAST(i.created_at, (SELECT min(r.reported_at) FROM support_incident_reports r WHERE r.incident_id = i.id)) WHERE i.id = $1`,
+    [incidentId]
+  )
   return toReport(found.rows[0])
 }
 
