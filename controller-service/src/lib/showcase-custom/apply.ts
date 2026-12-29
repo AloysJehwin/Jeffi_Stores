@@ -7,15 +7,16 @@ import { buildRunning, getStudioSession, type StudioSession } from '@controller/
 import { copyStudioPage } from '@controller/lib/showcase-builder/publish'
 import { startShowcaseStudio } from '@controller/lib/showcase-builder/studio'
 import { followStudio, revisedSite } from '@controller/lib/showcase-builder/revisions'
+import { ownDesignId, recipeIdOf, withOwnRecipe } from './recipe'
 import { keepPrior, move } from './store'
 import type { CustomDesign, CustomPrior } from './types'
 
 // Putting a custom design on the owner's site, or the design it replaced back: the page through the studio's compile
 // and the look onto the site row (live or not, as a redesign's publish does), the owner's studio following so the
 // editor goes on from what the site shows. The design before the first take-over is kept on the design (prior), once.
-// The design leaving the site is kept as the owner left it (page, look, words), unless the site meanwhile shows another
-// design. The new design's pictures and details go onto the site with the first take-over only; after that they stay
-// as the owner leaves them.
+// What leaves the site is kept as the owner left it: the custom design's page, look and own words, or the words of the
+// design showing instead of it (and its page and look while that is the one it replaced). The new design's pictures and
+// details go onto the site with the first take-over only; after that they stay as the owner leaves them.
 
 export type Applied = { ok: true; site: ShowcaseSiteRow } | { ok: false; status: number; code: 'running' | 'apply_failed' | 'no_old' }
 
@@ -34,20 +35,31 @@ export function priorOf(session: StudioSession, site: ShowcaseSiteRow, d: Pick<C
 /** Whether the studio's page is still this design: its sections keep their ids when changed, moved or copied. */
 const stillThis = (live: PageDoc | null, own: PageDoc | null | undefined) => !!live && !!own?.order.some(id => live.order.includes(id))
 
-/** The design showing on the site (the new one, or the old one) as the owner left it: the studio's page and look, the
- *  site's words. Nothing when the site shows another design meanwhile. */
+/** Whether the studio wears the custom design: its recipe, or (no recipe on the studio) its sections. */
+export function showsOwn(d: Pick<CustomDesign, 'id' | 'page'>, s: Pick<StudioSession, 'direction'> | null | undefined, page: PageDoc | null): boolean {
+  const id = recipeIdOf(s)
+  return id ? id === ownDesignId(d) : stillThis(page, d.page)
+}
+
+/** What shows on the site, kept as the owner left it: the custom design's page, look and words, or, once its words left
+ *  the site (live 'old' or 'other'), the words of the design showing instead, with its page and look while that is the
+ *  design it replaced. */
 export async function keepShowing(d: CustomDesign, site: ShowcaseSiteRow, session?: StudioSession | null): Promise<void> {
   if (d.stage !== 'taken' && !(d.stage === 'changing' && d.custom.changes?.from === 'taken')) return
   const s = session !== undefined ? session : d.ownerId ? await getStudioSession(d.ownerId, 'showcase', site.id) : null
   const page = s?.pages?.[SHOWCASE_PAGE_KEY] ?? site.page ?? null
   const theme = s?.theme ?? site.theme ?? null
   const words = site.content.words ?? {}
-  if ((d.custom.live ?? 'new') === 'new') {
-    if (!page || !stillThis(page, d.page)) return
+  if (showsOwn(d, s, page)) {
+    if (!page) return
     await move(d.id, { from: [d.stage], by: 'any', set: { page, ...(theme ? { theme } : {}), ...(d.content?.words ? { content: { ...d.content, words } } : {}) } })
-  } else if (d.prior && stillThis(page, d.prior.page)) {
-    await move(d.id, { from: [d.stage], by: 'any', set: { prior: { ...d.prior, page, theme: theme ?? d.prior.theme, ...(d.prior.content?.words ? { content: { ...d.prior.content, words } } : {}) } } })
+    return
   }
+  if (!d.prior || (d.custom.live ?? 'new') === 'new') return
+  const itsPage = stillThis(page, d.prior.page)
+  if (!itsPage && !d.prior.content?.words) return
+  const prior = { ...d.prior, ...(itsPage ? { page, theme: theme ?? d.prior.theme } : {}), ...(d.prior.content?.words ? { content: { ...d.prior.content, words } } : {}) }
+  await move(d.id, { from: [d.stage], by: 'any', set: { prior } })
 }
 
 /** The new design ('new') or the one before it ('old') onto the site. */
@@ -60,7 +72,8 @@ export async function applyDesign(ownerId: string, site: ShowcaseSiteRow, d: Cus
   if (which === 'old' && !prior?.page) return { ok: false, status: 409, code: 'no_old' }
   const page = which === 'new' ? d.page : prior!.page
   const theme = which === 'new' ? d.theme : prior!.theme
-  const studio = which === 'new' ? d.studio : (prior!.studio ?? null)
+  // The custom design wears its recipe, so the design list knows it (and its ready-made section tools stay off).
+  const studio = which === 'new' ? (d.studio ? { ...d.studio, direction: withOwnRecipe(d.studio.direction, d) } : null) : (prior!.studio ?? null)
   if (!page) return { ok: false, status: 409, code: 'apply_failed' }
   const next: StudioSession = { ...session, pages: { ...session.pages, [SHOWCASE_PAGE_KEY]: page }, theme: theme ?? session.theme, direction: studio?.direction ?? session.direction }
   try {
@@ -73,7 +86,9 @@ export async function applyDesign(ownerId: string, site: ShowcaseSiteRow, d: Cus
   if (d.stage === 'taken' && (d.custom.live ?? 'new') !== which) await keepShowing(d, fresh, session)
   const after = (await getShowcaseById(site.id)) ?? fresh
   const first = which === 'new' && !d.prior
-  const content = first ? d.content : wordsOf(which === 'new' ? d.content : prior!.content)
+  // The custom design's words leave the site with it; once it left (live 'old' or 'other') they already have.
+  const ownWords = (d.custom.live ?? 'new') === 'new'
+  const content = first ? d.content : which === 'new' ? wordsOf(d.content) : ownWords ? wordsOf(prior!.content) : null
   const business = first ? d.business : null
   const saved = business || content ? ((await updateShowcase(site.id, revisedSite(after, { business: business ?? undefined, content: content ?? undefined }))) ?? after) : after
   await followStudio(session, { page, theme: theme ?? undefined, studio: studio ?? undefined }, saved).catch(err =>
