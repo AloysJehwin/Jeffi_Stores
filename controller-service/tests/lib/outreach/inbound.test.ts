@@ -300,7 +300,7 @@ describe('messages that come close together', () => {
 
   it('a message whose handling fails holds nobody up either', async () => {
     db.messages.push(beingReceived(Date.now()))
-    const run = db.query.getMockImplementation()!
+    const run = db.query.getMockImplementation() as (sql: string, p?: unknown[]) => unknown
     db.query.mockImplementation(async (sql: string, p?: unknown[]) => {
       if (sql.includes('UPDATE outreach_contacts SET status')) throw new Error('db down')
       return run(sql, p)

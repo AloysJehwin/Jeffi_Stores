@@ -248,7 +248,7 @@ describe('recordInbound', () => {
   })
 
   it('a failure after the row is stored does not leave it receiving', async () => {
-    const run = db.query.getMockImplementation()!
+    const run = db.query.getMockImplementation() as (sql: string, p?: unknown[]) => unknown
     db.query.mockImplementation(async (sql: string, p?: unknown[]) => {
       if (sql.includes('INSERT INTO outreach_events')) throw new Error('db down')
       return run(sql, p)
