@@ -41,7 +41,7 @@ export async function showcaseGenerate(_owner: Owner, session: StudioSession, bo
   if (body?.expect !== 'paid' || Number(body.priceInr) !== priceInr) {
     return fail(`Your free design is used. Designing your page again costs ${inr(priceInr)} from your wallet.`, 409, { code: 'price_changed', priceInr })
   }
-  // The site's workspace pays, else the owner's active one (as for hosting); a draft with neither gets the workspace
+  // The site's workspace pays, else its business's (never another business's); a draft with neither gets the workspace
   // its first publish would give it, so its wallet can be topped up.
   const tenantId = (await showcaseWalletTenant(site)) ?? (await ensureShowcaseWorkspace(site).catch(() => null))
   if (!tenantId) return fail(`A redesign costs ${inr(priceInr)} from your workspace's wallet, and your workspace isn't ready yet. Try again in a moment.`, 402, { code: 'wallet_low', priceInr, topUpUrl: null })
