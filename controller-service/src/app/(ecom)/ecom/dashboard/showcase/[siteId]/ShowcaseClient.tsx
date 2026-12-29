@@ -135,7 +135,14 @@ export default function ShowcaseClient({
   const DONE: Record<HostingAct, string> = { publish: 'showcase.site.nowLive', autopay: 'showcase.site.autopaySet', renew_on: 'showcase.site.autopaySet', resume: 'showcase.site.liveAgain' }
   const onAct = (a: HostingAct, languages?: boolean) => act(a, t(DONE[a]), languages)
 
-  const languagesOn = !!multilingual && ['active', 'trial', 'awaiting_payment'].includes(multilingual.lineStatus ?? '')
+  const [ml, setMl] = useState(multilingual)
+  const languagesOn = !!ml && ['active', 'trial', 'awaiting_payment'].includes(ml.lineStatus ?? '')
+  // Taking the languages out can drop an open checkout: the step and its price follow.
+  async function languagesChanged(next: MultilingualState) {
+    setMl(next)
+    const res = await fetch(`/api/ecom/showcase/${s.id}/hosting${query}`).catch(() => null)
+    if (res?.ok) setS(await res.json())
+  }
 
   async function autopayOff() {
     const last = s.free ? s.trialEndsAt : s.paidUntil
@@ -225,7 +232,7 @@ export default function ShowcaseClient({
           onAct={onAct}
           editHref={editHref}
           subscribeHref={`/dashboard/billing/subscribe${query}`}
-          languages={multilingual && !languagesOn ? { priceInr: multilingual.priceInr || SHOWCASE_MULTILINGUAL_PRICE_INR, names } : null}
+          languages={ml && !languagesOn ? { priceInr: ml.priceInr || SHOWCASE_MULTILINGUAL_PRICE_INR, names } : null}
         />
 
         {revision && revisionFirst && (
@@ -279,12 +286,13 @@ export default function ShowcaseClient({
 
             {/* The custom design (showcase-custom) goes here once merged: <CustomDesignOffer siteId={s.id} tenantSlug={tenantSlug} /> */}
 
-            {multilingual && (
+            {ml && (
               <Reveal delay={0.07}>
                 <MultilingualCard
                   siteId={s.id}
                   tenantSlug={tenantSlug}
-                  initial={multilingual}
+                  initial={ml}
+                  onChange={languagesChanged}
                   languages={names}
                   startsOn={s.free ? s.trialEndsAt : null}
                   lead={paying && kind !== 'renew' ? { label: t('showcase.next.pay.action'), href: '#next-step' } : null}
@@ -333,7 +341,7 @@ export default function ShowcaseClient({
                   {(hosting.kind === 'trial_autopay' || hosting.kind === 'active') && (
                     <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-border-default pt-5">
                       <p className={rowText}>
-                        {hosting.kind === 'trial_autopay' && s.trialEndsAt ? t('showcase.site.firstCharge', { price: showcasePrice(s.priceInr), date: showcaseDay(s.trialEndsAt, locale) }) : t('showcase.site.monthlyCharge', { price: showcasePrice(s.priceInr) })}
+                        {hosting.kind === 'trial_autopay' && s.trialEndsAt ? t('showcase.site.firstCharge', { price: showcasePrice(s.monthlyInr), date: showcaseDay(s.trialEndsAt, locale) }) : t('showcase.site.monthlyCharge', { price: showcasePrice(s.monthlyInr) })}
                       </p>
                       <button type="button" onClick={autopayOff} disabled={!!busy} className={secondary}>
                         {busy === 'renew_off' && <Loader2 className="h-4 w-4 shrink-0 animate-spin" />} <Truncate>{t('showcase.actions.turnOffAutopay')}</Truncate>

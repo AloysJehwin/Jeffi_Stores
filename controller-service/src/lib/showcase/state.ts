@@ -4,7 +4,8 @@ import { getOwnerTenants, hasService } from '@/lib/tenant-registry'
 import { showcaseHost, showcasePreviewUrl, showcaseUrl } from '@/lib/showcase/host'
 import type { ShowcaseStatus } from '@/lib/showcase/types'
 import { showcaseBilling, showcaseLine, showcaseWalletTenant, type ShowcaseBilling } from './billing'
-import { couponView, currentSubscription, getBillingSubscription, isPaying, type LineCouponView } from '@controller/lib/billing/subscription'
+import { YEARLY_MULTIPLIER } from '@controller/lib/billing/lines'
+import { couponView, currentSubscription, getBillingSubscription, isPaying, type BillingSubscription, type LineCouponView } from '@controller/lib/billing/subscription'
 import { planPricesFor } from '@controller/lib/region/plan-prices'
 import { fromAmount } from '@controller/lib/region/plan-price-book'
 import { readTenantRegion } from '@controller/lib/region/tenant-region'
@@ -35,6 +36,9 @@ export interface ShowcaseConsoleState extends ShowcaseBilling {
   autopay: boolean
   /** Autopay the owner started but hasn't approved yet. */
   checkoutUrl: string | null
+  /** What the subscription holding the site charges a month, the languages on it too: what the owner approves and pays.
+   *  The site's own price while none holds it. */
+  monthlyInr: number
   /** An ending line's last day (autopay turned off). */
   endsAt: string | null
   /** A halted subscription's or a wallet line's deadline. */
@@ -62,6 +66,10 @@ export async function storePlanPrices(ownerId: string, tenantId: string | null):
   })
 }
 
+/** A subscription's month: its lines' share (a yearly one's too); one stored without lines, its amount. */
+const monthInr = (sub: BillingSubscription): number =>
+  (sub.lines.reduce((n, l) => n + (Number(l.amountPaise) || 0), 0) || (sub.interval === 'yearly' ? Math.round(sub.amountPaise / YEARLY_MULTIPLIER) : sub.amountPaise)) / 100
+
 /** The sites the console lists: the owner's, newest first, whichever workspace pays (a site's pages check ownership). */
 export const consoleShowcases = (ownerId: string): Promise<ShowcaseSiteRow[]> => listShowcasesByOwner(ownerId)
 
@@ -76,9 +84,12 @@ export async function showcaseConsoleState(site: ShowcaseSiteRow): Promise<Showc
   const coupon = couponView(line?.coupon, Date.now(), lineSub?.interval)
   // A coupon's free months run past the site's own trial: the line's end is when it pauses unless paid.
   const freeTo = coupon?.freeUntil && line?.status === 'trial' && line.trialEndsAt && (!site.trialEndsAt || Date.parse(line.trialEndsAt) > Date.parse(site.trialEndsAt)) ? line.trialEndsAt : null
+  const billing = showcaseBilling(freeTo ? { ...site, trialEndsAt: freeTo } : site, line)
+  const holding = lineSub && (lineSub.status === 'created' || isPaying(lineSub)) ? lineSub : null
   return {
     ...(coupon ? { coupon } : {}),
-    ...showcaseBilling(freeTo ? { ...site, trialEndsAt: freeTo } : site, line),
+    ...billing,
+    monthlyInr: holding ? monthInr(holding) : billing.priceInr,
     subscriptionStatus: sub?.status ?? null,
     autopay: isPaying(lineSub) && line?.status !== 'ending',
     checkoutUrl: lineSub?.status === 'created' ? lineSub.checkoutUrl : null,

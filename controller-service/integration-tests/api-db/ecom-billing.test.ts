@@ -330,6 +330,59 @@ describe.skipIf(!API_DB_ENABLED)('controller ecom billing API (real DB, owner se
     }
   })
 
+  it('languages taken out of a checkout nobody approved: it is dropped, and the next press asks the site’s price alone', async () => {
+    ownerSidCookie = sid
+    const ws = crypto.randomUUID()
+    const siteId = crypto.randomUUID()
+    const wsSlug = `${slug}-drop`
+    const mine = () => rz.created.filter(c => c.notes?.tenant_id === ws)
+    await cp.query(`INSERT INTO tenants (id, slug, display_name, status, service_types) VALUES ($1,$2,'API Test Showcase','active','{store}'::text[])`, [ws, wsSlug])
+    await cp.query(`INSERT INTO owner_tenants (owner_id, tenant_id) VALUES ($1,$2)`, [ownerId, ws])
+    await cp.query(
+      `INSERT INTO showcase_sites (id, tenant_id, owner_id, slug, status, page, published_at, trial_ends_at, paid_until)
+       VALUES ($1, $2, $3, $4, 'live', '{}'::jsonb, now(), now() + interval '3 days', now() + interval '3 days')`,
+      [siteId, ws, ownerId, `apitest-drop-${siteId.slice(0, 8)}`]
+    )
+    const params = { params: Promise.resolve({ siteId }) }
+    const hosting = (await import('@controller/app/api/(ecom)/ecom/showcase/[siteId]/hosting/route')).POST as any
+    const languages = (await import('@controller/app/api/(ecom)/ecom/showcase/[siteId]/multilingual/route')).POST as any
+    const post = async (route: any, path: string, body: unknown) =>
+      route(await apiRequest('POST', `http://localhost/api/ecom/showcase/${siteId}/${path}?tenant=${wsSlug}`, { body }), params)
+    const { showcaseConsoleState } = await import('@controller/lib/showcase/state')
+    const { getShowcaseById } = await import('@/lib/showcase/store')
+    const { nextStep } = await import('@controller/app/(ecom)/ecom/dashboard/showcase/next-step')
+    const state = async () => showcaseConsoleState((await getShowcaseById(siteId))!)
+    const amount = async (rzpId: string) => Number((await cp.query(`SELECT amount_paise FROM billing_subscriptions WHERE razorpay_subscription_id = $1`, [rzpId])).rows[0].amount_paise)
+    try {
+      // Autopay with more languages: one checkout for both, and the page says what it asks.
+      expect((await post(hosting, 'hosting', { action: 'autopay', languages: true })).status).toBe(402)
+      const first = mine()[0]
+      expect(await amount(first.id)).toBe(29900)
+      expect(await state()).toMatchObject({ priceInr: 200, monthlyInr: 299, checkoutUrl: `https://rzp.test/${first.id}` })
+
+      // The languages come out before it is approved: that checkout goes, the site waits for its payment again.
+      expect((await post(languages, 'multilingual', { action: 'remove' })).status).toBe(200)
+      expect(rz.cancelled).toContainEqual({ id: first.id, cancel_at_cycle_end: 0 })
+      expect((await cp.query(`SELECT status, is_current FROM billing_subscriptions WHERE razorpay_subscription_id = $1`, [first.id])).rows[0]).toEqual({ status: 'abandoned', is_current: false })
+      expect((await cp.query(`SELECT status, subscription_id FROM billing_lines WHERE tenant_id = $1 AND kind = 'showcase_site'`, [ws])).rows[0]).toEqual({ status: 'trial', subscription_id: null })
+      const after = await state()
+      expect(after).toMatchObject({ monthlyInr: 200, checkoutUrl: null })
+      expect(nextStep(after)).toBe('pay')
+
+      // The next press makes a new checkout for the site alone.
+      expect((await post(hosting, 'hosting', { action: 'autopay' })).status).toBe(402)
+      expect(mine()).toHaveLength(2)
+      expect(await amount(mine()[1].id)).toBe(20000)
+    } finally {
+      for (const t of ['razorpay_subscription_index', 'billing_charges', 'billing_lines', 'billing_subscriptions', 'settlement_ledger']) {
+        await cp.query(`DELETE FROM ${t} WHERE tenant_id = $1`, [ws]).catch(() => {})
+      }
+      await cp.query(`DELETE FROM showcase_sites WHERE id = $1`, [siteId]).catch(() => {})
+      await cp.query(`DELETE FROM owner_tenants WHERE tenant_id = $1`, [ws]).catch(() => {})
+      await cp.query(`DELETE FROM tenants WHERE id = $1`, [ws]).catch(() => {})
+    }
+  })
+
   // ── the store offer on a Showcase site ────────────────────────────────────
   it("offers a Showcase owner the store plans at the pricing page's prices, and an owner with a store none", async () => {
     const owner = crypto.randomUUID()

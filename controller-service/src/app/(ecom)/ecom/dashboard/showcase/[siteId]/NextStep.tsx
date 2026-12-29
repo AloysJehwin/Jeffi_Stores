@@ -37,7 +37,8 @@ export default function NextStep({ s, kind, busy, onAct, editHref, subscribeHref
   const [langs, setLangs] = useState(false)
   const day = (iso: string) => showcaseDay(iso, locale)
   const offerLanguages = kind === 'pay' && !!languages
-  const monthly = s.priceInr + (offerLanguages && langs ? languages!.priceInr : 0)
+  // An open checkout asks its subscription's month (languages taken along too); before it, the site and what is ticked.
+  const monthly = kind === 'finishPay' ? s.monthlyInr : s.priceInr + (offerLanguages && langs ? languages!.priceInr : 0)
 
   const button = (label: string, run: () => void, icon?: ReactNode) => (
     <button type="button" onClick={run} disabled={busy} className={PRIMARY}>
@@ -114,7 +115,7 @@ export default function NextStep({ s, kind, busy, onAct, editHref, subscribeHref
       break
     default:
       title = t('showcase.next.share.title')
-      body = s.free && s.autopay && s.trialEndsAt ? t('showcase.next.share.bodyFirst', { price: showcasePrice(s.priceInr), date: day(s.trialEndsAt) }) : t('showcase.next.share.body')
+      body = s.free && s.autopay && s.trialEndsAt ? t('showcase.next.share.bodyFirst', { price: showcasePrice(s.monthlyInr), date: day(s.trialEndsAt) }) : t('showcase.next.share.body')
       action = button(t('showcase.next.share.action'), share, <Share2 className="h-4 w-4 shrink-0" aria-hidden />)
   }
 

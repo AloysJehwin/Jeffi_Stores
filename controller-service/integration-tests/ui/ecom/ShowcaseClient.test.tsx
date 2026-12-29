@@ -17,7 +17,7 @@ const site = (over: Record<string, unknown> = {}) =>
   ({
     id: 's1', slug: 'acme', name: 'Acme Studio', status: 'live', pauseReason: null, host: 'acme.jeffi.site', url: 'https://acme.jeffi.site', previewUrl: 'https://acme.jeffi.site/?p=1',
     hasPage: true, publishedAt: '2026-11-01T00:00:00Z', paidUntil: '2026-12-15T00:00:00Z', renew: true, lastChargeError: null, unreadLeads: 0, subscriptionStatus: 'active',
-    autopay: true, checkoutUrl: null, endsAt: null, graceUntil: null, lineStatus: 'active', free: false, lapsed: false, priceInr: 200, trialEndsAt: null, ...over,
+    autopay: true, checkoutUrl: null, endsAt: null, graceUntil: null, lineStatus: 'active', free: false, lapsed: false, priceInr: 200, monthlyInr: 200, trialEndsAt: null, ...over,
   }) as any
 const trial = { lineStatus: 'trial', free: true, autopay: false, trialEndsAt: '2026-11-30T00:00:00Z' }
 const plans = [{ slug: 'pro', name: 'Pro', price: 3188, currency: 'INR' }, { slug: 'basic', name: 'Basic', price: 2081, currency: 'INR' }]
@@ -189,12 +189,33 @@ describe('ShowcaseClient', () => {
     )
   })
 
-  it('an unfinished payment leads back to Razorpay, with the price beside', () => {
-    view(site({ checkoutUrl: 'https://rzp.io/approve', autopay: false }))
+  it('an unfinished payment leads back to Razorpay, with the amount it asks beside (the languages taken along too)', () => {
+    view(site({ checkoutUrl: 'https://rzp.io/approve', autopay: false, monthlyInr: 299 }))
     expect(heading('Your payment isn’t finished')).toBeInTheDocument()
     expect(screen.getByText('Waiting for your payment')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Pay to keep your site live' })).toHaveAttribute('href', 'https://rzp.io/approve')
+    expect(screen.getByText('₹299/month')).toBeInTheDocument()
+  })
+
+  it('taking the languages out of an unfinished payment: the step asks again, at the site’s price, with the languages offered', async () => {
+    confirm.mockResolvedValue(true)
+    const off = { priceInr: 99, lineStatus: null, endsAt: null, checkoutUrl: null, active: false, canAdd: false }
+    const f = vi.fn<(...a: any[]) => any>(async (url: string) => ({ ok: true, json: async () => (String(url).includes('/multilingual') ? off : site({ ...trial, monthlyInr: 200 })) }))
+    vi.stubGlobal('fetch', f)
+    view(site({ ...trial, checkoutUrl: 'https://rzp.io/approve', monthlyInr: 299 }), null, { multilingual: { ...off, lineStatus: 'trial' } })
+    expect(screen.getByText('₹299/month')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('switch'))
+    expect(await screen.findByRole('button', { name: 'Pay to keep your site live' })).toBeInTheDocument()
+    expect(screen.queryAllByRole('link').some(a => a.getAttribute('href') === 'https://rzp.io/approve')).toBe(false)
     expect(screen.getByText('₹200/month')).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: /^Also show it in more languages/ })).toBeInTheDocument()
+    expect(sent(f).map((c: any[]) => String(c[0]))).toEqual(['/api/ecom/showcase/s1/multilingual?tenant=acme%20ws', '/api/ecom/showcase/s1/hosting?tenant=acme%20ws'])
+  })
+
+  it('with autopay set in the free days, the first charge is the whole subscription’s month', () => {
+    view(site({ ...trial, autopay: true, monthlyInr: 299 }))
+    expect(screen.getByText('Your first ₹299 is paid on 30 Nov 2026. Now share your site with your customers.')).toBeInTheDocument()
+    expect(screen.getByText('Autopay is set: the first ₹299/month is charged on 30 Nov 2026.')).toBeInTheDocument()
   })
 
   it('offers a store once the site has had enquiries, and the offer can be put away', async () => {

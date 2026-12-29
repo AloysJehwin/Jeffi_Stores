@@ -25,6 +25,7 @@ export default function MultilingualCard({
   languages,
   lead = null,
   startsOn = null,
+  onChange,
 }: {
   siteId: string
   tenantSlug: string
@@ -34,6 +35,8 @@ export default function MultilingualCard({
   lead?: { label: string; href: string } | null
   /** A line taken along in the site's free days starts with its first payment, on this day. */
   startsOn?: string | null
+  /** After a change: the page's own payment step may have moved with it. */
+  onChange?: (next: MultilingualState) => void
 }) {
   const t = useTranslations('controller.ecom.showcaseMultilingual')
   const locale = useLocale()
@@ -63,6 +66,7 @@ export default function MultilingualCard({
         return
       }
       setS(data)
+      onChange?.(data)
       showToast(action === 'add' ? t('added') : t('removed'), 'success')
     } catch {
       showToast(t('error'), 'error')
