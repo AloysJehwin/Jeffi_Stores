@@ -11,7 +11,7 @@ type Here = { kind: 'here'; id: string; tab: string; seen: number; app: boolean;
 export interface ChannelLike {
   postMessage(message: unknown): void
   close(): void
-  onmessage: ((event: { data: any }) => void) | null
+  onmessage: ((event: MessageEvent) => void) | null
 }
 
 const channel = (): ChannelLike | null => (typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(OPEN_CHANNEL))

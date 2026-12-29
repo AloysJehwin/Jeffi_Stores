@@ -11,6 +11,8 @@ type Log = {
   processed: number
   failed_count: number
   failures: any[]
+  changed_count?: number
+  changed_since?: any[]
   error: string | null
   snapshot: any
   value?: any

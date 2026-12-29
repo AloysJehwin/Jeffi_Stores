@@ -31,7 +31,7 @@ describe('captureAfter', () => {
   })
 
   it('reads dates as text, as the snapshot does', async () => {
-    const db = { query: vi.fn(async () => ({ rows: [] })) }
+    const db = { query: vi.fn(async (_sql: string, _p?: any[]) => ({ rows: [] })) }
     await captureAfter(db, 'products', [{ id: 'p1', before: { launch_date: null } }])
     expect(db.query.mock.calls[0][0]).toContain('t.launch_date::text AS launch_date')
   })
@@ -85,7 +85,7 @@ describe('restoreRow', () => {
 describe('countChanged', () => {
   it('counts the rows changed since and not back already, newest capture per row', async () => {
     const db = {
-      query: vi.fn(async (sql: string) => (sql.startsWith('SELECT DISTINCT k') ? { rows: [{ k: 'base_price' }, { k: 'mrp' }] } : { rows: [{ n: 3 }] })),
+      query: vi.fn(async (sql: string, _p?: any[]) => (sql.startsWith('SELECT DISTINCT k') ? { rows: [{ k: 'base_price' }, { k: 'mrp' }] } : { rows: [{ n: 3 }] })),
     }
     expect(await countChanged(db, 'log-1', 'products', 'products')).toBe(3)
     const [sql, params] = db.query.mock.calls[1]

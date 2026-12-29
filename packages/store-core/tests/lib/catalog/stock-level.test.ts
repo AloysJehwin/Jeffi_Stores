@@ -14,7 +14,7 @@ const plain = { productId: 'p1', variantId: null, subVariantId: null }
 // A client holding one line: its stock (read FOR UPDATE) and what all its shelves hold.
 function line(stock: number, shelved = 0) {
   return {
-    query: vi.fn(async (sql: string) => {
+    query: vi.fn(async (sql: string, _p?: any[]) => {
       if (sql.includes('FOR UPDATE')) return { rows: [{ inventory_quantity: String(stock) }] }
       if (sql.includes('SUM(quantity)')) return { rows: [{ q: String(shelved) }] }
       return { rows: [], rowCount: 1 }

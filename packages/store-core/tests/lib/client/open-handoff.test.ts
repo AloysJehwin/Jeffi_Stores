@@ -14,7 +14,7 @@ function bus() {
       onmessage: null,
       postMessage(m) {
         posted.push(m)
-        for (const o of [...ends]) if (o !== end) o.onmessage?.({ data: JSON.parse(JSON.stringify(m)) })
+        for (const o of [...ends]) if (o !== end) o.onmessage?.({ data: JSON.parse(JSON.stringify(m)) } as MessageEvent)
       },
       close() {
         ends.delete(end)

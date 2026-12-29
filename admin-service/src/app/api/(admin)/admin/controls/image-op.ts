@@ -108,7 +108,7 @@ const IMAGE_COLS = [
 ]
 
 async function acquire(o: ImageOptions, productId: string): Promise<Acquired> {
-  if (o.upload) return uploadProductImage(new File([await stagedBytes(o.upload.key)], o.upload.name, { type: o.upload.type }), productId)
+  if (o.upload) return uploadProductImage(new File([new Uint8Array(await stagedBytes(o.upload.key))], o.upload.name, { type: o.upload.type }), productId)
   const g = o.gallery!
   const c = await copyGalleryImageToProduct(g.s3_key, g.s3_thumbnail_key, productId)
   return {

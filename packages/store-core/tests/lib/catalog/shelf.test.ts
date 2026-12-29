@@ -181,7 +181,7 @@ describe('updateLocation', () => {
 // the shelf row locked by deleteEmptyStock.
 function txClient(o: { holds?: boolean; tracked?: any[]; row?: any } = {}) {
   const c = {
-    query: vi.fn(async (sql: string) => {
+    query: vi.fn(async (sql: string, _p?: any[]) => {
       if (sql.includes('AS holds')) return { rows: [{ holds: !!o.holds }] }
       if (sql.includes('SELECT DISTINCT ss.product_id')) return { rows: o.tracked ?? [] }
       if (sql.includes('FOR UPDATE OF ss')) return { rows: o.row ? [o.row] : [] }
@@ -192,7 +192,7 @@ function txClient(o: { holds?: boolean; tracked?: any[]; row?: any } = {}) {
   vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(c))
   return c
 }
-const sqlOf = (c: { query: any }) => c.query.mock.calls.map(([sql]: any[]) => String(sql))
+const sqlOf = (c: { query: any }): string[] => c.query.mock.calls.map(([sql]: any[]) => String(sql))
 
 describe('deleteLocation', () => {
   it('blocks when stock assigned', async () => {
