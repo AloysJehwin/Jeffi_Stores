@@ -100,6 +100,8 @@ describe('reports', () => {
       { kind: 'document', mime: 'application/x-unknown', name: 'x.bin', size: null, source: 'owner', conversationId: 'c1', messageId: null },
     ])
     expect(r.notify).toEqual({ state: 'refused', error: 'opted_out', at: NOW })
+    expect(r.reporter).toBe('c:w1')
+    expect(toReport({ id: 'r3', source: 'team', conversation_id: 'w1', channel: 'whatsapp', reported_at: NOW, reporter: 'p:919800000001' }).reporter).toBe('p:919800000001')
     expect(toReport({ id: 'r2', source: 'owner', conversation_id: 'c1', channel: 'chat', reported_at: NOW, media: 'oops' }).media).toEqual([])
   })
 
@@ -110,12 +112,19 @@ describe('reports', () => {
       return { rows: [] }
     })
     const media = Array.from({ length: MAX_MEDIA + 2 }, (_, i) => ({ kind: 'image' as const, mime: 'image/png', name: `p${i}.png`, size: 1, source: 'team' as const, conversationId: 'w1', messageId: `m${i}` }))
-    const input = { source: 'team' as const, conversationId: 'w1', ownerId: null, tenantId: null, channel: 'whatsapp' as const, excerpt: 'x'.repeat(MAX_EXCERPT + 50), media, reportedAt: null }
+    const input = { source: 'team' as const, conversationId: 'w1', tenantId: null, channel: 'whatsapp' as const, excerpt: 'x'.repeat(MAX_EXCERPT + 50), media, reportedAt: null }
     expect((await addReport(IID, input, actor))?.id).toBe('r9')
-    const args = calls('INSERT INTO support_incident_reports')[0][1]!
-    expect(args[6]).toHaveLength(MAX_EXCERPT)
-    expect(JSON.parse(args[7])).toHaveLength(MAX_MEDIA)
+    const [sql, args] = calls('INSERT INTO support_incident_reports')[0]
+    expect(sql).not.toContain('owner_id')
+    expect(args![5]).toHaveLength(MAX_EXCERPT)
+    expect(JSON.parse(args![6])).toHaveLength(MAX_MEDIA)
     expect(calls('first_reported_at = LEAST')).toHaveLength(1)
+    // The owner comes from the conversation: Help chat, a verified mail, or a verified phone, never a store's details.
+    const [owner, ownerArgs] = calls('SET owner_id = COALESCE(')[0]
+    expect(owner).toContain("r.channel IN ('chat', 'email')")
+    expect(owner).toContain('o.phone_verified_at IS NOT NULL')
+    expect(owner).not.toMatch(/tenant_kyc|store_profile/)
+    expect(ownerArgs).toEqual(['r9'])
 
     db.query.mockReset().mockResolvedValue({ rows: [] })
     expect(await addReport(IID, input, actor)).toBeNull()

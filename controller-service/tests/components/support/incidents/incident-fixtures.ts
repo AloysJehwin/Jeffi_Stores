@@ -15,7 +15,7 @@ export const media = (o: Partial<ReportMedia> = {}): ReportMedia => ({
 })
 
 export const report = (o: Partial<IncidentReport> = {}): IncidentReport => ({
-  id: 'r1', source: 'owner', conversationId: 'c1', ownerId: 'o1', tenantId: 't1', name: 'Test Owner', store: 'Test Store', channel: 'chat',
+  id: 'r1', source: 'owner', conversationId: 'c1', reporter: 'o:o1', ownerId: 'o1', tenantId: 't1', name: 'Test Owner', store: 'Test Store', channel: 'chat',
   excerpt: 'The checkout page shows an error', media: [], reportedAt: NOW, notify: null, ...o,
 })
 

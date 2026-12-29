@@ -20,6 +20,7 @@ import { NOW, report } from '../../../components/support/incidents/incident-fixt
 const author = { id: 'c-1', name: 'Test Member' }
 const told = { state: 'sent' as const, error: null, at: NOW }
 const sentOk = { ok: true, message: { id: 'm1', owner: { status: 'sent', error: null } }, target: { kind: 'owner', id: 'c1' } }
+const lead = (o: Parameters<typeof report>[0] = {}) => report({ source: 'team', conversationId: 'w1', reporter: 'p:919800000001', ownerId: null, channel: 'whatsapp', ...o })
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -55,13 +56,24 @@ describe('pickChannel', () => {
 
 describe('planNotice', () => {
   it('reaches each person once, however many of their conversations reported it', async () => {
-    store.listReports.mockResolvedValue([report({ id: 'r1' }), report({ id: 'r2', conversationId: 'c2', notify: told }), report({ id: 'r3', source: 'team', conversationId: 'w1', channel: 'whatsapp' })])
+    store.listReports.mockResolvedValue([report({ id: 'r1' }), report({ id: 'r2', conversationId: 'c2', notify: told }), lead({ id: 'r3' })])
     const plan = await planNotice('i1')
     expect(plan.map(publicTarget)).toEqual([
       { conversationId: 'c1', name: 'Test Owner', channel: 'chat', via: 'text', refusal: null, reports: 2, told: false },
       { conversationId: 'w1', name: 'Lead Person', channel: 'whatsapp', via: 'text', refusal: null, reports: 1, told: false },
     ])
     expect(plan[0].reportIds).toEqual(['r1', 'r2'])
+    expect(inbox.getPerson).toHaveBeenCalledWith('c1', { ids: ['c1', 'c2'], ownerId: 'o1' })
+    expect(inbox.getPerson).toHaveBeenCalledWith('w1', { ids: ['w1'], ownerId: null })
+  })
+
+  it('counts a number the inbox filed under an owner as a person of its own', async () => {
+    // The inbox puts both conversations under one person; only the owner's Help chat names them.
+    inbox.getPerson.mockResolvedValue(personDetail())
+    store.listReports.mockResolvedValue([report({ id: 'r1' }), report({ id: 'r2', conversationId: 'c9', reporter: 'p:919800000009', ownerId: null, channel: 'whatsapp', notify: told })])
+    const plan = await planNotice('i1')
+    expect(plan.map(t => [t.conversationId, t.reports, t.told])).toEqual([['c1', 1, false], ['c9', 1, true]])
+    expect(inbox.getPerson).toHaveBeenCalledWith('c9', { ids: ['c9'], ownerId: null })
   })
 
   it('keeps someone it cannot look up, by their conversation', async () => {
@@ -72,7 +84,7 @@ describe('planNotice', () => {
 })
 
 describe('sendNotice', () => {
-  beforeEach(() => store.listReports.mockResolvedValue([report({ id: 'r1' }), report({ id: 'r2', source: 'team', conversationId: 'w1', channel: 'whatsapp', notify: told })]))
+  beforeEach(() => store.listReports.mockResolvedValue([report({ id: 'r1' }), lead({ id: 'r2', notify: told })]))
 
   it('tells only who was not told yet, and stamps the incident', async () => {
     expect(await sendNotice('i1', 'It is fixed now', author)).toEqual({ sent: 1, failed: 0, refused: 0 })

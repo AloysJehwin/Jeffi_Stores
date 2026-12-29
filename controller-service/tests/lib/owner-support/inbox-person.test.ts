@@ -111,6 +111,18 @@ describe('getPerson', () => {
     expect(db.query.mock.calls.some(c => String(c[0]).includes('FROM owners o'))).toBe(false)
   })
 
+  it('in a scope: only those conversations, and no owner the inbox matched by number alone', async () => {
+    answerPerson({ items: [item({ src: 'owner', id: O2, ch_whatsapp: true, owner_id: OWNER, name: 'Lead Person', phone: '+15555550199', last_channel: 'whatsapp' })] })
+    owner.getConversation.mockResolvedValue(ownerConv({ id: O2 }))
+    owner.getConversationRow.mockResolvedValue({ id: O2, contact_phone: '+15555550199', wa_window_expires_at: null })
+    const p = await getPerson(O2, { ids: [O2], ownerId: null })
+    expect(String(db.query.mock.calls[0][0])).toContain('i.id = ANY($1::uuid[])')
+    expect(db.query.mock.calls[0][1]).toEqual([[O2]])
+    expect(p).toMatchObject({ name: 'Lead Person', email: null, ownerId: null, ownerConversationIds: [O2] })
+    expect(p!.channels.map(c => [c.channel, c.reachable])).toEqual([['whatsapp', true]])
+    expect(db.query.mock.calls.some(c => String(c[0]).includes('FROM owners o'))).toBe(false)
+  })
+
   it('"All" replies on the channel they last wrote on: here email; the ecom number for WhatsApp', async () => {
     answerPerson({
       items: [item({ src: 'owner', id: O1, ch_whatsapp: true, ch_email: true, owner_id: OWNER, phone: '+15555550123', last_channel: 'whatsapp' })],

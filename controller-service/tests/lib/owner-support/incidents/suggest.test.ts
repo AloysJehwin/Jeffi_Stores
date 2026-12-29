@@ -63,7 +63,7 @@ describe('matchesFor', () => {
 describe('reportFor', () => {
   it('carries what they last wrote and sent', async () => {
     expect(await reportFor(personDetail())).toEqual({
-      source: 'owner', conversationId: 'c1', ownerId: 'o1', tenantId: 't1', channel: 'chat', excerpt: 'payment error at checkout', media: [media()], reportedAt: NOW,
+      source: 'owner', conversationId: 'c1', tenantId: 't1', channel: 'chat', excerpt: 'payment error at checkout', media: [media()], reportedAt: NOW,
     })
   })
 
@@ -76,7 +76,7 @@ describe('reportFor', () => {
   it('falls back to their conversation when they wrote nothing yet', async () => {
     said.lastWords.mockResolvedValue(null)
     said.recentMedia.mockResolvedValue([])
-    expect(await reportFor(leadPerson())).toEqual({ source: 'team', conversationId: 'w1', ownerId: null, tenantId: null, channel: 'whatsapp', excerpt: null, media: [], reportedAt: null })
+    expect(await reportFor(leadPerson())).toEqual({ source: 'team', conversationId: 'w1', tenantId: null, channel: 'whatsapp', excerpt: null, media: [], reportedAt: null })
     expect(await reportFor(personDetail({ owner: null, team: null }))).toBeNull()
   })
 })

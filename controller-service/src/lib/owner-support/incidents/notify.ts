@@ -26,36 +26,37 @@ export function pickChannel(p: PersonDetail | null, reported: SupportChannel): P
   return { channel: state.channel, via: state.channel === 'whatsapp' && !state.windowOpen ? 'template' : 'text', refusal: null }
 }
 
-async function people(reports: IncidentReport[]): Promise<Map<string, PersonDetail | null>> {
-  const ids = [...new Set(reports.map(r => r.conversationId))]
-  const out = new Map<string, PersonDetail | null>()
-  for (let i = 0; i < ids.length; i += 8) {
-    const chunk = ids.slice(i, i + 8)
-    const found = await Promise.all(chunk.map(id => getPerson(id).catch(() => null)))
-    chunk.forEach((id, j) => out.set(id, found[j]))
+// Each person narrowed to the conversations they reported in, with the owner their reports name: never someone the
+// inbox only matched by number.
+async function people(groups: IncidentReport[][]): Promise<(PersonDetail | null)[]> {
+  const out: (PersonDetail | null)[] = []
+  for (let i = 0; i < groups.length; i += 8) {
+    const chunk = groups.slice(i, i + 8)
+    const scope = (rs: IncidentReport[]) => ({ ids: [...new Set(rs.map(r => r.conversationId))], ownerId: rs[0].ownerId })
+    out.push(...(await Promise.all(chunk.map(rs => getPerson(rs[0].conversationId, scope(rs)).catch(() => null)))))
   }
   return out
 }
 
-/** Who the notice would reach and how, one row per person. */
+/** Who the notice would reach and how, one row per person (the report's reporter key). */
 export async function planNotice(incidentId: string): Promise<Planned[]> {
-  const reports = await listReports(incidentId)
-  const found = await people(reports)
-  const byPerson = new Map<string, Planned>()
-  for (const r of reports) {
-    const person = found.get(r.conversationId) ?? null
-    const key = person?.key ?? `c:${r.conversationId}`
-    const told = r.notify?.state === 'sent'
-    const had = byPerson.get(key)
-    if (had) {
-      had.reportIds.push(r.id)
-      had.reports++
-      had.told = had.told && told
-      continue
+  const groups = new Map<string, IncidentReport[]>()
+  for (const r of await listReports(incidentId)) groups.set(r.reporter, [...(groups.get(r.reporter) ?? []), r])
+  const list = [...groups.values()]
+  const found = await people(list)
+  return list.map((rs, i) => {
+    const person = found[i]
+    const r = rs[0]
+    return {
+      conversationId: r.conversationId,
+      name: person?.name ?? r.name,
+      ...pickChannel(person, r.channel),
+      reports: rs.length,
+      told: rs.every(x => x.notify?.state === 'sent'),
+      person,
+      reportIds: rs.map(x => x.id),
     }
-    byPerson.set(key, { conversationId: r.conversationId, name: person?.name ?? r.name, ...pickChannel(person, r.channel), reports: 1, told, person, reportIds: [r.id] })
-  }
-  return [...byPerson.values()]
+  })
 }
 
 export const publicTarget = ({ person: _p, reportIds: _r, ...t }: Planned): NotifyTarget => t

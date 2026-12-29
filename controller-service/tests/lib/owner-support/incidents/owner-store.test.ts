@@ -53,6 +53,19 @@ describe('ownerIncidents', () => {
 })
 
 describe('owner access', () => {
+  it('counts only reports their conversation names them on, again on every read', async () => {
+    await ownerIncidents('o1')
+    await ownerReported('o1', IID)
+    await ownerFile('o1', IID, 'e2')
+    const [list, reported, file] = db.query.mock.calls.map(c => String(c[0]))
+    for (const [sql, p] of [[list, '$1'], [reported, '$1'], [file, '$3']]) {
+      expect(sql).toContain(`r.owner_id = ${p} AND COALESCE(`)
+      expect(sql).toContain("r.channel IN ('chat', 'email')")
+      expect(sql).toContain('o.phone_verified_at IS NOT NULL')
+      expect(sql).not.toMatch(/tenant_kyc|store_profile/)
+    }
+  })
+
   it('opens only their own file on a report of theirs', async () => {
     db.query.mockResolvedValueOnce({ rows: [{ file: { name: 'shot.png', mime: 'image/png', size: 20, key: 'support-incidents/i/owner/k' } }] })
     expect(await ownerFile('o1', IID, 'e2')).toEqual({ key: 'support-incidents/i/owner/k', name: 'shot.png', mime: 'image/png', size: 20 })

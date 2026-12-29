@@ -96,6 +96,9 @@ export interface IncidentReport {
   source: ReportSource
   /** Any conversation id opens the person in the inbox (?c=). */
   conversationId: string
+  /** Who the fix notice counts as one person: o:<owner the report names>, p:<number>, e:<address> or c:<conversation>. */
+  reporter: string
+  /** Only an owner the conversation itself names (see reportOwner), never a number found in a store's details. */
   ownerId: string | null
   tenantId: string | null
   name: string | null

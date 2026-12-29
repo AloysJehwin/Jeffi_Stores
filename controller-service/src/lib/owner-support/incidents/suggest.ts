@@ -56,7 +56,6 @@ export async function reportFor(person: PersonDetail, excerpt?: string | null, w
   return {
     source,
     conversationId,
-    ownerId: person.ownerId,
     tenantId: person.tenantId,
     channel: said?.channel ?? person.replyChannel ?? (source === 'team' ? 'whatsapp' : 'chat'),
     excerpt: excerpt?.trim() || said?.text || null,

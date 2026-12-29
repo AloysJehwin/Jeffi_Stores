@@ -1,6 +1,7 @@
 import 'server-only'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import type { SupportChannel } from '../types'
+import { reportOwner } from './owner-store'
 import {
   isOpen,
   MAX_EXCERPT,
@@ -196,8 +197,13 @@ export async function fileKey(incidentId: string, eventId: string): Promise<(Inc
   return f?.key ? { key: String(f.key), name: String(f.name ?? 'file'), mime: String(f.mime ?? 'application/octet-stream'), size: Number(f.size) || 0 } : null
 }
 
+// One person for the fix notice: the owner the report names, else the number they wrote from, else their address.
 const REPORT_SELECT = `
-  SELECT r.*, COALESCE(o.name, oc.contact_name, tw.contact_name, tc.owner_name, tw.phone) AS person_name, COALESCE(t.display_name, tc.business_name) AS store_name
+  SELECT r.*, COALESCE(o.name, oc.contact_name, tw.contact_name, tc.owner_name, tw.phone) AS person_name, COALESCE(t.display_name, tc.business_name) AS store_name,
+         CASE WHEN r.owner_id IS NOT NULL THEN 'o:' || r.owner_id::text
+              WHEN regexp_replace(COALESCE(oc.contact_phone, tw.phone, ''), '[^0-9]', '', 'g') <> '' THEN 'p:' || regexp_replace(COALESCE(oc.contact_phone, tw.phone, ''), '[^0-9]', '', 'g')
+              WHEN COALESCE(oc.contact_email, '') <> '' THEN 'e:' || lower(oc.contact_email)
+              ELSE 'c:' || r.conversation_id::text END AS reporter
     FROM support_incident_reports r
     LEFT JOIN owners o ON o.id = r.owner_id
     LEFT JOIN tenants t ON t.id = r.tenant_id
@@ -210,6 +216,7 @@ export function toReport(r: Row): IncidentReport {
     id: String(r.id),
     source: r.source as ReportSource,
     conversationId: String(r.conversation_id),
+    reporter: String(r.reporter ?? `c:${r.conversation_id}`),
     ownerId: r.owner_id ?? null,
     tenantId: r.tenant_id ?? null,
     name: r.person_name ?? null,
@@ -244,7 +251,6 @@ export async function listReports(incidentId: string): Promise<IncidentReport[]>
 export interface ReportInput {
   source: ReportSource
   conversationId: string
-  ownerId: string | null
   tenantId: string | null
   channel: SupportChannel
   excerpt: string | null
@@ -252,15 +258,19 @@ export interface ReportInput {
   reportedAt: string | null
 }
 
-/** Adds a conversation's report (once per incident) and moves the first report back if this one is older. */
+/**
+ * Adds a conversation's report (once per incident) and moves the first report back if this one is older. The owner it
+ * names comes from the conversation (reportOwner), never from the inbox's guess by number.
+ */
 export async function addReport(incidentId: string, rep: ReportInput, actor: Actor): Promise<IncidentReport | null> {
   const r = await pool().query(
-    `INSERT INTO support_incident_reports (incident_id, source, conversation_id, owner_id, tenant_id, channel, excerpt, media, reported_at, added_by_controller_user_id)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, COALESCE($9::timestamptz, now()), $10)
+    `INSERT INTO support_incident_reports (incident_id, source, conversation_id, tenant_id, channel, excerpt, media, reported_at, added_by_controller_user_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, COALESCE($8::timestamptz, now()), $9)
      ON CONFLICT (incident_id, source, conversation_id) DO NOTHING RETURNING id`,
-    [incidentId, rep.source, rep.conversationId, rep.ownerId, rep.tenantId, rep.channel, rep.excerpt?.slice(0, MAX_EXCERPT) ?? null, JSON.stringify(rep.media.slice(0, MAX_MEDIA)), rep.reportedAt, actor.id]
+    [incidentId, rep.source, rep.conversationId, rep.tenantId, rep.channel, rep.excerpt?.slice(0, MAX_EXCERPT) ?? null, JSON.stringify(rep.media.slice(0, MAX_MEDIA)), rep.reportedAt, actor.id]
   )
   if (!r.rows[0]) return null
+  await pool().query(`UPDATE support_incident_reports r SET owner_id = ${reportOwner('r')} WHERE r.id = $1`, [r.rows[0].id])
   await pool().query(
     `UPDATE support_incidents SET first_reported_at = LEAST(first_reported_at, (SELECT reported_at FROM support_incident_reports WHERE id = $2)) WHERE id = $1`,
     [incidentId, r.rows[0].id]

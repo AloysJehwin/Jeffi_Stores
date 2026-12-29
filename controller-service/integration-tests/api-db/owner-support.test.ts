@@ -2,7 +2,8 @@
 //
 // DB-backed (jeffi_test): the owner inbox's real SQL. Owner matching by KYC mobile and email, conversation reuse and
 // reopening, webhook dedupe, the inbox list (views, counts, search, cursor), team replies settling sent/failed with
-// delivery mocked (messaging-service never runs here), canned replies, trial extension, and the owner Help chat route.
+// delivery mocked (messaging-service never runs here), canned replies, trial extension, the owner Help chat route, and
+// which owner an incident report names.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import crypto from 'crypto'
 import { API_DB_ENABLED, requireTestDb } from '../../../packages/store-core/integration-tests/db/harness'
@@ -205,5 +206,52 @@ describe.skipIf(!API_DB_ENABLED)('owner support (real DB)', () => {
       { kind: 'welcome', available: true, reason: null },
       { kind: 'verification', available: true, reason: null },
     ])
+  })
+
+  it('an incident report names an owner only from their Help chat, a verified mail or their verified phone', async () => {
+    const incidents = await import('@controller/lib/owner-support/incidents/store')
+    const portal = await import('@controller/lib/owner-support/incidents/owner-store')
+    const notify = await import('@controller/lib/owner-support/incidents/notify')
+    const actor = { id: agentId, name: 'Test Member' }
+    const other = `+9197${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`
+    // Their store details list another number, which the inbox matches to them.
+    await cp.query(`UPDATE tenant_kyc SET store_profile = jsonb_build_object('whatsapp', $2::text) WHERE tenant_id = $1`, [tenantId, other])
+    expect(await store.findOwnerByPhone(other)).toMatchObject({ ownerId })
+    const conv = async (channel: string, contactPhone: string | null) => {
+      const r = await cp.query(
+        `INSERT INTO owner_support_conversations (owner_id, tenant_id, channel, contact_phone, reply_token) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+        [ownerId, tenantId, channel, contactPhone, crypto.randomBytes(12).toString('hex')]
+      )
+      convIds.push(String(r.rows[0].id))
+      return String(r.rows[0].id)
+    }
+    const fromNumber = await conv('whatsapp', other)
+    const chat = await conv('chat', null)
+    const open = (title: string) => incidents.createIncident({ title: `apitest-${tag} ${title}`, area: 'checkout', detail: null, severity: 'major', ownerId: null }, actor)
+    const rep = (conversationId: string, channel: 'whatsapp' | 'chat') => ({ source: 'owner' as const, conversationId, tenantId, channel, excerpt: 'Checkout fails', media: [], reportedAt: null })
+    const [a, b, c] = [await open('a'), await open('b'), await open('c')]
+    try {
+      expect((await incidents.addReport(a.id, rep(fromNumber, 'whatsapp'), actor))?.ownerId).toBeNull()
+      expect((await incidents.addReport(b.id, rep(fromNumber, 'whatsapp'), actor))?.ownerId).toBeNull()
+      expect((await incidents.addReport(b.id, rep(chat, 'chat'), actor))?.ownerId).toBe(ownerId)
+      // A report stored naming them anyway is checked again when they read.
+      await cp.query(`UPDATE support_incident_reports SET owner_id = $1 WHERE incident_id = $2`, [ownerId, a.id])
+      expect((await portal.ownerIncidents(ownerId)).map(i => i.id)).toEqual([b.id])
+      expect(await portal.ownerReported(ownerId, a.id)).toBeNull()
+      expect(await portal.ownerReported(ownerId, b.id)).toMatchObject({ number: b.number })
+      // The number and the owner are two people for the fix notice.
+      const reports = await incidents.listReports(b.id)
+      expect(reports.map(r => r.reporter).sort()).toEqual([`o:${ownerId}`, `p:${other.slice(1)}`])
+      expect((await notify.planNotice(b.id)).map(t => t.reports)).toEqual([1, 1])
+      // Once they verify that number, a report from it is theirs.
+      await cp.query(`UPDATE owners SET phone = $2, phone_verified_at = now() WHERE id = $1`, [ownerId, other])
+      expect((await incidents.addReport(c.id, rep(fromNumber, 'whatsapp'), actor))?.ownerId).toBe(ownerId)
+    } finally {
+      const ids = [a.id, b.id, c.id]
+      await cp.query(`DELETE FROM support_incident_reports WHERE incident_id = ANY($1::uuid[])`, [ids])
+      await cp.query(`DELETE FROM support_incident_events WHERE incident_id = ANY($1::uuid[])`, [ids])
+      await cp.query(`DELETE FROM support_incidents WHERE id = ANY($1::uuid[])`, [ids])
+      await cp.query(`UPDATE owners SET phone = NULL, phone_verified_at = NULL WHERE id = $1`, [ownerId])
+    }
   })
 })

@@ -9,12 +9,24 @@ const pool = () => controlPlanePool()
 type Row = Record<string, any>
 const iso = (v: unknown): string | null => (v == null ? null : new Date(v as string).toISOString())
 
+/**
+ * The owner a report names, as SQL over the report row `r`: the signed-in owner of a Help chat, the verified sender of a
+ * mail, or the owner whose verified phone is the number they wrote from. KYC numbers and a store's contact details don't
+ * count. Stored with the report and checked again on every read.
+ */
+export const reportOwner = (r: string) => `COALESCE(
+    (SELECT c.owner_id FROM owner_support_conversations c WHERE ${r}.source = 'owner' AND ${r}.channel IN ('chat', 'email') AND c.id = ${r}.conversation_id),
+    (SELECT o.id FROM owners o WHERE o.phone_verified_at IS NOT NULL AND o.phone = '+' || regexp_replace(COALESCE(
+      (SELECT c.contact_phone FROM owner_support_conversations c WHERE ${r}.source = 'owner' AND c.id = ${r}.conversation_id),
+      (SELECT t.phone FROM team_wa_conversations t WHERE ${r}.source = 'team' AND t.id = ${r}.conversation_id)), '[^0-9]', '', 'g')))`
+const theirs = (r: string, owner: string) => `${r}.owner_id = ${owner} AND ${reportOwner(r)} = ${owner}`
+
 /** The signed-in owner's reports, newest first, with what they added from the portal. */
 export async function ownerIncidents(ownerId: string): Promise<OwnerIncident[]> {
   const r = await pool().query(
     `SELECT DISTINCT ON (i.id) i.id, i.number, i.title, i.area, i.status, i.fixed_at, r.reported_at, r.excerpt
        FROM support_incident_reports r JOIN support_incidents i ON i.id = r.incident_id
-      WHERE r.owner_id = $1
+      WHERE ${theirs('r', '$1')}
       ORDER BY i.id, r.reported_at`,
     [ownerId]
   )
@@ -52,7 +64,7 @@ export async function ownerFile(ownerId: string, incidentId: string, eventId: st
   const r = await pool().query(
     `SELECT e.file FROM support_incident_events e
       WHERE e.id = $1 AND e.incident_id = $2 AND e.kind = 'owner_note' AND e.owner_id = $3 AND e.file IS NOT NULL
-        AND EXISTS (SELECT 1 FROM support_incident_reports r WHERE r.incident_id = e.incident_id AND r.owner_id = $3)`,
+        AND EXISTS (SELECT 1 FROM support_incident_reports r WHERE r.incident_id = e.incident_id AND ${theirs('r', '$3')})`,
     [eventId, incidentId, ownerId]
   )
   const f = r.rows[0]?.file
@@ -68,7 +80,7 @@ export async function ownerFileCount(ownerId: string, incidentId: string): Promi
 /** Whether the owner reported this incident (they may add to it). */
 export async function ownerReported(ownerId: string, incidentId: string): Promise<{ number: number; status: IncidentStatus } | null> {
   const r = await pool().query(
-    `SELECT i.number, i.status FROM support_incidents i WHERE i.id = $2 AND EXISTS (SELECT 1 FROM support_incident_reports r WHERE r.incident_id = i.id AND r.owner_id = $1)`,
+    `SELECT i.number, i.status FROM support_incidents i WHERE i.id = $2 AND EXISTS (SELECT 1 FROM support_incident_reports r WHERE r.incident_id = i.id AND ${theirs('r', '$1')})`,
     [ownerId, incidentId]
   )
   return r.rows[0] ? { number: Number(r.rows[0].number), status: r.rows[0].status as IncidentStatus } : null
