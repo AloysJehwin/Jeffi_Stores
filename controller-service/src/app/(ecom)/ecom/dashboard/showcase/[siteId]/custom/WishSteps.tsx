@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, type ChangeEvent, type KeyboardEvent } from 'react'
+import { useEffect, useRef, type ChangeEvent, type KeyboardEvent } from 'react'
 import { useTranslations } from 'next-intl'
 import { Camera, ImagePlus, Loader2, Plus, X } from 'lucide-react'
 import { UI_STYLES, type UiStyle } from '@/lib/site/studio/ui-styles'
@@ -54,6 +54,19 @@ export function ColoursStep({ colours, labelledBy, onChange }: { colours: string
   const add = (c: string) => onChange(colours.includes(c) || colours.length >= WISH_LIMITS.colours ? colours : [...colours, c.toLowerCase()])
   const drop = (c: string) => onChange(colours.filter(x => x !== c))
   const own = colours.filter(c => !SWATCHES.includes(c))
+  // The picker's own "change" comes once, as it closes; React's onChange would add every colour dragged through.
+  const picker = useRef<HTMLInputElement>(null)
+  const latest = useRef(add)
+  useEffect(() => {
+    latest.current = add
+  })
+  useEffect(() => {
+    const el = picker.current
+    if (!el) return
+    const picked = () => latest.current(el.value)
+    el.addEventListener('change', picked)
+    return () => el.removeEventListener('change', picked)
+  }, [])
   return (
     <>
       <div role="group" aria-labelledby={labelledBy} className="flex flex-wrap items-center gap-2">
@@ -66,7 +79,7 @@ export function ColoursStep({ colours, labelledBy, onChange }: { colours: string
         })}
         <label title={w('otherColour')} className="relative inline-flex h-9 w-9 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-dashed border-border-default text-foreground-secondary focus-within:ring-2 focus-within:ring-offset-2 max-md:h-control max-md:w-control">
           <Plus className="h-4 w-4" aria-hidden />
-          <input type="color" aria-label={w('otherColour')} onChange={e => add(e.target.value)} className="absolute inset-0 cursor-pointer opacity-0" />
+          <input ref={picker} type="color" aria-label={w('otherColour')} className="absolute inset-0 cursor-pointer opacity-0" />
         </label>
       </div>
       {own.length > 0 && (

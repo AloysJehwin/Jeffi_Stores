@@ -72,7 +72,11 @@ describe('WishesForm, one question after the other', () => {
     expect((looks[2] as HTMLButtonElement).disabled).toBe(true)
     next()
     for (const c of ['#1d4ed8', '#b91c1c']) fireEvent.click(screen.getByRole('button', { name: c }))
-    fireEvent.change(screen.getByLabelText('Another colour'), { target: { value: '#123456' } })
+    const own = screen.getByLabelText('Another colour')
+    // Dragging through the picker adds nothing; the colour it closes on is added once.
+    for (const v of ['#111111', '#222222']) fireEvent.input(own, { target: { value: v } })
+    expect(screen.queryByText('#111111')).toBeNull()
+    fireEvent.change(own, { target: { value: '#123456' } })
     fireEvent.click(screen.getByRole('button', { name: '#15803d' }))
     expect(screen.getByRole('button', { name: '#15803d' }).getAttribute('aria-pressed')).toBe('false')
     expect(screen.getByText('#123456')).toBeTruthy()
