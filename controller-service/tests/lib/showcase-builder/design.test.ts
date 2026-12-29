@@ -34,9 +34,9 @@ vi.mock('@/lib/site/studio/ai', () => ({ askJson: vi.fn(), StudioBudgetError: cl
 vi.mock('@controller/lib/showcase-builder/write-words', () => ({ writeWords: vi.fn(), rewriteWord: vi.fn() }))
 vi.mock('@controller/lib/showcase-builder/change-site', () => ({ changeSite: vi.fn() }))
 
-import { versionOf } from '@/lib/site/themes/showcase'
+import { versionOf, type SectionKind } from '@/lib/site/themes/showcase'
 import { designPreviewSession, runDesignAction } from '@controller/lib/showcase-builder/design-actions'
-import { moveSection, recipeOf, refitDesign, setWord, showSection, useDesign, useSection } from '@controller/lib/showcase-builder/design'
+import { moveSection, placed, recipeOf, refitDesign, setWord, showSection, useDesign, useSection } from '@controller/lib/showcase-builder/design'
 import { firstDesign, pickDesign } from '@controller/lib/showcase-builder/pick'
 import { left, leftOf, SHOWCASE_SITE_BUDGET_INR } from '@controller/lib/showcase-builder/budget'
 
@@ -174,6 +174,20 @@ describe('changing the worn design, without AI', () => {
     expect((await useDesign(h.site, 'custom:rev-1')).ok).toBe(true)
     expect(recipeOf(h.session)!.id).toBe('custom:rev-1')
     expect((await useDesign(h.site, 'custom:rev-2')).ok).toBe(false)
+  })
+})
+
+describe('placed', () => {
+  const order: SectionKind[] = ['header', 'opening', 'services', 'reviews', 'questions', 'contact', 'footer']
+  it('moves a section one place, first, last or next to another; the header stays first and the footer last', () => {
+    expect(placed(order, 'reviews', -1)).toEqual(['header', 'opening', 'reviews', 'services', 'questions', 'contact', 'footer'])
+    expect(placed(order, 'services', 1)).toEqual(['header', 'opening', 'reviews', 'services', 'questions', 'contact', 'footer'])
+    expect(placed(order, 'questions', 'first')).toEqual(['header', 'opening', 'questions', 'services', 'reviews', 'contact', 'footer'])
+    expect(placed(order, 'services', 'last')).toEqual(['header', 'opening', 'reviews', 'questions', 'contact', 'services', 'footer'])
+    expect(placed(order, 'questions', { before: 'services' })).toEqual(['header', 'opening', 'questions', 'services', 'reviews', 'contact', 'footer'])
+    expect(placed(order, 'services', { after: 'questions' })).toEqual(['header', 'opening', 'reviews', 'questions', 'services', 'contact', 'footer'])
+    for (const [kind, to] of [['opening', -1], ['contact', 1], ['header', 1], ['reviews', { before: 'header' }], ['reviews', { after: 'footer' }], ['steps', 'first'], ['reviews', { before: 'steps' }]] as const)
+      expect(placed(order, kind, to)).toBeNull()
   })
 })
 

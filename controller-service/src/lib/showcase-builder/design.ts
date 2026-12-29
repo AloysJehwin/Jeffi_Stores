@@ -228,15 +228,30 @@ export async function showSection(site: ShowcaseSiteRow, kind: SectionKind, show
   return wearDesign(site, w.session, { ...w.recipe, hide: shown ? hide : [...hide, kind] })
 }
 
-/** A kind one place up (-1) or down (+1) among the sections; the header stays first and the footer last. */
-export async function moveSection(site: ShowcaseSiteRow, kind: SectionKind, by: -1 | 1): Promise<DesignResult> {
+/** Where a section goes: one place up (-1) or down (+1), first or last among the sections, or next to another kind. */
+export type Place = -1 | 1 | 'first' | 'last' | { before: SectionKind } | { after: SectionKind }
+
+/** The order with a kind at its new place, or null where it cannot go: the header stays first, the footer last, and "first" is after the opening. */
+export function placed(order: SectionKind[], kind: SectionKind, to: Place): SectionKind[] | null {
+  const pinned = (k?: SectionKind) => k === 'header' || k === 'footer'
+  const i = order.indexOf(kind)
+  if (i < 0 || pinned(kind)) return null
+  const rest = order.filter(k => k !== kind)
+  let at: number
+  if (to === -1 || to === 1) at = !order[i + to] || pinned(order[i + to]) ? -1 : i + to
+  else if (to === 'first') at = rest.findIndex(k => k !== 'header' && k !== 'opening')
+  else if (to === 'last') at = rest.includes('footer') ? rest.indexOf('footer') : rest.length
+  else if ('before' in to) at = to.before === 'header' ? -1 : rest.indexOf(to.before)
+  else at = to.after === 'footer' || !rest.includes(to.after) ? -1 : rest.indexOf(to.after) + 1
+  return at < 0 ? null : [...rest.slice(0, at), kind, ...rest.slice(at)]
+}
+
+/** A kind moved among the sections (placed); the page drawn once. */
+export async function moveSection(site: ShowcaseSiteRow, kind: SectionKind, to: Place): Promise<DesignResult> {
   const w = await worn(site)
   if (!w) return NO_DESIGN
-  const order = sectionRows(w.design, w.recipe, w.session.pages?.[SHOWCASE_PAGE_KEY], whatItHas(site)).map(r => r.kind)
-  const i = order.indexOf(kind)
-  const j = i + by
-  if (i < 0 || kind === 'header' || kind === 'footer' || j < 0 || j >= order.length || order[j] === 'header' || order[j] === 'footer') return { ok: false, status: 400, error: 'That section cannot move there.' }
-  ;[order[i], order[j]] = [order[j], order[i]]
+  const order = placed(sectionRows(w.design, w.recipe, w.session.pages?.[SHOWCASE_PAGE_KEY], whatItHas(site)).map(r => r.kind), kind, to)
+  if (!order) return { ok: false, status: 400, error: 'That section cannot move there.' }
   return wearDesign(site, w.session, { ...w.recipe, order })
 }
 

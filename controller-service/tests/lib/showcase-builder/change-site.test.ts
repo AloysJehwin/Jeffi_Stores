@@ -88,7 +88,8 @@ vi.mock('@controller/lib/showcase-builder/pictures', () => ({
 }))
 
 import { cleanContent } from '@/lib/showcase/clean'
-import { showcaseDesign, type SectionKind } from '@/lib/site/themes/showcase'
+import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
+import { showcaseDesign, versionOf, type SectionKind } from '@/lib/site/themes/showcase'
 import { changeSite, routeByRules, styleSite } from '@controller/lib/showcase-builder/change-site'
 import { recipeOf, useDesign } from '@controller/lib/showcase-builder/design'
 import { claimFree, writeWords } from '@controller/lib/showcase-builder/write-words'
@@ -113,6 +114,11 @@ beforeEach(async () => {
   await useDesign(h.site, 'glass-local', { colours: 'mint' })
 })
 
+const kinds = () => {
+  const page = h.session.pages[SHOWCASE_PAGE_KEY]
+  return page.order.map((id: string) => versionOf(page.blocks[id])?.kind)
+}
+
 const ctx = { look: 'glass', shown: ['header', 'opening', 'services', 'questions', 'contact', 'footer'] as SectionKind[], hidden: [] as SectionKind[] }
 
 describe('routeByRules', () => {
@@ -131,6 +137,18 @@ describe('routeByRules', () => {
     expect(routeByRules('the button should say "Order now"', ctx)).toEqual({ action: 'text', key: 'cta', text: 'Order now' })
     expect(routeByRules('use a photo of fresh bread instead', ctx)).toEqual({ action: 'photo', subject: 'fresh bread' })
     expect(routeByRules('add an online booking calendar', ctx)).toBeNull()
+  })
+
+  it('tells a section added or moved, and the opening hours from the opening', () => {
+    expect(routeByRules('can we add a reviews section', ctx)).toEqual({ action: 'show', kind: 'reviews' })
+    expect(routeByRules('we want the steps too', ctx)).toEqual({ action: 'show', kind: 'steps' })
+    expect(routeByRules('put the questions above the services', ctx)).toEqual({ action: 'move', kind: 'questions', to: { before: 'services' } })
+    expect(routeByRules('the services should come after the questions', ctx)).toEqual({ action: 'move', kind: 'services', to: { after: 'questions' } })
+    expect(routeByRules('move the questions up', ctx)).toEqual({ action: 'move', kind: 'questions', to: -1 })
+    expect(routeByRules('put the services at the bottom of the page', ctx)).toEqual({ action: 'move', kind: 'services', to: 'last' })
+    expect(routeByRules('move the questions to the top', ctx)).toEqual({ action: 'move', kind: 'questions', to: 'first' })
+    expect(routeByRules('bring back the questions', { ...ctx, shown: ctx.shown.filter(k => k !== 'questions'), hidden: ['questions'] })).toEqual({ action: 'show', kind: 'questions' })
+    expect(routeByRules('move the opening hours to the top', ctx)).toBeNull()
   })
 })
 
@@ -215,7 +233,38 @@ describe('changeSite', () => {
     expect(r.done.said).toMatch(/dashboard/)
   })
 
-  it('keeps a wish no design can do for a custom design and says so; an unclear one is not kept', async () => {
+  it('adds a section the design lacks, moves one next to another and says plainly what cannot be done, without AI', async () => {
+    let r = await changeSite(h.site, 'can we have the steps too', 'call')
+    expect(r.done).toMatchObject({ what: 'section', label: 'the steps', ok: true, said: 'The steps are on the page now.' })
+    expect(kinds()).toContain('steps')
+    r = await changeSite(h.site, 'put the questions above the services')
+    expect(r.done).toMatchObject({ ok: true, said: 'The questions are before the services now.' })
+    expect(kinds().indexOf('questions')).toBe(kinds().indexOf('services') - 1)
+    r = await changeSite(h.site, 'add a gallery')
+    expect(r.done).toMatchObject({ label: 'the work photos', ok: false, said: 'The work photos can show once the site has three photos of the work.' })
+    expect(kinds()).not.toContain('work')
+    r = await changeSite(h.site, 'show the questions differently')
+    expect(r.done).toMatchObject({ ok: false, said: 'The questions are shown the only way this design has.' })
+    r = await changeSite(h.site, 'remove the FAQ')
+    expect(r.done.said).toBe('The questions are taken off the page.')
+    r = await changeSite(h.site, 'bring back the questions')
+    expect(r.done).toMatchObject({ ok: true, said: 'The questions are on the page again.' })
+    expect(kinds()).toContain('questions')
+    expect(h.calls).toHaveLength(0)
+  })
+
+  it('notes a wish for a design made just for them only while that design is on sale', async () => {
+    h.answers.push({ action: 'none' }, { action: 'none' })
+    expect((await changeSite(h.site, 'add an online booking calendar', 'portal')).done.said).toBe('That is not possible with the ready-made designs. Your wish is noted with your site.')
+    vi.stubEnv('SHOWCASE_CUSTOM_DESIGN', 'on')
+    try {
+      expect((await changeSite(h.site, 'add a chat window', 'portal')).done.said).toMatch(/noted for a design made just for you/)
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
+  it('keeps a wish no design can do with the site and says so; an unclear one is not kept', async () => {
     h.answers.push({ action: 'none' }, { action: 'paint' })
     const r = await changeSite(h.site, 'add an online booking calendar with payments', 'call')
     expect(r.done).toMatchObject({ ok: false, noted: true })
