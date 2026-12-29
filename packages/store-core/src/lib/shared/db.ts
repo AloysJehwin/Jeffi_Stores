@@ -103,9 +103,7 @@ function buildDefaultPool(): Pool {
       config.connectionString = cleanUrl
       const certPath = repoPath('certs', 'global-bundle.pem')
       if (!fs.existsSync(certPath)) {
-        throw new Error(
-          `RDS TLS certificate not found at ${certPath}. Download from https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem`
-        )
+        throw new Error('RDS TLS certificate not found at certs/global-bundle.pem. Download from https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem')
       }
       config.ssl = { rejectUnauthorized: true, ca: fs.readFileSync(certPath).toString() }
     } else {

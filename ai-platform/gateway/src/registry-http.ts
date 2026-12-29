@@ -114,6 +114,6 @@ export async function handleRegistryTest(body: unknown, deps: RegistryHttpDeps):
     const r = await cp.test()
     return result(r.ok, scrub(r.message, def, env), r.models ? { models: r.models.slice(0, 200) } : {})
   } catch (err) {
-    return result(false, scrub(err instanceof Error ? err.message : String(err), def, env))
+    return result(false, scrub(err instanceof Error ? err.message : 'the test failed', def, env))
   }
 }

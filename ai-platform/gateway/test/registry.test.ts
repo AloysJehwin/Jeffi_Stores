@@ -394,7 +394,10 @@ describe('GET /v1/registry, reload and test', () => {
     const boom = new ProviderRegistry({ create: def => ({ ...fake(def), test: async () => { throw new Error('boom sk-secret-value') } }) })
     boom.apply([row()])
     const r = await handleRegistryTest({ slug: 'openrouter' }, { registry: boom, configured: {} })
-    expect(r.ok).toBe(false)
-    expect(r.message).not.toContain('sk-secret-value')
+    expect(r).toMatchObject({ ok: false, message: 'boom [redacted]' })
+    // Thrown without being an Error: only that it failed is told.
+    const odd = new ProviderRegistry({ create: def => ({ ...fake(def), test: async () => { throw { inner: 'state' } } }) })
+    odd.apply([row()])
+    expect(await handleRegistryTest({ slug: 'openrouter' }, { registry: odd, configured: {} })).toMatchObject({ ok: false, message: 'the test failed' })
   })
 })
