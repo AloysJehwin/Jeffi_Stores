@@ -3,6 +3,8 @@ import { parsePastedReviews } from '@/lib/showcase/reviews-paste'
 import { initialsOf, testimonialViews } from '@/lib/showcase/views'
 import { cleanFacts, factStats, isFactLabel, OTHER_SOURCE } from '@/lib/site/studio/facts'
 import { emptyShowcaseContent } from '@/lib/showcase/types'
+import { cleanContent } from '@/lib/showcase/clean'
+import { needsOf } from '@/lib/site/themes/showcase/needs'
 
 // Reviews pasted as text: name, stars, date and source as given, words unchanged, nothing made up.
 
@@ -88,6 +90,23 @@ describe('a pasted review on the page', () => {
     const [a, b] = testimonialViews({ ...emptyShowcaseContent(), reviews: [{ name: 'Asha Raman', quote: 'Lovely', date: '2 months ago', source: 'Google' }, { name: 'Asha Raman', quote: 'Again' }] })
     expect(a).toMatchObject({ initials: 'AR', date: '2 months ago', rating: null, stars: '' })
     expect(b.tone).toBe(a.tone)
+  })
+
+  it('keeps a review the owner took off without showing it, puts it back when asked, and gives no stars nobody chose', () => {
+    const two = [{ name: 'Asha Raman', quote: 'Lovely', rating: 5 }, { name: 'Ravi K', quote: 'Kind people' }]
+    const shown = cleanContent({ reviews: two })
+    expect(shown.reviews[1]).toEqual({ name: 'Ravi K', quote: 'Kind people' })
+    const off = cleanContent({ reviews: [{ ...two[0], hidden: true }, two[1]] })
+    expect(off.reviews).toHaveLength(2)
+    expect(off.reviews[0].hidden).toBe(true)
+    expect(testimonialViews(off).map(r => r.name)).toEqual(['Ravi K'])
+    // The page's sections count only what shows: one review left and no stars.
+    expect(needsOf({ name: 'Sample Bakes' } as never, off)).not.toEqual(expect.arrayContaining(['reviews2']))
+    expect(needsOf({ name: 'Sample Bakes' } as never, off)).not.toEqual(expect.arrayContaining(['rating']))
+    const back = cleanContent({ reviews: off.reviews.map(r => ({ ...r, hidden: false })) })
+    expect(back.reviews.some(r => 'hidden' in r)).toBe(false)
+    expect(testimonialViews(back)).toHaveLength(2)
+    expect(needsOf({ name: 'Sample Bakes' } as never, back)).toEqual(expect.arrayContaining(['reviews2', 'rating']))
   })
 })
 

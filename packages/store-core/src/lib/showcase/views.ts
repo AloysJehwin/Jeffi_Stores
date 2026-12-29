@@ -222,7 +222,7 @@ export function initialsOf(name: string): string {
 
 export const testimonialViews = (c: ShowcaseContent, minRating = 1): TestimonialView[] =>
   (c.reviews ?? [])
-    .filter(r => text(r?.name) && text(r?.quote))
+    .filter(r => !r?.hidden && text(r?.name) && text(r?.quote))
     .map(r => {
       const rating = typeof r.rating === 'number' && r.rating >= 1 && r.rating <= 5 ? Math.round(r.rating) : null
       const name = text(r.name, 80)

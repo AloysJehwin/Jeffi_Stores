@@ -68,6 +68,8 @@ export interface ShowcaseReview {
   avatar?: string | null
   /** When it was written, as the review says it ("2 months ago", "12 Mar 2024"). */
   date?: string
+  /** Taken off the page by the owner: never shown, kept so it can come back (and so a lead's reviews are not put back). */
+  hidden?: boolean
 }
 
 export interface ShowcaseStat {
