@@ -1,4 +1,4 @@
-// label: Every way to reach them on soft paper tiles that always fill their rows, then the form on its own card
+// label: Every way to reach them on soft paper tiles, then the form on its own card
 // needs:
 // facts: phone, email, address, hours
 export default function Section() {

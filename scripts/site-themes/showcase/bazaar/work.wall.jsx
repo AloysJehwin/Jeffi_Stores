@@ -1,4 +1,4 @@
-// label: A tight wall of the work's pictures, the first large, each name on a small dark badge
+// label: A tight wall of the work's pictures, the first large, names on dark badges
 // needs: work3
 export default function Section() {
   return (

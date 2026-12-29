@@ -4476,7 +4476,10 @@
         "name": "Nombre",
         "source": "Dónde lo dijeron",
         "sourcePlaceholder": "p. ej., Google",
-        "review": "Reseña"
+        "review": "Reseña",
+        "hide": "Ocultar esta reseña",
+        "hidden": "Reseñas ocultas ({count})",
+        "showAgain": "Mostrar de nuevo"
       },
       "stats": {
         "title": "Cifras",

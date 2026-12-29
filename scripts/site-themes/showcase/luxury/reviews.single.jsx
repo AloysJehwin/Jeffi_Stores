@@ -1,4 +1,4 @@
-// label: One review set large in the light serif and centred on a dark band, the author in small capitals under a short rule
+// label: One review set large in the light serif, centred on a dark band
 // needs:
 export default function Section() {
   return (

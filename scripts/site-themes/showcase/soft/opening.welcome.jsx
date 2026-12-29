@@ -1,4 +1,4 @@
-// label: A welcome on a pastel band: the logo, or else the initial, in a large white circle, the headline centred under it with the lead, the actions and the maker's line
+// label: A welcome on a pastel band: the logo or initial in a white circle, the headline
 // needs:
 export default function Section() {
   return (

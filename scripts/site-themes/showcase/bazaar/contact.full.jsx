@@ -1,4 +1,4 @@
-// label: Every way to reach them on compact outlined tiles that fill their rows, then the form in its own panel
+// label: Every way to reach them on compact outlined tiles, then the form below
 // needs:
 // facts: phone, email, address, hours
 export default function Section() {

@@ -1,4 +1,4 @@
-// label: A dark footer: the name centred in spaced capitals, the closing line, the sections between thin rules, the socials, the year and back to top
+// label: A dark footer: the name centred in spaced capitals, the sections between rules
 // needs:
 export default function Section() {
   return (

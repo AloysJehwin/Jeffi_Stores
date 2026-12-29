@@ -1,4 +1,4 @@
-// label: Services as a board of solid blocks in turning colours, bright, loud and dark, one to a row on a phone, two from small screens and three on wide ones, the last row always closed
+// label: Services as a board of solid blocks in turning colours
 // needs:
 // facts:
 export default function Section() {

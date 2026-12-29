@@ -1,4 +1,4 @@
-// label: A rounded floating bar with the name beside a tilted logo tile, the sections and the main button
+// label: A rounded floating bar with the name beside a tilted logo tile and the button
 // needs:
 export default function Section() {
   return (

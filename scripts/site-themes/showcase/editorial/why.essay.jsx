@@ -1,4 +1,4 @@
-// label: Three reasons as a short essay in three ruled columns, each paragraph opening with its heading run in, no boxes and no icons
+// label: Three reasons as a short essay in three ruled columns, no boxes or icons
 // needs:
 export default function Section() {
   return (

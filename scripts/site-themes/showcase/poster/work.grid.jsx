@@ -1,4 +1,4 @@
-// label: Pictures of the work in a tight wall of hard-edged tiles of mixed sizes on a dark band, each title on a loud strip along the tile's foot; the rows always close
+// label: The work in a tight wall of hard-edged tiles, each title on a loud strip
 // needs: work3
 // facts:
 export default function Section() {

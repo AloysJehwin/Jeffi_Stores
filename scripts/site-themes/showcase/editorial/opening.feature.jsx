@@ -1,4 +1,4 @@
-// label: A feature spread: a tall picture with its caption beside the headline; on a phone the headline first, then the picture edge to edge
+// label: A feature spread: a tall captioned picture beside the headline
 // needs: photo
 export default function Section() {
   return (

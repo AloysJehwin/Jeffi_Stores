@@ -1,4 +1,4 @@
-// label: A pastel footer: the name and its closing line centred, the sections as soft rounded links, then the socials, the year and back to top
+// label: A pastel footer: the name and closing line centred, the sections as soft links
 // needs:
 export default function Section() {
   return (

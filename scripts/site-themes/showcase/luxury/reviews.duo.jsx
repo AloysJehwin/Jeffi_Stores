@@ -1,4 +1,4 @@
-// label: Up to four reviews in two columns under thin rules on a light page, an odd last one centred across both
+// label: Up to four reviews in two columns under thin rules
 // needs:
 export default function Section() {
   return (

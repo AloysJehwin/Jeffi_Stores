@@ -1,4 +1,4 @@
-// label: The logo, or else the initial, as a monogram in a thin double square frame set on a hairline, the headline centred under it on a dark band
+// label: The logo or initial as a monogram in a thin square frame, the headline under it
 // needs:
 export default function Section() {
   return (

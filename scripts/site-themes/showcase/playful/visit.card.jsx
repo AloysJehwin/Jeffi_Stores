@@ -1,4 +1,4 @@
-// label: Where to find them on a bright rounded card with a pin sticker and the directions link
+// label: A bright rounded card with a pin sticker, the address and the directions
 // needs: map
 // facts: address, hours
 export default function Section() {

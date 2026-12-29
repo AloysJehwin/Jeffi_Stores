@@ -1,4 +1,4 @@
-// label: Numbers giant in the display type and the loud colour on a dark band under a thick bright rule, two to a row on a phone and all in one row on wide screens, always filling the row
+// label: Numbers giant in the display type and the loud colour on a dark band
 // needs: numbers2
 // facts:
 export default function Section() {

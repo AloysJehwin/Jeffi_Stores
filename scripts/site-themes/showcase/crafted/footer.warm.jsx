@@ -1,4 +1,4 @@
-// label: A warm dark footer: the name with its closing line, the sections beside it, then the socials, the year and back to top under a stitched line
+// label: A warm dark footer: the name, the sections, the socials under a stitched line
 // needs:
 export default function Section() {
   return (

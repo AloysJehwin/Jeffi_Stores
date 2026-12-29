@@ -1,4 +1,4 @@
-// label: Where to find them: the address large on a strong colour block with the directions button, the hours on a tinted panel beside it
+// label: The address large on a strong block with directions, the hours beside it
 // needs: map
 // facts: address, hours
 export default function Section() {

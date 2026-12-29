@@ -1,4 +1,4 @@
-// label: Reviews as handwritten notes pinned to a board, the words in italic, falling into columns of their own heights
+// label: Reviews as handwritten notes pinned to a board, in columns of their own height
 // needs:
 export default function Section() {
   return (

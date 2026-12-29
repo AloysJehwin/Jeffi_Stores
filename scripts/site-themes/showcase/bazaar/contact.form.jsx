@@ -1,4 +1,4 @@
-// label: The ways to reach them as compact solid rows, call first, beside the form in an outlined panel
+// label: Compact solid rows for each way to reach them, call first, beside the form
 // needs:
 // facts: phone, email
 export default function Section() {

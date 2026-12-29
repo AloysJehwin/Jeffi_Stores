@@ -1,4 +1,4 @@
-// label: A tall portrait picture beside the headline centred in light capitals on a dark band; on a phone the picture comes first, full width
+// label: A tall portrait picture beside the headline in light capitals on a dark band
 // needs: photo
 export default function Section() {
   return (

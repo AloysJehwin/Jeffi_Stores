@@ -1,4 +1,4 @@
-// label: Three steps joined by a soft dotted path, each number in a pastel circle: centred columns on wide screens, a gentle path down the side on a phone
+// label: Three steps joined by a soft dotted path, each number in a pastel circle
 // needs:
 export default function Section() {
   return (

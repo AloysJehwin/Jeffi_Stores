@@ -1,4 +1,4 @@
-// label: A magazine cover: the headline large over a full-width picture with a byline under it, the lead as a standfirst on a dark band
+// label: A magazine cover: the headline large over a full-width picture
 // needs: photo
 export default function Section() {
   return (

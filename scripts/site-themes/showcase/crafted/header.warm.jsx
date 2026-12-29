@@ -1,4 +1,4 @@
-// label: The name in the serif beside a small round logo, the main action as a rounded button, the sections in a quiet italic row between stitched lines; on a phone a stitched line under the bar and a menu button beside the action that opens them as a list
+// label: The name in the serif beside a round logo, the sections between stitched lines
 // needs:
 export default function Section() {
   return (

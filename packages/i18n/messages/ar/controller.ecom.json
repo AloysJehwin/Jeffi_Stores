@@ -4476,7 +4476,10 @@
         "name": "الاسم",
         "source": "مكان نشر المراجعة",
         "sourcePlaceholder": "مثال: Google",
-        "review": "مراجعة"
+        "review": "مراجعة",
+        "hide": "إخفاء هذه المراجعة",
+        "hidden": "المراجعات المخفية ({count})",
+        "showAgain": "إظهار مجددًا"
       },
       "stats": {
         "title": "الأرقام",

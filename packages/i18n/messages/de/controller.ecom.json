@@ -4476,7 +4476,10 @@
         "name": "Name",
         "source": "Wo die Bewertung abgegeben wurde",
         "sourcePlaceholder": "z. B. Google",
-        "review": "Bewertung"
+        "review": "Bewertung",
+        "hide": "Diese Bewertung ausblenden",
+        "hidden": "Ausgeblendete Bewertungen ({count})",
+        "showAgain": "Wieder anzeigen"
       },
       "stats": {
         "title": "Zahlen",

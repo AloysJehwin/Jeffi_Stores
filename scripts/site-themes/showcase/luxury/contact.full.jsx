@@ -1,4 +1,4 @@
-// label: Every way to reach them as a centred two-column directory between thin rules, then the form in a thin frame, on a light page
+// label: A centred directory of the ways to reach them between thin rules, then the form
 // needs:
 // facts: phone, email, address, hours
 export default function Section() {

@@ -1,4 +1,4 @@
-// label: One review as a large pull quote on a dark band, the heading set quietly beside it
+// label: One review as a large pull quote on a dark band
 // needs:
 export default function Section() {
   return (

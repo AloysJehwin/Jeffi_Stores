@@ -1,4 +1,4 @@
-// label: A solid dark bar: the name in tall capitals at the start, the main action as a loud square button at the end, the sections as a row of capitals; on a phone a square menu button beside the action opens them as a list of big capitals
+// label: A solid dark bar: the name in tall capitals, a loud square button at the end
 // needs:
 // facts:
 export default function Section() {

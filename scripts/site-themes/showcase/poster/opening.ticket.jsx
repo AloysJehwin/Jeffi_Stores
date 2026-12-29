@@ -1,4 +1,4 @@
-// label: A ticket: a bright block between thick dark bands holds the headline, the lead and the two actions; the tagline and the place sit on tear-off stubs past a dashed cut, along the bottom on a phone and down the side on wide screens
+// label: A ticket: the headline on a bright block, the tagline on tear-off stubs
 // needs:
 // facts:
 export default function Section() {

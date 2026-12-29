@@ -1,4 +1,4 @@
-// label: A wide picture as a banner, then a strong colour block with the headline beside the lead and the actions, the maker's line in small badges
+// label: A wide picture as a banner over a strong colour block with the headline
 // needs: photo
 export default function Section() {
   return (

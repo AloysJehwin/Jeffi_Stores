@@ -1,4 +1,4 @@
-// label: A warm split: the headline and the two actions beside a tall picture with softly cut corners, the maker's line under a stitched rule
+// label: A warm split: the headline beside a tall picture with softly cut corners
 // needs: photo
 export default function Section() {
   return (

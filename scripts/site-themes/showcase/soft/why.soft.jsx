@@ -1,4 +1,4 @@
-// label: Three reasons in one rounded pastel panel on the white page, the heading at the start and the reasons beside it as a calm list, each led by a check in a small white circle
+// label: Three reasons in one rounded pastel panel, each led by a check in a circle
 // needs:
 export default function Section() {
   return (

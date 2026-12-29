@@ -1,4 +1,4 @@
-// label: A line between heavy double rules asking to get in touch, with the main button under it
+// label: A line between heavy double rules asking to get in touch, a button under it
 // needs:
 export default function Section() {
   return (

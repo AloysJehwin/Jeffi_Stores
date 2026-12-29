@@ -1,4 +1,4 @@
-// label: A colophon on a dark band: the name, the closing line, the sections between rules, the socials, the year and back to top
+// label: A colophon on a dark band: the name, the sections between rules, the socials
 // needs:
 export default function Section() {
   return (

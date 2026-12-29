@@ -1,4 +1,4 @@
-// label: The ways to reach them as a quiet ruled list beside the form in a thin frame on a light page
+// label: A quiet ruled list of the ways to reach them beside the form in a thin frame
 // needs:
 // facts: phone, email
 export default function Section() {

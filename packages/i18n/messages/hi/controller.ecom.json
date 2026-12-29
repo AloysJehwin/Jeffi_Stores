@@ -4457,7 +4457,10 @@
         "name": "नाम",
         "source": "उन्होंने यह कहाँ कहा",
         "sourcePlaceholder": "जैसे: Google",
-        "review": "समीक्षा"
+        "review": "समीक्षा",
+        "hide": "यह समीक्षा छिपाएँ",
+        "hidden": "छिपाई गई समीक्षाएँ ({count})",
+        "showAgain": "फिर से दिखाएँ"
       },
       "stats": {
         "title": "आँकड़े",

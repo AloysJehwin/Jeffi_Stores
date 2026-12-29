@@ -4457,7 +4457,10 @@
         "name": "పేరు",
         "source": "వారు ఎక్కడ చెప్పారు",
         "sourcePlaceholder": "ఉదా. Google",
-        "review": "రివ్యూ"
+        "review": "రివ్యూ",
+        "hide": "ఈ రివ్యూను దాచండి",
+        "hidden": "దాచిన రివ్యూలు ({count})",
+        "showAgain": "మళ్లీ చూపించండి"
       },
       "stats": {
         "title": "అంకెలు",

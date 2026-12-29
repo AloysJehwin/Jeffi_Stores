@@ -1,4 +1,4 @@
-// label: A letter on a sheet of paper: a large serif headline, the lead with a drop cap, signed with the name in italic
+// label: A letter on a sheet of paper: a large serif headline and a drop cap
 // needs:
 export default function Section() {
   return (

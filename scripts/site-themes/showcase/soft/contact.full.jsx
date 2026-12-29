@@ -1,4 +1,4 @@
-// label: Every way to reach them on pastel rounded tiles that fill their rows, then the form in its own white rounded card
+// label: Every way to reach them on pastel rounded tiles, then the form in a white card
 // needs:
 // facts: phone, email, address, hours
 export default function Section() {

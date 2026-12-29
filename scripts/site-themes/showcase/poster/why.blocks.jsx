@@ -1,4 +1,4 @@
-// label: Three reasons as three colour blocks of falling size, bright, loud and dark, pasted at stepped heights on wide screens and stepped in from alternate sides on a phone
+// label: Three reasons as colour blocks of falling size at stepped heights
 // needs:
 // facts:
 export default function Section() {

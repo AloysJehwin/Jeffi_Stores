@@ -1,4 +1,4 @@
-// label: Three reasons in stitched panels: the first large and tinted, the other two beside it, one above the other
+// label: Three reasons in stitched panels, the first large and tinted
 // needs:
 export default function Section() {
   return (

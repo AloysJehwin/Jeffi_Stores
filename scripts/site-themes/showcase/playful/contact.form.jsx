@@ -1,4 +1,4 @@
-// label: Ways to reach them as chunky tilted pills beside the form on a bright backing card
+// label: Ways to reach them as chunky tilted pills beside the form on a bright card
 // needs:
 // facts: phone, email
 export default function Section() {

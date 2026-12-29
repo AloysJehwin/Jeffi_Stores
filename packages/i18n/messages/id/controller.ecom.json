@@ -4476,7 +4476,10 @@
         "name": "Nama",
         "source": "Tempat ulasan diberikan",
         "sourcePlaceholder": "mis. Google",
-        "review": "Ulasan"
+        "review": "Ulasan",
+        "hide": "Sembunyikan ulasan ini",
+        "hidden": "Ulasan tersembunyi ({count})",
+        "showAgain": "Tampilkan lagi"
       },
       "stats": {
         "title": "Angka",

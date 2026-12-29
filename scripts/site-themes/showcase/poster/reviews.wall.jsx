@@ -1,4 +1,4 @@
-// label: Reviews as a wall of solid blocks in turning colours, loud, bright and light, on a dark band; one to a row on a phone, two from small screens and three on wide ones, the last row always closed
+// label: Reviews as a wall of solid blocks in turning colours on a dark band
 // needs:
 // facts:
 export default function Section() {

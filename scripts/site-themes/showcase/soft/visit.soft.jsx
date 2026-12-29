@@ -1,4 +1,4 @@
-// label: Where to find them in one pastel rounded card on the white page: the address with a rounded directions button and the hours side by side, stacked on a phone
+// label: One pastel rounded card with the address, a rounded directions button, hours
 // needs: map
 // facts: address, hours
 export default function Section() {

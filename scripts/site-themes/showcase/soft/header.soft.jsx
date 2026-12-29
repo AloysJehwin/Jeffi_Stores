@@ -1,4 +1,4 @@
-// label: A light header: the logo in a soft circle and the name, the main action as a small rounded button, the sections as a quiet row of soft links; on a phone a round menu button beside the action opens them as a list
+// label: A light header: the logo in a soft circle, the name and a small rounded button
 // needs:
 export default function Section() {
   return (

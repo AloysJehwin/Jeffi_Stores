@@ -1,4 +1,4 @@
-// label: The headline centred over three rounded pictures in a row like goods laid out on a market table, the middle one raised
+// label: The headline over three rounded pictures laid out like goods on a table
 // needs: photos3
 export default function Section() {
   return (

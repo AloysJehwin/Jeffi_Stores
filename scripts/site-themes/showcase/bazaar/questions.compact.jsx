@@ -1,4 +1,4 @@
-// label: Questions as compact outlined rows that fold open, two columns wide, the first open
+// label: Questions as compact outlined rows that fold open, two columns wide
 // needs:
 export default function Section() {
   return (

@@ -1,4 +1,4 @@
-// label: The work's pictures with soft rounded corners in a calm mosaic on a pastel band, each name on a small white pill
+// label: The work's pictures with soft rounded corners in a calm mosaic
 // needs: work3
 export default function Section() {
   return (

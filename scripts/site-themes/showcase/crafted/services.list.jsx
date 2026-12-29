@@ -1,4 +1,4 @@
-// label: Services written on one paper price board, each name and price joined by a dotted line, the board in two columns when the list is long
+// label: Services on one paper price board, each name and price joined by dots
 // needs:
 export default function Section() {
   return (

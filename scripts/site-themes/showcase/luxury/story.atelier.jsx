@@ -1,4 +1,4 @@
-// label: The story in a narrow column beside a tall picture on a light page, its first line in spaced capitals; without a picture it stands centred alone
+// label: The story in a narrow column beside a tall picture, its first line in capitals
 // needs: story
 export default function Section() {
   return (

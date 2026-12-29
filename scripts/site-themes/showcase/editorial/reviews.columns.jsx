@@ -1,4 +1,4 @@
-// label: Reviews in two ruled columns like a newspaper page, the last one across when the count is odd
+// label: Reviews in two ruled columns like a newspaper page
 // needs: reviews2
 export default function Section() {
   return (

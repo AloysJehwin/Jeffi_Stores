@@ -1,4 +1,4 @@
-// label: A front page in columns: the headline across, the lead as a standfirst under a heavy rule, the page's sections as a contents list beside it
+// label: A front page: the headline across, the sections as a contents list
 // needs:
 export default function Section() {
   return (

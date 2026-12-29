@@ -24,7 +24,8 @@ export default function Section() {
 }
 ```
 
-- `label`: one line on what it looks like (shown to the person choosing).
+- `label`: one line on what it looks like (shown to the person choosing), at most 80 characters: the page check
+  drops a code section with a longer label, and the generator refuses one.
 - `needs`: what the business must have for it to look as meant: `photo` (one picture), `photos3`, `work3` (three
   pictures of their work), `reviews2`, `rating`, `hours`, `map` (an address), `prices` (most services priced),
   `services3`, `story`, `numbers2`. A business without it gets another version of the same kind.

@@ -1,4 +1,4 @@
-// label: One review shouted huge in the display type on a loud block, the heading as a dark sticker above it and the name, the source and the rating under a thick rule
+// label: One review shouted huge in the display type on a loud block
 // needs:
 // facts:
 export default function Section() {

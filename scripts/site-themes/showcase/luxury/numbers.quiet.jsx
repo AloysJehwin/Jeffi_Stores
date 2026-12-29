@@ -1,4 +1,4 @@
-// label: Numbers large in the light serif with small capital labels on a dark band, thin rules between them, two to a row on a phone
+// label: Numbers large in the light serif with small capital labels on a dark band
 // needs: numbers2
 export default function Section() {
   return (

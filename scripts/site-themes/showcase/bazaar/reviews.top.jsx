@@ -1,4 +1,4 @@
-// label: The best review large on a bright block, up to two more beside it in outlined cards; one alone fills the row
+// label: The best review large on a bright block, up to two more beside it
 // needs:
 export default function Section() {
   return (

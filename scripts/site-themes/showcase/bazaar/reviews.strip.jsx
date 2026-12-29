@@ -1,4 +1,4 @@
-// label: A dark strip with the heading at the start and a swipeable row of compact white review cards
+// label: A dark strip with the heading and a row of white review cards to swipe
 // needs:
 export default function Section() {
   return (

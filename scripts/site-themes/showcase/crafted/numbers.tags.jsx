@@ -1,4 +1,4 @@
-// label: Numbers on paper tags with a punched hole, laid in a row on a dark band and always filling it
+// label: Numbers on paper tags with a punched hole, in a row on a dark band
 // needs: numbers2
 export default function Section() {
   return (

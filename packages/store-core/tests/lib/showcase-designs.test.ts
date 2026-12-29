@@ -129,6 +129,13 @@ describe('a design as a page doc', () => {
     expect(again!.order).not.toEqual(doc!.order)
   }, 60_000)
 
+  for (const d of DESIGNS)
+    it(`${d.id}: keeps every section of a full business through the page check`, async () => {
+      const has = needsOf(RICH, RICH_CONTENT)
+      const doc = await designPage(d.id, { has })
+      expect(doc!.order.map(id => versionOf(doc!.blocks[id])?.id)).toEqual(designSections(d, { has }).map(s => s.id))
+    }, 120_000)
+
   it('knows no design it was not given', async () => {
     expect(await designPage('nope', { has: [] })).toBeNull()
     expect(versionOf({ props: { version: 'glass/nope' } })).toBeNull()
@@ -153,4 +160,33 @@ describe('every design drawn', () => {
         expect(root.querySelector('#contact'), `${at}: contact`).not.toBeNull()
       }
     }, 120_000)
+})
+
+describe('a gallery under an opening with a picture', () => {
+  const has = needsOf(RICH, RICH_CONTENT)
+
+  it('leaves out the work the opening shows, and only then', () => {
+    let skipped = 0
+    for (const d of DESIGNS) {
+      const page = designSections(d, { has })
+      const work = page.find(v => v.kind === 'work')
+      if (!work) continue
+      const picture = /<BusinessPicture\b/.test(page.find(v => v.kind === 'opening')!.source)
+      expect(work.source.includes('skipFirst={'), d.id).toBe(picture)
+      if (picture) skipped++
+    }
+    expect(skipped).toBeGreaterThan(0)
+  })
+
+  it('draws without the first picture while three or more remain', async () => {
+    const source = (skip: number) => `export default function Section() { return (<section id="work"><Work limit={7} skipFirst={${skip}}>{w => <Image src={w.image} alt={w.title} aspect="1:1" />}</Work></section>) }`
+    const pictures = async (skip: number, content = RICH_CONTENT) => [...(await drawPage([source(skip)], viewOf(RICH, content))).root.querySelectorAll('img')].map(i => i.getAttribute('src') ?? '')
+    const first = (list: string[]) => list.filter(s => s.includes('/work1.')).length
+    const all = await pictures(0)
+    expect(first(all)).toBe(1)
+    const rest = await pictures(1)
+    expect(first(rest)).toBe(0)
+    expect(rest).toHaveLength(all.length - 1)
+    expect(await pictures(1, { ...RICH_CONTENT, work: RICH_CONTENT.work!.slice(0, 3) })).toHaveLength(3)
+  })
 })

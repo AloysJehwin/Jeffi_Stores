@@ -1,4 +1,4 @@
-// label: Services as an index between hairline rules beside a held heading, the price set at the end of the line
+// label: Services as an index between hairline rules, the price at the line's end
 // needs:
 export default function Section() {
   return (

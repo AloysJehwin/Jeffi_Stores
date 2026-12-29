@@ -1,4 +1,4 @@
-// label: A dark footer with the name huge over the closing line, the sections in tall capitals and the socials as loud stickers under a thick bright rule, then the year and back to top
+// label: A dark footer with the name huge, the sections in tall capitals, loud stickers
 // needs:
 // facts:
 export default function Section() {

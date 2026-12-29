@@ -1,4 +1,4 @@
-// label: Numbers in a ruled box like a data panel on a dark band, the cells always filling their row
+// label: Numbers in a ruled box like a data panel on a dark band
 // needs: numbers2
 export default function Section() {
   return (

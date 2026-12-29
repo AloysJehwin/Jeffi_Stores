@@ -4476,7 +4476,10 @@
         "name": "Nom",
         "source": "Où l'avis a été publié",
         "sourcePlaceholder": "ex. Google",
-        "review": "Avis"
+        "review": "Avis",
+        "hide": "Masquer cet avis",
+        "hidden": "Avis masqués ({count})",
+        "showAgain": "Afficher à nouveau"
       },
       "stats": {
         "title": "Chiffres clés",

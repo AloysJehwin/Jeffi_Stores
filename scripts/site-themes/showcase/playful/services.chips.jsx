@@ -1,4 +1,4 @@
-// label: Services as big rounded chips that wrap and fill each row, the price on a sticker on each
+// label: Services as big rounded chips that wrap and fill each row, prices on stickers
 // needs:
 export default function Section() {
   return (

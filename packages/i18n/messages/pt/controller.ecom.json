@@ -4476,7 +4476,10 @@
         "name": "Nome",
         "source": "Onde foi publicada",
         "sourcePlaceholder": "ex.: Google",
-        "review": "Avaliação"
+        "review": "Avaliação",
+        "hide": "Ocultar esta avaliação",
+        "hidden": "Avaliações ocultas ({count})",
+        "showAgain": "Mostrar de novo"
       },
       "stats": {
         "title": "Números",

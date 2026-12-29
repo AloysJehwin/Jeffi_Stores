@@ -1,4 +1,4 @@
-// label: The first service as a big bright feature block, with its picture when it has one, and the rest as a tight list between thick rules beside it on wide screens and under it on a phone
+// label: The first service as a big bright feature, the rest as a tight list
 // needs:
 // facts:
 export default function Section() {

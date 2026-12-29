@@ -1,4 +1,4 @@
-// label: Services as tall picture cards on a dark band, the name centred under each; a service without a picture stands in a thin frame instead
+// label: Services as tall picture cards on a dark band, the name centred under each
 // needs:
 export default function Section() {
   return (

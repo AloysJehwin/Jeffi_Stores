@@ -1,4 +1,4 @@
-// label: Reviews as letters to the editor, one under another between rules, each signed with the name
+// label: Reviews as letters to the editor between rules, each signed
 // needs:
 export default function Section() {
   return (

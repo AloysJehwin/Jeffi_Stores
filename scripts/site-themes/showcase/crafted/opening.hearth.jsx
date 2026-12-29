@@ -1,4 +1,4 @@
-// label: A warm dark band with the maker's mark in a stitched round stamp, the headline centred under it and the maker's line below the actions
+// label: A warm dark band, the maker's mark in a stitched stamp, the headline under it
 // needs:
 export default function Section() {
   return (

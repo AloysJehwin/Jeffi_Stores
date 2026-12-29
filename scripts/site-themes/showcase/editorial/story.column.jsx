@@ -1,4 +1,4 @@
-// label: The story in a column with a drop cap, a captioned picture beside it when there is one
+// label: The story in a column with a drop cap, a captioned picture beside it
 // needs: story
 export default function Section() {
   return (

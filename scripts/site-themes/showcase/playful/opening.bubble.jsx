@@ -1,4 +1,4 @@
-// label: The headline in a big rounded speech bubble among playful dots, said by the business below it
+// label: The headline in a big rounded speech bubble among playful dots
 // needs:
 export default function Section() {
   return (

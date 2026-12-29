@@ -1,4 +1,4 @@
-// label: Three reasons in centred columns with thin vertical rules between them on a light page; on a phone they stack between thin rules
+// label: Three reasons in centred columns with thin vertical rules between them
 // needs:
 export default function Section() {
   return (

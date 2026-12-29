@@ -1,4 +1,4 @@
-// label: The headline centred on the white page with large pastel round shapes drifting behind it, the two rounded actions and the maker's line as soft chips
+// label: The headline centred on white with large pastel shapes drifting behind it
 // needs:
 export default function Section() {
   return (
