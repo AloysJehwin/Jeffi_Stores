@@ -251,9 +251,11 @@ describe('what is already on file', () => {
     const site = { previewStarted: true, previewSent: true, tools: ['startPreview', 'sendLink'] }
     const p = renderSystemPrompt(s, ctx({ ...site, linkSentAt: new Date(NOW.getTime() - 5 * 60_000).toISOString(), liveAsked: true, design: 'designing' }))
     expect(p).toContain('its link went to their WhatsApp 5 minutes ago. Never ask whether you may send it.')
-    expect(p).toContain('- Going live: they already said yes. It goes live by itself as soon as the design is done')
+    expect(p).toContain('- Going live: they already said yes. It goes live by itself as soon as its texts and pictures are filled in')
     expect(p).toContain('Never ask again whether it should go live')
-    expect(p).toContain('- Design: still being made; it shows on the same link when it is done. Never say it is ready.')
+    // The design they see stays: only its texts and pictures are still coming, and no other design is promised.
+    expect(p).toContain('- Design: the one on their link; only its texts and pictures are still being filled in, and they show there when done. Never say they are ready, and never promise that a different or better design is coming.')
+    expect(p).not.toMatch(/still being made|design is done/)
     expect(renderSystemPrompt(s, ctx({ ...site, design: 'ready' }))).toContain('- Design: ready, on their link.')
     const live = renderSystemPrompt(s, ctx({ ...site, published: true, liveAsked: true, design: 'ready' }))
     expect(live).toContain('- Preview site: already live. Asked for the live link, call sendLink with kind live')

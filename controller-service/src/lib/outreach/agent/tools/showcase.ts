@@ -175,14 +175,17 @@ function ownedNote(): string {
   return `${OWNED} What they said is saved for the team. On their Showcase dashboard they can switch to any ready-made design and colours, free and as often as they like, and change the words.${custom} Do not promise a redesign from the call.`
 }
 
+// A run only fills in texts and pictures (build/run.ts): the design they see stays.
+const NO_OTHER_DESIGN = 'Never promise that a different or better design is coming.'
+
 /** What the agent can rely on about the design, in its own words. */
 function designNote(design: string, aiDown: boolean | undefined, needsWhat: boolean, owned?: boolean): string {
   if (owned) return ownedNote()
-  if (design === 'designing') return 'The full design is being made now and will show on the preview.'
-  if (design === 'ready') return 'The full design is on the preview.'
-  if (aiDown) return 'AI design is unavailable right now. The preview shows the ready-made design with their details, which can go live as it is. Do not promise the full design.'
-  if (needsWhat) return 'No full design yet: it starts once you know what their business does.'
-  return 'No full design yet; the preview shows the ready-made design, which can go live as it is.'
+  if (design === 'designing') return `The design is the one on the preview; only its texts and pictures are still being filled in, and they show on the same link when done. ${NO_OTHER_DESIGN}`
+  if (design === 'ready') return `The design is the one on the preview, with its texts and pictures filled in. ${NO_OTHER_DESIGN}`
+  if (aiDown) return `The design is the one on the preview, with their details, and it can go live as it is. Its texts and pictures cannot be filled in right now: do not promise them. ${NO_OTHER_DESIGN}`
+  if (needsWhat) return `The design is the one on the preview; its texts and pictures are filled in once you know what their business does. ${NO_OTHER_DESIGN}`
+  return `The design is the one on the preview, with their details, and it can go live as it is. ${NO_OTHER_DESIGN}`
 }
 
 const addDetailsArgs = z.object({
