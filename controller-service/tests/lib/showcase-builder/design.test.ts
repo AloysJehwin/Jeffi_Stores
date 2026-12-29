@@ -349,6 +349,14 @@ describe('the portal\'s design actions', () => {
     expect(h.site.content.typed).toBeUndefined()
   })
 
+  it('tells the page whether the site is live, where texts show to visitors at once', async () => {
+    const draft = await runDesignAction(h.site, { action: 'start' })
+    expect(draft.ok && draft.state.live).toBe(false)
+    h.site = { ...h.site, status: 'live' }
+    const live = await runDesignAction(h.site, { action: 'start' })
+    expect(live.ok && live.state.live).toBe(true)
+  })
+
   it('writes no words with nothing open, and counts every text it writes', async () => {
     const real = await vi.importActual<typeof import('@controller/lib/showcase-builder/write-words')>('@controller/lib/showcase-builder/write-words')
     const { askJson } = await import('@/lib/site/studio/ai')

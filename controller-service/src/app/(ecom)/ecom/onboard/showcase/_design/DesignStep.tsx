@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, RotateCcw, Send } from 'lucide-react'
+import { useConfirm } from '@/contexts/ConfirmContext'
 import { useToast } from '@/contexts/ToastContext'
 import { usePhoneWidth } from '@/components/admin/kit/chart-size'
 import type { WordKey } from '@/lib/showcase/words'
@@ -16,6 +17,7 @@ import { designGet, designPost, doneText, isBudgetSpent, type DesignState } from
 import DesignPicker, { useDesignName } from './DesignPicker'
 import SectionRows, { type SectionAction } from './SectionRows'
 import WordFields from './WordFields'
+import { isAllWritten, undoOf, type TextUndo } from './texts'
 
 // A Showcase's one design step (plan of 29 Dec, order 4): the page at once, with the owner's details and words; other
 // designs and colour sets to try on it; each section's other versions, show or hide, moves; the words as fields or by
@@ -50,6 +52,7 @@ export default function DesignStep({
   const t = useTranslations('controller.ecom')
   const nameOf = useDesignName()
   const { showToast } = useToast()
+  const confirm = useConfirm()
   const [state, setState] = useState<DesignState | null>(null)
   const [loadErr, setLoadErr] = useState<string | null>(null)
   const [busy, setBusy] = useState<ShowcaseDesignAction['action'] | null>(null)
@@ -58,6 +61,8 @@ export default function DesignStep({
   const [picked, setPicked] = useState<string | null>(null)
   const [focusWord, setFocusWord] = useState<string | null>(null)
   const [wish, setWish] = useState('')
+  // The last text change, to take back: one word, or what "Write it for me" wrote.
+  const [undo, setUndo] = useState<TextUndo | null>(null)
   const [version, setVersion] = useState(0)
   const [device, setDevice] = usePreviewDevice()
   const [typing, setTyping] = useState(false)
@@ -118,19 +123,35 @@ export default function DesignStep({
     return () => window.removeEventListener('message', onMessage)
   }, [])
 
-  async function act(action: ShowcaseDesignAction): Promise<DesignState | null> {
+  async function act(action: ShowcaseDesignAction, undoing = false): Promise<DesignState | null> {
     setBusy(action.action)
+    const before = state
     try {
       const s = await designPost(action)
       show(s)
       if (action.action !== 'word') seePage()
+      if (!undoing) setUndo(undoOf(action, before, s))
+      if (action.action === 'write' && typeof s.wrote === 'number') showToast(t('showcase.design.wrote', { count: s.wrote }), s.wrote ? 'success' : 'info')
       return s
     } catch (e) {
+      // Every text is written: they are written again only when the owner says so, and the ones they typed stay.
+      if (action.action === 'write' && !action.fresh && isAllWritten(e)) {
+        setBusy(null)
+        const again = await confirm({ message: t('showcase.design.allWritten'), confirmLabel: t('showcase.design.writeAgain') })
+        return again ? await act({ ...action, fresh: true }) : null
+      }
       showToast(isBudgetSpent(e) ? t('showcase.design.budgetSpent') : studioErrorText(t, (e as Error).message), 'error')
       return null
     } finally {
       setBusy(null)
     }
+  }
+
+  async function undoLast() {
+    const back = undo
+    if (!back) return
+    setUndo(null)
+    for (const [key, text] of Object.entries(back) as [WordKey, string][]) if (!(await act({ action: 'word', key, text }, true))) return
   }
 
   async function takeTried() {
@@ -273,6 +294,7 @@ export default function DesignStep({
         {tab === 'texts' && (
           <WordFields
             state={state}
+            onUndo={undo ? () => void undoLast() : undefined}
             busy={working || !!tried}
             writing={busy === 'write'}
             focus={focusWord}

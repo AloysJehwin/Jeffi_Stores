@@ -55,6 +55,10 @@ export interface ShowcaseDesignState {
   preview: { session: string; page: string }
   /** AI is left in the site's budget: "Write it for me" and "Say what to change" show only then. */
   ai: boolean
+  /** The site is live: texts changed here show to visitors at once, the rest waits for Publish. */
+  live?: boolean
+  /** After "Write it for me": how many texts it wrote. */
+  wrote?: number
 }
 
 export type ShowcaseDesignAction =
@@ -64,7 +68,7 @@ export type ShowcaseDesignAction =
   | { action: 'hide' | 'show'; kind: SectionKind }
   | { action: 'move'; kind: SectionKind; by: -1 | 1 }
   | { action: 'word'; key: WordKey; text: string }
-  | { action: 'write'; notes?: string }
+  | { action: 'write'; notes?: string; fresh?: true }
   | { action: 'change'; wish: string }
 
 const NOTES_MAX = 500
@@ -102,7 +106,8 @@ export function designAction(body: unknown): ShowcaseDesignAction | null {
     }
     case 'write': {
       const notes = str(b.notes).trim().slice(0, NOTES_MAX)
-      return notes ? { action: 'write', notes } : { action: 'write' }
+      // `fresh`: every text is written and the owner said to write them again.
+      return { action: 'write', ...(notes ? { notes } : {}), ...(b.fresh === true ? { fresh: true as const } : {}) }
     }
     case 'change': {
       const wish = str(b.wish).trim().slice(0, NOTES_MAX)
