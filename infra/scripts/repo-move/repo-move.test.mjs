@@ -153,6 +153,15 @@ test('the check finds what still names the old layout', () => {
   assert.ok(summarize(found, []).failed)
 })
 
+test("kubectl's deploy/<name> names a Deployment, not the folder", () => {
+  const sh = 'kubectl -n jeffi rollout status deploy/$d\nkubectl scale "deploy/${1#*/}" --replicas=0\nbash deploy/k8s/z.sh\n'
+  assert.equal(rw('infra/deploy/k8s/z.sh', sh), sh.replace('bash deploy/', 'bash infra/deploy/'))
+  const md = 'Roll back: `kubectl rollout undo deploy/<slug>-admin-service`, then run `deploy/k8s/z.sh`.\n'
+  assert.equal(rw('infra/docs/x.md', md), md.replace('`deploy/k8s/', '`infra/deploy/k8s/'))
+  const kept = 'kubectl rollout status deploy/$d\necho "undo: kubectl rollout undo deploy/<name>"\n'
+  assert.deepEqual(residuals(['infra/deploy/k8s/z.sh'], () => kept, ctx()), [])
+})
+
 test('end to end on a small repository: move, rewrite, check', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'repo-move-'))
   const env = { ...process.env, GIT_CONFIG_GLOBAL: path.join(dir, '.none'), GIT_CONFIG_NOSYSTEM: '1' }

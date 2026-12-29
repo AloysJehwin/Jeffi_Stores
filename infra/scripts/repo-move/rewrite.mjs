@@ -1,6 +1,6 @@
 // Rewrites the paths one file names, for the layout in layout.mjs. Each pass handles one way of writing a path;
 // what a pass cannot settle is logged (ctx.log) for review, never guessed.
-import { DIR_RE, FILE_RE, NAMES, P, dirOf, esc, fixFromService, fixRelative, fixRoot, literal, mapPath, norm, probe } from './paths.mjs'
+import { DIR_RE, FILE_RE, NAMES, P, dirOf, esc, fixFromService, fixRelative, fixRoot, isKubectlName, literal, mapPath, norm, probe } from './paths.mjs'
 import { ROOT_DIRS, spread } from './layout.mjs'
 import { lockfile, packageJson, reposJson, tsconfig } from './special.mjs'
 import { ROOT_VARS, protectedToken } from './patches.mjs'
@@ -71,7 +71,7 @@ export function inRegex(kind, text, at, raw, tok) {
 
 // Paths from the root. With `strict`, a path below a moved name must exist or sit in a folder that does (a test's
 // made-up file with an extension counts): a web route or a name in prose is never taken for a folder. Everywhere, an
-// unanchored `deploy/coredns` that names nothing is a kubectl resource or prose, not a path.
+// unanchored `deploy/coredns` that names nothing, or `deploy/$d`, is a kubectl resource or prose, not a path.
 export function rootPass(text, f, ctx, { vars = [], strict = false } = {}) {
   const names = [...ROOT_NAMES, ...vars].join('|')
   const anchors = String.raw`\$\{?(?:${names})\}?"?\/|\$\{(?:${names}|process\.cwd\(\))\}\/|(?<![\w.$-])\/app\/`
@@ -81,6 +81,10 @@ export function rootPass(text, f, ctx, { vars = [], strict = false } = {}) {
     const tok = trimToken(raw)
     const lead = tok.startsWith('./') ? './' : ''
     const body = tok.slice(lead.length)
+    if (!pre && !lead && isKubectlName(text, offset)) {
+      ctx.log.push({ file: f.old, rule: 'not-a-path', from: body })
+      return m
+    }
     if (!body || protectedToken(f.old, body) || /\/[()]/.test(body)) return m
     if (inRegex(kindOf(f.new), text, offset + pre.length, raw, tok)) return m
     const look = literal(body).replace(/\/$/, '')
