@@ -82,7 +82,7 @@ describe('applyCategoryContent', () => {
   it('does not cascade is_active when unchanged', async () => {
     const db = fakeDb()
     await applyCategoryContent(db as any, 'cat1', { is_active: true }, true)
-    const cascades = db.query.mock.calls.filter(c => /UPDATE products SET is_active/.test(String(c[0])))
+    const cascades = db.query.mock.calls.filter(c => /UPDATE products/.test(String(c[0])))
     expect(cascades).toHaveLength(0)
   })
 
@@ -90,12 +90,12 @@ describe('applyCategoryContent', () => {
     const off = fakeDb()
     await applyCategoryContent(off as any, 'cat1', { is_active: false }, true)
     const marked = off.query.mock.calls.filter(c => /is_active = false, off_with = /.test(String(c[0])))
-    expect(marked.map(c => [String(c[0]).split(' ')[1], c[1]])).toEqual([['categories', ['cat1']], ['products', ['cat1']]])
+    expect(marked.map(c => [/UPDATE (\w+)/.exec(String(c[0]))?.[1], c[1]])).toEqual([['categories', ['cat1']], ['products', ['cat1', null]]])
 
     // On again: what it and the sub-categories that come back with it had taken off.
     const on = fakeDb([{ id: 'sub1' }])
     await applyCategoryContent(on as any, 'cat1', { is_active: true }, false)
-    expect(on.query.mock.calls.at(-1)).toEqual([expect.stringContaining('p.off_with = ANY($1::uuid[])'), [['cat1', 'sub1']]])
+    expect(on.query.mock.calls.at(-1)).toEqual([expect.stringContaining('p.off_with = ANY($1::uuid[])'), [['cat1', 'sub1'], null]])
   })
 })
 

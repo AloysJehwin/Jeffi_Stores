@@ -857,7 +857,7 @@ export const CONTROLS_TOOLS: ToolDef[] = [
   {
     name: 'propose_rollback_bulk_update',
     description:
-      'Propose undoing a bulk change from Controls → History (made on the Controls page or with propose_bulk_update_products): every product gets its before-values back, as Undo there does. Defaults to the latest operation; pass operation (e.g. set_discount) for the latest of that kind, or logId for a specific one. At most 200 products; bigger ones are undone on the Controls page. The admin approves.',
+      'Propose rolling back a product bulk change from Controls → History (made on the Controls page or with propose_bulk_update_products): every product gets its before-values back, as Roll back there does. It runs in the background once approved. Defaults to the latest operation; pass operation (e.g. set_discount) for the latest of that kind, or logId for a specific one. At most 200 products; bigger ones are rolled back on the Controls page. The admin approves.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -879,16 +879,27 @@ export const CONTROLS_TOOLS: ToolDef[] = [
         applied_by: string | null
         applied_at: string
         rolled_back_at: string | null
+        status: string
+        processed: number
+        total: number
+        kept: boolean
         sample_names: string[] | null
         later_ops: number
       }>(
+        // kept: the job saved before-values to put back (one whose every product failed saved none).
         `SELECT l.id::text, l.operation, l.value, l.product_count, l.applied_by, l.applied_at, l.rolled_back_at,
+                l.status, l.processed, l.total,
+                CASE jsonb_typeof(l.snapshot)
+                  WHEN 'array' THEN jsonb_array_length(l.snapshot) > 0
+                  WHEN 'object' THEN EXISTS (SELECT 1 FROM jsonb_each(l.snapshot) e
+                                              WHERE jsonb_typeof(e.value) = 'array' AND jsonb_array_length(e.value) > 0)
+                  ELSE false END AS kept,
                 (SELECT array_agg(s.name) FROM (SELECT p.name FROM products p WHERE p.id = ANY(l.product_ids) ORDER BY p.name LIMIT 3) s) AS sample_names,
                 (SELECT COUNT(*)::int FROM controls_operation_log x
                   WHERE x.is_rollback = false AND x.rolled_back_at IS NULL AND x.applied_at > l.applied_at
-                    AND x.product_ids && l.product_ids) AS later_ops
+                    AND x.target = 'products' AND x.product_ids && l.product_ids) AS later_ops
            FROM controls_operation_log l
-          WHERE l.is_rollback = false ${id ? 'AND l.id = $1::uuid' : kind ? 'AND l.operation = $1' : ''}
+          WHERE l.is_rollback = false AND l.target = 'products' ${id ? 'AND l.id = $1::uuid' : kind ? 'AND l.operation = $1' : ''}
           ORDER BY l.applied_at DESC
           LIMIT ${id ? 1 : 5}`,
         id ? [id] : kind ? [kind] : []
@@ -906,8 +917,17 @@ export const CONTROLS_TOOLS: ToolDef[] = [
       const label = operationLabel(log.operation)
       const value = valueLabel(log.operation, log.value)
       const what = `${label}${value ? `: ${value}` : ''}`
+      if (log.status === 'queued' || log.status === 'running') {
+        return {
+          proposed: false,
+          info: `"${what}" (${when(log.applied_at)}) is still running (${log.processed} of ${log.total}). It can be rolled back once it has finished.`,
+        }
+      }
+      if (!log.rolled_back_at && !log.kept) {
+        return { proposed: false, info: `"${what}" (${when(log.applied_at)}) changed nothing, so there is nothing to roll back.` }
+      }
       if (log.rolled_back_at) {
-        const open = rows.filter(r => !r.rolled_back_at)
+        const open = rows.filter(r => !r.rolled_back_at && r.kept && r.status !== 'queued' && r.status !== 'running')
         return {
           proposed: false,
           info: `"${what}" (${when(log.applied_at)}) was already undone on ${when(log.rolled_back_at)}.${open.length ? ' Pass logId to undo an older operation.' : ''}`,
@@ -930,7 +950,7 @@ export const CONTROLS_TOOLS: ToolDef[] = [
       if (n > BULK_MAX) {
         return {
           proposed: false,
-          info: `"${what}" (${when(log.applied_at)}) changed ${n} products; the assistant undoes at most ${BULK_MAX} at a time. Use Undo in Controls → History.`,
+          info: `"${what}" (${when(log.applied_at)}) changed ${n} products; the assistant rolls back at most ${BULK_MAX} at a time. Use Rollback in Controls → History.`,
         }
       }
       const names = (log.sample_names ?? []).map(s => short(s, 30))

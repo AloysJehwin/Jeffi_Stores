@@ -27,6 +27,22 @@ describe('navLinkLocked', () => {
   })
 })
 
+describe('owner-only links', () => {
+  const controls = ADMIN_NAV.find(l => l.href === '/admin/controls')!
+
+  it('shows Controls to the store owner alone, a controller session included', () => {
+    expect(controls.ownerOnly).toBe(true)
+    expect(navLinkVisible(controls, 'super_admin', ['controls:read'])).toBe(true)
+    for (const role of ['admin', 'moderator', 'administrator', 'service_account']) expect(navLinkVisible(controls, role, ['controls:read'])).toBe(false)
+  })
+
+  it('locks it for an owner whose plan lacks it, never for anyone else', () => {
+    expect(navLinkLocked(controls, 'super_admin', [], ['controls:read'])).toBe(true)
+    expect(navLinkLocked(controls, 'admin', [], ['controls:read'])).toBe(false)
+    expect(navLinkLocked(controls, 'administrator', [], ['controls:read'])).toBe(false)
+  })
+})
+
 describe('India-only links', () => {
   const pickups = link('/admin/delhivery')
 

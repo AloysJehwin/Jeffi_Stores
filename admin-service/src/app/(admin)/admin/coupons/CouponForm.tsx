@@ -12,7 +12,8 @@ import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import AIFillForm from '@/components/admin/AIFillForm'
 import CouponUserSelector from '@/components/admin/CouponUserSelector'
 import { useEditSession } from '@/hooks/useEditSession'
-import { Badge, DraftLockBanner, FormButton, FormField, FormFooter, FormSection, LockedFieldset, fieldInputCls, stickyAboveFooter } from '@/components/admin/kit'
+import { useActionSubmit } from '@/hooks/useActionSubmit'
+import { Badge, DraftLockBanner, FormButton, FormField, FormFooter, FormSection, LockedFieldset, fieldInputCls, stickyAboveFooter, useActionToast } from '@/components/admin/kit'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { useDraftLock } from '@/hooks/useDraftLock'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
@@ -81,6 +82,12 @@ export default function CouponForm({
   const [discountType, setDiscountType] = useState(d.discount_type || 'percentage')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
+  const toast = useActionToast()
+  // A refused save (a code already taken, say) answers here and keeps what was typed.
+  const { submit } = useActionSubmit(action, () => {
+    toast.error(t(couponId ? 'coupons.errors.updateFailed' : 'coupons.errors.createFailed'))
+    setIsSubmitting(false)
+  })
   const lockKey = lockId ?? couponId ?? null
   const lock = useDraftLock({ resourceType: 'coupon', resourceId: lockKey, initial: initialLock })
   const edit = useEditSession({ resourceType: 'coupon', resourceId: lockKey, lock })
@@ -130,7 +137,14 @@ export default function CouponForm({
 
   return (
     // Busy once the form is really sent: a button that switches itself off in its own click never sends it.
-    <form ref={formRef} action={action} onSubmit={() => setIsSubmitting(true)} className="space-y-4">
+    <form
+      ref={formRef}
+      onSubmit={e => {
+        setIsSubmitting(true)
+        submit(e)
+      }}
+      className="space-y-4"
+    >
       {backUrl && <input type="hidden" name="_back" value={backUrl} />}
       <DraftLockBanner lock={lock} scope="coupons:write" />
       <LockedFieldset readOnly={lock.readOnly} className="space-y-4">

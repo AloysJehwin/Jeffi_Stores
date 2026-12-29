@@ -1181,10 +1181,6 @@
       "description": "Créez un nouveau produit dans votre stock"
     },
     "edit": {
-      "errorTitle": "Impossible de charger la page de modification du produit",
-      "errorBody": "Une erreur inattendue s'est produite lors de l'affichage de cette page.",
-      "reference": "Référence : {digest}",
-      "reload": "Recharger",
       "title": "Modifier le produit",
       "draftTitle": "Modifier le brouillon",
       "draftTitleNamed": "Modifier le brouillon · {name}",
@@ -1381,6 +1377,16 @@
       "units": {
         "same": "{count, plural, one {S'appliquent à son unique variante} many {Identiques pour les {count} variantes} other {Identiques pour les {count} variantes}}",
         "different": "Vendu dans des unités différentes : voir les variantes ci-dessous"
+      },
+      "overview": {
+        "mrp": "PDSF {price}",
+        "listPrice": "Prix catalogue {price}",
+        "exGst": "{price} hors GST",
+        "listedOnline": "{qty} publiés en ligne",
+        "shelves": "Sur étagères",
+        "notPlaced": "{qty} pas encore rangés",
+        "allPlaced": "Tout est rangé",
+        "shipping": "Livraison"
       },
       "stockNotAssigned": "Produit publié, mais le stock existant n’a pas été attribué : {error} Vous pouvez rouvrir le formulaire de modification du produit et attribuer à nouveau le stock.",
       "ai": {
@@ -3021,6 +3027,7 @@
       "matching": "correspondant aux filtres",
       "allProducts": "tous les produits",
       "acrossAll": "sur l'ensemble des produits",
+      "totalsFailed": "Impossible de calculer les totaux.",
       "actions": "Actions",
       "noMatch": "Aucun produit ne correspond à ces filtres",
       "noneInStock": "Aucun produit en stock",
@@ -7396,6 +7403,11 @@
       "title": "Supprimer l'emplacement ?",
       "message": "Aucun stock ne doit y être affecté."
     },
+    "rackDelete": {
+      "button": "Supprimer le rayonnage",
+      "title": "Supprimer le rayonnage {rack} ?",
+      "message": "Ses étagères et bacs disparaissent avec lui. Un rayonnage qui contient encore du stock ne peut pas être supprimé."
+    },
     "chips": {
       "warehouse": "Entrepôt",
       "noWarehouses": "Aucun entrepôt pour le moment",
@@ -7473,7 +7485,6 @@
       "notesPlaceholder": "ex. : Articles fragiles uniquement"
     },
     "stock": {
-      "unit": "unité",
       "selectDestination": "Sélectionnez la destination",
       "selectBatch": "Sélectionnez au moins un lot à déplacer",
       "invalidQty": "Saisissez une quantité valide",
@@ -7494,9 +7505,20 @@
       "totalToMove": "Total à déplacer : <b>{amount} {unit}</b>",
       "qtyWithUnit": "Qté ({unit})"
     },
+    "placement": {
+      "pieces": "pièces",
+      "placed": "Sur toutes les étagères : {shelved} sur {stock}",
+      "notPlaced": "Pas encore rangé : {amount}",
+      "overStock": "Les étagères contiennent {amount} de plus que le stock",
+      "empty": "Vide",
+      "batchMissing": "Lot manquant",
+      "remove": "Retirer l'entrée vide",
+      "removeTitle": "Retirer cette entrée vide ?",
+      "removeMessage": "Il n'y en a rien sur cette étagère. Seule l'entrée disparaît ; le produit et son stock restent.",
+      "onlyFree": "Seulement {amount} pas encore rangé"
+    },
     "assign": {
       "selectProduct": "Sélectionnez d'abord un produit",
-      "onlyUnallocated": "Seulement {amount} {unit} non attribué(s)",
       "title": "Attribuer du stock à <loc>{code}</loc>",
       "productSku": "Produit / SKU",
       "searchPlaceholder": "Rechercher un produit ou un SKU…",

@@ -28,6 +28,11 @@ function chan(): BroadcastChannel | null {
   return channel
 }
 
+/** Saves what this tab's editors have pending (before the page reloads for a release). */
+export function flushThisTab(): Promise<void> {
+  return runLocal()
+}
+
 /** Register a flush for this tab (an editor's pending save); returns the unregister. */
 export function registerDraftFlush(fn: Flush): () => void {
   flushes.add(fn)

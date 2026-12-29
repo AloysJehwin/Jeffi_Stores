@@ -43,10 +43,18 @@ export interface ShelfStock {
   variant_name?: string | null
   sku?: string
   unit_label?: string | null
+  /** The default unit's own name (box, pc, kg), for useUnitWords. */
+  unit_name?: string | null
   unit_factor?: number | null
   unit_dimension?: string | null
+  unit_meta?: Record<string, any> | null
   perishable?: boolean
   serialized?: boolean
+  /** The line's stock and what all its shelves hold: the rest is not placed yet. */
+  stock?: number | string | null
+  shelved?: number | string | null
+  /** A batch product's row above 0 without a batch here: its own count is shown, and it holds stock. */
+  batch_missing?: boolean
 }
 
 export interface LocationBatch {
@@ -197,32 +205,78 @@ export async function updateLocation(
   return row
 }
 
-export async function deleteLocation(id: string): Promise<void> {
-  const hasStock = await queryOne<{ c: string }>(
-    `SELECT COUNT(*)::text AS c FROM shelf_stock WHERE location_id = $1 AND quantity > 0`,
-    [id]
-  )
-  if (Number(hasStock?.c) > 0) throw new Error('Cannot delete location with stock assigned')
-  await query(`DELETE FROM shelf_locations WHERE id = $1`, [id])
+// Holds stock: a row above 0, a batch product's whose batch is missing too, or a batch with units left.
+const HOLDS_SQL = `SELECT EXISTS (SELECT 1 FROM shelf_stock ss WHERE ss.location_id = ANY($1::uuid[]) AND ss.quantity > 0)
+                OR EXISTS (SELECT 1 FROM product_batches pb WHERE pb.location_id = ANY($1::uuid[]) AND pb.quantity_remaining > 0)
+                AS holds`
+
+// Deletes locations that hold nothing, their empty rows with them; a batch product's rows are then rebuilt from its batches.
+async function deleteEmptyLocations(ids: string[]): Promise<void> {
+  await withTransaction(async c => {
+    await c.query(`SELECT id FROM shelf_locations WHERE id = ANY($1::uuid[]) FOR UPDATE`, [ids])
+    if ((await c.query(HOLDS_SQL, [ids])).rows[0]?.holds) throw new Error('Cannot delete location with stock assigned')
+    const tracked = await c.query(
+      `SELECT DISTINCT ss.product_id, ss.variant_id, ss.sub_variant_id FROM shelf_stock ss JOIN products p ON p.id = ss.product_id
+        WHERE ss.location_id = ANY($1::uuid[]) AND (p.perishable OR p.serialized)`,
+      [ids]
+    )
+    await c.query(`DELETE FROM shelf_locations WHERE id = ANY($1::uuid[])`, [ids])
+    for (const g of tracked.rows) await syncPerishableStock(c, g.product_id, g.variant_id, g.sub_variant_id)
+  })
 }
 
-// Only what is on the shelf: a row at 0 isn't listed (expired lots count until they're disposed of).
+export async function deleteLocation(id: string): Promise<void> {
+  await deleteEmptyLocations([id])
+}
+
+/** A whole rack of a warehouse, when none of its shelves holds stock. The open shelf is never part of one. */
+export async function deleteRack(warehouseId: string, aisle: string, rack: string): Promise<number> {
+  const rows = await queryMany<{ id: string }>(
+    `SELECT sl.id FROM shelf_locations sl
+      WHERE sl.warehouse_id = $1 AND sl.aisle_code = $2 AND sl.rack_code = $3 AND NOT (${openShelfSql('sl.')})`,
+    [warehouseId, aisle, rack]
+  )
+  if (rows.length) await deleteEmptyLocations(rows.map(r => r.id))
+  return rows.length
+}
+
+/** A row that holds nothing: at 0, and a batch product's without batches here. Anything else is refused, a batch
+ *  product's row above 0 without its batch too: deleting it would take that stock off. */
+export async function deleteEmptyStock(
+  locationId: string,
+  g: { productId: string; variantId: string | null; subVariantId: string | null }
+): Promise<boolean> {
+  return withTransaction(async c => {
+    const r = await c.query(
+      `SELECT ss.id, ss.quantity, (p.perishable OR p.serialized) AS tracked,
+              (SELECT COALESCE(SUM(pb.quantity_remaining), 0) FROM product_batches pb
+                WHERE pb.location_id = ss.location_id AND pb.product_id = ss.product_id AND pb.quantity_remaining > 0
+                  AND pb.variant_id IS NOT DISTINCT FROM ss.variant_id
+                  AND pb.sub_variant_id IS NOT DISTINCT FROM ss.sub_variant_id) AS batched
+         FROM shelf_stock ss JOIN products p ON p.id = ss.product_id
+        WHERE ss.location_id = $1 AND ss.product_id = $2
+          AND ss.variant_id IS NOT DISTINCT FROM $3::uuid AND ss.sub_variant_id IS NOT DISTINCT FROM $4::uuid
+        FOR UPDATE OF ss`,
+      [locationId, g.productId, g.variantId, g.subVariantId]
+    )
+    const row = r.rows[0]
+    if (!row) return false
+    const held = Math.max(parseFloat(row.quantity) || 0, row.tracked ? parseFloat(row.batched) || 0 : 0)
+    if (held > 1e-6) throw new Error('This shelf still holds stock of it')
+    await c.query(`DELETE FROM shelf_stock WHERE id = $1`, [row.id])
+    if (row.tracked) await syncPerishableStock(c, g.productId, g.variantId, g.subVariantId)
+    return true
+  })
+}
+
+// Every row of a location in pieces, with the line's stock and what all its shelves hold, so the page can show what is
+// not placed yet. A row that holds nothing is listed too, to be deleted; a batch product counts its batches here, and
+// without one here shows its own count, marked as missing its batch.
 export async function getStockAtLocation(locationId: string): Promise<ShelfStock[]> {
   return queryMany<ShelfStock>(
-    `SELECT * FROM (
-     SELECT ss.id, ss.location_id, ss.product_id, ss.variant_id, ss.sub_variant_id,
-            CASE
-              WHEN p.perishable OR p.serialized THEN
-                COALESCE(NULLIF((
-                  SELECT SUM(pb.quantity_remaining)
-                  FROM product_batches pb
-                  WHERE pb.product_id = ss.product_id
-                    AND pb.location_id = ss.location_id
-                    AND (pb.variant_id = ss.variant_id OR (pb.variant_id IS NULL AND ss.variant_id IS NULL))
-                    AND (pb.sub_variant_id = ss.sub_variant_id OR (pb.sub_variant_id IS NULL AND ss.sub_variant_id IS NULL))
-                ), 0), ss.quantity)::numeric
-              ELSE ss.quantity
-            END AS quantity,
+    `SELECT ss.id, ss.location_id, ss.product_id, ss.variant_id, ss.sub_variant_id,
+            (CASE WHEN (p.perishable OR p.serialized) AND b.q > 0 THEN b.q ELSE ss.quantity END)::numeric AS quantity,
+            ((p.perishable OR p.serialized) AND COALESCE(b.q, 0) <= 0 AND ss.quantity > 0) AS batch_missing,
             ss.updated_at,
             p.name AS product_name,
             p.perishable,
@@ -230,19 +284,30 @@ export async function getStockAtLocation(locationId: string): Promise<ShelfStock
             COALESCE(ps.sub_variant_name || ' (' || pv.variant_name || ')', pv.variant_name) AS variant_name,
             COALESCE(ps.sku, pv.sku, p.sku) AS sku,
             COALESCE(pu.display_label, pu.unit) AS unit_label,
+            pu.unit AS unit_name,
             pu.factor AS unit_factor,
-            pu.dimension AS unit_dimension
+            pu.dimension AS unit_dimension,
+            pu.conversion_meta AS unit_meta,
+            (CASE WHEN ss.sub_variant_id IS NOT NULL THEN ps.inventory_quantity
+                  WHEN ss.variant_id IS NOT NULL THEN pv.inventory_quantity
+                  ELSE p.inventory_quantity END)::numeric AS stock,
+            (SELECT SUM(x.quantity) FROM shelf_stock x
+              WHERE x.product_id = ss.product_id AND x.variant_id IS NOT DISTINCT FROM ss.variant_id
+                AND x.sub_variant_id IS NOT DISTINCT FROM ss.sub_variant_id)::numeric AS shelved
      FROM shelf_stock ss
      JOIN products p ON p.id = ss.product_id
      LEFT JOIN product_variants pv ON pv.id = ss.variant_id
      LEFT JOIN product_sub_variants ps ON ps.id = ss.sub_variant_id
      LEFT JOIN LATERAL (
+       SELECT SUM(pb.quantity_remaining) AS q FROM product_batches pb
+        WHERE pb.product_id = ss.product_id AND pb.location_id = ss.location_id AND pb.quantity_remaining > 0
+          AND pb.variant_id IS NOT DISTINCT FROM ss.variant_id AND pb.sub_variant_id IS NOT DISTINCT FROM ss.sub_variant_id) b ON TRUE
+     LEFT JOIN LATERAL (
        SELECT u.* FROM product_units u
         WHERE ${unitScopeSql('u', 'ss.product_id', 'ss.variant_id', 'ss.sub_variant_id')}
         ORDER BY ${unitDefaultOrderSql('u')} LIMIT 1) pu ON TRUE
-     WHERE ss.location_id = $1) s
-     WHERE s.quantity > 0
-     ORDER BY s.product_name, s.variant_name NULLS FIRST`,
+     WHERE ss.location_id = $1
+     ORDER BY p.name, variant_name NULLS FIRST`,
     [locationId]
   )
 }

@@ -12,9 +12,9 @@ const showToast = vi.fn<(...a: any[]) => any>()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), useToastOptional: () => ({ showToast }) }))
 vi.mock('@/lib/client/agent-events', () => ({ useAgentChanges: () => {} }))
 vi.mock('@/components/admin/DraftConfirmModal', () => ({ default: ({ productName, onClose }: any) => <div>draft-modal:{productName}<button onClick={onClose}>close-draft</button></div> }))
-vi.mock('@/components/admin/ProductStockMovements', () => ({ default: ({ productId }: any) => <div>movements:{productId}</div> }))
+vi.mock('@/components/admin/ProductStockMovements', () => ({ default: ({ productId, bare }: any) => <div>movements:{productId}:{String(!!bare)}</div> }))
 vi.mock('@/components/admin/barcodes/ProductBarcodesCard', () => ({ default: ({ productId }: any) => <div>barcodes:{productId}</div> }))
-vi.mock('@/components/admin/change-log', () => ({ ChangeLog: ({ kind, id }: any) => <div>changelog:{kind}:{id}</div> }))
+vi.mock('@/components/admin/change-log', () => ({ ChangeLog: ({ kind, id, variant }: any) => <div>changelog:{kind}:{id}:{variant}</div> }))
 vi.mock('@/components/media/ProductMediaGallery', () => ({ default: ({ emptyNode }: any) => <div>media-gallery{emptyNode}</div> }))
 vi.mock('@/components/media/MediaItemView', () => ({ DocumentList: () => <div>documents</div> }))
 vi.mock('@/lib/catalog/product-media-shared', () => ({ resolveMedia: (m: any[]) => m }))
@@ -29,13 +29,8 @@ vi.mock(`${base}/ProductHeader`, () => ({
     </div>
   ),
 }))
-vi.mock(`${base}/CollapsibleCard`, () => ({ CollapsibleCard: ({ title, children }: any) => <section><h2>{title}</h2>{children}</section> }))
-vi.mock(`${base}/PricingCard`, () => ({ PricingCard: () => <div>pricing</div> }))
 vi.mock(`${base}/ProductGallery`, () => ({ ProductGallery: ({ images }: any) => <div>fallback-gallery:{images.length}</div> }))
-vi.mock(`${base}/DetailSections`, () => ({
-  DetailSections: ({ variants }: any) => <div>details:{variants.length}</div>,
-  Specifications: ({ specs }: any) => <div>specs:{Object.keys(specs).join(',')}</div>,
-}))
+vi.mock(`${base}/DetailSections`, () => ({ DetailSections: ({ variants, children }: any) => <div>details:{variants.length}{children}</div> }))
 vi.mock(`${base}/SupplierDetailsCard`, () => ({ SupplierDetailsCard: ({ productId }: any) => <div>suppliers:{productId}</div> }))
 vi.mock(`${base}/ShelfBadges`, () => ({ ShelfBadges: ({ rows }: any) => <div>shelves:{rows.map((r: any) => r.location_display_code).join(',')}</div> }))
 vi.mock(`${base}/VariantsTable`, () => ({
@@ -84,14 +79,22 @@ describe('ProductViewClient', () => {
     expect(fetchMock).toHaveBeenCalledWith('/api/admin/products/p1?view=1', { credentials: 'include' })
     expect(screen.getByText('drafts-panel')).toBeInTheDocument()
     expect(screen.getByText('details:2')).toBeInTheDocument()
-    expect(screen.getByText('specs:Voltage')).toBeInTheDocument()
-    expect(screen.getByText('Cordless')).toBeInTheDocument()
-    expect(screen.getByText('pricing')).toBeInTheDocument()
+    expect(screen.getByText('Selling Price')).toBeInTheDocument()
     expect(screen.getByText('suppliers:p1')).toBeInTheDocument()
-    expect(screen.getByText('movements:p1')).toBeInTheDocument()
-    expect(screen.getByText('changelog:product:p1')).toBeInTheDocument()
+    expect(screen.getByText('ai-card')).toBeInTheDocument()
     expect(screen.getByText('fallback-gallery:1')).toBeInTheDocument()
     expect(screen.getByText(/Created/)).toBeInTheDocument()
+  })
+
+  it('keeps the history closed in rows of its own; the ledger and the log come when opened', async () => {
+    render(asAdmin(<ProductViewClient id="p1" />))
+    await screen.findByText('Power Drill')
+    expect(screen.queryByText(/^movements:/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/^changelog:/)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Stock Movements' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Change log' }))
+    expect(screen.getByText('movements:p1:true')).toBeInTheDocument()
+    expect(screen.getByText('changelog:product:p1:plain')).toBeInTheDocument()
   })
 
   it('shows the not-found state with a link back when the product is missing or errors', async () => {
@@ -99,21 +102,31 @@ describe('ProductViewClient', () => {
     render(asAdmin(<ProductViewClient id="p1" />))
     expect(await screen.findByText('Product not found.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Back to Products' })).toHaveAttribute('href', expect.stringContaining('/admin/products'))
+    expect(screen.getByRole('link', { name: 'Back to Products' })).toHaveClass('control-md')
   })
 
   it('hides the inventory-only cards when the store has no inventory module', async () => {
     render(asAdmin(<ProductViewClient id="p1" hasInventory={false} />))
     await screen.findByText('Power Drill')
     expect(screen.queryByText('suppliers:p1')).not.toBeInTheDocument()
-    expect(screen.queryByText('movements:p1')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Stock Movements' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Change log' })).toBeInTheDocument()
   })
 
-  it('omits the specs, description and variants table when the product has none', async () => {
-    prod = product({ specifications: {}, short_description: '', has_variants: false })
+  it('one order: the summary, the variants, the groups, then the history', async () => {
+    render(asAdmin(<ProductViewClient id="p1" />))
+    await screen.findByText('variants:2:true')
+    const parts = [
+      ...['Selling Price', 'variants:2:true', 'details:2'].map(text => screen.getByText(text)),
+      ...['Stock Movements', 'Change log'].map(name => screen.getByRole('button', { name })),
+    ]
+    parts.slice(1).forEach((part, i) => expect(parts[i].compareDocumentPosition(part) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy())
+  })
+
+  it('omits the variants table when the product has none', async () => {
+    prod = product({ has_variants: false })
     render(asAdmin(<ProductViewClient id="p1" />))
     await screen.findByText('Power Drill')
-    expect(screen.queryByText(/^specs:/)).not.toBeInTheDocument()
-    expect(screen.queryByText('Short Description')).not.toBeInTheDocument()
     expect(screen.queryByText(/^variants:/)).not.toBeInTheDocument()
   })
 
@@ -152,6 +165,7 @@ describe('ProductViewClient', () => {
     await screen.findByText('Power Drill')
     expect(fetchMock.mock.calls.some(c => String(c[0]).includes('shelving'))).toBe(false)
     expect(screen.queryByText(/^shelves:/)).not.toBeInTheDocument()
+    expect(screen.queryByText('On shelves')).not.toBeInTheDocument()
   })
 
   it('Edit opens the draft confirmation modal and closing dismisses it', async () => {

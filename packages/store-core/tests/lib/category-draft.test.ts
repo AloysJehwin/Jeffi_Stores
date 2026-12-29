@@ -47,7 +47,7 @@ describe('applyCategoryContent', () => {
     await applyCategoryContent(db, 'cat-1', { name: 'Cat', is_active: false }, true)
     // One statement each: the products' covers those of the subcategories.
     const switched = db.query.mock.calls.filter(([sql]: [string]) => sql.includes('off_with = '))
-    expect(switched.map(([sql]: [string]) => sql.split(' ')[1])).toEqual(['categories', 'products'])
+    expect(switched.map(([sql]: [string]) => /UPDATE (\w+)/.exec(sql)?.[1])).toEqual(['categories', 'products'])
     expect(switched[1][0]).toContain('parent_category_id = $1')
   })
 

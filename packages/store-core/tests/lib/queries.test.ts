@@ -15,8 +15,8 @@ vi.mock('@/lib/catalog/search', () => ({
   buildVectorSearchClause: vi.fn().mockReturnValue({ clause: '1=1', params: [], nextIdx: 2 }),
 }))
 
-vi.mock('@/lib/orders/inventory', () => ({
-  getStockValuation: vi.fn().mockResolvedValue({ totalValue: 0 }),
+vi.mock('@/lib/orders/stock-valuation', () => ({
+  getStockValuationTotals: vi.fn().mockResolvedValue({ totalValue: 0 }),
 }))
 
 import {

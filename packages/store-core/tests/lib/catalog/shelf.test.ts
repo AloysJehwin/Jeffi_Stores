@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { readFileSync } from 'fs'
 
 vi.mock('@/lib/shared/db', () => ({
   query: vi.fn().mockResolvedValue({ rows: [], rowCount: 0 }),
@@ -21,6 +22,8 @@ import {
   createLocation,
   updateLocation,
   deleteLocation,
+  deleteRack,
+  deleteEmptyStock,
   getStockAtLocation,
   getBatchesAtLocation,
   getStockForProduct,
@@ -39,6 +42,7 @@ beforeEach(() => {
   vi.mocked(queryOne).mockReset().mockResolvedValue(null as any)
   vi.mocked(queryMany).mockReset().mockResolvedValue([] as any)
   vi.mocked(getClient).mockReset()
+  vi.mocked(withTransaction).mockReset()
   vi.mocked(recomputeStockStatusForProduct).mockReset().mockResolvedValue(undefined as any)
 })
 
@@ -173,15 +177,102 @@ describe('updateLocation', () => {
   })
 })
 
+// A transaction client answering by SQL: `holds` for the stock check, `tracked` for the batch lines found, `row` for
+// the shelf row locked by deleteEmptyStock.
+function txClient(o: { holds?: boolean; tracked?: any[]; row?: any } = {}) {
+  const c = {
+    query: vi.fn(async (sql: string) => {
+      if (sql.includes('AS holds')) return { rows: [{ holds: !!o.holds }] }
+      if (sql.includes('SELECT DISTINCT ss.product_id')) return { rows: o.tracked ?? [] }
+      if (sql.includes('FOR UPDATE OF ss')) return { rows: o.row ? [o.row] : [] }
+      if (sql.includes('AS total')) return { rows: [{ total: '0' }] }
+      return { rows: [], rowCount: 1 }
+    }),
+  }
+  vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(c))
+  return c
+}
+const sqlOf = (c: { query: any }) => c.query.mock.calls.map(([sql]: any[]) => String(sql))
+
 describe('deleteLocation', () => {
   it('blocks when stock assigned', async () => {
-    vi.mocked(queryOne).mockResolvedValue({ c: '1' } as any)
+    const c = txClient({ holds: true })
     await expect(deleteLocation('loc-1')).rejects.toThrow('Cannot delete location with stock assigned')
+    expect(sqlOf(c).some(q => q.includes('DELETE'))).toBe(false)
   })
-  it('deletes when empty', async () => {
-    vi.mocked(queryOne).mockResolvedValue({ c: '0' } as any)
+  it('counts every row above 0 as stock, a batch product\'s whose batch is missing too, and batches with units left', async () => {
+    const c = txClient()
     await deleteLocation('loc-1')
-    expect(String(vi.mocked(query).mock.calls[0][0])).toContain('DELETE FROM shelf_locations WHERE id = $1')
+    const holds = sqlOf(c).find(q => q.includes('AS holds'))!
+    expect(holds).toContain('ss.quantity > 0')
+    expect(holds).not.toContain('perishable')
+    expect(holds).toContain('pb.quantity_remaining > 0')
+  })
+  it('deletes when empty, and rebuilds the shelves of batch products from their batches', async () => {
+    const c = txClient({ tracked: [{ product_id: 'p1', variant_id: null, sub_variant_id: null }] })
+    await deleteLocation('loc-1')
+    const sqls = sqlOf(c)
+    const del = sqls.findIndex(q => q.includes('DELETE FROM shelf_locations WHERE id = ANY($1::uuid[])'))
+    expect(del).toBeGreaterThan(-1)
+    expect(sqls.slice(del + 1).some(q => q.includes('product_batches'))).toBe(true)
+  })
+})
+
+describe('deleteRack', () => {
+  it('finds nothing to delete and touches nothing', async () => {
+    vi.mocked(queryMany).mockResolvedValueOnce([] as any)
+    expect(await deleteRack('w1', 'A', '1')).toBe(0)
+    expect(withTransaction).not.toHaveBeenCalled()
+  })
+  it('deletes every shelf of the rack, never the open shelf', async () => {
+    vi.mocked(queryMany).mockResolvedValueOnce([{ id: 'l1' }, { id: 'l2' }] as any)
+    const c = txClient()
+    expect(await deleteRack('w1', 'A', '1')).toBe(2)
+    const [sql, params] = vi.mocked(queryMany).mock.calls[0]
+    expect(String(sql)).toContain("NOT (sl.aisle_code = 'OPEN' AND sl.rack_code = 'SHELF'")
+    expect(params).toEqual(['w1', 'A', '1'])
+    expect(c.query).toHaveBeenCalledWith(expect.stringContaining('DELETE FROM shelf_locations'), [['l1', 'l2']])
+  })
+  it('refuses a rack with stock on any shelf', async () => {
+    vi.mocked(queryMany).mockResolvedValueOnce([{ id: 'l1' }] as any)
+    txClient({ holds: true })
+    await expect(deleteRack('w1', 'A', '1')).rejects.toThrow('Cannot delete location with stock assigned')
+  })
+})
+
+describe('deleteEmptyStock', () => {
+  const g = { productId: 'p1', variantId: null, subVariantId: 's1' }
+  it('says false when the row is not on that shelf', async () => {
+    txClient()
+    expect(await deleteEmptyStock('loc-1', g)).toBe(false)
+  })
+  it('deletes a plain row at 0', async () => {
+    const c = txClient({ row: { id: 'ss1', quantity: '0', tracked: false, batched: '0' } })
+    expect(await deleteEmptyStock('loc-1', g)).toBe(true)
+    expect(c.query.mock.calls[0][1]).toEqual(['loc-1', 'p1', null, 's1'])
+    expect(c.query).toHaveBeenCalledWith('DELETE FROM shelf_stock WHERE id = $1', ['ss1'])
+  })
+  it('refuses a plain row that still holds pieces', async () => {
+    const c = txClient({ row: { id: 'ss1', quantity: '3', tracked: false, batched: '0' } })
+    await expect(deleteEmptyStock('loc-1', g)).rejects.toThrow('This shelf still holds stock of it')
+    expect(sqlOf(c).some(q => q.startsWith('DELETE'))).toBe(false)
+  })
+  it('refuses a batch product row above 0 whose batch is missing: deleting it would take that stock off', async () => {
+    const c = txClient({ row: { id: 'ss2', quantity: '5', tracked: true, batched: '0' } })
+    await expect(deleteEmptyStock('loc-1', g)).rejects.toThrow('This shelf still holds stock of it')
+    expect(sqlOf(c).some(q => q.startsWith('DELETE'))).toBe(false)
+  })
+  it('deletes a batch product row at 0 without batches here, and resyncs it', async () => {
+    const c = txClient({ row: { id: 'ss2', quantity: '0', tracked: true, batched: '0' } })
+    expect(await deleteEmptyStock('loc-1', g)).toBe(true)
+    const sqls = sqlOf(c)
+    const del = sqls.indexOf('DELETE FROM shelf_stock WHERE id = $1')
+    expect(del).toBeGreaterThan(-1)
+    expect(sqls.slice(del + 1).some(q => q.includes('product_batches'))).toBe(true)
+  })
+  it('refuses a batch product row whose batches here have units left', async () => {
+    txClient({ row: { id: 'ss2', quantity: '0', tracked: true, batched: '2' } })
+    await expect(deleteEmptyStock('loc-1', g)).rejects.toThrow('This shelf still holds stock of it')
   })
 })
 
@@ -192,6 +283,17 @@ describe('location reads', () => {
     expect(String(sql)).toContain('FROM shelf_stock ss')
     expect(String(sql)).toContain('p.perishable OR p.serialized')
     expect(params).toEqual(['loc-1'])
+  })
+
+  it('getStockAtLocation lists empty rows too, with the line stock, all its shelves and its unit', async () => {
+    await getStockAtLocation('loc-1')
+    const sql = String(vi.mocked(queryMany).mock.calls[0][0])
+    // A batch product counts its batches here; without one here it shows its own count, marked as missing its batch.
+    expect(sql).toContain('AND b.q > 0 THEN b.q ELSE ss.quantity END')
+    expect(sql).toContain('AND ss.quantity > 0) AS batch_missing')
+    expect(sql).not.toMatch(/quantity > 0\s+ORDER BY/)
+    for (const col of ['AS stock', 'AS shelved', 'AS unit_name', 'AS unit_meta', 'AS unit_factor', 'AS unit_dimension'])
+      expect(sql).toContain(col)
   })
 
   it('getBatchesAtLocation filters positive remaining and orders by expiry', async () => {
@@ -379,6 +481,12 @@ describe('adjustStock', () => {
     await expect(adjustStock('l', 'p', null, null, 1, 'x')).rejects.toThrow('db down')
     expect(query).toHaveBeenCalledWith('ROLLBACK')
     expect(release).toHaveBeenCalled()
+  })
+})
+
+describe('warehouse holdings', () => {
+  it('are kept in thousandths, so 0.5 kg can move to a shelf in another warehouse', () => {
+    expect(readFileSync('admin-service/database/tables/warehouses.sql', 'utf8')).toContain('    stock_quantity numeric(14,3),\n')
   })
 })
 

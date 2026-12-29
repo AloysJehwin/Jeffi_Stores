@@ -24,6 +24,14 @@ describe('ProductStockMovements', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  it('bare: the ledger at once, without a button of its own', async () => {
+    fetchMock.mockResolvedValue(page([tx()]))
+    render(<ProductStockMovements productId="p1" bare />)
+    expect(screen.queryByRole('button', { name: /Stock Movements/ })).toBeNull()
+    expect(await screen.findByText('Sale')).toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
   it('loads the ledger for the product and renders the rows', async () => {
     fetchMock.mockResolvedValue(page([
       tx(),
@@ -46,6 +54,18 @@ describe('ProductStockMovements', () => {
     expect(screen.getByText('SN-1')).toBeInTheDocument()
     expect(screen.getByText('stock take')).toBeInTheDocument()
     expect(screen.getAllByText('Red')).toHaveLength(2)
+  })
+
+  it('leaves the empty cells out of a row stacked on a phone, not a line of "—"', async () => {
+    fetchMock.mockResolvedValue(page([tx(), tx({ id: 't2', variant_name: null, notes: null, reference_type: null, reference_id: null, quantity_after: null })]))
+    render(<ProductStockMovements productId="p1" bare />)
+    await screen.findAllByText('Sale')
+    const [full, bare] = screen.getAllByText('Sale').map(s => Array.from(s.closest('tr')!.querySelectorAll('td')))
+    const blank = (cells: HTMLElement[]) => cells.filter(td => td.className.includes('max-md:!hidden'))
+    // A full row lacks only its batch; the other leaves out variant, balance, reference, batch and note.
+    expect(blank(full)).toHaveLength(1)
+    expect(blank(bare)).toHaveLength(5)
+    expect(blank(bare).every(td => td.textContent === '—')).toBe(true)
   })
 
   it("says in words that a correction's row came from a change of the order's items", async () => {

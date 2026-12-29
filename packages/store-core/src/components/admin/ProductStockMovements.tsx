@@ -34,10 +34,14 @@ const TYPE_COLORS: Record<string, string> = {
   adjustment: 'text-orange-700 dark:text-orange-400 bg-orange-50 dark:bg-orange-900/20',
 }
 
-export default function ProductStockMovements({ productId }: { productId: string }) {
+// A stacked row on a phone leaves out its empty cells instead of a line of "—".
+const BLANK_ON_PHONE = ' max-md:!hidden'
+
+/** Closed until its button opens it. `bare`: the ledger alone, open at once, for a page that draws the row around it. */
+export default function ProductStockMovements({ productId, bare = false }: { productId: string; bare?: boolean }) {
   const t = useTranslations('admin.commerce')
   const fmt = useStoreFormatters()
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(bare)
   const list = usePagedList<Transaction>({
     key: open ? productId : null,
     fetchPage: async (page, signal) => {
@@ -73,15 +77,15 @@ export default function ProductStockMovements({ productId }: { productId: string
   }
 
   return (
-    <div className="mt-6 border border-border-default rounded-xl overflow-hidden">
-      <button
+    <div className={bare ? undefined : 'mt-6 border border-border-default rounded-xl overflow-hidden'}>
+      {!bare && <button
         type="button"
         onClick={() => setOpen(v => !v)}
         className="w-full flex items-center justify-between px-4 py-3 max-md:h-control max-md:py-0 bg-surface hover:bg-surface-secondary transition-colors text-sm font-semibold text-foreground"
       >
         <span>{t('stockMovements.title')}</span>
         <span className="text-foreground-muted">{open ? '▲' : '▼'}</span>
-      </button>
+      </button>}
 
       {open && (
         <div className="overflow-x-auto">
@@ -129,7 +133,7 @@ export default function ProductStockMovements({ productId }: { productId: string
                           {typeLabels[tx.transaction_type] || tx.transaction_type}
                         </span>
                       </td>
-                      <td data-label={cols.variant} className="px-4 py-2 text-foreground-secondary">{tx.variant_name || '—'}</td>
+                      <td data-label={cols.variant} className={`px-4 py-2 text-foreground-secondary${tx.variant_name ? '' : BLANK_ON_PHONE}`}>{tx.variant_name || '—'}</td>
                       <td
                         data-label={cols.qtyChange}
                         className={`px-4 py-2 text-end font-mono font-medium ${tx.quantity_change > 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}
@@ -139,10 +143,10 @@ export default function ProductStockMovements({ productId }: { productId: string
                           {tx.quantity_change}
                         </Ltr>
                       </td>
-                      <td data-label={cols.stockAfter} className="px-4 py-2 text-end font-mono text-foreground-secondary">
+                      <td data-label={cols.stockAfter} className={`px-4 py-2 text-end font-mono text-foreground-secondary${tx.quantity_after == null ? BLANK_ON_PHONE : ''}`}>
                         {tx.quantity_after ?? '—'}
                       </td>
-                      <td data-label={cols.reference} className="px-4 py-2 whitespace-nowrap">
+                      <td data-label={cols.reference} className={`px-4 py-2 whitespace-nowrap${tx.reference_type ? '' : BLANK_ON_PHONE}`}>
                         {(tx.reference_type === 'order' || tx.reference_type === 'order_line') && tx.reference_id ? (
                           <Link
                             href={ap(`/admin/orders/${tx.reference_id}/view`)}
@@ -164,7 +168,7 @@ export default function ProductStockMovements({ productId }: { productId: string
                           '—'
                         )}
                       </td>
-                      <td data-label={cols.batchSerial} className="px-4 py-2 text-foreground-secondary">
+                      <td data-label={cols.batchSerial} className={`px-4 py-2 text-foreground-secondary${tx.serial_number || tx.lot_number ? '' : BLANK_ON_PHONE}`}>
                         {tx.serial_number ? (
                           <span className="font-mono text-xs max-md:[overflow-wrap:anywhere]">{tx.serial_number}</span>
                         ) : tx.lot_number ? (
@@ -180,7 +184,7 @@ export default function ProductStockMovements({ productId }: { productId: string
                           '—'
                         )}
                       </td>
-                      <td data-label={cols.notes} className="px-4 py-2 text-foreground-secondary max-w-[200px] truncate" title={note(tx.notes) || undefined}>{note(tx.notes) || '—'}</td>
+                      <td data-label={cols.notes} className={`px-4 py-2 text-foreground-secondary max-w-[200px] truncate${note(tx.notes) ? '' : BLANK_ON_PHONE}`} title={note(tx.notes) || undefined}>{note(tx.notes) || '—'}</td>
                     </tr>
                   ))}
                 </tbody>

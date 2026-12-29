@@ -47,10 +47,13 @@ const OTHER_OPS = [
 
 export const BULK_OPS = new Set([...Object.keys(FIELD_OPS), ...OTHER_OPS])
 
+/** A value the operation can't take: the whole job stops, nothing per product. */
+export class OpValueError extends Error {}
+
 async function fail(key: string, values?: Record<string, string>): Promise<never> {
   const t = await getTranslations('admin.core')
   // i18n-keys: admin.core.api.controls.bulk.*
-  throw new Error(t(`api.controls.bulk.${key}`, values))
+  throw new OpValueError(t(`api.controls.bulk.${key}`, values))
 }
 
 const text = (v: unknown) => (v == null ? '' : String(v).trim())
@@ -76,38 +79,56 @@ async function setProducts(db: Db, ids: string[], fields: Record<string, unknown
   await db.query(`UPDATE products SET ${sets}, updated_at = NOW() WHERE id = ANY($1::uuid[])`, [ids, ...cols.map(c => fields[c])])
 }
 
-async function stockTargets(db: Db, ids: string[]): Promise<string[]> {
-  const targets = await physicalProductIds(db, ids)
-  return targets.length ? targets : fail('onlyDigital')
-}
+// A job works a slice at a time: a slice of digital products alone has nothing to change (checkBulkOp refuses a
+// selection without any physical one).
+const EMPTY = { products: [], variants: [], subs: [] }
 
-async function setStockSync(db: Db, value: any, ids: string[]): Promise<Result> {
+async function syncValue(value: any) {
   if (typeof value?.enabled !== 'boolean') return fail('invalidValue')
   const levels = parseStockLevels(value, value.enabled ? 'computed' : 'keep')
   if (!levels) return fail('invalidValue')
   if (!value.enabled && (await stockFollowsInventory())) return fail('syncRequired')
-  const targets = await stockTargets(db, ids)
-  const snapshot = await snapshotColumns(db, targets, SYNC_COLUMNS)
-  await setProducts(db, targets, { inventory_sync: value.enabled })
-  await applyStockLevels(db, targets, levels)
-  return { updated: targets.length, snapshot, logValue: { enabled: value.enabled, ...levels } }
+  return { enabled: value.enabled as boolean, levels }
 }
 
-async function setStockStatus(db: Db, value: unknown, ids: string[]): Promise<Result> {
+async function statusValue(value: unknown) {
   const levels = parseStockLevels(value, 'keep')
   if (!levels) return fail('invalidValue')
   if (Object.values(levels).every(c => c === 'keep')) return fail('nothingToChange')
-  const targets = await stockTargets(db, ids)
+  return levels
+}
+
+async function thresholdValue(value: unknown): Promise<number | null> {
+  const s = text(value)
+  const threshold = s ? Number(s) : null
+  if (threshold != null && !(Number.isFinite(threshold) && threshold >= 0)) return fail('invalidValue')
+  return threshold
+}
+
+async function setStockSync(db: Db, value: any, ids: string[]): Promise<Result> {
+  const { enabled, levels } = await syncValue(value)
+  const logValue = { enabled, ...levels }
+  const targets = await physicalProductIds(db, ids)
+  if (!targets.length) return { updated: 0, snapshot: EMPTY, logValue }
+  const snapshot = await snapshotColumns(db, targets, SYNC_COLUMNS)
+  await setProducts(db, targets, { inventory_sync: enabled })
+  await applyStockLevels(db, targets, levels)
+  return { updated: targets.length, snapshot, logValue }
+}
+
+async function setStockStatus(db: Db, value: unknown, ids: string[]): Promise<Result> {
+  const levels = await statusValue(value)
+  const targets = await physicalProductIds(db, ids)
+  if (!targets.length) return { updated: 0, snapshot: EMPTY, logValue: levels }
   const snapshot = await snapshotColumns(db, targets, STATUS_COLUMNS)
   await applyStockLevels(db, targets, levels)
   return { updated: targets.length, snapshot, logValue: levels }
 }
 
 async function setThreshold(db: Db, value: unknown, ids: string[]): Promise<Result> {
-  const s = text(value)
-  const threshold = s ? Number(s) : null
-  if (threshold != null && !(Number.isFinite(threshold) && threshold >= 0)) return fail('invalidValue')
-  const targets = await stockTargets(db, ids)
+  const threshold = await thresholdValue(value)
+  const targets = await physicalProductIds(db, ids)
+  if (!targets.length) return { updated: 0, snapshot: EMPTY, logValue: threshold }
   const snapshot = await snapshotColumns(db, targets, { ...STATUS_COLUMNS, products: ['low_stock_threshold', 'stock_status'] })
   await setProducts(db, targets, { low_stock_threshold: threshold })
   const synced = await db.query(`SELECT id FROM products WHERE id = ANY($1::uuid[]) AND inventory_sync`, [targets])
@@ -115,27 +136,33 @@ async function setThreshold(db: Db, value: unknown, ids: string[]): Promise<Resu
   return { updated: targets.length, snapshot, logValue: threshold }
 }
 
-async function setReference(db: Db, kind: 'category' | 'brand', value: unknown, ids: string[]): Promise<Result> {
+async function referenceValue(db: Db, kind: 'category' | 'brand', value: unknown) {
   const id = text(value) || null
   // A product may have no brand, but always has a category.
   if (!id && kind === 'category') return fail('invalidValue')
-  let name: string | null = null
-  if (id) {
-    const table = kind === 'category' ? 'categories' : 'brands'
-    const row = (await db.query(`SELECT name FROM ${table} WHERE id = $1::uuid`, [id])).rows[0]
-    if (!row) return fail(kind === 'category' ? 'categoryNotFound' : 'brandNotFound')
-    name = row.name
-  }
+  if (!id) return { id, name: null }
+  const table = kind === 'category' ? 'categories' : 'brands'
+  const row = (await db.query(`SELECT name FROM ${table} WHERE id = $1::uuid`, [id])).rows[0]
+  if (!row) return fail(kind === 'category' ? 'categoryNotFound' : 'brandNotFound')
+  return { id, name: row.name as string }
+}
+
+async function setReference(db: Db, kind: 'category' | 'brand', value: unknown, ids: string[]): Promise<Result> {
+  const { id, name } = await referenceValue(db, kind, value)
   const column = `${kind}_id`
   const snapshot = await snapshotColumns(db, ids, { products: [column] })
   await setProducts(db, ids, { [column]: id })
   return { updated: ids.length, snapshot, logValue: name }
 }
 
+async function gstValue(value: unknown): Promise<number> {
+  const rate = text(value) ? Number(value) : NaN
+  return ALLOWED_GST_RATES.includes(rate) ? rate : fail('gstSlab', { rates: ALLOWED_GST_RATES.join(', ') })
+}
+
 // The ex-GST prices stay; the tax-inclusive ones follow the new rate.
 async function setGstRate(db: Db, value: unknown, ids: string[]): Promise<Result> {
-  const rate = text(value) ? Number(value) : NaN
-  if (!ALLOWED_GST_RATES.includes(rate)) return fail('gstSlab', { rates: ALLOWED_GST_RATES.join(', ') })
+  const rate = await gstValue(value)
   const snapshot = await snapshotColumns(db, ids, {
     products: ['gst_percentage', 'mrp', 'base_price'],
     variants: ['mrp', 'price'],
@@ -157,7 +184,7 @@ async function setGstRate(db: Db, value: unknown, ids: string[]): Promise<Result
   return { updated: ids.length, snapshot, logValue: rate }
 }
 
-async function setPackage(db: Db, value: any, ids: string[], inheritToVariants: boolean): Promise<Result> {
+async function packageValue(value: any): Promise<Record<string, unknown>> {
   const fields: Record<string, unknown> = {}
   for (const column of PACKAGE_COLUMNS) {
     const s = text(value?.[column])
@@ -171,8 +198,12 @@ async function setPackage(db: Db, value: any, ids: string[], inheritToVariants: 
     if (!(n > 0) || (column === 'weight_grams' && !Number.isInteger(n))) return fail('invalidValue')
     fields[column] = n
   }
+  return Object.keys(fields).length ? fields : fail('noFields')
+}
+
+async function setPackage(db: Db, value: any, ids: string[], inheritToVariants: boolean): Promise<Result> {
+  const fields = await packageValue(value)
   const cols = Object.keys(fields)
-  if (!cols.length) return fail('noFields')
   const snapshot = await snapshotColumns(db, ids, inheritToVariants ? { products: cols, variants: cols, subs: cols } : { products: cols })
   await setProducts(db, ids, fields)
   if (inheritToVariants) {
@@ -187,13 +218,32 @@ async function setPackage(db: Db, value: any, ids: string[], inheritToVariants: 
   return { updated: ids.length, snapshot, logValue: fields }
 }
 
-async function setDeclarations(db: Db, value: any, ids: string[]): Promise<Result> {
+async function declarationsValue(value: any): Promise<Record<string, string>> {
   const fields = Object.fromEntries(DECLARATION_COLUMNS.map(c => [c, text(value?.[c])]).filter(([, v]) => v))
+  return Object.keys(fields).length ? fields : fail('noFields')
+}
+
+async function setDeclarations(db: Db, value: any, ids: string[]): Promise<Result> {
+  const fields = await declarationsValue(value)
   const cols = Object.keys(fields)
-  if (!cols.length) return fail('noFields')
   const snapshot = await snapshotColumns(db, ids, { products: cols })
   await setProducts(db, ids, fields)
   return { updated: ids.length, snapshot, logValue: fields }
+}
+
+const STOCK_OPS = ['set_stock_sync', 'set_stock_status', 'set_low_stock_threshold']
+
+/** The value checks alone, for the whole selection before a job starts. */
+export async function checkBulkOp(db: Db, operation: string, value: any, ids: string[]): Promise<void> {
+  if (operation === 'set_stock_sync') await syncValue(value)
+  else if (operation === 'set_stock_status') await statusValue(value)
+  else if (operation === 'set_low_stock_threshold') await thresholdValue(value)
+  else if (operation === 'set_category' || operation === 'set_brand') await referenceValue(db, operation === 'set_category' ? 'category' : 'brand', value)
+  else if (operation === 'set_gst_percentage') await gstValue(value)
+  else if (operation === 'set_package') await packageValue(value)
+  else if (operation === 'set_declarations') await declarationsValue(value)
+  else await parseField(FIELD_OPS[operation], value)
+  if (STOCK_OPS.includes(operation) && !(await physicalProductIds(db, ids)).length) await fail('onlyDigital')
 }
 
 export async function applyBulkOp(

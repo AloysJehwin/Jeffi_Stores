@@ -3,8 +3,8 @@ import { extraOperation } from '@/lib/admin-agent/tools/controls-extra-ops'
 import { callInternalApi, type AgentAction, type ActionResult } from './shared'
 
 // Approved bulk changes go through the Controls page's own endpoints with the approving admin's session,
-// so the same scope (controls:write), value checks, before-snapshot and operation log apply as for a
-// click on that page, and the change can be undone from Controls → History.
+// so the same owner check, value checks, before-snapshot and operation log apply as for a click on that
+// page. Each runs there as a background job, listed in Controls → History, where it can be rolled back.
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -34,12 +34,12 @@ export async function bulkUpdateProducts(action: AgentAction, cookieHeader: stri
     inherit_to_variants: p.inheritToVariants !== false,
   })
   if (!r.ok) return { result: null, error: failure(r) }
-  const updated = Number(r.data?.updated ?? 0)
+  const total = Number(r.data?.total ?? ids.length)
   const label = `${p.operationLabel ?? p.operation}${p.valueLabel ? `: ${p.valueLabel}` : ''}`
   return {
     result: {
-      summary: `${label} applied to ${plural(updated)}. Undo from Controls → History.`,
-      updated,
+      summary: `${label} started on ${plural(total)}. It runs in the background; Controls → History shows its progress and can roll it back.`,
+      status: r.data?.status ?? 'queued',
       productCount: ids.length,
       logId: r.data?.log_id ?? null,
       href: '/admin/controls',
@@ -51,13 +51,18 @@ export async function bulkUpdateProducts(action: AgentAction, cookieHeader: stri
 export async function rollbackBulkUpdate(action: AgentAction, cookieHeader: string): Promise<ActionResult> {
   const p = action.payload ?? {}
   if (typeof p.logId !== 'string' || !UUID_RE.test(p.logId)) return { result: null, error: 'logId missing' }
-  if (Number(p.productCount) > BULK_MAX) return { result: null, error: `More than ${BULK_MAX} products: undo it in Controls → History` }
+  if (Number(p.productCount) > BULK_MAX) return { result: null, error: `More than ${BULK_MAX} products: roll it back in Controls → History` }
   const r = await callInternalApi(cookieHeader, 'POST', '/api/admin/controls/rollback', { log_id: p.logId })
   if (!r.ok) return { result: null, error: failure(r) }
-  const restored = Number(r.data?.restored ?? 0)
   const label = `${p.operationLabel ?? p.operation ?? 'operation'}${p.valueLabel ? `: ${p.valueLabel}` : ''}`
   return {
-    result: { summary: `Rolled back "${label}": ${plural(restored)} restored.`, restored, logId: p.logId, href: '/admin/controls' },
+    result: {
+      summary: `Rollback of "${label}" started. It runs in the background; Controls → History shows its progress.`,
+      status: r.data?.status ?? 'queued',
+      logId: p.logId,
+      rollbackLogId: r.data?.log_id ?? null,
+      href: '/admin/controls',
+    },
     error: null,
   }
 }
