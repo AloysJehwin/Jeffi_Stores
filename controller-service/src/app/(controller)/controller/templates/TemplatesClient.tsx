@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Library, Plus, Send } from 'lucide-react'
+import { ChevronLeft, Library, Plus, Send } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -143,6 +143,16 @@ export default function TemplatesClient() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug, channel])
 
+  // Below lg the list and the template take turns: the one now shown comes into view, the list at the row that was tapped.
+  const editorRef = useRef<HTMLElement>(null)
+  const tapped = useRef<HTMLElement | null>(null)
+  const editing = !!selected
+  useEffect(() => {
+    if (!window.matchMedia('(max-width: 1023.98px)').matches) return
+    if (editing) editorRef.current?.scrollIntoView({ block: 'start' })
+    else tapped.current?.scrollIntoView({ block: 'center' })
+  }, [editing])
+
   function createNew() {
     setSelected({
       slug: '',
@@ -259,7 +269,7 @@ export default function TemplatesClient() {
         />
       ) : (
       <div className="grid grid-cols-1 items-start gap-5 max-md:gap-4 lg:grid-cols-[320px_1fr]">
-        <aside className="overflow-hidden rounded-xl border border-border-default bg-surface-elevated">
+        <aside className={`overflow-hidden rounded-xl border border-border-default bg-surface-elevated ${editing ? 'max-lg:hidden' : ''}`}>
           <div className="space-y-2 border-b border-border-default p-3">
             <div className="flex items-center gap-2">
               <input
@@ -342,7 +352,10 @@ export default function TemplatesClient() {
                         <li key={it.id}>
                           <button
                             type="button"
-                            onClick={() => updateUrl({ slug: it.slug })}
+                            onClick={e => {
+                              tapped.current = e.currentTarget
+                              updateUrl({ slug: it.slug })
+                            }}
                             className={`w-full border-b border-s-2 border-b-border-default px-4 py-3 text-start transition-colors ${
                               active
                                 ? 'border-s-accent-500 bg-surface-secondary'
@@ -385,7 +398,7 @@ export default function TemplatesClient() {
           {!loading && !failed && <Pager className="px-3 pb-3" control={paged.pager} noun={t('messageTemplates.noun')} />}
         </aside>
 
-        <section className="min-w-0 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
+        <section ref={editorRef} className={`min-w-0 scroll-mt-4 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5 ${editing ? '' : 'max-lg:hidden'}`}>
           {!selected && (
             <div className="py-16 text-center">
               <p className="text-sm font-medium text-foreground">{t('messageTemplates.select')}</p>
@@ -394,6 +407,9 @@ export default function TemplatesClient() {
           )}
           {selected && (
             <>
+              <button type="button" onClick={closeEditor} className="relative hit-44 -mt-1 mb-3 inline-flex items-center gap-1 text-xs text-foreground-muted hover:text-foreground lg:hidden">
+                <ChevronLeft aria-hidden className="h-3.5 w-3.5" /> {t('messageTemplates.title')}
+              </button>
               <div className="mb-5 min-w-0">
                 <div className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">
                   {channelText(selected.channel)}
