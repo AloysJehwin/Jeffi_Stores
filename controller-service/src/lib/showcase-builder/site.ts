@@ -48,7 +48,7 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stri
  * a copy older than a write made meanwhile ("Write it for me", the call) never erases it; what they changed is theirs.
  */
 function untouched<T extends object>(sent: T, base: object, now: object): T {
-  const out: Record<string, unknown> = { ...sent }
+  const out: Record<string, unknown> = { ...rec(sent) }
   for (const k of new Set([...Object.keys(sent), ...Object.keys(base), ...Object.keys(now)])) {
     if (!same(rec(sent)[k], rec(base)[k])) continue
     if (rec(now)[k] === undefined) delete out[k]
@@ -61,7 +61,7 @@ function untouched<T extends object>(sent: T, base: object, now: object): T {
 const KEPT_UNNAMED = { mapUrl: ['mapUrl', 'mapPin'], language: ['language'] } as const
 
 function keptUnnamed(sent: ShowcaseBusiness, raw: Record<string, unknown>, now: object): ShowcaseBusiness {
-  const out: Record<string, unknown> = { ...sent }
+  const out: Record<string, unknown> = { ...rec(sent) }
   for (const [named, keys] of Object.entries(KEPT_UNNAMED)) {
     if (named in raw) continue
     for (const k of keys) {

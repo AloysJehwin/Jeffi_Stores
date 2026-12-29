@@ -314,7 +314,7 @@ describe('the portal\'s design actions', () => {
     vi.mocked(writeWords).mockImplementation(async site => {
       await new Promise(r => setTimeout(r, 5))
       h.session = { ...h.session, spent_inr: SHOWCASE_SITE_BUDGET_INR }
-      return { ok: true, site }
+      return { ok: true, site, written: 7 }
     })
     const [a, b] = await Promise.all([runDesignAction(h.site, { action: 'write' }), runDesignAction(h.site, { action: 'write' })])
     expect(a).toMatchObject({ ok: true })
