@@ -411,7 +411,7 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
                   {bench.order.notes}
                 </ClosableNote>
               )}
-              <div className="grid gap-5 max-md:gap-4 2xl:grid-cols-[minmax(0,1fr)_20rem] 2xl:items-start">
+              <div className="grid grid-cols-1 gap-5 max-md:gap-4 2xl:grid-cols-[minmax(0,1fr)_20rem] 2xl:items-start">
                 {/* The box counter heads the items column, so the box panel starts right under the header. */}
                 <div className="min-w-0 space-y-5 max-md:space-y-4">
                   {offer && bench.items.some(i => i.gtinFree) && (
@@ -430,7 +430,7 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
                     </div>
                   )}
                   <OpenBox packed={bench.tally.packed} total={bench.tally.total} openedAt={bench.session.startedAt} />
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {bench.items.map(it => {
                       const line = bench.tally.lines.find(l => l.itemId === it.id)!
                       return (

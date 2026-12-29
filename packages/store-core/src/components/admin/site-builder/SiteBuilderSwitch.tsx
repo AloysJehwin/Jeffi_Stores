@@ -62,8 +62,9 @@ export default function SiteBuilderSwitch({ target, live, setup = false }: { tar
   }
 
   if (live) return null
+  // Behind "…" on phones even when it is the header's only action: its long label would break the title.
   return (
-    <button type="button" disabled={busy} onClick={makeLive} className="inline-flex items-center gap-1.5 px-3 h-control whitespace-nowrap text-sm font-medium rounded-lg border border-accent-500 text-accent-600 hover:bg-accent-500/10 disabled:opacity-50">
+    <button type="button" data-fold-always="" disabled={busy} onClick={makeLive} className="inline-flex items-center gap-1.5 px-3 h-control whitespace-nowrap text-sm font-medium rounded-lg border border-accent-500 text-accent-600 hover:bg-accent-500/10 disabled:opacity-50">
       <Radio className="w-4 h-4" /> {target === 'site' ? t('siteBuilder.switch.site.button') : t('siteBuilder.switch.homepage.button')}
     </button>
   )

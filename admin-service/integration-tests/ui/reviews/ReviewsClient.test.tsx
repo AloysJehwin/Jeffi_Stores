@@ -86,6 +86,13 @@ describe('ReviewsClient', () => {
     expect(screen.getByText('No reviews match your filters.')).toBeInTheDocument()
   })
 
+  it('gives the buttons of a pending review their own line on a phone, not half of the text', async () => {
+    render(asAdmin(<ReviewsClient canWrite />))
+    const actions = (await screen.findByRole('button', { name: /Approve/ })).closest('.shrink-0.flex')!
+    expect(actions).toHaveClass('max-md:basis-full')
+    expect(actions.parentElement).toHaveClass('max-md:flex-wrap')
+  })
+
   it('approves a pending review', async () => {
     render(asAdmin(<ReviewsClient canWrite />))
     fireEvent.click(await screen.findByRole('button', { name: /Approve/ }))

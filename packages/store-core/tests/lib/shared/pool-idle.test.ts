@@ -30,7 +30,7 @@ beforeEach(() => {
   const g = globalThis as { __appPool?: unknown; __cpPool?: unknown }
   delete g.__appPool
   delete g.__cpPool
-  vi.stubEnv('DATABASE_URL', 'postgres://app:pw@db.test:5432/shop')
+  vi.stubEnv('DATABASE_URL', 'postgres://app@db.test:5432/shop')
   vi.stubEnv('DB_POOL_MAX', '')
   vi.stubEnv('WEB_CONCURRENCY', '1')
   vi.stubEnv('CONTROL_PLANE_DATABASE_URL', '')

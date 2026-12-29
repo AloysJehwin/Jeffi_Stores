@@ -87,6 +87,13 @@ describe('BenchView', () => {
     expect(screen.getByText('A-01')).toBeTruthy()
   })
 
+  it('keeps the items and the panels inside a narrow screen, however long a product name is', async () => {
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: /ORD-1/ }))
+    const cards = (await screen.findByText('Travel pouch')).closest('article')!.parentElement!
+    for (const grid of [cards, cards.parentElement!.parentElement!]) expect(grid.className).toMatch(/(^| )grid grid-cols-1 /)
+  })
+
   it('packs the open quantity with Packed and offers Undo', async () => {
     mount()
     fireEvent.click(await screen.findByRole('button', { name: /ORD-1/ }))

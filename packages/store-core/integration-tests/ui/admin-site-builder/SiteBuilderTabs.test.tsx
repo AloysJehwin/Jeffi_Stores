@@ -73,4 +73,9 @@ describe('MakeLiveAction', () => {
     rerender(<MakeLiveAction live="homepage" siteStarted={false} />)
     expect(container).toBeEmptyDOMElement()
   })
+
+  it('folds behind "…" although it is the only action, so the title keeps its line', () => {
+    render(<MakeLiveAction live="homepage" siteStarted />)
+    expect(screen.getByRole('button', { name: /Make site builder live/ })).toHaveAttribute('data-fold-always')
+  })
 })
