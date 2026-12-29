@@ -41,6 +41,20 @@ describe('free tool components', () => {
     expect(preview.textContent).toContain(`tools.invoice.date: ${day.dataset.day}`)
   })
 
+  it("InvoiceGenerator starts with the visitor's own day, also between midnight and 5:30 in India", () => {
+    const zone = process.env.TZ
+    process.env.TZ = 'Asia/Kolkata'
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-29T20:06:00Z') })
+    try {
+      render(<InvoiceGenerator />)
+      expect(screen.getByLabelText('tools.invoice.preview').textContent).toContain('tools.invoice.date: 2026-12-30')
+    } finally {
+      vi.useRealTimers()
+      if (zone === undefined) delete process.env.TZ
+      else process.env.TZ = zone
+    }
+  })
+
   it('MarginCalculator asks for cost and price', () => {
     render(<MarginCalculator />)
     expect(screen.getByLabelText('tools.margin.cost')).toBeTruthy()
