@@ -295,7 +295,8 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
               >
                 {/* Card header row */}
                 <div className="px-4 pt-4 pb-3">
-                  <div className="flex items-start gap-3">
+                  {/* Phones: the buttons take a line of their own under the text, which keeps the card's width. */}
+                  <div className="flex items-start gap-3 max-md:flex-wrap">
                     {/* Avatar */}
                     <div className="w-9 h-9 rounded-full bg-accent-500/10 flex items-center justify-center text-sm font-bold text-accent-500 shrink-0 mt-0.5">
                       {initials}
@@ -384,7 +385,7 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
 
                     {!review.is_approved && canWrite && (
                       <RowActions
-                        className="shrink-0"
+                        className="shrink-0 max-md:basis-full"
                         size="sm"
                         actions={[
                           { key: 'approve', icon: Check, label: t('reviews.list.approve'), variant: 'accent', onSelect: () => handleApprove(review.id) },

@@ -74,7 +74,7 @@ export default function EcomNav({ owner }: { owner: { email: string; name: strin
           <span className="ecom-accent-bg inline-flex shrink-0 items-center justify-center w-8 h-8 rounded-full text-white text-sm font-display font-black">
             J
           </span>
-          <span className="font-display font-black text-xl tracking-tight max-sm:truncate max-sm:text-lg">Jeffi Commerce</span>
+          <span className="font-display font-black text-xl tracking-tight max-sm:truncate max-sm:text-[clamp(14px,3.9vw,18px)]">Jeffi Commerce</span>
         </Link>
 
         <nav className="flex shrink-0 items-center gap-2 sm:gap-4 text-sm">
