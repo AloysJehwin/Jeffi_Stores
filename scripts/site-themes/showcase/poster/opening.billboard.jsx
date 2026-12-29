@@ -27,14 +27,14 @@ export default function Section() {
                     <Link
                       href={w.reach.href}
                       target={w.reach.target}
-                      className="inline-flex min-h-12 grow basis-[11rem] items-center justify-center gap-2 bg-accent-400 px-6 py-2 text-center font-display text-xl/[1] font-normal uppercase text-secondary-900 transition-colors hover:bg-white sm:grow-0 sm:whitespace-nowrap"
+                      className="inline-flex min-h-12 grow basis-[11rem] items-center justify-center gap-2 bg-accent-400 px-6 py-2 text-center font-display text-xl/[1] font-normal uppercase text-secondary-900 transition-colors hover:bg-white sm:grow-0 sm:basis-auto sm:whitespace-nowrap"
                     >
                       <Icon name={w.reach.icon} size="sm" />
                       {w.cta}
                     </Link>
                     <Link
                       href="#services"
-                      className="inline-flex min-h-12 grow basis-[11rem] items-center justify-center gap-2 bg-secondary-900 px-6 py-2 text-center font-display text-xl/[1] font-normal uppercase text-white transition-colors hover:bg-white hover:text-secondary-900 sm:grow-0 sm:whitespace-nowrap"
+                      className="inline-flex min-h-12 grow basis-[11rem] items-center justify-center gap-2 bg-secondary-900 px-6 py-2 text-center font-display text-xl/[1] font-normal uppercase text-white transition-colors hover:bg-white hover:text-secondary-900 sm:grow-0 sm:basis-auto sm:whitespace-nowrap"
                     >
                       {w.cta2}
                       <Icon name="arrow-right" size="sm" className="rtl:-scale-x-100" />

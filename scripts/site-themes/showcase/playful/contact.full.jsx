@@ -35,7 +35,7 @@ export default function Section() {
                       </Link>
                     )}
                     {b.emailUrl && (
-                      <Link href={b.emailUrl} className="flex min-w-0 grow basis-[13rem] items-center gap-4 rounded-3xl bg-white p-4 shadow-md shadow-primary-900/5 transition hover:-rotate-1 sm:p-5">
+                      <Link href={b.emailUrl} className="flex min-w-0 grow basis-full items-center gap-4 rounded-3xl bg-white p-4 shadow-md shadow-primary-900/5 transition hover:-rotate-1 sm:p-5">
                         <span className="flex h-12 w-12 shrink-0 -rotate-3 items-center justify-center rounded-2xl bg-primary-700 text-white">
                           <Icon name="mail" size="sm" />
                         </span>
@@ -46,7 +46,7 @@ export default function Section() {
                       </Link>
                     )}
                     {b.fullAddress && (
-                      <div className="flex min-w-0 grow basis-[13rem] items-start gap-4 rounded-3xl bg-white p-4 shadow-md shadow-primary-900/5 sm:p-5">
+                      <div className="flex min-w-0 grow basis-full items-start gap-4 rounded-3xl bg-white p-4 shadow-md shadow-primary-900/5 sm:p-5">
                         <span className="flex h-12 w-12 shrink-0 rotate-3 items-center justify-center rounded-2xl bg-accent-400 text-secondary-900">
                           <Icon name="map-pin" size="sm" />
                         </span>

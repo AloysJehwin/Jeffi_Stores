@@ -11,7 +11,7 @@ export default function Section() {
                 <div className="grid grid-cols-1 gap-12 md:grid-cols-12 md:gap-16 lg:gap-24">
                   <div className="md:col-span-5">
                     <div className="relative overflow-hidden rounded-md bg-surface-secondary">
-                      <div className="flex aspect-[4/5] w-full items-center justify-center">
+                      <div className="flex aspect-[4/3] w-full items-center justify-center md:aspect-[4/5]">
                         {b.logo ? (
                           <div className="w-1/3">
                             <Image src={b.logo} alt={b.name} aspect="1:1" fit="contain" sizes="(min-width: 768px) 15vw, 33vw" />
@@ -24,7 +24,7 @@ export default function Section() {
                         {p =>
                           p.image && (
                             <div className="absolute inset-0">
-                              <Image src={p.image} alt={p.alt} aspect="4:5" fit="cover" sizes="(min-width: 768px) 40vw, 100vw" />
+                              <Image src={p.image} alt={p.alt} aspect="auto" fit="cover" sizes="(min-width: 768px) 40vw, 100vw" className="h-full w-full object-cover" />
                             </div>
                           )
                         }

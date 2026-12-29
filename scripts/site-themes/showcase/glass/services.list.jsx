@@ -7,7 +7,7 @@ export default function Section() {
         <section id="services" className="relative isolate overflow-hidden bg-gradient-to-b from-surface via-primary-50 to-surface py-16 md:py-28">
           <div aria-hidden="true" className="absolute -start-24 top-1/4 -z-10 h-80 w-80 rounded-full bg-primary-300/40 blur-3xl" />
           <div className="mx-auto grid max-w-6xl gap-10 px-5 sm:px-8 lg:grid-cols-12 lg:gap-14">
-            <header className="lg:sticky lg:top-28">
+            <header className="lg:col-span-4 lg:sticky lg:top-28">
               <h2 className="font-display text-3xl font-bold tracking-tight text-secondary-900 sm:text-4xl text-balance">{w.services_title}</h2>
               <p className="mt-4 text-base leading-relaxed text-secondary-700 text-pretty">{w.services_lead}</p>
             </header>

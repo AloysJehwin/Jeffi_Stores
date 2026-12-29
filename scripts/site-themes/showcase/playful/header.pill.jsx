@@ -18,7 +18,7 @@ export default function Section() {
                       {b.initial}
                     </span>
                   )}
-                  <span className="truncate font-display text-base font-bold text-secondary-900 sm:text-lg">{b.name}</span>
+                  <span className="line-clamp-2 break-words font-display text-base font-bold leading-tight text-secondary-900 sm:text-lg">{b.name}</span>
                 </Link>
                 <nav aria-label={w.label.sections} className="hidden items-center gap-1 lg:flex">
                   {w.nav.map((n, i) => (

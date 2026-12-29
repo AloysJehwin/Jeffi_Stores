@@ -12,11 +12,11 @@ export default function Section() {
             </div>
             <Services className="mt-8 flex flex-wrap gap-3 md:gap-4">
               {s => (
-                <article className="flex min-w-0 grow basis-[9rem] flex-col overflow-hidden rounded-lg border border-secondary-900/15 bg-surface md:basis-[12rem] lg:basis-[20rem]">
+                <article className={s.image ? "flex min-w-0 grow basis-full overflow-hidden rounded-lg border border-secondary-900/15 bg-surface md:basis-[24rem] lg:basis-[40rem]" : "flex min-w-0 grow basis-[9rem] flex-col overflow-hidden rounded-lg border border-secondary-900/15 bg-surface md:basis-[12rem] lg:basis-[20rem]"}>
                   {s.image && (
-                    <div className="relative aspect-[4/3] bg-primary-50">
+                    <div className="relative min-h-[8rem] w-2/5 shrink-0 bg-primary-50 sm:w-1/3">
                       <div className="absolute inset-0">
-                        <Image src={s.image} alt={s.title} aspect="auto" fit="cover" sizes="(min-width: 1024px) 30vw, 50vw" className="h-full w-full object-cover" />
+                        <Image src={s.image} alt={s.title} aspect="auto" fit="cover" sizes="(min-width: 1024px) 15vw, 40vw" className="h-full w-full object-cover" />
                       </div>
                       {s.price && <p className="absolute end-2 top-2 rounded-md bg-accent-400 px-2 py-0.5 text-sm font-extrabold text-secondary-900">{s.price}</p>}
                     </div>

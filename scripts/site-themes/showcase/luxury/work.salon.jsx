@@ -11,10 +11,10 @@ export default function Section() {
               <span aria-hidden="true" className="mx-auto mt-6 block h-px w-12 bg-primary-700" />
               {w.work_lead && <p className="mx-auto mt-6 max-w-prose text-base leading-relaxed text-secondary-900/90 sm:text-lg text-pretty">{w.work_lead}</p>}
             </div>
-            <Work limit={8} className="mt-14 grid grid-cols-1 gap-y-14 sm:mt-16 md:grid-cols-12 md:items-start md:gap-x-10 md:gap-y-20">
+            <Work limit={8} className="mt-14 grid grid-cols-2 items-start gap-x-4 gap-y-10 sm:mt-16 sm:gap-x-6 md:grid-cols-12 md:gap-x-10 md:gap-y-20">
               {item => (
-                <figure className="w-[85%] even:ms-auto md:w-full md:col-span-5 md:[&:nth-child(4n+1)]:col-span-7 md:[&:nth-child(4n+4)]:col-span-7 md:even:mt-28 md:last:odd:col-span-12 md:last:odd:mx-auto md:last:odd:w-5/12">
-                  <Image src={item.image} alt={item.title} aspect="4:5" sizes="(min-width: 768px) 45vw, 85vw" className="w-full" />
+                <figure className="min-w-0 even:mt-12 last:odd:col-span-2 last:odd:mx-auto last:odd:w-1/2 md:w-full md:col-span-5 md:[&:nth-child(4n+1)]:col-span-7 md:[&:nth-child(4n+4)]:col-span-7 md:even:mt-28 md:last:odd:col-span-12 md:last:odd:mx-auto md:last:odd:w-5/12">
+                  <Image src={item.image} alt={item.title} aspect="4:5" sizes="(min-width: 768px) 45vw, 50vw" className="w-full" />
                   {(item.title || item.link) && (
                     <figcaption className="mt-4 flex flex-wrap items-center justify-between gap-x-4">
                       {item.title && <span aria-hidden="true" className="min-w-0 break-words py-2 text-xs font-medium uppercase tracking-[0.24em] text-secondary-900/90">{item.title}</span>}

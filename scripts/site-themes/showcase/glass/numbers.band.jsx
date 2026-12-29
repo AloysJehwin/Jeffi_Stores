@@ -14,9 +14,9 @@ export default function Section() {
             </h2>
             <Stats limit={4} className="mt-8 flex flex-wrap gap-3 md:mt-10 md:gap-5">
               {s => (
-                <div className="min-w-0 grow basis-[45%] rounded-3xl border border-white/20 bg-white/10 px-5 py-7 text-center shadow-lg shadow-secondary-900/20 backdrop-blur-xl md:basis-0 md:py-10">
-                  <p className="break-words font-display text-4xl font-bold tracking-tight text-white sm:text-5xl lg:text-6xl text-pretty">{s.value}</p>
-                  <p className="mt-3 text-xs font-semibold uppercase tracking-[0.18em] text-white/90 sm:text-sm text-pretty">{s.label}</p>
+                <div className="min-w-0 grow basis-[45%] rounded-3xl border border-white/20 bg-white/10 px-4 py-7 text-center shadow-lg shadow-secondary-900/20 backdrop-blur-xl md:py-10 lg:basis-0">
+                  <p className="break-words font-display text-4xl font-bold tracking-tight text-white sm:text-5xl text-pretty">{s.value}</p>
+                  <p className="mt-3 text-sm font-semibold leading-snug text-white/90 text-pretty">{s.label}</p>
                 </div>
               )}
             </Stats>

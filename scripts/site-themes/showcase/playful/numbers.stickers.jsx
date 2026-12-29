@@ -10,7 +10,7 @@ export default function Section() {
             <Stats layout="list" className="mt-12 flex flex-wrap items-center justify-center gap-x-3 gap-y-4 sm:gap-x-0 md:mt-16">
               {st => (
                 <div className="flex aspect-square w-36 shrink-0 -rotate-6 flex-col items-center justify-center rounded-full bg-accent-400 p-4 text-center text-secondary-900 shadow-lg shadow-primary-900/15 even:rotate-6 even:bg-primary-700 even:text-white sm:-ms-3 sm:first:ms-0 md:w-44 lg:w-48">
-                  <span className="block max-w-full font-display text-3xl font-bold leading-none break-words md:text-5xl">{st.value}</span>
+                  <span className="block max-w-full font-display text-[1.75rem] font-bold leading-none break-words md:text-4xl">{st.value}</span>
                   <span className="mt-2 block max-w-full text-xs font-bold leading-tight break-words sm:text-sm">{st.label}</span>
                 </div>
               )}

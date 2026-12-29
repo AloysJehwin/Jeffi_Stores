@@ -12,7 +12,7 @@ export default function Section() {
                   <div className={p.image ? "mx-auto max-w-7xl md:grid md:grid-cols-12 md:items-center md:gap-10 md:px-8 md:py-16 lg:gap-12 lg:py-24" : "mx-auto max-w-4xl"}>
                     {p.image && (
                       <div className="md:col-span-5">
-                        <Image src={p.image} alt={p.alt} aspect="4:5" sizes="(min-width: 768px) 40vw, 100vw" priority className="max-h-[40svh] w-full md:max-h-none md:aspect-[3/4]" />
+                        <Image src={p.image} alt={p.alt} aspect="4:5" sizes="(min-width: 768px) 40vw, 100vw" priority className="max-h-[30svh] w-full md:max-h-none md:aspect-[3/4]" />
                       </div>
                     )}
                     <div className={p.image ? "px-5 pb-16 pt-10 text-center sm:px-8 sm:pt-14 md:col-span-7 md:px-0 md:py-0 lg:col-span-6 lg:col-start-7" : "px-5 py-20 text-center sm:px-8 sm:py-28 lg:py-36"}>

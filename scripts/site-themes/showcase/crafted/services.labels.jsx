@@ -18,12 +18,16 @@ export default function Section() {
                     <h3 className="min-w-0 break-words font-display text-2xl font-semibold leading-snug text-balance">{s.title}</h3>
                     {s.price && <p className="shrink-0 whitespace-nowrap rounded-full bg-primary-50 px-3 py-1 text-sm font-semibold text-primary-700">{s.price}</p>}
                   </div>
-                  {s.description && <p className="mt-4 max-w-prose text-base leading-relaxed text-secondary-900/90 text-pretty">{s.description}</p>}
-                  {s.image && (
-                    <div className="relative mt-5 aspect-[16/9] overflow-hidden rounded-xl bg-primary-50">
-                      <div className="absolute inset-0">
-                        <Image src={s.image} alt={s.title} aspect="auto" fit="cover" sizes="(min-width: 768px) 45vw, 100vw" className="h-full w-full object-cover" />
-                      </div>
+                  {(s.description || s.image) && (
+                    <div className="mt-4 flex flex-col gap-5 md:flex-row md:items-start">
+                      {s.description && <p className="max-w-prose text-base leading-relaxed text-secondary-900/90 text-pretty md:min-w-0 md:flex-1">{s.description}</p>}
+                      {s.image && (
+                        <div className="relative aspect-[16/9] overflow-hidden rounded-xl bg-primary-50 md:ms-auto md:aspect-square md:w-28 md:shrink-0 md:rounded-ee-[1.75rem] lg:w-32">
+                          <div className="absolute inset-0">
+                            <Image src={s.image} alt={s.title} aspect="auto" fit="cover" sizes="(min-width: 768px) 128px, 100vw" className="h-full w-full object-cover" />
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
                 </article>
