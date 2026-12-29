@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { localeDir, asLocale } from '@jeffi/i18n'
 import { faultRef, reportFault } from '@/lib/client/fault-report'
 import { FAULT_EN, fill, faultLocale, loadFaultTexts, type FaultTexts } from '@/lib/client/fault-texts'
-import { isReleaseSkew, reloadForRelease } from '@/lib/client/release-skew'
+import { isReleaseSkew, RELOAD_KEPT, reloadFor } from '@/lib/client/release-skew'
 import { goBack } from './FaultScreen'
 
 // Every app's global-error.tsx: the root layout itself failed, so this draws the whole document without the app's
@@ -32,12 +32,15 @@ export default function GlobalFault({ error }: { error: Error & { digest?: strin
   const [locale, setLocale] = useState('en')
   const skew = isReleaseSkew(error)
   const ref = faultRef(error)
+  const [reloading, setReloading] = useState(skew)
 
   useEffect(() => {
     reportFault(error, skew ? 'release' : 'global', ref)
-    if (skew && reloadForRelease()) return
-    const want = faultLocale()
     let alive = true
+    const kept = () => setReloading(false)
+    window.addEventListener(RELOAD_KEPT, kept)
+    if (skew) void reloadFor(error).then(r => alive && setReloading(r))
+    const want = faultLocale()
     // Words that do not come (no network) are shown in English, never left out.
     const late = setTimeout(() => alive && setTexts(cur => cur ?? FAULT_EN), 3000)
     void loadFaultTexts(want).then(async found => {
@@ -49,6 +52,7 @@ export default function GlobalFault({ error }: { error: Error & { digest?: strin
     return () => {
       alive = false
       clearTimeout(late)
+      window.removeEventListener(RELOAD_KEPT, kept)
     }
   }, [error, skew, ref])
 
@@ -58,7 +62,7 @@ export default function GlobalFault({ error }: { error: Error & { digest?: strin
     <html lang={lang} dir={localeDir(lang)}>
       <body className="gf">
         <style dangerouslySetInnerHTML={{ __html: CSS }} />
-        <div role="alert" className="gf-card">
+        {reloading ? <div aria-busy="true" /> : <div role="alert" className="gf-card">
           <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
             <path d="M12 9v4M12 17h.01" />
@@ -78,7 +82,7 @@ export default function GlobalFault({ error }: { error: Error & { digest?: strin
           <p className="gf-ref">
             {word('reference')} <bdi dir="ltr">{ref}</bdi>
           </p>
-        </div>
+        </div>}
       </body>
     </html>
   )

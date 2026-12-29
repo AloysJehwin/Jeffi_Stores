@@ -5,6 +5,8 @@ import { join, relative } from 'node:path'
 // No white page: each Next app has a global-error.tsx and a root error.tsx, and every layout in the first two levels of
 // its app folder (each route group's shell) has an error.tsx beside it, so a fault shows inside that shell. A new route
 // group fails here until it has one. All of them draw the shared fault pages (components/shared/fault).
+// A page older than a release reloads by itself instead, with the same reach: every app's root layout mounts the watch
+// (FaultWatch) and answers the health route it asks for the server's release.
 
 const ROOT = join(__dirname, '..', '..', '..', '..')
 const APPS = ['admin', 'storefront', 'business', 'controller', 'showcase'] as const
@@ -19,6 +21,9 @@ function shells(dir: string, depth = 0): string[] {
   })
 }
 
+const SHELL = join(ROOT, 'packages', 'store-core', 'src', 'app-shell', 'RootLayout.tsx')
+const watches = (src: string) => src.includes("from '@/components/shared/fault/FaultWatch'") && src.includes('<FaultWatch />')
+
 const drawsShared = (file: string, page: 'FaultPage' | 'GlobalFault') => {
   const src = readFileSync(file, 'utf8')
   return src.startsWith("'use client'") && src.includes(`@/components/shared/fault/${page}`)
@@ -31,6 +36,12 @@ describe('error pages', () => {
     it(`${app} has global-error.tsx and a root error.tsx`, () => {
       expect(drawsShared(join(appDir, 'global-error.tsx'), 'GlobalFault')).toBe(true)
       expect(drawsShared(join(appDir, 'error.tsx'), 'FaultPage')).toBe(true)
+    })
+
+    it(`${app}: a page older than the release reloads by itself (the watch in the root layout, its health route)`, () => {
+      const layout = readFileSync(join(appDir, 'layout.tsx'), 'utf8')
+      expect(watches(layout) || (layout.includes("from '@/app-shell/RootLayout'") && watches(readFileSync(SHELL, 'utf8')))).toBe(true)
+      expect(readFileSync(join(appDir, 'api', 'health', 'route.ts'), 'utf8')).toContain("export { GET } from '@/app-shell/probes/health'")
     })
 
     it(`${app}: every route group's shell has an error page`, () => {

@@ -4,15 +4,12 @@ import enCommon from '../../../../../i18n/messages/en/common.json'
 
 // The page every error.tsx shows (FaultPage on FaultScreen), the whole-document one of global-error.tsx (GlobalFault),
 // and the watcher in each root layout (FaultWatch): words, reference, Try again and Back; a page older than the release
-// reloads itself instead; faults no page catches go to our log.
+// reloads itself instead where release-skew allows it (reloadFor), else says it was updated; faults no page catches go
+// to our log.
 
-const { reportFault, reloadForRelease, refresh } = vi.hoisted(() => ({ reportFault: vi.fn(), reloadForRelease: vi.fn(), refresh: vi.fn() }))
+const { reportFault, reloadFor, refresh } = vi.hoisted(() => ({ reportFault: vi.fn(), reloadFor: vi.fn(), refresh: vi.fn() }))
 vi.mock('@/lib/client/fault-report', async importOriginal => ({ ...(await importOriginal<typeof import('@/lib/client/fault-report')>()), reportFault }))
-vi.mock('@/lib/client/release-skew', async importOriginal => ({
-  ...(await importOriginal<typeof import('@/lib/client/release-skew')>()),
-  reloadForRelease,
-  releaseReloadUnderway: () => false,
-}))
+vi.mock('@/lib/client/release-skew', async importOriginal => ({ ...(await importOriginal<typeof import('@/lib/client/release-skew')>()), reloadFor }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
 // 'none': no file of words loads (no network); 'hang': it never answers.
 const words = vi.hoisted(() => ({ mode: 'real' as 'real' | 'none' | 'hang' }))
@@ -27,6 +24,7 @@ import FaultPage from '@/components/shared/fault/FaultPage'
 import GlobalFault from '@/components/shared/fault/GlobalFault'
 import FaultWatch, { ignoredFault } from '@/components/shared/fault/FaultWatch'
 import { keptFaultTexts } from '@/lib/client/fault-texts'
+import { RELOAD_KEPT } from '@/lib/client/release-skew'
 
 const fault = enCommon.fault
 const serverFault = () => Object.assign(new Error('An error occurred in the Server Components render.'), { digest: '2754391877' })
@@ -35,7 +33,7 @@ const chunkGone = () => Object.assign(new Error('Loading chunk 812 failed.'), { 
 beforeEach(() => {
   words.mode = 'real'
   reportFault.mockReset()
-  reloadForRelease.mockReset().mockReturnValue(true)
+  reloadFor.mockReset().mockResolvedValue(true)
   refresh.mockReset()
 })
 afterEach(() => {
@@ -102,22 +100,36 @@ describe('FaultPage', () => {
     expect(reset).toHaveBeenCalledTimes(1)
   })
 
-  it('reloads quietly when the page is older than the release', () => {
+  it('reloads quietly when the page is older than the release', async () => {
     const { container } = render(<FaultPage error={chunkGone()} reset={() => {}} />)
-    expect(reloadForRelease).toHaveBeenCalledTimes(1)
+    await act(async () => {})
+    expect(reloadFor).toHaveBeenCalledTimes(1)
+    expect(reloadFor.mock.calls[0][0]).toMatchObject({ name: 'ChunkLoadError' })
     expect(reportFault.mock.calls[0][1]).toBe('release')
     expect(container.querySelector('[aria-busy="true"]')).toBeTruthy()
     expect(screen.queryByText(fault.title)).toBeNull()
   })
 
-  it('says the page was updated when a reload would repeat itself', () => {
-    reloadForRelease.mockReturnValue(false)
+  it('says the page was updated, with Reload, when it stays (in use, no newer release, or a repeat)', async () => {
+    reloadFor.mockResolvedValue(false)
     const reload = vi.fn()
     vi.stubGlobal('location', { ...window.location, pathname: '/admin', reload })
     render(<FaultPage error={chunkGone()} reset={() => {}} />)
-    expect(screen.getByText(fault.updatedTitle)).toBeTruthy()
+    // Blank while it is decided: the words never flash before a reload.
+    expect(screen.queryByText(fault.updatedTitle)).toBeNull()
+    expect(await screen.findByText(fault.updatedTitle)).toBeTruthy()
     fireEvent.click(screen.getByText(fault.reload))
     expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('says so too when the person stops the reload (a leave-page prompt)', async () => {
+    render(<FaultPage error={chunkGone()} reset={() => {}} />)
+    await act(async () => {})
+    expect(screen.queryByText(fault.updatedTitle)).toBeNull()
+    act(() => {
+      window.dispatchEvent(new Event(RELOAD_KEPT))
+    })
+    expect(screen.getByText(fault.updatedTitle)).toBeTruthy()
   })
 })
 
@@ -153,10 +165,20 @@ describe('GlobalFault', () => {
     }
   })
 
-  it('reloads instead when the page is older than the release', () => {
-    render(<GlobalFault error={chunkGone()} reset={() => {}} />)
-    expect(reloadForRelease).toHaveBeenCalledTimes(1)
+  it('reloads instead when the page is older than the release', async () => {
+    const { container } = render(<GlobalFault error={chunkGone()} reset={() => {}} />)
+    await act(async () => {})
+    expect(reloadFor).toHaveBeenCalledTimes(1)
     expect(reportFault.mock.calls[0][1]).toBe('release')
+    expect(container.querySelector('[aria-busy="true"]')).toBeTruthy()
+    expect(screen.queryByText(fault.updatedTitle)).toBeNull()
+  })
+
+  it('says the page was updated, with Reload, when it stays', async () => {
+    reloadFor.mockResolvedValue(false)
+    render(<GlobalFault error={chunkGone()} reset={() => {}} />)
+    expect(await screen.findByText(fault.updatedTitle)).toBeTruthy()
+    expect(screen.getByRole('button', { name: fault.reload })).toBeTruthy()
   })
 })
 
@@ -181,10 +203,12 @@ describe('FaultWatch', () => {
     expect(reportFault).toHaveBeenCalledTimes(2)
   })
 
-  it('reloads for a script file of an older release', () => {
+  it('logs a script file of an older release and leaves the reload to release-skew', () => {
+    reloadFor.mockResolvedValue(false)
     render(<FaultWatch />)
     raise(chunkGone())
-    expect(reloadForRelease).toHaveBeenCalledTimes(1)
+    expect(reloadFor).toHaveBeenCalledTimes(1)
+    expect(reportFault).toHaveBeenCalledTimes(1)
     expect(reportFault.mock.calls[0][1]).toBe('release')
   })
 

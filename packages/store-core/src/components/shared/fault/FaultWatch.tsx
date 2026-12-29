@@ -6,7 +6,7 @@ import { restorePlace } from '@/lib/client/keep-place'
 import { watchInteraction } from '@/lib/client/live-refresh'
 import { reportFault, type FaultKind } from '@/lib/client/fault-report'
 import { rememberFaultTexts } from '@/lib/client/fault-texts'
-import { isReleaseSkew, reloadForRelease, watchReleaseSkew } from '@/lib/client/release-skew'
+import { isReleaseSkew, reloadFor, watchReleaseSkew } from '@/lib/client/release-skew'
 
 // Mounted once in each app's root layout. A page older than the release loads itself again (release-skew), with what
 // was typed put back; faults that no error page catches (a click handler, a promise) go to our log; and the fault texts
@@ -31,7 +31,9 @@ export function ignoredFault(err: unknown, filename?: string): boolean {
 
 function caught(err: unknown, kind: FaultKind, filename?: string) {
   if (isReleaseSkew(err)) {
-    if (reloadForRelease()) reportFault(err, 'release')
+    // No error page here: a page that stays (in use, or no newer release) keeps going, and its next link brings the release.
+    reportFault(err, 'release')
+    void reloadFor(err)
     return
   }
   if (!ignoredFault(err, filename)) reportFault(err, kind)

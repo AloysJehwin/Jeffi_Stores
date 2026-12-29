@@ -2,19 +2,58 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 // A page older than the release (a script file or a server action of its build is gone) loads itself again, once,
 // after keeping what was typed and saving the open drafts; a second miss on the same page soon after is a real fault.
+// A script or style file reloads only when the server names a newer release and nobody works on the page; else it is
+// fetched once more. Both ways it shows are covered: on a click and on a page change.
 
-const { savePlace, flushThisTab } = vi.hoisted(() => ({ savePlace: vi.fn(), flushThisTab: vi.fn() }))
+const { savePlace, flushThisTab, inUse } = vi.hoisted(() => ({ savePlace: vi.fn(), flushThisTab: vi.fn(), inUse: { used: false, unsaved: false } }))
 vi.mock('@/lib/client/keep-place', () => ({ savePlace }))
-vi.mock('@/lib/client/live-refresh', () => ({ typedFields: () => ['typed field'] }))
+vi.mock('@/lib/client/live-refresh', () => ({ typedFields: () => ['typed field'], pageUsed: () => inUse.used, unsavedWork: () => inUse.unsaved }))
 vi.mock('@/lib/client/draft-flush', () => ({ flushThisTab }))
 
 const ORIGIN = 'https://shop.example.com'
+const OWN = 'a1b2c3d'
+// The release the server's health route names: a newer one unless a test says otherwise.
+const server = { commit: 'e4f5a6b' }
+const answer = (ok: boolean, commit: string) => ({ ok, headers: new Headers(), json: async () => ({ status: 'ok', commit }) })
+const health = vi.fn(async () => answer(true, server.commit))
+const stops: (() => void)[] = []
 const reload = vi.fn()
 const at = (pathname: string, search = '') => vi.stubGlobal('location', { href: `${ORIGIN}${pathname}${search}`, origin: ORIGIN, pathname, search, reload })
 
 async function load() {
   vi.resetModules()
   return import('@/lib/client/release-skew')
+}
+
+async function watch() {
+  const m = await load()
+  stops.push(m.watchReleaseSkew())
+  return m
+}
+
+/** Lets the watch's promises run: asking the server, saving drafts. */
+async function settle() {
+  for (let i = 0; i < 5; i++) await vi.advanceTimersByTimeAsync(0)
+}
+
+/** A script or style file the way webpack's chunk loader adds it: the loader listens on the element itself. */
+function chunk(tag: 'script' | 'link' = 'script', path = '/_next/static/chunks/dialog-9f.js') {
+  const el = document.createElement(tag)
+  const attr = tag === 'script' ? 'src' : 'href'
+  // Never fetched or run: a data script, and a link without rel="stylesheet", which happy-dom would load itself.
+  if (el instanceof HTMLScriptElement) el.type = 'application/json'
+  el.setAttribute(attr, ORIGIN + path)
+  const heard = vi.fn()
+  el.onload = (e: Event) => heard(e.type)
+  el.onerror = (e: Event | string) => heard(typeof e === 'string' ? e : e.type)
+  document.head.appendChild(el)
+  return {
+    el,
+    heard,
+    fail: () => el.dispatchEvent(new Event('error')),
+    /** What the watch added to fetch the file once more. */
+    again: () => Array.from(document.head.querySelectorAll(tag)).find(x => x !== el && x.getAttribute(attr) === ORIGIN + path),
+  }
 }
 
 beforeEach(() => {
@@ -24,10 +63,19 @@ beforeEach(() => {
   savePlace.mockReset()
   flushThisTab.mockReset().mockResolvedValue(undefined)
   at('/admin/orders', '?status=open')
+  vi.stubEnv('NEXT_PUBLIC_GIT_SHA', OWN)
+  vi.stubEnv('JEFFI_APP', '')
+  server.commit = 'e4f5a6b'
+  inUse.used = inUse.unsaved = false
+  health.mockClear()
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => (String(input).endsWith('/api/health') ? health() : new Response('ok'))))
 })
 afterEach(() => {
+  stops.splice(0).forEach(stop => stop())
+  document.head.innerHTML = ''
   vi.useRealTimers()
   vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
   delete (navigator as { onLine?: boolean }).onLine
 })
 
@@ -140,29 +188,125 @@ describe('ownAssetFailed', () => {
   })
 })
 
-describe('watchReleaseSkew', () => {
-  it('reloads when one of our script files fails to load', async () => {
-    const { watchReleaseSkew } = await load()
-    const stop = watchReleaseSkew()
-    // Not a real fetch: the test's DOM loads no scripts, so the address is set on the element only.
-    const script = document.createElement('script')
-    script.type = 'application/json'
-    Object.defineProperty(script, 'src', { value: `${ORIGIN}/_next/static/chunks/gone.js` })
-    document.head.appendChild(script)
-    script.dispatchEvent(new Event('error'))
-    await vi.advanceTimersByTimeAsync(0)
-    expect(reload).toHaveBeenCalledTimes(1)
-    stop()
-    script.remove()
+describe('newerRelease', () => {
+  it.each([
+    ['admin', '/_admin/api/health'],
+    ['controller', '/_controller/api/health'],
+    ['business', '/_business/api/health'],
+    ['storefront', '/api/health'],
+    ['showcase', '/api/health'],
+  ])('%s asks its own health route', async (app, path) => {
+    vi.stubEnv('JEFFI_APP', app)
+    const { newerRelease } = await load()
+    expect(await newerRelease()).toBe(true)
+    expect(vi.mocked(fetch).mock.calls[0][0]).toBe(path)
   })
 
-  it('holds back a server action\'s "not found" answer while the page reloads', async () => {
+  it('names a newer release only when the server names another commit than the page', async () => {
+    const { newerRelease } = await load()
+    server.commit = OWN
+    expect(await newerRelease()).toBe(false)
+    server.commit = 'unknown'
+    expect(await newerRelease()).toBe(false)
+    server.commit = 'e4f5a6b'
+    health.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    expect(await newerRelease()).toBe(false)
+    health.mockResolvedValueOnce(answer(false, 'x'))
+    expect(await newerRelease()).toBe(false)
+    vi.stubEnv('NEXT_PUBLIC_GIT_SHA', '')
+    expect(await newerRelease()).toBe(false)
+  })
+})
+
+describe('watchReleaseSkew: a missing script or style file', () => {
+  it('on a page change after a release, nobody working on the page: reloads quietly, and the loader never hears of it', async () => {
+    await watch()
+    const c = chunk()
+    c.fail()
+    await settle()
+    expect(health).toHaveBeenCalledTimes(1)
+    expect(reload).toHaveBeenCalledTimes(1)
+    expect(c.heard).not.toHaveBeenCalled()
+    expect(c.again()).toBeUndefined()
+  })
+
+  it.each([
+    ['somebody clicked something on it', { used: true, unsaved: false }],
+    ['it holds unsaved work', { used: false, unsaved: true }],
+  ])('on a click in a page in use (%s): fetches the file once more and the click goes on, without a reload', async (_, state) => {
+    Object.assign(inUse, state)
+    await watch()
+    const c = chunk()
+    c.fail()
+    await settle()
+    expect(reload).not.toHaveBeenCalled()
+    expect(health).not.toHaveBeenCalled()
+    expect(c.heard).not.toHaveBeenCalled()
+    c.again()!.dispatchEvent(new Event('load'))
+    await settle()
+    expect(c.heard).toHaveBeenCalledWith('load')
+    // A script that ran is taken out again: webpack looks scripts up by their address.
+    expect(c.again()).toBeUndefined()
+  })
+
+  it('without a newer release (a weak connection): fetches it once more; when that fails too, the loader hears it', async () => {
+    server.commit = OWN
+    await watch()
+    const c = chunk()
+    c.fail()
+    await settle()
+    expect(health).toHaveBeenCalledTimes(1)
+    expect(reload).not.toHaveBeenCalled()
+    c.again()!.dispatchEvent(new Event('error'))
+    await settle()
+    expect(c.heard).toHaveBeenCalledWith('error')
+    expect(c.heard).toHaveBeenCalledTimes(1)
+    expect(c.again()).toBeUndefined()
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(reload).not.toHaveBeenCalled()
+  })
+
+  it('a style file fetched once more stays in the page, so its styles apply', async () => {
+    server.commit = OWN
+    await watch()
+    const c = chunk('link', '/_admin/_next/static/css/dialog.css')
+    c.fail()
+    await settle()
+    c.again()!.dispatchEvent(new Event('load'))
+    await settle()
+    expect(c.heard).toHaveBeenCalledWith('load')
+    expect(c.again()).toBeTruthy()
+  })
+
+  it('a reload the person stops (a leave-page prompt): fetches the file once more after all', async () => {
+    await watch()
+    const c = chunk()
+    c.fail()
+    await settle()
+    expect(reload).toHaveBeenCalledTimes(1)
+    expect(c.again()).toBeUndefined()
+    await vi.advanceTimersByTimeAsync(3000)
+    await settle()
+    expect(c.again()).toBeTruthy()
+  })
+})
+
+describe('watchReleaseSkew: a server action of the old build', () => {
+  it.each([
+    ['on a click', false],
+    // The new page's own loader: a reload on the page before, a moment ago, does not hold it back.
+    ['on a page change', true],
+  ])('%s: holds back the "not found" answer while the page reloads', async (_, moved) => {
+    if (moved) {
+      sessionStorage.setItem('fault:release-reload', JSON.stringify({ path: '/admin/orders?status=open', at: Date.now() }))
+      at('/admin/products')
+    }
     const original = vi.fn(async () => new Response(null, { status: 404, headers: { 'x-nextjs-action-not-found': '1' } }))
     vi.stubGlobal('fetch', original)
     const { watchReleaseSkew } = await load()
     const stop = watchReleaseSkew()
     let answered = false
-    const pending = window.fetch('/admin/orders', { method: 'POST' }).then(r => {
+    const pending = window.fetch(moved ? '/admin/products' : '/admin/orders', { method: 'POST' }).then(r => {
       answered = true
       return r
     })
