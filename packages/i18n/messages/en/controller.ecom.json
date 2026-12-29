@@ -884,7 +884,9 @@
       "unitsTitle": "Pay as you use",
       "unitsIntro": "Taken from your store's wallet as you use them. Nothing to pay for what you don't use.",
       "unitsTax": "{tax} is paid when you top up the wallet, not on each use.",
+      "designOnceTax": "Paid once at sign-up, {tax} included",
       "unitsNoTax": "No tax is added to these prices.",
+      "designOnce": "Paid once at sign-up",
       "each": "{price} each",
       "freeThenEach": "{count, plural, one {{count} free a week, then {price} each} other {{count} free a week, then {price} each}}",
       "countryLabel": "Prices for",
@@ -893,6 +895,7 @@
       "groups": {
         "messages": "Messages",
         "documents": "Documents",
+        "design": "Store design",
         "ai": "AI"
       },
       "units": {

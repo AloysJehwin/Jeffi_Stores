@@ -884,7 +884,9 @@
       "unitsTitle": "Pague pelo que usar",
       "unitsIntro": "Descontado da carteira da sua loja quando usado. Você não paga pelo que não usa.",
       "unitsTax": "O {tax} é pago ao recarregar a carteira, não a cada uso.",
+      "designOnceTax": "Pago uma vez ao se cadastrar, {tax} incluído",
       "unitsNoTax": "Nenhum imposto é adicionado a esses preços.",
+      "designOnce": "Pago uma vez ao se cadastrar",
       "each": "{price} cada",
       "freeThenEach": "{count, plural, one {{count} grátis por semana, depois {price} cada} many {{count} grátis por semana, depois {price} cada} other {{count} grátis por semana, depois {price} cada}}",
       "countryLabel": "Preços para",
@@ -893,6 +895,7 @@
       "groups": {
         "messages": "Mensagens",
         "documents": "Documentos",
+        "design": "Design da loja",
         "ai": "IA"
       },
       "units": {

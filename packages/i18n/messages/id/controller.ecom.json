@@ -884,7 +884,9 @@
       "unitsTitle": "Bayar sesuai pemakaian",
       "unitsIntro": "Dipotong dari dompet toko Anda saat digunakan. Tidak ada biaya untuk yang tidak Anda gunakan.",
       "unitsTax": "{tax} dibayar saat mengisi dompet, bukan pada setiap pemakaian.",
+      "designOnceTax": "Dibayar sekali saat mendaftar, termasuk {tax}",
       "unitsNoTax": "Tidak ada pajak yang ditambahkan pada harga ini.",
+      "designOnce": "Dibayar sekali saat mendaftar",
       "each": "{price} per item",
       "freeThenEach": "{count, plural, other {{count} gratis per minggu, lalu {price} per item}}",
       "countryLabel": "Harga untuk",
@@ -893,6 +895,7 @@
       "groups": {
         "messages": "Pesan",
         "documents": "Dokumen",
+        "design": "Desain toko",
         "ai": "AI"
       },
       "units": {

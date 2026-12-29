@@ -884,7 +884,9 @@
       "unitsTitle": "Paga por lo que usas",
       "unitsIntro": "Se descuenta del monedero de tu tienda cuando se usa. No pagas por lo que no usas.",
       "unitsTax": "El {tax} se paga al recargar el monedero, no en cada uso.",
+      "designOnceTax": "Se paga una vez al registrarte, {tax} incluido",
       "unitsNoTax": "No se añade ningún impuesto a estos precios.",
+      "designOnce": "Se paga una vez al registrarte",
       "each": "{price} cada uno",
       "freeThenEach": "{count, plural, one {{count} gratis a la semana, luego {price} cada uno} many {{count} gratis a la semana, luego {price} cada uno} other {{count} gratis a la semana, luego {price} cada uno}}",
       "countryLabel": "Precios para",
@@ -893,6 +895,7 @@
       "groups": {
         "messages": "Mensajes",
         "documents": "Documentos",
+        "design": "Diseño de tienda",
         "ai": "IA"
       },
       "units": {

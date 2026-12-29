@@ -41,14 +41,30 @@ describe('the pricing page’s parts', () => {
     render(await UnitPrices({ book: india }))
     expect(screen.getByText('Pay as you use')).toBeInTheDocument()
     expect(document.querySelector('[data-unit="sms"]')?.textContent).toContain(`SMS${bookMoney(india, 0.3)} each`)
-    expect(document.querySelector('[data-unit="site_design_ai"]')?.textContent).toContain(`Was ${bookMoney(india, 2000)}`)
-    expect(document.querySelector('[data-unit="site_design_ai"]')?.textContent).toContain(`${bookMoney(india, 1000)} each`)
     expect(document.querySelector('[data-unit="studio_change"]')?.textContent).toContain(`1 free a week, then ${bookMoney(india, 20)} each`)
     expect(document.querySelector('[data-unit="whatsapp"]')).toBeNull()
     expect(screen.getByText('GST is paid when you top up the wallet, not on each use.')).toBeInTheDocument()
     cleanup()
     render(await UnitPrices({ book: abroad }))
     expect(screen.getByText('No tax is added to these prices.')).toBeInTheDocument()
+  })
+
+  it('put the designs in a group of their own after the wallet’s sentence: paid once at sign-up, GST included', async () => {
+    render(await UnitPrices({ book: india }))
+    const design = document.querySelector('[data-group="design"]')!
+    expect(design.textContent).toContain('Store design')
+    expect(design.textContent).toContain('Paid once at sign-up, GST included')
+    const row = design.querySelector('[data-unit="site_design_ai"]')?.textContent
+    expect(row).toContain(`Was ${bookMoney(india, 2000)}`)
+    expect(row).toContain(bookMoney(india, 1000))
+    expect(row).not.toContain('each')
+    expect(document.querySelector('[data-group="ai"] [data-unit="site_design_ai"]')).toBeNull()
+    const wallet = screen.getByText('GST is paid when you top up the wallet, not on each use.')
+    expect(wallet.compareDocumentPosition(design) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    cleanup()
+    render(await UnitPrices({ book: abroad }))
+    expect(document.querySelector('[data-group="design"]')?.textContent).toContain('Paid once at sign-up')
+    expect(document.querySelector('[data-group="design"]')?.textContent).not.toContain('GST')
   })
 
   it('show nothing per use when the book has no unit prices', async () => {

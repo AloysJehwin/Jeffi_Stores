@@ -884,7 +884,9 @@
       "unitsTitle": "Zahlen nach Nutzung",
       "unitsIntro": "Wird bei Nutzung vom Guthaben Ihres Shops abgebucht. Für Ungenutztes zahlen Sie nichts.",
       "unitsTax": "Die {tax} wird beim Aufladen des Guthabens gezahlt, nicht bei jeder Nutzung.",
+      "designOnceTax": "Einmal bei der Anmeldung bezahlt, inkl. {tax}",
       "unitsNoTax": "Auf diese Preise kommt keine Steuer.",
+      "designOnce": "Einmal bei der Anmeldung bezahlt",
       "each": "je {price}",
       "freeThenEach": "{count, plural, one {{count} pro Woche kostenlos, danach je {price}} other {{count} pro Woche kostenlos, danach je {price}}}",
       "countryLabel": "Preise für",
@@ -893,6 +895,7 @@
       "groups": {
         "messages": "Nachrichten",
         "documents": "Dokumente",
+        "design": "Shop-Design",
         "ai": "KI"
       },
       "units": {

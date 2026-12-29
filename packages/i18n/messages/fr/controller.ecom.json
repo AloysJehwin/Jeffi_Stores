@@ -884,7 +884,9 @@
       "unitsTitle": "Payez à l'usage",
       "unitsIntro": "Débité du portefeuille de votre boutique à l'usage. Rien à payer pour ce que vous n'utilisez pas.",
       "unitsTax": "La {tax} est payée lors de la recharge du portefeuille, pas à chaque usage.",
+      "designOnceTax": "Payé une fois à l'inscription, {tax} comprise",
       "unitsNoTax": "Aucune taxe n'est ajoutée à ces prix.",
+      "designOnce": "Payé une fois à l'inscription",
       "each": "{price} l'unité",
       "freeThenEach": "{count, plural, one {{count} gratuit par semaine, puis {price} l'unité} many {{count} gratuits par semaine, puis {price} l'unité} other {{count} gratuits par semaine, puis {price} l'unité}}",
       "countryLabel": "Prix pour",
@@ -893,6 +895,7 @@
       "groups": {
         "messages": "Messages",
         "documents": "Documents",
+        "design": "Design de boutique",
         "ai": "IA"
       },
       "units": {
