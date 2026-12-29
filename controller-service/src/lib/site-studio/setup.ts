@@ -35,13 +35,14 @@ export async function setupSiteAllowed(ownerId: string, tenantId: string): Promi
 }
 
 /**
- * Whether the store's setup installs this studio's site: not when the owner designs it themselves, brings a backup's
- * site back, or takes a ready-made theme over an AI design that was never built (build_site, provisioning/steps.ts).
+ * Whether the store's setup installs this studio's site: not when the owner takes our standard design (none chosen
+ * reads as it), brings a backup's site back, or takes a ready-made theme over an AI design that was never built
+ * (build_site, provisioning/steps.ts).
  */
 export async function installedBySetup(s: StudioSession): Promise<boolean> {
   const d = (await getDraft(s.owner_id).catch(() => null))?.data ?? {}
   const mode = (d.site as { mode?: string } | undefined)?.mode
-  if (mode === 'self' || d.restorePreviousData || (d.restore as { database?: boolean } | undefined)?.database) return false
+  if ((mode !== 'ai' && mode !== 'theme') || d.restorePreviousData || (d.restore as { database?: boolean } | undefined)?.database) return false
   if (Object.keys(s.pages ?? {}).length > 0) return true
   if (mode === 'theme') return false
   // An AI design the setup builds (savedDesign): paid for, promised free, begun, or from abroad while payment is off.

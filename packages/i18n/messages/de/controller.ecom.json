@@ -3398,7 +3398,10 @@
         "storeName": "Geben Sie den Namen Ihres Shops ein.",
         "subdomain": "Die Subdomain muss mindestens 3 Zeichen lang sein.",
         "logo": "Laden Sie das Logo Ihres Shops hoch.",
-        "sell": "Wählen Sie aus, was Sie verkaufen."
+        "sell": "Wählen Sie aus, was Sie verkaufen.",
+        "siteChoose": "Wählen Sie ein Design für Ihre Website. Unser Standarddesign ist kostenlos.",
+        "sitePay": "Bezahlen Sie das Design oben oder nehmen Sie unser Standarddesign, das kostenlos ist.",
+        "designUnpaid": "Ihr Website-Design ist noch nicht bezahlt. Bezahlen Sie es unter Ihre Website oder nehmen Sie unser Standarddesign, das kostenlos ist."
       },
       "domainContactProblem": "Domain-Kontakt: {problem}",
       "domainNotReserved": "Antrag eingereicht. Die Domain wurde nicht reserviert: {error} Sie können eine Domain über Ihr Dashboard kaufen.",
@@ -3533,7 +3536,8 @@
         "domainTitle": "Ihre Domain: {name}",
         "domainBody": "Wird nach der Freigabe Ihres Shops für {price} (erstes Jahr) von Ihrem Guthaben gekauft und danach jährlich für {renewal} verlängert. Laden Sie Ihr Guthaben vor der Freigabe auf, damit der Kauf gelingt. Ist der Name bis dahin vergeben, wird nichts berechnet.",
         "registry": "Die Registrierungsstelle sendet eine E-Mail an diese Adresse, um sie zu bestätigen. Bestätigen Sie innerhalb von 15 Tagen, sonst wird die Domain gesperrt.",
-        "afterSubmit": "Nach dem Absenden prüft unser Team Ihre Lizenzen und Zertifikate ({time}). Sie erhalten eine E-Mail, sobald alles freigegeben ist. Danach schließen Sie die Zahlung ab und Ihr Shop geht online."
+        "afterSubmit": "Nach dem Absenden prüft unser Team Ihre Lizenzen und Zertifikate ({time}). Sie erhalten eine E-Mail, sobald alles freigegeben ist. Danach schließen Sie die Zahlung ab und Ihr Shop geht online.",
+        "designPaidNote": "Ihr Website-Design ist bezahlt. Ihr Tarif wird separat bezahlt, sobald Ihr Shop freigegeben ist."
       },
       "value": {
         "monthly": "monatlich",
@@ -3554,6 +3558,8 @@
         "accepted": "Akzeptiert",
         "notAccepted": "Nicht angenommen",
         "siteSelf": "Sie gestalten sie im Site Builder",
+        "siteStandard": "Unser Standarddesign · kostenlos, jederzeit im Site Builder änderbar",
+        "siteUnpaid": "Noch nicht bezahlt",
         "siteThemed": "Erstellt aus dem Theme {style} · {count, plural, one {{count} Seite} other {{count} Seiten}}",
         "siteReadyMade": "Erstellt aus dem fertigen Theme · {count, plural, one {{count} Seite} other {{count} Seiten}}",
         "siteStudio": "Gestaltet im AI Site Studio · {count, plural, one {{count} Seite} other {{count} Seiten}}",
@@ -3561,10 +3567,14 @@
         "siteAi": "Wird per KI erstellt, sobald Ihr Tarif bezahlt ist",
         "restoreNo": "Nein – neu beginnen",
         "restoreYes": "Ja – vom {date}",
-        "siteAiPaid": "Wird per KI erstellt"
+        "siteAiPaid": "Wird per KI erstellt",
+        "designPaid": "Bezahlt",
+        "siteAiPaidBack": "Bezahlt · wird erstellt, sobald die KI wieder verfügbar ist",
+        "siteAiUnfinished": "Von der KI gestaltet · noch nicht fertig"
       },
       "nav": {
         "toContinue": "Zum Fortfahren: {issue}",
+        "takeStandard": "Mit dem Standarddesign weiter",
         "back": "← Zurück",
         "submitting": "Wird gesendet…",
         "submit": "Zur Freigabe einreichen",
@@ -4089,16 +4099,20 @@
     "review": {
       "loading": "Ihre Website wird geladen…",
       "notDesigned": "Ihre Website wurde noch nicht gestaltet. <back>Ihre Website öffnen</back>",
+      "themePaid": "Ihr Theme ist bezahlt. Ihr Shop startet mit unserem Standard-Theme, sofern Sie nicht <back>unter Ihre Website eines auswählen</back>.",
       "building": "Ihre Website wird noch erstellt. Sie erscheint hier, sobald sie fertig ist.",
       "buildingCount": "Ihre Website wird noch erstellt ({done} von {total} Seiten). Sie erscheint hier, sobald sie fertig ist.",
       "failed": "Die Erstellung Ihrer Website wurde nicht abgeschlossen. <back>Zurück zu Ihre Website</back>, um fortzufahren.",
+      "stopped": "Der Aufbau Ihrer Website wurde unterbrochen. Versuchen Sie es erneut, um sie fertigzustellen.",
       "pageSelect": "Seite für die Vorschau",
       "stillBuilding": "Wird noch erstellt: {done} von {total} Seiten",
+      "keepsBuilding": "Sie können Ihren Antrag jetzt absenden: Die KI erstellt Ihre Website weiter.",
       "saved": "Ihr Design ist gespeichert ({style}). Die KI erstellt es, sobald Ihr Tarif bezahlt ist. <back>Ändern</back>",
       "pickLook": "Wählen Sie einen Stil, und die KI erstellt Ihre Website, sobald Ihr Tarif bezahlt ist. <back>Ihre Website öffnen</back>",
       "starting": "Die KI beginnt gleich mit der Gestaltung Ihrer Website. Die Seiten erscheinen hier, sobald sie fertig sind.",
       "retrying": "Die Gestaltung wurde unterbrochen. Wir starten sie erneut.",
-      "unpaid": "Es wurde kein Website-Design bezahlt. Ihr Shop startet daher mit unseren Standardseiten, die Sie im Site Builder gestalten können. <back>Unter Ihre Website eines bezahlen</back>"
+      "unpaid": "Es wurde kein Website-Design bezahlt. Ihr Shop startet daher mit unseren Standardseiten, die Sie im Site Builder gestalten können. <back>Unter Ihre Website eines bezahlen</back>",
+      "payFirst": "Ihr Design ist noch nicht bezahlt. <back>Bezahlen Sie es unter Ihre Website</back> oder nehmen Sie unser Standarddesign, das kostenlos ist."
     },
     "visual": {
       "freeChanges": "{count, plural, one {Noch {count} kostenlose KI-Änderung diese Woche} other {Noch {count} kostenlose KI-Änderungen diese Woche}}",
@@ -4247,10 +4261,15 @@
       "optionAiDesc": "Beschreiben Sie Ihren Shop und wählen Sie einen Look. Die KI gestaltet jede Seite für Desktop und Smartphone, sobald Ihr Tarif bezahlt ist. Ihr erstes KI-Design ist kostenlos.",
       "optionSelf": "Ich gestalte sie selbst",
       "optionSelfDesc": "Beginnen Sie mit unseren Standardseiten und ändern Sie sie später im Site Builder, wo Ihre erste vollständige KI-Generierung kostenlos ist.",
+      "optionStandard": "Unser Standarddesign",
+      "optionStandardDesc": "Fertige Seiten mit den Angaben Ihres Shops. Ändern Sie sie später jederzeit im Site Builder.",
+      "free": "Kostenlos",
+      "paid": "Bezahlt",
       "offlineWithThemes": "<b>Die KI-Website-Generierung ist derzeit nicht verfügbar.</b> Sie können trotzdem fortfahren: Wählen Sie ein fertiges Theme oder beginnen Sie mit unseren Standardseiten und gestalten Sie diese später im Site Builder mit KI, wo Ihre erste vollständige Generierung kostenlos ist.",
       "offlineNoThemes": "<b>Die KI-Website-Generierung ist derzeit nicht verfügbar.</b> Sie können trotzdem fortfahren: Ihr Shop beginnt mit unseren Standardseiten, und Sie können diese später im Site Builder mit KI gestalten, wo Ihre erste vollständige Generierung kostenlos ist.",
       "checkAgain": "Erneut prüfen",
       "aiChangesDown": "KI-Änderungen sind derzeit nicht verfügbar. Ihre gestaltete Website bleibt erhalten.",
+      "paidAiOut": "Ihr Design ist bezahlt. Die KI erstellt es, sobald sie wieder verfügbar ist.",
       "opening": "Studio wird geöffnet…",
       "yourStore": "Ihr Shop",
       "appliedToast": "Ihre Website ist im Theme {theme} bereit. Ändern Sie, was Sie möchten.",

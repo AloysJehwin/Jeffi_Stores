@@ -3398,7 +3398,10 @@
         "storeName": "Enter your store name.",
         "subdomain": "The subdomain needs at least 3 characters.",
         "logo": "Upload your store logo.",
-        "sell": "Pick what you sell."
+        "sell": "Pick what you sell.",
+        "siteChoose": "Choose a design for your site. Our standard design is free.",
+        "sitePay": "Pay for the design above, or take our standard design, which is free.",
+        "designUnpaid": "Your site design isn’t paid for yet. Pay for it in Your site, or take our standard design, which is free."
       },
       "domainContactProblem": "Domain contact: {problem}",
       "domainNotReserved": "Application submitted. The domain wasn't reserved: {error} You can buy one from your dashboard.",
@@ -3533,7 +3536,8 @@
         "domainTitle": "Your domain: {name}",
         "domainBody": "Bought for {price} (first year) from your wallet once your store is approved, then renewed yearly at {renewal}. Top up your wallet before approval so it goes through; if the name is taken by then, nothing is charged.",
         "registry": "The registry emails this address to confirm it. Confirm within 15 days or the domain is suspended.",
-        "afterSubmit": "After submitting, our team will review your licences and certificates ({time}). You'll receive an email when approved — then you'll complete payment and your store goes live."
+        "afterSubmit": "After submitting, our team will review your licences and certificates ({time}). You'll receive an email when approved — then you'll complete payment and your store goes live.",
+        "designPaidNote": "Your site design is paid for. Your plan is paid separately, once your store is approved."
       },
       "value": {
         "monthly": "monthly",
@@ -3554,6 +3558,8 @@
         "accepted": "Accepted",
         "notAccepted": "Not accepted",
         "siteSelf": "You design it in Site Builder",
+        "siteStandard": "Our standard design · free, change it any time in Site Builder",
+        "siteUnpaid": "Not paid for yet",
         "siteThemed": "Made from the {style} theme · {count, plural, one {{count} page} other {{count} pages}}",
         "siteReadyMade": "Made from the ready-made theme · {count, plural, one {{count} page} other {{count} pages}}",
         "siteStudio": "Designed in the AI Site Studio · {count, plural, one {{count} page} other {{count} pages}}",
@@ -3561,10 +3567,14 @@
         "siteAi": "Built by AI once your plan is paid",
         "restoreNo": "No — start fresh",
         "restoreYes": "Yes — from {date}",
-        "siteAiPaid": "Being built by AI"
+        "siteAiPaid": "Being built by AI",
+        "designPaid": "Paid",
+        "siteAiPaidBack": "Paid · built as soon as the AI is back",
+        "siteAiUnfinished": "Designed by AI · not finished yet"
       },
       "nav": {
         "toContinue": "To continue: {issue}",
+        "takeStandard": "Go on with the standard design",
         "back": "← Back",
         "submitting": "Submitting…",
         "submit": "Submit for approval",
@@ -4089,16 +4099,20 @@
     "review": {
       "loading": "Loading your site…",
       "notDesigned": "Your site hasn’t been designed yet. <back>Open Your site</back>",
+      "themePaid": "Your theme is paid for. Your store opens with our default theme unless you <back>pick one in Your site</back>.",
       "building": "Your site is still being built. It will appear here when it’s ready.",
       "buildingCount": "Your site is still being built ({done} of {total} pages). It will appear here when it’s ready.",
       "failed": "Your site didn’t finish building. <back>Go back to Your site</back> to continue it.",
+      "stopped": "Your site stopped part-way through building. Try again to finish it.",
       "pageSelect": "Page to preview",
       "stillBuilding": "Still building: {done} of {total} pages",
+      "keepsBuilding": "You can submit your application now: the AI keeps building your site.",
       "saved": "Your design is saved ({style}). The AI builds it once your plan is paid. <back>Change it</back>",
       "pickLook": "Pick a look and the AI builds your site once your plan is paid. <back>Open Your site</back>",
       "starting": "The AI is about to start designing your site. Pages appear here as they’re ready.",
       "retrying": "The design stopped part-way. We’re starting it again.",
-      "unpaid": "No site design is paid for, so your store opens with our standard pages for you to design in Site Builder. <back>Pay for one in Your site</back>"
+      "unpaid": "No site design is paid for, so your store opens with our standard pages for you to design in Site Builder. <back>Pay for one in Your site</back>",
+      "payFirst": "Your design isn’t paid for yet. <back>Pay for it in Your site</back>, or take our standard design, which is free."
     },
     "visual": {
       "freeChanges": "{count, plural, one {{count} free AI change left this week} other {{count} free AI changes left this week}}",
@@ -4247,10 +4261,15 @@
       "optionAiDesc": "Describe your store and pick a look. The AI designs every page, on desktop and phone, once your plan is paid. Your first AI design is free.",
       "optionSelf": "I’ll design it myself",
       "optionSelfDesc": "Start from our standard pages and change them later in Site Builder, where your first full AI generation is free.",
+      "optionStandard": "Our standard design",
+      "optionStandardDesc": "Ready-made pages with your store’s details. Change them any time later in Site Builder.",
+      "free": "Free",
+      "paid": "Paid",
       "offlineWithThemes": "<b>AI site generation isn’t available right now.</b> You can carry on: pick a ready-made theme, or start from our standard pages and design them with AI later in Site Builder, where your first full generation is free.",
       "offlineNoThemes": "<b>AI site generation isn’t available right now.</b> You can carry on: your store starts with our standard pages, and you can design them with AI later in Site Builder, where your first full generation is free.",
       "checkAgain": "Check again",
       "aiChangesDown": "AI changes aren’t available right now. Your designed site is kept.",
+      "paidAiOut": "Your design is paid for. The AI builds it as soon as it is back.",
       "opening": "Opening the studio…",
       "yourStore": "Your store",
       "appliedToast": "Your site is ready in the {theme} theme. Change anything you like.",

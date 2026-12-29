@@ -3398,7 +3398,10 @@
         "storeName": "Introduce el nombre de tu tienda.",
         "subdomain": "El subdominio debe tener al menos 3 caracteres.",
         "logo": "Sube el logotipo de tu tienda.",
-        "sell": "Elige qué vendes."
+        "sell": "Elige qué vendes.",
+        "siteChoose": "Elige un diseño para tu sitio. Nuestro diseño estándar es gratis.",
+        "sitePay": "Paga el diseño de arriba o elige nuestro diseño estándar, que es gratis.",
+        "designUnpaid": "El diseño de tu sitio aún no está pagado. Págalo en Tu sitio o elige nuestro diseño estándar, que es gratis."
       },
       "domainContactProblem": "Contacto del dominio: {problem}",
       "domainNotReserved": "Solicitud enviada. No se reservó el dominio: {error} Puedes comprar uno desde tu panel.",
@@ -3533,7 +3536,8 @@
         "domainTitle": "Tu dominio: {name}",
         "domainBody": "Se compra por {price} (primer año) con tu monedero en cuanto se apruebe tu tienda y luego se renueva cada año por {renewal}. Recarga tu monedero antes de la aprobación para que la compra se complete; si para entonces el nombre ya está ocupado, no se cobra nada.",
         "registry": "El registro enviará un correo a esta dirección para confirmarla. Confírmala en un plazo de 15 días o el dominio se suspenderá.",
-        "afterSubmit": "Después de enviar la solicitud, nuestro equipo revisará tus licencias y certificados ({time}). Recibirás un correo cuando se apruebe; después completarás el pago y tu tienda se publicará."
+        "afterSubmit": "Después de enviar la solicitud, nuestro equipo revisará tus licencias y certificados ({time}). Recibirás un correo cuando se apruebe; después completarás el pago y tu tienda se publicará.",
+        "designPaidNote": "El diseño de tu sitio está pagado. Tu plan se paga aparte, una vez que tu tienda sea aprobada."
       },
       "value": {
         "monthly": "mensual",
@@ -3554,6 +3558,8 @@
         "accepted": "Aceptado",
         "notAccepted": "No aceptado",
         "siteSelf": "Lo diseñas tú en Site Builder",
+        "siteStandard": "Nuestro diseño estándar · gratis, cámbialo cuando quieras en Site Builder",
+        "siteUnpaid": "Aún sin pagar",
         "siteThemed": "Creado a partir del tema {style} · {count, plural, one {{count} página} many {{count} páginas} other {{count} páginas}}",
         "siteReadyMade": "Creado a partir del tema predefinido · {count, plural, one {{count} página} many {{count} páginas} other {{count} páginas}}",
         "siteStudio": "Diseñado en AI Site Studio · {count, plural, one {{count} página} many {{count} páginas} other {{count} páginas}}",
@@ -3561,10 +3567,14 @@
         "siteAi": "Creado con IA una vez pagado tu plan",
         "restoreNo": "No, empezar desde cero",
         "restoreYes": "Sí, desde el {date}",
-        "siteAiPaid": "La IA lo está creando"
+        "siteAiPaid": "La IA lo está creando",
+        "designPaid": "Pagado",
+        "siteAiPaidBack": "Pagado · se crea en cuanto la IA vuelva a estar disponible",
+        "siteAiUnfinished": "Diseñado con IA · aún sin terminar"
       },
       "nav": {
         "toContinue": "Para continuar: {issue}",
+        "takeStandard": "Seguir con el diseño estándar",
         "back": "← Atrás",
         "submitting": "Enviando…",
         "submit": "Enviar para aprobación",
@@ -4089,16 +4099,20 @@
     "review": {
       "loading": "Cargando tu sitio…",
       "notDesigned": "Tu sitio aún no se ha diseñado. <back>Abrir Tu sitio</back>",
+      "themePaid": "Tu tema está pagado. Tu tienda se abre con nuestro tema predeterminado, salvo que <back>elijas uno en Tu sitio</back>.",
       "building": "Tu sitio todavía se está creando. Aparecerá aquí cuando esté listo.",
       "buildingCount": "Tu sitio todavía se está creando ({done} de {total} páginas). Aparecerá aquí cuando esté listo.",
       "failed": "La creación de tu sitio no terminó. <back>Vuelve a Tu sitio</back> para continuarla.",
+      "stopped": "La creación de tu sitio se detuvo a medias. Vuelve a intentarlo para terminarlo.",
       "pageSelect": "Página para previsualizar",
       "stillBuilding": "Aún en creación: {done} de {total} páginas",
+      "keepsBuilding": "Ya puedes enviar tu solicitud: la IA sigue creando tu sitio.",
       "saved": "Tu diseño está guardado ({style}). La IA lo creará cuando tu plan esté pagado. <back>Cambiarlo</back>",
       "pickLook": "Elige un estilo y la IA creará tu sitio cuando tu plan esté pagado. <back>Abrir Tu sitio</back>",
       "starting": "La IA está a punto de empezar a diseñar tu sitio. Las páginas aparecerán aquí a medida que estén listas.",
       "retrying": "El diseño se detuvo a medias. Lo estamos iniciando de nuevo.",
-      "unpaid": "No has pagado ningún diseño del sitio, así que tu tienda se abre con nuestras páginas estándar para que las diseñes en Site Builder. <back>Paga uno en Tu sitio</back>"
+      "unpaid": "No has pagado ningún diseño del sitio, así que tu tienda se abre con nuestras páginas estándar para que las diseñes en Site Builder. <back>Paga uno en Tu sitio</back>",
+      "payFirst": "Tu diseño aún no está pagado. <back>Págalo en Tu sitio</back> o elige nuestro diseño estándar, que es gratis."
     },
     "visual": {
       "freeChanges": "{count, plural, one {Te queda {count} cambio gratuito con IA esta semana} many {Te quedan {count} cambios gratuitos con IA esta semana} other {Te quedan {count} cambios gratuitos con IA esta semana}}",
@@ -4247,10 +4261,15 @@
       "optionAiDesc": "Describe tu tienda y elige un estilo. La IA diseña todas las páginas, para ordenador y móvil, cuando hayas pagado tu plan. Tu primer diseño con IA es gratis.",
       "optionSelf": "Lo diseñaré yo",
       "optionSelfDesc": "Empieza con nuestras páginas estándar y cámbialas más tarde en Site Builder, donde tu primera generación completa con IA es gratuita.",
+      "optionStandard": "Nuestro diseño estándar",
+      "optionStandardDesc": "Páginas listas con los datos de tu tienda. Cámbialas cuando quieras más tarde en Site Builder.",
+      "free": "Gratis",
+      "paid": "Pagado",
       "offlineWithThemes": "<b>La generación de sitios con IA no está disponible en este momento.</b> Puedes continuar: elige un tema prediseñado o empieza con nuestras páginas estándar y diséñalas con IA más tarde en Site Builder, donde tu primera generación completa es gratuita.",
       "offlineNoThemes": "<b>La generación de sitios con IA no está disponible en este momento.</b> Puedes continuar: tu tienda empieza con nuestras páginas estándar y podrás diseñarlas con IA más tarde en Site Builder, donde tu primera generación completa es gratuita.",
       "checkAgain": "Volver a comprobar",
       "aiChangesDown": "Los cambios con IA no están disponibles en este momento. Tu sitio diseñado se conserva.",
+      "paidAiOut": "Tu diseño está pagado. La IA lo creará en cuanto vuelva a estar disponible.",
       "opening": "Abriendo el estudio…",
       "yourStore": "Tu tienda",
       "appliedToast": "Tu sitio está listo con el tema {theme}. Cambia lo que quieras.",

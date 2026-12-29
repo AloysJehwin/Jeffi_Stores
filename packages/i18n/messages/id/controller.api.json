@@ -33,6 +33,7 @@
   "nothingToSubscribeTo": "Tidak ada yang dapat dilanggani.",
   "couldNotStartTheSubscriptionPleaseTry": "Tidak dapat memulai langganan. Silakan coba lagi.",
   "notAllowed": "Tidak diizinkan",
+  "designUnpaid": "Desain situs Anda belum dibayar. Kembali ke Your site untuk membayarnya, atau pilih desain standar kami yang gratis.",
   "siteNotFound2": "Situs tidak ditemukan",
   "invalidFormData": "Data formulir tidak valid",
   "theFileIsOver5MbUpload": "Ukuran file melebihi 5 MB. Unggah file yang lebih kecil.",

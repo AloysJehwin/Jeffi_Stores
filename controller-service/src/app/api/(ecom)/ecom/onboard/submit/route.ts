@@ -34,6 +34,7 @@ import { signupAccess } from '@controller/lib/region/signup-countries'
 import { intlSignupsEnabled } from '@controller/lib/region/intl-signups'
 import { saveSignupRegion } from '@controller/lib/region/tenant-region'
 import { controllerApi } from '@/lib/i18n/api-text'
+import { designUnpaid } from '@controller/lib/site-studio/design-payment'
 import { abroadCountry, submitAbroad } from './_abroad'
 import { chooseCompute, finishApplication, storeProfile } from './_shared'
 
@@ -58,6 +59,8 @@ export async function POST(request: NextRequest) {
   }
 
   if (!raw) return NextResponse.json({ error: await controllerApi('invalidJson') }, { status: 400 })
+  // A theme or the AI's design chosen in Your site is paid for there first, or the standard design taken (free).
+  if (await designUnpaid(owner.id)) return NextResponse.json({ error: await controllerApi('designUnpaid'), code: 'design_unpaid' }, { status: 409 })
   if (abroad) return submitAbroad(owner, upgrade, raw)
   const parsed = OnboardSchema.safeParse(raw)
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 })
