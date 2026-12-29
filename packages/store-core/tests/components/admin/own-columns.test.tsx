@@ -124,6 +124,22 @@ describe('own columns on a list', () => {
     expect(heads()).toEqual(['Name', 'Qty'])
   })
 
+  it('shows a column the person chose at every width; without a choice it keeps hiding on narrow windows', () => {
+    const narrow: DataCol<R>[] = [cols[0], { ...cols[1], hideBelow: 'lg' }]
+    const head = () => screen.getByRole('columnheader', { name: 'Qty' })
+    const { unmount } = render(<DataTable rows={rows} cols={narrow} rowKey={r => r.id} ownColumns={{ list: 'orders' }} />)
+    expect(head().className).toContain('hidden lg:table-cell')
+    unmount()
+    render(
+      <ListColumnsProvider initial={{ choices: { orders: ['qty', 'name'] }, meta: { orders: [] } }}>
+        <DataTable rows={rows} cols={narrow} rowKey={r => r.id} ownColumns={{ list: 'orders' }} />
+      </ListColumnsProvider>
+    )
+    expect(heads()).toEqual(['Qty', 'Name'])
+    expect(head().className).not.toContain('hidden')
+    expect(screen.getAllByRole('row')[1].querySelector('td')!.className).not.toContain('hidden')
+  })
+
   it('never saves an empty table', async () => {
     render(withMenu())
     fireEvent.click(screen.getByRole('button', { name: 'Choose columns' }))

@@ -331,7 +331,11 @@ export function useOwnColumns<T>(own: OwnColumnsOptions<T> | undefined, cols: Da
     if (!arranged) return cols
     const byKey = new Map(cols.map(c => [c.key, c]))
     return arranged.flatMap((a): DataCol<T>[] => {
-      if (!a.extra) return byKey.has(a.key) ? [byKey.get(a.key)!] : []
+      if (!a.extra) {
+        const c = byKey.get(a.key)
+        // A column the person chose shows at every width.
+        return c ? [c.hideBelow && !isFixedColumn(c) ? { ...c, hideBelow: undefined } : c] : []
+      }
       const m = extras.find(x => x.key === a.key)
       if (!m) return []
       const sortable = m.sortable && (server ? own?.sorts !== false : true)
