@@ -268,7 +268,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
   const card = useMemo(() => {
     if (!chosen) return null
     const byId = new Map(visible.map(r => [idOf.current(r), r] as const))
-    return (id: string) => {
+    return function rowCard(id: string) {
       const r = byId.get(id)
       return r === undefined ? null : <ColumnCard r={r} cols={cols} all={baseCols} head={cardHead} />
     }

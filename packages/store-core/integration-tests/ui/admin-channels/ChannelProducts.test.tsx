@@ -44,7 +44,7 @@ const posted = (_u: string, init?: RequestInit) => {
   if (b.action === 'send') return res({ ok: true, products: 1, sent: 2, off: 1, still: 0, theirs: 0, failed: 0, problems: [] })
   return res({ ok: true, chosen: 1, changed: 1, batch: '2026-12-26 10:00:00.123456+00' })
 }
-const api = (over: { summary?: object; post?: typeof posted; rows?: () => typeof rows } = {}) =>
+const api = (over: { summary?: object; post?: (...a: Parameters<typeof posted>) => unknown; rows?: () => typeof rows } = {}) =>
   routeFetch([
     ['/summary', res({ ...summary, ...over.summary })],
     ['/fields', res({ fields })],

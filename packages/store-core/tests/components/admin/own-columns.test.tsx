@@ -368,7 +368,7 @@ describe('phone cards from the chosen columns', () => {
     expect(document.querySelector('[data-own-card]')).toBeNull()
     unmount()
 
-    render(list({ choices: { products: CHOICE } }))
+    render(list({ choices: { products: CHOICE }, meta: {} }))
     expect(screen.queryByText('Bolt as the page draws it')).toBeNull()
     const card = document.querySelector('[data-own-card]')!
     // The state is hidden as a column but still leads the card; A stays hidden.
@@ -387,7 +387,7 @@ describe('phone cards from the chosen columns', () => {
   it("does the same for a page's own card body and for the table's own cards", () => {
     media(false)
     const { unmount } = render(
-      <ListColumnsProvider initial={{ choices: { products: CHOICE } }}>
+      <ListColumnsProvider initial={{ choices: { products: CHOICE }, meta: {} }}>
         <DataTable rows={[bolt]} cols={pcols} rowKey={r => r.id} ownColumns={{ list: 'products' }} cardHead={head} mobileCard={r => <div><OwnCardBody id={r.id}>{r.name} drawn</OwnCardBody></div>} />
       </ListColumnsProvider>
     )
@@ -395,7 +395,7 @@ describe('phone cards from the chosen columns', () => {
     expect(fieldsOf(document.querySelector('[data-own-card]')!)).toEqual(['f', 'e', 'd', 'c'])
     unmount()
     render(
-      <ListColumnsProvider initial={{ choices: { products: CHOICE } }}>
+      <ListColumnsProvider initial={{ choices: { products: CHOICE }, meta: {} }}>
         <DataTable rows={[bolt]} cols={pcols} rowKey={r => r.id} ownColumns={{ list: 'products' }} cardHead={head} autoCards />
       </ListColumnsProvider>
     )
@@ -405,7 +405,7 @@ describe('phone cards from the chosen columns', () => {
   it("keeps a linked card's link beside its own button", () => {
     media(false)
     render(
-      <ListColumnsProvider initial={{ choices: { products: CHOICE } }}>
+      <ListColumnsProvider initial={{ choices: { products: CHOICE }, meta: {} }}>
         <DataTable rows={[bolt]} cols={pcols} rowKey={r => r.id} ownColumns={{ list: 'products' }} cardHead={head} mobile={shown => shown.map(r => <MobileListCard key={r.id} ownId={r.id} href={`/admin/products/${r.id}`} ariaLabel={`Open ${r.name}`}>{r.name}</MobileListCard>)} />
       </ListColumnsProvider>
     )
