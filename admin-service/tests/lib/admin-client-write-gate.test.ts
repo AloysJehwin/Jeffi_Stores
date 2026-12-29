@@ -199,6 +199,9 @@ const ALLOWED_WITHOUT_CLIENT_GATE = new Set([
   'packages/store-core/src/components/admin/marketplace/ReturnPiecesCheck.tsx',
   // eBay's categories in the connect panel, which passes canWrite from useCanWrite(channel).
   'packages/store-core/src/components/admin/marketplace/EbayCategories.tsx',
+  // Workflows > Shops and Previews: both dialogs open only from actions the pages show with useCanWrite('ecom_outreach:write').
+  'controller-service/src/app/(controller)/controller/workflows/previews/MakePreview.tsx',
+  'controller-service/src/app/(controller)/controller/workflows/shops/FindShops.tsx',
   // Promote dialog: opens only from PostGroup's button, shown with useCanWrite('social') and 'meta_ads_campaigns'; the route checks both.
   'packages/store-core/src/components/admin/social/PromoteDialog.tsx',
 ])
