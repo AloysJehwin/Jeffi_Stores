@@ -125,7 +125,7 @@ async function see(page: PageDoc, d: Pick<CustomDesign, 'theme'>, site: Pick<Sho
   const release = holdBudget(VISION_HOLD_INR)
   if (!release) return { findings: mergeFindings(code, measured), pictures: false }
   try {
-    const prompt = lookPrompt(sections, taken.shots, { fontsShown: !taken.blocked.includes('fonts.googleapis.com'), measured })
+    const prompt = lookPrompt(sections, taken.shots, { fontsShown: !taken.blocked.some(host => host === 'fonts.googleapis.com'), measured })
     const r = await aiVision(
       taken.shots.flatMap(s => s.images),
       prompt,

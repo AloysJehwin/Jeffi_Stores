@@ -102,7 +102,9 @@ export function startCamera(env = process.env) {
       const { shots, blocked } = await shoot({ ...asked, timeoutMs, chrome, sandbox })
       answer(res, 200, { ok: true, shots, blocked, ms: Date.now() - started, memoryPeakMb: memoryPeakMb() })
     } catch (err) {
-      answer(res, 502, { error: 'shoot_failed', detail: String(err?.message ?? err).slice(0, 200) })
+      // The reason stays in the pod's log, without the address's one-time token.
+      console.error(`[look-camera] ${String(err?.message ?? err).replace(/\?\S*/g, '').slice(0, 200)}`)
+      answer(res, 502, { error: 'shoot_failed' })
     } finally {
       busy = false
     }

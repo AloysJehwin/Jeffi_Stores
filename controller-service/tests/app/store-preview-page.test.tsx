@@ -52,11 +52,13 @@ async function resolved(node: any): Promise<any> {
   for (const [k, v] of Object.entries(props)) if (holds(v)) over[k] = await resolved(v)
   return Object.keys(over).length ? cloneElement(node, over as never) : node
 }
+/** The markup without its style sheets. */
+const unstyled = (html: string) => html.split('<style').map((part, i) => (i ? part.slice(part.indexOf('</style>') + 8) : part)).join('')
 async function open(path = '', query: Record<string, string> = {}) {
   const el = await StorePreviewPage({ params: Promise.resolve({ token: TOKEN, path: path.split('/').filter(Boolean) }), searchParams: Promise.resolve(query) })
   const html = renderToStaticMarkup(await resolved(el))
   const [, bar] = /<pre id="bar">(.*)<\/pre>/.exec(html) ?? []
-  const design = html.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<pre id="bar">.*<\/pre>/, '')
+  const design = unstyled(html).replace(/<pre id="bar">.*<\/pre>/, '')
   return { html, design, text: design.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), bar: bar ? JSON.parse(bar.replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&amp;/g, '&')) : null }
 }
 

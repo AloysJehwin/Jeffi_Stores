@@ -44,9 +44,8 @@ export async function drawPage(sources: string[], view: ShowcaseView) {
       return el ? renderToStaticMarkup(createElement('div', null, await resolve(el))) : ''
     })
   )
-  const root = document.createElement('div')
-  root.innerHTML = parts.join('')
-  return { root, shown: parts.map(html => (html.replace(/<[^>]+>/g, '').trim().length > 0 || /<(img|form|iframe)\b/.test(html))) }
+  const drawn = (html: string) => Object.assign(document.createElement('div'), { innerHTML: html })
+  return { root: drawn(parts.join('')), shown: parts.map(drawn).map(el => !!el.textContent?.trim() || !!el.querySelector('img, form, iframe')) }
 }
 
 /** In-page links to a part that is not there (#top always lands). */

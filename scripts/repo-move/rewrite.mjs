@@ -111,6 +111,9 @@ export function rootPass(text, f, ctx, { vars = [], strict = false } = {}) {
   })
 }
 
+/** A path or a name as a regex writes it. */
+const escaped = s => s.replace(/[\\./]/g, '\\$&')
+
 // Regex literals in code: /^packages\/store-core\// and the like.
 function regexPass(text, f, ctx) {
   const re = new RegExp(String.raw`(?<=[\^(|]|\(\?:|(?<![\\\w])\/)((?:${DIR_RE})\\\/(?:[A-Za-z0-9_\-]+(?:\\\.[A-Za-z0-9_\-]+)*\\\/)*)`, 'g')
@@ -118,7 +121,7 @@ function regexPass(text, f, ctx) {
     const plain = m.replace(/\\\//g, '/').replace(/\\\./g, '.')
     if (protectedToken(f.old, plain)) return null
     const out = fixRoot(plain, f.old, ctx, { anchored: true })
-    return out && out.replace(/\./g, '\\.').replace(/\//g, '\\/')
+    return out && escaped(out)
   }, ctx, f.old, 'regex')
 }
 
@@ -150,7 +153,7 @@ function anchorsOf(text, f) {
   const roots = new Set()
   const dirDecl = new RegExp(String.raw`(?:const|let|var)\s+(\w+)\s*=\s*(?:${HERE_SRC}|fileURLToPath\(\s*new URL\(\s*['"]\.\/?['"]\s*,\s*import\.meta\.url\s*\)\s*\)|import\.meta\.dirname)`, 'g')
   for (const m of text.matchAll(dirDecl)) here.add(m[1])
-  const anchor = [...[...here].map(a => a.replace(/\./g, '\\.')), HERE_SRC].join('|')
+  const anchor = [...[...here].map(escaped), HERE_SRC].join('|')
   const up = new RegExp(String.raw`(?:const|let|var)\s+(\w+)\s*=\s*(?:path\.)?(?:resolve|join)\(\s*(?:${anchor})((?:\s*,\s*(['"])(?:\.\.\/?)+\3)+)\s*\)`, 'g')
   for (const m of text.matchAll(up)) {
     const rel = [...m[2].matchAll(/(['"])((?:\.\.\/?)+)\1/g)].map(x => x[2]).join('/')
