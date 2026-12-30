@@ -30,8 +30,8 @@ export async function notifyStore(kind: ShipmentNotice, ref: NoticeRef, { mail =
     // One unread notice per shipment and kind: a second correction before anyone looked does not add another.
     await query(
       `INSERT INTO admin_notifications (type, category, title, message, link, entity_type, entity_id, severity, scope)
-       SELECT $1, 'inventory', $2, $3, $4, 'po_shipment', $5, $6, 'inventory:read'
-        WHERE NOT EXISTS (SELECT 1 FROM admin_notifications WHERE type = $1 AND entity_type = 'po_shipment' AND entity_id = $5 AND is_read = false)`,
+       SELECT $1::varchar, 'inventory', $2::varchar, $3::text, $4::varchar, 'po_shipment', $5::varchar, $6::varchar, 'inventory:read'
+        WHERE NOT EXISTS (SELECT 1 FROM admin_notifications WHERE type = $1::varchar AND entity_type = 'po_shipment' AND entity_id = $5::varchar AND is_read = false)`,
       [`po_shipment_${kind}`, title, message, path, ref.shipmentId, SEVERITY[kind]]
     )
     if (mail && store?.email) {
