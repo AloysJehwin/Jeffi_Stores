@@ -339,7 +339,9 @@ export function reachOf(b: ShowcaseBusiness): keyof typeof CTA {
 export function wordsView(words: ShowcaseWords | null | undefined, b: ShowcaseBusiness, trade?: Trade | null, kind?: TradeKind | null): WordsView {
   const own = cleanWords(words)
   const t = trade ?? own.trade ?? tradeOf(b.profession)
-  const neutral = { ...neutralWords(t, reachOf(b)), ...(kind ?? kindOfBusiness({ category: b.profession, name: b.name }, t)).say }
+  // The kind's own words only while it is of the page's trade (one set for another trade wins).
+  const k = kind ?? kindOfBusiness({ category: b.profession, name: b.name }, t)
+  const neutral = { ...neutralWords(t, reachOf(b)), ...(k.trade === t ? k.say : {}) }
   const fits = (v: string | undefined, max: number) => {
     const s = (v ?? '').replace(/\s+/g, ' ').trim()
     return s.length <= max ? s : ''

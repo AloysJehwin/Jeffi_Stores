@@ -226,7 +226,7 @@ export async function reconcileBrief(contactId: string, site: ShowcaseSiteRow): 
     const known = readInferred(c0.extra, brief0)
     if (known.brief) return known
     const words = await ownerWords(contactId)
-    const raw = await siteFunded(site, () => askJson(SYSTEM, checkInput(c0, brief0, words), { maxTokens: 1200, temperature: 0.2, modelHint: 'copy' }), BUDGET_INR)
+    const raw = await siteFunded(site, () => askJson(SYSTEM, checkInput(c0, brief0, words), { maxTokens: 1200, temperature: 0.2, modelHint: 'copy' }), BUDGET_INR, { build: true })
     const check = readCheck(raw ?? {}, words.owner)
     return await withContact(contactId, async (c, tx) => {
       const plan = correctionPlan(c, readBrief(c.extra), check)

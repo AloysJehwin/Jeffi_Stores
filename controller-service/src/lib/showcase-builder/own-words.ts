@@ -15,6 +15,9 @@ export function ownWordKeys(b: ShowcaseBusiness, trade?: Trade | null, fields: r
   // The same kind of business on both sides: only the owner's own texts differ.
   const kind = kindOfBusiness({ category: b.profession, name: b.name }, t)
   const theirs = wordsView({}, b, t, kind)
-  const plain = wordsView({}, without, t, kind)
+  // Without the kind's own line above the headline, which may say just what their profession says ("Bakery").
+  const say = { ...kind.say }
+  delete say.eyebrow
+  const plain = wordsView({}, without, t, { ...kind, say })
   return (['eyebrow', 'headline', 'lead', 'story_text'] as const).filter(k => theirs[k] !== plain[k])
 }

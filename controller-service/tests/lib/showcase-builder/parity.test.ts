@@ -33,7 +33,7 @@ vi.mock('@/lib/site/studio/ai', () => ({
 }))
 // The call's plumbing around the engine: a site's wishes one after another, and what it tells of them.
 vi.mock('@controller/lib/outreach/build/run', () => ({ pushPage: async () => undefined }))
-vi.mock('@controller/lib/outreach/build/site-queue', () => ({ inOrder: (_id: string, fn: () => unknown) => fn() }))
+vi.mock('@controller/lib/outreach/build/site-queue', () => ({ inOrder: (_id: string, fn: () => unknown) => fn(), redraw: async () => false }))
 vi.mock('@controller/lib/outreach/build/state', () => ({ readBuild: () => ({}), withContact: async () => undefined, writeExtra: async () => undefined }))
 vi.mock('@controller/lib/outreach/build/wishes', () => ({ asWish: (w: unknown) => w, tellWish: async () => undefined }))
 

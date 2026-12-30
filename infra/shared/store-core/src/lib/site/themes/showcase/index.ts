@@ -90,7 +90,8 @@ export function designSections(design: ShowcaseDesign, opts: Omit<DesignPageOpti
     out.splice(at < 0 ? out.length : at, 0, v)
   }
   for (const kind of fill) {
-    if (out.some(o => o.kind === kind) || hide.includes(kind)) continue
+    // A gallery comes in with three of their own photos, as a design's own does.
+    if (out.some(o => o.kind === kind) || hide.includes(kind) || (kind === 'work' && !has.includes('work3'))) continue
     const v = versionsFor(design.look, kind, has)[0]
     if (!v) continue
     const at = out.findIndex(o => o.kind !== 'header' && o.kind !== 'opening' && order(o.kind) > order(kind))
