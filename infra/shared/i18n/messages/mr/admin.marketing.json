@@ -513,11 +513,6 @@
       "adsWithPolicyIssues": "धोरण समस्या असलेल्या जाहिराती",
       "lastSync": "शेवटचा सिंक"
     },
-    "drafts": {
-      "heading": "अपूर्ण कॅम्पेन",
-      "untitled": "नाव नसलेले कॅम्पेन",
-      "discardMessage": "Google Ads मध्ये काहीही तयार केलेले नाही."
-    },
     "manage": {
       "rejected": "Google Ads ने बदल नाकारला",
       "refreshLater": "{summary}. पुढील सिंकमध्ये तक्ता अपडेट होईल.",

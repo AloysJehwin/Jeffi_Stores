@@ -153,7 +153,7 @@ const ALLOWED_WITHOUT_CLIENT_GATE = new Set([
   // passes canUseScenarioFill (useCanWrite('templates') / server-derived canEdit), and
   // the applyFill callback lives in the parent editor. Same pattern as BatchPickerModal.
   'infra/shared/store-core/src/components/admin/messaging-templates/ScenarioFillDialog.tsx',
-  // Draft merge dialog: opens only from a publish the caller already gated (draft editors, DraftRowActions).
+  // Draft merge dialog: opens only from a publish the caller already gated (draft editors, the drafts list's Publish).
   'infra/shared/store-core/src/components/admin/drafts/MergeDialog.tsx',
   // Mutation lives in the parent form; this is a field editor feeding onChange.
   'infra/shared/store-core/src/components/admin/LineItemsSection.tsx',

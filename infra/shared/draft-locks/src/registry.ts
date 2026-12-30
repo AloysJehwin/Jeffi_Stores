@@ -130,8 +130,7 @@ export const DRAFT_RESOURCES: Record<DraftResourceType, DraftResourceDef> = {
     readScope: 'invoices:read',
     existsSql: `SELECT 1 FROM orders WHERE id = $1 AND status = 'draft'`,
     listSql: `SELECT id, updated_at FROM orders WHERE status = 'draft' AND source IS DISTINCT FROM 'cash_sale'`,
-    // ref: the number, so the list can tell an amendment (AMD-…) from a new invoice.
-    labelSql: `SELECT id, COALESCE(NULLIF(customer_name, ''), order_number)::text AS label, order_number::text AS ref
+    labelSql: `SELECT id, COALESCE(NULLIF(customer_name, ''), order_number)::text AS label, NULL::text AS ref
                  FROM orders WHERE id = ANY($1::uuid[])`,
     editHref: id => `/admin/invoices?view=edit&edit=${id}`,
   },

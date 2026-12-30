@@ -13,7 +13,6 @@ import { ListBusy, useListNav } from '@/components/admin/kit/list-busy'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { ap } from '@/lib/shared/admin-path'
 import PageDrafts, { DraftsTabLabel } from '@/components/admin/drafts/PageDrafts'
-import PurchaseOrderDrafts from './PurchaseOrderDrafts'
 import PurchaseOrdersOverview from './PurchaseOrdersOverview'
 import PurchaseOrdersTab from './PurchaseOrdersTab'
 
@@ -68,9 +67,7 @@ export default function PurchaseOrdersClient() {
             <PurchaseOrdersOverview />
           </div>
         ) : tab === 'drafts' ? (
-          <PageDrafts type="po_new,purchase_order,po_receive">
-            <PurchaseOrderDrafts />
-          </PageDrafts>
+          <PageDrafts type="po_new,purchase_order,po_receive" />
         ) : (
           <PurchaseOrdersTab key={po} initialPO={po} />
         )}

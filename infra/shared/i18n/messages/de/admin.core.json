@@ -1384,7 +1384,6 @@
     "keep": "Behalten",
     "takeOver": "Übernehmen",
     "requestAccess": "Zugriff anfordern",
-    "networkError": "Netzwerkfehler",
     "tabLabel": "Entwürfe",
     "confirm": {
       "title": "Entwurf zum Bearbeiten erstellen",
@@ -1411,11 +1410,6 @@
       "noteLabel": "Notiz für die bearbeitende Person",
       "notePlaceholder": "Warum Sie ihn benötigen (optional)",
       "sendRequest": "Anfrage senden"
-    },
-    "row": {
-      "applyConfirm": "Alle vorgemerkten Änderungen für „{name}“ auf die Live-Version von {entity} anwenden?",
-      "discardConfirm": "Alle nicht gespeicherten Änderungen für „{name}“ verwerfen? Dies kann nicht rückgängig gemacht werden.",
-      "discardFailed": "Verwerfen fehlgeschlagen"
     },
     "behind": {
       "changed": "Die Live-Version wurde geändert, seit Sie diesen Entwurf begonnen haben{count, plural, =0 {} =1 {} other { ({count} Änderungen)}}. Beim Veröffentlichen bleiben diese Änderungen erhalten; bei Feldern, die Sie beide geändert haben, werden Sie gefragt, welche Version gelten soll.",
@@ -1493,15 +1487,32 @@
       "emptyUnclaimedTitle": "Keine nicht übernommenen Entwürfe.",
       "emptyUnclaimedBody": "Hier werden freigegebene Entwürfe angezeigt sowie Entwürfe, die seit Einführung der Sperren niemand geöffnet hat."
     },
-    "wizard": {
-      "discardTitle": "Entwurf verwerfen",
-      "discardMessage": "„{name}“ verwerfen? {detail}",
-      "discardFailed": "Der Entwurf konnte nicht verworfen werden",
-      "discarded": "Entwurf verworfen",
-      "startedBy": "begonnen von {name} · {ago}",
-      "someone": "jemandem",
-      "editedBy": "wird von {name} bearbeitet",
-      "resume": "Fortsetzen"
+    "oneList": {
+      "finish": {
+        "quotation": "Wird aus seinem Editor an den Kunden gesendet.",
+        "purchaseOrder": "Wird aus der Bestellung beim Lieferanten aufgegeben.",
+        "poNew": "Wird zur Bestellung, sobald sie im Editor angelegt ist.",
+        "poReceive": "Der Bestand kommt hinzu, wenn der Wareneingang in der Bestellung fertig ist.",
+        "cashSale": "Wird an der Kasse abgeschlossen, sobald bezahlt.",
+        "wizard": "Geht live, wenn der letzte Schritt im Editor erledigt ist.",
+        "mailer": "Wird aus seinem Editor gesendet oder geplant.",
+        "rfqReply": "Wird aus der Anfrage gesendet, die er beantwortet.",
+        "broadcast": "Wird aus seinem Editor gesendet."
+      },
+      "heldReason": "{name} bearbeitet es: veröffentlichen, sobald es übergeben oder freigegeben ist.",
+      "newEntity": "Neu, nie veröffentlicht",
+      "changes": "{count, plural, one {{count} Änderung} other {{count} Änderungen}}",
+      "publishConfirm": "Änderungen von „{name}“ veröffentlichen? Sie sind sofort live.",
+      "publishNewConfirm": "„{name}“ veröffentlichen? Es ist sofort live.",
+      "published": "„{name}“ ist veröffentlicht",
+      "bulkPublishConfirm": "Markierte Entwürfe veröffentlichen? Ihre Änderungen sind sofort live.",
+      "bulkDiscardConfirm": "Markierte Entwürfe verwerfen? Unveröffentlichte Änderungen gehen verloren, nie Veröffentlichtes wird gelöscht. Das lässt sich nicht rückgängig machen.",
+      "bulkPublished": "{count, plural, one {{count} Entwurf veröffentlicht} other {{count} Entwürfe veröffentlicht}}",
+      "bulkDiscarded": "{count, plural, one {{count} Entwurf verworfen} other {{count} Entwürfe verworfen}}",
+      "bulkFailed": "{count, plural, one {Bei {count} Entwurf nicht erledigt: {names}} other {Bei {count} Entwürfen nicht erledigt: {names}}}",
+      "conflictName": "{name} (auch von jemand anderem geändert: zum Veröffentlichen öffnen)",
+      "emptyEveryTitle": "Hier gibt es keine Entwürfe.",
+      "emptyEveryBody": "Ein Entwurf erscheint hier, sobald jemand Änderungen speichert, ohne sie zu veröffentlichen."
     },
     "mine": {
       "askedOfYou": "An Sie gerichtet",

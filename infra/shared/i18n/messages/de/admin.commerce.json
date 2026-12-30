@@ -1031,14 +1031,7 @@
       "status": "Status"
     },
     "drafts": {
-      "readyToPublish": "Bereit zur Veröffentlichung ({count})",
-      "notPublished": "Noch nicht in der Live-Liste veröffentlicht",
-      "newSubtitle": "{sku} – neues Produkt, noch nicht veröffentlicht",
-      "publishConfirm": "„{name}“ in der Live-Produktliste veröffentlichen?",
-      "discardConfirm": "Produktentwurf „{name}“ löschen? Dies kann nicht rückgängig gemacht werden.",
-      "entity": "Produkt",
-      "new": "neu",
-      "draftBy": "Entwurf von {author}"
+      "entity": "Produkt"
     },
     "stockShort": {
       "out": "Ausverkauft",
@@ -1506,13 +1499,6 @@
       "replacementPolicy": "Umtauschbedingungen"
     },
     "drafts": {
-      "ready": "Bereit zur Veröffentlichung ({count})",
-      "notPublished": "Noch nicht in der Live-Liste veröffentlicht",
-      "new": "neu",
-      "newSubtitle": "Neue Kategorie – noch nicht veröffentlicht",
-      "draftBy": "Entwurf von {author}",
-      "publishConfirm": "„{name}“ in der Live-Kategorieliste veröffentlichen?",
-      "discardConfirm": "Den Kategorie-Entwurf „{name}“ löschen? Dies kann nicht rückgängig gemacht werden.",
       "entity": "Kategorie"
     },
     "view": {
@@ -1652,12 +1638,6 @@
       "total": "Marken insgesamt"
     },
     "drafts": {
-      "ready": "Bereit zur Veröffentlichung ({count})",
-      "notPublished": "Noch nicht in der Live-Liste veröffentlicht",
-      "newSubtitle": "Neue Marke – noch nicht veröffentlicht",
-      "draftBy": "Entwurf von {author}",
-      "publishConfirm": "„{name}“ in der öffentlichen Markenliste veröffentlichen?",
-      "discardConfirm": "Markenentwurf „{name}“ löschen? Dies kann nicht rückgängig gemacht werden.",
       "entity": "Marke"
     },
     "table": {
@@ -2185,10 +2165,7 @@
       "price": "Preis"
     },
     "drafts": {
-      "emptyTitle": "Keine Rechnungsentwürfe.",
-      "emptyBody": "Als Entwurf gespeicherte Rechnungen werden hier bis zum Abschluss aufbewahrt.",
       "title": "Rechnungsentwürfe",
-      "subtitle": "Rechnungsentwürfe, die noch abgeschlossen oder als Korrektur veröffentlicht werden müssen",
       "finalize": "Abschließen"
     },
     "list": {
@@ -2694,7 +2671,6 @@
     },
     "discard": {
       "title": "Geparkte Rechnung verwerfen",
-      "namedMessage": "„{name}“ verwerfen? Die Artikel werden nicht verkauft und der Bestand bleibt unverändert.",
       "confirm": "Verwerfen",
       "keep": "Behalten",
       "failed": "Die Rechnung konnte nicht verworfen werden",
@@ -2702,16 +2678,7 @@
       "message": "Diese geparkte Rechnung verwerfen? Die Artikel werden nicht verkauft und der Bestand bleibt unverändert."
     },
     "held": {
-      "fallbackName": "Geparkte Rechnung",
-      "emptyTitle": "Keine geparkten Rechnungen",
-      "emptyBody": "Verwenden Sie bei einem Verkauf „Rechnung parken“, um ihn zurückzustellen und den nächsten Kunden zu bedienen.",
-      "items": "{count, plural, one {{count} Artikel} other {{count} Artikel}}",
-      "heldBy": "geparkt von {name}",
-      "someone": "jemandem",
-      "beingRungUp": "wird gerade von {name} kassiert",
-      "anotherCashier": "einem anderen Kassierer",
-      "resume": "Fortsetzen",
-      "noun": "geparkte Rechnungen"
+      "fallbackName": "Geparkte Rechnung"
     },
     "badge": "Barverkauf",
     "walkInCustomer": "Laufkunde",
@@ -4712,14 +4679,6 @@
       "noun": "Einkaufsbestellungen",
       "empty": "Keine Einkaufsbestellungen in diesem Zeitraum.",
       "weekly": "Einkaufsbestellungen · wöchentlich"
-    },
-    "drafts": {
-      "heading": "Ihre Einkaufsbestellungen in Bearbeitung",
-      "resumeHint": "Dort fortfahren, wo Sie aufgehört haben",
-      "noSupplier": "Noch kein Lieferant",
-      "lines": "{count, plural, one {{count} Zeile} other {{count} Zeilen}} · bearbeitet {when}",
-      "resume": "Fortsetzen",
-      "noun": "Entwürfe"
     },
     "status": {
       "draft": "Entwurf",

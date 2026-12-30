@@ -513,11 +513,6 @@
       "adsWithPolicyIssues": "નીતિ સમસ્યાવાળી જાહેરાતો",
       "lastSync": "છેલ્લું સિંક"
     },
-    "drafts": {
-      "heading": "અધૂરાં કેમ્પેઇન",
-      "untitled": "નામ વગરનું કેમ્પેઇન",
-      "discardMessage": "Google Ads માં કશું બનાવ્યું નથી."
-    },
     "manage": {
       "rejected": "Google Ads એ ફેરફાર નકાર્યો",
       "refreshLater": "{summary}. આગલા સિંક પર કોષ્ટક અપડેટ થશે.",

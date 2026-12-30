@@ -1384,7 +1384,6 @@
     "keep": "Manter",
     "takeOver": "Assumir",
     "requestAccess": "Solicitar acesso",
-    "networkError": "Erro de rede",
     "tabLabel": "Rascunhos",
     "confirm": {
       "title": "Criar rascunho para editar",
@@ -1411,11 +1410,6 @@
       "noteLabel": "Observação para o responsável",
       "notePlaceholder": "Por que você precisa dele (opcional)",
       "sendRequest": "Enviar solicitação"
-    },
-    "row": {
-      "applyConfirm": "Aplicar todas as alterações preparadas de \"{name}\" ao {entity} publicado?",
-      "discardConfirm": "Descartar todas as alterações não salvas de \"{name}\"? Esta ação não pode ser desfeita.",
-      "discardFailed": "Falha ao descartar"
     },
     "behind": {
       "changed": "A versão publicada mudou desde que você iniciou este rascunho{count, plural, =0 {} =1 {} other { ({count} alterações)}}. Ao publicar, as edições da outra pessoa serão mantidas; para cada campo que vocês dois alteraram, você escolherá qual manter.",
@@ -1493,15 +1487,32 @@
       "emptyUnclaimedTitle": "Nenhum rascunho sem responsável.",
       "emptyUnclaimedBody": "Um rascunho liberado, ou que ninguém abriu desde que os bloqueios começaram, aparece aqui."
     },
-    "wizard": {
-      "discardTitle": "Descartar rascunho",
-      "discardMessage": "Descartar \"{name}\"? {detail}",
-      "discardFailed": "Não foi possível descartar o rascunho",
-      "discarded": "Rascunho descartado",
-      "startedBy": "iniciado por {name} · {ago}",
-      "someone": "alguém",
-      "editedBy": "sendo editado por {name}",
-      "resume": "Retomar"
+    "oneList": {
+      "finish": {
+        "quotation": "É enviado ao cliente pelo editor.",
+        "purchaseOrder": "É enviado ao fornecedor pelo pedido.",
+        "poNew": "Vira pedido ao ser criado no editor.",
+        "poReceive": "O estoque entra ao concluir o recebimento no pedido.",
+        "cashSale": "É concluído no caixa, ao ser pago.",
+        "wizard": "Entra no ar ao concluir a última etapa no editor.",
+        "mailer": "É enviado ou agendado pelo editor.",
+        "rfqReply": "É enviado pela solicitação que responde.",
+        "broadcast": "É enviado pelo editor."
+      },
+      "heldReason": "{name} está editando: publique quando a pessoa passar ou liberar.",
+      "newEntity": "Novo, nunca publicado",
+      "changes": "{count, plural, one {{count} alteração} many {{count} alterações} other {{count} alterações}}",
+      "publishConfirm": "Publicar as alterações de \"{name}\"? Entram no ar na hora.",
+      "publishNewConfirm": "Publicar \"{name}\"? Entra no ar na hora.",
+      "published": "\"{name}\" publicado",
+      "bulkPublishConfirm": "Publicar os rascunhos marcados? As alterações entram no ar na hora.",
+      "bulkDiscardConfirm": "Descartar os rascunhos marcados? Alterações não publicadas se perdem e o que nunca foi publicado é excluído. Não dá para desfazer.",
+      "bulkPublished": "{count, plural, one {{count} rascunho publicado} many {{count} rascunhos publicados} other {{count} rascunhos publicados}}",
+      "bulkDiscarded": "{count, plural, one {{count} rascunho descartado} many {{count} rascunhos descartados} other {{count} rascunhos descartados}}",
+      "bulkFailed": "{count, plural, one {Não feito em {count} rascunho: {names}} many {Não feito em {count} rascunhos: {names}} other {Não feito em {count} rascunhos: {names}}}",
+      "conflictName": "{name} (também alterado por outra pessoa: abra para publicar)",
+      "emptyEveryTitle": "Nenhum rascunho aqui.",
+      "emptyEveryBody": "Um rascunho aparece aqui assim que alguém salva alterações sem publicar."
     },
     "mine": {
       "askedOfYou": "Solicitado a você",

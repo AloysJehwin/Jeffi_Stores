@@ -513,11 +513,6 @@
       "adsWithPolicyIssues": "പോളിസി പ്രശ്നങ്ങളുള്ള പരസ്യങ്ങൾ",
       "lastSync": "അവസാന സിങ്ക്"
     },
-    "drafts": {
-      "heading": "പൂർത്തിയാകാത്ത ക്യാമ്പെയ്‌നുകൾ",
-      "untitled": "പേരില്ലാത്ത ക്യാമ്പെയ്ൻ",
-      "discardMessage": "Google Ads-ൽ ഒന്നും സൃഷ്ടിച്ചിട്ടില്ല."
-    },
     "manage": {
       "rejected": "Google Ads മാറ്റം നിരസിച്ചു",
       "refreshLater": "{summary}. അടുത്ത സിങ്കിൽ പട്ടിക പുതുക്കും.",

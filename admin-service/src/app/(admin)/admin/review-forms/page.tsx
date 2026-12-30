@@ -8,8 +8,6 @@ import { isListUrl, tabHref } from '@/lib/admin/filter-url'
 import { Plus } from 'lucide-react'
 import { TabAction } from '@/components/admin/channels/ui'
 import { queryMany, queryCount } from '@/lib/shared/db'
-import DraftRowActions from '@/components/admin/DraftRowActions'
-import { draftLockChips } from '@/lib/admin/draft-locks'
 import ReviewFormsTable, { type FormRow } from './_components/ReviewFormsTable'
 import { ListFilters, PageBody, PageHeader, TabActionsHost, TabLinks } from '@/components/admin/kit'
 import { ap } from '@/lib/shared/admin-path'
@@ -98,11 +96,7 @@ export default async function ReviewFormsPage({ searchParams }: { searchParams: 
         </Suspense>
         </div>
       ) : tab === 'drafts' ? (
-        <PageDrafts type="review_form">
-          <Suspense fallback={null}>
-            <ReviewFormsDraftsBanner host={host} />
-          </Suspense>
-        </PageDrafts>
+        <PageDrafts type="review_form" />
       ) : (
         <>
           <div data-tour="reviewForms.filters">
@@ -123,88 +117,6 @@ export default async function ReviewFormsPage({ searchParams }: { searchParams: 
       )}
       </TabActionsHost>
     </PageBody>
-  )
-}
-
-async function ReviewFormsDraftsBanner({ host }: { host: string }) {
-  const t = await getTranslations('admin.customers')
-  const [pendingDrafts, createDrafts] = await Promise.all([
-    // Edit-drafts: one row per draft (several admins can each hold one of the same form).
-    queryMany<{ id: string; form_id: string; name: string; title: string | null; author: string | null; updated_at: string }>(
-      `SELECT rfd.id, rfd.form_id, rf.title AS name, rfd.title, rfd.updated_at,
-              COALESCE(NULLIF(TRIM(CONCAT_WS(' ', u.first_name, u.last_name)), ''), u.email) AS author
-       FROM review_form_drafts rfd
-       JOIN review_forms rf ON rf.id = rfd.form_id
-       LEFT JOIN admins ad ON ad.id = rfd.author_admin_id LEFT JOIN users u ON u.id = ad.user_id
-       ORDER BY rfd.updated_at DESC
-       LIMIT 200`
-    ),
-    // Create-drafts: brand-new forms never published to the live list (is_draft = true).
-    queryMany<{ id: string; title: string; created_at: string }>(
-      `SELECT id, title, created_at FROM review_forms WHERE is_draft = true ORDER BY created_at DESC LIMIT 200`
-    ),
-  ])
-
-  const pendingDraftsCount = pendingDrafts.length + createDrafts.length
-  if (pendingDraftsCount === 0) return null
-  const locks = await draftLockChips('review_form', [...createDrafts.map(d => d.id), ...pendingDrafts.map(d => d.id)])
-
-  return (
-    <details open className="group rounded-xl border border-amber-500/40 bg-amber-500/5">
-      <summary className="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 px-4 min-h-11 py-2 sm:h-11 sm:py-0">
-        <span className="flex items-center gap-2 text-sm font-semibold text-amber-700 dark:text-amber-400">
-          <svg
-            className="w-4 h-4 shrink-0 transition-transform rtl:-scale-x-100 group-open:rotate-90 rtl:group-open:-rotate-90"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-          </svg>
-          {t('reviewForms.drafts.ready', { count: pendingDraftsCount })}
-        </span>
-        <span className="text-xs text-foreground-muted">{t('reviewForms.drafts.notOnList')}</span>
-      </summary>
-      <div className="border-t border-amber-500/30 overflow-hidden">
-        <div className="divide-y divide-amber-500/20">
-          {/* Create-drafts: brand-new forms not yet on the live list. Publish activates them. */}
-          {createDrafts.map(d => (
-            <DraftRowActions
-              key={`new-${d.id}`}
-              entityId={d.id}
-              name={d.title}
-              subtitle={t('reviewForms.drafts.newForm')}
-              updatedAt={d.created_at}
-              editHref={ap(`/admin/review-forms/${d.id}/edit`, host)}
-              publishPath={`/api/admin/review-forms/${d.id}`}
-              publishMethod="PATCH"
-              publishBody={{ is_draft: false, is_active: true }}
-              publishConfirm={t('reviewForms.drafts.publishConfirm', { title: d.title })}
-              discardPath={`/api/admin/review-forms/${d.id}`}
-              discardConfirm={t('reviewForms.drafts.discardConfirm', { title: d.title })}
-              writeScope="review_forms:write"
-              entityLabel={t('reviewForms.noun')}
-              lock={locks[d.id]}
-            />
-          ))}
-          {pendingDrafts.map(d => (
-            <DraftRowActions
-              key={d.id}
-              entityId={d.form_id}
-              name={d.title ? `${d.name} · ${d.title}` : d.name}
-              subtitle={d.author ? t('reviewForms.drafts.by', { author: d.author }) : null}
-              updatedAt={d.updated_at}
-              editHref={ap(`/admin/review-forms/${d.form_id}/edit?draft=${d.id}`, host)}
-              publishPath={`/api/admin/review-forms/${d.form_id}/publish?draft=${d.id}`}
-              discardPath={`/api/admin/review-forms/${d.form_id}/draft?draft=${d.id}`}
-              writeScope="review_forms:write"
-              entityLabel={t('reviewForms.noun')}
-              lock={locks[d.id]}
-            />
-          ))}
-        </div>
-      </div>
-    </details>
   )
 }
 

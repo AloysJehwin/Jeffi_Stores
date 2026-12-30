@@ -1384,7 +1384,6 @@
     "keep": "إبقاء",
     "takeOver": "تولَّ التحرير",
     "requestAccess": "اطلب الوصول",
-    "networkError": "خطأ في الشبكة",
     "tabLabel": "المسودات",
     "confirm": {
       "title": "أنشئ مسودة للتعديل",
@@ -1411,11 +1410,6 @@
       "noteLabel": "ملاحظة لصاحب المسودة",
       "notePlaceholder": "سبب حاجتك إليها (اختياري)",
       "sendRequest": "أرسل الطلب"
-    },
-    "row": {
-      "applyConfirm": "هل تريد تطبيق جميع التغييرات المرحلية لـ \"{name}\" على {entity} المنشور؟",
-      "discardConfirm": "هل تريد تجاهل جميع التغييرات غير المحفوظة لـ \"{name}\"؟ لا يمكن التراجع عن ذلك.",
-      "discardFailed": "فشل التجاهل"
     },
     "behind": {
       "changed": "تغيّرت النسخة المنشورة منذ أن بدأت هذه المسودة{count, plural, =0 {} =1 {} other { ({count} تغييرات)}}. يحتفظ النشر بتعديلاتهم، وأي حقل غيّرتموه كلاكما سيُطلب منك اختيار ما تحتفظ به.",
@@ -1493,15 +1487,32 @@
       "emptyUnclaimedTitle": "لا توجد مسودات غير مُطالَب بها.",
       "emptyUnclaimedBody": "تظهر هنا المسودة التي تم تحريرها، أو التي لم يفتحها أحد منذ بدء تفعيل الأقفال."
     },
-    "wizard": {
-      "discardTitle": "تجاهل المسودة",
-      "discardMessage": "هل تريد تجاهل \"{name}\"؟ {detail}",
-      "discardFailed": "تعذّر تجاهل المسودة",
-      "discarded": "تم تجاهل المسودة",
-      "startedBy": "بدأها {name} · {ago}",
-      "someone": "شخص ما",
-      "editedBy": "يحرّرها {name}",
-      "resume": "استئناف"
+    "oneList": {
+      "finish": {
+        "quotation": "يُرسَل إلى العميل من محرره.",
+        "purchaseOrder": "يُرسَل إلى المورّد من الطلب.",
+        "poNew": "يصبح طلبًا عند إنشائه في المحرر.",
+        "poReceive": "يدخل المخزون عند إنهاء الاستلام في الطلب.",
+        "cashSale": "يُغلق عند الصندوق بعد الدفع.",
+        "wizard": "يُنشَر عند إنهاء خطوته الأخيرة في المحرر.",
+        "mailer": "يُرسَل أو يُجدوَل من محرره.",
+        "rfqReply": "يُرسَل من الطلب الذي يجيب عنه.",
+        "broadcast": "يُرسَل من محرره."
+      },
+      "heldReason": "يعدّله {name}: انشره بعد أن يسلّمه أو يتركه.",
+      "newEntity": "جديد، لم يُنشر قط",
+      "changes": "{count, plural, zero {لا تغييرات} one {تغيير واحد} two {تغييران} few {{count} تغييرات} many {{count} تغييرًا} other {{count} تغيير}}",
+      "publishConfirm": "نشر تغييرات \"{name}\"؟ تصبح فعّالة فورًا.",
+      "publishNewConfirm": "نشر \"{name}\"؟ يصبح منشورًا فورًا.",
+      "published": "تم نشر \"{name}\"",
+      "bulkPublishConfirm": "نشر المسودات المحددة؟ تصبح تغييراتها فعّالة فورًا.",
+      "bulkDiscardConfirm": "تجاهل المسودات المحددة؟ تضيع التغييرات غير المنشورة ويُحذف ما لم يُنشر قط. لا يمكن التراجع.",
+      "bulkPublished": "{count, plural, one {نُشرت مسودة واحدة} two {نُشرت مسودتان} few {نُشرت {count} مسودات} many {نُشرت {count} مسودة} other {نُشرت {count} مسودة}}",
+      "bulkDiscarded": "{count, plural, one {تم تجاهل مسودة واحدة} two {تم تجاهل مسودتين} few {تم تجاهل {count} مسودات} many {تم تجاهل {count} مسودة} other {تم تجاهل {count} مسودة}}",
+      "bulkFailed": "{count, plural, one {لم يتم لمسودة واحدة: {names}} two {لم يتم لمسودتين: {names}} few {لم يتم لـ {count} مسودات: {names}} many {لم يتم لـ {count} مسودة: {names}} other {لم يتم لـ {count} مسودة: {names}}}",
+      "conflictName": "{name} (عدّله شخص آخر أيضًا: افتحه للنشر)",
+      "emptyEveryTitle": "لا توجد مسودات هنا.",
+      "emptyEveryBody": "تظهر المسودة هنا بمجرد أن يحفظ أحدهم تغييرات دون نشرها."
     },
     "mine": {
       "askedOfYou": "طُلب منك",

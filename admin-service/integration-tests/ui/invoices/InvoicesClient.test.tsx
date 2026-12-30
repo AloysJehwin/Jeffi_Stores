@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { asAdmin, asMember } from '../_support'
 
 const push = vi.fn()
@@ -66,6 +66,7 @@ vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
 const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
 
 import InvoicesClient from '@admin/app/(admin)/admin/invoices/InvoicesClient'
+import { INVOICE_DRAFT_EVENT } from '@admin/app/(admin)/admin/invoices/_components/InvoiceDraftActions'
 
 const inv = (over: Record<string, unknown> = {}) => ({
   id: 'i1', order_number: 'ORD-1', invoice_number: 'INV-100', invoice_date: '2026-02-01', customer_name: 'Asha Rao', customer_phone: '9999999999',
@@ -475,49 +476,46 @@ describe('InvoicesClient', () => {
     })
   })
 
-  describe('drafts section', () => {
-    it('lists drafts with type badges and the stock pill, and does not list invoices', async () => {
+  describe('drafts section (under the one drafts list)', () => {
+    const ask = (id: string, action: 'finalize' | 'amendment', done = vi.fn()) => {
+      act(() => {
+        window.dispatchEvent(new CustomEvent(INVOICE_DRAFT_EVENT, { detail: { id, action, done } }))
+      })
+      return done
+    }
+
+    it('lists nothing of its own: no drafts list, no invoices', async () => {
       render(asAdmin(<InvoicesClient canWrite section="drafts" />))
-      expect(await screen.findAllByText('ORD-D1')).not.toHaveLength(0)
-      expect(fetchMock).toHaveBeenCalledWith('/api/admin/invoices/drafts', { credentials: 'include' })
+      await waitFor(() => expect(screen.queryByText('ORD-D1')).not.toBeInTheDocument())
       expect(fetchMock.mock.calls.some(c => String(c[0]).startsWith('/api/admin/invoices?'))).toBe(false)
-      expect(screen.getAllByText('Amendment Draft').length).toBeGreaterThan(0)
-      expect(screen.getAllByText('All 3 in stock').length).toBeGreaterThan(0)
-      expect(screen.getAllByText('1 of 2 out of stock').length).toBeGreaterThan(0)
+      expect(fetchMock.mock.calls.some(c => c[0] === '/api/admin/invoices/drafts')).toBe(false)
       expect(screen.queryByText('filters:invoices')).not.toBeInTheDocument()
     })
 
-    it('shows the empty drafts state', async () => {
-      drafts = []
-      render(asAdmin(<InvoicesClient canWrite section="drafts" />))
-      expect(await screen.findByText('No draft invoices.')).toBeInTheDocument()
-    })
-
-    it('Finalize posts the draft and reports the invoice number', async () => {
-      fetchMock.mockImplementation(async (url: string, init?: any) => {
-        if (url === '/api/admin/invoices/drafts' && !init?.method) return json(true, { drafts })
+    it('a row\'s Finalize posts the draft, reports the invoice number and tells the row', async () => {
+      fetchMock.mockImplementation(async (url: string) => {
         if (url.startsWith('/api/admin/inventory/batches/available')) return json(true, batchAvail)
         if (url.endsWith('/finalize')) return json(true, { invoiceNumber: 'INV-200' })
         return json(true, {})
       })
       render(asAdmin(<InvoicesClient canWrite section="drafts" />))
-      fireEvent.click((await screen.findAllByRole('button', { name: 'Finalize' }))[0])
+      const done = ask('d1', 'finalize')
       await waitFor(() => expect(showToast).toHaveBeenCalledWith('Invoice INV-200 finalized', 'success'))
       const [url, init] = fetchMock.mock.calls.find(c => String(c[0]).endsWith('/finalize'))!
       expect(url).toBe('/api/admin/invoices/drafts/d1/finalize')
       expect(JSON.parse(init.body)).toEqual({ batch_assignments: [], serial_assignments: [] })
+      expect(done).toHaveBeenCalled()
     })
 
     it('a draft with perishable lines asks for batches first, then finalizes with the assignments', async () => {
       batchAvail = { items: [{ order_item_id: 'oi1', batches: [] }], serialized_items: [] }
-      fetchMock.mockImplementation(async (url: string, init?: any) => {
-        if (url === '/api/admin/invoices/drafts' && !init?.method) return json(true, { drafts })
+      fetchMock.mockImplementation(async (url: string) => {
         if (url.startsWith('/api/admin/inventory/batches/available')) return json(true, batchAvail)
         if (url.endsWith('/finalize')) return json(true, { invoiceNumber: 'INV-201' })
         return json(true, {})
       })
       render(asAdmin(<InvoicesClient canWrite section="drafts" />))
-      fireEvent.click((await screen.findAllByRole('button', { name: 'Finalize' }))[0])
+      ask('d1', 'finalize')
       expect(await screen.findByText('batch-picker:1')).toBeInTheDocument()
       expect(fetchMock.mock.calls.some(c => String(c[0]).endsWith('/finalize'))).toBe(false)
       fireEvent.click(screen.getByRole('button', { name: 'confirm-batch' }))
@@ -526,36 +524,31 @@ describe('InvoicesClient', () => {
       expect(JSON.parse(init.body).batch_assignments).toEqual([{ order_item_id: 'oi1', batch_id: 'b1', qty: 2 }])
     })
 
-    it('toasts the API error when finalizing fails', async () => {
-      fetchMock.mockImplementation(async (url: string, init?: any) => {
-        if (url === '/api/admin/invoices/drafts' && !init?.method) return json(true, { drafts })
+    it('toasts the API error when finalizing fails and leaves the row', async () => {
+      fetchMock.mockImplementation(async (url: string) => {
         if (url.startsWith('/api/admin/inventory/batches/available')) return json(true, batchAvail)
         if (url.endsWith('/finalize')) return json(false, { error: 'Not enough stock' }, 400)
         return json(true, {})
       })
       render(asAdmin(<InvoicesClient canWrite section="drafts" />))
-      fireEvent.click((await screen.findAllByRole('button', { name: 'Finalize' }))[0])
+      const done = ask('d1', 'finalize')
       await waitFor(() => expect(showToast).toHaveBeenCalledWith(expect.stringContaining('Not enough stock'), 'error'))
+      expect(done).not.toHaveBeenCalled()
     })
 
     it('an amendment draft publishes onto its original', async () => {
-      fetchMock.mockImplementation(async (url: string, init?: any) => {
-        if (url === '/api/admin/invoices/drafts' && !init?.method) return json(true, { drafts })
-        if (url.endsWith('/publish')) return json(true, { invoiceNumber: 'INV-100' })
-        return json(true, {})
-      })
+      fetchMock.mockImplementation(async (url: string) => (url.endsWith('/publish') ? json(true, { invoiceNumber: 'INV-100' }) : json(true, {})))
       render(asAdmin(<InvoicesClient canWrite section="drafts" />))
-      fireEvent.click((await screen.findAllByRole('button', { name: 'Publish Amendment' }))[0])
+      ask('d2', 'amendment')
       await waitFor(() => expect(showToast).toHaveBeenCalledWith('Amendment published as INV-100', 'success'))
       expect(fetchMock).toHaveBeenCalledWith('/api/admin/invoices/drafts/d2/publish', { method: 'POST', credentials: 'include' })
     })
 
-    it('read-only users see no Finalize, Edit or Publish actions', async () => {
-      render(asMember(<InvoicesClient canWrite={false} section="drafts" />, ['invoices:read']))
-      await screen.findAllByText('ORD-D1')
-      expect(screen.queryByRole('button', { name: 'Finalize' })).not.toBeInTheDocument()
-      expect(screen.queryByRole('button', { name: 'Publish Amendment' })).not.toBeInTheDocument()
-      expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+    it('the list section ignores a row\'s request', async () => {
+      render(asAdmin(<InvoicesClient canWrite />))
+      ask('d1', 'finalize')
+      await new Promise(r => setTimeout(r, 20))
+      expect(fetchMock.mock.calls.some(c => String(c[0]).endsWith('/finalize'))).toBe(false)
     })
   })
 })
