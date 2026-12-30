@@ -52,8 +52,7 @@ export function callSlots(job: JobRow | null, contact: OutreachContact) {
     ...(services.length ? { highlights: services.join(', ') } : {}), ...(mapped ? { location: 'their Google Maps pin (the site shows it with directions)' } : {}),
   }
   const missing = missingOf(services.length ? { ...held, highlights: services } : held).filter(k => !(mapped && k === 'address'))
-  // Where the lead came from: the workflow's source input, else the contact's (a workflow's own contacts say only "workflow").
-  delete left.source
+  // Where the lead came from: the workflow's source input, else the contact's (a workflow's own contacts say only "workflow"). It stays among the facts: people ask where we have their number from.
   const source = typeof f.source === 'string' && f.source ? f.source : contact.source
   return { business, owner, category, city, confirmed, listingConfirmed, facts: left, instruction: jc.instruction, onFile, missing, source }
 }
