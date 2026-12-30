@@ -62,6 +62,10 @@ describe('toLock', () => {
   it('ownerCanEdit true when scope present (non-admin)', () => {
     expect(toLock(lockRow({ owner_role: 'manager', owner_scopes: ['products:write'] })).ownerCanEdit).toBe(true)
   })
+  it('a store owner can edit whatever scopes were stored when the store was made', () => {
+    expect(toLock(lockRow({ owner_role: 'super_admin', owner_scopes: ['orders:write'] })).ownerCanEdit).toBe(true)
+    expect(toLock(lockRow({ owner_role: 'super_admin', owner_active: false })).ownerCanEdit).toBe(false)
+  })
   it('ownerCanEdit false for unknown resource type', () => {
     expect(toLock(lockRow({ resource_type: 'bogus' as any })).ownerCanEdit).toBe(false)
   })
