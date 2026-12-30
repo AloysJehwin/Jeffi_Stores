@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "cb9486225da9c1b864fd8031d4640783deeef2992f5ada77fbbd9261b44ccb83",
+ "manifestHash": "7c9e0e562457d2088c2e11db0374ff1e2e743e43091dfcbb8790c43f4a11c7db",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -38044,6 +38044,37 @@
    "command": "notifications read"
   },
   {
+   "id": "admin GET /api/admin/numbering/explain",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/numbering/explain",
+   "gatewayPath": "/v1/admin/numbering/explain",
+   "file": "admin-service/src/app/api/(admin)/admin/numbering/explain/route.ts",
+   "pathParams": [],
+   "query": [
+    "n"
+   ],
+   "queryParams": [
+    {
+     "name": "n",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "inventory:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "inventory:read",
+    "warehouses:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Get explain (numbering)",
+   "command": "numbering explain"
+  },
+  {
    "id": "admin GET /api/admin/offers",
    "host": "admin",
    "method": "GET",
@@ -52770,6 +52801,349 @@
    "body": null,
    "summary": "Read-only \"Check sender ID\": is ?header= registered on the platform's AWS account in ap-south-1. Controller sessions only; a store's numbers are the platform's to manage.",
    "command": "settings-messaging-numbers check-sender-id"
+  },
+  {
+   "id": "admin GET /api/admin/settings/numbering",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/settings/numbering",
+   "gatewayPath": "/v1/admin/settings/numbering",
+   "file": "admin-service/src/app/api/(admin)/admin/settings/numbering/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "settings:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "settings:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Get numbering (settings)",
+   "command": "settings numbering"
+  },
+  {
+   "id": "admin PUT /api/admin/settings/numbering",
+   "host": "admin",
+   "method": "PUT",
+   "path": "/api/admin/settings/numbering",
+   "gatewayPath": "/v1/admin/settings/numbering",
+   "file": "admin-service/src/app/api/(admin)/admin/settings/numbering/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "settings:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "settings:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "order",
+       "invoice",
+       "cash_sale",
+       "quotation",
+       "purchase_order",
+       "grn",
+       "expense",
+       "rfq",
+       "ticket"
+      ]
+     },
+     "format": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "blocks": {
+          "type": "array",
+          "items": {
+           "anyOf": [
+            {
+             "type": "object",
+             "properties": {
+              "type": {
+               "const": "text",
+               "type": "string"
+              },
+              "value": {
+               "type": "string",
+               "maxLength": 10
+              }
+             },
+             "required": [
+              "type",
+              "value"
+             ]
+            },
+            {
+             "type": "object",
+             "properties": {
+              "type": {
+               "const": "year",
+               "type": "string"
+              },
+              "digits": {
+               "anyOf": [
+                {
+                 "const": 2,
+                 "type": "number"
+                },
+                {
+                 "const": 4,
+                 "type": "number"
+                }
+               ]
+              }
+             },
+             "required": [
+              "type",
+              "digits"
+             ]
+            },
+            {
+             "type": "object",
+             "properties": {
+              "type": {
+               "const": "month",
+               "type": "string"
+              },
+              "style": {
+               "type": "string",
+               "enum": [
+                "number",
+                "name"
+               ]
+              }
+             },
+             "required": [
+              "type",
+              "style"
+             ]
+            },
+            {
+             "type": "object",
+             "properties": {
+              "type": {
+               "const": "date",
+               "type": "string"
+              },
+              "style": {
+               "type": "string",
+               "enum": [
+                "yymmdd",
+                "yyyymmdd",
+                "ddmmyy",
+                "ddmmyyyy"
+               ]
+              }
+             },
+             "required": [
+              "type",
+              "style"
+             ]
+            },
+            {
+             "type": "object",
+             "properties": {
+              "type": {
+               "const": "day",
+               "type": "string"
+              }
+             },
+             "required": [
+              "type"
+             ]
+            },
+            {
+             "type": "object",
+             "properties": {
+              "type": {
+               "const": "week",
+               "type": "string"
+              }
+             },
+             "required": [
+              "type"
+             ]
+            },
+            {
+             "type": "object",
+             "properties": {
+              "type": {
+               "const": "fy",
+               "type": "string"
+              },
+              "style": {
+               "type": "string",
+               "enum": [
+                "short",
+                "dash"
+               ]
+              }
+             },
+             "required": [
+              "type",
+              "style"
+             ]
+            },
+            {
+             "type": "object",
+             "properties": {
+              "type": {
+               "const": "time",
+               "type": "string"
+              },
+              "seconds": {
+               "type": "boolean"
+              }
+             },
+             "required": [
+              "type",
+              "seconds"
+             ]
+            },
+            {
+             "type": "object",
+             "properties": {
+              "type": {
+               "const": "counter",
+               "type": "string"
+              },
+              "length": {
+               "type": "integer"
+              },
+              "start": {
+               "type": "integer"
+              },
+              "restart": {
+               "type": "string",
+               "enum": [
+                "never",
+                "daily",
+                "monthly",
+                "yearly",
+                "fy"
+               ]
+              }
+             },
+             "required": [
+              "type",
+              "length",
+              "start",
+              "restart"
+             ]
+            },
+            {
+             "type": "object",
+             "properties": {
+              "type": {
+               "const": "fact",
+               "type": "string"
+              },
+              "fact": {
+               "type": "string",
+               "enum": [
+                "channel",
+                "payment",
+                "region",
+                "warehouse",
+                "customer",
+                "items",
+                "supplier"
+               ]
+              },
+              "letters": {
+               "type": "object",
+               "additionalProperties": {
+                "type": "string",
+                "maxLength": 3
+               }
+              }
+             },
+             "required": [
+              "type",
+              "fact"
+             ]
+            }
+           ]
+          },
+          "maxItems": 12
+         },
+         "separator": {
+          "type": "string",
+          "enum": [
+           "-",
+           "/",
+           "_",
+           ""
+          ]
+         },
+         "random": {
+          "type": "object",
+          "properties": {
+           "length": {
+            "anyOf": [
+             {
+              "const": 0,
+              "type": "number"
+             },
+             {
+              "const": 4,
+              "type": "number"
+             },
+             {
+              "const": 5,
+              "type": "number"
+             },
+             {
+              "const": 6,
+              "type": "number"
+             }
+            ]
+           },
+           "chars": {
+            "type": "string",
+            "enum": [
+             "mixed",
+             "digits"
+            ]
+           }
+          },
+          "required": [
+           "length",
+           "chars"
+          ]
+         }
+        },
+        "required": [
+         "blocks",
+         "separator",
+         "random"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "kind",
+     "format"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Update numbering (settings)",
+   "command": "settings numbering-update"
   },
   {
    "id": "admin GET /api/admin/settings/providers",
