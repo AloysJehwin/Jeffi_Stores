@@ -125,3 +125,16 @@ describe('component-owners', () => {
     expect(files.some(([, a]) => a.length === APPS.length)).toBe(true)
   })
 })
+
+describe('the pipeline', () => {
+  it('saves memory in every step that builds an app, as the image build does', () => {
+    const steps = fs.readFileSync(path.join(root, '.github/workflows/ci.yml'), 'utf8').split(/\n(?=      - )/)
+    const builds = steps.filter((s) => /^ +run: .*npm run build:/m.test(s))
+    expect(builds).toHaveLength(3)
+    for (const step of builds) {
+      expect(step).toContain("NEXT_BUILD_CHECKS: 'off'")
+      expect(step).toContain("NEXT_BUILD_CACHE: 'off'")
+      expect(step).toContain('NODE_OPTIONS: --max-old-space-size=8192')
+    }
+  })
+})

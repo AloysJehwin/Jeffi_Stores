@@ -767,7 +767,11 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Build storefront and business
         run: npm run build:storefront && npm run build:business
-        env: { NEXT_BUILD_CHECKS: 'off' }
+        # As in Build + browser: with webpack's cache or a 12 GB heap a build can fill the runner's 16 GB, and it hangs.
+        env:
+          NEXT_BUILD_CHECKS: 'off'
+          NEXT_BUILD_CACHE: 'off'
+          NODE_OPTIONS: --max-old-space-size=8192
       - name: Start the apps behind the dev router
         run: |
           npx next start storefront-service -p 3010 > storefront.log 2>&1 &
@@ -844,7 +848,11 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Build storefront and admin
         run: npm run build:storefront && npm run build:admin
-        env: { NEXT_BUILD_CHECKS: 'off' } # with them the admin build runs out of memory
+        # As in Build + browser: with webpack's cache or a 12 GB heap a build can fill the runner's 16 GB, and it hangs.
+        env:
+          NEXT_BUILD_CHECKS: 'off'
+          NEXT_BUILD_CACHE: 'off'
+          NODE_OPTIONS: --max-old-space-size=8192
       - name: Start the apps behind the dev router
         run: |
           npx next start storefront-service -p 3010 > storefront.log 2>&1 &
