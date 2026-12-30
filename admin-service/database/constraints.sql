@@ -2307,3 +2307,8 @@ ALTER TABLE ONLY public.ebay_offers ADD CONSTRAINT ebay_offers_ebay_sku_check CH
 ALTER TABLE ONLY public.ebay_offers ADD CONSTRAINT ebay_offers_status_check CHECK (status IN ('draft','listed','ended','refused'));
 ALTER TABLE ONLY public.ebay_category_choices ADD CONSTRAINT ebay_category_choices_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.ebay_order_contacts ADD CONSTRAINT ebay_order_contacts_pkey PRIMARY KEY (order_id);
+
+-- Numbers of new entries (tables/numbering.sql)
+ALTER TABLE ONLY public.entry_counters ADD CONSTRAINT entry_counters_pkey PRIMARY KEY (kind, period);
+ALTER TABLE ONLY public.entry_counters ADD CONSTRAINT entry_counters_value_check CHECK (value >= 0);
+ALTER TABLE ONLY public.entry_number_claims ADD CONSTRAINT entry_number_claims_pkey PRIMARY KEY (kind, number);

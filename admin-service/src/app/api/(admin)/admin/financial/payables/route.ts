@@ -5,6 +5,7 @@ import { queryOne } from '@/lib/shared/db'
 import { MAX_SPAN_DAYS, isDate, spanDays } from '@/lib/overview/period'
 import { storePeriod } from '@/lib/overview/store-period'
 import { getPayablesOverview } from './summary'
+import { entryNumber } from '@/lib/numbering/entry-number'
 
 export const dynamic = 'force-dynamic'
 
@@ -50,8 +51,10 @@ export async function POST(request: NextRequest) {
     const taxNum = parseFloat(tax_amount || '0')
     const totalNum = amountNum + taxNum
 
-    const seq = await queryOne<{ count: string }>('SELECT COUNT(*)::int AS count FROM expenses')
-    const expenseNumber = `EXP-${String(parseInt(seq?.count || '0') + 1).padStart(4, '0')}`
+    const expenseNumber = await entryNumber('expense', undefined, async () => {
+      const seq = await queryOne<{ count: string }>('SELECT COUNT(*)::int AS count FROM expenses')
+      return `EXP-${String(parseInt(seq?.count || '0') + 1).padStart(4, '0')}`
+    })
 
     const inserted = await queryOne<{ id: string }>(
       `INSERT INTO expenses (expense_number, supplier_name, supplier_gstin, description, amount, tax_amount, total_amount, expense_date, due_date, notes)

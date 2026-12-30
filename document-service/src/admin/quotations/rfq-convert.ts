@@ -8,6 +8,7 @@ import { lockNewDraft } from '../../lib/draft-locks'
 import { getBusinessValues } from '../../lib/site-controls'
 import { pickedLinePrice, unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts'
 import { chargesGst, getStoreRegion, quoteNumberPrefix } from '../../lib/store-region'
+import { entryNumber } from '../../lib/numbering'
 import { splitAddress } from '../../lib/address-lines'
 import { zonedToday } from '@jeffi/i18n'
 
@@ -126,13 +127,14 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   // The number's month and the quote's date are the store's, not the server's.
   const now = new Date()
-  const prefix = quoteNumberPrefix(now, region)
-  const maxRow = await queryOne<{ max_seq: string | null }>(
-    `SELECT MAX(CAST(split_part(quote_number, '/', 4) AS INTEGER)) AS max_seq FROM quotations WHERE quote_number LIKE $1`,
-    [prefix + '%']
-  )
-  const seq = (parseInt(maxRow?.max_seq || '0') || 0) + 1
-  const quoteNumber = `${prefix}${seq}`
+  const quoteNumber = await entryNumber('quotation', { customer: 'business' }, async () => {
+    const prefix = quoteNumberPrefix(now, region)
+    const maxRow = await queryOne<{ max_seq: string | null }>(
+      `SELECT MAX(CAST(split_part(quote_number, '/', 4) AS INTEGER)) AS max_seq FROM quotations WHERE quote_number LIKE $1 AND quote_number ~ '^([^/]*/){3}[0-9]{1,9}$'`,
+      [prefix + '%']
+    )
+    return `${prefix}${(parseInt(maxRow?.max_seq || '0') || 0) + 1}`
+  })
   const consigneeName = rfq.company_name || `${rfq.first_name} ${rfq.last_name}`.trim()
 
   let subtotal = 0

@@ -6,6 +6,7 @@ import { exportTermsFor, taxExportRows, writeExport } from '@/lib/gst/export-typ
 import { deductOrderStock, InsufficientStockError } from '@/lib/orders/inventory-deduct'
 import { restoreOrderStock } from '@/lib/orders/order-stock'
 import { newOrderNumber } from '@/lib/orders/order-number'
+import { entryNumber } from '@/lib/numbering/entry-number'
 import { isInterState } from '@/lib/catalog/gst'
 import { getBusinessValues, getFeatureFlags } from '@/lib/catalog/site-controls'
 import { matchSkus, type SkuMatch } from './match'
@@ -295,7 +296,7 @@ async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
   }
   let created = false
   if (!orderId) {
-    orderNumber = newOrderNumber()
+    orderNumber = await entryNumber('order', { channel, payment: 'prepaid' }, newOrderNumber, o.shipping?.state)
     const gst = await gstSplit(o.shipping?.state, taxTotal)
     const ins = await db.query<{ id: string }>(
       `INSERT INTO orders (order_number, customer_name, status, payment_status, payment_mode, subtotal, tax_amount, total_amount,

@@ -3,7 +3,7 @@ import { businessWorkspace } from '@/lib/showcase/workspace'
 import { createShowcaseDraft, getOwnedShowcase, updateShowcase, type ShowcaseSiteRow } from '@/lib/showcase/store'
 import { setShowcaseSlug } from '@/lib/showcase/builder-data'
 import { cleanBusiness, cleanContent, cleanMapPin } from '@/lib/showcase/clean'
-import { cleanWords, tradeOf, type ShowcaseWords } from '@/lib/showcase/words'
+import { cleanWords, freshReading, tradeOf, type ShowcaseWords } from '@/lib/showcase/words'
 import { withMapPin } from '@/lib/showcase/map-link'
 import type { ShowcaseBusiness, ShowcaseView } from '@/lib/showcase/types'
 import { OWN_FIELDS, ownWordKeys } from './own-words'
@@ -89,7 +89,7 @@ async function pinned(b: ShowcaseBusiness, before: ShowcaseBusiness | undefined)
 function freedWords(site: ShowcaseSiteRow, after: ShowcaseBusiness): ShowcaseWords | null {
   const changed = OWN_FIELDS.filter(f => after[f] && !same(after[f], site.business[f]))
   const words = cleanWords(site.content?.words)
-  const keys = changed.length ? ownWordKeys(after, words.trade ?? tradeOf(after.profession, site.content?.services), changed).filter(k => words[k]) : []
+  const keys = changed.length ? ownWordKeys(after, words.trade ?? tradeOf(after.profession, site.content?.services, freshReading(words)), changed, freshReading(words)).filter(k => words[k]) : []
   if (!keys.length) return null
   for (const k of keys) delete words[k]
   return words

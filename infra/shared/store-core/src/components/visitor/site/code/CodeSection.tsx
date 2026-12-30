@@ -6,6 +6,7 @@ import { currentCss } from '@/lib/site/code/css'
 import { evalValue } from '@/lib/site/code/evaluate'
 import { codeLibrary } from '@/lib/site/code/library'
 import { siteData, type SiteData } from '@/lib/site/data'
+import { freshReading } from '@/lib/showcase/words'
 import { placeholderRows } from '@/lib/site/code/placeholders'
 import { introduces, makeEnv, renderNode, scanData, scanIds, type Anchors, type Taxonomy } from './interpret'
 import { wordsOverNothing } from './over-nothing'
@@ -130,6 +131,7 @@ export async function planSections(sections: (CompiledSection | null | undefined
     })
   )
   for (const p of plans) if (p) scanIds(p.ast, p.empty, anchors, p.shows)
+  if (freshReading((await src.showcase?.())?.content?.words)) anchors.count = true
   return { always, anchors }
 }
 

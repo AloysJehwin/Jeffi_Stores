@@ -78,7 +78,7 @@ export async function recentPicks(siteId: string, trade: Trade, city: string | n
 export async function firstDesign(site: ShowcaseSiteRow, o: { wish?: string | null; replace?: boolean } = {}): Promise<DesignResult> {
   const session = await startShowcaseStudio(site.ownerId, site)
   if (!o.replace && (recipeOf(session) || session.pages?.[SHOWCASE_PAGE_KEY])) return { ok: true, site, session }
-  const trade = siteTrade(site)
+  const trade = siteTrade(site, true)
   const avoid = await recentPicks(site.id, trade, site.business.city).catch(err => (console.warn('[showcase design] recent picks not read:', (err as Error).message), []))
   const has = [...new Set([...whatItHas(site), ...COMING])]
   const pick = pickDesign({ trade, business: businessKind(site), has, wish: o.wish, kind: siteKind(site), avoid, seed: site.id })

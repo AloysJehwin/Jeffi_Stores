@@ -24,7 +24,7 @@ const MORE_TYPES: Record<string, string> = {
 const OUR_LIST: Record<(typeof PLACES_SUGGESTIONS)[number], string> = {
   'hardware store': 'hardware', boutique: 'boutique', tailor: 'tailor', 'beauty parlour': 'salon', salon: 'salon', 'sweet shop': 'sweets',
   bakery: 'bakery', 'mobile repair shop': 'mobile', 'electrical shop': 'hardware', 'furniture shop': 'furniture', 'stationery shop': 'printing',
-  'gift shop': 'printing', optician: 'optician', 'jewellery shop': 'jeweller', 'saree shop': 'boutique', 'grocery store': 'grocery',
+  'gift shop': 'gifts', optician: 'optician', 'jewellery shop': 'jeweller', 'saree shop': 'boutique', 'grocery store': 'grocery',
   restaurant: 'restaurant', caterer: 'caterer', 'photo studio': 'photo', 'printing press': 'printing', 'tuition centre': 'tuition', gym: 'gym',
   'yoga studio': 'yoga', 'car repair': 'garage', 'bike repair': 'garage', 'interior designer': 'furniture', florist: 'florist', 'pet shop': 'vet',
   'paint shop': 'hardware', 'sanitary ware shop': 'hardware',

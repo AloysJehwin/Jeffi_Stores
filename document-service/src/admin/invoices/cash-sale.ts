@@ -10,6 +10,7 @@ import {
   getNextInvoiceSequence,
 } from '../../lib/gst'
 import { roundStoreMoney } from '../../lib/doc-region'
+import { entryNumber, storeInvoiceNumber } from '../../lib/numbering'
 import { getFeatureFlags } from '../../lib/site-controls'
 import { chargesGst, documentFinancialYear, getStoreRegion, lineGstRate } from '../../lib/store-region'
 import { findDigitalProductIds } from '../../lib/digital-guard'
@@ -200,6 +201,10 @@ export async function POST(request: NextRequest) {
       if (mismatch) return mismatch
     }
 
+    // The store's format, if it set one (Site Controls › Numbers); drawn before the bill's transaction.
+    const saleNumber = await entryNumber('cash_sale', { payment: paymentMode === 'credit' ? 'credit' : 'prepaid', items: items.length }, () =>
+      `CS-${Date.now()}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`)
+
     let lockRes: Awaited<ReturnType<typeof assertHolder>> = null
     const result = await withTransaction(async client => {
       if (draftId) {
@@ -208,10 +213,6 @@ export async function POST(request: NextRequest) {
         if (!gone.rowCount) throw new HeldBillGoneError('This bill was already completed or discarded')
         await closeLock(client, admin, 'cash_sale', draftId, 'finalized')
       }
-      const ts = Date.now()
-      const rand = Math.random().toString(36).substring(2, 8).toUpperCase()
-      const saleNumber = `CS-${ts}-${rand}`
-
       let invoiceNumber: string | null = null
       let fy: string | null = null
       let seq: number | null = null
@@ -223,7 +224,7 @@ export async function POST(request: NextRequest) {
         const prefix = settingsResult.rows[0]?.value || 'JS'
         fy = documentFinancialYear(new Date(), region)
         seq = await getNextInvoiceSequence(client, fy)
-        invoiceNumber = generateInvoiceNumber(prefix, fy, seq)
+        invoiceNumber = await storeInvoiceNumber(client, prefix, fy, seq, () => generateInvoiceNumber(prefix, fy, seq))
       }
 
       const saleResult = await client.query(

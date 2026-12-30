@@ -65,6 +65,17 @@ describe('PageDrafts', () => {
     expect(screen.getAllByRole('link', { name: 'Drill 500W' })[0].getAttribute('href')).toContain('/admin/products/p1/edit?draft=d1')
   })
 
+  it('phones: the holder stands on a line of its own under the name, never squeezed beside it', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
+    const { container } = render(<PageDrafts type="product" />)
+    const card = container.querySelector('[data-list-card]')!
+    const ago = within(card as HTMLElement).getByText(/ago$/)
+    expect(ago.parentElement).toHaveClass('flex-wrap')
+    expect(ago.parentElement!.children).toHaveLength(2)
+    expect(card.querySelector('.justify-between')).toBeNull()
+    vi.unstubAllGlobals()
+  })
+
   it('requests the chosen scope when a tab is picked', async () => {
     render(<PageDrafts type="product" />)
     fireEvent.click(screen.getByRole('tab', { name: 'Mine (1)' }))

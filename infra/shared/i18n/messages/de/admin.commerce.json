@@ -4861,6 +4861,7 @@
       "slotsFull": "Alle Seriennummernfelder sind ausgefüllt",
       "lockedNotSaved": "Jemand anderes bucht gerade den Wareneingang für diese Einkaufsbestellung – Ihre Eingaben wurden nicht gespeichert",
       "saveFailed": "Entwurf konnte nicht gespeichert werden",
+      "earlierDraftKept": "Ein unfertiger Wareneingang dieser Bestellung ist offen. Schließen Sie ihn ab oder verwerfen Sie ihn, bevor Sie diese Sendung annehmen.",
       "saved": "Entwurf gespeichert – Sie können diesen Wareneingang jederzeit über die Liste der Einkaufsbestellungen fortsetzen.",
       "nothingReceived": "Geben Sie für mindestens einen Artikel die erhaltene Menge ein",
       "costRequired": "Stückpreis erforderlich für: {names} (0, falls kostenlos)",

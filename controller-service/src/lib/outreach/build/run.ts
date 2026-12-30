@@ -82,7 +82,7 @@ async function runOnce(contactId: string): Promise<RunResult> {
   if (!w.ok) return { ok: false, kind, error: w.error, spentInr: await spent(), ...(w.code === 'ai_down' ? { aiDown: true } : {}) }
   // Once, on the first build: the words and pictures checked against the kind of business, one repair (trade-check.ts).
   if (kind === 'first') {
-    const tc = await runStudioWithModel(outreachModel(), () => checkTrade(w.site, { pictures: s => import('./sketch-content').then(m => m.sitePictures(s)) }))
+    const tc = await runStudioWithModel(outreachModel(), () => checkTrade(w.site, { from: 'call', pictures: s => import('./sketch-content').then(m => m.sitePictures(s)) }))
     if (tc.fixed.length) await recordEvent(contactId, 'build_qa', { actor: 'build', data: { trade: tc } }).catch(() => {})
   }
   // The services and questions the words brought can change which versions the design shows; then the checks.

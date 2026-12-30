@@ -130,6 +130,8 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `channel_products` | `tables/channels.sql` | new 2026-12-26: which products each sales channel lists |
 | `channel_sync_log` | `tables/channels.sql` | writes: admin 2 |
 | `content_translations` | `tables/translations.sql` | new (store content translations; the admin panel and the translation job write it) |
+| `entry_counters` | `tables/numbering.sql` | Site Controls › Numbers (@jeffi/api-contracts numbering) |
+| `entry_number_claims` | `tables/numbering.sql` | Site Controls › Numbers (@jeffi/api-contracts numbering) |
 | `gtin_candidates` | `tables/barcodes.sql` | new 2026-12-14: GTIN sync review list |
 | `gtin_sync_runs` | `tables/barcodes.sql` | new 2026-12-14: GTIN sync runs |
 | `order_packages` | `tables/packing.sql` | new 2026-12-12: warehouses section and packing station |

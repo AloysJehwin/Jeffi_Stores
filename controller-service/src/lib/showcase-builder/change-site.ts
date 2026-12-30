@@ -367,7 +367,7 @@ async function act(site: ShowcaseSiteRow, route: Route, wish: string, from: Wish
     case 'look': {
       // Another design than the one worn, in any of its colours.
       const avoid = ctx.design && ctx.look ? LOOK_PALETTES[ctx.look as keyof typeof LOOK_PALETTES].map(p => ({ design: ctx.design!, colours: p.id })) : []
-      const next = pickDesign({ trade: siteTrade(site), has: whatItHas(site), wish, kind: siteKind(site), avoid, seed: `${site.id}:${wish}` })
+      const next = pickDesign({ trade: siteTrade(site, true), has: whatItHas(site), wish, kind: siteKind(site), avoid, seed: `${site.id}:${wish}` })
       const name = showcaseDesign(next.design)?.name ?? 'new'
       return fromDesign(await chooseDesign(site, next.design, { colours: next.colours }), 'look', 'the look', `The page now wears the ${name} design.`, 'designWorn', { design: name })
     }

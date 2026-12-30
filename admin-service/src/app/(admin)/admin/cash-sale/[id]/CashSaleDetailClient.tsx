@@ -8,6 +8,7 @@ import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { ap } from '@/lib/shared/admin-path'
 import ShareMenu from '@/components/admin/share/ShareMenu'
+import { NumberExplainButton } from '@/components/admin/site-controls/numbering/NumberExplain'
 import { fmtQty } from '@/lib/shared/number-display'
 import { FileDown } from 'lucide-react'
 import { Badge, Card, DetailHeader, EmptyState, EntityPage, Field, Fields, badgeCls } from '@/components/admin/kit'
@@ -83,6 +84,7 @@ export default function CashSaleDetailClient({ id }: { id: string }) {
           }
           actions={
             <>
+              <NumberExplainButton number={s.sale_number || ''} />
               <ShareMenu record={{ kind: 'cash_sale', id: s.id }} title={s.invoice_number || s.sale_number} />
               <a href={`/api/admin/cash-sale/${s.id}/receipt`} target="_blank" rel="noopener noreferrer" className={`control-md bg-accent-500 font-medium text-white hover:bg-accent-600 ${phoneIcon}`}>
                 <FileDown className="h-4 w-4" />

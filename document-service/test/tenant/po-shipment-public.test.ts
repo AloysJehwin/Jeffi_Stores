@@ -115,6 +115,8 @@ describe('the purchase order page with its shipments', () => {
     expect(res.body).toContain('Fast Courier')
     expect(res.body).toContain(`/${TOKEN}/shipments/${SID}/documents/${DID}`)
     expect(res.body).toContain('Left to send: 6')
+    expect(res.body).toMatch(/>4\.5</)
+    expect(res.body).not.toContain('4.500')
     expect(res.body).toContain('E-way bill number')
   })
 

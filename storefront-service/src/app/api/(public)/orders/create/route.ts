@@ -33,6 +33,8 @@ import { getPublicManualMethods } from '@/lib/payments/manual-methods/settings'
 import { cartLineAddonInput, insertOrderAddons, resolveLineAddons } from '@/lib/catalog/product-addons'
 import { recordDeliverySpeed, sameDayForOrder } from '@/lib/shipping/same-day'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { entryNumber, regionFact } from '@/lib/numbering/entry-number'
+import { newOrderNumber } from '@/lib/orders/order-number'
 import { keepPageLocale } from '@/lib/i18n/page-locale'
 import { cartLineTotal, cartLineUnitPrice } from '@/lib/orders/cart-line-price'
 import { roundStoreLine, roundStoreMoney } from '@/lib/orders/store-money'
@@ -366,6 +368,14 @@ async function post(request: NextRequest) {
     const attribution = attributionFromRequest(request)
     const adsConsent = adsConsentFromRequest(request)
     const lineAddons = await resolveLineAddons(cartItems.map(cartLineAddonInput), isGSTEnabled)
+    // Before the transaction: in it, checkouts that each hold a connection would wait on each other for a second one.
+    const orderNumber = await entryNumber('order', {
+      channel: 'online',
+      payment: isCod ? 'cod' : 'prepaid',
+      region: regionFact(shippingAddress?.state, region.isIndia),
+      customer: user?.user_type === 'business' ? 'business' : 'retail',
+      items: cartItems.length,
+    }, newOrderNumber)
     const order = await withTransaction(async client => {
       let shippingAddressId = null
       let billingAddressId = null
@@ -480,8 +490,6 @@ async function post(request: NextRequest) {
           existingOrderNumber: existing.order_number,
         })
       }
-
-      const orderNumber = `ORD-${Date.now()}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`
 
       let appliedDiscount = 0
       if (couponId) {
