@@ -68,10 +68,11 @@ if (flag('message')) {
 // In a Jeffi-ERP workspace each repository is its own checkout; paths are reported as in the monorepo.
 let prefix = ''
 if (flag('repo')) {
-  const { repos } = JSON.parse(fs.readFileSync(path.join(ROOT, 'infra/oss/repos.json'), 'utf8'))
+  // The workspace keeps the list in oss/, wherever this repository has it (infra/oss/export.mjs, ORG_TOOLS).
+  const { repos } = JSON.parse(fs.readFileSync(path.join(ROOT, 'oss/repos.json'), 'utf8'))
   const repo = repos.find(r => r.name === value('repo'))
   if (!repo) {
-    console.error(`conventions: no repository named ${value('repo')} in infra/oss/repos.json`)
+    console.error(`conventions: no repository named ${value('repo')} in oss/repos.json`)
     process.exit(2)
   }
   prefix = repo.path ? `${repo.path}/` : ''
