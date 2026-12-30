@@ -16,7 +16,7 @@ Container, in order:
 3. `PageHeader` — title + description + back link + optional badges + actions.
 4. Page-level notices — persistent state banners only (draft pending, pending approval, needs reconnect). Not action responses.
 5. Tab bar — `Tabs` or `TabLinks`, with the edit-session toolbar in the `actions` slot (same line as tabs).
-   The period choice (Today, 7 days, 30 days …) stands on this line too, at its end, in every panel (admin, business, controller): `PeriodBar`, `ListPeriodBar` or `DaysBar` inside one `TabActionsHost` around the tabs and their content (`period-in-tab-row.test.ts`). However many tabs, they keep at least half the line and scroll sideways beside the period; on phones the period takes the light tools line under the tabs.
+   The period choice (Today, 7 days, 30 days …) stands on this line too, at its end, in every panel (admin, business, controller): `PeriodBar`, `ListPeriodBar` or `DaysBar` inside one `TabActionsHost` around the tabs and their content (`period-in-tab-row.test.ts`). Where the line can't hold all tabs beside the whole period, the period is its short button (as on phones) and the tabs scroll sideways if they still need to; on phones the period takes the light tools line under the tabs.
 6. Tab-level notices — only when the notice is specific to the active tab.
 7. Tab content — `Card` or `FormSection` blocks, each full-width.
 

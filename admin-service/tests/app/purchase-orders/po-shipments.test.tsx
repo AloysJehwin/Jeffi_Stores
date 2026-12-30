@@ -51,6 +51,9 @@ describe('purchase order shipments panel', () => {
     mount()
     const link = await screen.findByRole('link', { name: /AB12/ })
     expect(link.getAttribute('href')).toBe('https://t.example/AB12')
+    // A long number breaks inside the card instead of running out of it.
+    expect(link.closest('dd')?.className).toContain('[overflow-wrap:anywhere]')
+    expect(link.closest('dl')?.parentElement?.className).toContain('grid-cols-1')
     expect(screen.getByRole('link', { name: /inv\.pdf/ }).getAttribute('href')).toBe('/api/admin/inventory/po/po1/shipments/s1/documents/d1')
     expect(screen.getByText('Late')).toBeTruthy()
     expect(screen.getByText('From the supplier')).toBeTruthy()
