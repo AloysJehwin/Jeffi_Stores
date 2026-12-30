@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeAll } from 'vitest'
+import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest'
 import { randomUUID } from 'node:crypto'
 
 // The whole road of a purchase order shipment on a scratch database of made-up rows: the supplier sends part of the
@@ -48,10 +48,14 @@ const notices = () => queryMany<{ type: string }>(`SELECT type FROM admin_notifi
 
 describe.skipIf(!ON)('purchase order shipment, end to end (scratch database)', () => {
   let sid = ''
+  let storeEmail: string | null | undefined
 
   beforeAll(async () => {
     await runAsPlatform(async () => {
       admin = (await queryOne<{ id: string }>(`SELECT id FROM admins ORDER BY created_at LIMIT 1`))!.id
+      // The store's own address gets the mail; a fresh database has none, so the test gives it one and puts it back after.
+      storeEmail = (await queryOne<{ value: string | null }>(`SELECT value FROM site_settings WHERE key = 'business_email'`))?.value
+      await query(`INSERT INTO site_settings (key, value) VALUES ('business_email', 'store@example.test') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`)
       const s = (await queryOne<{ id: string; name: string }>(`SELECT id, name FROM suppliers ORDER BY created_at LIMIT 1`))!
       supplierName = s.name
       product = (await queryOne<{ id: string }>(
@@ -64,6 +68,12 @@ describe.skipIf(!ON)('purchase order shipment, end to end (scratch database)', (
                      VALUES ($1, $2, $3, 'Made-up item', $4, 50, $5, 0, 1, false)`, [id, PO, product, qty, qty * 50])
       }
     })
+  })
+
+  afterAll(async () => {
+    await runAsPlatform(() => storeEmail === undefined
+      ? query(`DELETE FROM site_settings WHERE key = 'business_email'`)
+      : query(`UPDATE site_settings SET value = $1 WHERE key = 'business_email'`, [storeEmail]))
   })
 
   it('the supplier sends part of the order from the order page, with the invoice, and the store is told', async () => {
@@ -88,7 +98,8 @@ describe.skipIf(!ON)('purchase order shipment, end to end (scratch database)', (
       expect(s).toMatchObject({ seq: 1, status: 'created', created_by: 'supplier' })
       expect(s.items.map(i => [i.po_item_id, Number(i.quantity)])).toEqual([[L1, 6]])
       expect((await notices()).map(n => n.type)).toEqual(['po_shipment_sent'])
-      expect(mails.store.length).toBe(1)
+      expect(mails.store).toHaveLength(1)
+      expect(mails.store[0]).toMatchObject({ to: 'store@example.test' })
       expect(mails.store[0].subject).toContain(supplierName)
     })
   })
