@@ -257,6 +257,16 @@ export default function Section() {
     expect(out).toContain(`© ${new Date().getFullYear()} Loom &amp; Thread`)
   })
 
+  it("keeps a store menu's item for a category the shop no longer has, numbered as before", async () => {
+    const src = wrap(`<nav><ul>{LINKS.map((l, i) => <li key={i}><a href={l.href}>{i + 1}. {l.label}</a></li>)}</ul></nav>`, "const LINKS = [{ label: 'Old', href: '/categories/gone' }, { label: 'Sarees', href: '/categories/sarees' }]")
+    const r = check(src)
+    if (!r.ok) throw new Error(JSON.stringify(r.issues))
+    const taxonomy = { categories: new Set(['sarees']), brands: new Set<string>() }
+    const out = renderToStaticMarkup(createElement('div', null, await resolve(renderNode(r.ast, makeEnv({ data: sampleSiteData(catalog), page: 'home', sectionId: 'cs-test', taxonomy })))))
+    expect(out).toContain('<a href="/products">1. Old</a>')
+    expect(out).toContain('<a href="/categories/sarees">2. Sarees</a>')
+  })
+
   it('reports syntax errors with the line', () => {
     const [i] = issuesOf('export default function S() {\n  return (\n    <div>\n  )\n}')
     expect(i.message).toMatch(/Syntax error/)

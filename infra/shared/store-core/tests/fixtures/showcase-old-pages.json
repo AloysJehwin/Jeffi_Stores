@@ -1,0 +1,576 @@
+[
+ {
+  "design": "bazaar-local",
+  "versions": [
+   [
+    "bazaar/header.dense",
+    "f151bf9d938b2c39"
+   ],
+   [
+    "bazaar/opening.grid",
+    "60c8311310605a59"
+   ],
+   [
+    "bazaar/services.tiles",
+    "f6cd0ad9395d1249"
+   ],
+   [
+    "bazaar/reviews.grid",
+    "f69b3bf37c4eee4d"
+   ],
+   [
+    "bazaar/questions.compact",
+    "6b611ca566e1728f"
+   ],
+   [
+    "bazaar/visit.map",
+    "fe44a0c7594173f8"
+   ],
+   [
+    "bazaar/contact.form",
+    "cd02360aad937a4e"
+   ],
+   [
+    "bazaar/footer.dense",
+    "d0bd50842d20b5bd"
+   ]
+  ],
+  "shown": [
+   true,
+   true,
+   true,
+   false,
+   true,
+   true,
+   true,
+   true
+  ],
+  "texts": [
+   "StSteel PointCallServicesQuestionsContactServicesQuestionsContact",
+   "Come in and have a lookDrop by to see what is in store, or ask us about something in particular.Call usSee what we haveSteel bars and cement dealerMadurai",
+   "What you will findA few of the things we carry. Ask us about anything you do not see here.TMT barsTMT bars, as you need it.Cement bagsCement bags, as you need it.Binding wireBinding wire, as you need it.",
+   "Questions, answeredThe things people usually ask first. If yours is not here, we are happy to answer it.Do you take orders ahead?Yes, tell us a day ahead.",
+   "Visit the shopWe would be glad to see you.Address4 Sample Road, MaduraiGet directionsHoursMon to Sat, 9 am to 7 pm",
+   "Get in touchLeave your details and a short note, and we will get back to you as soon as we can.Phone98765 43210Your namePhoneEmailMessageSend",
+   "StSteel PointThank you for stopping by. We are always glad to hear from you.ServicesQuestionsContact© 2026 Steel PointBack to top"
+  ]
+ },
+ {
+  "design": "minimalist-practical",
+  "versions": [
+   [
+    "minimalist/header.bar",
+    "36be375acef42399"
+   ],
+   [
+    "minimalist/opening.type",
+    "071fa872cdea7acf"
+   ],
+   [
+    "minimalist/services.columns",
+    "4486df295c1ba4d5"
+   ],
+   [
+    "minimalist/steps.lines",
+    "5534d19cfeecf023"
+   ],
+   [
+    "minimalist/questions.centered",
+    "d07feba0a10c1a8b"
+   ],
+   [
+    "minimalist/visit.lines",
+    "5d249fea8c90ac5d"
+   ],
+   [
+    "minimalist/contact.form",
+    "e679be65fe34f023"
+   ],
+   [
+    "minimalist/footer.columns",
+    "177fb589c298c44d"
+   ]
+  ],
+  "shown": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "texts": [
+   "InInk HouseServicesQuestionsContactCall",
+   "Take some time for yourselfInk House/Tattoo studioRelax while we take care of the details. Tell us what you would like and we will find a time that suits you.Call usSee our services",
+   "Our servicesAsk us what would suit you. We are happy to help you choose.Small tattoosSmall tattoos, as you need it.Cover upsCover ups, as you need it.",
+   "How it works1Tell us what you needSend us a few words about what you are looking for. That is enough to start.2We talk it throughWe come back to you with questions, ideas and what it would take.3We get it doneOnce you are happy with the plan, we handle the rest.",
+   "Questions, answeredThe things people usually ask first. If yours is not here, we are happy to answer it.Do you take orders ahead?Yes, tell us a day ahead.",
+   "Visit usWe would be glad to see you.AddressChennaiGet directions",
+   "Get in touchLeave your details and a short note, and we will get back to you as soon as we can.98765 43211Your namePhoneEmailMessageSend",
+   "InInk HouseThank you for stopping by. We are always glad to hear from you.SectionsServicesQuestionsContact© 2026 Ink HouseBack to top"
+  ]
+ },
+ {
+  "design": "playful-local",
+  "versions": [
+   [
+    "playful/header.pill",
+    "1031753f9b96b46a"
+   ],
+   [
+    "playful/opening.collage",
+    "6f1b143f866eb243"
+   ],
+   [
+    "playful/services.chips",
+    "dca333932604f489"
+   ],
+   [
+    "playful/reviews.bubbles",
+    "a6f8867fd3f0ee18"
+   ],
+   [
+    "playful/questions.bubbles",
+    "5ce6910bc6246873"
+   ],
+   [
+    "playful/visit.card",
+    "d75837912782b224"
+   ],
+   [
+    "playful/contact.form",
+    "a05b4ca98075f9c2"
+   ],
+   [
+    "playful/footer.wave",
+    "dd4911eb47784c07"
+   ]
+  ],
+  "shown": [
+   true,
+   true,
+   true,
+   false,
+   false,
+   true,
+   true,
+   true
+  ],
+  "texts": [
+   "FuFun BoxServicesContactCall",
+   "Toys for every ageDrop by to see what is in store, or ask us about something in particular.Call usSee what we haveFuFun BoxToy shop",
+   "What you will findA few of the things we carry. Ask us about anything you do not see here.Soft toysSoft toys, as you need it.Board gamesBoard games, as you need it.PuzzlesPuzzles, as you need it.",
+   "Visit the shopWe would be glad to see you.Get directionsAddressCoimbatore",
+   "Get in touchLeave your details and a short note, and we will get back to you as soon as we can.98765 43212Your namePhoneEmailMessageSend",
+   "FuFun BoxThank you for stopping by. We are always glad to hear from you.ServicesContact© 2026 Fun BoxBack to top"
+  ]
+ },
+ {
+  "design": "soft-personal",
+  "versions": [
+   [
+    "soft/header.soft",
+    "4dfe967543d52ab3"
+   ],
+   [
+    "soft/opening.welcome",
+    "acff66224b632316"
+   ],
+   [
+    "soft/story.soft",
+    "017e2fe8b9bbdb11"
+   ],
+   [
+    "soft/services.list",
+    "c44095195c4b380f"
+   ],
+   [
+    "soft/steps.soft",
+    "b238ee7e745bfd83"
+   ],
+   [
+    "soft/reviews.single",
+    "1add73cf02231c46"
+   ],
+   [
+    "soft/contact.full",
+    "90cb0c4cae0a479c"
+   ],
+   [
+    "soft/footer.soft",
+    "5c1a037e53b0bfa2"
+   ]
+  ],
+  "shown": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "texts": [
+   "HaHappy PawsCallAboutServicesReviewsContactAboutServicesReviewsContact",
+   "HaTake some time for yourselfRelax while we take care of the details. Tell us what you would like and we will find a time that suits you.Call usSee our servicesPet groomingTrichy",
+   "About usEvery pet gets our time and care.",
+   "Our servicesAsk us what would suit you. We are happy to help you choose.Bath and dryBath and dry, as you need it.Nail trimNail trim, as you need it.",
+   "How it works1Tell us what you needSend us a few words about what you are looking for. That is enough to start.2We talk it throughWe come back to you with questions, ideas and what it would take.3We get it doneOnce you are happy with the plan, we handle the rest.",
+   "Kind wordsAVery gentle with our dog.A visitor5/5",
+   "Get in touchLeave your details and a short note, and we will get back to you as soon as we can.Phone98765 43213AddressTrichyGet directionsYour namePhoneMessageSend",
+   "HaHappy PawsThank you for stopping by. We are always glad to hear from you.AboutServicesReviewsContact© 2026 Happy PawsBack to top"
+  ]
+ },
+ {
+  "design": "poster-trusted",
+  "versions": [
+   [
+    "poster/header.bar",
+    "bfacfa267c199103"
+   ],
+   [
+    "poster/opening.ticket",
+    "a35b02335ea8c154"
+   ],
+   [
+    "poster/services.spotlight",
+    "481fe7ee0035098a"
+   ],
+   [
+    "poster/reviews.strip",
+    "467b63aef4106bcf"
+   ],
+   [
+    "poster/why.blocks",
+    "e5631e3d31394820"
+   ],
+   [
+    "poster/questions.stack",
+    "4a39b741e4bd20f0"
+   ],
+   [
+    "poster/contact.full",
+    "8606d6997d4ca2fb"
+   ],
+   [
+    "poster/footer.big",
+    "7a4f06d66c9301ba"
+   ]
+  ],
+  "shown": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "texts": [
+   "GoGoal SportsCallServicesReviewsQuestionsContactServicesReviewsQuestionsContact",
+   "Come in and have a lookDrop by to see what is in store, or ask us about something in particular.Call usSee what we haveSports shopSalem",
+   "What you will findA few of the things we carry. Ask us about anything you do not see here.Cricket batsCricket bats, as you need it.Football bootsFootball boots, as you need it.Shuttle racketsShuttle rackets, as you need it.",
+   "What customers sayWhat people tell us, in their own words.5/5Good range of bats.AA visitor4/5Fair prices.AAnother visitor",
+   "What you can expectHelp when you need itNot sure what to choose? Ask us and we will help you find it.Take your timeLook around at your own pace. There is no rush.Easy to reachQuestions are always welcome, big or small.",
+   "Questions, answeredThe things people usually ask first. If yours is not here, we are happy to answer it.Do you take orders ahead?Yes, tell us a day ahead.",
+   "Get in touchLeave your details and a short note, and we will get back to you as soon as we can.Phone98765 43214AddressSalemGet directionsHoursEvery day, 10 am to 9 pmYour namePhoneMessageSend",
+   "GoGoal SportsThank you for stopping by. We are always glad to hear from you.ServicesReviewsQuestionsContact© 2026 Goal SportsBack to top"
+  ]
+ },
+ {
+  "design": "editorial-personal",
+  "versions": [
+   [
+    "editorial/header.masthead",
+    "80480439180740c4"
+   ],
+   [
+    "editorial/opening.frontpage",
+    "b5e489b7e28e24db"
+   ],
+   [
+    "editorial/story.column",
+    "8cc5ce2543235ce6"
+   ],
+   [
+    "editorial/services.index",
+    "92d1c26ec3514981"
+   ],
+   [
+    "editorial/steps.columns",
+    "78036af318f59570"
+   ],
+   [
+    "editorial/reviews.pullquote",
+    "fe1cbfd536250648"
+   ],
+   [
+    "editorial/contact.full",
+    "8b3472890e8de308"
+   ],
+   [
+    "editorial/footer.colophon",
+    "8e27b0842da56f48"
+   ]
+  ],
+  "shown": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   false,
+   true,
+   true
+  ],
+  "texts": [
+   "ThThread LinesCallAboutServicesContactAboutServicesContact",
+   "Learning that fits youTell us what you want to learn and we will help you find the right place to start.Fashion designing instituteMaduraiCall usSee our classesSectionsAboutServicesContact",
+   "About usAttend a demo class before you join. Our sales team helps you choose a course.",
+   "Our classesHere is what we teach. Ask us which class would suit you.Diploma courseDiploma course, as you need it.Weekend classesWeekend classes, as you need it.",
+   "How it works1Get in touchTell us what you want to learn and where you are now.2Find your classWe suggest a class or a plan that fits you.3Start learningJoin in and learn at a pace that suits you.",
+   "Get in touchLeave your details and a short note, and we will get back to you as soon as we can.Phone98765 43215AddressMaduraiGet directionsYour namePhoneMessageSend",
+   "ThThread LinesThank you for stopping by. We are always glad to hear from you.AboutServicesContact© 2026 Thread LinesBack to top"
+  ]
+ },
+ {
+  "design": "brutalist-practical",
+  "versions": [
+   [
+    "brutalist/header.block",
+    "f78a32519fa349b4"
+   ],
+   [
+    "brutalist/opening.statement",
+    "7be70b00087cd326"
+   ],
+   [
+    "brutalist/services.table",
+    "fc8ba36c41247cc6"
+   ],
+   [
+    "brutalist/steps.numbered",
+    "20e7cac6612d3f0f"
+   ],
+   [
+    "brutalist/call.strip",
+    "adbacfb172b3fc27"
+   ],
+   [
+    "brutalist/reviews.single",
+    "b868265ae1e94f9a"
+   ],
+   [
+    "brutalist/questions.list",
+    "00f2344ec98bc1e4"
+   ],
+   [
+    "brutalist/contact.full",
+    "9ea69bffffe6c1e7"
+   ],
+   [
+    "brutalist/footer.slim",
+    "9c1ec84d4e5e93f1"
+   ]
+  ],
+  "shown": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   false,
+   false,
+   true,
+   true
+  ],
+  "texts": [
+   "RoRod Works02Services06ContactCall",
+   "Bar bending worksErodeRod WorksBars bent to your drawingTell us what you need and we will take it from there.Call usSee what we do",
+   "What we doHere is what we offer. If you need something you do not see, tell us.Bar bendingBar bending, as you need it.Ring makingRing making, as you need it.",
+   "How it works1Tell us what you needSend us a few words about what you are looking for. That is enough to start.2We talk it throughWe come back to you with questions, ideas and what it would take.3We get it doneOnce you are happy with the plan, we handle the rest.",
+   "Call usCall usCall usCall usCall usCall usHave a question? Just ask.One message is all it takes to get started.Call",
+   "Get in touchLeave your details and a short note, and we will get back to you as soon as we can.98765 43216AddressErodeGet directionsYour namePhoneEmailMessageSend",
+   "Rod WorksThank you for stopping by. We are always glad to hear from you.© 2026 Rod WorksBack to top"
+  ]
+ },
+ {
+  "design": "glass-trusted",
+  "versions": [
+   [
+    "glass/header.pill",
+    "60645e54cd15ed8a"
+   ],
+   [
+    "glass/opening.centered",
+    "401986d295fd911e"
+   ],
+   [
+    "glass/reviews.cards",
+    "79833287d60d49b7"
+   ],
+   [
+    "glass/services.cards",
+    "900e1c11464fc7f8"
+   ],
+   [
+    "glass/why.three",
+    "ccd530552b2d143c"
+   ],
+   [
+    "glass/questions.panel",
+    "512c813dc906e625"
+   ],
+   [
+    "glass/visit.card",
+    "a1b7720c80aeabaa"
+   ],
+   [
+    "glass/contact.form",
+    "64dfef543e4ac1fa"
+   ],
+   [
+    "glass/footer.slim",
+    "5a72928eba99ec6c"
+   ]
+  ],
+  "shown": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "texts": [
+   "MaMarket MindServicesReviewsQuestionsContactCall",
+   "Learn to read the marketShare market trainingTell us what you want to learn and we will help you find the right place to start.Call usSee our classes",
+   "What people sayWhat people tell us, in their own words.Clear and patient teaching.AA student5/5Good notes.AAnother student5/5",
+   "Our classesHere is what we teach. Ask us which class would suit you.Basics courseBasics course, as you need it.Chart readingChart reading, as you need it.",
+   "What you can expectPersonal attentionWe get to know each learner and go at a pace that suits them.Clear explanationsWe explain things simply and make sure every question gets an answer.Easy to reachQuestions are always welcome, big or small.",
+   "Questions, answeredThe things people usually ask first. If yours is not here, we are happy to answer it.Do you take orders ahead?Yes, tell us a day ahead.",
+   "Where to find usWe would be glad to see you.AddressChennaiGet directions",
+   "Get in touchLeave your details and a short note, and we will get back to you as soon as we can.98765 43217Your namePhoneEmailMessageSend",
+   "MaMarket MindThank you for stopping by. We are always glad to hear from you.© 2026 Market MindBack to top"
+  ]
+ },
+ {
+  "design": "luxury-portfolio",
+  "versions": [
+   [
+    "luxury/header.centered",
+    "e3bd719889f232ea"
+   ],
+   [
+    "luxury/opening.panorama",
+    "5ed9b73bfbceb47d"
+   ],
+   [
+    "luxury/work.salon",
+    "fea4b2cc8bbe6850"
+   ],
+   [
+    "luxury/services.gallery",
+    "e5a8f7c0a7ad9ccd"
+   ],
+   [
+    "luxury/reviews.carousel",
+    "e2341e6c7951f166"
+   ],
+   [
+    "luxury/call.evening",
+    "0e656f150911c08b"
+   ],
+   [
+    "luxury/contact.form",
+    "99f9e726aa9f461e"
+   ],
+   [
+    "luxury/footer.quiet",
+    "254acff6d4a8cfb1"
+   ]
+  ],
+  "shown": [
+   true,
+   true,
+   true,
+   true,
+   false,
+   true,
+   true,
+   true
+  ],
+  "texts": [
+   "SoSound RoomSectionsServicesGalleryContactServicesGalleryContactCall",
+   "Good work, done with careRecording studio·KochiTell us what you need and we will take it from there.Call usSee what we do",
+   "Our workA few recent pictures, shown as they are.Session 1Session 2Session 3",
+   "What we doHere is what we offer. If you need something you do not see, tell us.Song recordingSong recording, as you need it.DubbingDubbing, as you need it.",
+   "Have a question? Just ask.One message is all it takes to get started.Call us",
+   "Get in touchLeave your details and a short note, and we will get back to you as soon as we can.Phone98765 43218Your namePhoneEmailMessageSend",
+   "SoSound RoomThank you for stopping by. We are always glad to hear from you.ServicesGalleryContact© 2026 Sound RoomBack to top"
+  ]
+ },
+ {
+  "design": "crafted-local",
+  "versions": [
+   [
+    "crafted/header.warm",
+    "4285bde8589d3d15"
+   ],
+   [
+    "crafted/opening.basket",
+    "6d053ec5f9592a9f"
+   ],
+   [
+    "crafted/services.list",
+    "aec2e19c87de0e3a"
+   ],
+   [
+    "crafted/reviews.carousel",
+    "53af77917093a308"
+   ],
+   [
+    "crafted/questions.warm",
+    "c19ed8c1ae3cee7c"
+   ],
+   [
+    "crafted/visit.card",
+    "7cfd275281311b82"
+   ],
+   [
+    "crafted/contact.form",
+    "9191a7b48f99e70b"
+   ],
+   [
+    "crafted/footer.warm",
+    "e165fd2bc5eeafa1"
+   ]
+  ],
+  "shown": [
+   true,
+   true,
+   true,
+   false,
+   true,
+   true,
+   true,
+   true
+  ],
+  "texts": [
+   "ChChoco LaneCallServicesQuestionsContactServicesQuestionsContact",
+   "Come in and have a lookCandy store · OotyDrop by to see what is in store, or ask us about something in particular.Call usSee what we have",
+   "What you will findA few of the things we carry. Ask us about anything you do not see here.Home made chocolatesHome made chocolates, as you need it.FudgeFudge, as you need it.",
+   "Questions, answeredThe things people usually ask first. If yours is not here, we are happy to answer it.Do you take orders ahead?Yes, tell us a day ahead.",
+   "Visit the shopWe would be glad to see you.Get directionsAddress9 Sample Bazaar, OotyHoursEvery day, 10 am to 8 pm",
+   "Get in touchLeave your details and a short note, and we will get back to you as soon as we can.Phone98765 43219Your namePhoneEmailMessageSend",
+   "ChChoco LaneThank you for stopping by. We are always glad to hear from you.ServicesQuestionsContact© 2026 Choco LaneBack to top"
+  ]
+ }
+]

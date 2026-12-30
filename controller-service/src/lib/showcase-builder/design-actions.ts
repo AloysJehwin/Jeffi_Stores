@@ -96,6 +96,6 @@ export async function designPreviewSession(session: StudioSession, designId: str
   if (!site) return null
   // As it would be worn: hidden sections and order along, a design worn before in its own colours and versions.
   const recipe = recipeFor(recipeOf(session), designId, colours)
-  const drawn = recipe && (await drawDesign(site, recipe))
+  const drawn = recipe && (await drawDesign(site, recipe, true))
   return drawn ? { ...session, pages: { ...session.pages, [SHOWCASE_PAGE_KEY]: drawn.page }, theme: drawn.theme, direction: drawn.direction } : null
 }
