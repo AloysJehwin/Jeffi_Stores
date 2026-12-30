@@ -101,7 +101,8 @@ export default async function seedShowcase({ add, id, J, ago, extra }: Helpers) 
       const pictures = [...s.photos.slice(3), ...s.photos].slice(0, 3)
       const content = cleanContent({
         ...emptyShowcaseContent(),
-        services: s.services.map(([title, description], i) => ({ title, description, image: url(s.photos[i]), credit: credit(s.photos[i]), ai: true })),
+        // A build leaves a card without a picture when none shows the item itself (savouries in a sweet shop).
+        services: s.services.map(([title, description], i) => (/savour|snack/i.test(title) ? { title, description, ai: true } : { title, description, image: url(s.photos[i]), credit: credit(s.photos[i]), ai: true })),
         faqs: s.faqs.map(([q, a]) => ({ q, a, ai: true })),
         pictures: pictures.map(p => ({ image: url(p), alt: s.profession, credit: credit(p) })),
         words: { story_text: s.story },
