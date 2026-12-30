@@ -9,6 +9,7 @@ import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { addressInOneLine } from '@/lib/site/address-lines'
 import { ap } from '@/lib/shared/admin-path'
 import ShareMenu from '@/components/admin/share/ShareMenu'
+import { NumberExplainButton } from '@/components/admin/site-controls/numbering/NumberExplain'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useAgentChanges } from '@/lib/client/agent-events'
@@ -139,6 +140,7 @@ export default function QuotationDetailClient({ id }: { id: string }) {
           secondary={secondary}
           actions={
             <>
+              <NumberExplainButton number={q.quote_number || ''} />
               <ShareMenu record={{ kind: 'quotation', id: q.id }} title={q.quote_number} />
               {q.status === 'draft' && q.from_rfq && canWrite && <ActionButton variant="primary" action={{ label: finalizing ? t('quotations.detail.finalizing') : t('quotations.detail.finalizeQuotation'), busy: finalizing, onClick: finalize }} />}
               {q.status !== 'draft' && <SendOnWhatsAppButton doc="quotation" id={q.id} scope="quotations" />}

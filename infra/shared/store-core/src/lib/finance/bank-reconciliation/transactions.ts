@@ -20,6 +20,7 @@ import { ACCOUNT_LABEL_SQL } from './accounts'
 import { insertLink, REFRESH_SQL } from './engine'
 import { loadRecords } from './sources'
 import { esc } from './candidate'
+import { entryNumber } from '@/lib/numbering/entry-number'
 
 // Reading and working the bank lines: filters, links, ignore, categories, and paying bills from a debit.
 
@@ -389,10 +390,12 @@ export async function createExpenseFromLine(lineId: string, input: ExpenseFromLi
     if (open <= 0) return { ok: false as const, error: 'nothing_open' as const }
     const tax = input.taxPaise ?? 0
     if (!Number.isSafeInteger(tax) || tax < 0 || tax >= open) return { ok: false as const, error: 'tax_invalid' as const }
-    const seq = await client.query<{ n: number }>(
-      `SELECT COALESCE(MAX(NULLIF(regexp_replace(expense_number, '\\D', '', 'g'), '')::bigint), 0) + 1 AS n FROM expenses WHERE expense_number ~ '^EXP-[0-9]+$'`
-    )
-    const expenseNumber = `EXP-${String(seq.rows[0]?.n ?? 1).padStart(4, '0')}`
+    const expenseNumber = await entryNumber('expense', undefined, async () => {
+      const seq = await client.query<{ n: number }>(
+        `SELECT COALESCE(MAX(NULLIF(regexp_replace(expense_number, '\\D', '', 'g'), '')::bigint), 0) + 1 AS n FROM expenses WHERE expense_number ~ '^EXP-[0-9]+$'`
+      )
+      return `EXP-${String(seq.rows[0]?.n ?? 1).padStart(4, '0')}`
+    })
     const exp = await client.query<{ id: string }>(
       `INSERT INTO expenses (expense_number, supplier_name, supplier_gstin, description, amount, tax_amount, total_amount, expense_date, status, notes)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'unpaid',$9) RETURNING id`,

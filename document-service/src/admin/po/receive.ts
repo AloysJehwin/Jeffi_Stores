@@ -15,6 +15,7 @@ import { parseBody, zUuid } from '../../lib/validate'
 import { getStoreRegion } from '../../lib/store-region'
 import { zonedToday } from '@jeffi/i18n'
 import { markReceived } from '../../lib/po-shipments'
+import { entryNumber, supplierSerial } from '../../lib/numbering'
 
 class ShipmentGone extends Error {}
 
@@ -134,12 +135,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     // The GRN number's day and a missing received date are the store's day.
     const today = zonedToday((await getStoreRegion()).timeZone)
-    const datePart = today.replace(/-/g, '')
-    const countRow = await queryOne<{ cnt: number }>(`SELECT COUNT(*)::int AS cnt FROM grns WHERE grn_number LIKE $1`, [
-      `GRN-${datePart}-%`,
-    ])
-    const seq = String((countRow?.cnt || 0) + 1).padStart(4, '0')
-    const grnNumber = `GRN-${datePart}-${seq}`
+    const grnNumber = await entryNumber('grn', { supplier: await supplierSerial(po.supplier_id), warehouse: warehouseId ? (await queryOne<{ code: string }>(`SELECT code FROM warehouses WHERE id = $1`, [warehouseId]))?.code : undefined }, async () => {
+      const datePart = today.replace(/-/g, '')
+      const countRow = await queryOne<{ cnt: number }>(`SELECT COUNT(*)::int AS cnt FROM grns WHERE grn_number LIKE $1`, [`GRN-${datePart}-%`])
+      return `GRN-${datePart}-${String((countRow?.cnt || 0) + 1).padStart(4, '0')}`
+    })
 
     let receivedAmount = 0
     for (const item of items) {
@@ -464,8 +464,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           const bill = supplierBill(received.rows)
           const billNet = roundStoreMoney(bill.net, po.currency)
           const billTotal = roundStoreMoney(bill.total, po.currency)
-          const expSeq = await expClient.query<{ count: string }>('SELECT COUNT(*)::int AS count FROM expenses')
-          const expenseNumber = `EXP-${String(parseInt(expSeq.rows[0]?.count || '0') + 1).padStart(4, '0')}`
+          const expenseNumber = await entryNumber('expense', undefined, async () => {
+            const expSeq = await expClient.query<{ count: string }>('SELECT COUNT(*)::int AS count FROM expenses')
+            return `EXP-${String(parseInt(expSeq.rows[0]?.count || '0') + 1).padStart(4, '0')}`
+          })
           const receiveDate = received_date || today
           await expClient.query(
             `INSERT INTO expenses (expense_number, supplier_name, description, amount, tax_amount, total_amount, expense_date, status, po_id, grn_id, due_date)

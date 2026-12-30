@@ -336,7 +336,7 @@ export const CUSTOMER_TOOLS: CustomerToolDef[] = [
         `SELECT o.id::text, o.order_number, o.status, o.payment_status,
                 o.subtotal::text, o.total_amount::text, o.created_at, o.delivered_at
            FROM orders o
-          WHERE o.order_number = $1 AND o.user_id = $2::uuid
+          WHERE o.order_number IN ($1::varchar, upper($1::varchar)) AND o.user_id = $2::uuid
           LIMIT 1`,
         [String(orderNumber), ctx.authenticatedUserId]
       )

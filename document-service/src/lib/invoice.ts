@@ -1,5 +1,6 @@
 import { queryOne, queryMany, withTransaction } from '@jeffi/tenancy'
 import { issuesInvoiceNumbers } from './marketplace-guard'
+import { storeInvoiceNumber } from './numbering'
 import { orderAddressJoinSql, orderAddressSql } from '@jeffi/gst'
 import type { StoreRegion } from '@jeffi/i18n'
 import {
@@ -68,7 +69,7 @@ export async function assignInvoiceNumber(
   const prefix = settingsResult.rows[0]?.value || 'JS'
   const fy = documentFinancialYear(new Date(), storeRegion)
   const seq = await getNextInvoiceSequence(client, fy)
-  const invoiceNumber = generateInvoiceNumber(prefix, fy, seq)
+  const invoiceNumber = await storeInvoiceNumber(prefix, fy, seq, () => generateInvoiceNumber(prefix, fy, seq))
   const invoiceDate = new Date().toISOString()
 
   await client.query(`UPDATE orders SET invoice_number = $1, invoice_date = $2, updated_at = NOW() WHERE id = $3`, [
@@ -141,7 +142,7 @@ export async function generateOrderInvoice(orderId: string): Promise<Buffer | nu
     const settingsResult = await client.query("SELECT value FROM site_settings WHERE key = 'invoice_prefix'")
     const prefix = settingsResult.rows[0]?.value || 'JS'
     const seq = await getNextInvoiceSequence(client, fy)
-    const invoiceNumber = generateInvoiceNumber(prefix, fy, seq)
+    const invoiceNumber = await storeInvoiceNumber(prefix, fy, seq, () => generateInvoiceNumber(prefix, fy, seq))
     const invoiceDate = now.toISOString()
 
     let taxableAmount = parseFloat(order.taxable_amount || '0')

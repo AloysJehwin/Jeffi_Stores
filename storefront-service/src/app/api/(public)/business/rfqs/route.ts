@@ -5,6 +5,7 @@ import { sendRfqSubmittedEmail } from '@/lib/shared/email-business'
 import { createAdminNotification } from '@/lib/shared/admin-notify'
 import { rfqSeries } from '@/lib/business/rfq-number'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { entryNumber } from '@/lib/numbering/entry-number'
 import { withApiErrors } from '@storefront/lib/api-messages'
 
 async function get(request: NextRequest) {
@@ -51,14 +52,14 @@ async function post(request: NextRequest) {
     return NextResponse.json({ error: 'At least one item is required' }, { status: 400 })
   }
 
-  const prefix = rfqSeries(new Date(), await getStoreRegion())
-
-  const maxRow = await queryOne<{ max_seq: string | null }>(
-    `SELECT MAX(CAST(split_part(rfq_number, '/', 4) AS INTEGER)) AS max_seq FROM business_rfqs WHERE rfq_number LIKE $1`,
-    [prefix + '%']
-  )
-  const seq = (parseInt(maxRow?.max_seq || '0') || 0) + 1
-  const rfqNumber = `${prefix}${seq}`
+  const rfqNumber = await entryNumber('rfq', undefined, async () => {
+    const prefix = rfqSeries(new Date(), await getStoreRegion())
+    const maxRow = await queryOne<{ max_seq: string | null }>(
+      `SELECT MAX(CAST(split_part(rfq_number, '/', 4) AS INTEGER)) AS max_seq FROM business_rfqs WHERE rfq_number LIKE $1`,
+      [prefix + '%']
+    )
+    return `${prefix}${(parseInt(maxRow?.max_seq || '0') || 0) + 1}`
+  })
 
   const rfq = await queryOne<any>(
     `INSERT INTO business_rfqs (rfq_number, user_id, notes) VALUES ($1,$2,$3) RETURNING *`,

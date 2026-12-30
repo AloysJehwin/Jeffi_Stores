@@ -4,6 +4,9 @@ import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { publishSupportEvent } from './events'
 import { withVisitorPresence } from './presence'
 import type { SupportChannel, SupportSession, SupportSender } from './types'
+import { ownEntryNumber } from '@/lib/numbering/entry-number'
+
+const TICKET_CHANNEL: Partial<Record<SupportChannel, string>> = { web: 'online', app: 'app', whatsapp: 'whatsapp', email: 'email' }
 
 export interface SessionRow {
   id: string
@@ -156,13 +159,15 @@ export async function createSession(input: {
   waProvider?: 'twilio' | 'aws' | 'meta' | null
 }): Promise<SessionRow> {
   const tenantId = await resolveTenantId().catch(() => null)
+  // The store's ticket format (Site Controls › Numbers); without one the database makes today's SUP-YYMM-NNNN.
+  const own = await ownEntryNumber('ticket', { channel: TICKET_CHANNEL[input.channel] ?? 'online' })
   const row = await queryOne<SessionRow>(
     `INSERT INTO support_sessions
        (user_id, tenant_id, channel, handler, contact_phone, contact_name, customer_lang, contact_email, wa_audience, wa_provider, last_message_at, customer_last_seen_at, ticket_number)
      VALUES ($1, $2, $3::varchar, $4, $5, $6, $7, $8, $9, $10, now(), CASE WHEN $3::varchar IN ('whatsapp', 'email') THEN NULL ELSE now() END,
-             'SUP-' || to_char(now() AT TIME ZONE (SELECT public.store_tz()), 'YYMM') || '-' || lpad(nextval('support_ticket_seq')::text, 4, '0'))
+             COALESCE($11::varchar, 'SUP-' || to_char(now() AT TIME ZONE (SELECT public.store_tz()), 'YYMM') || '-' || lpad(nextval('support_ticket_seq')::text, 4, '0')))
      RETURNING *`,
-    [input.userId, tenantId, input.channel, input.handler ?? 'ai', input.contactPhone ?? null, input.contactName ?? null, input.customerLang ?? null, input.contactEmail ?? null, input.waAudience ?? null, input.waProvider ?? null]
+    [input.userId, tenantId, input.channel, input.handler ?? 'ai', input.contactPhone ?? null, input.contactName ?? null, input.customerLang ?? null, input.contactEmail ?? null, input.waAudience ?? null, input.waProvider ?? null, own]
   )
   if (!row) throw new Error('support session insert failed')
   void emitSession(row.id)

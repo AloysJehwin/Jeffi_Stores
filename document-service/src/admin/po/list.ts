@@ -11,6 +11,7 @@ import { announceLock, assertHolder, closeLock, draftLockResponse, epochFrom, lo
 import { getStoreRegion } from '../../lib/store-region'
 import { mailSentPurchaseOrder } from '../../lib/po-mail'
 import { zonedToday } from '@jeffi/i18n'
+import { entryNumber, supplierSerial } from '../../lib/numbering'
 
 
 const poItemSchema = z
@@ -258,13 +259,14 @@ export async function POST(request: NextRequest) {
     }
 
     const today = zonedToday(timeZone)
-    const datePart = today.replace(/-/g, '')
-    const countRow = await queryOne<{ cnt: number }>(
-      `SELECT COUNT(*)::int AS cnt FROM purchase_orders WHERE po_number LIKE $1`,
-      [`PO-${datePart}-%`]
-    )
-    const seq = String((countRow?.cnt || 0) + 1).padStart(4, '0')
-    const poNumber = `PO-${datePart}-${seq}`
+    const poNumber = await entryNumber('purchase_order', { supplier: await supplierSerial(supplier_id) }, async () => {
+      const datePart = today.replace(/-/g, '')
+      const countRow = await queryOne<{ cnt: number }>(
+        `SELECT COUNT(*)::int AS cnt FROM purchase_orders WHERE po_number LIKE $1`,
+        [`PO-${datePart}-%`]
+      )
+      return `PO-${datePart}-${String((countRow?.cnt || 0) + 1).padStart(4, '0')}`
+    })
 
     let subtotal = 0
     let taxAmount = 0
