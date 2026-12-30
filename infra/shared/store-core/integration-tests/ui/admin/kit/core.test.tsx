@@ -185,9 +185,10 @@ describe('Tabs / TabLinks / TabAction', () => {
     expect(renderToString(page(false))).toContain('7 days')
   })
 
-  it('from md up the tabs never shrink beside the actions, at most they are as wide as the page', () => {
+  it('from md up the tabs keep half the line beside the actions and scroll there, so the period stays on their line', () => {
     render(<Tabs tabs={[{ id: 'a', label: 'A' }] as const} value="a" onChange={() => {}} actions={<span>act</span>} />)
-    expect(screen.getByRole('tablist').parentElement).toHaveClass('md:flex-[1_0_auto]', 'max-w-full', 'flex-1', 'max-md:basis-full')
+    expect(screen.getByRole('tablist').parentElement).toHaveClass('md:flex-[1_1_50%]', 'min-w-0', 'max-w-full', 'max-md:basis-full')
+    expect(screen.getByRole('tablist')).toHaveClass('overflow-x-auto')
   })
 
   it('a line that gets narrower shows the open tab again, without moving the page', () => {

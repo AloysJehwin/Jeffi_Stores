@@ -530,11 +530,6 @@
       "adsWithPolicyIssues": "إعلانات بها مشكلات تتعلق بالسياسات",
       "lastSync": "آخر مزامنة"
     },
-    "drafts": {
-      "heading": "حملات قيد الإعداد",
-      "untitled": "حملة بلا عنوان",
-      "discardMessage": "لم يُنشأ أي شيء في Google Ads."
-    },
     "manage": {
       "rejected": "رفض Google Ads التغيير",
       "refreshLater": "{summary}. سيُحدَّث الجدول عند المزامنة التالية.",
@@ -4593,11 +4588,6 @@
       "lifetimeBudget": "الميزانية الإجمالية",
       "budgetHint": "يبقى نوع الميزانية كما هو.",
       "campaignHoldsBudget": "تحمل الحملة ميزانية مجموعة الإعلانات هذه؛ عدّلها من الحملة."
-    },
-    "drafts": {
-      "heading": "حملات قيد الإعداد",
-      "untitled": "حملة بلا عنوان",
-      "discardMessage": "لم يُنشأ أي شيء في Meta."
     }
   },
   "merchant": {

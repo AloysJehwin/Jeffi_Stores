@@ -1384,7 +1384,6 @@
     "keep": "Conservar",
     "takeOver": "Tomar el control",
     "requestAccess": "Solicitar acceso",
-    "networkError": "Error de red",
     "tabLabel": "Borradores",
     "confirm": {
       "title": "Crear borrador para editar",
@@ -1411,11 +1410,6 @@
       "noteLabel": "Nota para la persona que lo tiene",
       "notePlaceholder": "Por qué lo necesitas (opcional)",
       "sendRequest": "Enviar solicitud"
-    },
-    "row": {
-      "applyConfirm": "¿Aplicar todos los cambios preparados de \"{name}\" a {entity} publicado?",
-      "discardConfirm": "¿Descartar todos los cambios sin guardar de \"{name}\"? Esta acción no se puede deshacer.",
-      "discardFailed": "No se pudo descartar"
     },
     "behind": {
       "changed": "La versión publicada ha cambiado desde que iniciaste este borrador{count, plural, =0 {} =1 {} other { ({count} cambios)}}. Al publicar se conservan los cambios de los demás; en los campos que ambos hayáis modificado se te preguntará cuál conservar.",
@@ -1493,15 +1487,32 @@
       "emptyUnclaimedTitle": "No hay borradores sin asignar.",
       "emptyUnclaimedBody": "Aquí aparecen los borradores liberados o los que nadie ha abierto desde que se activaron los bloqueos."
     },
-    "wizard": {
-      "discardTitle": "Descartar borrador",
-      "discardMessage": "¿Descartar \"{name}\"? {detail}",
-      "discardFailed": "No se pudo descartar el borrador",
-      "discarded": "Borrador descartado",
-      "startedBy": "iniciado por {name} · {ago}",
-      "someone": "alguien",
-      "editedBy": "en edición por {name}",
-      "resume": "Reanudar"
+    "oneList": {
+      "finish": {
+        "quotation": "Se envía al cliente desde su editor.",
+        "purchaseOrder": "Se envía al proveedor desde el pedido.",
+        "poNew": "Se convierte en pedido al crearlo en el editor.",
+        "poReceive": "El stock entra al terminar la recepción en el pedido.",
+        "cashSale": "Se cierra en caja, al cobrarse.",
+        "wizard": "Se publica al terminar su último paso en el editor.",
+        "mailer": "Se envía o programa desde su editor.",
+        "rfqReply": "Se envía desde la solicitud que responde.",
+        "broadcast": "Se envía desde su editor."
+      },
+      "heldReason": "{name} lo está editando: publícalo cuando lo entregue o lo libere.",
+      "newEntity": "Nuevo, nunca publicado",
+      "changes": "{count, plural, one {{count} cambio} many {{count} cambios} other {{count} cambios}}",
+      "publishConfirm": "¿Publicar los cambios de \"{name}\"? Se aplican al instante.",
+      "publishNewConfirm": "¿Publicar \"{name}\"? Se publica al instante.",
+      "published": "\"{name}\" publicado",
+      "bulkPublishConfirm": "¿Publicar los borradores marcados? Sus cambios se aplican al instante.",
+      "bulkDiscardConfirm": "¿Descartar los borradores marcados? Los cambios sin publicar se pierden y lo nunca publicado se elimina. No se puede deshacer.",
+      "bulkPublished": "{count, plural, one {{count} borrador publicado} many {{count} borradores publicados} other {{count} borradores publicados}}",
+      "bulkDiscarded": "{count, plural, one {{count} borrador descartado} many {{count} borradores descartados} other {{count} borradores descartados}}",
+      "bulkFailed": "{count, plural, one {No se hizo en {count} borrador: {names}} many {No se hizo en {count} borradores: {names}} other {No se hizo en {count} borradores: {names}}}",
+      "conflictName": "{name} (también lo cambió otra persona: ábrelo para publicar)",
+      "emptyEveryTitle": "No hay borradores aquí.",
+      "emptyEveryBody": "Un borrador aparece aquí en cuanto alguien guarda cambios sin publicarlos."
     },
     "mine": {
       "askedOfYou": "Solicitadas a ti",

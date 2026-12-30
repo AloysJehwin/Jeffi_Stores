@@ -1031,14 +1031,7 @@
       "status": "Estado"
     },
     "drafts": {
-      "readyToPublish": "Listos para publicar ({count})",
-      "notPublished": "Aún no publicados en la lista activa",
-      "newSubtitle": "{sku}: producto nuevo, aún no publicado",
-      "publishConfirm": "¿Publicar «{name}» en la lista de productos activa?",
-      "discardConfirm": "¿Eliminar el borrador del producto «{name}»? Esta acción no se puede deshacer.",
-      "entity": "producto",
-      "new": "nuevo",
-      "draftBy": "borrador de {author}"
+      "entity": "producto"
     },
     "stockShort": {
       "out": "Agotado",
@@ -1506,13 +1499,6 @@
       "replacementPolicy": "Política de reemplazo"
     },
     "drafts": {
-      "ready": "Listos para publicar ({count})",
-      "notPublished": "Aún no publicados en la lista activa",
-      "new": "nuevo",
-      "newSubtitle": "Nueva categoría: aún no publicada",
-      "draftBy": "Borrador de {author}",
-      "publishConfirm": "¿Quieres publicar «{name}» en la lista de categorías activa?",
-      "discardConfirm": "¿Quieres eliminar el borrador de la categoría «{name}»? Esta acción no se puede deshacer.",
       "entity": "categoría"
     },
     "view": {
@@ -1652,12 +1638,6 @@
       "total": "Total de marcas"
     },
     "drafts": {
-      "ready": "Listos para publicar ({count})",
-      "notPublished": "Aún no publicados en la lista activa",
-      "newSubtitle": "Nueva marca: aún no publicada",
-      "draftBy": "Borrador de {author}",
-      "publishConfirm": "¿Quieres publicar «{name}» en la lista de marcas activa?",
-      "discardConfirm": "¿Quieres eliminar el borrador de la marca «{name}»? Esta acción no se puede deshacer.",
       "entity": "marca"
     },
     "table": {
@@ -2185,10 +2165,7 @@
       "price": "Precio"
     },
     "drafts": {
-      "emptyTitle": "No hay borradores de facturas.",
-      "emptyBody": "Las facturas guardadas como borrador esperan aquí hasta que se finalicen.",
       "title": "Borradores de facturas",
-      "subtitle": "Borradores de facturas pendientes de finalizar o de publicar su modificación",
       "finalize": "Finalizar"
     },
     "list": {
@@ -2694,7 +2671,6 @@
     },
     "discard": {
       "title": "Descartar factura en espera",
-      "namedMessage": "¿Descartar «{name}»? Sus artículos no se venden y el stock no cambia.",
       "confirm": "Descartar",
       "keep": "Conservar",
       "failed": "No se pudo descartar la factura",
@@ -2702,16 +2678,7 @@
       "message": "¿Descartar este ticket en espera? Sus artículos no se venden y el stock no cambia."
     },
     "held": {
-      "fallbackName": "Factura en espera",
-      "emptyTitle": "No hay facturas en espera",
-      "emptyBody": "Usa Poner en espera en una venta para apartarla y atender al siguiente cliente.",
-      "items": "{count, plural, one {{count} artículo} many {{count} artículos} other {{count} artículos}}",
-      "heldBy": "en espera por {name}",
-      "someone": "alguien",
-      "beingRungUp": "{name} la está cobrando",
-      "anotherCashier": "otro cajero",
-      "resume": "Reanudar",
-      "noun": "facturas en espera"
+      "fallbackName": "Factura en espera"
     },
     "badge": "Venta al contado",
     "walkInCustomer": "Cliente sin registro",
@@ -4712,14 +4679,6 @@
       "noun": "órdenes de compra",
       "empty": "No hay órdenes de compra en este período.",
       "weekly": "Órdenes de compra · semanal"
-    },
-    "drafts": {
-      "heading": "Tus órdenes de compra en curso",
-      "resumeHint": "Continúa donde lo dejaste",
-      "noSupplier": "Aún no hay proveedor",
-      "lines": "{count, plural, one {{count} línea} many {{count} líneas} other {{count} líneas}} · editado {when}",
-      "resume": "Reanudar",
-      "noun": "borradores"
     },
     "status": {
       "draft": "Borrador",

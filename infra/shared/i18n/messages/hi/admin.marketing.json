@@ -513,11 +513,6 @@
       "adsWithPolicyIssues": "पॉलिसी समस्या वाले ऐड",
       "lastSync": "आखिरी सिंक"
     },
-    "drafts": {
-      "heading": "अधूरे कैंपेन",
-      "untitled": "बिना नाम का कैंपेन",
-      "discardMessage": "Google Ads में कुछ भी नहीं बनाया गया है।"
-    },
     "manage": {
       "rejected": "Google Ads ने बदलाव अस्वीकार कर दिया",
       "refreshLater": "{summary}. अगले सिंक पर टेबल अपडेट होगी।",

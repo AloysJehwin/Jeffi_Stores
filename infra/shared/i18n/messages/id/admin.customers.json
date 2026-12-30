@@ -991,13 +991,9 @@
     "list": {
       "openRow": "Buka {name}",
       "actions": "Tindakan",
-      "discardConfirm": "Buang semua perubahan yang belum disimpan untuk \"{name}\"? Tindakan ini tidak dapat dibatalkan.",
-      "published": "{name} dipublikasikan",
       "runTitle": "Jalankan kampanye sekarang?",
       "runConfirm": "\"{name}\" akan mengirim email ke semua pelanggan yang memenuhi syarat sekarang juga. Lanjutkan?",
       "sentEmails": "{count, plural, other {{n} email terkirim.}}",
-      "pendingDrafts": "Draf Tertunda ({count})",
-      "unpublishedEdits": "Perubahan belum dipublikasikan — klik untuk membuka",
       "searchPlaceholder": "Cari kampanye...",
       "statusFilter": {
         "all": "semua",
@@ -1076,17 +1072,6 @@
       "neverRun": "Tidak pernah"
     },
     "off": "Nonaktif",
-    "drafts": {
-      "step": {
-        "describe": "mendeskripsikan",
-        "review_sql": "meninjau SQL",
-        "dry_run": "uji coba",
-        "save": "memberi nama"
-      },
-      "heading": "Skenario dalam proses",
-      "untitled": "Skenario tanpa judul",
-      "discardMessage": "SQL yang dihasilkan dan hasil uji coba akan hilang."
-    },
     "insights": {
       "title": "Pengiriman kampanye",
       "unit": "pengiriman",
@@ -5191,14 +5176,6 @@
     "cols": {
       "title": "Judul",
       "link": "Tautan yang Dapat Dibagikan"
-    },
-    "drafts": {
-      "ready": "Siap dipublikasikan ({count})",
-      "notOnList": "Belum dipublikasikan ke daftar aktif",
-      "newForm": "Formulir baru — belum dipublikasikan",
-      "publishConfirm": "Publikasikan \"{title}\" ke daftar formulir aktif?",
-      "discardConfirm": "Hapus draf formulir \"{title}\"? Tindakan ini tidak dapat dibatalkan.",
-      "by": "Draf oleh {author}"
     },
     "table": {
       "type": "Jenis",

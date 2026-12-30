@@ -1031,14 +1031,7 @@
       "status": "Statut"
     },
     "drafts": {
-      "readyToPublish": "Prêts à publier ({count})",
-      "notPublished": "Pas encore publié dans la liste en ligne",
-      "newSubtitle": "{sku} — nouveau produit, pas encore publié",
-      "publishConfirm": "Publier « {name} » dans la liste des produits en ligne ?",
-      "discardConfirm": "Supprimer le brouillon de produit « {name} » ? Cette action est irréversible.",
-      "entity": "produit",
-      "new": "nouveau",
-      "draftBy": "brouillon de {author}"
+      "entity": "produit"
     },
     "stockShort": {
       "out": "Rupture",
@@ -1506,13 +1499,6 @@
       "replacementPolicy": "Politique de remplacement"
     },
     "drafts": {
-      "ready": "Prêts à publier ({count})",
-      "notPublished": "Pas encore publié dans la liste en ligne",
-      "new": "nouveau",
-      "newSubtitle": "Nouvelle catégorie — pas encore publiée",
-      "draftBy": "Brouillon de {author}",
-      "publishConfirm": "Publier « {name} » dans la liste des catégories en ligne ?",
-      "discardConfirm": "Supprimer le brouillon de catégorie « {name} » ? Cette action est irréversible.",
       "entity": "catégorie"
     },
     "view": {
@@ -1652,12 +1638,6 @@
       "total": "Total des marques"
     },
     "drafts": {
-      "ready": "Prêts à publier ({count})",
-      "notPublished": "Pas encore publié dans la liste en ligne",
-      "newSubtitle": "Nouvelle marque — pas encore publiée",
-      "draftBy": "Brouillon de {author}",
-      "publishConfirm": "Publier « {name} » dans la liste des marques en ligne ?",
-      "discardConfirm": "Supprimer le brouillon de la marque « {name} » ? Cette action est irréversible.",
       "entity": "marque"
     },
     "table": {
@@ -2185,10 +2165,7 @@
       "price": "Prix"
     },
     "drafts": {
-      "emptyTitle": "Aucune facture en brouillon.",
-      "emptyBody": "Les factures enregistrées comme brouillons restent ici jusqu’à leur finalisation.",
       "title": "Factures en brouillon",
-      "subtitle": "Factures en brouillon en attente de finalisation ou de publication d’une modification",
       "finalize": "Finaliser"
     },
     "list": {
@@ -2694,7 +2671,6 @@
     },
     "discard": {
       "title": "Supprimer le ticket en attente",
-      "namedMessage": "Supprimer « {name} » ? Ses articles ne sont pas vendus et le stock reste inchangé.",
       "confirm": "Supprimer",
       "keep": "Conserver",
       "failed": "Impossible de supprimer le ticket",
@@ -2702,16 +2678,7 @@
       "message": "Supprimer cette note en attente ? Ses articles ne sont pas vendus et le stock reste inchangé."
     },
     "held": {
-      "fallbackName": "Ticket en attente",
-      "emptyTitle": "Aucun ticket en attente",
-      "emptyBody": "Utilisez Mettre en attente sur une vente pour la mettre de côté et servir le client suivant.",
-      "items": "{count, plural, one {{count} article} many {{count} articles} other {{count} articles}}",
-      "heldBy": "mis en attente par {name}",
-      "someone": "quelqu'un",
-      "beingRungUp": "en cours d'encaissement par {name}",
-      "anotherCashier": "un autre caissier",
-      "resume": "Reprendre",
-      "noun": "tickets en attente"
+      "fallbackName": "Ticket en attente"
     },
     "badge": "Vente au comptant",
     "walkInCustomer": "Client de passage",
@@ -4712,14 +4679,6 @@
       "noun": "bons de commande",
       "empty": "Aucun bon de commande sur cette période.",
       "weekly": "Bons de commande · par semaine"
-    },
-    "drafts": {
-      "heading": "Vos bons de commande en cours",
-      "resumeHint": "Reprenez là où vous vous étiez arrêté",
-      "noSupplier": "Aucun fournisseur pour le moment",
-      "lines": "{count, plural, one {{count} ligne} many {{count} lignes} other {{count} lignes}} · modifié {when}",
-      "resume": "Reprendre",
-      "noun": "brouillons"
     },
     "status": {
       "draft": "Brouillon",

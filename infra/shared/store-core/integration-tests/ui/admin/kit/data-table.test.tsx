@@ -160,6 +160,15 @@ describe('DataTable (client mode)', () => {
     expect(screen.queryByRole('checkbox')).toBeNull()
   })
 
+  it('tickCards puts a tick box beside a list\'s own phone cards too', () => {
+    media(false)
+    const onChange = vi.fn()
+    render(<DataTable rows={rows} cols={cols} rowKey={r => r.id} selectable tickCards selection={{ selected: new Set(), onChange }} mobileCard={r => <article>{`card ${r.name}`}</article>} />)
+    expect(screen.getByText('card Alpha')).toBeInTheDocument()
+    fireEvent.click(screen.getAllByRole('checkbox', { name: 'Select row' })[2])
+    expect([...onChange.mock.calls[0][0]]).toEqual(['3'])
+  })
+
   // globals.css turns list cards in a card into rows with a line under all but the last.
   it('in a card its phone cards are rows: from the edge of the title, with no gap between them', async () => {
     media(false)

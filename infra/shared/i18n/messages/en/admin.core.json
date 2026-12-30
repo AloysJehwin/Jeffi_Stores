@@ -1384,7 +1384,6 @@
     "keep": "Keep",
     "takeOver": "Take over",
     "requestAccess": "Request access",
-    "networkError": "Network error",
     "tabLabel": "Drafts",
     "confirm": {
       "title": "Create draft to edit",
@@ -1411,11 +1410,6 @@
       "noteLabel": "Note for the holder",
       "notePlaceholder": "Why you need it (optional)",
       "sendRequest": "Send request"
-    },
-    "row": {
-      "applyConfirm": "Apply all staged changes for \"{name}\" to the live {entity}?",
-      "discardConfirm": "Discard all unsaved changes for \"{name}\"? This cannot be undone.",
-      "discardFailed": "Discard failed"
     },
     "behind": {
       "changed": "Live changed since you started this draft{count, plural, =0 {} =1 {} other { ({count} changes)}}. Publishing keeps their edits; any field you both changed asks which to keep.",
@@ -1493,15 +1487,32 @@
       "emptyUnclaimedTitle": "No unclaimed drafts.",
       "emptyUnclaimedBody": "A released draft, or one nobody has opened since locks began, shows up here."
     },
-    "wizard": {
-      "discardTitle": "Discard draft",
-      "discardMessage": "Discard \"{name}\"? {detail}",
-      "discardFailed": "Could not discard the draft",
-      "discarded": "Draft discarded",
-      "startedBy": "started by {name} · {ago}",
-      "someone": "someone",
-      "editedBy": "being edited by {name}",
-      "resume": "Resume"
+    "oneList": {
+      "finish": {
+        "quotation": "Sent to the customer from its editor.",
+        "purchaseOrder": "Placed with the supplier from the order.",
+        "poNew": "Becomes an order once it is created in the editor.",
+        "poReceive": "Stock goes in when the receipt is finished in the order.",
+        "cashSale": "Finished at the till, when it is paid.",
+        "wizard": "Goes live when its last step is done in the editor.",
+        "mailer": "Sent or scheduled from its editor.",
+        "rfqReply": "Sent from the request it answers.",
+        "broadcast": "Sent from its editor."
+      },
+      "heldReason": "{name} is editing it: publish once they hand it over or release it.",
+      "newEntity": "New, never published",
+      "changes": "{count, plural, one {{count} change} other {{count} changes}}",
+      "publishConfirm": "Publish the changes of \"{name}\"? They go live at once.",
+      "publishNewConfirm": "Publish \"{name}\"? It goes live at once.",
+      "published": "\"{name}\" is published",
+      "bulkPublishConfirm": "Publish the ticked drafts? Their changes go live at once.",
+      "bulkDiscardConfirm": "Discard the ticked drafts? Unpublished changes are lost and never-published items are deleted. This cannot be undone.",
+      "bulkPublished": "{count, plural, one {{count} draft published} other {{count} drafts published}}",
+      "bulkDiscarded": "{count, plural, one {{count} draft discarded} other {{count} drafts discarded}}",
+      "bulkFailed": "{count, plural, one {Not done for {count} draft: {names}} other {Not done for {count} drafts: {names}}}",
+      "conflictName": "{name} (also changed by someone else: open it to publish)",
+      "emptyEveryTitle": "No drafts here.",
+      "emptyEveryBody": "A draft shows up here as soon as someone saves changes without publishing."
     },
     "mine": {
       "askedOfYou": "Asked of you",

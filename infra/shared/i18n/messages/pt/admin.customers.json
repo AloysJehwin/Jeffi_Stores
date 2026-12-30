@@ -991,13 +991,9 @@
     "list": {
       "openRow": "Abrir {name}",
       "actions": "Ações",
-      "discardConfirm": "Descartar todas as alterações não salvas de \"{name}\"? Esta ação não pode ser desfeita.",
-      "published": "{name} publicada",
       "runTitle": "Executar a campanha agora?",
       "runConfirm": "\"{name}\" enviará e-mails a todos os clientes elegíveis agora mesmo. Deseja continuar?",
       "sentEmails": "{count, plural, one {{n} e-mail enviado.} many {{n} e-mails enviados.} other {{n} e-mails enviados.}}",
-      "pendingDrafts": "Rascunhos pendentes ({count})",
-      "unpublishedEdits": "Edições não publicadas — clique para abrir",
       "searchPlaceholder": "Buscar campanhas...",
       "statusFilter": {
         "all": "todos",
@@ -1076,17 +1072,6 @@
       "neverRun": "Nunca"
     },
     "off": "Desativado",
-    "drafts": {
-      "step": {
-        "describe": "descrevendo",
-        "review_sql": "revisando SQL",
-        "dry_run": "simulação",
-        "save": "nomeando"
-      },
-      "heading": "Cenários em andamento",
-      "untitled": "Cenário sem título",
-      "discardMessage": "O SQL gerado e a simulação serão perdidos."
-    },
     "insights": {
       "title": "Envios de campanhas",
       "unit": "envios",
@@ -5191,14 +5176,6 @@
     "cols": {
       "title": "Título",
       "link": "Link compartilhável"
-    },
-    "drafts": {
-      "ready": "Prontos para publicar ({count})",
-      "notOnList": "Ainda não publicado na lista ativa",
-      "newForm": "Novo formulário — ainda não publicado",
-      "publishConfirm": "Publicar \"{title}\" na lista de formulários ativos?",
-      "discardConfirm": "Excluir o rascunho do formulário \"{title}\"? Esta ação não pode ser desfeita.",
-      "by": "Rascunho de {author}"
     },
     "table": {
       "type": "Tipo",

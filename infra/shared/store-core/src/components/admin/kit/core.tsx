@@ -232,8 +232,8 @@ const KEPT_BOX = 'max-md:!flex'
 const KEPT_SLOT = 'max-md:order-first max-md:flex max-md:min-h-control max-md:flex-auto max-md:flex-wrap max-md:items-center max-md:gap-1.5 max-md:only:mt-2'
 
 /** Tab bar with its actions (and any TabActionsPortal content, e.g. the period) at the end of the same line. The tabs
- * keep their full width: where both don't fit, the tabs stand on a line of their own under the actions. Wider than the
- * page, they scroll sideways (no scrollbar, edge fades show there is more; a mouse wheel scrolls them too).
+ * take at least half the line and scroll sideways in it (no scrollbar, edge fades show there is more; a mouse wheel scrolls
+ * them too), the open one in view; only actions wider than half the line put the tabs on a line of their own under them.
  * Phones: the tabs fill their own line and the actions take a line under them. */
 export function TabStrip({ selected, actions, children }: { selected: string; actions?: React.ReactNode; children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -296,7 +296,7 @@ export function TabStrip({ selected, actions, children }: { selected: string; ac
   }, [selected])
   return (
     <div className="flex flex-wrap-reverse items-end justify-end gap-x-3 border-b border-border-default max-md:flex-wrap max-md:gap-x-2 max-md:border-b-0">
-      <div className="relative min-w-0 max-w-full flex-1 md:flex-[1_0_auto] max-md:basis-full max-md:border-b max-md:border-border-default">
+      <div className="relative min-w-0 max-w-full flex-1 md:flex-[1_1_50%] max-md:basis-full max-md:border-b max-md:border-border-default">
         <div
           ref={ref}
           onScroll={measure}

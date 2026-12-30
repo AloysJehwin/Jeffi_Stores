@@ -530,11 +530,6 @@
       "adsWithPolicyIssues": "Anuncios con problemas de políticas",
       "lastSync": "Última sincronización"
     },
-    "drafts": {
-      "heading": "Campañas en curso",
-      "untitled": "Campaña sin título",
-      "discardMessage": "No se ha creado nada en Google Ads."
-    },
     "manage": {
       "rejected": "Google Ads rechazó el cambio",
       "refreshLater": "{summary}. La tabla se actualizará en la próxima sincronización.",
@@ -4593,11 +4588,6 @@
       "lifetimeBudget": "Presupuesto total",
       "budgetHint": "El tipo de presupuesto no cambia.",
       "campaignHoldsBudget": "La campaña contiene el presupuesto de este conjunto de anuncios; edítalo en la campaña."
-    },
-    "drafts": {
-      "heading": "Campañas en curso",
-      "untitled": "Campaña sin título",
-      "discardMessage": "No se ha creado nada en Meta."
     }
   },
   "merchant": {

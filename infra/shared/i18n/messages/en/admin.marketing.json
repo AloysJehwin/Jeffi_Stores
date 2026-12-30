@@ -530,11 +530,6 @@
       "adsWithPolicyIssues": "Ads with policy issues",
       "lastSync": "Last sync"
     },
-    "drafts": {
-      "heading": "Campaigns in progress",
-      "untitled": "Untitled campaign",
-      "discardMessage": "Nothing has been created in Google Ads."
-    },
     "manage": {
       "rejected": "Google Ads rejected the change",
       "refreshLater": "{summary}. The table refreshes on the next sync.",
@@ -4593,11 +4588,6 @@
       "lifetimeBudget": "Lifetime budget",
       "budgetHint": "The budget type stays as it is.",
       "campaignHoldsBudget": "The campaign holds the budget for this ad set; edit it on the campaign."
-    },
-    "drafts": {
-      "heading": "Campaigns in progress",
-      "untitled": "Untitled campaign",
-      "discardMessage": "Nothing has been created in Meta."
     }
   },
   "merchant": {

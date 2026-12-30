@@ -991,13 +991,9 @@
     "list": {
       "openRow": "{name} ખોલો",
       "actions": "ક્રિયાઓ",
-      "discardConfirm": "\"{name}\" ના બધા ન સાચવેલા ફેરફારો કાઢી નાખવા? આ પાછું લાવી શકાશે નહીં.",
-      "published": "{name} પ્રકાશિત થયું",
       "runTitle": "ઝુંબેશ હમણાં ચલાવવી?",
       "runConfirm": "\"{name}\" હમણાં જ બધા પાત્ર ગ્રાહકોને ઇમેઇલ મોકલશે. આગળ વધવું?",
       "sentEmails": "{count, plural, one {{n} ઇમેઇલ મોકલ્યો.} other {{n} ઇમેઇલ મોકલ્યા.}}",
-      "pendingDrafts": "બાકી ડ્રાફ્ટ ({count})",
-      "unpublishedEdits": "અપ્રકાશિત ફેરફારો — ખોલવા ક્લિક કરો",
       "searchPlaceholder": "ઝુંબેશ શોધો...",
       "statusFilter": {
         "all": "બધા",
@@ -1076,17 +1072,6 @@
       "neverRun": "ક્યારેય નહીં"
     },
     "off": "બંધ",
-    "drafts": {
-      "step": {
-        "describe": "વર્ણન તબક્કો",
-        "review_sql": "SQL તપાસ",
-        "dry_run": "ટ્રાયલ રન",
-        "save": "નામ આપવું"
-      },
-      "heading": "અધૂરા સિનારિયો",
-      "untitled": "નામ વગરનો સિનારિયો",
-      "discardMessage": "બનાવેલું SQL અને ટ્રાયલ રન ખોવાઈ જશે."
-    },
     "insights": {
       "title": "ઝુંબેશ મોકલ્યા",
       "unit": "મોકલ્યા",
@@ -4768,14 +4753,6 @@
     "cols": {
       "title": "શીર્ષક",
       "link": "શેર લિંક"
-    },
-    "drafts": {
-      "ready": "પ્રકાશન માટે તૈયાર ({count})",
-      "notOnList": "હજી લાઇવ યાદીમાં પ્રકાશિત નથી",
-      "newForm": "નવું ફોર્મ — હજી પ્રકાશિત નથી",
-      "publishConfirm": "\"{title}\" ને લાઇવ ફોર્મ યાદીમાં પ્રકાશિત કરવું છે?",
-      "discardConfirm": "ડ્રાફ્ટ ફોર્મ \"{title}\" કાઢી નાખવું છે? આ પાછું લાવી શકાશે નહીં.",
-      "by": "{author} નો ડ્રાફ્ટ"
     },
     "table": {
       "type": "પ્રકાર",

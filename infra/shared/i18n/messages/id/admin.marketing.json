@@ -530,11 +530,6 @@
       "adsWithPolicyIssues": "Iklan dengan masalah kebijakan",
       "lastSync": "Sinkronisasi terakhir"
     },
-    "drafts": {
-      "heading": "Kampanye dalam proses",
-      "untitled": "Kampanye tanpa judul",
-      "discardMessage": "Belum ada yang dibuat di Google Ads."
-    },
     "manage": {
       "rejected": "Google Ads menolak perubahan",
       "refreshLater": "{summary}. Tabel akan diperbarui pada sinkronisasi berikutnya.",
@@ -4593,11 +4588,6 @@
       "lifetimeBudget": "Anggaran seumur hidup",
       "budgetHint": "Jenis anggaran tetap seperti semula.",
       "campaignHoldsBudget": "Anggaran untuk set iklan ini diatur di kampanye; edit anggaran tersebut di kampanye."
-    },
-    "drafts": {
-      "heading": "Kampanye dalam proses",
-      "untitled": "Kampanye tanpa judul",
-      "discardMessage": "Belum ada yang dibuat di Meta."
     }
   },
   "merchant": {
