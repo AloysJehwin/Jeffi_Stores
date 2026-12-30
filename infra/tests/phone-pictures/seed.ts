@@ -5,6 +5,7 @@
 //   npx tsx --tsconfig infra/tests/responsive/tsconfig.sweep.json infra/tests/phone-pictures/seed.ts [--sessions]
 import fs from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { Pool } from 'pg'
 import { runnerOrders } from '../../deploy/test-store/runner-data'
 
@@ -318,6 +319,9 @@ async function main() {
   if (!plans.growth) throw new Error('no plans: load controller-service/database/seeds/seed-plans.sql first')
   await store(plans)
   await platform(plans)
+  // Rows of one round's pages: seed-<topic>.ts beside this file, each exporting a default function that gets these helpers.
+  const here = path.dirname(fileURLToPath(import.meta.url))
+  for (const f of fs.readdirSync(here).filter(f => /^seed-.+\.ts$/.test(f)).sort()) await (await import(pathToFileURL(path.join(here, f)).href)).default({ add, id, J, ago, day, r2, pool, extra, idOf })
   if (process.argv.includes('--sessions')) await sessions()
   console.log(`phone pictures: seeded ${new URL(url).pathname.slice(1)}${process.argv.includes('--sessions') ? ', three sessions written' : ''}`)
 }
