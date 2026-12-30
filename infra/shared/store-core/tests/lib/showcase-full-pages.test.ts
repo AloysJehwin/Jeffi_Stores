@@ -15,7 +15,7 @@ import { READING } from '@/lib/showcase/words'
 import { deadLinks, drawPage, emptyPictures, factCounts, viewOf } from '../helpers/showcase-pages'
 
 const pic = (name: string) => `https://cdn.example.com/test/${name}.webp`
-const credit = { name: 'A photographer', url: 'https://example.com/photo', source: 'Pexels' }
+const credit = { name: 'A photographer', url: 'https://example.com/photo', source: 'Pexels' as const }
 
 const SHOPS: [string, string, string][] = [
   ['Lakshmi Sweets', 'Sweet shop', 'sweets'],
@@ -73,7 +73,7 @@ describe('full pages for shops that gave only a name, a kind and a place', () =>
         if (business.hours) expect(facts.hours, `${d.id}: hours`).toBe(1)
         if (business.address) expect(facts.address, `${d.id}: where to find them`).toBe(1)
         // No number but their own: phone, address, hours, the year in the footer.
-        const rest = [businessPhone(business), business.address, business.hours].reduce((t, own) => (own ? t.split(own).join(' ') : t), text).replace(/©\s*\d{4}|\b20\d\d\b/g, ' ')
+        const rest = [businessPhone(business), business.address, business.hours].reduce<string>((t, own) => (own ? t.split(own).join(' ') : t), text).replace(/©\s*\d{4}|\b20\d\d\b/g, ' ')
         expect(notCounting((rest.match(/\d+/g) ?? []).map(Number)), `${d.id}: invented numbers in ${(rest.match(/\d+/g) ?? []).join(' ')}`).toEqual([])
         expect(text, d.id).not.toMatch(/★|\bstars?\b|\breviews?\b|\byears?\b|₹/i)
       }

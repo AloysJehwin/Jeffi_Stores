@@ -246,7 +246,7 @@ describe('changing the worn design, without AI', () => {
     expect(await refitDesign(h.site)).toBe(true)
     expect(page().settings).toBeUndefined()
     expect(kinds()).toEqual(designSections(showcaseDesign('bazaar-local')!, { has: whatItHas(h.site) }).map(v => v.kind))
-    expect(full.filter(k => !kinds().includes(k))).toEqual(expect.arrayContaining(['why', 'story']))
+    expect(full.filter((k: string) => !kinds().includes(k))).toEqual(expect.arrayContaining(['why', 'story']))
     // Asked again, the design is drawn as it is made now.
     await chooseDesign(h.site, 'bazaar-local')
     expect(kinds()).toEqual(full)

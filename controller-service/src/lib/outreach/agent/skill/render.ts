@@ -238,7 +238,7 @@ function onFileBlock(ctx: RenderContext, has: ReadonlySet<string>): string[] {
     : []
   if (!ctx.missing || ctx.published || !has.has('addDetails')) return out
   const call = ctx.channel === 'voice'
-  const words = (keys: string[]) => keys.flatMap(k => MISSING_WORDS[k] ?? [])
+  const words = (keys: readonly string[]) => keys.flatMap(k => MISSING_WORDS[k] ?? [])
   const name = ctx.business ? [] : ['the name of their business']
   if (!call) {
     const ask = [...name, ...words(ctx.missing)]

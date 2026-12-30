@@ -50,7 +50,7 @@ describe('an Arabic page', () => {
   })
 
   it('the invoice page and the document viewer write dir next to lang', () => {
-    expect(read('document-service/src/tenant/public.tsx')).toMatch(/localeDir\(lang\) === 'rtl' \? ' dir="rtl"'/)
+    expect(read('document-service/src/tenant/page.ts')).toMatch(/localeDir\(lang\) === 'rtl' \? ' dir="rtl"'/)
     expect(read('document-service/src/server.ts')).toContain('dir="${localeDir(text.locale)}"')
   })
 })

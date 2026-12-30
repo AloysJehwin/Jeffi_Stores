@@ -1,4 +1,4 @@
-import { READING, tradeOf, wordsView, type Trade, type WordKey } from '@/lib/showcase/words'
+import { READING, tradeOf, wordsView, type ShowcaseWords, type Trade, type WordKey } from '@/lib/showcase/words'
 import type { ShowcaseBusiness } from '@/lib/showcase/types'
 import { kindOfBusiness } from '@/lib/site/themes/showcase'
 
@@ -15,7 +15,7 @@ export function ownWordKeys(b: ShowcaseBusiness, trade?: Trade | null, fields: r
   const t = trade ?? tradeOf(b.profession, null, fresh)
   const without: ShowcaseBusiness = { ...b }
   for (const f of fields) delete without[f]
-  const none = fresh ? { reading: READING } : {}
+  const none: ShowcaseWords = fresh ? { reading: READING } : {}
   // The same kind of business on both sides: only the owner's own texts differ.
   const kind = kindOfBusiness({ category: b.profession, name: b.name }, t)
   const theirs = wordsView(none, b, t, kind)

@@ -7,6 +7,7 @@ let sp = new URLSearchParams()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }), useSearchParams: () => sp }))
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
 vi.mock('@admin/app/(admin)/admin/suppliers/_components/SuppliersOverview', () => ({ default: () => <div>overview-body</div> }))
+vi.mock('@admin/app/(admin)/admin/suppliers/_components/SupplierShipments', () => ({ default: () => <div>shipments-body</div> }))
 vi.mock('@admin/app/(admin)/admin/suppliers/_components/SuppliersTab', () => ({ default: () => <div>suppliers-body</div> }))
 vi.mock('@/components/admin/drafts/PageDrafts', () => ({
   default: ({ type }: any) => <div>drafts-body:{type}</div>,
@@ -23,6 +24,7 @@ describe('SuppliersClient', () => {
   it('opens on the overview with the three tabs', () => {
     render(asAdmin(<SuppliersClient />))
     expect(screen.getByText('overview-body')).toBeInTheDocument()
+    expect(screen.getByText('shipments-body')).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByRole('tab', { name: 'Suppliers' })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Drafts' })).toBeInTheDocument()
