@@ -383,9 +383,10 @@ async function publishNow({ call, contact, language, actor, channel, limits, now
   if (r.queued) return { ok: true, say: `${L.buildBusy} ${L.publishLater}`, ...nv({ channel }, { publishQueued: true, design: 'designing' }), detail: { queued: true, started: r.started } }
   // The sketch (the ready-made design) goes live when the full design failed or the site AI is down; a running design is waited for (queued above).
   if (call) await setCall(call.id, { outcome: 'published' })
-  void import('../../workflows/engine').then(m => m.emitSiteEvent(contact.id, 'site.published', {}, call ? `site.published:${contact.id}:${call.id}` : undefined)).catch(() => {})
-  const links = quota ? null : await sendPublishLinks(contact.id, r, { language, actor, callId: call?.id ?? null })
+  const links = quota ? null : await sendPublishLinks(contact.id, r, { language, actor, callId: call?.id ?? null }).catch(() => null)
   if (quota) await alertLinksNotSent(contact.id, quota)
+  // Only now: a run waiting for this sees the link already sent and sends none of its own (a second claim link voids the first).
+  void import('../../workflows/engine').then(m => m.emitSiteEvent(contact.id, 'site.published', {}, call ? `site.published:${contact.id}:${call.id}` : undefined)).catch(() => {})
   const linksSent = !!links?.sent
   const failed = links?.failed.length ? { linksFailed: links.failed } : quota ? { linksHeld: quota } : {}
   return { ok: true, say: linksSent ? L.published : L.publishedNoLinks, ...nv({ channel }, { published: true, linksSent, design: r.design, ...failed }), detail: { liveUrl: r.liveUrl, linksSent, design: r.design, ...failed } }

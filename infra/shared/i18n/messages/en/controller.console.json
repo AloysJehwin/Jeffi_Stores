@@ -6497,6 +6497,8 @@
       "suppress": "Suppress",
       "deleting": "Deleting…",
       "deleteData": "Delete data",
+      "deleteOtherAccount": "The site belongs to another account and is paid up to {until}. Deleting it also ends its autopay. Delete it anyway?",
+      "deleteAnyway": "Delete anyway",
       "deleteTitle": "Delete this contact's data?",
       "deleteMessage": "{name} ({phone}): the contact, its calls, recordings, WhatsApp messages and timeline are deleted.\nThis cannot be undone. Their ecom account stays, and a suppressed number stays suppressed.",
       "deleteMessageWithSite": "{name} ({phone}): the contact, its calls, recordings, WhatsApp messages and timeline are deleted, and so is its Showcase on ecom (the site, its studio draft, leads and pictures).\nThis cannot be undone. Their ecom account stays, and a suppressed number stays suppressed.",

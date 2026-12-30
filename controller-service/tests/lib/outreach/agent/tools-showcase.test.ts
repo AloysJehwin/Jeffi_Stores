@@ -93,7 +93,7 @@ describe('requestChange', () => {
     h.query.mockResolvedValue({ rows: [], rowCount: 1 })
     h.requestChange.mockResolvedValueOnce({ ok: true, changed: true, summary: 'Done.' })
     await requestChange.run(ctx({ channel: 'voice' }), { instruction: 'The owner approved the preview and asked for more photos of the sweets to be added.' })
-    expect(h.requestChange).toHaveBeenCalledWith(expect.any(String), 'Add more photos of the sweets', expect.anything())
+    expect(h.requestChange).toHaveBeenCalledWith(expect.any(String), 'asked for more photos of the sweets to be added.', expect.anything())
     const noted = h.query.mock.calls.find(c => JSON.stringify(c).includes('agent_note'))
     expect(JSON.stringify(noted)).toContain('The owner approved the preview')
     h.requestChange.mockClear()

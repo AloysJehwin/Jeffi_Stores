@@ -28,15 +28,16 @@ export async function publishWhenBuilt(contactId: string): Promise<void> {
   try {
     const r = await publish(contactId)
     await recordEvent(contactId, 'publish_when_ready', { actor: 'build', data: { liveUrl: r.liveUrl, design: r.design } })
-    void import('../workflows/engine').then(m => m.emitSiteEvent(contactId, 'site.published')).catch(() => {})
     // Over the template limit the site is live and the links wait for the team, as for publishSite.
     if (await sendQuota(contactId, 'template', effectiveLimits(), new Date())) {
       await recordEvent(contactId, 'publish_links_held', { actor: 'build', data: { reason: 'template_limit' } })
       await alertLinksNotSent(contactId, 'template_limit')
-      return
+    } else {
+      // A link that did not go is on the timeline as publish_links_failed; the site is live either way.
+      await sendPublishLinks(contactId, r, { actor: 'build', callId: null }).catch(() => null)
     }
-    // A link that did not go is on the timeline as publish_links_failed; the site is live either way.
-    await sendPublishLinks(contactId, r, { actor: 'build', callId: null })
+    // After the links: a waiting run then sends one only when ours did not go (a second claim link voids the first).
+    void import('../workflows/engine').then(m => m.emitSiteEvent(contactId, 'site.published')).catch(() => {})
   } catch (err) {
     // A follow-up or an edit holds the studio: try again when the next run ends.
     if (err instanceof OutreachBuildError && err.code === 'building') await setFlag(contactId, true)
