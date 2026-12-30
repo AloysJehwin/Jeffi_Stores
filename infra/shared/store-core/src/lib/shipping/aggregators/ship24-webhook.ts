@@ -9,6 +9,7 @@ import type { ShipmentStatus } from '@/lib/shipping/shipment-status'
 import { readShip24Webhook, ship24SecretMatches, ship24Time, type Ship24Tracking } from './ship24'
 import { ship24Account } from './ship24-account'
 import { mapShip24Event } from './ship24-status'
+import { applyPoShipmentTracking, PO_REF } from '@/lib/purchasing/po-shipment-tracking'
 
 // Ship24's webhook for one store (/api/webhooks/ship24/<store slug>): the address names the store, the store's own
 // webhook secret comes as a Bearer header and is compared in constant time. Each event is written once (its Ship24 id
@@ -39,6 +40,7 @@ async function statusAt(orderId: string, at: Date): Promise<ShipmentStatus> {
 
 /** Writes one tracking's events; returns how many were new. */
 export async function applyShip24Tracking(t: Ship24Tracking, now = new Date()): Promise<{ matched: boolean; written: number }> {
+  if (t.orderRef?.startsWith(PO_REF)) return applyPoShipmentTracking(t, now)
   const order = await orderFor(t)
   if (!order) return { matched: false, written: 0 }
   const events = t.events
