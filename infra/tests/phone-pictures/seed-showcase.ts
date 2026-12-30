@@ -119,10 +119,11 @@ export default async function seedShowcase({ add, id, J, ago, extra }: Helpers) 
         if (pick.design !== other) pick = { design: other, colours: LOOK_PALETTES[showcaseDesign(other)!.look][0].id }
       }
       if (s.n === 0) sweets = pick.design
-      const drawn = await drawDesign(site, { id: pick.design, colours: pick.colours })
+      const drawn = await drawDesign(site, { id: pick.design, colours: pick.colours }, true)
       if (!drawn) throw new Error(`${pick.design}: no page`)
       // What publishing does (publish.ts, markReading): the words read as the page was drawn.
-      if (freshPage(drawn.page as never)) content.words = { ...content.words, reading: READING }
+      if (!freshPage(drawn.page as never)) throw new Error(`${pick.design}: drawn without the mark of a new page`)
+      content.words = { ...content.words, reading: READING }
       await add('showcase_sites', [{
         id: site.id, tenant_id: id(214), owner_id: id(204), slug: s.slug, status: 'live', business: J(business), content: J(content),
         page: J(drawn.page), theme: J(drawn.theme), paid_until: ago(-60), trial_ends_at: ago(-30), published_at: ago(1), renew: true, created_at: ago(2),
