@@ -39,6 +39,15 @@ describe('PolicyConsentGate', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
+  it('lets the cookie question wait until the policies are accepted', () => {
+    const { rerender } = render(<PolicyConsentGate><p>Cookies</p></PolicyConsentGate>)
+    expect(screen.queryByText('Cookies')).toBeNull()
+    auth.user = { requiresPolicyAcceptance: false }
+    rerender(<PolicyConsentGate><p>Cookies</p></PolicyConsentGate>)
+    expect(screen.getByText('Cookies')).toBeInTheDocument()
+    expect(screen.queryByText('Please review our policies')).toBeNull()
+  })
+
   it('shows first-time copy with the policy links and a disabled button until ticked', () => {
     render(<PolicyConsentGate />)
     expect(screen.getByText('Please review our policies')).toBeInTheDocument()

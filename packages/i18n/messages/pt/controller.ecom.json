@@ -364,7 +364,15 @@
       "signedInAs": "Conectado como",
       "progress": "{done} de {total} formas de entrar verificadas"
     },
-    "keepsOld": "Seu número atual continua valendo até que o novo seja verificado."
+    "keepsOld": "Seu número atual continua valendo até que o novo seja verificado.",
+    "whatsapp": {
+      "title": "Novidades no WhatsApp",
+      "body": "Dicas e ofertas da Jeffi Commerce para a sua loja. Desative quando quiser.",
+      "to": "Vai para {to}.",
+      "needsNumber": "Primeiro adicione e verifique um número de celular.",
+      "on": "As novidades no WhatsApp estão ativadas",
+      "off": "As novidades no WhatsApp estão desativadas"
+    }
   },
   "addStore": {
     "metaTitle": "Adicionar uma loja",
@@ -784,7 +792,10 @@
     "numberOnAccount": "Este número está vinculado à conta <b>{email}</b>. Digite esse e-mail para entrar nela.",
     "showcaseTitle": "Crie sua conta",
     "showcaseSubtitle": "Depois, crie seu site comercial grátis: {days} dias grátis a partir do dia em que você publicá-lo.",
-    "indiaOnly": "Por enquanto, os códigos só chegam a números da Índia. Use seu e-mail."
+    "indiaOnly": "Por enquanto, os códigos só chegam a números da Índia. Use seu e-mail.",
+    "agree": "Eu concordo com a <privacy>Política de Privacidade</privacy> e os <terms>Termos e Condições</terms>.",
+    "acceptRequired": "Aceite a Política de Privacidade e os Termos e Condições",
+    "noAccountYet": "Nenhuma conta encontrada para <b>{email}</b>. Crie uma para continuar."
   },
   "claim": {
     "title": "Reivindique seu site",
@@ -3313,6 +3324,7 @@
       "whatsapp": "WhatsApp",
       "sameAsNumber": "Igual ao número de telefone",
       "sameAsPhone": "Igual ao telefone",
+      "whatsappNews": "A Jeffi Commerce pode me enviar dicas e ofertas para a minha loja pelo WhatsApp. Posso parar quando quiser.",
       "email": "E-mail",
       "addressPlaceholder": "Número da loja, rua e bairro",
       "social": "Redes sociais",

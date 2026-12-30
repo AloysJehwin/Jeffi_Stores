@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { FlaskConical } from 'lucide-react'
-import { Card, FormButton, Table, api, count, type Col } from '@/components/admin/kit'
+import { Card, CardTable, FormButton, api, count, type Col } from '@/components/admin/kit'
 import type { ChannelReach, DryRun } from '@controller/lib/ecom-campaigns/engine'
 import { API } from './shared'
 
@@ -29,7 +29,9 @@ export default function DryRunPanel({ id }: { id: string }) {
     { key: 'out', label: t('campaigns.dry.optedOut'), render: r => count(r.opted_out), num: true, hideUnder: 'md' },
     { key: 'consent', label: t('campaigns.dry.noConsent'), render: r => count(r.no_consent), num: true, hideUnder: 'md' },
     { key: 'supp', label: t('campaigns.dry.suppressed'), render: r => count(r.suppressed), num: true, hideUnder: 'md' },
+    { key: 'held', label: t('campaigns.dry.held'), render: r => count(r.held), num: true, hideUnder: 'md' },
     { key: 'dups', label: t('campaigns.dry.duplicates'), render: r => count(r.duplicates), num: true, hideUnder: 'lg' },
+    ...(run?.first.some(r => r.coupon > 0) ? [{ key: 'coupon', label: t('campaigns.dry.coupon'), render: (r: ChannelReach) => count(r.coupon), num: true, hideUnder: 'lg' as const }] : []),
     { key: 'already', label: t('campaigns.dry.already'), render: r => count(r.already), num: true, hideUnder: 'lg' },
   ]
 
@@ -50,8 +52,9 @@ export default function DryRunPanel({ id }: { id: string }) {
           {run.problems.map(p => <p key={p} className="text-sm text-red-600">{p}</p>)}
           {Object.values(run.blocked).map(b => <p key={b} className="text-sm text-amber-600">{b}</p>)}
           {run.quietNow && <p className="text-sm text-amber-600">{t('campaigns.dry.quietNow')}</p>}
-          <Table rows={run.first} cols={cols} rowKey={r => r.channel} empty={t('campaigns.dry.noAudience')} />
-          <p className="text-xs text-foreground-muted">{t('campaigns.dry.duration', { minutes: run.minutes })}</p>
+          <CardTable rows={run.first} cols={cols} rowKey={r => r.channel} empty={t('campaigns.dry.noAudience')} />
+          {run.first.some(r => r.held > 0) && <p className="text-xs text-foreground-muted">{t('campaigns.dry.heldHint')}</p>}
+          <p className="text-xs text-foreground-muted">{t('campaigns.dry.duration', { minutes: run.minutes })}{run.days ? ` ${t('campaigns.dry.days', { n: run.days })}` : ''}</p>
           {run.preview.email?.html && (
             <div>
               <p className="mb-1 text-xs font-medium text-foreground-muted">

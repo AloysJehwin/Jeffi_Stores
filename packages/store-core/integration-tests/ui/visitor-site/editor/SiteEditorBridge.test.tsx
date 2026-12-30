@@ -169,8 +169,8 @@ describe('SiteEditorBridge', () => {
       mount()
       on()
       fireEvent.dblClick(document.querySelector('[data-e="st"]')!)
-      await loaded()
-      expect(h.mountRich).toHaveBeenCalledTimes(1)
+      // The first one also loads the editor's file.
+      await vi.waitFor(() => expect(h.mountRich).toHaveBeenCalledTimes(1))
       expect(h.mountRich.mock.calls[0][0]).toBe(document.querySelector('[data-e="para"]'))
       expect(h.mountRich.mock.calls[0][1]).toBe(false)
       expect(document.querySelector('[data-e="para"]')).not.toHaveAttribute('contenteditable')

@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Library, Plus, Send } from 'lucide-react'
+import { ChevronLeft, Library, Plus, Send } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { Dialog, FormButton, SegmentedControl, Tabs, TabAction, inputCls } from '@/components/admin/kit'
+import AdminSelect from '@/components/admin/AdminSelect'
+import { Tabs, TabAction, inputCls } from '@/components/admin/kit'
 import { ListBusy, useListNav } from '@/components/admin/kit/list-busy'
 import { EMBEDDED_PAGE_SIZE, Pager, usePagedRows } from '@/components/admin/kit/pager'
 import { Sk } from '@/components/admin/kit/skeleton'
@@ -18,12 +19,15 @@ import TemplateEditor, {
   type Channel,
   type EditorTemplate,
 } from '@/components/admin/messaging-templates/TemplateEditor'
+import StoresSwitch, { inStores } from './_components/StoresSwitch'
+import SubmitAllDialog from './_components/SubmitAllDialog'
 
 const CHANNELS: Channel[] = ['email', 'sms', 'whatsapp']
 const API = '/api/admin/ecom/templates'
 
 // i18n-keys: controller.console.messageTemplates.channel.*
-// i18n-keys: controller.console.messageTemplates.publishNote.*
+// i18n-keys: controller.console.messageTemplates.show.*
+// i18n-keys: controller.console.messageTemplates.noneIn.*
 // i18n-keys: controller.console.messageTemplates.approval.*
 
 type ListItem = {
@@ -34,7 +38,8 @@ type ListItem = {
   category?: string | null
   approval_status?: string | null
   aws_approval_status?: string | null
-  standard?: boolean
+  /** Published to the stores; the others are the controller's own. */
+  in_stores?: boolean
 }
 
 const parseChannel = (v: string | null): Channel => (CHANNELS as string[]).includes(v || '') ? (v as Channel) : 'email'
@@ -43,6 +48,16 @@ const APPROVAL_TONE: Record<string, Tone> = { approved: 'green', rejected: 'red'
 
 // Never sent to Meta on either provider.
 const unsubmitted = (i: ListItem) => i.channel === 'whatsapp' && [i.approval_status, i.aws_approval_status].every(s => !s || s === 'unsubmitted')
+
+const SHOW = {
+  all: () => true,
+  stores: inStores,
+  controller: (i: ListItem) => !inStores(i),
+  unsubmitted,
+}
+type Show = keyof typeof SHOW
+const parseShow = (v: string | null, channel: Channel): Show =>
+  v === 'stores' || v === 'controller' || (v === 'unsubmitted' && channel === 'whatsapp') ? v : 'all'
 
 export default function TemplatesClient() {
   const t = useTranslations('controller.console')
@@ -56,7 +71,7 @@ export default function TemplatesClient() {
   const channel = parseChannel(sp.get('channel'))
   const slug = sp.get('slug')
   const q = sp.get('q') ?? ''
-  const show = channel === 'whatsapp' && sp.get('show') === 'unsubmitted' ? 'unsubmitted' : 'all'
+  const show = parseShow(sp.get('show'), channel)
 
   const [items, setItems] = useState<ListItem[]>([])
   const [selected, setSelected] = useState<EditorTemplate | null>(null)
@@ -66,7 +81,6 @@ export default function TemplatesClient() {
   const [libraryOpen, setLibraryOpen] = useState(false)
   const [query, setQuery] = useState(q)
   const [submitOpen, setSubmitOpen] = useState(false)
-  const [submitting, setSubmitting] = useState<{ done: number; total: number } | null>(null)
   const { showToast } = useToast()
   const canWrite = useCanWrite('templates')
 
@@ -129,6 +143,16 @@ export default function TemplatesClient() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug, channel])
 
+  // Below lg the list and the template take turns: the one now shown comes into view, the list at the row that was tapped.
+  const editorRef = useRef<HTMLElement>(null)
+  const tapped = useRef<HTMLElement | null>(null)
+  const editing = !!selected
+  useEffect(() => {
+    if (!window.matchMedia('(max-width: 1023.98px)').matches) return
+    if (editing) editorRef.current?.scrollIntoView({ block: 'start' })
+    else tapped.current?.scrollIntoView({ block: 'center' })
+  }, [editing])
+
   function createNew() {
     setSelected({
       slug: '',
@@ -137,6 +161,7 @@ export default function TemplatesClient() {
       subject: '',
       body: '',
       blocks_format: channel === 'email' ? 'tiptap' : channel === 'sms' ? 'sms-text' : 'wa-content',
+      in_stores: false,
     })
     updateUrl({ slug: null })
   }
@@ -162,7 +187,7 @@ export default function TemplatesClient() {
       }
       const saved = toEditorTemplate(await res.json())
       setSelected(saved)
-      showToast(publish ? t('messageTemplates.published') : t('messageTemplates.draftSaved'), 'success')
+      showToast(t(!publish ? 'messageTemplates.draftSaved' : inStores(saved) ? 'messageTemplates.published' : 'messageTemplates.savedOwn'), 'success')
       if (saved.slug) updateUrl({ slug: saved.slug })
       await load(true)
       return saved
@@ -171,37 +196,17 @@ export default function TemplatesClient() {
     }
   }
 
-  const pending = useMemo(() => items.filter(unsubmitted), [items])
-
-  // Save & submit (TemplateEditor) for each, one at a time: every one goes to Meta on the platform's WhatsApp provider.
-  async function submitAll() {
-    const list = pending
-    setSubmitting({ done: 0, total: list.length })
-    let ok = 0
-    let reason = ''
-    for (const it of list) {
-      try {
-        const res = await fetch(`${API}/wa/submit-approval`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ templateId: it.id }) })
-        if (res.ok) ok++
-        else if (!reason) {
-          const err = await res.json().catch(() => ({}))
-          reason = String(err?.message || err?.error || res.status)
-        }
-      } catch (e) {
-        if (!reason) reason = e instanceof Error ? e.message : String(e)
-      }
-      setSubmitting(cur => (cur ? { ...cur, done: cur.done + 1 } : cur))
-    }
-    setSubmitting(null)
-    setSubmitOpen(false)
-    if (ok < list.length) showToast(t('messageTemplates.submitAll.partly', { ok, failed: list.length - ok, reason }), 'error')
-    else showToast(t('messageTemplates.submitAll.done', { count: ok }), 'success')
-    await load(true)
+  // Edits on screen stay.
+  function marked(id: string | undefined, on: boolean) {
+    setSelected(cur => (cur && cur.id === id ? { ...cur, in_stores: on } : cur))
+    if (id) setItems(cur => cur.map(i => (i.id === id ? { ...i, in_stores: on } : i)))
   }
+
+  const pending = useMemo(() => items.filter(unsubmitted), [items])
 
   const ordered = useMemo(() => {
     const needle = query.trim().toLowerCase()
-    const base = show === 'unsubmitted' ? pending : items
+    const base = items.filter(SHOW[show])
     const hit = needle
       ? base.filter(
           i =>
@@ -211,7 +216,7 @@ export default function TemplatesClient() {
         )
       : base
     return [...hit].sort((a, b) => (a.category || 'uncategorised').localeCompare(b.category || 'uncategorised'))
-  }, [items, pending, query, show])
+  }, [items, query, show])
   const paged = usePagedRows(ordered, EMBEDDED_PAGE_SIZE, `${channel}|${query}|${show}`)
   const grouped = useMemo(() => {
     const map = new Map<string, ListItem[]>()
@@ -264,7 +269,7 @@ export default function TemplatesClient() {
         />
       ) : (
       <div className="grid grid-cols-1 items-start gap-5 max-md:gap-4 lg:grid-cols-[320px_1fr]">
-        <aside className="overflow-hidden rounded-xl border border-border-default bg-surface-elevated">
+        <aside className={`overflow-hidden rounded-xl border border-border-default bg-surface-elevated ${editing ? 'max-lg:hidden' : ''}`}>
           <div className="space-y-2 border-b border-border-default p-3">
             <div className="flex items-center gap-2">
               <input
@@ -289,17 +294,16 @@ export default function TemplatesClient() {
                 </button>
               )}
             </div>
-            {channel === 'whatsapp' && (
-              <SegmentedControl
-                ariaLabel={t('messageTemplates.show.label')}
-                value={show}
-                onChange={v => updateUrl({ show: v === 'all' ? null : v })}
-                options={[
-                  { value: 'all', label: t('messageTemplates.show.all') },
-                  { value: 'unsubmitted', label: t('messageTemplates.show.unsubmitted', { count: pending.length }) },
-                ]}
-              />
-            )}
+            <AdminSelect
+              ariaLabel={t('messageTemplates.show.label')}
+              sm
+              value={show}
+              onChange={v => updateUrl({ show: v === 'all' ? null : v })}
+              options={(['all', 'stores', 'controller', ...(channel === 'whatsapp' ? (['unsubmitted'] as const) : [])] as const).map(v => ({
+                value: v,
+                label: t(`messageTemplates.show.${v}`, { count: items.filter(SHOW[v]).length }),
+              }))}
+            />
           </div>
           <ListBusy busy={tabPending || loading} dim={!loading} nav={false}>
             {loading &&
@@ -324,7 +328,11 @@ export default function TemplatesClient() {
             {!loading && !failed && ordered.length === 0 && (
               <div className="p-8 text-center">
                 <p className="text-sm font-medium text-foreground">
-                  {query ? t('messageTemplates.noMatch') : show === 'unsubmitted' ? t('messageTemplates.allSubmitted') : t('messageTemplates.noneYet', { channel: channelText(channel) })}
+                  {query
+                    ? t('messageTemplates.noMatch')
+                    : show === 'unsubmitted'
+                      ? t('messageTemplates.allSubmitted')
+                      : t(show === 'all' || !items.length ? 'messageTemplates.noneYet' : `messageTemplates.noneIn.${show}`, { channel: channelText(channel) })}
                 </p>
                 <p className="mt-1 text-xs text-foreground-muted">
                   {query ? t('messageTemplates.tryFilter') : canWrite && show === 'all' ? t('messageTemplates.createOne') : ''}
@@ -344,14 +352,20 @@ export default function TemplatesClient() {
                         <li key={it.id}>
                           <button
                             type="button"
-                            onClick={() => updateUrl({ slug: it.slug })}
+                            onClick={e => {
+                              tapped.current = e.currentTarget
+                              updateUrl({ slug: it.slug })
+                            }}
                             className={`w-full border-b border-s-2 border-b-border-default px-4 py-3 text-start transition-colors ${
                               active
                                 ? 'border-s-accent-500 bg-surface-secondary'
                                 : 'border-s-transparent hover:bg-surface-secondary'
                             }`}
                           >
-                            <div className="truncate text-sm font-medium text-foreground" title={it.name || it.slug}>{it.name || it.slug}</div>
+                            <div className="flex items-center gap-2">
+                              <span className="min-w-0 truncate text-sm font-medium text-foreground" title={it.name || it.slug}>{it.name || it.slug}</span>
+                              {!inStores(it) && <span className={`${badgeCls('muted')} ms-auto shrink-0`}>{t('messageTemplates.inStores.no')}</span>}
+                            </div>
                             <div className="mt-0.5 flex items-center gap-2 text-xs text-foreground-muted">
                               <code dir="ltr" className="truncate" title={it.slug}>{it.slug}</code>
                               {it.channel === 'whatsapp' &&
@@ -384,7 +398,7 @@ export default function TemplatesClient() {
           {!loading && !failed && <Pager className="px-3 pb-3" control={paged.pager} noun={t('messageTemplates.noun')} />}
         </aside>
 
-        <section className="min-w-0 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
+        <section ref={editorRef} className={`min-w-0 scroll-mt-4 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5 ${editing ? '' : 'max-lg:hidden'}`}>
           {!selected && (
             <div className="py-16 text-center">
               <p className="text-sm font-medium text-foreground">{t('messageTemplates.select')}</p>
@@ -393,6 +407,9 @@ export default function TemplatesClient() {
           )}
           {selected && (
             <>
+              <button type="button" onClick={closeEditor} className="relative hit-44 -mt-1 mb-3 inline-flex items-center gap-1 text-xs text-foreground-muted hover:text-foreground lg:hidden">
+                <ChevronLeft aria-hidden className="h-3.5 w-3.5" /> {t('messageTemplates.title')}
+              </button>
               <div className="mb-5 min-w-0">
                 <div className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">
                   {channelText(selected.channel)}
@@ -433,11 +450,8 @@ export default function TemplatesClient() {
                 canResetToPlatform={false}
                 metaActions
                 readOnly={!canWrite}
-                banner={
-                  <div className="rounded-lg border border-border-default bg-surface-secondary px-3 py-2 text-sm text-foreground-secondary">
-                    {canWrite ? t(`messageTemplates.publishNote.${selected.channel}`) : t('messageTemplates.readOnly')}
-                  </div>
-                }
+                saveLabel={inStores(selected) ? undefined : t('messageTemplates.saveOwn')}
+                banner={<StoresSwitch api={API} template={selected} disabled={saving} onChange={marked} />}
               />
             </>
           )}
@@ -445,38 +459,7 @@ export default function TemplatesClient() {
       </div>
       )}
 
-      <Dialog
-        open={submitOpen}
-        onClose={() => setSubmitOpen(false)}
-        dismissible={!submitting}
-        hideClose={!!submitting}
-        title={t('messageTemplates.submitAll.title', { count: pending.length })}
-        footer={
-          <>
-            <FormButton type="button" variant="secondary" disabled={!!submitting} onClick={() => setSubmitOpen(false)}>
-              {tc('actions.cancel')}
-            </FormButton>
-            <FormButton
-              type="button"
-              disabled={!pending.length}
-              pending={!!submitting}
-              pendingLabel={t('messageTemplates.submitAll.progress', { done: submitting?.done ?? 0, total: submitting?.total ?? 0 })}
-              onClick={submitAll}
-            >
-              {t('messageTemplates.submitAll.confirm', { count: pending.length })}
-            </FormButton>
-          </>
-        }
-      >
-        <p className="text-sm text-foreground-secondary">{t('messageTemplates.submitAll.body')}</p>
-        <ul className="mt-3 max-h-60 space-y-1 overflow-y-auto text-xs text-foreground-muted">
-          {pending.map(it => (
-            <li key={it.id} className="truncate">
-              <code dir="ltr" title={it.slug}>{it.slug}</code>
-            </li>
-          ))}
-        </ul>
-      </Dialog>
+      <SubmitAllDialog api={API} open={submitOpen} items={pending} onClose={() => setSubmitOpen(false)} onDone={() => load(true)} />
     </div>
   )
 }

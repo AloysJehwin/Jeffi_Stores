@@ -34,6 +34,11 @@ export const recipientStatusMap = (t: T): StatusMap => ({
   suppressed: { label: t('campaigns.recipientStatus.suppressed'), tone: 'amber' },
 })
 
+// i18n-keys: controller.marketing.campaigns.recipients.reasons.*
+const REASONS = ['opted_out', 'no_consent', 'unsubscribed', 'duplicate', 'in_support', 'coupon_named', 'coupon_region', 'coupon_not_new']
+/** Why somebody did not get a message, in words; a provider's own error stays as it came. */
+export const reasonText = (t: T, reason: string | null) => (reason && REASONS.includes(reason) ? t(`campaigns.recipients.reasons.${reason}`) : reason ?? '')
+
 export const rate = (n: number, of: number) => (of ? `${((n / of) * 100).toFixed(1)}%` : '-')
 
 /** GET a JSON endpoint into state; reload() fetches again. */
@@ -60,6 +65,15 @@ export function useLoad<D>(url: string | null): { data: D | null; error: string 
   }, [url, n])
   const reload = useCallback(() => setN(x => x + 1), [])
   return { data, error, loading, reload }
+}
+
+/** A language by its code, named in the language of the page. */
+export function languageName(code: string, page: string): string {
+  try {
+    return new Intl.DisplayNames([page, 'en'], { type: 'language' }).of(code) ?? code
+  } catch {
+    return code
+  }
 }
 
 /** Hours of the day as select options, labelled 00:00 … 23:00. */

@@ -49,6 +49,14 @@ describe('CustomSelect', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
   })
 
+  it('a long list has a search', () => {
+    const { onChange, box } = setup({ options: Array.from({ length: 12 }, (_, i) => ({ value: `p${i}`, label: `Post office ${i}` })) })
+    fireEvent.click(box)
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'office 11' } })
+    fireEvent.click(screen.getByRole('option', { name: 'Post office 11' }))
+    expect(onChange).toHaveBeenCalledWith('p11')
+  })
+
   it('click again closes it', () => {
     const { box } = setup()
     fireEvent.click(box)
@@ -84,7 +92,7 @@ describe('CustomSelect', () => {
     const { box } = setup()
     fireEvent.click(box)
     const beta = screen.getByRole('option', { name: 'Beta' })
-    fireEvent.mouseEnter(beta)
+    fireEvent.mouseMove(beta)
     expect(beta.className).toContain('bg-accent-50')
     fireEvent.pointerDown(document.body)
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
@@ -102,8 +110,7 @@ describe('CustomSelect', () => {
   it('opens upward when there is no room below', () => {
     const tall = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(200)
     const { box } = setup()
-    const wrap = box.parentElement!
-    wrap.getBoundingClientRect = () => ({ top: 700, bottom: 740, left: 0, right: 100, width: 100, height: 40 }) as DOMRect
+    box.getBoundingClientRect = () => ({ top: 700, bottom: 740, left: 0, right: 100, width: 100, height: 40 }) as DOMRect
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: 768 })
     fireEvent.click(box)
     expect(screen.getByRole('listbox').closest('[data-popover]')!.getAttribute('data-side')).toBe('top')

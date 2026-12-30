@@ -3,6 +3,7 @@ import { verifyPhoneOTP } from '@/lib/auth/otp'
 import { normalizeOwnerPhone, setOwnerPhone } from '@/lib/tenant-registry'
 import { accountOwner } from '@controller/lib/ecom/phone-auth'
 import { attachOutreachSitesByPhone } from '@controller/lib/outreach/claim'
+import { moveWhatsAppNews } from '@controller/lib/ecom/whatsapp-opt-in'
 import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
@@ -23,6 +24,7 @@ export async function POST(request: NextRequest) {
     if (!set.ok) {
       return NextResponse.json({ error: await controllerApi('thisMobileNumberIsAlreadyInUse') }, { status: 409 })
     }
+    await moveWhatsAppNews(owner.id, owner.phone, p.e164)
     await attachOutreachSitesByPhone(owner.id, p.e164)
     return NextResponse.json({ message: await controllerApi('mobileNumberVerified'), phone: p.e164, phoneVerified: true })
   } catch {

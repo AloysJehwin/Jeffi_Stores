@@ -145,8 +145,7 @@ export default function ConditionalLayout({
                       )}
                     </div>
                     <CompareBar />
-                    <PolicyConsentGate />
-                    {cookieConsent && <CookieConsentBanner />}
+                    <PolicyConsentGate>{cookieConsent && <CookieConsentBanner />}</PolicyConsentGate>
                   </CompareProvider>
                 </ConfirmProvider>
               </ToastProvider>

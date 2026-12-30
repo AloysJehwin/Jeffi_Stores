@@ -8,6 +8,9 @@ import { trackOwnerAuth } from '@controller/lib/client/ecom-analytics'
 import { useLeaveTo } from '@/components/auth/useLeaveTo'
 import { afterAuth, Spinner } from './parts'
 
+// The page leaves for Google and comes back: the tick waits here.
+const TICKED = 'ecom-terms'
+
 // Google sign-in — uses the same popup OAuth flow as the storefront (returns an
 // access token from Google), then posts it to the ecom owner auth route. This
 // avoids Google Identity Services One Tap, which needs stricter origin config.
@@ -15,11 +18,19 @@ export default function GoogleButton({
   mode,
   onboardQuery,
   returnTo,
+  accepted,
+  onAskTerms,
+  onNewAccount,
   onError,
 }: {
   mode: 'signup' | 'signin'
   onboardQuery: string | null
   returnTo: string | null
+  accepted: boolean
+  /** The sign-up's box isn't ticked yet. */
+  onAskTerms: () => void
+  /** Google proved an email no account has: the terms come first. */
+  onNewAccount: (email: string, accessToken: string) => void
   onError: (m: string) => void
 }) {
   const t = useTranslations('controller.ecom')
@@ -38,13 +49,16 @@ export default function GoogleButton({
   }, [])
 
   async function start(returned?: GoogleOAuthResult) {
+    if (!returned && mode === 'signup' && !accepted) return onAskTerms()
     const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID
     if (!clientId) {
       onError(t('auth.googleNotConfigured'))
       return
     }
     setBusy(true)
+    const acceptTerms = returned ? takeTick() : accepted
     try {
+      if (!returned) keepTick(accepted)
       const { openGoogleOAuthPopup } = await import('@/lib/client/google-oauth-popup')
       const result = returned ?? (await openGoogleOAuthPopup({ clientId }))
       if (!result.accessToken) {
@@ -54,13 +68,14 @@ export default function GoogleButton({
       const res = await fetch('/api/ecom/auth/google', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ accessToken: result.accessToken }),
+        body: JSON.stringify({ accessToken: result.accessToken, acceptTerms }),
       })
       const data = await res.json()
       if (!res.ok) {
         onError(data.error || t('auth.googleFailed'))
         return
       }
+      if (data.needTerms) return onNewAccount(data.email, result.accessToken)
       trackOwnerAuth(mode, 'google')
       go(afterAuth(mode, onboardQuery, returnTo))
       router.refresh()
@@ -101,4 +116,21 @@ export default function GoogleButton({
       </button>
     </>
   )
+}
+
+function keepTick(on: boolean) {
+  try {
+    if (on) sessionStorage.setItem(TICKED, '1')
+    else sessionStorage.removeItem(TICKED)
+  } catch {}
+}
+
+function takeTick(): boolean {
+  try {
+    const on = sessionStorage.getItem(TICKED) === '1'
+    sessionStorage.removeItem(TICKED)
+    return on
+  } catch {
+    return false
+  }
 }

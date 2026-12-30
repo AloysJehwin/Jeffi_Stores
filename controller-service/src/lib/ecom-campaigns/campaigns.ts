@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto'
+import { broughtBy, readOutcomes, tally, type Brought } from './outcomes'
+import { namesCoupon } from './render'
 import { pool } from './suppression'
 import { CAMPAIGN_KINDS, STEP_CONDITIONS, type Campaign, type CampaignKind, type CampaignStatus, type Step, type TemplateContent } from './types'
 
@@ -53,6 +55,10 @@ export function cleanSteps(input: unknown, kind: CampaignKind): Step[] {
     step.whatsapp = cleanTemplate(s?.whatsapp, 'WhatsApp', n)
     step.sms = cleanTemplate(s?.sms, 'SMS', n)
     if (!step.email && !step.whatsapp && !step.sms) throw new CampaignError(`Step ${n}: choose at least one channel`)
+    if (s?.coupon) {
+      if (!UUID.test(String(s.coupon))) throw new CampaignError(`Step ${n}: pick a coupon from the list`)
+      step.coupon = s.coupon
+    } else if (namesCoupon(step)) throw new CampaignError(`Step ${n}: the text has {coupon}, so pick a coupon`)
     return step
   })
 }
@@ -66,7 +72,14 @@ export interface CampaignInput {
   quiet_start: number
   quiet_end: number
   rate_per_minute: number
+  daily_limit: number | null
   require_consent: boolean
+}
+
+const MAX_DAILY = 100_000
+const perDay = (v: unknown): number | null => {
+  const n = Math.round(Number(v))
+  return n >= 1 ? Math.min(MAX_DAILY, n) : null
 }
 
 const hour = (v: unknown, d: number) => {
@@ -93,12 +106,13 @@ export function cleanCampaign(b: any, prev?: Campaign | null): CampaignInput {
     quiet_start: hour(b?.quiet_start, prev?.quiet_start ?? 21),
     quiet_end: hour(b?.quiet_end, prev?.quiet_end ?? 9),
     rate_per_minute: Number.isFinite(rate) ? Math.min(600, Math.max(1, Math.round(rate))) : 60,
+    daily_limit: perDay(b?.daily_limit !== undefined ? b.daily_limit : prev?.daily_limit),
     require_consent: b?.require_consent !== undefined ? !!b.require_consent : prev?.require_consent ?? false,
   }
 }
 
-const FIELDS = ['id', 'name', 'kind', 'status', 'segment_id', 'steps', 'start_at', 'started_at', 'completed_at', 'quiet_start', 'quiet_end',
-  'rate_per_minute', 'require_consent', 'last_run_at', 'last_error', 'created_at', 'updated_at']
+const FIELDS = ['id', 'name', 'kind', 'status', 'segment_id', 'scenario', 'steps', 'start_at', 'started_at', 'completed_at', 'quiet_start', 'quiet_end',
+  'rate_per_minute', 'daily_limit', 'require_consent', 'last_run_at', 'last_error', 'created_at', 'updated_at']
 const COLS = FIELDS.join(', ')
 
 export interface CampaignRow extends Campaign {
@@ -108,10 +122,13 @@ export interface CampaignRow extends Campaign {
   opened: number
   clicked: number
   unsubscribed: number
+  /** What it brought (outcomes.ts); null when that could not be read. */
+  brought: Brought | null
 }
 
-export async function listCampaigns(): Promise<CampaignRow[]> {
-  const r = await pool().query(
+/** Every campaign, and what all of them together brought. */
+export async function listCampaigns(): Promise<{ campaigns: CampaignRow[]; brought: Brought | null }> {
+  const [r, outcomes] = await Promise.all([pool().query(
     `SELECT ${FIELDS.map(f => `c.${f}`).join(', ')}, s.name AS segment_name,
             COALESCE(x.sent, 0) AS sent, COALESCE(x.failed, 0) AS failed, COALESCE(x.opened, 0) AS opened, COALESCE(x.clicked, 0) AS clicked,
             COALESCE(x.unsubscribed, 0) AS unsubscribed
@@ -123,8 +140,8 @@ export async function listCampaigns(): Promise<CampaignRow[]> {
            FROM ecom_campaign_recipients WHERE campaign_id = c.id AND NOT test
        ) x ON true
       ORDER BY c.created_at DESC`
-  )
-  return r.rows
+  ), readOutcomes()])
+  return { campaigns: r.rows.map(c => ({ ...c, brought: broughtBy(outcomes, c.id) })), brought: outcomes && tally(outcomes) }
 }
 
 export async function getCampaign(id: string): Promise<Campaign | null> {
@@ -133,11 +150,11 @@ export async function getCampaign(id: string): Promise<Campaign | null> {
   return r.rows[0] ?? null
 }
 
-export async function createCampaign(input: CampaignInput, actor: string | null): Promise<Campaign> {
+export async function createCampaign(input: CampaignInput, actor: string | null, scenario: string | null = null): Promise<Campaign> {
   const r = await pool().query(
-    `INSERT INTO ecom_campaigns (name, kind, segment_id, steps, start_at, quiet_start, quiet_end, rate_per_minute, require_consent, created_by)
-     VALUES ($1,$2,$3,$4::jsonb,$5,$6,$7,$8,$9,$10) RETURNING ${COLS}`,
-    [input.name, input.kind, input.segment_id, JSON.stringify(input.steps), input.start_at, input.quiet_start, input.quiet_end, input.rate_per_minute, input.require_consent, actor]
+    `INSERT INTO ecom_campaigns (name, kind, segment_id, steps, start_at, quiet_start, quiet_end, rate_per_minute, daily_limit, require_consent, created_by, scenario)
+     VALUES ($1,$2,$3,$4::jsonb,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING ${COLS}`,
+    [input.name, input.kind, input.segment_id, JSON.stringify(input.steps), input.start_at, input.quiet_start, input.quiet_end, input.rate_per_minute, input.daily_limit, input.require_consent, actor, scenario]
   )
   return r.rows[0]
 }
@@ -146,16 +163,17 @@ export async function createCampaign(input: CampaignInput, actor: string | null)
 export async function updateCampaign(id: string, input: CampaignInput): Promise<Campaign | null> {
   const r = await pool().query(
     `UPDATE ecom_campaigns SET name = $2, kind = $3, segment_id = $4, steps = $5::jsonb, start_at = $6, quiet_start = $7, quiet_end = $8,
-            rate_per_minute = $9, require_consent = $10, updated_at = now()
+            rate_per_minute = $9, daily_limit = $10, require_consent = $11, updated_at = now()
       WHERE id = $1 AND status IN ('draft', 'scheduled', 'paused') RETURNING ${COLS}`,
-    [id, input.name, input.kind, input.segment_id, JSON.stringify(input.steps), input.start_at, input.quiet_start, input.quiet_end, input.rate_per_minute, input.require_consent]
+    [id, input.name, input.kind, input.segment_id, JSON.stringify(input.steps), input.start_at, input.quiet_start, input.quiet_end, input.rate_per_minute, input.daily_limit, input.require_consent]
   )
   return r.rows[0] ?? null
 }
 
+/** Not while it sends, and not a scenario that has started: its recipients are what keeps anybody from getting it twice. */
 export async function deleteCampaign(id: string): Promise<boolean> {
   if (!UUID.test(id)) return false
-  const r = await pool().query(`DELETE FROM ecom_campaigns WHERE id = $1 AND status <> 'running'`, [id])
+  const r = await pool().query(`DELETE FROM ecom_campaigns WHERE id = $1 AND status <> 'running' AND (scenario IS NULL OR started_at IS NULL)`, [id])
   return (r.rowCount ?? 0) > 0
 }
 
@@ -177,6 +195,7 @@ export async function applyAction(id: string, action: CampaignAction, actor: str
   if (action === 'duplicate') {
     return createCampaign({ ...cleanCampaign({}, c), name: `${c.name} (copy)`.slice(0, 160), start_at: null }, actor)
   }
+  if (c.scenario && action === 'cancel') throw new CampaignError('Pause a scenario to stop it', 409)
   if (!FROM[action].includes(c.status)) throw new CampaignError(`Cannot ${action.replace('_', ' ')} a ${c.status} campaign`, 409)
   const set =
     action === 'schedule' ? `status = 'scheduled', start_at = COALESCE(start_at, now())`

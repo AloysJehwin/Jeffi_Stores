@@ -14,6 +14,7 @@ import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { pickUnitPrice } from '@/lib/catalog/pricing'
 import QuantityInput from '@/components/shared/QuantityInput'
 import Popover from '@/components/ui/Popover'
+import Select, { SEARCH_FROM } from '@/components/ui/Select'
 import InCartQtyHint, { useUnitCapMessage } from '@/components/shared/InCartQtyHint'
 import { inCartQuantity, pickerQtyCap } from '@/lib/catalog/cart-unit-cap'
 import { round2 } from '@/lib/catalog/gst'
@@ -710,7 +711,7 @@ const SWATCH_CLS = (selected: boolean, inStock: boolean) =>
   } ${inStock ? '' : 'opacity-60'}`
 
 const SELECT_CLS =
-  'w-full sm:w-auto min-w-[12rem] min-h-[44px] max-md:min-h-control px-3 py-2 rounded-lg border border-border-default bg-surface-elevated text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary-500'
+  'flex items-center justify-between text-start w-full min-w-[12rem] min-h-[44px] max-md:min-h-control px-3 py-2 rounded-lg border border-border-default bg-surface-elevated text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary-500'
 
 interface OptionItem {
   id: string
@@ -742,13 +743,15 @@ function OptionChoices({
   const soldOut = (name: string) => t('nameOutOfStock', { name: ownWayText(name, locale) })
   if (style === 'dropdown') {
     return (
-      <select aria-label={label} value={selectedId ?? ''} onChange={e => onSelect(e.target.value)} className={`ui-input ${SELECT_CLS}`}>
-        {items.map(o => (
-          <option key={o.id} value={o.id}>
-            {o.inStock ? o.name : soldOut(o.name)}
-          </option>
-        ))}
-      </select>
+      <Select
+        aria-label={label}
+        className="w-full sm:w-fit"
+        triggerClassName={`ui-input ${SELECT_CLS}`}
+        value={selectedId ?? ''}
+        onChange={onSelect}
+        options={items.map(o => ({ value: o.id, label: o.inStock ? o.name : soldOut(o.name) }))}
+        searchable={items.length >= SEARCH_FROM}
+      />
     )
   }
   const selectedHiddenIndex = items.findIndex(o => o.id === selectedId)
@@ -983,24 +986,28 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
   const t = useTranslations('storefront.product')
   const locale = useLocale()
   const { effectiveStock, effectiveUnitLabel, effectiveUnitKey, edd, user, selectedPin, addresses } = s
+  // A subscription counts per cycle in its own box, and a download is one: no amount to choose here.
+  const counted = !s.subscribing && !s.digital
   return (
     <div>
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 mb-2">
-        <label className="min-w-0 text-sm font-medium text-foreground-secondary">
-          {t('quantity.label')}
-          {effectiveUnitLabel && effectiveUnitKey !== 'unit' ? (
-            <>
-              {' '}
-              (<UnitLabel label={effectiveUnitLabel} />)
-            </>
-          ) : (
-            ''
-          )}
-        </label>
+        {counted && (
+          <label className="min-w-0 text-sm font-medium text-foreground-secondary">
+            {t('quantity.label')}
+            {effectiveUnitLabel && effectiveUnitKey !== 'unit' ? (
+              <>
+                {' '}
+                (<UnitLabel label={effectiveUnitLabel} />)
+              </>
+            ) : (
+              ''
+            )}
+          </label>
+        )}
         {stock && (
-          <div className="ms-auto min-w-0 max-w-full text-end">
+          <div className={`min-w-0 max-w-full ${counted ? 'ms-auto text-end' : ''}`}>
             {effectiveStock > 0 ? (
-              <div className="flex items-center justify-end gap-2 flex-wrap">
+              <div className={`flex items-center gap-2 flex-wrap ${counted ? 'justify-end' : ''}`}>
                 <div className="flex items-center gap-1.5">
                   <svg className="w-5 h-5 text-green-600 dark:text-green-400" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
                     <path
@@ -1018,7 +1025,7 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
                 )}
               </div>
             ) : (
-              <div className="flex items-center justify-end gap-2">
+              <div className={`flex items-center gap-2 ${counted ? 'justify-end' : ''}`}>
                 <svg className="w-5 h-5 text-red-600 dark:text-red-400" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
                   <path
                     fillRule="evenodd"
@@ -1081,8 +1088,8 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
           </div>
         )}
       </div>
-      {stock && effectiveStock > 0 && !s.digital && <OptionDeliveryNote days={s.optionExtra.extraDays} charge={s.optionExtra.extraCharge} className="-mt-1 mb-2 space-y-0.5 text-end text-xs text-foreground-secondary" />}
-      {!s.subscribing && !s.digital && (
+      {stock && effectiveStock > 0 && !s.digital && <OptionDeliveryNote days={s.optionExtra.extraDays} charge={s.optionExtra.extraCharge} className={`-mt-1 mb-2 space-y-0.5 text-xs text-foreground-secondary ${counted ? 'text-end' : ''}`} />}
+      {counted && (
         <QuantityInput
           dimension={s.sellUnit?.dimension ?? 'count'}
           quantity={s.quantity}
@@ -1099,7 +1106,7 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
           }}
         />
       )}
-      {!s.subscribing && !s.digital && <InCartQtyHint cap={s.cartCap} unitLabel={effectiveUnitLabel} adding={s.quantity} />}
+      {counted && <InCartQtyHint cap={s.cartCap} unitLabel={effectiveUnitLabel} adding={s.quantity} />}
     </div>
   )
 }

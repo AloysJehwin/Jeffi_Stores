@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import Select from '@/components/ui/Select'
 
 interface Props {
   onRecorded: (blob: Blob | null, durationSeconds: number) => void
@@ -46,6 +47,19 @@ export default function StaffVoiceMemo({ onRecorded, onTranscript }: Props) {
       if (previewUrl) URL.revokeObjectURL(previewUrl)
     },
     [previewUrl]
+  )
+
+  // Left while recording: the microphone and the clock stop with the page.
+  useEffect(
+    () => () => {
+      if (timerRef.current) clearInterval(timerRef.current)
+      const rec = recRef.current
+      if (!rec || rec.state === 'inactive') return
+      rec.onstop = null
+      rec.stop()
+      rec.stream.getTracks().forEach(t => t.stop())
+    },
+    []
   )
 
   async function start() {
@@ -146,20 +160,15 @@ export default function StaffVoiceMemo({ onRecorded, onTranscript }: Props) {
           </p>
         </div>
         {!previewUrl && onTranscript && (
-          <select
+          <Select
             aria-label={t('language')}
+            triggerClassName="flex items-center justify-between text-start min-h-control text-[16px] rounded-lg border border-border-secondary bg-surface-secondary px-2 py-1.5 md:min-h-0 sm:text-xs disabled:cursor-not-allowed disabled:opacity-50"
             value={language}
-            onChange={e => setLanguage(e.target.value)}
+            onChange={setLanguage}
+            // i18n-keys: portal.staffNotes.voice.languages.*
+            options={LANGUAGES.map(([value, key]) => ({ value, label: t(`languages.${key}`) }))}
             disabled={recording}
-            className="min-h-control text-[16px] rounded-lg border border-border-secondary bg-surface-secondary px-2 py-1.5 md:min-h-0 sm:text-xs"
-          >
-            {/* i18n-keys: portal.staffNotes.voice.languages.* */}
-            {LANGUAGES.map(([code, key]) => (
-              <option key={code} value={code}>
-                {t(`languages.${key}`)}
-              </option>
-            ))}
-          </select>
+          />
         )}
         {!previewUrl && (
           <button

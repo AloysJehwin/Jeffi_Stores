@@ -2,18 +2,20 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 // The hourly onboarding_reminders job (lib/onboarding-reminders/run.ts) over a fake pool: SQL is answered by fragment.
 
-const st = vi.hoisted(() => ({ calls: [] as { sql: string; params: any[] }[], rows: [] as any[], claim: true, paused: false }))
+const st = vi.hoisted(() => ({ calls: [] as { sql: string; params: any[] }[], rows: [] as any[], claim: true, paused: false, busy: 0 }))
 const query = vi.hoisted(() =>
   vi.fn(async (sql: string, params: any[] = []) => {
     st.calls.push({ sql, params })
     // The claim also reads owners (suppression check), so it is matched first.
+    if (sql.includes('pg_try_advisory_lock')) return { rows: [{ ok: st.busy-- <= 0 }] }
     if (sql.includes('INSERT INTO onboarding_reminders')) return { rows: st.claim ? [{ token: `tok-${params[0]}` }] : [] }
     if (sql.includes('FROM platform_automations')) return { rows: st.paused ? [{ enabled: false }] : [] }
     if (sql.includes('FROM owners o')) return { rows: st.rows }
     return { rows: [] }
   })
 )
-vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => ({ query }) }))
+const release = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => ({ query, connect: async () => ({ query, on: () => {}, off: () => {}, release }) }) }))
 const send = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/shared/ecom-emails', () => ({ sendOnboardingReminderEmail: send, renderOnboardingReminderEmail: vi.fn() }))
 vi.mock('@/lib/email/recipient', () => ({
@@ -39,6 +41,7 @@ describe('runOnboardingReminders', () => {
     st.rows = []
     st.claim = true
     st.paused = false
+    st.busy = 0
     vi.stubEnv('SERVICE_AUTH_SECRET', 'test-secret')
     send.mockResolvedValue({ messageId: 'm1' })
   })
@@ -74,6 +77,31 @@ describe('runOnboardingReminders', () => {
     st.paused = true
     expect(await runOnboardingReminders(now)).toMatchObject({ window: true, paused: true, sent: 0 })
     expect(send).not.toHaveBeenCalled()
+  })
+
+  it('waits for a campaign run to end before it reads who is due, and gives its turn back', async () => {
+    vi.useFakeTimers()
+    try {
+      st.rows = [row('a')]
+      st.busy = 2
+      const run = runOnboardingReminders(now)
+      await vi.advanceTimersByTimeAsync(1_500)
+      expect(st.calls.some(c => c.sql.includes('FROM owners o'))).toBe(false)
+      // Asked twice, and no connection kept in between.
+      expect(release).toHaveBeenCalledTimes(2)
+      await vi.advanceTimersByTimeAsync(1_000)
+      expect(await run).toMatchObject({ sent: 1 })
+      expect(st.calls.at(-1)!.sql).toContain('pg_advisory_unlock')
+      expect(release).toHaveBeenCalledWith(false)
+
+      st.busy = Infinity
+      const never = expect(runOnboardingReminders(now)).rejects.toThrow('wait for the next hour')
+      await vi.advanceTimersByTimeAsync(120_000)
+      await never
+      expect(send).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('skips an owner another run already claimed', async () => {

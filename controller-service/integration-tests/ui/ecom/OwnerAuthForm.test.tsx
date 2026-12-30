@@ -2,11 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { ToastProvider } from '@/contexts/ToastContext'
 
-const m = vi.hoisted(() => ({ go: vi.fn(), track: vi.fn(), refresh: vi.fn(), abroad: false }))
+const m = vi.hoisted(() => ({ go: vi.fn(), track: vi.fn(), refresh: vi.fn(), abroad: false, back: vi.fn(), popup: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: m.refresh, push: vi.fn() }), usePathname: () => '/signin' }))
 vi.mock('@/components/auth/useLeaveTo', () => ({ useLeaveTo: () => ({ leaving: false, go: m.go }) }))
 vi.mock('@controller/lib/client/ecom-analytics', () => ({ trackOwnerAuth: m.track }))
-vi.mock('@/lib/client/google-oauth-popup', () => ({ consumeGoogleRedirect: () => null, openGoogleOAuthPopup: vi.fn() }))
+vi.mock('@/lib/client/google-oauth-popup', () => ({ consumeGoogleRedirect: m.back, openGoogleOAuthPopup: m.popup }))
 vi.mock('@controller/app/(ecom)/ecom/_visitor/Visitor', () => ({ useVisitorAbroad: () => m.abroad }))
 
 import OwnerAuthForm from '@controller/app/(ecom)/ecom/OwnerAuthForm'
@@ -29,10 +29,14 @@ const reply = (...answers: Array<[number, unknown]>) => {
 const sentTo = (f: ReturnType<typeof vi.fn>, i = 0) => [f.mock.calls[i][0], JSON.parse(f.mock.calls[i][1].body)]
 const field = () => screen.getByLabelText('Email or mobile number')
 const submit = (name: RegExp) => fireEvent.click(screen.getByRole('button', { name }))
+const box = () => screen.getByRole('checkbox', { name: /^I agree to the Privacy Policy and Terms & Conditions/ })
+const typeCode = () => fireEvent.change(screen.getByLabelText('6-digit code'), { target: { value: '123456' } })
+const ASK = 'Please accept the Privacy Policy and Terms & Conditions'
 
 describe('OwnerAuthForm', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    m.back.mockReturnValue(null)
     m.abroad = false
   })
   afterEach(() => vi.unstubAllGlobals())
@@ -160,10 +164,136 @@ describe('OwnerAuthForm', () => {
   it('a sign-up asks for the name above the one field', () => {
     reply()
     view({ mode: 'signup' })
+    fireEvent.click(box())
     fireEvent.change(field(), { target: { value: 'o@acme.test' } })
     submit(/^Continue$/)
     expect(screen.getByRole('alert')).toHaveTextContent('Enter your name')
     expect(screen.getByLabelText('Your name')).toBeInTheDocument()
+  })
+})
+
+describe('the terms of a new account', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    m.back.mockReturnValue(null)
+    m.abroad = false
+    sessionStorage.clear()
+    vi.stubEnv('NEXT_PUBLIC_GOOGLE_CLIENT_ID', 'client-1')
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  })
+
+  it('a sign-up has one box, unticked, whose links open the policy pages in a new tab', () => {
+    view({ mode: 'signup' })
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1)
+    expect(box()).not.toBeChecked()
+    for (const [name, href] of [['Privacy Policy', '/legal/privacy-policy'], ['Terms & Conditions', '/legal/terms-and-conditions']]) {
+      expect(screen.getByRole('link', { name })).toHaveAttribute('href', href)
+      expect(screen.getByRole('link', { name })).toHaveAttribute('target', '_blank')
+    }
+  })
+
+  it('without the tick neither the code nor Google starts, and the box says why', () => {
+    const f = reply()
+    view({ mode: 'signup' })
+    fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Priya' } })
+    fireEvent.change(field(), { target: { value: 'o@acme.test' } })
+    submit(/^Continue$/)
+    expect(screen.getByRole('alert')).toHaveTextContent(ASK)
+    fireEvent.click(box())
+    expect(screen.queryByRole('alert')).toBeNull()
+    fireEvent.click(box())
+    submit(/^Continue with Google$/)
+    expect(screen.getByRole('alert')).toHaveTextContent(ASK)
+    expect(box()).toHaveFocus()
+    expect(f).not.toHaveBeenCalled()
+    expect(m.popup).not.toHaveBeenCalled()
+  })
+
+  it('with the tick the code goes out and the account is made with it', async () => {
+    const f = reply([200, { message: 'OTP sent' }], [200, { message: 'Signed in' }])
+    view({ mode: 'signup' })
+    fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Priya' } })
+    fireEvent.change(field(), { target: { value: 'o@acme.test' } })
+    fireEvent.click(box())
+    submit(/^Continue$/)
+    await screen.findByText(/Enter the 6-digit code sent to/)
+    typeCode()
+    submit(/^Create account$/)
+    await waitFor(() => expect(m.go).toHaveBeenCalledWith('/onboard'))
+    expect(sentTo(f, 1)).toEqual(['/api/ecom/auth/verify-otp', { email: 'o@acme.test', otp: '123456', name: 'Priya', acceptTerms: true }])
+  })
+
+  it('the sign-in page has no box; a proven email without an account gets it before one is made', async () => {
+    const f = reply([200, { message: 'OTP sent' }], [200, { needTerms: true }], [200, { message: 'Signed in' }])
+    view()
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    fireEvent.change(field(), { target: { value: 'new@acme.test' } })
+    submit(/^Continue$/)
+    await screen.findByText(/Enter the 6-digit code sent to/)
+    typeCode()
+    submit(/^Sign in$/)
+    expect(await screen.findByRole('status')).toHaveTextContent('No account found for new@acme.test. Create one to continue.')
+    submit(/^Create account$/)
+    expect(screen.getByRole('alert')).toHaveTextContent(ASK)
+    expect(f).toHaveBeenCalledTimes(2)
+    fireEvent.click(box())
+    submit(/^Create account$/)
+    await waitFor(() => expect(m.go).toHaveBeenCalledWith('/dashboard'))
+    expect(sentTo(f, 2)).toEqual(['/api/ecom/auth/verify-otp', { email: 'new@acme.test', otp: '123456', acceptTerms: true }])
+  })
+
+  it('the tick is still there when the page comes back from Google', async () => {
+    m.popup.mockReturnValue(new Promise(() => {}))
+    const { unmount } = view({ mode: 'signup' })
+    // Two loads of a mocked module at once give the second the real one, so the page's own comes first.
+    await waitFor(() => expect(m.back).toHaveBeenCalled())
+    fireEvent.click(box())
+    submit(/^Continue with Google$/)
+    await waitFor(() => expect(m.popup).toHaveBeenCalled())
+    unmount()
+    m.back.mockReturnValueOnce({ accessToken: 'tok', error: null })
+    const f = reply([200, { message: 'Signed in' }])
+    view({ mode: 'signup' })
+    await waitFor(() => expect(m.go).toHaveBeenCalledWith('/onboard'))
+    expect(sentTo(f)).toEqual(['/api/ecom/auth/google', { accessToken: 'tok', acceptTerms: true }])
+  })
+
+  it('Google with an email no account has: the box first, then the same token again', async () => {
+    m.back.mockReturnValueOnce({ accessToken: 'tok', error: null })
+    const f = reply([200, { needTerms: true, email: 'new@acme.test' }], [200, { message: 'Signed in' }])
+    view()
+    expect(await screen.findByRole('status')).toHaveTextContent('No account found for new@acme.test.')
+    fireEvent.click(box())
+    submit(/^Create account$/)
+    await waitFor(() => expect(m.go).toHaveBeenCalledWith('/dashboard'))
+    expect(sentTo(f)).toEqual(['/api/ecom/auth/google', { accessToken: 'tok', acceptTerms: false }])
+    expect(sentTo(f, 1)).toEqual(['/api/ecom/auth/google', { accessToken: 'tok', acceptTerms: true }])
+    expect(m.track).toHaveBeenCalledWith('signin', 'google')
+  })
+
+  it('a new number: the box comes with the email code', async () => {
+    const f = reply([200, { message: 'OTP sent' }], [200, { needEmail: true, ticket: 't-1' }], [200, { message: 'OTP sent' }], [200, { needTerms: true }], [200, { message: 'Signed in' }])
+    view()
+    fireEvent.change(field(), { target: { value: '98765 43210' } })
+    submit(/^Continue$/)
+    await screen.findByText(/Enter the 6-digit code sent to/)
+    typeCode()
+    submit(/^Sign in$/)
+    fireEvent.change(await screen.findByLabelText('Email'), { target: { value: 'new@acme.test' } })
+    submit(/^Send code$/)
+    await screen.findByText(/Enter the 6-digit code sent to/)
+    typeCode()
+    submit(/^Sign in$/)
+    expect(await screen.findByRole('status')).toHaveTextContent('No account found for new@acme.test.')
+    submit(/^Create account$/)
+    expect(screen.getByRole('alert')).toHaveTextContent(ASK)
+    fireEvent.click(box())
+    submit(/^Create account$/)
+    await waitFor(() => expect(m.go).toHaveBeenCalledWith('/dashboard'))
+    expect(sentTo(f, 4)).toEqual(['/api/ecom/auth/phone/email/verify', { ticket: 't-1', email: 'new@acme.test', code: '123456', acceptTerms: true }])
   })
 })
 

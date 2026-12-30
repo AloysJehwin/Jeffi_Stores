@@ -54,6 +54,10 @@ describe('placeFloating', () => {
     expect(p.room).toBe(800 - 8 - 120 - 6)
   })
 
+  it('reports no more room than the screen has, however far off it the trigger is', () => {
+    expect(placeFloating({ top: 900, left: 100, width: 50, height: 20 }, menu, vp)).toMatchObject({ side: 'top', room: 800 - 16 })
+  })
+
   it('centres and places on the left/right sides', () => {
     expect(placeFloating({ top: 100, left: 400, width: 100, height: 20 }, menu, vp, { placement: 'bottom' }).left).toBe(350)
     const r = placeFloating({ top: 300, left: 100, width: 40, height: 40 }, menu, vp, { placement: 'right-start' })

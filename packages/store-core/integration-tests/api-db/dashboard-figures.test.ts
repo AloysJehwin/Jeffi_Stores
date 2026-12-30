@@ -145,8 +145,9 @@ describe.skipIf(!API_DB_ENABLED)('the dashboard figures (real DB)', () => {
       })
 
       it('compares each week with the same days 90 days before: an order a day all along makes two equal lines', async () => {
+        // Days are taken off the store's clock: off the timestamp, midnight before a change of the clocks would be 1 am.
         await sql(`INSERT INTO orders (order_number, status, payment_status, subtotal, total_amount, source, created_at)
-                   SELECT 'DASH-${tag}-d' || d, 'confirmed', 'paid', 100, 100, 'online', ${storeTime(0)} - d * INTERVAL '1 day' FROM generate_series(0, 179) d`)
+                   SELECT 'DASH-${tag}-d' || d, 'confirmed', 'paid', 100, 100, 'online', (${storeTime(0)} AT TIME ZONE ${TZ} - d * INTERVAL '1 day') AT TIME ZONE ${TZ} FROM generate_series(0, 179) d`)
         const { trend, trendPrev } = await q.getDashboardAnalytics('90d')
         expect(trendPrev.map(p => p.orders)).toEqual(trend.map(p => p.orders))
         expect(trend.reduce((n, p) => n + p.orders, 0)).toBe(90)

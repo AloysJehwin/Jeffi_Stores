@@ -15,6 +15,8 @@ vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => pool }))
 vi.mock('@/lib/shared/message-log', () => ({ logMessage: vi.fn() }))
 const ai = vi.hoisted(() => ({ aiChat: vi.fn<(...a: any[]) => any>() }))
 vi.mock('@/lib/shared/ai-client', () => ai)
+const news = vi.hoisted(() => ({ stopWhatsAppNews: vi.fn() }))
+vi.mock('@controller/lib/ecom/whatsapp-opt-in', () => news)
 
 import { handleOwnerChat, handleOwnerEmail, handleOwnerWhatsApp } from '@controller/lib/owner-support/inbound'
 import { DRAFT_FEATURE, draftReply } from '@controller/lib/owner-support/ai-draft'
@@ -45,6 +47,13 @@ describe('handleOwnerWhatsApp', () => {
     store.addOwnerMessage.mockResolvedValue(null)
     expect(await handleOwnerWhatsApp(wa)).toBeNull()
     expect(await handleOwnerWhatsApp({ ...wa, text: '   ' })).toBeNull()
+    expect(news.stopWhatsAppNews).not.toHaveBeenCalled()
+  })
+
+  it('STOP ends our WhatsApp news and still reaches the inbox', async () => {
+    store.findOwnerByPhone.mockResolvedValue(null)
+    expect(await handleOwnerWhatsApp({ ...wa, text: 'Stop' })).toEqual({ conversationId: 'c-1', message: msg })
+    expect(news.stopWhatsAppNews).toHaveBeenCalledWith('+919876543210')
   })
 })
 

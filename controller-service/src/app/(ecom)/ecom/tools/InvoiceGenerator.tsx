@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import DatePicker from '@/components/ui/DatePicker'
+import Select from '@/components/ui/Select'
 import { computeInvoice, isGstin, stateOfGstin, STATES } from './_lib/invoice'
 import { amountInWords, inr, parseNum } from './_lib/money'
 import { Field, Group, Panel, Row, inputCls, primaryBtn, quietBtn } from './ToolUi'
@@ -30,7 +32,7 @@ export default function InvoiceGenerator() {
       const raw = localStorage.getItem(STORE_KEY)
       if (raw) setSeller({ ...BLANK, ...JSON.parse(raw) })
     } catch {}
-    setDate(new Date().toISOString().slice(0, 10))
+    setDate(new Date().toLocaleDateString('en-CA'))
     setLoaded(true)
   }, [])
   useEffect(() => {
@@ -65,10 +67,15 @@ export default function InvoiceGenerator() {
           </Field>
           <Field label={t('tools.invoice.state')}>
             {p => (
-              <select {...p} className={inputCls} value={value.state} onChange={e => patch({ state: e.target.value })}>
-                <option value="">{t('tools.invoice.chooseState')}</option>
-                {STATES.map(s => <option key={s.code} value={s.code}>{s.name} ({s.code})</option>)}
-              </select>
+              <Select
+                {...p}
+                className="w-full"
+                triggerClassName={`${inputCls} flex items-center justify-between text-start`}
+                value={value.state}
+                onChange={state => patch({ state })}
+                options={[{ value: '', label: t('tools.invoice.chooseState') }, ...STATES.map(s => ({ value: s.code, label: `${s.name} (${s.code})` }))]}
+                searchable
+              />
             )}
           </Field>
         </div>
@@ -92,7 +99,7 @@ export default function InvoiceGenerator() {
               {p => <input {...p} className={inputCls} autoComplete="off" placeholder="INV-001" value={number} onChange={e => setNumber(e.target.value)} />}
             </Field>
             <Field label={t('tools.invoice.date')}>
-              {p => <input {...p} className={`${inputCls} max-md:h-control max-md:py-0`} type="date" value={date} onChange={e => setDate(e.target.value)} />}
+              {p => <DatePicker {...p} className="w-full" triggerClassName={`${inputCls} max-md:h-control max-md:py-0 max-md:text-[16px] md:text-base`} value={date} onChange={setDate} clearable />}
             </Field>
           </div>
         </Group>

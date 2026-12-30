@@ -72,6 +72,24 @@ export function whyNot(c: PlatformCoupon, o: CouponOwner, claims: number, now = 
   return null
 }
 
+/** A rule of the coupon's own that keeps somebody out, however many still have it. */
+export type CouponMiss = Extract<CouponRefusal, 'notForYou' | 'region' | 'notNew'>
+
+/** Whether a person could take the coupon, for campaigns that send its code; null when they can. Somebody without an account can, unless it names others. */
+export async function couponMisses(c: PlatformCoupon, ownerIds: string[], addresses: string[]): Promise<CouponMiss | null> {
+  if (!c.emails && c.region === 'any' && c.audience !== 'new') return null
+  let miss: CouponMiss | null = null
+  for (const id of ownerIds) {
+    const owner = await couponOwner(id, controlPlanePool())
+    if (!owner) continue
+    const why = whyNot(c, owner, 0)
+    if (why !== 'notForYou' && why !== 'region' && why !== 'notNew') return null
+    miss ??= why
+  }
+  if (miss || !c.emails) return miss
+  return c.emails.some(e => addresses.includes(e.toLowerCase())) ? null : 'notForYou'
+}
+
 const CLAIMS = `SELECT c.id, c.usable_until, p.code, p.benefits,
     COALESCE(jsonb_object_agg(u.benefit, u.state) FILTER (WHERE u.id IS NOT NULL), '{}'::jsonb) AS uses
   FROM platform_coupon_claims c JOIN platform_coupons p ON p.id = c.coupon_id

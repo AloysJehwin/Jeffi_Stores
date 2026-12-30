@@ -7,7 +7,8 @@ import { useBarePathname } from '@/components/i18n/LocaleRouting'
 import { useAuth } from '@/contexts/AuthContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 
-export default function PolicyConsentGate() {
+/** Asks a signed-in customer to accept the policies. `children` (the cookie question) wait until that is answered. */
+export default function PolicyConsentGate({ children }: { children?: ReactNode }) {
   const t = useTranslations('account')
   const { user, refreshUser } = useAuth()
   const pathname = useBarePathname()
@@ -29,7 +30,7 @@ export default function PolicyConsentGate() {
     }
   }, [open])
 
-  if (!open || !user) return null
+  if (!open || !user) return <>{children}</>
 
   const isLegacy = user.policiesAcceptedVersion != null
   const portal = user.isBusiness ? 'business' : 'customer'

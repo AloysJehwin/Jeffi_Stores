@@ -3,7 +3,7 @@
 // India's PIN rule and state list stay where they already live (zIndianPin, gst.ts, the PIN lookup), so its row lists
 // fields only. Client-safe: no zod and no server imports, so forms and routes read the same table.
 
-import { COUNTRIES, DEFAULT_LOCALE, countryInfo, countryName, formatList } from '@jeffi/i18n'
+import { COUNTRIES, COUNTRY_ALIASES, DEFAULT_LOCALE, countryInfo, countryName, formatList } from '@jeffi/i18n'
 
 export interface AddressFormat {
   country: string
@@ -151,7 +151,6 @@ export function addressFormat(country: string): AddressFormat {
 }
 
 const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase()
-const ALIASES: Record<string, string> = { UK: 'GB', USA: 'US', UAE: 'AE' }
 let byName: Map<string, string> | null = null
 
 /** ISO code for a code or English name ('de', 'Germany', 'UK' give DE, DE, GB); null when unknown. */
@@ -160,7 +159,7 @@ export function countryCodeFor(value: string | null | undefined): string | null 
   if (!v) return null
   const upper = v.toUpperCase()
   if (countryInfo(upper)) return upper
-  if (Object.prototype.hasOwnProperty.call(ALIASES, upper)) return ALIASES[upper]
+  if (Object.prototype.hasOwnProperty.call(COUNTRY_ALIASES, upper)) return COUNTRY_ALIASES[upper]
   if (!byName) byName = new Map(Object.values(COUNTRIES).map((c): [string, string] => [fold(c.english), c.code]))
   return byName.get(fold(v)) ?? null
 }

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-vi.mock('../src/db.js', () => ({ db: { query: vi.fn() } }))
+vi.mock('../src/db.js', () => ({ db: { query: vi.fn(async () => ({ rows: [] })) } })) // no marks: the catalog as it is
 vi.mock('../src/pools.js', () => ({ poolsForTenant: vi.fn() }))
 vi.mock('../src/leader.js', () => ({ onlyLeader: (run: () => unknown) => run }))
 vi.mock('../src/providers/policy.js', () => ({ messagingProvider: vi.fn(async () => 'meta') }))

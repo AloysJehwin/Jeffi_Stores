@@ -8,6 +8,7 @@ import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useShopperPrices } from '@/components/visitor/useShopperPrices'
 import LocaleLink from '@/components/i18n/LocaleLink'
+import DatePicker from '@/components/ui/DatePicker'
 import { METHOD_FIELDS, methodNotes, payeeLabelKey, type PayeeField, type PublicManualMethod } from '@/lib/payments/manual-methods/catalog'
 import { normalizeReference, REFERENCE_MAX, referenceOk } from '@/lib/payments/manual-methods/reference'
 import { BankTransferLoading } from './BankTransferClient'
@@ -43,8 +44,8 @@ export interface PayCode {
 }
 
 const ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf'
-const btnPrimary = 'ui-btn inline-flex h-11 max-md:h-control w-full items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50'
-const btnGhost = 'ui-btn inline-flex h-11 max-md:h-control w-full items-center justify-center gap-2 rounded-lg border border-border-default px-4 text-sm font-medium text-foreground hover:bg-surface-secondary'
+const btnPrimary = 'ui-btn inline-flex min-h-11 max-md:min-h-control w-full items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 py-1 text-center text-sm font-semibold text-white hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50'
+const btnGhost = 'ui-btn inline-flex min-h-11 max-md:min-h-control w-full items-center justify-center gap-2 rounded-lg border border-border-default px-4 py-1 text-center text-sm font-medium text-foreground hover:bg-surface-secondary'
 const frame = 'ui-card mx-auto w-full max-w-lg rounded-xl border border-border-default bg-surface-elevated'
 const field = 'h-11 max-md:h-control w-full rounded-lg border border-border-secondary bg-surface px-3 text-sm text-foreground placeholder:text-foreground-muted focus:border-transparent focus:outline-none focus:ring-2 focus:ring-accent-500'
 const label = 'mb-1 block text-sm font-medium text-foreground-secondary'
@@ -265,7 +266,7 @@ export default function ManualPayClient({ orderId, orderHref, headers }: { order
     <div className={frame}>
       <div className="flex items-center gap-2 border-b border-border-default px-4 py-3 sm:px-6">
         <Wallet className="h-5 w-5 shrink-0 text-foreground-muted" aria-hidden />
-        <h1 className="ui-heading min-w-0 truncate text-sm font-semibold text-foreground">{t('manualPay.title', { method: method.name })}</h1>
+        <h1 className="ui-heading min-w-0 break-words text-sm font-semibold text-foreground">{t('manualPay.title', { method: method.name })}</h1>
       </div>
 
       <div className="space-y-5 p-4 sm:p-6">
@@ -294,18 +295,19 @@ export default function ManualPayClient({ orderId, orderHref, headers }: { order
             <input id={`${uid}-ref`} value={reference} onChange={e => setReference(e.target.value)} maxLength={isIndia ? 100 : REFERENCE_MAX} autoComplete="off" spellCheck={false} aria-describedby={`${uid}-ref-hint`} className={`ui-input ${field} font-mono`} />
             <p id={`${uid}-ref-hint`} className="mt-1 text-xs text-foreground-muted">{t('manualPay.referenceHint', { method: method.name })}</p>
           </div>
-          <div className="grid grid-cols-2 items-end gap-3">
-            <div>
+          {/* Side by side while the date's words fit ("26 de dez. de 2026"), else one below the other. */}
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="min-w-[8rem] flex-1">
               <label htmlFor={`${uid}-amount`} className={label}>
                 {t('manualPay.amountField')}
               </label>
               <input id={`${uid}-amount`} value={amount ?? plain} onChange={e => setAmount(e.target.value)} inputMode="decimal" autoComplete="off" className={`ui-input ${field} tabular-nums`} />
             </div>
-            <div>
+            <div className="min-w-fit flex-1">
               <label htmlFor={`${uid}-date`} className={label}>
                 {t('manualPay.dateLabel')}
               </label>
-              <input id={`${uid}-date`} type="date" value={paidOn} max={today()} onChange={e => setPaidOn(e.target.value)} className={`ui-input ${field}`} />
+              <DatePicker id={`${uid}-date`} className="w-full" triggerClassName={`ui-input ${field} max-md:text-[16px]`} value={paidOn} max={today()} onChange={setPaidOn} />
             </div>
           </div>
 

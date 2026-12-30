@@ -26,6 +26,8 @@ const AVAILABLE: Record<string, Action[]> = {
   completed: [],
   cancelled: [],
 }
+/** A scenario is only on or off: no start time to pick, nothing to cancel or copy. */
+const SCENARIO: Record<string, Action[]> = { draft: ['schedule'], scheduled: ['pause'], running: ['pause'], paused: ['resume'] }
 const ICON = { schedule: Play, send_now: Send, pause: Pause, resume: Play, cancel: XCircle, duplicate: Copy }
 
 // i18n-keys: controller.marketing.campaigns.view.actions.*
@@ -39,7 +41,8 @@ export default function CampaignViewClient({ id, name = '' }: { id: string; name
   const [tab, setTab] = useState<'insights' | 'recipients' | 'test'>('insights')
   const [refresh, setRefresh] = useState(0)
   const { data, error } = useLoad<Loaded>(`${API}/${id}?r=${refresh}`)
-  const back = { href: HOME, label: t('campaigns.title') }
+  const scenario = !!data?.campaign.scenario
+  const back = { href: scenario ? `${HOME}?tab=scenarios` : HOME, label: t('campaigns.title') }
 
   if (error || !data) {
     return (
@@ -65,7 +68,7 @@ export default function CampaignViewClient({ id, name = '' }: { id: string; name
     const r = await api<{ campaign: Campaign }>(`${API}/${id}/action`, { method: 'POST', json: { action } })
     if (!r.ok) return showToast(r.data.error || t('campaigns.common.failed'), 'error')
     if (action === 'duplicate') return router.push(`${HOME}/${r.data.campaign.id}/edit`)
-    showToast(t(`campaigns.view.done.${action}`), 'success')
+    showToast(scenario && action !== 'pause' ? t('campaigns.scenarios.done.on') : t(`campaigns.view.done.${action}`), 'success')
     setRefresh(n => n + 1)
   }
 
@@ -74,24 +77,25 @@ export default function CampaignViewClient({ id, name = '' }: { id: string; name
     if (!ok) return
     const r = await api(`${API}/${id}`, { method: 'DELETE' })
     if (!r.ok) return showToast(r.data.error || t('campaigns.common.failed'), 'error')
-    router.push(HOME)
+    router.push(back.href)
   }
 
   const editable = ['draft', 'scheduled', 'paused'].includes(c.status)
   const channels = [...new Set(c.steps.flatMap(stepChannels))]
   // Readers get no actions, as before; the main one is whichever starts or restarts sending.
-  const available = canWrite ? (AVAILABLE[c.status] ?? []) : []
+  const available = canWrite ? ((scenario ? SCENARIO : AVAILABLE)[c.status] ?? []) : []
   const main = available.find(a => a === 'send_now' || a === 'schedule' || a === 'resume')
-  const action = (a: Action): KitAction => ({ key: a, label: t(`campaigns.view.actions.${a}`), icon: ICON[a], danger: a === 'cancel', onClick: () => act(a) })
+  const label = (a: Action) => (scenario && a !== 'pause' ? t('campaigns.scenarios.actions.on') : t(`campaigns.view.actions.${a}`))
+  const action = (a: Action): KitAction => ({ key: a, label: label(a), icon: ICON[a], danger: a === 'cancel', onClick: () => act(a) })
   const rest = available.filter(a => a !== main)
   // Cancel and Delete last, away from the harmless ones (on a phone they are rows of "…").
   const secondary: KitAction[] = canWrite
     ? [
         ...rest.filter(a => a !== 'cancel').map(action),
         ...(editable ? [{ key: 'edit', label: t('campaigns.view.actions.edit'), icon: Pencil, href: `${HOME}/${id}/edit` }] : []),
-        action('duplicate'),
+        ...(scenario ? [] : [action('duplicate')]),
         ...rest.filter(a => a === 'cancel').map(action),
-        ...(c.status !== 'running' ? [{ key: 'delete', label: t('campaigns.view.actions.delete'), icon: Trash2, danger: true, onClick: remove }] : []),
+        ...(c.status !== 'running' && !(scenario && c.started_at) ? [{ key: 'delete', label: t('campaigns.view.actions.delete'), icon: Trash2, danger: true, onClick: remove }] : []),
       ]
     : []
   return (
@@ -104,9 +108,10 @@ export default function CampaignViewClient({ id, name = '' }: { id: string; name
         states={<StatusBadge status={c.status} map={campaignStatusMap(t)} />}
       />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-foreground-muted">
-        <span>{t(`campaigns.kinds.${c.kind}`)}</span>
+        <span>{scenario ? t('campaigns.scenarios.one') : t(`campaigns.kinds.${c.kind}`)}</span>
         <span>{t('campaigns.view.steps', { n: c.steps.length })}</span>
         <span>{channels.map(ch => t(`campaigns.channels.${ch}`)).join(' · ')}</span>
+        {c.daily_limit && <span>{t('campaigns.view.perDay', { n: c.daily_limit })}</span>}
         {c.start_at && <span>{t('campaigns.view.startAt', { when: when(c.start_at) })}</span>}
         {c.last_run_at && <span>{t('campaigns.view.lastRun', { when: when(c.last_run_at) })}</span>}
         {c.segment_id && <Link href={`${HOME}/segments/${c.segment_id}`} className="text-accent-600 hover:underline">{t('campaigns.view.segment')}</Link>}
@@ -130,7 +135,7 @@ export default function CampaignViewClient({ id, name = '' }: { id: string; name
           { id: 'test', label: t('campaigns.view.tabs.test') },
         ]}
       />
-      {tab === 'insights' && <InsightsPanel id={id} refresh={refresh} />}
+      {tab === 'insights' && <InsightsPanel id={id} refresh={refresh} coupon={c.steps.some(s => s.coupon)} />}
       {tab === 'recipients' && <RecipientsPanel id={id} refresh={refresh} />}
       {tab === 'test' && (
         <div className="space-y-4">

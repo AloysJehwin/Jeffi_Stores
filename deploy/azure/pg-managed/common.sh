@@ -31,16 +31,35 @@ dry() { if $APPLY; then return 1; fi; echo "   (dry run: $*)"; }
 gate() { if $APPLY; then die "$*"; fi; echo "   WOULD STOP with --apply: $*" >&2; }
 kc() { kubectl -n jeffi "$@"; }
 kget() { kubectl --request-timeout=30s -n jeffi get "$@"; }
+# A read, or a write that sets again what it set, tried 3 times 10 s apart when it fails within 5 min (a cut connection,
+# not a wait of its own running out): a slow phase of the network must not end a step of the freeze. Prints the output
+# of the attempt that worked. In a function the call that counts must come last: set -e does not hold inside.
+again() {
+  local i t out
+  for i in 1 2 3; do
+    t=$SECONDS
+    if out=$("$@"); then
+      [ -z "$out" ] || printf '%s\n' "$out"
+      return 0
+    fi
+    [ "$i" -lt 3 ] && [ $((SECONDS - t)) -lt 300 ] || return 1
+    echo "   (no answer, again in 10 s: $1 ${2:-} ${3:-})" >&2
+    sleep 10
+  done
+}
 note() { echo "$1=$2" >> "$RUN_DIR/state.txt"; }
 state() { sed -n "s/^$1=//p" "${2:-$RUN_DIR}/state.txt" 2>/dev/null | tail -1; }
 step_done() { grep -q "^$1 " "${2:-$RUN_DIR}/done.txt" 2>/dev/null; }
+
+# The line as typed, without escape sequences and control characters: a scroll in tmux types arrow keys into it.
+typed() { printf '%s' "$1" | LC_ALL=C sed -e $'s#\033\\[[0-?]*[ -/]*[@-~]##g' -e $'s#\033[NO][@-~]##g' | LC_ALL=C tr -d '\001-\037\177'; }
 
 # Typed confirmation before a step that changes something live: the step's word, not a bare yes. No --yes.
 confirm_typed() { # <word> <what happens>
   [ -t 0 ] || die "needs a terminal for the typed confirmation"
   echo "About to: $2"
   local a; read -r -p "Type '$1' to continue: " a
-  [ "$a" = "$1" ] || die "not confirmed, stopped"
+  [ "$(typed "$a")" = "$1" ] || die "not confirmed, stopped"
 }
 
 # lib.sh helpers (KV, in_cluster, role_password, ...) in a fresh bash with FLAGSHIP_DB fixed: <pod|managed> <code>
@@ -50,8 +69,9 @@ lib_run() {
 kv_value() { az keyvault secret show --vault-name "$AZ_KEY_VAULT" --name "$1" --query value -o tsv; }
 kv_has() { az keyvault secret list --vault-name "$AZ_KEY_VAULT" --query "[?name=='$1'].name" -o tsv | grep -qx "$1"; }
 kv_target() { az keyvault secret show --vault-name "$AZ_KEY_VAULT" --name "$FLAGSHIP_DB_SECRET" --query value -o tsv 2>/dev/null || echo pod; }
+kv_is() { [ "$(kv_target)" = "$1" ]; }
 kv_set_target() { # <pod|managed>: not a secret, just the switch every script reads (deploy/k8s/db/target.sh)
-  az keyvault secret set --vault-name "$AZ_KEY_VAULT" --name "$FLAGSHIP_DB_SECRET" --value "$1" \
+  again az keyvault secret set --vault-name "$AZ_KEY_VAULT" --name "$FLAGSHIP_DB_SECRET" --value "$1" \
     --content-type text/plain --tags set-by="pg-managed/$NAME" run="$RUN_ID" -o none
   echo "   $FLAGSHIP_DB_SECRET=$1"
 }
@@ -59,6 +79,20 @@ kv_set_target() { # <pod|managed>: not a secret, just the switch every script re
 kv_sync_db() { # <pod|managed>
   if $APPLY; then env -u AZ_PG_HOST FLAGSHIP_DB="$1" bash "$REPO/deploy/azure/kv-sync.sh" --azure-db --apply
   else env -u AZ_PG_HOST FLAGSHIP_DB="$1" bash "$REPO/deploy/azure/kv-sync.sh" --azure-db; fi
+}
+# kv_sync_db --apply, then its dry run must read 'already set' for every service secret: kv-sync.sh skips a read that
+# failed and exits 0, which would leave that service on the old address. Written again up to 3 times.
+kv_point_db() { # <pod|managed>
+  local i n out
+  n=$(set -- $(sed -n 's/^AZ_DB_SECRETS="\(.*\)"$/\1/p' "$REPO/deploy/azure/kv-sync.sh"); echo $#)
+  for i in 1 2 3; do
+    kv_sync_db "$1" || true
+    out=$(env -u AZ_PG_HOST FLAGSHIP_DB="$1" bash "$REPO/deploy/azure/kv-sync.sh" --azure-db 2>&1 || true)
+    if [ "$(printf '%s\n' "$out" | grep -c ': already set$')" = "$n" ]; then echo "all $n service secrets point at $1"; return 0; fi
+    [ "$i" = 3 ] || { echo "   (not every service secret points at $1 yet: again in 10 s)" >&2; sleep 10; }
+  done
+  printf '%s\n' "$out" >&2
+  return 1
 }
 server_state() { az postgres flexible-server show -g "$AZ_RG" -n "$PG_SERVER" --query state -o tsv 2>/dev/null || true; }
 image_of() { kget deploy "$1" -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null || true; }
@@ -83,10 +117,17 @@ refreeze() { # <state file>
   local kind ns name val
   while read -r kind ns name val; do
     case $kind in
-      cronjob) kubectl -n "$ns" patch cronjob "$name" --type merge -p '{"spec":{"suspend":true}}' >/dev/null < /dev/null ;;
-      deploy) kubectl -n "$ns" scale "deploy/$name" --replicas=0 >/dev/null < /dev/null ;;
+      cronjob) again kubectl -n "$ns" patch cronjob "$name" --type merge -p '{"spec":{"suspend":true}}' >/dev/null < /dev/null ;;
+      deploy) again kubectl -n "$ns" scale "deploy/$name" --replicas=0 >/dev/null < /dev/null ;;
     esac
   done < "$1"
+}
+# A freeze cut half way, completed. freeze.sh records the jeffi Deployments before it stops anything, so a record
+# without them stopped nothing: set aside, frozen anew. A full record is applied again.
+finish_freeze() { # <state file>
+  if grep -q '^deploy jeffi ' "$1" 2>/dev/null; then refreeze "$1"; return; fi
+  [ ! -e "$1" ] || mv "$1" "$1.partial-$(date +%H%M%S)"
+  freeze on "$1"
 }
 # The platform first, from the freeze's record, so the stores' copied secrets are rewritten before any store starts. The
 # cron runner waits for freeze off, which starts it last.
@@ -94,13 +135,13 @@ thaw_platform() { # <freeze state file>
   local kind ns name val
   while read -r kind ns name val; do
     [ "$kind" = deploy ] && [ "$ns" = jeffi ] && [ "$name" != jeffi-stores-cron-runner ] || continue
-    kc scale "deploy/$name" --replicas="${val:-1}" >/dev/null < /dev/null
+    again kc scale "deploy/$name" --replicas="${val:-1}" >/dev/null < /dev/null
     echo "   jeffi/$name: ${val:-1}"
   done < "$1"
-  kc rollout status "deploy/$CTRL" --timeout=600s < /dev/null
+  again kc rollout status "deploy/$CTRL" --timeout=600s < /dev/null
 }
 # Each store's shared objects (config and the secrets copied from Key Vault) re-applied by the running controller.
-reconcile_stores() { lib_run pod 'in_cluster reconcile_k8s "/api/internal/provisioning/reconcile-k8s?part=shared"'; }
+reconcile_stores() { again lib_run pod 'in_cluster reconcile_k8s "/api/internal/provisioning/reconcile-k8s?part=shared"'; }
 # smoke.sh per service, at the commit its flagship Deployment runs (images are tagged local-<sha>).
 smoke_all() {
   local s d img sha bad=0

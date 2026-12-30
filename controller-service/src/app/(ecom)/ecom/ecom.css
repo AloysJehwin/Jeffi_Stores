@@ -168,7 +168,7 @@
 
 /* Shape language: pill buttons, rounded inputs */
 .ecom-scope button:not(.org-square):not([class*='rounded']) { border-radius: 9999px; }
-.ecom-scope input:not([type='checkbox']):not([type='radio']), .ecom-scope select, .ecom-scope textarea { border-radius: 0.75rem; }
+.ecom-scope input:not([type='checkbox']):not([type='radio']), .ecom-scope select, .ecom-scope textarea, .ecom-scope [data-datepicker-trigger] { border-radius: 0.75rem; }
 
 /* Every single-line field is one height, whatever padding its classes carry: typed inputs (the phone number too), select
    triggers and date-picker triggers (.field-xs ones stay compact, as in the admin). Textareas still grow with their rows.

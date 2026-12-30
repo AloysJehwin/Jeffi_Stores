@@ -111,7 +111,8 @@ describe('SubscribeOption subscribe mode', () => {
   it('navigates to /subscribe with interval and qty', async () => {
     render(<Harness />)
     fireEvent.click(screen.getByRole('tab', { name: 'Subscribe' }))
-    fireEvent.change(screen.getByLabelText('Quantity per cycle'), { target: { value: '3' } })
+    fireEvent.click(screen.getByLabelText('Quantity per cycle'))
+    fireEvent.click(screen.getByRole('option', { name: '3' }))
     await waitFor(() => expect(screen.getByTestId('subscribe-quote').textContent).toContain('₹'))
     fireEvent.click(screen.getByRole('button', { name: 'Subscribe' }))
     expect(push).toHaveBeenCalledWith('/subscribe?product=p1&interval=monthly&qty=3')

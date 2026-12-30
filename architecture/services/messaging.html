@@ -51,6 +51,7 @@
 <tr><td><code>POST /messages/bulk</code></td><td>Create a bulk job. A background worker sends its items.</td></tr>
 <tr><td><code>POST /push</code></td><td>Send an app push notification.</td></tr>
 <tr><td><code>GET|POST /templates</code>, <code>/v2/templates</code>, <code>/v2/settings</code></td><td>Read and edit templates and the API template settings.</td></tr>
+<tr><td><code>PUT /v2/templates/:id/stores</code></td><td>Give one of the platform's templates to every store, or take it back. Controller only.</td></tr>
 <tr><td><code>/wa/submit-approval</code>, <code>/wa/sync-approval</code>, <code>/wa/meta/templates</code></td><td>Submit WhatsApp templates for approval and sync their status.</td></tr>
 <tr><td><code>POST /system-templates/install</code></td><td>Copy the seed catalogue and its translations into a tenant. Internal callers only.</td></tr>
 <tr><td><code>GET /s/{code}</code></td><td>Short link redirect. Public.</td></tr>

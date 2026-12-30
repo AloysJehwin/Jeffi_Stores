@@ -37,9 +37,9 @@ export default function Footer({ cookieConsent = false, photoCredits }: { cookie
     <footer data-footer-strip className="bg-secondary-800 text-white">
       <div className="container mx-auto px-4 pt-3 sm:pt-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <div className="flex flex-col lg:flex-row lg:justify-between gap-2 sm:gap-4 lg:gap-10">
-          {/* Brand, contact and the language choice side by side. */}
-          <div className="flex items-start justify-between gap-3 min-w-0 lg:max-w-md">
-            <div className="min-w-0">
+          {/* Brand, contact and the language choice side by side; a long language name goes below, so the brand stays whole. */}
+          <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 min-w-0 lg:max-w-md">
+            <div className="min-w-[8rem] flex-1">
               <div className="flex items-center gap-1.5 sm:gap-2.5">
                 {identity.logoUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element

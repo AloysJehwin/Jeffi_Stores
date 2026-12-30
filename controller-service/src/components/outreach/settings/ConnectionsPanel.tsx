@@ -5,10 +5,11 @@ import { Pencil, Plus, Trash2, X, Zap } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { api, Badge } from '@/components/admin/kit/core'
 import AdminSelect from '@/components/admin/AdminSelect'
-import { FormButton, FormField, TextInput } from '@/components/admin/kit/form'
+import { FormButton, FormField, TextInput, fieldInputCls } from '@/components/admin/kit/form'
 import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import IconButton from '@/components/ui/IconButton'
+import SuggestInput from '@/components/ui/SuggestInput'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { textKey } from '../workflows/node-text'
 import { WF_API } from '../workflows/types'
@@ -147,19 +148,15 @@ export default function ConnectionsPanel() {
           </FormField>
           {slots.map((slot, i) => (
             <FormField key={slot} label={tc('slotLabel', { slot: tc(`slots.${slot}`) })} htmlFor={`conn-secret-${i}`} hint={tc('slotHint')}>
-              <TextInput
+              <SuggestInput
                 id={`conn-secret-${i}`}
-                list="conn-secret-names"
+                suggestions={available}
                 value={draft.secretNames[i] ?? ''}
-                onChange={e => setDraft({ ...draft, secretNames: draft.secretNames.map((n, j) => (j === i ? e.target.value.toUpperCase() : n)) })}
+                onChange={v => setDraft({ ...draft, secretNames: draft.secretNames.map((n, j) => (j === i ? v.toUpperCase() : n)) })}
+                inputClassName={fieldInputCls}
               />
             </FormField>
           ))}
-          <datalist id="conn-secret-names">
-            {available.map(n => (
-              <option key={n} value={n} />
-            ))}
-          </datalist>
           {!isGoogle && (
             <FormField label={tc('baseUrl')} htmlFor="conn-base" hint={tc('baseUrlHint')}>
               <TextInput id="conn-base" value={draft.settings.baseUrl ?? ''} placeholder="https://api.example.com" onChange={e => setSetting('baseUrl', e.target.value)} />

@@ -39,8 +39,8 @@ const clock = (ms: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-const btnPrimary = 'ui-btn inline-flex h-11 max-md:h-control w-full items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50'
-const btnGhost = 'ui-btn inline-flex h-11 max-md:h-control w-full items-center justify-center gap-2 rounded-lg border border-border-default px-4 text-sm font-medium text-foreground hover:bg-surface-secondary disabled:cursor-not-allowed disabled:opacity-50'
+const btnPrimary = 'ui-btn inline-flex min-h-11 max-md:min-h-control w-full items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 py-1 text-center text-sm font-semibold text-white hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50'
+const btnGhost = 'ui-btn inline-flex min-h-11 max-md:min-h-control w-full items-center justify-center gap-2 rounded-lg border border-border-default px-4 py-1 text-center text-sm font-medium text-foreground hover:bg-surface-secondary disabled:cursor-not-allowed disabled:opacity-50'
 const frame = 'ui-card mx-auto w-full max-w-md rounded-xl border border-border-default bg-surface-elevated'
 
 /** Deep links that open a UPI app with the payment filled in, from the status `upiUri`. */

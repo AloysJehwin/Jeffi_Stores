@@ -2,6 +2,7 @@
 
 import { useId, useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react'
 import Popover from '@/components/ui/Popover'
+import { useTypeahead } from '@/hooks/useTypeahead'
 import { useKitWord } from './kit/dialog'
 import { Check, ChevronDown } from 'lucide-react'
 
@@ -107,6 +108,8 @@ export default function AdminSelect({
     }
   }, [highlightedIndex, isOpen])
 
+  const typeahead = useTypeahead(options, setHighlightedIndex)
+
   function handleKeyDown(e: React.KeyboardEvent) {
     if (disabled) return
     switch (e.key) {
@@ -131,6 +134,14 @@ export default function AdminSelect({
         e.preventDefault()
         if (isOpen) setHighlightedIndex(prev => Math.max(prev - 1, 0))
         break
+      case 'Home':
+      case 'End': {
+        if (!isOpen) break
+        e.preventDefault()
+        const usable = options.flatMap((o, i) => (o.disabled ? [] : [i]))
+        setHighlightedIndex((e.key === 'Home' ? usable[0] : usable[usable.length - 1]) ?? -1)
+        break
+      }
       case 'Escape':
         // Closes only the list when one is open, not a dialog around it.
         if (isOpen) e.stopPropagation()
@@ -139,6 +150,13 @@ export default function AdminSelect({
       case 'Tab':
         setIsOpen(false)
         break
+      default:
+        if (isOpen && !e.ctrlKey && !e.metaKey && !e.altKey && typeahead(e.key)) {
+          // The letter is for the list, not for a page shortcut, which listens on the document as React itself does.
+          e.preventDefault()
+          e.stopPropagation()
+          e.nativeEvent.stopImmediatePropagation()
+        }
     }
   }
 
@@ -192,7 +210,7 @@ export default function AdminSelect({
           className="bg-surface-elevated border border-border-default rounded-lg shadow-xl overflow-hidden"
           style={{ animation: 'adminSelectFadeIn 0.12s ease-out' }}
         >
-              <ul ref={listRef} role="listbox" className="max-h-[280px] overflow-y-auto py-1">
+              <ul ref={listRef} role="listbox" onMouseLeave={() => setHighlightedIndex(-1)} className="max-h-[280px] overflow-y-auto py-1">
                 {!options.length && <li role="presentation" className="px-4 py-2 text-sm text-foreground-muted">{word('select.empty', 'Nothing to choose yet')}</li>}
                 {options.map((option, index) => {
                   const showGroupHeader = option.group && option.group !== lastGroup
@@ -214,8 +232,8 @@ export default function AdminSelect({
                         data-highlighted={highlightedIndex === index || undefined}
                         disabled={option.disabled}
                         onClick={() => !option.disabled && handleSelect(option.value)}
-                        onMouseEnter={() => setHighlightedIndex(index)}
-                        onMouseLeave={() => setHighlightedIndex(-1)}
+                        // Not mouseenter: rows scrolling under a resting mouse would take the highlight from the keyboard.
+                        onMouseMove={() => setHighlightedIndex(index)}
                         className={`w-full text-start transition-colors flex items-center justify-between max-md:min-h-control
                         ${compact || xs ? 'px-2.5 py-1 text-xs' : sm ? 'px-3 py-1.5 max-md:py-2.5 text-sm' : 'px-4 py-2 max-md:py-2.5 text-sm'}
                         ${option.indent ? (compact || xs ? 'ps-5' : sm ? 'ps-6' : 'ps-8') : ''}

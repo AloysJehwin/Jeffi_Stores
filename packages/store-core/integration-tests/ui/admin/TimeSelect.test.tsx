@@ -27,4 +27,24 @@ describe('TimeSelect', () => {
     fireEvent.click(screen.getByRole('option', { name: '14:00' }))
     expect(onChange).toHaveBeenCalledWith('14:00')
   })
+
+  it('goes to a time that is typed', () => {
+    const onChange = vi.fn()
+    render(<TimeSelect value="" onChange={onChange} step={15} clearable ariaLabel="Cut-off" />)
+    const box = screen.getByRole('combobox')
+    for (const key of ['Enter', '1', '7', ':', '3']) fireEvent.keyDown(box, { key })
+    expect(document.querySelector('[data-highlighted]')).toHaveTextContent('17:30')
+    fireEvent.keyDown(box, { key: 'Enter' })
+    expect(onChange).toHaveBeenCalledWith('17:30')
+  })
+
+  it('takes a time back only where it may stay empty', () => {
+    const onChange = vi.fn()
+    const { rerender } = render(<TimeSelect value="09:00" onChange={onChange} step={60} ariaLabel="Opens" />)
+    fireEvent.click(screen.getByRole('combobox'))
+    expect(screen.queryByRole('option', { name: '—' })).toBeNull()
+    rerender(<TimeSelect value="09:00" onChange={onChange} step={60} clearable ariaLabel="Opens" />)
+    fireEvent.click(screen.getByRole('option', { name: '—' }))
+    expect(onChange).toHaveBeenCalledWith('')
+  })
 })

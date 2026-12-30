@@ -12,6 +12,8 @@ export type AnchorTarget = RefObject<Element | null> | Element | { getBoundingCl
 export interface AnchoredOptions extends PlaceOptions {
   /** true: exactly as wide as the trigger; 'min': at least as wide. */
   sameWidth?: boolean | 'min'
+  /** Stay clear of a phone's on-screen keyboard, for a popup that is typed in. */
+  aboveKeyboard?: boolean
 }
 
 export interface AnchoredInfo {
@@ -73,9 +75,17 @@ export function useAnchoredPosition<T extends HTMLElement = HTMLElement>(open: b
       const size = { width: el.offsetWidth, height: el.offsetHeight }
       const de = document.documentElement
       const viewport = { width: de.clientWidth || window.innerWidth, height: de.clientHeight || window.innerHeight }
-      const p = placeFloating({ top: r.top, left: r.left, width: r.width, height: r.height }, size, viewport, { rtl: isRtl(a instanceof Element ? a : el), ...o })
+      // The keyboard covers the page without resizing it; what can still be seen starts at `top`. At another scale it is a pinch zoom.
+      const vv = window.visualViewport
+      let top = 0
+      if (o.aboveKeyboard && vv && Math.abs(vv.scale - 1) < 0.01) {
+        top = vv.offsetTop
+        viewport.height = Math.min(viewport.height, vv.height)
+      }
+      const box = { top: r.top - top, left: r.left, width: r.width, height: r.height }
+      const p = placeFloating(box, size, viewport, { rtl: isRtl(a instanceof Element ? a : el), ...o })
       const origin = fixedOrigin(el)
-      s.top = `${Math.round(p.top - origin.y)}px`
+      s.top = `${Math.round(p.top + top - origin.y)}px`
       s.left = `${Math.round(p.left - origin.x)}px`
       let hidden = false
       if (a instanceof Element) {
@@ -87,7 +97,7 @@ export function useAnchoredPosition<T extends HTMLElement = HTMLElement>(open: b
       }
       // Written here rather than through React, so the popup can take focus (autoFocus) from its first commit.
       s.visibility = hidden ? 'hidden' : ''
-      const arrow = Math.round(isVertical(p.side) ? r.left + r.width / 2 - p.left : r.top + r.height / 2 - p.top)
+      const arrow = Math.round(isVertical(p.side) ? box.left + box.width / 2 - p.left : box.top + box.height / 2 - p.top)
       const next: AnchoredInfo = { side: p.side, align: p.align, room: Math.floor(p.room), arrow, visible: !hidden }
       setInfo(prev =>
         prev && prev.side === next.side && prev.align === next.align && prev.room === next.room && prev.arrow === next.arrow && prev.visible === next.visible ? prev : next
@@ -101,6 +111,7 @@ export function useAnchoredPosition<T extends HTMLElement = HTMLElement>(open: b
     window.addEventListener('scroll', schedule, { capture: true, passive: true })
     window.addEventListener('resize', schedule)
     window.visualViewport?.addEventListener('resize', schedule)
+    window.visualViewport?.addEventListener('scroll', schedule)
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule)
     ro?.observe(el)
     const a = resolveAnchor(anchorRef.current)
@@ -110,6 +121,7 @@ export function useAnchoredPosition<T extends HTMLElement = HTMLElement>(open: b
       window.removeEventListener('scroll', schedule, { capture: true })
       window.removeEventListener('resize', schedule)
       window.visualViewport?.removeEventListener('resize', schedule)
+      window.visualViewport?.removeEventListener('scroll', schedule)
       ro?.disconnect()
       updateRef.current = () => {}
     }
@@ -118,7 +130,7 @@ export function useAnchoredPosition<T extends HTMLElement = HTMLElement>(open: b
   // A new anchor (a moved cursor point) or placement re-places at once.
   useIsoLayoutEffect(() => {
     if (open) updateRef.current()
-  }, [open, anchor, opts.placement, opts.offset, opts.padding, opts.flip, opts.sameWidth])
+  }, [open, anchor, opts.placement, opts.offset, opts.padding, opts.flip, opts.sameWidth, opts.aboveKeyboard])
 
   const update = useCallback(() => updateRef.current(), [])
   return { ref: setEl as (node: T | null) => void, info, update }
