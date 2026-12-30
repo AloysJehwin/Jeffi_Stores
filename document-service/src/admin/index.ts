@@ -30,6 +30,8 @@ import * as poUnit from './po/purchase-unit'
 import * as poReceive from './po/receive'
 import * as poReceiveDraft from './po/receive-draft'
 import * as rfqConvert from './quotations/rfq-convert'
+import * as poShip from './po/shipments'
+import * as poShipSystem from './po/shipments-system'
 
 // Same paths as the monolith's /api/admin/* so the Next proxy forwards 1:1.
 export async function adminRoutes(app: FastifyInstance) {
@@ -75,6 +77,7 @@ export async function adminRoutes(app: FastifyInstance) {
   mount(app, 'GET', '/admin/inventory/po/draft/:id', poDraft.GET)
   mount(app, 'PATCH', '/admin/inventory/po/draft/:id', poDraft.PATCH)
   mount(app, 'DELETE', '/admin/inventory/po/draft/:id', poDraft.DELETE)
+  mount(app, 'GET', '/admin/inventory/po/shipments', poShip.open)
   mount(app, 'GET', '/admin/inventory/po/:id', poItem.GET)
   mount(app, 'GET', '/admin/inventory/po/:id/pdf', poPdf.GET)
   mount(app, 'PATCH', '/admin/inventory/po/:id', poItem.PATCH)
@@ -83,5 +86,16 @@ export async function adminRoutes(app: FastifyInstance) {
   mount(app, 'GET', '/admin/inventory/po/:id/receive/draft', poReceiveDraft.GET)
   mount(app, 'PATCH', '/admin/inventory/po/:id/receive/draft', poReceiveDraft.PATCH)
   mount(app, 'DELETE', '/admin/inventory/po/:id/receive/draft', poReceiveDraft.DELETE)
+  mount(app, 'GET', '/admin/inventory/po/:id/shipments', poShip.GET)
+  mount(app, 'POST', '/admin/inventory/po/:id/shipments', poShip.POST)
+  mount(app, 'PATCH', '/admin/inventory/po/:id/shipments/:sid', poShip.PATCH)
+  mount(app, 'POST', '/admin/inventory/po/:id/shipments/:sid/cancel', poShip.cancel)
+  mount(app, 'POST', '/admin/inventory/po/:id/shipments/:sid/status', poShip.status)
+  mount(app, 'POST', '/admin/inventory/po/:id/shipments/:sid/documents', poShip.upload, { bodyLimit: 15_000_000 })
+  mount(app, 'GET', '/admin/inventory/po/:id/shipments/:sid/documents/:did', poShip.paper)
+  mount(app, 'POST', '/system/po-shipments/late', poShipSystem.late)
+  mount(app, 'GET', '/system/po-shipments/trackable', poShipSystem.trackable)
+  mount(app, 'POST', '/system/po-shipments/:sid/tracker', poShipSystem.tracker)
+  mount(app, 'POST', '/system/po-shipments/:sid/events', poShipSystem.feed)
   mount(app, 'POST', '/admin/business/rfqs/:id/convert-to-quotation', rfqConvert.POST)
 }

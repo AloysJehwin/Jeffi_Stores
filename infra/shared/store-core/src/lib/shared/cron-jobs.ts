@@ -87,6 +87,18 @@ export const CRON_JOBS: readonly CronJob[] = [
     tenantScope: 'tasks:read',
   },
   {
+    // Purchase order shipments: late notices, and Ship24 trackers with the store's own account (lib/purchasing/po-shipment-tracking.ts).
+    id: 'po_shipments',
+    name: 'Purchase order shipments',
+    path: '/api/cron/po-shipments',
+    method: 'GET',
+    intervalMs: 30 * MIN,
+    intervalLabel: 'every 30 min',
+    startDelayMs: 125 * SEC,
+    lockTtlMs: 30 * MIN - MIN,
+    tenantScope: 'inventory:read',
+  },
+  {
     // Task tracker: each admin's daily digest email, at the hour they picked (lib/tasks/digest.ts).
     id: 'task_digest',
     name: 'Task digest',

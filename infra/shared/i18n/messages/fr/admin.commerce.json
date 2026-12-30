@@ -4488,6 +4488,12 @@
       "purchased": "Achetés (via les bons de commande)",
       "emptyPurchased": "Aucun achat enregistré auprès de ce fournisseur"
     },
+    "shipments": {
+      "title": "En route depuis les fournisseurs",
+      "onTheWay": "En route : {count}",
+      "late": "En retard : {count}",
+      "expected": "Prévu le {date}"
+    },
     "edit": {
       "notFound": "Fournisseur introuvable",
       "loadFailed": "Impossible de charger le fournisseur",
@@ -4862,6 +4868,123 @@
       "failed": "Échec de la réception des marchandises",
       "labelFailed": "Échec de l'impression de l'étiquette",
       "notEmailed": "Marchandises reçues. L'avis au fournisseur n'a pas été envoyé : {reason}"
+    },
+    "shipments": {
+      "title": "Expéditions",
+      "add": "Ajouter un envoi",
+      "empty": "Rien n'a encore été envoyé. Les envois saisis par le fournisseur sur la page de la commande s'affichent ici.",
+      "none": "Aucun envoi.",
+      "seq": "Expédition {seq}",
+      "receive": "Réceptionner cet envoi",
+      "updateStatus": "Mettre à jour le statut",
+      "addPaper": "Ajouter un document",
+      "correct": "Corriger",
+      "receivingAgainst": "de l'envoi {seq}",
+      "callOff": {
+        "action": "Annuler",
+        "title": "Annuler l'envoi {seq} ?",
+        "message": "Ses quantités repassent en non envoyées. Cette action est irréversible.",
+        "confirm": "Oui, annuler"
+      },
+      "state": {
+        "cancelled": "Annulé",
+        "received": "Reçu",
+        "late": "En retard",
+        "attention": "À vérifier"
+      },
+      "by": {
+        "supplier": "Du fournisseur",
+        "staff": "Saisi par le personnel"
+      },
+      "mode": {
+        "courier": "Messagerie",
+        "transporter": "Transporteur",
+        "own_vehicle": "Véhicule propre"
+      },
+      "field": {
+        "mode": "Mode d'envoi",
+        "carrier_name": "Messagerie ou transporteur",
+        "tracking_number": "Numéro de suivi ou de LR",
+        "trackingHintIndia": "Numéro AWB, docket ou LR",
+        "tracking_url": "Lien de suivi",
+        "vehicle_number": "Immatriculation",
+        "driver_name": "Chauffeur",
+        "driver_phone": "Téléphone du chauffeur",
+        "eway_bill_no": "Numéro d'e-way bill",
+        "dispatched_on": "Expédié le",
+        "expected_on": "Attendu le",
+        "parcels": "Nombre de colis",
+        "weight_kg": "Poids (kg)",
+        "note": "Remarque"
+      },
+      "doc": {
+        "invoice": "Facture",
+        "lr": "Copie de LR",
+        "ewaybill": "E-way bill",
+        "other": "Autre document"
+      },
+      "status": {
+        "created": "Expédié",
+        "picked_up": "Enlevé",
+        "in_transit": "En transit",
+        "out_for_delivery": "En cours de livraison",
+        "delivery_attempted": "Tentative de livraison",
+        "delivered": "Livré",
+        "rto_initiated": "Retour en cours",
+        "rto_in_transit": "Retour en cours",
+        "rto_out_for_return": "Retour en cours",
+        "rto_delivered": "Retourné"
+      },
+      "event": {
+        "created": "Expédition enregistrée",
+        "edited": "Corrigée",
+        "received": "Marchandise reçue",
+        "cancelled": "Annulée",
+        "late": "Date prévue dépassée",
+        "status": "Mise à jour du statut"
+      },
+      "form": {
+        "title": "Ajouter un envoi",
+        "editTitle": "Corriger l'expédition {seq}",
+        "cancel": "Annuler",
+        "save": "Enregistrer",
+        "lines": "Contenu de cette expédition",
+        "left": "Reste à envoyer : {count} {unit}",
+        "qtyFor": "Quantité de {name}"
+      },
+      "statusForm": {
+        "title": "Statut de l'envoi {seq}",
+        "save": "Enregistrer le statut",
+        "status": "Statut",
+        "location": "Où"
+      },
+      "errors": {
+        "invalid": "Veuillez vérifier ce champ.",
+        "tooLong": "C'est trop long.",
+        "badDate": "Veuillez choisir une date valide.",
+        "badUrl": "Veuillez saisir un lien commençant par https://.",
+        "badPhone": "Veuillez saisir un numéro de téléphone valide.",
+        "badEwayBill": "Un numéro d'e-way bill compte 12 chiffres.",
+        "badNumber": "Veuillez saisir un nombre supérieur à zéro.",
+        "pickMode": "Veuillez choisir le mode d'envoi.",
+        "carrierNeeded": "Veuillez indiquer la messagerie ou le transporteur.",
+        "vehicleNeeded": "Veuillez saisir l'immatriculation.",
+        "expectedBeforeDispatch": "La date prévue ne peut pas précéder la date d'expédition.",
+        "pickLines": "Veuillez indiquer la quantité d'au moins une ligne envoyée maintenant.",
+        "unknownLine": "Cette ligne ne figure pas sur la commande.",
+        "tooMany": "C'est plus que ce qu'il reste à envoyer d'une ligne.",
+        "notFound": "Cette expédition est introuvable.",
+        "orderClosed": "Cette commande est clôturée.",
+        "alreadyReceived": "Cette expédition a été reçue et ne peut plus être modifiée.",
+        "cancelled": "Cette expédition a été annulée.",
+        "pickStatus": "Veuillez choisir un statut.",
+        "emptyFile": "Le fichier est vide.",
+        "fileTooBig": "Un fichier peut faire jusqu'à 10 Mo.",
+        "fileType": "Seulement des PDF et des photos (JPEG, PNG, WebP).",
+        "tooManyFiles": "C'est plus de documents qu'une expédition ne peut en contenir.",
+        "uploadFailed": "L'expédition est enregistrée, mais un document n'a pas pu être conservé. Veuillez l'ajouter à nouveau.",
+        "saveFailed": "Échec de l'enregistrement. Veuillez réessayer."
+      }
     },
     "form": {
       "purchaseUnits": {

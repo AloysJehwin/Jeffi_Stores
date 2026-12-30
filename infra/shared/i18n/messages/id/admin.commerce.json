@@ -4488,6 +4488,12 @@
       "purchased": "Dibeli (dari PO)",
       "emptyPurchased": "Belum ada pembelian yang tercatat dari pemasok ini"
     },
+    "shipments": {
+      "title": "Dalam perjalanan dari pemasok",
+      "onTheWay": "Dalam perjalanan: {count}",
+      "late": "Terlambat: {count}",
+      "expected": "Diperkirakan {date}"
+    },
     "edit": {
       "notFound": "Pemasok tidak ditemukan",
       "loadFailed": "Gagal memuat pemasok",
@@ -4862,6 +4868,123 @@
       "failed": "Gagal menerima barang",
       "labelFailed": "Gagal mencetak label",
       "notEmailed": "Barang diterima. Pemberitahuan ke pemasok tidak terkirim: {reason}"
+    },
+    "shipments": {
+      "title": "Pengiriman",
+      "add": "Tambah pengiriman",
+      "empty": "Belum ada yang dikirim. Pengiriman yang diisi pemasok di halaman pesanan muncul di sini.",
+      "none": "Tidak ada pengiriman.",
+      "seq": "Pengiriman {seq}",
+      "receive": "Terima pengiriman ini",
+      "updateStatus": "Perbarui status",
+      "addPaper": "Tambah dokumen",
+      "correct": "Koreksi",
+      "receivingAgainst": "untuk pengiriman {seq}",
+      "callOff": {
+        "action": "Batalkan",
+        "title": "Batalkan pengiriman {seq}?",
+        "message": "Jumlahnya kembali dihitung belum dikirim. Tindakan ini tidak dapat dibatalkan.",
+        "confirm": "Ya, batalkan"
+      },
+      "state": {
+        "cancelled": "Dibatalkan",
+        "received": "Diterima",
+        "late": "Terlambat",
+        "attention": "Perlu diperiksa"
+      },
+      "by": {
+        "supplier": "Dari pemasok",
+        "staff": "Diisi oleh staf"
+      },
+      "mode": {
+        "courier": "Kurir",
+        "transporter": "Ekspedisi",
+        "own_vehicle": "Kendaraan sendiri"
+      },
+      "field": {
+        "mode": "Cara kirim",
+        "carrier_name": "Kurir atau ekspedisi",
+        "tracking_number": "Nomor resi atau LR",
+        "trackingHintIndia": "Nomor AWB, docket, atau LR",
+        "tracking_url": "Tautan pelacakan",
+        "vehicle_number": "Nomor kendaraan",
+        "driver_name": "Sopir",
+        "driver_phone": "Telepon sopir",
+        "eway_bill_no": "Nomor e-way bill",
+        "dispatched_on": "Dikirim pada",
+        "expected_on": "Perkiraan tiba",
+        "parcels": "Jumlah koli",
+        "weight_kg": "Berat (kg)",
+        "note": "Catatan"
+      },
+      "doc": {
+        "invoice": "Faktur",
+        "lr": "Salinan LR",
+        "ewaybill": "E-way bill",
+        "other": "Dokumen lain"
+      },
+      "status": {
+        "created": "Dikirim",
+        "picked_up": "Dijemput",
+        "in_transit": "Dalam perjalanan",
+        "out_for_delivery": "Sedang diantar",
+        "delivery_attempted": "Percobaan antar",
+        "delivered": "Terkirim",
+        "rto_initiated": "Dikembalikan",
+        "rto_in_transit": "Dikembalikan",
+        "rto_out_for_return": "Dikembalikan",
+        "rto_delivered": "Sudah kembali"
+      },
+      "event": {
+        "created": "Pengiriman disimpan",
+        "edited": "Dikoreksi",
+        "received": "Barang diterima",
+        "cancelled": "Dibatalkan",
+        "late": "Tanggal perkiraan terlewat",
+        "status": "Pembaruan status"
+      },
+      "form": {
+        "title": "Tambah pengiriman",
+        "editTitle": "Koreksi pengiriman {seq}",
+        "cancel": "Batal",
+        "save": "Simpan",
+        "lines": "Isi pengiriman ini",
+        "left": "Sisa yang belum dikirim: {count} {unit}",
+        "qtyFor": "Jumlah {name}"
+      },
+      "statusForm": {
+        "title": "Status pengiriman {seq}",
+        "save": "Simpan status",
+        "status": "Status",
+        "location": "Di mana"
+      },
+      "errors": {
+        "invalid": "Periksa isian ini.",
+        "tooLong": "Terlalu panjang.",
+        "badDate": "Pilih tanggal yang valid.",
+        "badUrl": "Masukkan tautan yang diawali https://.",
+        "badPhone": "Masukkan nomor telepon yang valid.",
+        "badEwayBill": "Nomor e-way bill terdiri dari 12 angka.",
+        "badNumber": "Masukkan angka di atas nol.",
+        "pickMode": "Pilih cara kirim.",
+        "carrierNeeded": "Sebutkan kurir atau ekspedisinya.",
+        "vehicleNeeded": "Masukkan nomor kendaraan.",
+        "expectedBeforeDispatch": "Tanggal perkiraan tidak boleh sebelum tanggal kirim.",
+        "pickLines": "Isi jumlah yang dikirim sekarang untuk minimal satu baris.",
+        "unknownLine": "Baris ini tidak ada di pesanan.",
+        "tooMany": "Itu melebihi sisa yang belum dikirim dari satu baris.",
+        "notFound": "Pengiriman ini tidak ditemukan.",
+        "orderClosed": "Pesanan ini sudah ditutup.",
+        "alreadyReceived": "Pengiriman ini sudah diterima dan tidak bisa diubah.",
+        "cancelled": "Pengiriman ini sudah dibatalkan.",
+        "pickStatus": "Pilih status.",
+        "emptyFile": "Berkas kosong.",
+        "fileTooBig": "Ukuran berkas maksimal 10 MB.",
+        "fileType": "Hanya PDF dan foto (JPEG, PNG, WebP).",
+        "tooManyFiles": "Dokumennya melebihi batas satu pengiriman.",
+        "uploadFailed": "Pengiriman tersimpan, tetapi satu dokumen gagal disimpan. Tambahkan lagi.",
+        "saveFailed": "Tidak dapat menyimpan. Coba lagi."
+      }
     },
     "form": {
       "purchaseUnits": {

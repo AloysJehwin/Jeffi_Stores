@@ -14,6 +14,7 @@ import { z } from 'zod'
 import { parseBody, zUuid } from '../../lib/validate'
 import { getStoreRegion } from '../../lib/store-region'
 import { zonedToday } from '@jeffi/i18n'
+import { markReceived } from '../../lib/po-shipments'
 
 
 interface BillLine { tax_rate: string; quantity: string; ordered_cost: string; total_cost: string; quantity_received: string; unit_cost: string }
@@ -49,6 +50,8 @@ const NO_COST = 'Unit cost is required'
 
 const postSchema = z.object({
   warehouse_id: zUuid.nullish(),
+  // The supplier's shipment these goods came in, when received against one.
+  shipment_id: zUuid.nullish(),
   items: z
     .array(
       z.object({
@@ -97,7 +100,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     const parsed = parseBody(postSchema, body, 'POST /api/admin/inventory/po/[id]/receive')
     if (!parsed.ok) return parsed.response
-    const { items, warehouse_id: warehouseId } = parsed.data
+    const { items, warehouse_id: warehouseId, shipment_id: shipmentId } = parsed.data
 
     // Default missing location_id to the warehouse's open shelf
     if (warehouseId) {
@@ -121,6 +124,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (!po) return NextResponse.json({ error: 'PO not found' }, { status: 404 })
     if (po.status === 'cancelled') {
       return NextResponse.json({ error: 'Cannot receive against a cancelled PO' }, { status: 400 })
+    }
+    if (shipmentId) {
+      const s = await queryOne<{ id: string }>(`SELECT id FROM po_shipments WHERE id = $1 AND po_id = $2 AND received_at IS NULL AND cancelled_at IS NULL`, [shipmentId, id])
+      if (!s) return NextResponse.json({ error: 'This shipment is not open on this order' }, { status: 409 })
     }
 
     // The GRN number's day and a missing received date are the store's day.
@@ -150,6 +157,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         [grnNumber, id, po.supplier_id, received_date || today, notes || null]
       )
       const grnId = grnRow.rows[0].id
+      if (shipmentId) await markReceived(client, id, shipmentId, grnId)
       const batchTrackedProductIds = new Set<string>()
       const typedSerials = new Set<string>()
       // Collected for the label-printing popup: batches created + serials received.

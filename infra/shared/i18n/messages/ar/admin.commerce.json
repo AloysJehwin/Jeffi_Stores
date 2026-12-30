@@ -4488,6 +4488,12 @@
       "purchased": "مشتراة (من أوامر الشراء)",
       "emptyPurchased": "لا توجد مشتريات مسجّلة من هذا المورّد"
     },
+    "shipments": {
+      "title": "في الطريق من المورّدين",
+      "onTheWay": "في الطريق: {count}",
+      "late": "متأخرة: {count}",
+      "expected": "متوقعة في {date}"
+    },
     "edit": {
       "notFound": "لم يتم العثور على المورّد",
       "loadFailed": "تعذّر تحميل المورّد",
@@ -4862,6 +4868,123 @@
       "failed": "تعذّر استلام البضائع",
       "labelFailed": "تعذّرت طباعة الملصق",
       "notEmailed": "تم استلام البضائع. لم يتم إرسال الإشعار إلى المورّد: {reason}"
+    },
+    "shipments": {
+      "title": "الشحنات",
+      "add": "إضافة شحنة",
+      "empty": "لم يُرسل شيء بعد. تظهر هنا الشحنات التي يُدخلها المورّد في صفحة الطلب.",
+      "none": "لا توجد شحنات.",
+      "seq": "الشحنة {seq}",
+      "receive": "استلام هذه الشحنة",
+      "updateStatus": "تحديث الحالة",
+      "addPaper": "إضافة مستند",
+      "correct": "تصحيح",
+      "receivingAgainst": "مقابل الشحنة {seq}",
+      "callOff": {
+        "action": "إلغاء",
+        "title": "إلغاء الشحنة {seq}؟",
+        "message": "تُحتسب كمياتها غير مُرسلة من جديد. لا يمكن التراجع عن ذلك.",
+        "confirm": "نعم، ألغِها"
+      },
+      "state": {
+        "cancelled": "أُلغيت",
+        "received": "استُلمت",
+        "late": "متأخرة",
+        "attention": "تحتاج إلى مراجعة"
+      },
+      "by": {
+        "supplier": "من المورّد",
+        "staff": "أدخلها الموظفون"
+      },
+      "mode": {
+        "courier": "شركة شحن",
+        "transporter": "ناقل",
+        "own_vehicle": "مركبة خاصة"
+      },
+      "field": {
+        "mode": "طريقة الإرسال",
+        "carrier_name": "شركة الشحن أو الناقل",
+        "tracking_number": "رقم التتبع أو LR",
+        "trackingHintIndia": "رقم AWB أو docket أو LR",
+        "tracking_url": "رابط التتبع",
+        "vehicle_number": "رقم المركبة",
+        "driver_name": "السائق",
+        "driver_phone": "هاتف السائق",
+        "eway_bill_no": "رقم فاتورة e-way",
+        "dispatched_on": "تاريخ الإرسال",
+        "expected_on": "التاريخ المتوقع",
+        "parcels": "عدد الطرود",
+        "weight_kg": "الوزن (كغ)",
+        "note": "ملاحظة"
+      },
+      "doc": {
+        "invoice": "الفاتورة",
+        "lr": "نسخة LR",
+        "ewaybill": "فاتورة e-way",
+        "other": "مستند آخر"
+      },
+      "status": {
+        "created": "أُرسلت",
+        "picked_up": "استُلمت من المورد",
+        "in_transit": "في الطريق",
+        "out_for_delivery": "خرجت للتسليم",
+        "delivery_attempted": "محاولة تسليم",
+        "delivered": "سُلّمت",
+        "rto_initiated": "قيد الإرجاع",
+        "rto_in_transit": "قيد الإرجاع",
+        "rto_out_for_return": "قيد الإرجاع",
+        "rto_delivered": "أُرجعت"
+      },
+      "event": {
+        "created": "حُفظت الشحنة",
+        "edited": "صُحّحت",
+        "received": "استُلمت البضاعة",
+        "cancelled": "أُلغيت",
+        "late": "مضى اليوم المتوقع",
+        "status": "تحديث الحالة"
+      },
+      "form": {
+        "title": "إضافة شحنة",
+        "editTitle": "تصحيح الشحنة {seq}",
+        "cancel": "إلغاء",
+        "save": "حفظ",
+        "lines": "محتوى هذه الشحنة",
+        "left": "المتبقي للإرسال: {count} {unit}",
+        "qtyFor": "كمية {name}"
+      },
+      "statusForm": {
+        "title": "حالة الشحنة {seq}",
+        "save": "حفظ الحالة",
+        "status": "الحالة",
+        "location": "المكان"
+      },
+      "errors": {
+        "invalid": "يرجى مراجعة هذا الحقل.",
+        "tooLong": "النص طويل جدًا.",
+        "badDate": "اختر تاريخًا صحيحًا.",
+        "badUrl": "أدخل رابطًا يبدأ بـ https://.",
+        "badPhone": "أدخل رقم هاتف صحيحًا.",
+        "badEwayBill": "رقم فاتورة e-way من 12 رقمًا.",
+        "badNumber": "أدخل رقمًا أكبر من صفر.",
+        "pickMode": "اختر طريقة الإرسال.",
+        "carrierNeeded": "اذكر شركة الشحن أو الناقل.",
+        "vehicleNeeded": "أدخل رقم المركبة.",
+        "expectedBeforeDispatch": "لا يمكن أن يسبق التاريخ المتوقع تاريخ الإرسال.",
+        "pickLines": "أدخل الكمية المرسلة الآن لبند واحد على الأقل.",
+        "unknownLine": "هذا البند ليس في الطلب.",
+        "tooMany": "هذه كمية أكبر من المتبقي لإرساله من بند.",
+        "notFound": "لم يُعثر على هذه الشحنة.",
+        "orderClosed": "هذا الطلب مغلق.",
+        "alreadyReceived": "استُلمت هذه الشحنة ولا يمكن تغييرها.",
+        "cancelled": "أُلغيت هذه الشحنة.",
+        "pickStatus": "اختر حالة.",
+        "emptyFile": "الملف فارغ.",
+        "fileTooBig": "حجم الملف حتى 10 ميغابايت.",
+        "fileType": "ملفات PDF وصور فقط (JPEG وPNG وWebP).",
+        "tooManyFiles": "عدد المستندات أكثر مما تتسع له الشحنة.",
+        "uploadFailed": "حُفظت الشحنة، لكن تعذّر حفظ أحد المستندات. يرجى إضافته مرة أخرى.",
+        "saveFailed": "تعذّر الحفظ. حاول مرة أخرى."
+      }
     },
     "form": {
       "purchaseUnits": {

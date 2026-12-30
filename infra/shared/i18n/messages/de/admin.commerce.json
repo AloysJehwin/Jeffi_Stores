@@ -4488,6 +4488,12 @@
       "purchased": "Eingekauft (aus Einkaufsbestellungen)",
       "emptyPurchased": "Keine Einkäufe bei diesem Lieferanten erfasst"
     },
+    "shipments": {
+      "title": "Unterwegs von Lieferanten",
+      "onTheWay": "Unterwegs: {count}",
+      "late": "Verspätet: {count}",
+      "expected": "Erwartet am {date}"
+    },
     "edit": {
       "notFound": "Lieferant nicht gefunden",
       "loadFailed": "Lieferant konnte nicht geladen werden",
@@ -4862,6 +4868,123 @@
       "failed": "Wareneingang konnte nicht gebucht werden",
       "labelFailed": "Etikettendruck fehlgeschlagen",
       "notEmailed": "Ware eingegangen. Die Benachrichtigung an den Lieferanten wurde nicht gesendet: {reason}"
+    },
+    "shipments": {
+      "title": "Sendungen",
+      "add": "Sendung hinzufügen",
+      "empty": "Noch nichts versandt. Sendungen, die der Lieferant auf der Bestellseite einträgt, erscheinen hier.",
+      "none": "Keine Sendungen.",
+      "seq": "Sendung {seq}",
+      "receive": "Diese Sendung annehmen",
+      "updateStatus": "Status aktualisieren",
+      "addPaper": "Beleg hinzufügen",
+      "correct": "Korrigieren",
+      "receivingAgainst": "zu Sendung {seq}",
+      "callOff": {
+        "action": "Stornieren",
+        "title": "Sendung {seq} stornieren?",
+        "message": "Ihre Mengen gelten wieder als nicht versandt. Das lässt sich nicht rückgängig machen.",
+        "confirm": "Ja, stornieren"
+      },
+      "state": {
+        "cancelled": "Storniert",
+        "received": "Erhalten",
+        "late": "Verspätet",
+        "attention": "Prüfen"
+      },
+      "by": {
+        "supplier": "Vom Lieferanten",
+        "staff": "Vom Team eingetragen"
+      },
+      "mode": {
+        "courier": "Paketdienst",
+        "transporter": "Spedition",
+        "own_vehicle": "Eigenes Fahrzeug"
+      },
+      "field": {
+        "mode": "Versandart",
+        "carrier_name": "Paketdienst oder Spedition",
+        "tracking_number": "Sendungs- oder LR-Nummer",
+        "trackingHintIndia": "AWB-, Docket- oder LR-Nummer",
+        "tracking_url": "Link zur Sendungsverfolgung",
+        "vehicle_number": "Kennzeichen",
+        "driver_name": "Fahrer",
+        "driver_phone": "Telefon des Fahrers",
+        "eway_bill_no": "E-Way-Bill-Nummer",
+        "dispatched_on": "Versandt am",
+        "expected_on": "Erwartet am",
+        "parcels": "Anzahl Packstücke",
+        "weight_kg": "Gewicht (kg)",
+        "note": "Hinweis"
+      },
+      "doc": {
+        "invoice": "Rechnung",
+        "lr": "LR-Kopie",
+        "ewaybill": "E-Way-Bill",
+        "other": "Sonstige Unterlage"
+      },
+      "status": {
+        "created": "Versandt",
+        "picked_up": "Abgeholt",
+        "in_transit": "Unterwegs",
+        "out_for_delivery": "In Zustellung",
+        "delivery_attempted": "Zustellversuch",
+        "delivered": "Zugestellt",
+        "rto_initiated": "Rücksendung",
+        "rto_in_transit": "Rücksendung",
+        "rto_out_for_return": "Rücksendung",
+        "rto_delivered": "Zurückgesandt"
+      },
+      "event": {
+        "created": "Sendung gespeichert",
+        "edited": "Korrigiert",
+        "received": "Ware erhalten",
+        "cancelled": "Storniert",
+        "late": "Erwarteter Tag verstrichen",
+        "status": "Statusmeldung"
+      },
+      "form": {
+        "title": "Sendung hinzufügen",
+        "editTitle": "Sendung {seq} korrigieren",
+        "cancel": "Abbrechen",
+        "save": "Speichern",
+        "lines": "Was in dieser Sendung ist",
+        "left": "Noch zu senden: {count} {unit}",
+        "qtyFor": "Menge von {name}"
+      },
+      "statusForm": {
+        "title": "Status von Sendung {seq}",
+        "save": "Status speichern",
+        "status": "Status",
+        "location": "Wo"
+      },
+      "errors": {
+        "invalid": "Bitte prüfen Sie dieses Feld.",
+        "tooLong": "Das ist zu lang.",
+        "badDate": "Bitte wählen Sie ein gültiges Datum.",
+        "badUrl": "Bitte geben Sie einen Link ein, der mit https:// beginnt.",
+        "badPhone": "Bitte geben Sie eine gültige Telefonnummer ein.",
+        "badEwayBill": "Eine E-Way-Bill-Nummer hat 12 Ziffern.",
+        "badNumber": "Bitte geben Sie eine Zahl über null ein.",
+        "pickMode": "Bitte wählen Sie die Versandart.",
+        "carrierNeeded": "Bitte nennen Sie den Paketdienst oder die Spedition.",
+        "vehicleNeeded": "Bitte geben Sie das Kennzeichen ein.",
+        "expectedBeforeDispatch": "Der erwartete Tag kann nicht vor dem Versandtag liegen.",
+        "pickLines": "Bitte geben Sie für mindestens eine Position an, wie viel jetzt geht.",
+        "unknownLine": "Diese Position steht nicht in der Bestellung.",
+        "tooMany": "Das ist mehr, als von einer Position noch zu senden ist.",
+        "notFound": "Diese Sendung wurde nicht gefunden.",
+        "orderClosed": "Diese Bestellung ist abgeschlossen.",
+        "alreadyReceived": "Diese Sendung ist eingegangen und kann nicht mehr geändert werden.",
+        "cancelled": "Diese Sendung wurde storniert.",
+        "pickStatus": "Bitte wählen Sie einen Status.",
+        "emptyFile": "Die Datei ist leer.",
+        "fileTooBig": "Eine Datei darf höchstens 10 MB groß sein.",
+        "fileType": "Nur PDF und Fotos (JPEG, PNG, WebP).",
+        "tooManyFiles": "Das sind mehr Unterlagen, als eine Sendung fassen kann.",
+        "uploadFailed": "Die Sendung ist gespeichert, aber eine Unterlage konnte nicht abgelegt werden. Bitte fügen Sie sie erneut hinzu.",
+        "saveFailed": "Speichern fehlgeschlagen. Bitte erneut versuchen."
+      }
     },
     "form": {
       "purchaseUnits": {

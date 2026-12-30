@@ -4488,6 +4488,12 @@
       "purchased": "Comprados (de pedidos de compra)",
       "emptyPurchased": "Nenhuma compra registrada deste fornecedor"
     },
+    "shipments": {
+      "title": "A caminho dos fornecedores",
+      "onTheWay": "A caminho: {count}",
+      "late": "Atrasados: {count}",
+      "expected": "Previsto para {date}"
+    },
     "edit": {
       "notFound": "Fornecedor não encontrado",
       "loadFailed": "Falha ao carregar o fornecedor",
@@ -4862,6 +4868,123 @@
       "failed": "Falha ao receber as mercadorias",
       "labelFailed": "Falha ao imprimir a etiqueta",
       "notEmailed": "Mercadorias recebidas. O aviso ao fornecedor não foi enviado: {reason}"
+    },
+    "shipments": {
+      "title": "Remessas",
+      "add": "Adicionar envio",
+      "empty": "Nada enviado ainda. Os envios que o fornecedor registra na página do pedido aparecem aqui.",
+      "none": "Sem envios.",
+      "seq": "Remessa {seq}",
+      "receive": "Receber este envio",
+      "updateStatus": "Atualizar status",
+      "addPaper": "Adicionar um documento",
+      "correct": "Corrigir",
+      "receivingAgainst": "do envio {seq}",
+      "callOff": {
+        "action": "Cancelar",
+        "title": "Cancelar o envio {seq}?",
+        "message": "As quantidades voltam a contar como não enviadas. Isso não pode ser desfeito.",
+        "confirm": "Sim, cancelar"
+      },
+      "state": {
+        "cancelled": "Cancelado",
+        "received": "Recebido",
+        "late": "Atrasado",
+        "attention": "Precisa de atenção"
+      },
+      "by": {
+        "supplier": "Do fornecedor",
+        "staff": "Registrado pela equipe"
+      },
+      "mode": {
+        "courier": "Courier",
+        "transporter": "Transportadora",
+        "own_vehicle": "Veículo próprio"
+      },
+      "field": {
+        "mode": "Forma de envio",
+        "carrier_name": "Courier ou transportadora",
+        "tracking_number": "Número de rastreio ou de LR",
+        "trackingHintIndia": "Número AWB, docket ou LR",
+        "tracking_url": "Link de rastreio",
+        "vehicle_number": "Placa do veículo",
+        "driver_name": "Motorista",
+        "driver_phone": "Telefone do motorista",
+        "eway_bill_no": "Número do e-way bill",
+        "dispatched_on": "Enviado em",
+        "expected_on": "Previsto para",
+        "parcels": "Número de volumes",
+        "weight_kg": "Peso (kg)",
+        "note": "Observação"
+      },
+      "doc": {
+        "invoice": "Fatura",
+        "lr": "Cópia do LR",
+        "ewaybill": "E-way bill",
+        "other": "Outro documento"
+      },
+      "status": {
+        "created": "Enviado",
+        "picked_up": "Coletado",
+        "in_transit": "Em trânsito",
+        "out_for_delivery": "Saiu para entrega",
+        "delivery_attempted": "Tentativa de entrega",
+        "delivered": "Entregue",
+        "rto_initiated": "Em devolução",
+        "rto_in_transit": "Em devolução",
+        "rto_out_for_return": "Em devolução",
+        "rto_delivered": "Devolvido"
+      },
+      "event": {
+        "created": "Remessa salva",
+        "edited": "Corrigida",
+        "received": "Mercadoria recebida",
+        "cancelled": "Cancelada",
+        "late": "Data prevista passou",
+        "status": "Atualização de status"
+      },
+      "form": {
+        "title": "Adicionar um envio",
+        "editTitle": "Corrigir remessa {seq}",
+        "cancel": "Cancelar",
+        "save": "Salvar",
+        "lines": "O que vai nesta remessa",
+        "left": "Falta enviar: {count} {unit}",
+        "qtyFor": "Quantidade de {name}"
+      },
+      "statusForm": {
+        "title": "Status do envio {seq}",
+        "save": "Salvar status",
+        "status": "Status",
+        "location": "Onde"
+      },
+      "errors": {
+        "invalid": "Verifique este campo.",
+        "tooLong": "Está longo demais.",
+        "badDate": "Escolha uma data válida.",
+        "badUrl": "Informe um link que comece com https://.",
+        "badPhone": "Informe um telefone válido.",
+        "badEwayBill": "Um número de e-way bill tem 12 dígitos.",
+        "badNumber": "Informe um número maior que zero.",
+        "pickMode": "Escolha a forma de envio.",
+        "carrierNeeded": "Informe o courier ou a transportadora.",
+        "vehicleNeeded": "Informe a placa do veículo.",
+        "expectedBeforeDispatch": "A data prevista não pode ser antes da data de envio.",
+        "pickLines": "Informe quanto sai agora de pelo menos uma linha.",
+        "unknownLine": "Esta linha não está no pedido.",
+        "tooMany": "É mais do que falta enviar de uma linha.",
+        "notFound": "Esta remessa não foi encontrada.",
+        "orderClosed": "Este pedido está encerrado.",
+        "alreadyReceived": "Esta remessa foi recebida e não pode ser alterada.",
+        "cancelled": "Esta remessa foi cancelada.",
+        "pickStatus": "Escolha um status.",
+        "emptyFile": "O arquivo está vazio.",
+        "fileTooBig": "Um arquivo pode ter até 10 MB.",
+        "fileType": "Somente PDF e fotos (JPEG, PNG, WebP).",
+        "tooManyFiles": "São mais documentos do que uma remessa comporta.",
+        "uploadFailed": "A remessa foi salva, mas um documento não pôde ser guardado. Adicione-o novamente.",
+        "saveFailed": "Não foi possível salvar. Tente novamente."
+      }
     },
     "form": {
       "purchaseUnits": {

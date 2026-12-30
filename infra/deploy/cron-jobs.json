@@ -4,6 +4,7 @@
   {"id":"sweep_auto_tasks","schedule":"*/30 * * * *","method":"POST","path":"/api/cron/fanout","body":"{\"jobId\":\"sweep_auto_tasks\"}","limitS":290,"everyS":1800},
   {"id":"team_hub_reminders","schedule":"*/5 * * * *","method":"POST","path":"/api/cron/fanout","body":"{\"jobId\":\"team_hub_reminders\"}","limitS":270,"everyS":300},
   {"id":"task_reminders","schedule":"*/5 * * * *","method":"POST","path":"/api/cron/fanout","body":"{\"jobId\":\"task_reminders\"}","limitS":270,"everyS":300},
+  {"id":"po_shipments","schedule":"*/30 * * * *","method":"POST","path":"/api/cron/fanout","body":"{\"jobId\":\"po_shipments\"}","limitS":290,"everyS":1800},
   {"id":"task_digest","schedule":"4 * * * *","method":"POST","path":"/api/cron/fanout","body":"{\"jobId\":\"task_digest\"}","limitS":290,"everyS":3600},
   {"id":"dispatch_mailer","schedule":"* * * * *","method":"POST","path":"/api/cron/fanout","body":"{\"jobId\":\"dispatch_mailer\"}","limitS":55,"everyS":60},
   {"id":"run_campaigns","schedule":"*/30 * * * *","method":"POST","path":"/api/cron/fanout","body":"{\"jobId\":\"run_campaigns\"}","limitS":290,"everyS":1800},

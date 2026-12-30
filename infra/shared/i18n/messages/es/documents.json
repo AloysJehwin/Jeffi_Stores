@@ -382,6 +382,142 @@
     },
     "supplierCode": "Código de proveedor: {code}"
   },
+  "shipments": {
+    "title": "Envíos",
+    "subtitle": "Lo que ha enviado para este pedido. Un envío se puede corregir hasta que lo hayamos recibido.",
+    "empty": "Aún no se ha enviado nada. Cuando salga la mercancía, indique los datos del transporte abajo.",
+    "closed": "Este pedido está cerrado: ya no se pueden añadir ni cambiar envíos.",
+    "allSent": "Todas las líneas de este pedido están en camino.",
+    "saved": {
+      "added": "Gracias. Su envío está guardado y nos han avisado.",
+      "changed": "Su corrección está guardada.",
+      "cancelled": "El envío está anulado."
+    },
+    "form": {
+      "title": "Registrar un envío",
+      "editTitle": "Corregir el envío {seq}",
+      "intro": "Indique lo que sale ahora. Puede hacer varios envíos hasta enviarlo todo.",
+      "lines": "Qué va en este envío",
+      "left": "Queda por enviar: {count} {unit}",
+      "qtyFor": "Cantidad de {name}",
+      "vehicleHint": "Vehículo y conductor solo si la mercancía va por carretera con un transportista o su propio vehículo.",
+      "vehicleHintIndia": "El número del vehículo y el conductor son necesarios para el e-way bill cuando la mercancía va por carretera.",
+      "papers": "Documentos",
+      "papersHint": "PDF o foto, hasta 10 MB cada uno.",
+      "cancelEdit": "Volver",
+      "saveEdit": "Guardar corrección",
+      "submit": "Guardar envío"
+    },
+    "field": {
+      "mode": "Forma de envío",
+      "carrier_name": "Mensajería o transportista",
+      "tracking_number": "Número de seguimiento o de LR",
+      "trackingHintIndia": "Número AWB, docket o LR",
+      "tracking_url": "Enlace de seguimiento",
+      "vehicle_number": "Matrícula",
+      "driver_name": "Conductor",
+      "driver_phone": "Teléfono del conductor",
+      "eway_bill_no": "Número de e-way bill",
+      "dispatched_on": "Enviado el",
+      "expected_on": "Previsto el",
+      "parcels": "Número de bultos",
+      "weight_kg": "Peso (kg)",
+      "note": "Nota"
+    },
+    "mode": {
+      "courier": "Mensajería",
+      "transporter": "Transportista",
+      "own_vehicle": "Vehículo propio"
+    },
+    "doc": {
+      "invoice": "Factura",
+      "lr": "Copia del LR",
+      "ewaybill": "E-way bill",
+      "other": "Otro documento"
+    },
+    "list": {
+      "title": "Envío {seq}",
+      "correct": "Corregir",
+      "callOff": "Anular",
+      "callOffConfirm": "¿Anular este envío?",
+      "callOffYes": "Sí, anular"
+    },
+    "status": {
+      "created": "Enviado",
+      "picked_up": "Recogido",
+      "in_transit": "En tránsito",
+      "out_for_delivery": "En reparto",
+      "delivery_attempted": "Intento de entrega",
+      "delivered": "Entregado",
+      "rto_initiated": "En devolución",
+      "rto_in_transit": "En devolución",
+      "rto_out_for_return": "En devolución",
+      "rto_delivered": "Devuelto",
+      "received": "Recibido",
+      "cancelled": "Anulado",
+      "late": "Con retraso"
+    },
+    "event": {
+      "created": "Envío guardado",
+      "edited": "Corregido",
+      "received": "Mercancía recibida",
+      "cancelled": "Anulado",
+      "late": "Fecha prevista superada",
+      "status": "Actualización de estado"
+    },
+    "errors": {
+      "invalid": "Revise este campo.",
+      "tooLong": "Es demasiado largo.",
+      "badDate": "Elija una fecha válida.",
+      "badUrl": "Introduzca un enlace que empiece por https://.",
+      "badPhone": "Introduzca un teléfono válido.",
+      "badEwayBill": "Un número de e-way bill tiene 12 dígitos.",
+      "badNumber": "Introduzca un número mayor que cero.",
+      "pickMode": "Elija la forma de envío.",
+      "carrierNeeded": "Indique la mensajería o el transportista.",
+      "vehicleNeeded": "Introduzca la matrícula.",
+      "expectedBeforeDispatch": "La fecha prevista no puede ser anterior a la de envío.",
+      "pickLines": "Indique cuánto sale ahora de al menos una línea.",
+      "unknownLine": "Esta línea no está en el pedido.",
+      "tooMany": "Es más de lo que queda por enviar de una línea.",
+      "notFound": "No se encontró este envío.",
+      "orderClosed": "Este pedido está cerrado.",
+      "alreadyReceived": "Este envío ya se recibió y no se puede cambiar.",
+      "cancelled": "Este envío se anuló.",
+      "pickStatus": "Elija un estado.",
+      "emptyFile": "El archivo está vacío.",
+      "fileTooBig": "Un archivo puede tener hasta 10 MB.",
+      "fileType": "Solo PDF y fotos (JPEG, PNG, WebP).",
+      "tooManyFiles": "Son más documentos de los que admite un envío.",
+      "uploadFailed": "El envío está guardado, pero no se pudo conservar un documento. Añádalo de nuevo."
+    },
+    "notice": {
+      "sent": {
+        "title": "{supplier} envió mercancía para {number}",
+        "body": "El envío {seq} de la orden de compra {number} está en camino."
+      },
+      "changed": {
+        "title": "{supplier} cambió un envío de {number}",
+        "body": "El envío {seq} de la orden de compra {number} se corrigió o anuló."
+      },
+      "late": {
+        "title": "El envío {seq} de {number} va con retraso",
+        "body": "{supplier} lo esperaba el {date}; no ha llegado."
+      },
+      "delivered": {
+        "title": "El envío {seq} de {number} se entregó",
+        "body": "El transportista lo da por entregado. Reciba la mercancía para sumarla al stock."
+      },
+      "attention": {
+        "title": "El envío {seq} de {number} requiere atención",
+        "body": "El transportista informa de un problema con este envío de {supplier}."
+      }
+    },
+    "mail": {
+      "kicker": "Orden de compra",
+      "open": "Abrir la orden de compra"
+    }
+  },
   "platform": {
     "invoiceNote": "Pagado en línea mediante Razorpay (pago {payment}). Gracias por elegir Jeffi Commerce.",
     "placeOfSupply": "Lugar de suministro: fuera de la India. País de destino: {country}.",

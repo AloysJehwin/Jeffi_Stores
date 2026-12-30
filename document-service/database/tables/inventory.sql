@@ -32,7 +32,9 @@ CREATE TABLE public.grns (
     supplier_id uuid,
     received_date date DEFAULT CURRENT_DATE NOT NULL,
     notes text,
-    created_at timestamp with time zone DEFAULT now()
+    created_at timestamp with time zone DEFAULT now(),
+    -- The supplier's shipment these goods came with, when received against one.
+    shipment_id uuid
 );
 
 

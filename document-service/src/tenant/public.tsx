@@ -1,34 +1,18 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { readFileSync } from 'node:fs'
-import { resolveTenantFromHost, runWithTenant, runAsPlatform, appFromHost, slugFromHost, queryOne, type TenantContext } from '@jeffi/tenancy'
-import { googleTagId, gtagHeadSnippet } from '@jeffi/api-contracts'
-import { localeDir } from '@jeffi/i18n'
+import { resolveTenantFromHost, runWithTenant, runAsPlatform, appFromHost, slugFromHost, type TenantContext } from '@jeffi/tenancy'
+import { gtagHeadSnippet } from '@jeffi/api-contracts'
+import { page, storeTagId } from './page'
 import { docText, documentLocale } from '../lib/doc-text'
 import { getStoreRegion } from '../lib/store-region'
 import { loadInvoice, invoicePdf, loadQuotation, quotationPdf, loadPurchaseOrder, purchaseOrderPdf } from './loaders'
 import { loadAddonRows, withAddonLines } from '../lib/invoice-addons'
 import InvoiceView from './views/InvoiceView'
 import QuotationView from './views/QuotationView'
-import PurchaseOrderView from './views/PurchaseOrderView'
+import { getDocument, postCancel, postShipment, purchaseOrderPage, sameOrigin, shippingState } from './po-shipment-public'
 
 type App = 'invoice' | 'quotation' | 'purchaseorder'
 const APPS: App[] = ['invoice', 'quotation', 'purchaseorder']
-
-// Tailwind compiled from the view components at build time (npm run build:css) and inlined: the pages
-// must not depend on a CDN (tenant CSP) or on a static-file route.
-const CSS = readFileSync(new URL('./views/styles.css', import.meta.url), 'utf8')
-function page(title: string, body: string, head = '', lang = 'en') {
-  // Left to right is the default, so only an Arabic page carries dir.
-  const dir = localeDir(lang) === 'rtl' ? ' dir="rtl"' : ''
-  return `<!doctype html><html lang="${lang}"${dir}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>${head}<style>${CSS}body{margin:0;background:#f3f4f6}</style></head><body>${body}</body></html>`
-}
-
-// The store's own Google tag (site_settings.google_tag_id), the flagship's too; none set loads nothing, as on the storefront.
-async function storeTagId(): Promise<string | null> {
-  const row = await queryOne<{ value: string }>(`SELECT value FROM site_settings WHERE key = 'google_tag_id'`).catch(() => null)
-  return googleTagId(row?.value) ?? null
-}
 
 // Host: invoice-{slug}.<root> (Traefik in prod) or x-forwarded-host (Next dev rewrite).
 // invoice.<root> (no slug) is the platform store's own document host.
@@ -68,6 +52,12 @@ export async function publicRoutes(app: FastifyInstance) {
         const { buffer, filename } = docApp === 'invoice' ? await invoicePdf(data) : docApp === 'quotation' ? await quotationPdf(data) : await purchaseOrderPdf(data)
         return reply.headers({ 'content-type': 'application/pdf', 'content-disposition': `attachment; filename="${filename}"`, 'content-length': String(buffer.length) }).send(buffer)
       }
+      if (docApp === 'purchaseorder') {
+        const q = req.query as { edit?: string; saved?: string }
+        const saved = ['added', 'changed', 'cancelled'].includes(String(q.saved)) ? (q.saved as 'added') : null
+        const editId = q.edit && UUID.test(q.edit) ? q.edit : null
+        return reply.type('text/html; charset=utf-8').header('cache-control', 'no-store').send(await purchaseOrderPage(data, await shippingState(data.po.id, { editId, saved })))
+      }
       // The PDF link is built from the stored token, not the request's.
       const token = String((data.order ?? data.qt ?? data.po).view_token)
       // The page speaks the recipient's language, whoever opens the link.
@@ -76,16 +66,41 @@ export async function publicRoutes(app: FastifyInstance) {
       const region = await getStoreRegion()
       const el =
         docApp === 'invoice' ? <InvoiceView order={data.order} items={withAddonLines(data.items, await loadAddonRows(data.order.id))} settings={data.settings} token={token} text={text} region={region} />
-        : docApp === 'quotation' ? <QuotationView qt={data.qt} items={data.items} settings={data.settings} token={token} text={text} region={region} />
-        : <PurchaseOrderView po={data.po} items={data.items} settings={data.settings} token={token} grns={data.grns} text={text} region={region} />
-      const number = data.order?.invoice_number ?? data.qt?.quote_number ?? data.po?.po_number ?? ''
+        : <QuotationView qt={data.qt} items={data.items} settings={data.settings} token={token} text={text} region={region} />
+      const number = data.order?.invoice_number ?? data.qt?.quote_number ?? ''
       const tagId = await storeTagId()
       const head = tagId ? gtagHeadSnippet(tagId, { contentGroup: 'documents', event: { name: 'view_document', params: { document_type: docApp } } }) : ''
       // i18n-keys: documents.page.title.*
       return reply.type('text/html; charset=utf-8').send(page(`${text.t(`page.title.${docApp}`)} ${number}`, renderToStaticMarkup(el), head, text.locale))
     })
   }
+  // A purchase order's shipments, posted by its supplier from the page: the order is found by its token only.
+  type ShipParams = { app?: string; token: string; sid?: string; did?: string }
+  const shipping = (kind: 'save' | 'cancel' | 'doc') => async (req: FastifyRequest<{ Params: ShipParams }>, reply: FastifyReply) => {
+    if (!UUID.test(req.params.token)) return notFound(reply)
+    const t = await tenantFor(req)
+    const docApp = (req.params.app as App | undefined) ?? t?.app
+    if (!t || docApp !== 'purchaseorder') return notFound(reply)
+    if (kind !== 'doc' && !sameOrigin(req)) return reply.code(403).send({ error: 'forbidden' })
+    const scoped = <T,>(fn: () => Promise<T>) => (t.tenant ? runWithTenant(t.tenant, fn) : runAsPlatform(fn))
+    return scoped(async () => {
+      const data = await loadPurchaseOrder(req.params.token)
+      if (!data) return notFound(reply)
+      if (kind === 'doc') return getDocument(reply, data, String(req.params.sid), String(req.params.did))
+      if (kind === 'cancel') return postCancel(reply, data, String(req.params.sid))
+      return postShipment(req, reply, data, req.params.sid ?? null)
+    })
+  }
+  // Forms post as multipart (papers) or plain fields; read as bytes here and parsed by the handler.
+  app.addContentTypeParser('multipart/form-data', { parseAs: 'buffer', bodyLimit: 4 * 10 * 1024 * 1024 + 1_000_000 }, (_req, body, done) => done(null, body))
+  app.addContentTypeParser('application/x-www-form-urlencoded', { parseAs: 'string', bodyLimit: 200_000 }, (_req, body, done) => done(null, body))
+  const writes = { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }
+
   for (const prefix of ['/t/:app', '']) {
+    app.post(`${prefix}/:token/shipments`, writes, shipping('save'))
+    app.post(`${prefix}/:token/shipments/:sid`, writes, shipping('save'))
+    app.post(`${prefix}/:token/shipments/:sid/cancel`, writes, shipping('cancel'))
+    app.get(`${prefix}/:token/shipments/:sid/documents/:did`, shipping('doc'))
     app.get(`${prefix}/:token`, handle('html'))
     app.get(`${prefix}/:token/json`, handle('json'))
     app.get(`${prefix}/:token/pdf`, handle('pdf'))

@@ -71,7 +71,8 @@ await app.register(rateLimit, {
 app.addHook('onRequest', async (req, reply) => {
   if (req.url.startsWith('/view/') || req.url.startsWith('/t/') || req.url === '/healthz' || req.url === '/readyz' || /^\/designs\/[a-z0-9-]+\/thumbnail\.png(\?sample=abroad)?$/.test(req.url)) return
   if (isPublicDocHost(req)) {
-    if (!/^\/[^/]+(\/(pdf|json))?$/.test(req.url.split('?')[0])) return reply.code(404).send({ error: 'not_found' })
+    // The page, its PDF and JSON, and its shipments (a purchase order's supplier posts them there).
+    if (!/^\/[^/]+(\/(pdf|json|shipments(\/[0-9a-f-]{36}(\/(cancel|documents\/[0-9a-f-]{36}))?)?))?$/.test(req.url.split('?')[0])) return reply.code(404).send({ error: 'not_found' })
     return
   }
   const claims = verifyServiceToken(bearer(req as FastifyRequest))
