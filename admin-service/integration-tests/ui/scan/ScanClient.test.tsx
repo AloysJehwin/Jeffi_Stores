@@ -60,7 +60,7 @@ describe('ScanClient', () => {
     productRes = json(true, { item })
     fetchMock.mockReset()
     fetchMock.mockImplementation(async (url: string, init?: any) => {
-      if (url.startsWith('/api/admin/orders/by-number')) return orderRes
+      if (url.startsWith('/api/admin/orders/by-number')) return url.endsWith(`q=${order.order_number}`) ? orderRes : json(false, {}, 404)
       if (url.startsWith('/api/admin/products/by-sku')) return productRes
       if (url.startsWith('/api/admin/shelving/stock')) return json(true, { locations: [{ location_display_code: 'A-01-2', quantity: 3 }] })
       if (init?.method === 'PATCH') return json(true, {})
@@ -185,6 +185,18 @@ describe('ScanClient', () => {
     await scan('ORD-1')
     expect(await screen.findByText('No further status updates available for this order.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Mark as/ })).not.toBeInTheDocument()
+  })
+
+  it("a code in the store's own number format is found as an order", async () => {
+    order.order_number = 'S7-261230-K7Q2M'
+    try {
+      render(asAdmin(<ScanClient />))
+      await scan('S7-261230-K7Q2M')
+      expect(await screen.findByText('#S7-261230-K7Q2M')).toBeInTheDocument()
+      expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining('/api/admin/products/by-sku'))
+    } finally {
+      order.order_number = 'ORD-1'
+    }
   })
 
   it('a non-order code looks the product up and shows price, stock, brand and shelves', async () => {

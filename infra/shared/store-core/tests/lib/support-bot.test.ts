@@ -435,6 +435,14 @@ describe('getBotPayload — specific order named without intent', () => {
       expect(p.order.order_number).toBe('RPL-ORD-123')
     }
   })
+
+  it("finds a number in the store's own format typed in any case, never inside a longer word", () => {
+    const orders = [makeOrder({ id: 'ord-1', order_number: 'S7-261230-K7Q2M' }), makeOrder({ id: 'ord-2', order_number: 'K7Q2MA' })]
+    const p = bot('where is s7-261230-k7q2m?', orders)
+    expect(p.type === 'order_detail' && p.order.id).toBe('ord-1')
+    const q = bot('details for XK7Q2MAB please', orders)
+    expect(q.type === 'order_detail' && q.order.id).not.toBe('ord-2')
+  })
 })
 
 describe('getBotPayload — latest / recent order', () => {

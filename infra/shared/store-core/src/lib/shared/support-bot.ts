@@ -99,12 +99,14 @@ function extractOrderFromText(text: string, orders: SupportOrder[]): SupportOrde
 // Returns the order whose number appears in `text`, preferring the LONGEST match.
 // Order numbers can be substrings of one another (e.g. "ORD-123" is contained in
 // "RPL-ORD-123"), so a plain first-match would pick the wrong order.
+// Numbers follow the store's own format, so they are matched whole and in any case: a short one never matches inside a word.
 function longestMatch(text: string, orders: SupportOrder[]): SupportOrder | null {
+  const upper = text.toUpperCase()
   let best: SupportOrder | null = null
   for (const order of orders) {
-    if (text.includes(order.order_number) && (!best || order.order_number.length > best.order_number.length)) {
-      best = order
-    }
+    const n = order.order_number?.toUpperCase()
+    if (!n || (best && n.length <= best.order_number.length)) continue
+    if (new RegExp(`(^|[^A-Z0-9])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Z0-9])`).test(upper)) best = order
   }
   return best
 }
