@@ -195,7 +195,9 @@ describe('who called whom, and a business we have no name for', () => {
     expect(renderSystemPrompt(s, ctx(none))).toContain('This is an outbound call to a business whose name we do not know yet.')
     expect(renderSystemPrompt(s, ctx({ ...none, called: true }))).toContain('They called us, from a business whose name we do not know yet.')
     expect(renderSystemPrompt(s, ctx(none))).toContain('Help the owner of their business.')
-    expect(renderSystemPrompt(s, ctx({ ...none, missing: ['hours'] }))).toContain('- Not known yet: the name of their business; opening hours. Find out two or three of these at most on this call')
+    const nameless = renderSystemPrompt(s, ctx({ ...none, missing: ['hours'] }))
+    expect(nameless).toContain('- Not known yet and needed for the website: the name of their business. Ask for it, as someone curious about their business, and nothing else.')
+    expect(nameless).toContain('- Asked on WhatsApp after the call, never on it: opening hours.')
     expect(renderSystemPrompt(s, ctx({ ...none, channel: 'whatsapp' }))).toContain('chatting with the owner of a business whose name we do not know yet.')
   })
 })
@@ -206,11 +208,12 @@ describe('what is already on file', () => {
 
   it('gives the lead list facts as known, and asks only for what is missing', () => {
     const p = renderSystemPrompt(s, ctx({ onFile, missing: ['audience', 'highlights', 'contact', 'style'] }))
-    expect(p).toContain('treat these as known: they go on the website as they are, so never ask for any of them')
+    expect(p).toContain('treat these as known: they go on the website as they are, so never ask for any of them and never read them back to confirm')
     for (const line of ['- What they do: Sweet shop', '- City: Madurai', '- Address: 12 Main Road', '- Hours: 9am to 9pm']) expect(p).toContain(line)
-    // Nobody has their customers or a style ready on the phone; in writing both are fine to ask.
-    expect(p).toContain('- Not known yet: two or three highlights (products or services). Find out two or three of these at most on this call')
-    expect(p).toContain('never ask who their customers are, which style they like or for an email')
+    // Nothing the site can be made without is missing: the call asks nothing, WhatsApp asks the rest afterwards.
+    expect(p).toContain('- Everything the website needs is known: ask for nothing on this call.')
+    expect(p).toContain('- Asked on WhatsApp after the call, never on it: who their customers are; two or three highlights (products or services); a look or style they like.')
+    expect(p).toContain('never ask who their customers are, which style they like, for an email or a number')
     const wa = renderSystemPrompt(s, ctx({ channel: 'whatsapp', missing: ['audience', 'style'] }))
     expect(wa).toContain('- Not known yet: who their customers are; a look or style they like. Ask only for these')
     expect(wa).not.toContain('Website language')
@@ -230,7 +233,8 @@ describe('what is already on file', () => {
   })
 
   it('says so when nothing is missing, and stays quiet once the site is live or the agent cannot save details', () => {
-    expect(renderSystemPrompt(s, ctx({ onFile, missing: [] }))).toContain('- Nothing else is missing for the website; ask for nothing more.')
+    expect(renderSystemPrompt(s, ctx({ onFile, missing: [] }))).toContain('- Everything the website needs is known: ask for nothing on this call.')
+    expect(renderSystemPrompt(s, ctx({ channel: 'whatsapp', onFile, missing: [] }))).toContain('- Nothing else is missing for the website; ask for nothing more.')
     expect(renderSystemPrompt(s, ctx({ onFile, missing: ['hours'], published: true }))).not.toContain('Not known yet')
     const plain = parseSkill('---\nname: x\ntools:\n  voice: [markOutcome]\n---\n## Voice\nHi').skill!
     const q = renderSystemPrompt(plain, ctx({ onFile, missing: ['hours'] }))

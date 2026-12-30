@@ -504,7 +504,7 @@
             "city": "{{lead.city}}",
             "address": "{{lead.address}}",
             "hours": "{{lead.hours}}",
-            "highlights": "{{= $input.customers_like ? $input.customers_like : $lead.highlights }}",
+            "highlights": "{{= $input.customers_like ? $input.customers_like : ($lead.highlights ? $lead.highlights : $join($filter([$input.services], function($s) { $type($s) = \"string\" }), \"\\n\")) }}",
             "options": {
               "writeCopy": false,
               "findPictures": false,
@@ -532,7 +532,7 @@
             "city": "{{lead.city}}",
             "address": "{{lead.address}}",
             "hours": "{{lead.hours}}",
-            "highlights": "{{= $input.customers_like ? $input.customers_like : $lead.highlights }}",
+            "highlights": "{{= $input.customers_like ? $input.customers_like : ($lead.highlights ? $lead.highlights : $join($filter([$input.services], function($s) { $type($s) = \"string\" }), \"\\n\")) }}",
             "options": {
               "writeCopy": false,
               "findPictures": false,

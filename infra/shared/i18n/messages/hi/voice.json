@@ -1,10 +1,10 @@
 {
   "call": {
     "greeting": {
-      "owner": "Hello! {owner} जी बोल रहे हैं ना, {business} से? मैं {name} बोल रही हूँ, Jeffi Stores से। वैसे बता दूँ, ये call record हो रही है। और, कैसे हैं आप?",
-      "business": "Hello! {business} से बोल रहे हैं ना? मैं {name} बोल रही हूँ, Jeffi Stores से। वैसे बता दूँ, ये call record हो रही है। और, कैसे हैं आप?",
-      "name": "Hello! {owner} जी बोल रहे हैं ना? मैं {name} बोल रही हूँ, Jeffi Stores से। वैसे बता दूँ, ये call record हो रही है। और, कैसे हैं आप?",
-      "nobody": "Hello! मैं {name} बोल रही हूँ, Jeffi Stores से। वैसे बता दूँ, ये call record हो रही है। और, कैसे हैं आप?",
+      "owner": "Hello! {owner} जी बोल रहे हैं ना, {business} से? मैं {name} बोल रही हूँ, Jeffi Stores से, उम्मीद है सब बढ़िया चल रहा है। वैसे बता दूँ, ये call record हो रही है।",
+      "business": "Hello! {business} से बोल रहे हैं ना? मैं {name} बोल रही हूँ, Jeffi Stores से, उम्मीद है सब बढ़िया चल रहा है। वैसे बता दूँ, ये call record हो रही है।",
+      "name": "Hello! {owner} जी बोल रहे हैं ना? मैं {name} बोल रही हूँ, Jeffi Stores से, उम्मीद है सब बढ़िया चल रहा है। वैसे बता दूँ, ये call record हो रही है।",
+      "nobody": "Hello! मैं {name} बोल रही हूँ, Jeffi Stores से, उम्मीद है सब बढ़िया चल रहा है। वैसे बता दूँ, ये call record हो रही है।",
       "again": "Hello! मैं {name} बोल रही हूँ, Jeffi Stores से। पहले भी call की थी मैंने। वैसे बता दूँ, ये call record हो रही है। अभी बात हो सकती है क्या?",
       "called": "Hello! मैं {name} बोल रही हूँ, Jeffi Stores से। वैसे बता दूँ, ये call record हो रही है। हाँ जी, बताइए, क्या help चाहिए आपको?"
     },

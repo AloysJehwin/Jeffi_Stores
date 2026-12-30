@@ -1,10 +1,10 @@
 {
   "call": {
     "greeting": {
-      "owner": "Hello! {business} {owner} గారేనాండి? నేను Jeffi Stores నుంచి {name} మాట్లాడుతున్నా. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా. ఎలా ఉన్నారు?",
-      "business": "Hello! {business} కదండి? నేను Jeffi Stores నుంచి {name} మాట్లాడుతున్నా. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా. ఎలా ఉన్నారు?",
-      "name": "Hello! {owner} గారేనాండి? నేను Jeffi Stores నుంచి {name} మాట్లాడుతున్నా. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా. ఎలా ఉన్నారు?",
-      "nobody": "Hello! నేను Jeffi Stores నుంచి {name} మాట్లాడుతున్నా. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా. ఎలా ఉన్నారు?",
+      "owner": "Hello! {business} {owner} గారేనాండి? నేను Jeffi Stores నుంచి {name} మాట్లాడుతున్నా, బాగున్నారని అనుకుంటున్నా. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా.",
+      "business": "Hello! {business} కదండి? నేను Jeffi Stores నుంచి {name} మాట్లాడుతున్నా, బాగున్నారని అనుకుంటున్నా. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా.",
+      "name": "Hello! {owner} గారేనాండి? నేను Jeffi Stores నుంచి {name} మాట్లాడుతున్నా, బాగున్నారని అనుకుంటున్నా. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా.",
+      "nobody": "Hello! నేను Jeffi Stores నుంచి {name} మాట్లాడుతున్నా, బాగున్నారని అనుకుంటున్నా. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా.",
       "again": "Hello! నేనండి, Jeffi Stores నుంచి {name}, మళ్ళీ చేస్తున్నా. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా. ఇప్పుడు మాట్లాడొచ్చా?",
       "called": "Hello! Jeffi Stores నుంచి {name} మాట్లాడుతున్నా. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా. చెప్పండి, ఏం help కావాలి?"
     },
