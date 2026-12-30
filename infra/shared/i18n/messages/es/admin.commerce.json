@@ -4979,7 +4979,7 @@
         "cancelled": "Este envío se anuló.",
         "pickStatus": "Elija un estado.",
         "emptyFile": "El archivo está vacío.",
-        "fileTooBig": "Un archivo puede tener hasta 10 MB.",
+        "fileTooBig": "Un archivo puede tener hasta 5 MB.",
         "fileType": "Solo PDF y fotos (JPEG, PNG, WebP).",
         "tooManyFiles": "Son más documentos de los que admite un envío.",
         "uploadFailed": "El envío está guardado, pero no se pudo conservar un documento. Añádalo de nuevo.",

@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { resolveTenantFromHost, runWithTenant, runAsPlatform, appFromHost, slugFromHost, type TenantContext } from '@jeffi/tenancy'
-import { gtagHeadSnippet } from '@jeffi/api-contracts'
+import { resolveTenantFromHost, runWithTenant, runAsPlatform, appFromHost, slugFromHost, queryOne, type TenantContext } from '@jeffi/tenancy'
+import { gtagHeadSnippet, PO_SHIPMENT_LIMITS } from '@jeffi/api-contracts'
 import { page, storeTagId } from './page'
 import { docText, documentLocale } from '../lib/doc-text'
 import { getStoreRegion } from '../lib/store-region'
@@ -9,7 +9,7 @@ import { loadInvoice, invoicePdf, loadQuotation, quotationPdf, loadPurchaseOrder
 import { loadAddonRows, withAddonLines } from '../lib/invoice-addons'
 import InvoiceView from './views/InvoiceView'
 import QuotationView from './views/QuotationView'
-import { getDocument, postCancel, postShipment, purchaseOrderPage, sameOrigin, shippingState } from './po-shipment-public'
+import { DOC_FIELDS_COUNT, getDocument, postCancel, postShipment, purchaseOrderPage, sameOrigin, shippingState } from './po-shipment-public'
 
 type App = 'invoice' | 'quotation' | 'purchaseorder'
 const APPS: App[] = ['invoice', 'quotation', 'purchaseorder']
@@ -91,10 +91,19 @@ export async function publicRoutes(app: FastifyInstance) {
       return postShipment(req, reply, data, req.params.sid ?? null)
     })
   }
+  // Before any body is read: a known order behind a well-formed token, posted from its own page.
+  const gate = async (req: FastifyRequest<{ Params: ShipParams }>, reply: FastifyReply) => {
+    if (!UUID.test(req.params.token)) return notFound(reply)
+    const t = await tenantFor(req)
+    if (!t || ((req.params.app as App | undefined) ?? t.app) !== 'purchaseorder') return notFound(reply)
+    if (!sameOrigin(req)) return reply.code(403).send({ error: 'forbidden' })
+    const known = await (t.tenant ? runWithTenant(t.tenant, () => findOrder(req.params.token)) : runAsPlatform(() => findOrder(req.params.token)))
+    if (!known) return notFound(reply)
+  }
   // Forms post as multipart (papers) or plain fields; read as bytes here and parsed by the handler.
-  app.addContentTypeParser('multipart/form-data', { parseAs: 'buffer', bodyLimit: 4 * 10 * 1024 * 1024 + 1_000_000 }, (_req, body, done) => done(null, body))
+  app.addContentTypeParser('multipart/form-data', { parseAs: 'buffer', bodyLimit: DOC_FIELDS_COUNT * PO_SHIPMENT_LIMITS.docBytes + 1_000_000 }, (_req, body, done) => done(null, body))
   app.addContentTypeParser('application/x-www-form-urlencoded', { parseAs: 'string', bodyLimit: 200_000 }, (_req, body, done) => done(null, body))
-  const writes = { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }
+  const writes = { onRequest: gate, config: { rateLimit: { max: 30, timeWindow: '1 minute', hook: 'onRequest' as const } } }
 
   for (const prefix of ['/t/:app', '']) {
     app.post(`${prefix}/:token/shipments`, writes, shipping('save'))
@@ -106,3 +115,5 @@ export async function publicRoutes(app: FastifyInstance) {
     app.get(`${prefix}/:token/pdf`, handle('pdf'))
   }
 }
+
+const findOrder = (token: string) => queryOne<{ id: string }>(`SELECT id FROM purchase_orders WHERE view_token = $1`, [token])

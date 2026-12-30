@@ -30,6 +30,8 @@ import { notifyStore } from '../../src/lib/po-shipment-notify'
 import { addDocument, cancelShipment, loadShipments, readDocument, saveShipment } from '../../src/lib/po-shipments'
 import { docText } from '../../src/lib/doc-text'
 import PoShipments from '../../src/tenant/views/PoShipments'
+import { queryOne } from '@jeffi/tenancy'
+import { PO_SHIPMENT_LIMITS } from '@jeffi/api-contracts'
 
 const TOKEN = '00000000-0000-4000-8000-0000000000aa'
 const SID = '00000000-0000-4000-8000-0000000000bb'
@@ -75,6 +77,7 @@ beforeEach(() => {
   vi.mocked(getStoreRegion).mockResolvedValue(INDIA_REGION as any)
   vi.mocked(loadPurchaseOrder).mockResolvedValue(poData() as any)
   vi.mocked(loadShipments).mockResolvedValue([])
+  vi.mocked(queryOne).mockImplementation((async (sql: string, args?: unknown[]) => (sql.includes('view_token') && args?.[0] === TOKEN ? { id: 'po1' } : null)) as any)
 })
 
 describe('the shipment form, read as the shared input', () => {
@@ -186,6 +189,24 @@ describe('POST shipments from the supplier page', () => {
     expect((await post(`/t/invoice/${TOKEN}/shipments`, body)).statusCode).toBe(404)
     vi.mocked(loadPurchaseOrder).mockResolvedValue(null as any)
     expect((await post(`/t/purchaseorder/${TOKEN}/shipments`, body)).statusCode).toBe(404)
+    expect(saveShipment).not.toHaveBeenCalled()
+  })
+})
+
+describe('a post is checked before its body is read', () => {
+  const OTHER = '00000000-0000-4000-8000-0000000000ee'
+  const post = async (url: string, body: { payload: Buffer; type: string }, headers: Record<string, string> = {}) =>
+    (await app()).inject({ method: 'POST', url, payload: body.payload, headers: { host: HOST, 'content-type': body.type, ...headers } })
+  const big = async () => multipart({ mode: 'courier' }, [{ field: 'doc_invoice', name: 'big.pdf', bytes: new Uint8Array(4 * PO_SHIPMENT_LIMITS.docBytes + 2_000_000) }])
+
+  it('an unknown order is refused without reading the body', async () => {
+    expect((await post(`/t/purchaseorder/${OTHER}/shipments`, await big(), { origin: `http://${HOST}` })).statusCode).toBe(404)
+    expect((await post(`/t/purchaseorder/${TOKEN}/shipments`, await big(), { origin: 'https://elsewhere.test' })).statusCode).toBe(403)
+    expect(loadPurchaseOrder).not.toHaveBeenCalled()
+  })
+
+  it('a known order still refuses a body over the papers allowed', async () => {
+    expect((await post(`/t/purchaseorder/${TOKEN}/shipments`, await big(), { origin: `http://${HOST}` })).statusCode).toBe(413)
     expect(saveShipment).not.toHaveBeenCalled()
   })
 })

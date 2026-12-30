@@ -403,7 +403,7 @@
       "vehicleHint": "Veículo e motorista só quando a mercadoria vai por estrada com transportadora ou veículo próprio.",
       "vehicleHintIndia": "Placa e motorista são necessários para o e-way bill quando a mercadoria vai por estrada.",
       "papers": "Documentos",
-      "papersHint": "PDF ou foto, até 10 MB cada.",
+      "papersHint": "PDF ou foto, até 5 MB cada.",
       "cancelEdit": "Voltar",
       "saveEdit": "Salvar correção",
       "submit": "Salvar remessa"
@@ -486,7 +486,7 @@
       "cancelled": "Esta remessa foi cancelada.",
       "pickStatus": "Escolha um status.",
       "emptyFile": "O arquivo está vazio.",
-      "fileTooBig": "Um arquivo pode ter até 10 MB.",
+      "fileTooBig": "Um arquivo pode ter até 5 MB.",
       "fileType": "Somente PDF e fotos (JPEG, PNG, WebP).",
       "tooManyFiles": "São mais documentos do que uma remessa comporta.",
       "uploadFailed": "A remessa foi salva, mas um documento não pôde ser guardado. Adicione-o novamente."

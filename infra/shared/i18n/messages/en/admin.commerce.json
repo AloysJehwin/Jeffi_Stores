@@ -4979,7 +4979,7 @@
         "cancelled": "This shipment was called off.",
         "pickStatus": "Please choose a status.",
         "emptyFile": "The file is empty.",
-        "fileTooBig": "A file can be up to 10 MB.",
+        "fileTooBig": "A file can be up to 5 MB.",
         "fileType": "Only PDF and photos (JPEG, PNG, WebP).",
         "tooManyFiles": "That is more papers than a shipment can hold.",
         "uploadFailed": "The shipment is saved, but a paper could not be kept. Please add it again.",

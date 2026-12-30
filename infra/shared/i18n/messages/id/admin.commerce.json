@@ -4979,7 +4979,7 @@
         "cancelled": "Pengiriman ini sudah dibatalkan.",
         "pickStatus": "Pilih status.",
         "emptyFile": "Berkas kosong.",
-        "fileTooBig": "Ukuran berkas maksimal 10 MB.",
+        "fileTooBig": "Ukuran berkas maksimal 5 MB.",
         "fileType": "Hanya PDF dan foto (JPEG, PNG, WebP).",
         "tooManyFiles": "Dokumennya melebihi batas satu pengiriman.",
         "uploadFailed": "Pengiriman tersimpan, tetapi satu dokumen gagal disimpan. Tambahkan lagi.",

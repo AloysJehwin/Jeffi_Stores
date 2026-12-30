@@ -4979,7 +4979,7 @@
         "cancelled": "Cette expédition a été annulée.",
         "pickStatus": "Veuillez choisir un statut.",
         "emptyFile": "Le fichier est vide.",
-        "fileTooBig": "Un fichier peut faire jusqu'à 10 Mo.",
+        "fileTooBig": "Un fichier peut faire jusqu'à 5 Mo.",
         "fileType": "Seulement des PDF et des photos (JPEG, PNG, WebP).",
         "tooManyFiles": "C'est plus de documents qu'une expédition ne peut en contenir.",
         "uploadFailed": "L'expédition est enregistrée, mais un document n'a pas pu être conservé. Veuillez l'ajouter à nouveau.",
