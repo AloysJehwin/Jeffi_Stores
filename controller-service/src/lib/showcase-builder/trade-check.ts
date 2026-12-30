@@ -5,7 +5,7 @@ import { cleanContent } from '@/lib/showcase/clean'
 import { getShowcaseById, updateShowcase, type ShowcaseSiteRow } from '@/lib/showcase/store'
 import type { ShowcaseBusiness, ShowcaseContent, ShowcaseFaq, ShowcaseService } from '@/lib/showcase/types'
 import { jobTalk, publicText } from '@/lib/showcase/public-text'
-import { cleanWords, WORDS, type WordKey } from '@/lib/showcase/words'
+import { cleanWords, freshReading, WORDS, type WordKey } from '@/lib/showcase/words'
 import type { TradeKind } from '@/lib/site/themes/showcase'
 import { BUILD_STEP_INR, siteFunded } from './budget'
 import { businessKind } from './design'
@@ -93,7 +93,17 @@ async function askVerdict(site: ShowcaseSiteRow, kind: TradeKind): Promise<{ wor
 }
 
 /** Stock pictures for what they sell, fitting the kind, for services without one; free, two searches at a time. */
-export async function servicePictures(services: ShowcaseService[], kind: TradeKind, siteId: string): Promise<ShowcaseService[]> {
+// Words of a service that name no thing a picture could show.
+const FILLER = /\b(made|each|every|morning|evening|daily|day|days|our|your|all|any|from|best|good|more|also|available|kilo|kg|by|order|orders|ready|time)\b/gi
+/** What a card's picture must show: its own title and description, never the kind it is searched with. */
+export const itemTopic = (s: Pick<ShowcaseService, 'title' | 'description'>) => `${s.title} ${s.description ?? ''}`.replace(FILLER, ' ').replace(/\s+/g, ' ').trim()
+const firstNamed = (d?: string) => (d ?? '').split(/,|\band\b|\./)[0]?.trim() ?? ''
+
+/**
+ * A stock picture for each service without one. On a site drawn now (`fresh`) the picture must fit the item itself or
+ * the card gets none (a savoury in a sweet shop never gets a tray of sweets); a site drawn before searches as it did.
+ */
+export async function servicePictures(services: ShowcaseService[], kind: TradeKind, siteId: string, fresh = false): Promise<ShowcaseService[]> {
   const used = new Set<string>()
   const seed = seedOf(siteId)
   const out = [...services]
@@ -102,7 +112,8 @@ export async function servicePictures(services: ShowcaseService[], kind: TradeKi
     await Promise.all(
       open.slice(at, at + 2).map(async i => {
         const s = out[i]
-        const p = await stockPicture({ queries: [`${s.title} ${kind.label}`, s.title], shape: 'landscape', seed, used, skipGallery: true, noPeople: true, onTopic: true }).catch(() => null)
+        const queries = [`${s.title} ${kind.label}`, s.title, ...(fresh && firstNamed(s.description) ? [firstNamed(s.description)] : [])]
+        const p = await stockPicture({ queries, shape: 'landscape', seed, used, skipGallery: true, noPeople: true, onTopic: true, ...(fresh ? { topic: itemTopic(s) } : {}) }).catch(() => null)
         if (p?.credit) out[i] = { ...s, image: p.url, credit: p.credit }
       })
     )
@@ -163,7 +174,7 @@ export async function checkTrade(site: ShowcaseSiteRow, o: { pictures?: (site: S
       if (report.dropped) report.fixed.push(`${report.dropped} picture(s) did not fit the kind`)
       next = { ...next, content: { ...next.content, words, services, pictures } }
     }
-    const services = await servicePictures(next.content.services, kind, site.id).catch(() => next.content.services)
+    const services = await servicePictures(next.content.services, kind, site.id, freshReading(site.content.words)).catch(() => next.content.services)
     const pictured = services.filter((s, i) => s.image && !next.content.services[i]?.image).length
     if (pictured) report.fixed.push(`${pictured} service(s) got a picture`)
     if (!report.fixed.length) return report

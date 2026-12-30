@@ -152,6 +152,14 @@ describe('stockPicture', () => {
     expect(p).toMatchObject({ url: 'https://cdn.example.com/stock/pixabay-9.webp', width: 1600, height: 1200 })
   })
 
+  it('keeps a hit only when its tags share a word with the topic it is given, not the search', async () => {
+    gatewayAnswers({ 'indian savouries sweet shop': [hit('5', { alt: 'pink milk sweets, sweet, dessert' })], 'indian murukku': [hit('6', { alt: 'murukku, snack' })] })
+    const r = { shape: 'landscape' as const, seed: 1, used: new Set<string>(), skipGallery: true, onTopic: true }
+    expect(await stockPicture({ ...r, queries: ['savouries sweet shop'] })).not.toBeNull()
+    expect(await stockPicture({ ...r, used: new Set<string>(), queries: ['savouries sweet shop'], topic: 'Savouries mixture murukku' })).toBeNull()
+    expect((await stockPicture({ ...r, used: new Set<string>(), queries: ['savouries sweet shop', 'murukku'], topic: 'Savouries mixture murukku' }))?.url).toMatch(/6/)
+  })
+
   it('tries another hit when a copy fails, and gives null when nothing is found', async () => {
     gatewayAnswers({ 'indian tea': [hit('1'), hit('2')] })
     h.fetchRemote.mockRejectedValueOnce(new Error('403'))

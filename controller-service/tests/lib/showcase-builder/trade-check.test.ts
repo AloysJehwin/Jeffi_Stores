@@ -13,7 +13,7 @@ const h = vi.hoisted(() => {
 })
 
 vi.mock('server-only', () => ({}))
-vi.mock('@/lib/ai/stock', () => ({ seedOf: () => 7, stockPicture: h.stock }))
+vi.mock('@/lib/ai/stock', async orig => ({ onTopic: (await orig<typeof import('@/lib/ai/stock')>()).onTopic, seedOf: () => 7, stockPicture: h.stock }))
 vi.mock('@/lib/site/studio/ai', () => ({ askJson: h.ask, orNull: () => null, StudioBudgetError: h.StudioBudgetError, StudioAiDownError: h.StudioAiDownError }))
 vi.mock('@/lib/showcase/store', () => ({
   getShowcaseById: async () => structuredClone(h.now),
@@ -31,7 +31,9 @@ vi.mock('@controller/lib/showcase-builder/studio', () => ({ startShowcaseStudio:
 vi.mock('@controller/lib/site-studio/sessions', () => ({ getStudioSession: vi.fn() }))
 vi.mock('@controller/lib/site-studio/funded', () => ({ funded: vi.fn() }))
 
-import { checkTrade, dodgingFaq, fillerService, mergeRepair, ruleRepairs } from '@controller/lib/showcase-builder/trade-check'
+import { checkTrade, dodgingFaq, fillerService, mergeRepair, ruleRepairs, servicePictures } from '@controller/lib/showcase-builder/trade-check'
+import { onTopic } from '@/lib/ai/stock'
+import { READING } from '@/lib/showcase/words'
 import { jobTalk } from '@/lib/showcase/public-text'
 import { buildLeftOf, leftOf, SHOWCASE_BUILD_LIMIT_INR } from '@controller/lib/showcase-builder/budget'
 import { noPictureLine } from '@controller/lib/showcase-builder/qa'
@@ -153,6 +155,51 @@ describe('the check and its one repair', () => {
     expect(out.content.words.lead).toBe('Fresh sweets, made today.')
     expect(out.content.pictures!.map(p => p.image)).toContain('https://s/new.jpg')
     expect(out.content.services.map(s => s.title)).not.toContain('Sweets')
+  })
+})
+
+describe('a card’s picture', () => {
+  // A small library: what each search finds, filtered as the real search filters (onTopic against topic or search).
+  const LIBRARY: Record<string, { url: string; alt: string }[]> = {
+    'Savouries Sweet shop': [{ url: 'https://s/pink-milk-sweets.jpg', alt: 'pink milk sweets, indian sweet, dessert' }],
+    Savouries: [{ url: 'https://s/pink-milk-sweets-2.jpg', alt: 'indian sweet, mithai' }],
+    Mixture: [{ url: 'https://s/murukku.jpg', alt: 'murukku, mixture, indian snack' }],
+    'Milk sweets Sweet shop': [{ url: 'https://s/peda.jpg', alt: 'milk sweets, peda, sweet' }],
+    'Gift wrapping Sweet shop': [{ url: 'https://s/laddu.jpg', alt: 'laddu, sweets, festival' }],
+  }
+  const library = async (r: any) => {
+    for (const q of r.queries) {
+      const hit = (LIBRARY[q] ?? []).find(x => !r.onTopic || onTopic(x.alt, r.topic ?? q))
+      if (hit) return { url: hit.url, credit }
+    }
+    return null
+  }
+  const services = [
+    { title: 'Milk sweets', description: 'Peda and barfi made fresh each morning.', ai: true },
+    { title: 'Savouries', description: 'Mixture, murukku and ribbon pakoda by the kilo.', ai: true },
+    { title: 'Gift wrapping', description: 'Ribbons and paper for your parcel.', ai: true },
+  ]
+
+  it('on a site drawn now fits its own item, or the card has none', async () => {
+    h.stock.mockImplementation(library)
+    const out = await servicePictures(services, SWEETS, 'site-1', true)
+    expect(out.map(s => s.image ?? null)).toEqual(['https://s/peda.jpg', 'https://s/murukku.jpg', null])
+  })
+
+  it('on a site drawn before is searched as it was', async () => {
+    h.stock.mockImplementation(library)
+    const out = await servicePictures(services, SWEETS, 'site-1')
+    expect(out.map(s => s.image ?? null)).toEqual(['https://s/peda.jpg', 'https://s/pink-milk-sweets.jpg', 'https://s/laddu.jpg'])
+  })
+
+  it('reads which from the mark when the build checks the site', async () => {
+    h.stock.mockImplementation(library)
+    h.ask.mockResolvedValue({ words: [], services: [], pictures: [] })
+    const marked = site()
+    marked.content = { ...marked.content, services, words: { ...marked.content.words, reading: READING } }
+    h.now = structuredClone(marked)
+    await checkTrade(marked)
+    expect(h.saved[0].content.services.map((s: any) => s.image ?? null)).toEqual(['https://s/peda.jpg', 'https://s/murukku.jpg', null])
   })
 })
 
