@@ -1,5 +1,6 @@
 import { askJson } from '@/lib/site/studio/ai'
 import { cleanFacts } from '@/lib/site/studio/facts'
+import { publicText } from '@/lib/showcase/public-text'
 import { cleanStarter, makesClaim } from '@/lib/showcase/starter'
 import type { ShowcaseSiteRow } from '@/lib/showcase/store'
 import { siteFunded } from '@controller/lib/showcase-builder/budget'
@@ -149,16 +150,17 @@ export function readCheck(raw: unknown, owner: string): BriefCheck {
     .filter(x => x.said || x.recorded)
     .slice(0, 6)
   const offerings = cleanStarter({ services: Array.isArray(o.offerings) ? o.offerings : [] }).services.map(s => ({ title: s.title, ...(s.description && plain(s.description, 200) ? { description: s.description } : {}) }))
-  const standout = (Array.isArray(o.standout) ? o.standout : []).map(x => plain(x, 160)).filter(Boolean).slice(0, 3)
+  const standout = (Array.isArray(o.standout) ? o.standout : []).map(x => publicText(plain(x, 160))).filter(Boolean).slice(0, 3)
   const inferred: InferredBrief = {}
   if (kind && kindQuote && backs(kind, kindQuote)) inferred.profession = kind
   const label = plain(o.kind_label, 60)
   if (label) inferred.kind = label
   for (const [k, max] of [['audience', 200], ['mood', 120], ['tagline', 90]] as const) {
-    const v = plain(o[k], max)
+    const v = publicText(plain(o[k], max))
     if (v) inferred[k] = v
   }
-  const about = plainSentences(o.about, 400)
+  // About the business only: a line about the call, the preview or what the owner asked for is dropped.
+  const about = publicText(plainSentences(o.about, 400))
   if (about) inferred.about = about
   if (offerings.length) inferred.offerings = offerings.slice(0, 6)
   if (standout.length) inferred.standout = standout
@@ -182,7 +184,7 @@ const SYSTEM = `You check what a sales call collected about an Indian local busi
  "about": two plain sentences about the business, from what the owner said,
  "offerings": [{"title": something they sell or do, 1-4 words, "description": one plain sentence}],
  "standout": [up to 3 short phrases on what could make them stand out, from the owner's words]}
-Never invent facts. audience, mood, tagline, about, offerings and standout carry no numbers, prices, discounts, ratings, reviews, years, dates, timings, phone numbers, addresses, guarantees, awards or claims like "best" or "trusted". Offerings only as the owner named them or their words clearly imply, at most 6. Quotes are copied word for word from Owner lines, never from Agent lines. Write in English.`
+Every text is about the business itself, for its visitors: never about this call, the website, a preview or what the owner approved or asked for. Never invent facts. audience, mood, tagline, about, offerings and standout carry no numbers, prices, discounts, ratings, reviews, years, dates, timings, phone numbers, addresses, guarantees, awards or claims like "best" or "trusted". Offerings only as the owner named them or their words clearly imply, at most 6. Quotes are copied word for word from Owner lines, never from Agent lines. Write in English.`
 
 
 /** The records (the listing's notes unless a person has since named another business or trade) and the conversation. */

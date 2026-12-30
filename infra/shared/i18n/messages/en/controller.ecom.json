@@ -5244,7 +5244,9 @@
         "photoNotShown": "{kept, select, yes {The photo is kept, but this design shows no photo at the top.} other {This design shows no photo at the top.}}",
         "photoAbsent": "The opening shows no photo.",
         "photoWork": "The opening shows your first work photo. It changes with your work photos, in your details.",
-        "photoOut": "{next, select, yes {That photo is taken out. The opening shows the next one now.} other {The opening photo is taken out.}}"
+        "photoOut": "{next, select, yes {That photo is taken out. The opening shows the next one now.} other {The opening photo is taken out.}}",
+        "photosAdded": "{many, select, yes {{count} more photos of {subject} are added to your site.} other {One more photo of {subject} is added to your site.}}",
+        "photosNone": "No more fitting photos of {subject} were found. Send your own and they go in."
       }
     }
   },

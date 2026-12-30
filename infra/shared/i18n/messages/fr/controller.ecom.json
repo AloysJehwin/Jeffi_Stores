@@ -5244,7 +5244,9 @@
         "photoNotShown": "{kept, select, yes {La photo est conservée, mais ce design n’affiche aucune photo en haut.} other {Ce design n’affiche aucune photo en haut.}}",
         "photoAbsent": "L’ouverture n’affiche aucune photo.",
         "photoWork": "L’ouverture affiche votre première photo de réalisation. Elle suit vos photos de réalisations, dans vos informations.",
-        "photoOut": "{next, select, yes {Cette photo est retirée. L’ouverture affiche maintenant la suivante.} other {La photo de l’ouverture est retirée.}}"
+        "photoOut": "{next, select, yes {Cette photo est retirée. L’ouverture affiche maintenant la suivante.} other {La photo de l’ouverture est retirée.}}",
+        "photosAdded": "{many, select, yes {{count} photos de plus de « {subject} » ont été ajoutées à votre site.} other {Une photo de plus de « {subject} » a été ajoutée à votre site.}}",
+        "photosNone": "Aucune autre photo adaptée de « {subject} » n’a été trouvée. Envoyez les vôtres et elles seront ajoutées."
       }
     }
   },

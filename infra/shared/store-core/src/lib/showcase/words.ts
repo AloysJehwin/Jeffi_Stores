@@ -1,5 +1,6 @@
 import type { SectionKind } from '../site/themes/showcase/types'
 import type { ShowcaseBusiness, ShowcaseContent, ShowcaseService } from './types'
+import { publicText } from './public-text'
 import { businessView } from './views'
 import { kindInWords, kindOfBusiness, type TradeKind } from '../site/themes/showcase/trades'
 
@@ -338,6 +339,11 @@ export function reachOf(b: ShowcaseBusiness): keyof typeof CTA {
 /** `kind` fixes the kind of business whose neutral words are shown; read from the business when not given. */
 export function wordsView(words: ShowcaseWords | null | undefined, b: ShowcaseBusiness, trade?: Trade | null, kind?: TradeKind | null): WordsView {
   const own = cleanWords(words)
+  for (const w of WORD_KEYS) {
+    const v = publicText(own[w])
+    if (v) own[w] = v
+    else delete own[w]
+  }
   const t = trade ?? own.trade ?? tradeOf(b.profession)
   // The kind's own words only while it is of the page's trade (one set for another trade wins).
   const k = kind ?? kindOfBusiness({ category: b.profession, name: b.name }, t)
@@ -346,10 +352,11 @@ export function wordsView(words: ShowcaseWords | null | undefined, b: ShowcaseBu
     const s = (v ?? '').replace(/\s+/g, ' ').trim()
     return s.length <= max ? s : ''
   }
-  const tagline = (b.tagline ?? '').replace(/\s+/g, ' ').trim()
+  // Drawn from what is saved: a note about the job saved before the rule existed is still never shown.
+  const tagline = publicText((b.tagline ?? '').replace(/\s+/g, ' ').trim())
   const headline = own.headline || fits(tagline, 60) || neutral.headline
   const lead = own.lead || (tagline && tagline !== headline ? fits(tagline, 160) : '') || neutral.lead
-  const story = own.story_text || opening(b.about ?? '', 420) || neutral.story_text
+  const story = own.story_text || opening(publicText(b.about), 420) || neutral.story_text
   const out = { ...neutral, eyebrow: fits(b.profession, 40) || neutral.eyebrow, headline, lead, story_text: story }
   for (const k of WORD_KEYS) if (own[k]) out[k] = own[k]!
   return out

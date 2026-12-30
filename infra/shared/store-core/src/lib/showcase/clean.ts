@@ -1,6 +1,7 @@
 import { socialUrl, whatsappDigits } from '@/lib/catalog/store-socials'
 import { cleanStockCredit, isStockImageUrl } from '@/lib/ai/stock-credits'
 import type { ShowcaseBusiness, ShowcaseContent, ShowcaseFaq, ShowcaseMapPin, ShowcasePagePicture, ShowcaseReview, ShowcaseService, ShowcaseStat, ShowcaseWish, ShowcaseWork, SocialNetwork } from './types'
+import { publicText } from './public-text'
 import { cleanWords, type WordKey } from './words'
 
 // What an owner types into a Showcase (the signup's Details step, the dashboard editor), trimmed, capped and checked:
@@ -51,9 +52,10 @@ export function cleanBusiness(input: unknown): ShowcaseBusiness {
   return {
     name: text(b.name, 120),
     ...opt({
-      tagline: text(b.tagline, 160),
-      profession: text(b.profession, 120),
-      about: para(b.about, 2000),
+      // Never a note about the job: what the call or the owner asked is no text of theirs.
+      tagline: publicText(text(b.tagline, 160)),
+      profession: publicText(text(b.profession, 120)),
+      about: publicText(para(b.about, 2000)),
       logo: https(b.logo) || null,
       phone: phone.replace(/\D/g, '').length >= 8 ? phone : '',
       whatsapp: whatsappDigits(b.whatsapp) || '',
@@ -81,7 +83,7 @@ export function cleanContent(input: unknown): ShowcaseContent {
   const c = rec(input)
   const services: ShowcaseService[] = list(c.services)
     .map(rec)
-    .map(x => opt({ title: text(x.title, 120), description: para(x.description, 600), price: text(x.price, 60), image: https(x.image) || null, credit: creditOf(x), ...ai(x) }) as ShowcaseService)
+    .map(x => opt({ title: text(x.title, 120), description: publicText(para(x.description, 600)), price: text(x.price, 60), image: https(x.image) || null, credit: creditOf(x), ...ai(x) }) as ShowcaseService)
     .filter(x => x.title)
     .slice(0, SHOWCASE_LIMITS.services)
   const work: ShowcaseWork[] = list(c.work)
@@ -104,7 +106,7 @@ export function cleanContent(input: unknown): ShowcaseContent {
     .slice(0, SHOWCASE_LIMITS.stats)
   const faqs: ShowcaseFaq[] = list(c.faqs)
     .map(rec)
-    .map(x => ({ q: text(x.q ?? x.question, 200), a: para(x.a ?? x.answer, 1500), ...ai(x) }))
+    .map(x => ({ q: publicText(text(x.q ?? x.question, 200)), a: publicText(para(x.a ?? x.answer, 1500)), ...ai(x) }))
     .filter(x => x.q && x.a)
     .slice(0, SHOWCASE_LIMITS.faqs)
   const pictures: ShowcasePagePicture[] = list(c.pictures)
@@ -113,6 +115,12 @@ export function cleanContent(input: unknown): ShowcaseContent {
     .filter(x => x.image)
     .slice(0, SHOWCASE_LIMITS.pictures)
   const words = cleanWords(c.words)
+  for (const k of Object.keys(words) as WordKey[]) {
+    if ((k as string) === 'trade') continue
+    const v = publicText(words[k])
+    if (v) words[k] = v
+    else delete words[k]
+  }
   const typed = [...new Set(list(c.typed).filter((k): k is WordKey => typeof k === 'string' && k in words && k !== 'trade'))]
   const wishes: ShowcaseWish[] = list(c.wishes)
     .map(rec)

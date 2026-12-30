@@ -5244,7 +5244,9 @@
         "photoNotShown": "{kept, select, yes {Das Foto bleibt gespeichert, aber dieses Design zeigt oben kein Foto.} other {Dieses Design zeigt oben kein Foto.}}",
         "photoAbsent": "Der Einstieg zeigt kein Foto.",
         "photoWork": "Der Einstieg zeigt Ihr erstes Arbeitsfoto. Es richtet sich nach Ihren Arbeitsfotos in Ihren Angaben.",
-        "photoOut": "{next, select, yes {Dieses Foto wurde entfernt. Der Einstieg zeigt jetzt das nächste.} other {Das Foto im Einstieg wurde entfernt.}}"
+        "photoOut": "{next, select, yes {Dieses Foto wurde entfernt. Der Einstieg zeigt jetzt das nächste.} other {Das Foto im Einstieg wurde entfernt.}}",
+        "photosAdded": "{many, select, yes {{count} weitere Fotos von „{subject}“ wurden Ihrer Seite hinzugefügt.} other {Ein weiteres Foto von „{subject}“ wurde Ihrer Seite hinzugefügt.}}",
+        "photosNone": "Keine weiteren passenden Fotos von „{subject}“ gefunden. Senden Sie eigene, dann werden sie eingesetzt."
       }
     }
   },
