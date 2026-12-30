@@ -16,6 +16,8 @@ import { getStoreRegion } from '../../lib/store-region'
 import { zonedToday } from '@jeffi/i18n'
 import { markReceived } from '../../lib/po-shipments'
 
+class ShipmentGone extends Error {}
+
 
 interface BillLine { tax_rate: string; quantity: string; ordered_cost: string; total_cost: string; quantity_received: string; unit_cost: string }
 
@@ -150,6 +152,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const client = await getClient()
     try {
       await client.query('BEGIN')
+      // A second receipt of the same shipment waits here and then finds it closed.
+      if (shipmentId) {
+        const open = await client.query(`SELECT 1 FROM po_shipments WHERE id = $1 AND po_id = $2 AND received_at IS NULL AND cancelled_at IS NULL FOR UPDATE`, [shipmentId, id])
+        if (!open.rowCount) throw new ShipmentGone()
+      }
 
       const grnRow = await client.query<{ id: string }>(
         `INSERT INTO grns (grn_number, po_id, supplier_id, received_date, notes)
@@ -157,7 +164,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         [grnNumber, id, po.supplier_id, received_date || today, notes || null]
       )
       const grnId = grnRow.rows[0].id
-      if (shipmentId) await markReceived(client, id, shipmentId, grnId)
+      // Someone else received or called it off since the check above: nothing of this receipt is kept.
+      if (shipmentId && !(await markReceived(client, id, shipmentId, grnId))) throw new ShipmentGone()
       const batchTrackedProductIds = new Set<string>()
       const typedSerials = new Set<string>()
       // Collected for the label-printing popup: batches created + serials received.
@@ -520,6 +528,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       client.release()
     }
   } catch (err: any) {
+    if (err instanceof ShipmentGone) return NextResponse.json({ error: 'This shipment is not open on this order' }, { status: 409 })
     const locked = draftLockResponse(err)
     if (locked) return locked
     return NextResponse.json({ error: err?.message || 'Internal server error' }, { status: 500 })
