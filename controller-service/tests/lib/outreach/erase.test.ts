@@ -3,16 +3,18 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { readFileSync } from 'fs'
 import path from 'path'
 
-const h = vi.hoisted(() => ({ query: vi.fn(), release: vi.fn(), eraseKeptFiles: vi.fn(async (_id: string) => 0), deleteObjectKey: vi.fn(async (_key: string) => {}), isTest: vi.fn(async (_p: string) => false) }))
+const h = vi.hoisted(() => ({ query: vi.fn(), release: vi.fn(), eraseKeptFiles: vi.fn(async (_id: string) => 0), deleteObjectKey: vi.fn(async (_key: string) => {}), isTest: vi.fn(async (_p: string) => false), removeLine: vi.fn(async () => ({ status: 'cancelled' })) }))
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ connect: async () => ({ query: h.query, release: h.release }) }) }))
 vi.mock('@controller/lib/outreach/call-events', () => ({ RECORDING_KEY: /^recordings\// }))
 vi.mock('@controller/lib/outreach/agent/guards', () => ({ maskPhone: (p: string) => `••••${p.slice(-4)}` }))
 vi.mock('@controller/lib/outreach/reply-files', () => ({ eraseKeptFiles: h.eraseKeptFiles }))
 vi.mock('@controller/lib/outreach/workflows/test-numbers', () => ({ isTestRecipient: h.isTest }))
+vi.mock('@controller/lib/outreach/claim', () => ({ ensureOutreachSystemOwner: async () => ({ id: 'outreach-owner' }) }))
+vi.mock('@controller/lib/billing/subscription', () => ({ removeLine: h.removeLine }))
 vi.mock('@/lib/shared/s3', () => ({ deleteObjectKey: h.deleteObjectKey, deletePlatformObject: vi.fn() }))
 vi.mock('@controller/lib/outreach/events', () => ({ recordEvent: vi.fn((contactId: string, kind: string, o: { data: unknown }) => void h.query('event', [contactId, kind, o.data])) }))
 
-import { eraseContact, scrubRows } from '@controller/lib/outreach/erase'
+import { EraseConfirmNeededError, eraseContact, scrubRows } from '@controller/lib/outreach/erase'
 import { dropPublicCopy, rememberPublicCopy } from '@controller/lib/outreach/public-copies'
 
 const PHONE = '+919000000017'
@@ -76,7 +78,8 @@ describe('eraseContact: workflow executions', () => {
     const r = await eraseContact('c1', 'admin:a1')
     expect(r).toEqual({ siteDeleted: false, executions: 2, recordings: 0, images: 0, files: 0 })
     const order = h.query.mock.calls.map(c => String(c[0]).trimStart())
-    expect(order.findIndex(s => s.startsWith('SELECT e.id, e.inputs'))).toBeLessThan(order.findIndex(s => s.startsWith('SELECT id, phone, showcase_site_id')))
+    // The executions are locked before the contact row (the read before the transaction takes no lock).
+    expect(order.findIndex(s => s.startsWith('SELECT e.id, e.inputs'))).toBeLessThan(order.findIndex(s => s.startsWith('SELECT id, phone, showcase_site_id') && s.includes('FOR UPDATE')))
     expect(sqlCalls('DELETE FROM workflow_executions')).toEqual([[expect.any(String), ['x1']]])
     expect(sqlCalls('UPDATE workflow_executions')).toEqual([[expect.any(String), ['x2', JSON.stringify([{ phone: '9876543210' }]), 1, 1, JSON.stringify([{ row: 0, reason: 'opted_out' }]), 1]]])
     expect(sqlCalls('DELETE FROM workflow_events')[0][1]).toEqual(['c1'])
@@ -87,7 +90,7 @@ describe('eraseContact: workflow executions', () => {
   it('null and nothing written when there is no such contact', async () => {
     contact = null
     expect(await eraseContact('c1', 'admin:a1')).toBeNull()
-    expect(sqlCalls('ROLLBACK')).toHaveLength(1)
+    expect(sqlCalls('COMMIT')).toHaveLength(0)
     expect(sqlCalls('DELETE')).toHaveLength(0)
     expect(sqlCalls('UPDATE')).toHaveLength(0)
   })
@@ -248,3 +251,72 @@ describe('eraseContact: a paid site', () => {
     expect(sqlCalls('DELETE FROM showcase_sites')).toEqual([])
   })
 })
+
+describe('eraseContact: a test number\'s paid site, by who holds it', () => {
+  const PAID = new Date(Date.now() + 4 * 86400_000).toISOString()
+  const OTHER = '+919812345678'
+  // owner: the site's holder; ownerPhone: that account's number; autopay: a subscription still charges for the site.
+  const db = (o: { owner?: string | null; ownerPhone?: string; autopay?: boolean }) =>
+    h.query.mockImplementation(async (sql: string) => {
+      const s = sql.trimStart()
+      if (s.startsWith('SELECT id, phone, showcase_site_id FROM outreach_contacts')) return { rows: [{ id: 'c1', phone: PHONE, showcase_site_id: 's1' }] }
+      if (s.startsWith('SELECT id, paid_until')) return { rows: [{ id: 's1', paid_until: PAID, owner_id: o.owner ?? null, content: {}, page: null, theme: null, business: {} }] }
+      if (s.startsWith('SELECT phone FROM owners')) return { rows: o.ownerPhone ? [{ phone: o.ownerPhone }] : [] }
+      if (s.startsWith('SELECT l.tenant_id FROM billing_lines')) return { rows: o.autopay ? [{ tenant_id: 't9' }] : [] }
+      if (s.startsWith('SELECT o.email, o.name FROM owner_tenants')) return { rows: [{ email: 'owner@example.com', name: 'Owner' }] }
+      return { rows: [], rowCount: 0 }
+    })
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.spyOn(console, 'info').mockImplementation(() => {})
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    h.isTest.mockImplementation(async (p: string) => p === PHONE)
+    h.removeLine.mockResolvedValue({ status: 'cancelled' })
+  })
+
+  it.each([
+    ['the outreach owner', { owner: 'outreach-owner' }],
+    ['an account on a test number', { owner: 'o2', ownerPhone: PHONE }],
+    ['an account on the contact\'s own number, however written', { owner: 'o2', ownerPhone: '09000000017' }],
+  ])('held by %s: deleted as before', async (_who, o) => {
+    if (o.ownerPhone === '09000000017') h.isTest.mockImplementation(async (p: string) => p === PHONE)
+    db(o)
+    expect(await eraseContact('c1', 'admin:a1')).toMatchObject({ siteDeleted: true })
+    expect(sqlCalls('DELETE FROM showcase_sites')).toHaveLength(1)
+  })
+
+  it('held by another account: one more confirmation, asked by the server too; then deleted', async () => {
+    db({ owner: 'o2', ownerPhone: OTHER })
+    const err = await eraseContact('c1', 'admin:a1').catch(e => e)
+    expect(err).toBeInstanceOf(EraseConfirmNeededError)
+    expect(err.message).toContain(`belongs to another account and is paid up to ${PAID.slice(0, 10)}`)
+    expect(sqlCalls('DELETE')).toEqual([])
+    expect(sqlCalls('COMMIT')).toEqual([])
+    expect(await eraseContact('c1', 'admin:a1', { otherAccount: true })).toMatchObject({ siteDeleted: true })
+    expect(sqlCalls('DELETE FROM showcase_sites')).toHaveLength(1)
+  })
+
+  it('a running autopay is ended the way billing ends a line, before any row goes', async () => {
+    db({ owner: 'outreach-owner', autopay: true })
+    h.removeLine.mockImplementation(async () => (expect(sqlCalls('BEGIN')).toEqual([]), { status: 'cancelled' }))
+    expect(await eraseContact('c1', 'admin:a1')).toMatchObject({ siteDeleted: true })
+    expect(h.removeLine).toHaveBeenCalledWith('t9', { kind: 'showcase_site', ref: 's1' }, { email: 'owner@example.com', name: 'Owner' })
+  })
+
+  it('an autopay that cannot be ended stops it all, in plain words, nothing deleted', async () => {
+    db({ owner: 'outreach-owner', autopay: true })
+    h.removeLine.mockRejectedValue(new Error('gateway down'))
+    await expect(eraseContact('c1', 'admin:a1')).rejects.toThrow("The site's autopay could not be stopped, so nothing was deleted.")
+    expect(sqlCalls('BEGIN')).toEqual([])
+    expect(sqlCalls('DELETE')).toEqual([])
+  })
+
+  it('a contact that is not a test number is refused as before, whoever holds the site', async () => {
+    h.isTest.mockResolvedValue(false)
+    db({ owner: 'outreach-owner', autopay: true })
+    await expect(eraseContact('c1', 'admin:a1', { otherAccount: true })).rejects.toThrow(`The site is paid up to ${PAID.slice(0, 10)}.`)
+    expect(h.removeLine).not.toHaveBeenCalled()
+    expect(sqlCalls('DELETE')).toEqual([])
+  })
+})
+

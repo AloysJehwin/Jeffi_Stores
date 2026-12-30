@@ -66,6 +66,8 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
   const [reason, setReason] = useState('')
   const [confirmRestore, setConfirmRestore] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  // A test number's paid site another account holds: its paid-up date while the second confirmation is open.
+  const [otherPaid, setOtherPaid] = useState<string | null>(null)
   const router = useRouter()
 
   const load = useCallback(async () => {
@@ -97,10 +99,11 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
     toast.success(action === 'handoff' ? tx('outreach.contact.handedOff') : action === 'resume' ? tx('outreach.contact.resumed') : action === 'restore' ? tx('outreach.contact.restoredQueued') : action === 'call_now' ? tx('outreach.contact.callingNow') : action === 'answered' ? tx('outreach.contact.markedAnswered') : tx('outreach.contact.updated'))
   }
 
-  async function erase() {
+  async function erase(otherAccount = false) {
     setBusy('delete')
-    const { ok, data } = await api<{ siteDeleted: boolean }>(`${API}/contacts/${contactId}`, { method: 'DELETE' })
+    const { ok, data } = await api<{ siteDeleted: boolean; needsConfirm?: boolean; paidUntil?: string }>(`${API}/contacts/${contactId}${otherAccount ? '?otherAccount=1' : ''}`, { method: 'DELETE' })
     setBusy(null)
+    if (!ok && data.needsConfirm && !otherAccount) return setOtherPaid(data.paidUntil || '')
     if (!ok) return toast.error(data.error || tx('outreach.contact.deleteFailed'))
     toast.success(data.siteDeleted ? tx('outreach.contact.deletedWithSite') : tx('outreach.contact.deleted'))
     router.push(`${BASE}?tab=contacts`)
@@ -144,6 +147,17 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
         onClose={yes => {
           setConfirmDelete(false)
           if (yes) erase()
+        }}
+      />
+      <ConfirmDialog
+        open={otherPaid !== null}
+        variant="danger"
+        title={tx('outreach.contact.deleteTitle')}
+        message={tx('outreach.contact.deleteOtherAccount', { until: otherPaid ?? '' })}
+        confirmLabel={tx('outreach.contact.deleteAnyway')}
+        onClose={yes => {
+          setOtherPaid(null)
+          if (yes) erase(true)
         }}
       />
       <ConfirmDialog
