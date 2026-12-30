@@ -122,6 +122,13 @@ export function PublishButton({ r, onDone }: { r: DraftListItem; onDone: () => v
   )
 }
 
+/** Rows a bulk discard leaves out: someone else is editing them, or a purchase order (cancelled one at a time, with its own question). */
+export function bulkDiscardLeftOut(rows: DraftListItem[]) {
+  const orders = rows.filter(r => r.resourceType === 'purchase_order')
+  const held = rows.filter(r => r.resourceType !== 'purchase_order' && !!r.lock?.ownerId && r.lock.ownerCanEdit && !r.isMine)
+  return { held, orders, skip: new Set([...orders, ...held]) }
+}
+
 /** Publish / delete for the ticked rows; each row gets its own outcome, conflicts are left to its editor. */
 export function useDraftBulkActions(onDone: () => void): BulkAction<DraftListItem>[] {
   const t = useTranslations('admin.core')
@@ -155,13 +162,21 @@ export function useDraftBulkActions(onDone: () => void): BulkAction<DraftListIte
       key: 'delete',
       label: t('drafts.discard'),
       danger: true,
-      confirm: t('drafts.oneList.bulkDiscardConfirm'),
+      confirm: rows => {
+        const { held, orders } = bulkDiscardLeftOut(rows)
+        return [
+          t('drafts.oneList.bulkDiscardConfirm'),
+          held.length ? t('drafts.oneList.bulkDiscardHeld', { count: held.length }) : '',
+          orders.length ? t('drafts.oneList.bulkDiscardOrders', { count: orders.length }) : '',
+        ].filter(Boolean).join('\n\n')
+      },
       onRun: async rows => {
         let done = 0
         const failed: string[] = []
+        const { skip } = bulkDiscardLeftOut(rows)
         for (const r of rows) {
-          // A purchase order is cancelled, not discarded: one at a time, with its own confirm.
-          if (!r.canDiscard || r.resourceType === 'purchase_order') {
+          if (skip.has(r)) continue
+          if (!r.canDiscard) {
             failed.push(r.label)
             continue
           }

@@ -277,19 +277,41 @@ describe('PageDrafts publish and discard on the row', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
-  it('discards the ticked drafts, leaving purchase orders to their own cancel', async () => {
-    list.rows = [pub({ canDiscard: true }), row({ resourceType: 'purchase_order', resourceId: 'po1', label: 'PO-7', canDiscard: true, lock: null })]
+  it('discards the ticked drafts, leaving out purchase orders and a colleague’s draft, and says so in the question', async () => {
+    list.rows = [
+      pub({ canDiscard: true }),
+      row({ resourceType: 'purchase_order', resourceId: 'po1', label: 'PO-7', canDiscard: true, lock: null }),
+      // An owner may discard it one by one (with the holder's name in that question), not in a batch.
+      pub({ resourceId: 'p3', label: 'Saw', canDiscard: true, lock: { ownerId: 'a2', ownerName: 'Test Colleague', ownerCanEdit: true, epoch: 1, mine: false } }),
+    ]
     confirmFn.mockResolvedValue(true)
     fetchMock.mockReturnValue(reply(200, { ok: true }))
     render(<PageDrafts type="product,purchase_order" />)
     const ticks = screen.getAllByRole('checkbox', { name: 'Select row' })
     fireEvent.click(ticks[0])
     fireEvent.click(ticks[1])
+    fireEvent.click(ticks[2])
     fireEvent.click(plainButton('Discard'))
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('1 draft discarded', 'success'))
+    expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(fetchMock).toHaveBeenCalledWith('/api/admin/draft-locks/product/p1', expect.objectContaining({ method: 'DELETE' }))
-    expect(showToast).toHaveBeenCalledWith('Not done for 1 draft: PO-7', 'error')
-    expect(confirmFn.mock.calls[0][0].variant).toBe('danger')
+    const asked = confirmFn.mock.calls[0][0]
+    expect(asked.variant).toBe('danger')
+    expect(asked.message).toContain('1 draft stays: somebody else is editing it.')
+    expect(asked.message).toContain('1 purchase order stays')
+    expect(JSON.stringify(showToast.mock.calls)).not.toContain('Not done')
+  })
+
+  it('an order waiting for its invoice says To finalize, with the page’s line and action and no lock actions', () => {
+    Object.assign(lock, { claimable: false, canDiscard: false, lock: null })
+    list.rows = [row({ resourceType: 'invoice', resourceId: 'o1', ref: 'finalise', label: 'Test Customer', editHref: '/admin/orders/o1/view', lock: null, canEdit: false, canDiscard: false, canPublish: false, publish: null })]
+    render(<PageDrafts type="invoice" rowNote={r => <span>ORD-{r.resourceId}</span>} rowExtra={() => <button type="button">Finalize</button>} />)
+    expect(screen.getAllByText('To finalize').length).toBeGreaterThan(0)
+    expect(screen.queryByText('Unclaimed')).not.toBeInTheDocument()
+    expect(screen.getAllByText('ORD-o1').length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('button', { name: 'Finalize' }).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: 'Claim' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
   })
 
   it('offers no ticks and no Publish to someone who may only read', () => {

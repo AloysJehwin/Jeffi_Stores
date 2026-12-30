@@ -18,7 +18,8 @@ function BulkButton<T>({ a, rows, done }: { a: BulkAction<T>; rows: T[]; done: (
       title={full}
       disabled={busy || (!!a.scope && !allowed)}
       onClick={async () => {
-        if (a.confirm && !(await confirm({ message: a.confirm, variant: a.danger ? 'danger' : 'default' }))) return
+        const message = typeof a.confirm === 'function' ? a.confirm(rows) : a.confirm
+        if (message && !(await confirm({ message, variant: a.danger ? 'danger' : 'default' }))) return
         setBusy(true)
         try {
           await a.onRun(rows)

@@ -5,10 +5,11 @@ vi.mock('@jeffi/draft-locks', () => ({
   DRAFT_RESOURCES: {
     product: { label: 'Product', readScope: 'products:read', writeScope: 'products:write' },
     brand: { label: 'Brand', readScope: 'brands:read', writeScope: 'brands:write' },
+    invoice: { label: 'Invoice', readScope: 'invoices:read', writeScope: 'invoices:write' },
   },
-  DRAFT_RESOURCE_TYPES: ['product', 'brand'],
+  DRAFT_RESOURCE_TYPES: ['product', 'brand', 'invoice'],
   isDraftListSort: vi.fn(() => false),
-  isDraftResourceType: vi.fn((t: string) => t === 'product' || t === 'brand'),
+  isDraftResourceType: vi.fn((t: string) => ['product', 'brand', 'invoice'].includes(t)),
   listDrafts: vi.fn(),
   viewerCounts: vi.fn(),
 }))
@@ -97,6 +98,15 @@ describe('GET /api/admin/draft-locks', () => {
     expect(j.items[2].publish).toMatchObject({ path: '/api/admin/brands/b1', method: 'PATCH' })
     vi.mocked(hasScope).mockImplementation(((_r: string, _s: string[], scope: string) => scope.endsWith(':read')) as any)
     expect((await (await GET(req('?scope=every'))).json()).items[0].canPublish).toBe(false)
+  })
+
+  it('an order waiting for its invoice is listed with nothing to claim, take over, discard or publish, even for an owner', async () => {
+    vi.mocked(isPlatformOwner).mockReturnValue(true)
+    vi.mocked(listDrafts).mockResolvedValue({ rows: [row({ resourceType: 'invoice', resourceId: 'o1', ref: 'finalise' }), row({ resourceType: 'invoice', resourceId: 'o2', ref: null })], total: 2 } as any)
+    const j = await (await GET(req('?scope=every&type=invoice'))).json()
+    expect(j.items[0]).toMatchObject({ typeLabel: 'Invoice', isMine: false, canEdit: false, canClaim: false, canTakeOver: false, canDiscard: false, publish: null, canPublish: false })
+    // A real invoice draft keeps its lock actions.
+    expect(j.items[1]).toMatchObject({ canClaim: true, canDiscard: true })
   })
 
   it('carries each drafts requests, defaulting to none', async () => {

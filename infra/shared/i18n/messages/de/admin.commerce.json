@@ -2166,7 +2166,8 @@
     },
     "drafts": {
       "title": "Rechnungsentwürfe",
-      "finalize": "Abschließen"
+      "finalize": "Abschließen",
+      "finalizeConfirm": "Rechnung für {number} über {amount} abschließen? Sie wird sofort ausgestellt."
     },
     "list": {
       "emptyTitle": "Keine Rechnungen gefunden.",

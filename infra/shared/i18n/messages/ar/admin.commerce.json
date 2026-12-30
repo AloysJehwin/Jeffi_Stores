@@ -2166,7 +2166,8 @@
     },
     "drafts": {
       "title": "الفواتير المسودة",
-      "finalize": "إنهاء"
+      "finalize": "إنهاء",
+      "finalizeConfirm": "إنهاء فاتورة {number} بمبلغ {amount}؟ تصدر فورًا."
     },
     "list": {
       "emptyTitle": "لم يتم العثور على فواتير.",

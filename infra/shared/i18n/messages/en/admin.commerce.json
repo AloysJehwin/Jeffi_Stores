@@ -2166,7 +2166,8 @@
     },
     "drafts": {
       "title": "Draft Invoices",
-      "finalize": "Finalize"
+      "finalize": "Finalize",
+      "finalizeConfirm": "Finalize the invoice for {number}, {amount}? It is issued at once."
     },
     "list": {
       "emptyTitle": "No invoices found.",

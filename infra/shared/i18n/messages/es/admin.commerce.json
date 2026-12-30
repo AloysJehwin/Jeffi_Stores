@@ -2166,7 +2166,8 @@
     },
     "drafts": {
       "title": "Borradores de facturas",
-      "finalize": "Finalizar"
+      "finalize": "Finalizar",
+      "finalizeConfirm": "¿Finalizar la factura de {number} por {amount}? Se emite al momento."
     },
     "list": {
       "emptyTitle": "No se encontraron facturas.",
