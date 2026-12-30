@@ -124,6 +124,8 @@ export async function saveShipment(poId: string, input: PoShipmentInput, actor: 
     let sid = id ?? ''
     if (!before) {
       const seq = (await c.query<{ n: number }>(`SELECT COALESCE(MAX(seq), 0) + 1 AS n FROM po_shipments WHERE po_id = $1`, [poId])).rows[0].n
+      // Called-off ones count too: seq never goes back.
+      if (seq > PO_SHIPMENT_LIMITS.perOrder) return fail(409, 'tooManyShipments')
       sid = (
         await c.query<{ id: string }>(
           `INSERT INTO po_shipments (po_id, seq, ${FIELDS.join(', ')}, created_by, created_by_admin_id)
@@ -132,7 +134,14 @@ export async function saveShipment(poId: string, input: PoShipmentInput, actor: 
         )
       ).rows[0].id
     } else {
-      await c.query(`UPDATE po_shipments SET ${FIELDS.map((f, i) => `${f} = $${i + 2}`).join(', ')}, updated_at = NOW() WHERE id = $1`, [sid, ...values])
+      // A new number or carrier needs a new tracker; a new expected day may be late again.
+      const was = before
+      const moved = (f: string) => String(was[f as keyof PoShipment] ?? '') !== String(input[f as keyof PoShipmentInput] ?? '')
+      const resets = [
+        ...(moved('tracking_number') || moved('carrier_name') ? ['tracker_state = NULL', 'tracker_id = NULL', 'tracker_reason = NULL'] : []),
+        ...(moved('expected_on') ? ['late_notified_at = NULL'] : []),
+      ].map(x => `, ${x}`).join('')
+      await c.query(`UPDATE po_shipments SET ${FIELDS.map((f, i) => `${f} = $${i + 2}`).join(', ')}${resets}, updated_at = NOW() WHERE id = $1`, [sid, ...values])
       await c.query(`DELETE FROM po_shipment_items WHERE shipment_id = $1`, [sid])
     }
     for (const l of checked.lines) await c.query(`INSERT INTO po_shipment_items (shipment_id, po_item_id, quantity) VALUES ($1, $2, $3)`, [sid, l.po_item_id, l.quantity])

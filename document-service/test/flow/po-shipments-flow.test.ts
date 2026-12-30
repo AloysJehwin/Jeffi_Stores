@@ -210,3 +210,103 @@ describe.skipIf(!ON)('purchase order shipment: short receipts and two people rec
     })
   })
 })
+
+describe.skipIf(!ON)('purchase order shipment: tracking, notices and counts (scratch database)', () => {
+  const SUP = randomUUID()
+  const sys = (path: string, body?: unknown) => req(path, body)
+  const newPo = async (status = 'sent', qty = 100) => {
+    const po = randomUUID()
+    const line = randomUUID()
+    await query(`INSERT INTO purchase_orders (id, po_number, supplier_id, status, order_date, currency, view_token) VALUES ($1, $2, $3, $4, CURRENT_DATE, 'INR', $5)`,
+      [po, `PO-FLOW-${po.slice(0, 6)}`, SUP, status, randomUUID()])
+    await query(`INSERT INTO purchase_order_items (id, po_id, product_id, product_name, quantity, unit_cost, total_cost, quantity_received, purchase_unit_factor, gst_inclusive)
+                 VALUES ($1, $2, $3, 'Made-up item', $4, 50, $5, 0, 1, false)`, [line, po, product, qty, qty * 50])
+    return { po, line }
+  }
+  const send = async (o: { po: string; line: string }, more: Record<string, unknown> = {}) => {
+    const r = await saveShipment(o.po, (readShipmentInput({ mode: 'courier', carrier_name: 'Made-up Couriers', tracking_number: 'AA111', lines: [{ po_item_id: o.line, quantity: '1' }], ...more }) as any).input, { by: 'supplier' })
+    expect(r.ok).toBe(true)
+    return (r as any).id as string
+  }
+  const row = (sid: string) => queryOne<Record<string, any>>(`SELECT tracker_state, tracker_id, late_notified_at, status, needs_attention FROM po_shipments WHERE id = $1`, [sid])
+  const feed = async (sid: string, body: Record<string, unknown>) => {
+    const res = await system.feed(sys(`/system/po-shipments/${sid}/events`, { happened_at: new Date().toISOString(), ...body }), ctx({ sid }))
+    return { status: res.status, body: await res.json() }
+  }
+  const noticesOf = (po: string) => queryMany<{ type: string }>(`SELECT type FROM admin_notifications WHERE link LIKE $1`, [`%${po}%`])
+
+  beforeAll(async () => {
+    await runAsPlatform(() => query(`INSERT INTO suppliers (id, name) VALUES ($1, 'Made-up Supplier Flow')`, [SUP]))
+  })
+
+  it('a called-off shipment takes the carrier’s events without an error', async () => {
+    await asStore(async () => {
+      const o = await newPo()
+      const sid = await send(o)
+      await cancelShipment(o.po, sid, { by: 'supplier' })
+      expect(await feed(sid, { status: 'in_transit', external_id: 'ship24:c1', tracking_number: 'AA111' })).toEqual({ status: 200, body: { written: false, status: null } })
+    })
+  })
+
+  it('a corrected number gets a new tracker and drops the old number’s events; a new day can be late again', async () => {
+    await asStore(async () => {
+      const o = await newPo()
+      const sid = await send(o, { expected_on: day(-2) })
+      await query(`UPDATE po_shipments SET tracker_state = 'registered', tracker_id = 'trk-old' WHERE id = $1`, [sid])
+      await system.late(sys('/system/po-shipments/late'))
+      expect((await row(sid))!.late_notified_at).toBeTruthy()
+      const fix = readShipmentInput({ mode: 'courier', carrier_name: 'Made-up Couriers', tracking_number: 'BB222', expected_on: day(-1), lines: [{ po_item_id: o.line, quantity: '1' }] })
+      expect((await saveShipment(o.po, (fix as any).input, { by: 'supplier' }, sid)).ok).toBe(true)
+      expect(await row(sid)).toMatchObject({ tracker_state: null, tracker_id: null, late_notified_at: null })
+      expect((await feed(sid, { status: 'in_transit', external_id: 'ship24:o1', tracking_number: 'AA111' })).body.written).toBe(false)
+      expect((await feed(sid, { status: 'in_transit', external_id: 'ship24:n1', tracking_number: 'bb 222' })).body.written).toBe(true)
+      expect((await (await system.late(sys('/system/po-shipments/late'))).json()).late).toBeGreaterThanOrEqual(1)
+    })
+  })
+
+  it('trouble that keeps the status still tells the store', async () => {
+    await asStore(async () => {
+      const o = await newPo()
+      const sid = await send(o)
+      await feed(sid, { status: 'in_transit', external_id: 'ship24:t1' })
+      expect((await noticesOf(o.po)).filter(n => n.type === 'po_shipment_attention')).toHaveLength(0)
+      await feed(sid, { status: 'in_transit', external_id: 'ship24:t2', needs_attention: true, note: 'Held at customs' })
+      expect((await noticesOf(o.po)).filter(n => n.type === 'po_shipment_attention')).toHaveLength(1)
+    })
+  })
+
+  it('an order takes at most 30 shipments, called-off ones included', async () => {
+    await asStore(async () => {
+      const o = await newPo()
+      await query(`INSERT INTO po_shipments (po_id, seq, carrier_name, cancelled_at) SELECT $1, g, 'Made-up', NOW() FROM generate_series(1, 30) g`, [o.po])
+      expect(await saveShipment(o.po, (readShipmentInput({ mode: 'courier', carrier_name: 'C', lines: [{ po_item_id: o.line, quantity: '1' }] }) as any).input, { by: 'supplier' }))
+        .toMatchObject({ ok: false, errors: { form: 'tooManyShipments' } })
+    })
+  })
+
+  it('a cancelled order neither runs late nor counts as on the way', async () => {
+    await asStore(async () => {
+      const o = await newPo()
+      const sid = await send(o, { expected_on: day(-3) })
+      await query(`UPDATE purchase_orders SET status = 'cancelled' WHERE id = $1`, [o.po])
+      await system.late(sys('/system/po-shipments/late'))
+      expect((await row(sid))!.late_notified_at).toBeNull()
+      const claims = { internal: true, adminId: admin, role: 'super_admin', scopes: ['inventory:read'] }
+      const open = await (await staff.open(Object.assign(new NextRequest(`http://docs.local/admin/inventory/po/shipments?supplier_id=${SUP}`), { claims }))).json()
+      expect(open.shipments.some((s: any) => s.id === sid)).toBe(false)
+    })
+  })
+
+  it('the counts per supplier cover every shipment, not only the 200 listed', async () => {
+    await asStore(async () => {
+      const claims = { internal: true, adminId: admin, role: 'super_admin', scopes: ['inventory:read'] }
+      const get = async () => (await staff.open(Object.assign(new NextRequest(`http://docs.local/admin/inventory/po/shipments?supplier_id=${SUP}`), { claims }))).json()
+      const was = (await get()).suppliers[0] ?? { on_the_way: 0, late: 0 }
+      const o = await newPo()
+      await query(`INSERT INTO po_shipments (po_id, seq, carrier_name, expected_on) SELECT $1, g, 'Made-up', CURRENT_DATE - 5 FROM generate_series(1, 205) g`, [o.po])
+      const open = await get()
+      expect(open.shipments).toHaveLength(200)
+      expect(open.suppliers[0]).toMatchObject({ supplier_id: SUP, on_the_way: was.on_the_way + 205, late: was.late + 205 })
+    })
+  })
+})

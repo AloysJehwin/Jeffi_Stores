@@ -128,22 +128,24 @@ export async function open(request: NextRequest) {
   const supplier = new URL(request.url).searchParams.get('supplier_id')
   if (supplier && !UUID.test(supplier)) return bad(400, { form: 'invalid' })
   const today = zonedToday((await getStoreRegion()).timeZone)
+  // On the way: neither received nor called off, on an order still open.
+  const OPEN = `FROM po_shipments s JOIN purchase_orders po ON po.id = s.po_id JOIN suppliers sp ON sp.id = po.supplier_id
+      WHERE s.received_at IS NULL AND s.cancelled_at IS NULL AND po.status IN ('sent', 'partial') AND ($2::uuid IS NULL OR po.supplier_id = $2::uuid)`
+  const LATE = `(s.expected_on IS NOT NULL AND s.expected_on < $1::date AND s.status <> 'delivered')`
   const rows = await queryMany<Record<string, any>>(
     `SELECT s.id, s.seq, s.po_id, po.po_number, po.supplier_id, sp.name AS supplier_name, s.mode, s.carrier_name, s.tracking_number,
             s.tracking_url, s.status, s.needs_attention, to_char(s.dispatched_on, 'YYYY-MM-DD') AS dispatched_on,
-            to_char(s.expected_on, 'YYYY-MM-DD') AS expected_on,
-            (s.expected_on IS NOT NULL AND s.expected_on < $1::date AND s.status <> 'delivered') AS late
-       FROM po_shipments s JOIN purchase_orders po ON po.id = s.po_id JOIN suppliers sp ON sp.id = po.supplier_id
-      WHERE s.received_at IS NULL AND s.cancelled_at IS NULL AND ($2::uuid IS NULL OR po.supplier_id = $2::uuid)
+            to_char(s.expected_on, 'YYYY-MM-DD') AS expected_on, ${LATE} AS late
+       ${OPEN}
       ORDER BY s.expected_on NULLS LAST, s.created_at LIMIT 200`,
     [today, supplier]
   )
-  const bySupplier = new Map<string, { supplier_id: string; supplier_name: string; on_the_way: number; late: number }>()
-  for (const r of rows) {
-    const s = bySupplier.get(r.supplier_id) ?? { supplier_id: r.supplier_id, supplier_name: r.supplier_name, on_the_way: 0, late: 0 }
-    s.on_the_way++
-    if (r.late) s.late++
-    bySupplier.set(r.supplier_id, s)
-  }
-  return NextResponse.json({ today, shipments: rows, suppliers: [...bySupplier.values()] })
+  // The counts cover every shipment, not only the rows listed.
+  const suppliers = await queryMany<{ supplier_id: string; supplier_name: string; on_the_way: number; late: number }>(
+    `SELECT po.supplier_id, MIN(sp.name) AS supplier_name, COUNT(*)::int AS on_the_way, COUNT(*) FILTER (WHERE ${LATE})::int AS late
+       ${OPEN}
+      GROUP BY po.supplier_id ORDER BY MIN(sp.name)`,
+    [today, supplier]
+  )
+  return NextResponse.json({ today, shipments: rows, suppliers })
 }

@@ -33,7 +33,9 @@ async function registerTrackers(): Promise<{ registered: number; failed: number 
     const r = await createShip24Tracker(account.apiKey, { trackingNumber: s.tracking_number, carrier: s.carrier_name, destinationCountry: region.country, orderRef: `${PO_REF}${s.id}` })
     if (r.ok) registered++
     else failed++
-    await system(`/system/po-shipments/${s.id}/tracker`, r.ok ? { state: 'registered', id: r.value.trackerId } : { state: 'failed', reason: r.code ?? r.reason })
+    // Only a refusal (a number Ship24 will not take) is final; anything else is tried again after a pause.
+    const state = r.ok ? { state: 'registered', id: r.value.trackerId } : { state: r.reason === 'refused' ? 'failed' : 'retry', reason: r.code ?? r.reason }
+    await system(`/system/po-shipments/${s.id}/tracker`, state)
   }
   return { registered, failed }
 }
@@ -65,6 +67,7 @@ export async function applyPoShipmentTracking(t: Ship24Tracking, now = new Date(
     last = status
     const res = await system(`/system/po-shipments/${sid}/events`, {
       status, happened_at: at.toISOString(), location: e.location, note: e.text, needs_attention: mapped.needsAttention, external_id: `ship24:${e.eventId}`,
+      tracking_number: t.trackingNumber,
     })
     if (res.status === 404) return { matched: false, written }
     if (!res.ok) throw new Error(`events ${res.status}`)

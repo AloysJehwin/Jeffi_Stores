@@ -25,7 +25,7 @@ export async function late(req: NextRequest) {
   const rows = await queryMany<Ref>(
     `UPDATE po_shipments s SET late_notified_at = NOW()
        FROM purchase_orders po, suppliers sp
-      WHERE po.id = s.po_id AND sp.id = po.supplier_id AND s.late_notified_at IS NULL AND s.received_at IS NULL
+      WHERE po.id = s.po_id AND sp.id = po.supplier_id AND po.status IN ('sent', 'partial') AND s.late_notified_at IS NULL AND s.received_at IS NULL
         AND s.cancelled_at IS NULL AND s.expected_on < $1::date AND s.status <> 'delivered'
       RETURNING ${REF}`,
     [today]
@@ -42,22 +42,23 @@ export async function trackable(req: NextRequest) {
   const refused = refusal(req)
   if (refused) return refused
   const rows = await queryMany<{ id: string; po_id: string; tracking_number: string; carrier_name: string | null }>(
-    `SELECT id, po_id, tracking_number, carrier_name FROM po_shipments
-      WHERE tracking_number IS NOT NULL AND mode <> 'own_vehicle' AND tracker_state IS NULL
-        AND received_at IS NULL AND cancelled_at IS NULL AND created_at > NOW() - INTERVAL '60 days'
-      ORDER BY created_at LIMIT 50`
+    `SELECT s.id, s.po_id, s.tracking_number, s.carrier_name FROM po_shipments s JOIN purchase_orders po ON po.id = s.po_id
+      WHERE s.tracking_number IS NOT NULL AND s.mode <> 'own_vehicle' AND po.status IN ('sent', 'partial')
+        AND (s.tracker_state IS NULL OR (s.tracker_state = 'retry' AND s.updated_at < NOW() - INTERVAL '6 hours'))
+        AND s.received_at IS NULL AND s.cancelled_at IS NULL AND s.created_at > NOW() - INTERVAL '60 days'
+      ORDER BY s.created_at LIMIT 50`
   )
   return NextResponse.json({ shipments: rows })
 }
 
-/** What became of a tracker: registered (with its id), skipped or failed (with a short reason). */
+/** What became of a tracker: registered (with its id), skipped, failed for good, or to retry later (with a short reason). */
 export async function tracker(req: NextRequest, ctx: Ctx) {
   const refused = refusal(req)
   if (refused) return refused
   const { sid } = await ctx.params
   if (!UUID.test(sid ?? '')) return NextResponse.json({ error: 'not_found' }, { status: 404 })
   const b = (await req.json().catch(() => null)) as { state?: string; id?: string | null; reason?: string | null } | null
-  if (!['registered', 'skipped', 'failed'].includes(String(b?.state))) return NextResponse.json({ error: 'bad_state' }, { status: 400 })
+  if (!['registered', 'skipped', 'failed', 'retry'].includes(String(b?.state))) return NextResponse.json({ error: 'bad_state' }, { status: 400 })
   await query(`UPDATE po_shipments SET tracker_state = $2, tracker_id = $3, tracker_reason = $4, updated_at = NOW() WHERE id = $1`, [
     sid, b!.state, b?.id?.slice(0, 120) ?? null, b?.reason?.slice(0, 200) ?? null,
   ])
@@ -70,18 +71,27 @@ export async function feed(req: NextRequest, ctx: Ctx) {
   if (refused) return refused
   const { sid } = await ctx.params
   if (!UUID.test(sid ?? '')) return NextResponse.json({ error: 'not_found' }, { status: 404 })
-  const ref = await queryOne<Ref>(`SELECT ${REF} FROM po_shipments s JOIN purchase_orders po ON po.id = s.po_id JOIN suppliers sp ON sp.id = po.supplier_id WHERE s.id = $1`, [sid])
+  const ref = await queryOne<Ref & { tracking_number: string | null }>(
+    `SELECT ${REF}, s.tracking_number FROM po_shipments s JOIN purchase_orders po ON po.id = s.po_id JOIN suppliers sp ON sp.id = po.supplier_id WHERE s.id = $1`, [sid]
+  )
   if (!ref) return NextResponse.json({ error: 'not_found' }, { status: 404 })
   const b = (await req.json().catch(() => null)) as Record<string, unknown> | null
   const str = (k: string) => (typeof b?.[k] === 'string' ? (b[k] as string) : null)
+  // Events of a number the shipment no longer carries (corrected since) are left out.
+  const norm = (v: string | null) => (v ?? '').replace(/\s+/g, '').toUpperCase()
+  if (str('tracking_number') && norm(str('tracking_number')) !== norm(ref.tracking_number)) return NextResponse.json({ written: false, status: null })
   const r = await addStatus(ref.po_id, sid, {
     status: String(b?.status ?? ''), happenedAt: str('happened_at'), location: str('location'), note: str('note'),
     needsAttention: b?.needs_attention === true, externalId: str('external_id'),
   }, { by: 'system' })
+  // A called-off shipment still gets the carrier's events: kept nowhere, answered as handled so the feed goes on.
+  if (!r.ok && r.errors.form === 'cancelled') return NextResponse.json({ written: false, status: null })
   if (!r.ok) return NextResponse.json({ error: Object.values(r.errors)[0] }, { status: r.status })
-  if (r.written && r.status !== r.before) {
-    if (r.status === 'delivered') await notifyStore('delivered', notice(ref))
-    else if (b?.needs_attention === true || r.status.startsWith('rto_')) await notifyStore('attention', notice(ref))
+  // Trouble (customs, lost, damaged) often keeps the status: a new event that needs a look is told too.
+  const trouble = b?.needs_attention === true || r.status.startsWith('rto_')
+  if (r.written && (r.status !== r.before || trouble)) {
+    if (r.status === 'delivered' && r.before !== 'delivered') await notifyStore('delivered', notice(ref))
+    else if (trouble) await notifyStore('attention', notice(ref))
   }
   return NextResponse.json({ written: r.written, status: r.status })
 }
