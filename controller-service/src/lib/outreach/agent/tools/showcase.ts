@@ -4,7 +4,7 @@ import * as build from '../../build'
 import { missingOf } from '../../build/brief'
 import { designOf, readBuild } from '../../build/state'
 import { heldBrief, readFacts } from '../../build/facts'
-import { sendPublishLinks, sendTemplate } from '../../build/publish-links'
+import { alertLinksNotSent, sendPublishLinks, sendTemplate } from '../../build/publish-links'
 import { outreachPool } from '../../db'
 import { jobName, otherBusinessThan, sameBusinessFacts, setFacts, toolSource, type FactsRow } from '../../lead-facts'
 import { customDesignOn, spokenPrice } from '../../offer'
@@ -371,6 +371,7 @@ async function publishNow({ call, contact, language, actor, channel, limits, now
   if (call) await setCall(call.id, { outcome: 'published' })
   void import('../../workflows/engine').then(m => m.emitSiteEvent(contact.id, 'site.published', {}, call ? `site.published:${contact.id}:${call.id}` : undefined)).catch(() => {})
   const links = quota ? null : await sendPublishLinks(contact.id, r, { language, actor, callId: call?.id ?? null })
+  if (quota) await alertLinksNotSent(contact.id, quota)
   const linksSent = !!links?.sent
   const failed = links?.failed.length ? { linksFailed: links.failed } : quota ? { linksHeld: quota } : {}
   return { ok: true, say: linksSent ? L.published : L.publishedNoLinks, ...nv({ channel }, { published: true, linksSent, design: r.design, ...failed }), detail: { liveUrl: r.liveUrl, linksSent, design: r.design, ...failed } }

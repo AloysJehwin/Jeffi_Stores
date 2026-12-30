@@ -175,6 +175,17 @@ describe('the Showcase site builder in the templates', () => {
     expect(await renderTemplateAsync(message, { nodes: { preview: { error: 'provider_error' }, preview_again: { error: 'not_on_whatsapp' } } })).toBe('not_on_whatsapp')
   })
 
+  it.each(KEYS)('%s: every way to a live site passes the live-link step first, which goes on to the end either way', key => {
+    const g = getWorkflowTemplate(key)!.build({ showcaseAgentId: 'agent-1' })
+    const step = g.nodes.find(n => n.id === 'live_link')!
+    expect(step.config).toEqual({ resource: 'site', operation: 'send_link', link: 'live' })
+    expect(step.settings).toMatchObject({ retry: { maxAttempts: 3, delaySeconds: 120 }, onError: 'errorOutput' })
+    const ends = g.nodes.filter(n => n.type === 'end' && n.config.outcome === 'published').map(n => n.id)
+    expect(ends).toHaveLength(1)
+    expect(g.edges.filter(e => e.to === ends[0]).map(e => `${e.from}.${e.fromPort}`).sort()).toEqual(['live_link.error', 'live_link.out'])
+    expect(g.edges.filter(e => e.to === 'live_link').length).toBeGreaterThan(0)
+  })
+
   it('a WhatsApp of ours that does not arrive tells the team why, and the run goes on', async () => {
     const graph = (key: string) => getWorkflowTemplate(key)!.build({ showcaseAgentId: 'agent-1' })
     type G = ReturnType<typeof graph>
