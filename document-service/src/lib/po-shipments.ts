@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type pg from 'pg'
 import { currentTenant, queryMany, queryOne, withTransaction } from '@jeffi/tenancy'
 import {
-  PO_SHIPMENT_LIMITS, PO_SHIPPABLE, checkPoShipmentLines, cleanFileName, isPoShipmentStatus, poLeftToShip, poShipmentErrors,
+  PO_SHIPMENT_LIMITS, PO_SHIPPABLE, checkPoShipmentLines, poPaperPolicy, cleanFileName, isPoShipmentStatus, poLeftToShip, poShipmentErrors,
   poShipmentInput, sniffPoDocument, type PoShipmentDocKind, type PoShipmentInput, type PoShipmentStatus,
 } from '@jeffi/api-contracts'
 import { getPdf, putObject } from '../storage'
@@ -263,5 +263,5 @@ export const documentHeaders = (d: { type: string; name: string; body: Buffer })
   'content-length': String(d.body.length),
   'x-content-type-options': 'nosniff',
   'cache-control': 'private, no-store',
-  'content-security-policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox",
+  'content-security-policy': poPaperPolicy(d.type),
 })

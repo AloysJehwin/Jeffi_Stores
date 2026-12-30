@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { checkPoShipmentLines, cleanFileName, fillTrackingUrl, isPoShipmentLate, poLeftToShip, poShipmentErrors, poShipmentInput, sniffPoDocument } from '../src/po-shipments'
+import { checkPoShipmentLines, cleanFileName, fillTrackingUrl, isPoShipmentLate, poLeftToShip, poPaperPolicy, poShipmentErrors, poShipmentInput, sniffPoDocument } from '../src/po-shipments'
 
 const A = '11111111-1111-4111-8111-111111111111'
 const B = '22222222-2222-4222-8222-222222222222'
@@ -21,6 +21,26 @@ describe('purchase order shipments: shared rules', () => {
     expect(r.success).toBe(false)
     if (r.success) return
     expect(poShipmentErrors(r.error.issues)).toEqual({ carrier_name: 'carrierNeeded', tracking_url: 'badUrl', eway_bill_no: 'badEwayBill', expected_on: 'expectedBeforeDispatch', lines: 'pickLines' })
+  })
+
+  it('refuses a day that is not on the calendar and amounts that round to nothing, as field errors', () => {
+    const L = '00000000-0000-4000-8000-000000000001'
+    const errs = (v: Record<string, unknown>) => {
+      const r = poShipmentInput.safeParse({ mode: 'courier', carrier_name: 'C', lines: [{ po_item_id: L, quantity: 1 }], ...v })
+      return r.success ? {} : poShipmentErrors(r.error.issues)
+    }
+    expect(errs({ expected_on: '2026-02-31' })).toEqual({ expected_on: 'badDate' })
+    expect(errs({ dispatched_on: '2026-13-01' })).toEqual({ dispatched_on: 'badDate' })
+    expect(errs({ expected_on: '2028-02-29' })).toEqual({})
+    expect(errs({ weight_kg: '0.0004' })).toEqual({ weight_kg: 'badNumber' })
+    expect(errs({ lines: [{ po_item_id: L, quantity: '0.0004' }] })).toMatchObject({ lines: 'badNumber' })
+    expect(errs({ lines: [{ po_item_id: L, quantity: '0.001' }] })).toEqual({})
+  })
+
+  it('sandboxes photos but not PDFs', () => {
+    expect(poPaperPolicy('application/pdf')).not.toContain('sandbox')
+    expect(poPaperPolicy('image/png')).toContain('sandbox')
+    expect(poPaperPolicy(null)).toContain('sandbox')
   })
 
   it('own vehicle needs the vehicle number, not a carrier', () => {

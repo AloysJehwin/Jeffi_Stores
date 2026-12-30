@@ -36,13 +36,21 @@ export function sniffPoDocument(b: Uint8Array): { type: string; ext: string } | 
   return null
 }
 
+/** A paper's content policy: nothing loads from it; photos are also sandboxed, PDFs not (Chrome's viewer won't open a sandboxed PDF). */
+export const poPaperPolicy = (type: string | null | undefined) =>
+  `default-src 'none'; img-src 'self'; style-src 'unsafe-inline'${String(type ?? '').toLowerCase().startsWith('application/pdf') ? '' : '; sandbox'}`
+
 /** A paper's name as shown: no path, no control characters, at most 120 characters. */
 export const cleanFileName = (name: string) =>
   (name.split(/[\\/]/).pop() ?? '').replace(/[\u0000-\u001f\u007f"<>]/g, '').trim().slice(0, 120) || 'file'
 
 const empty = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? null : v)
 const text = (max: number) => z.preprocess(empty, z.string().trim().max(max, 'tooLong').nullish())
-const day = z.preprocess(empty, z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'badDate').nullish())
+// A real calendar day: 2026-02-31 is refused, not rolled over or left to the database.
+const realDay = (v: string) => { const d = new Date(`${v}T00:00:00Z`); return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v }
+const day = z.preprocess(empty, z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'badDate').refine(realDay, 'badDate').nullish())
+// Kept to three decimals: anything above 0 must stay above 0 once rounded.
+const thousandths = (v: number) => v === 0 || v >= 0.001
 const url = z.preprocess(
   empty,
   z.string().trim().max(PO_SHIPMENT_LIMITS.url, 'tooLong').refine(v => /^https:\/\/[^\s<>"]+$/i.test(v), 'badUrl').nullish()
@@ -61,9 +69,9 @@ export const poShipmentInput = z
     dispatched_on: day,
     expected_on: day,
     parcels: z.preprocess(empty, z.coerce.number().int('badNumber').min(1, 'badNumber').max(PO_SHIPMENT_LIMITS.parcels, 'badNumber').nullish()),
-    weight_kg: z.preprocess(empty, z.coerce.number().positive('badNumber').max(PO_SHIPMENT_LIMITS.weightKg, 'badNumber').nullish()),
+    weight_kg: z.preprocess(empty, z.coerce.number().min(0.001, 'badNumber').max(PO_SHIPMENT_LIMITS.weightKg, 'badNumber').nullish()),
     note: text(PO_SHIPMENT_LIMITS.note),
-    lines: z.array(z.object({ po_item_id: z.string().uuid(), quantity: z.coerce.number().min(0, 'badNumber') })).max(500),
+    lines: z.array(z.object({ po_item_id: z.string().uuid(), quantity: z.coerce.number().min(0, 'badNumber').max(1e9, 'badNumber').refine(thousandths, 'badNumber') })).max(500),
   })
   .superRefine((v, ctx) => {
     if (v.mode !== 'own_vehicle' && !v.carrier_name) ctx.addIssue({ code: 'custom', path: ['carrier_name'], message: 'carrierNeeded' })
