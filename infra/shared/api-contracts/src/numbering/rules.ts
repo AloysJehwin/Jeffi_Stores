@@ -31,7 +31,7 @@ export const KIND_RULES: Record<NumberKind, KindRule> = {
   order: rule({
     table: 'orders',
     column: 'order_number',
-    facts: ['channel', 'payment', 'region', 'warehouse', 'customer', 'items'],
+    facts: ['channel', 'payment', 'region', 'customer', 'items'],
     separators: ['-', '_', ''],
   }),
   invoice: rule({
@@ -41,9 +41,10 @@ export const KIND_RULES: Record<NumberKind, KindRule> = {
     blocks: ['text', 'year', 'month', 'fy', 'counter'],
     consecutive: true,
   }),
-  cash_sale: rule({ table: 'cash_sales', column: 'sale_number', facts: ['payment', 'warehouse', 'items'] }),
+  cash_sale: rule({ table: 'cash_sales', column: 'sale_number', facts: ['payment', 'items'] }),
   quotation: rule({ table: 'quotations', column: 'quote_number', facts: ['customer'] }),
-  purchase_order: rule({ table: 'purchase_orders', column: 'po_number', facts: ['supplier', 'warehouse'] }),
+  purchase_order: rule({ table: 'purchase_orders', column: 'po_number', facts: ['supplier'] }),
+  // The warehouse is known when an entry is made only for goods receipts: orders get theirs later.
   grn: rule({ table: 'grns', column: 'grn_number', facts: ['supplier', 'warehouse'] }),
   expense: rule({ table: 'expenses', column: 'expense_number' }),
   rfq: rule({ table: 'business_rfqs', column: 'rfq_number' }),

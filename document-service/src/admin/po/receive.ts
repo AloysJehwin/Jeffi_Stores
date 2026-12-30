@@ -133,7 +133,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     // The GRN number's day and a missing received date are the store's day.
     const today = zonedToday((await getStoreRegion()).timeZone)
-    const grnNumber = await entryNumber('grn', { supplier: await supplierSerial(po.supplier_id) }, async () => {
+    const grnNumber = await entryNumber('grn', { supplier: await supplierSerial(po.supplier_id), warehouse: warehouseId ? (await queryOne<{ code: string }>(`SELECT code FROM warehouses WHERE id = $1`, [warehouseId]))?.code : undefined }, async () => {
       const datePart = today.replace(/-/g, '')
       const countRow = await queryOne<{ cnt: number }>(`SELECT COUNT(*)::int AS cnt FROM grns WHERE grn_number LIKE $1`, [`GRN-${datePart}-%`])
       return `GRN-${datePart}-${String((countRow?.cnt || 0) + 1).padStart(4, '0')}`
