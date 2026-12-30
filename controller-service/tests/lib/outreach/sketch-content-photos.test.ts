@@ -23,6 +23,8 @@ vi.mock('@/lib/ai/stock', () => ({ seedOf: () => 7, stockPicture: h.stock, pictu
 vi.mock('@/lib/ai/billing', () => ({ platformFunding: () => (h.inFunded ? { remainingInr: 10, spentInr: 0 } : undefined) }))
 vi.mock('@controller/lib/showcase-builder/budget', () => ({
   left: async () => h.left,
+  buildLeftOf: () => h.left,
+  BUILD_STEP_INR: { words: 10, pictures: 12, check: 2 },
   siteFunded: async (site: { id: string }, fn: () => Promise<unknown>) => {
     h.funded.push({ site: site.id })
     h.inFunded = true
@@ -63,7 +65,7 @@ vi.mock('@/lib/tenant-registry', () => ({
 }))
 vi.mock('@/lib/showcase/store', () => ({ getShowcaseById: async (id: string) => ({ id, ownerId: 'o-1' }), updateShowcase: vi.fn() }))
 vi.mock('@controller/lib/showcase-builder/studio', () => ({ syncShowcaseStudio: vi.fn() }))
-vi.mock('@controller/lib/site-studio/sessions', () => ({ getStudioSession: vi.fn() }))
+vi.mock('@controller/lib/site-studio/sessions', () => ({ getStudioSession: vi.fn(async () => null) }))
 
 import { AI_FEATURE, AI_LIMIT_MS, AI_PICTURE_CAP, dropSketchPhotos, findPhotos, searchPictures, startPictures, STOCK_LIMIT_MS } from '@controller/lib/outreach/build/sketch-content'
 
@@ -151,15 +153,19 @@ describe('searchPictures', () => {
     expect(allowed).toEqual([true, true, true])
     const first = h.pictureFor.mock.calls.map(c => c[0]).find(r => r.ai.width === 1344)
     expect(first.stock).toBeNull()
-    expect(first.ai).toMatchObject({ feature: AI_FEATURE, quality: 'draft', skipGallery: true, width: 1344, height: 768 })
+    // The opening's picture at standard quality, the others at draft.
+    expect(first.ai).toMatchObject({ feature: AI_FEATURE, quality: 'standard', skipGallery: true, width: 1344, height: 768 })
+    expect(h.pictureFor.mock.calls.map(c => c[0]).filter(r => r.ai.width !== 1344).map(r => r.ai.quality)).toEqual(['draft', 'draft'])
     expect(first.ai.prompt).toMatch(/bakery in Pune, India/)
     expect(first.ai.prompt).toMatch(/No people's faces, no text, no logos/)
     waits[1024].done(ai('c'))
-    await vi.waitFor(() => expect(h.stored).toEqual([{ image: 'https://ai/c.jpg', ai: true, sketch: true, at: 2 }]))
+    // Described by what it shows, never as the business itself.
+    await vi.waitFor(() => expect(h.stored).toEqual([{ image: 'https://ai/c.jpg', alt: 'The finished result', ai: true, sketch: true, at: 2 }]))
     waits[1344].done(ai('a'))
     waits[768].done(ai('b'))
     await s.done
-    expect(h.stored).toEqual(['a', 'b', 'c'].map(n => ({ image: `https://ai/${n}.jpg`, ai: true, sketch: true })))
+    expect(h.stored).toEqual(['a', 'b', 'c'].map(n => expect.objectContaining({ image: `https://ai/${n}.jpg`, ai: true, sketch: true })))
+    expect(h.stored!.every(p => p.alt && !/bakery|Pune/i.test(p.alt))).toBe(true)
     expect(h.made).toBe(3)
   })
 

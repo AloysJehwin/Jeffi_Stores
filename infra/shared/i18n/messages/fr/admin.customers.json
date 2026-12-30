@@ -991,13 +991,9 @@
     "list": {
       "openRow": "Ouvrir {name}",
       "actions": "Actions",
-      "discardConfirm": "Supprimer toutes les modifications non enregistrées de « {name} » ? Cette action est irréversible.",
-      "published": "{name} publiée",
       "runTitle": "Lancer la campagne maintenant ?",
       "runConfirm": "« {name} » va envoyer des e-mails à tous les clients éligibles dès maintenant. Continuer ?",
       "sentEmails": "{count, plural, one {{n} e-mail envoyé.} many {{n} e-mails envoyés.} other {{n} e-mails envoyés.}}",
-      "pendingDrafts": "Brouillons en attente ({count})",
-      "unpublishedEdits": "Modifications non publiées — cliquez pour ouvrir",
       "searchPlaceholder": "Rechercher des campagnes...",
       "statusFilter": {
         "all": "tous",
@@ -1076,17 +1072,6 @@
       "neverRun": "Jamais"
     },
     "off": "Désactivé",
-    "drafts": {
-      "step": {
-        "describe": "description",
-        "review_sql": "vérification du SQL",
-        "dry_run": "test à blanc",
-        "save": "attribution d'un nom"
-      },
-      "heading": "Scénarios en cours",
-      "untitled": "Scénario sans titre",
-      "discardMessage": "Le SQL généré et la simulation seront perdus."
-    },
     "insights": {
       "title": "Envois de campagne",
       "unit": "envois",
@@ -5191,14 +5176,6 @@
     "cols": {
       "title": "Titre",
       "link": "Lien partageable"
-    },
-    "drafts": {
-      "ready": "Prêts à publier ({count})",
-      "notOnList": "Pas encore publié dans la liste en ligne",
-      "newForm": "Nouveau formulaire — pas encore publié",
-      "publishConfirm": "Publier « {title} » dans la liste des formulaires en ligne ?",
-      "discardConfirm": "Supprimer le brouillon du formulaire « {title} » ? Cette action est irréversible.",
-      "by": "Brouillon de {author}"
     },
     "table": {
       "type": "Type",

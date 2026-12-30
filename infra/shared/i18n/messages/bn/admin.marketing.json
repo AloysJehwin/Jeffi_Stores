@@ -513,11 +513,6 @@
       "adsWithPolicyIssues": "নীতিগত সমস্যাযুক্ত বিজ্ঞাপন",
       "lastSync": "শেষ সিঙ্ক"
     },
-    "drafts": {
-      "heading": "চলমান ক্যাম্পেইন",
-      "untitled": "নামহীন ক্যাম্পেইন",
-      "discardMessage": "Google Ads-এ কিছুই তৈরি হয়নি।"
-    },
     "manage": {
       "rejected": "Google Ads পরিবর্তনটি প্রত্যাখ্যান করেছে",
       "refreshLater": "{summary}। পরের সিঙ্কে টেবিল আপডেট হবে।",

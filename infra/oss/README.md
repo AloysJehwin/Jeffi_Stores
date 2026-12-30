@@ -36,8 +36,9 @@ Written into the org repos on every export (managed, like `.github/` and `LICENS
   export runs alongside that build, so a map can lag the code by one push; a map change alone is enough for an export
   commit. When the maps can't be read, each repo keeps the map it has.
 
-A service folder's `CLAUDE.md` is exported with its code. Taking a file off an `include` list leaves it in the org
-repo; name it in that repo's `retired` list and the next export removes it.
+A service folder's `CLAUDE.md` is exported with its code. An export compares what the repo got last time, by the
+`repos.json` of that commit, with what it gets now: a folder may move here, and a file taken off an `include` list leaves
+the org repo with the next export. `retired` names files that came off a list before that was so.
 
 Never exported: `infra/deploy/` (except `infra/deploy/load-secrets.mjs`, which `npm run dev` needs), this repo's `.github/`,
 `infra/docs/` (but `CODE_STYLE.md`), the old common `graphify-out/`, `.claude/`, the root `CLAUDE.md`, `infra/oss/` itself, the docker-compose files, root scripts other than the

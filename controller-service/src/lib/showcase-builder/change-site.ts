@@ -12,7 +12,8 @@ import { CUSTOM_DESIGN, moveSection, recipeOf, refitDesign, setWord, showSection
 import { PALETTE_WORDS, STYLE_WORDS } from './look-words'
 import { pickDesign, siteKind } from './pick'
 import { customDesignOn } from '@controller/lib/showcase-custom/switch'
-import { drawnIf, pageSources, photoWish, removePhoto } from './change-photo'
+import { drawnIf, morePhotos, pageSources, photoWish, removePhoto } from './change-photo'
+import { publicText } from '@/lib/showcase/public-text'
 import { rewriteWord } from './write-words'
 import { startShowcaseStudio } from './studio'
 
@@ -30,7 +31,7 @@ export type ChangeMessageKey =
   | 'pickDesign' | 'busy' | 'notDrawn' | 'noSuchDesign' | 'siteGone' | 'notPossible'
   | 'sectionNeeds' | 'sectionCannot' | 'sectionOnlyWay' | 'sectionShown' | 'sectionHidden' | 'sectionMoved' | 'alwaysShows' | 'notFit' | 'cannotMove'
   | 'coloursChanged' | 'designWorn' | 'textSame' | 'textSet' | 'textHidden' | 'detailSet' | 'inDetails' | 'unclear' | 'budget' | 'aiDown'
-  | 'photoSubject' | 'photoOffline' | 'photoNew' | 'photoNone' | 'photoNotShown' | 'photoAbsent' | 'photoWork' | 'photoOut'
+  | 'photoSubject' | 'photoOffline' | 'photoNew' | 'photoNone' | 'photoNotShown' | 'photoAbsent' | 'photoWork' | 'photoOut' | 'photosAdded' | 'photosNone'
 
 /** Values: ids (section kinds, need ids, a word key, a detail field) or text as it is (a design's name, a text, a subject). */
 export interface ChangeMessage {
@@ -70,7 +71,7 @@ export type Route =
   | { action: 'look' }
   | { action: 'section' | 'hide' | 'show'; kind: SectionKind }
   | { action: 'move'; kind: SectionKind; to: Place }
-  | { action: 'photo'; subject: string; remove?: true }
+  | { action: 'photo'; subject: string; remove?: true; more?: true }
   | { action: 'text'; key: WordKey; text?: string }
   | { action: 'detail'; field: DetailField; value: string }
   | { action: 'form' }
@@ -129,6 +130,8 @@ const BEFORE = /\b(above|before|ahead of|over)\b/i
 const AFTER = /\b(below|after|under|beneath)\b/i
 const OTHER = /\b(another|different|other|new|redo|switch|swap|change)\b/i
 const PHOTO = /\b(photos?|pictures?|images?|pics?)\b/i
+// More pictures, not another one at the top.
+const MORE = /\b(more|extra|additional|several|few|some|lots of|add|put)\b[^.!?]*\b(photos|pictures|images|pics)\b/i
 const LOOK = /\b(design|look|style|layout|theme)\b/i
 const COLOUR = /\b(colou?rs?|shades?|palette)\b/i
 // Quoted words; an apostrophe inside a word (it's) opens no quote.
@@ -136,6 +139,7 @@ const QUOTED = /(?:^|[\s:(])["“'‘]([^"“”]{2,160}?)["”'’](?=$|[\s.,!?
 const SAYS = /\b(headline|heading|title|tagline|line|text|button|wording)\b/i
 const OPENING_WORDS = /\b(headline|heading|title|tagline|button)\b/i
 const RESTYLE = /\b(differently|(?:another|different|other|new) (?:version|way|style|layout|look|design))\b/i
+const MORE_WORDS = /\b(more|extra|additional|several|few|some|lots)\b/gi
 const FILLER = /\b(a|an|the|of|to|for|with|in|on|our|my|their|your|use|put|change|new|another|different|please|photo|photos|picture|pictures|image|images|pic|pics|main|top|opening|instead|show|add|make|it|this|that)\b/gi
 
 const kindIn = (wish: string) => KIND_WORDS.find(([, re]) => re.test(wish))?.[0]
@@ -181,6 +185,7 @@ export function routeByRules(wish: string, ctx: { look: string | null; shown: Se
   }
   if (PHOTO.test(wish) && (!kind || kind === 'opening')) {
     if (HIDE.test(wish) && !REPLACE.test(wish)) return { action: 'photo', subject: '', remove: true }
+    if (!kind && MORE.test(wish)) return { action: 'photo', subject: photoSubject(wish.replace(MORE_WORDS, ' ')), more: true }
     return { action: 'photo', subject: photoSubject(wish.replace(all(HIDE), ' ')) }
   }
   if (kind) {
@@ -240,7 +245,7 @@ ${keys.map(k => `${k}: ${words[k]}`).join('\n')}`,
     const to: Place | null = where === 'up' ? -1 : where === 'down' ? 1 : where === 'top' ? 'first' : where === 'bottom' ? 'last' : side
     if (to) return { action, kind, to }
   }
-  if (action === 'photo') return s(out?.subject).toLowerCase() === 'none' ? { action, subject: '', remove: true } : { action, subject: photoSubject(s(out?.subject) || wish) }
+  if (action === 'photo') return s(out?.subject).toLowerCase() === 'none' ? { action, subject: '', remove: true } : { action, subject: photoSubject(s(out?.subject) || wish), ...(MORE.test(wish) ? { more: true as const } : {}) }
   if (action === 'text' && (WORD_KEYS as string[]).includes(s(out?.key))) return { action, key: s(out?.key) as WordKey, ...(s(out?.text) ? { text: s(out?.text) } : {}) }
   if (action === 'detail' && (DETAILS as readonly string[]).includes(s(out?.field)) && s(out?.value)) return { action, field: s(out?.field) as DetailField, value: s(out?.value) }
   if (action === 'form' || action === 'none') return { action }
@@ -262,7 +267,7 @@ export function routeTag(route: Route): { what: ChangeKind; label: string } | nu
     case 'move':
       return { what: 'section', label: SECTION_NAMES[route.kind] }
     case 'photo':
-      return { what: 'photo', label: 'the opening photo' }
+      return { what: 'photo', label: route.more ? 'more photos' : 'the opening photo' }
     case 'text':
       return { what: 'text', label: wordLabel(route.key) }
     case 'detail':
@@ -375,7 +380,7 @@ async function act(site: ShowcaseSiteRow, route: Route, wish: string, from: Wish
     case 'move':
       return fromDesign(await moveSection(site, route.kind, route.to), 'section', SECTION_NAMES[route.kind], `${cap(SECTION_NAMES[route.kind])} ${be(route.kind)} ${placeWords(route.to)} now.`, 'sectionMoved', { section: route.kind, ...placeValues(route.to) })
     case 'photo':
-      return route.remove ? removePhoto(site) : photoWish(site, route.subject, ctx)
+      return route.remove ? removePhoto(site) : route.more ? morePhotos(site, route.subject, ctx) : photoWish(site, route.subject, ctx)
     case 'text': {
       const label = wordLabel(route.key)
       // With no design worn the page may read no word at all: nothing is written or saved.
@@ -443,12 +448,26 @@ export async function styleSite(site: ShowcaseSiteRow, style: string): Promise<b
   return (await act(site, route, style, 'call', ctx, {})).ok
 }
 
+/**
+ * A route that never makes a wish or a remark about the job into the page's text: a detail or text keeps only what is
+ * about the business, a call's wish is never the About text itself, and one asking for pictures gets pictures.
+ */
+export function publicRoute(route: Route, wish: string, from: WishFrom): Route {
+  if (route.action !== 'detail' && !(route.action === 'text' && route.text !== undefined)) return route
+  const said = publicText(route.action === 'detail' ? route.value : route.text)
+  const asAbout = route.action === 'detail' && route.field === 'about' && from === 'call'
+  if (said && !asAbout) return route.action === 'detail' ? { ...route, value: said } : { ...route, text: said }
+  if (PHOTO.test(wish)) return { action: 'photo', subject: photoSubject(wish.replace(MORE_WORDS, ' ')), ...(MORE.test(wish) || !kindIn(wish) ? { more: true as const } : {}) }
+  return { action: 'none' }
+}
+
 /** One wish done as far as a ready-made design can; what was really done comes back. */
 export async function changeSite(site: ShowcaseSiteRow, wish: string, from: WishFrom = 'portal', hooks: ChangeHooks = {}): Promise<{ site: ShowcaseSiteRow; done: ChangeDone }> {
   const ctx = await contextOf(site)
   let result: ChangeDone
   try {
-    const route = routeByRules(wish, ctx) ?? (await siteFunded(site, () => routeByModel(site, wish, ctx)))
+    const read = routeByRules(wish, ctx) ?? (await siteFunded(site, () => routeByModel(site, wish, ctx)))
+    const route = read && publicRoute(read, wish, from)
     const tag = route && routeTag(route)
     if (tag) await hooks.started?.(tag.what, tag.label)
     result = route ? await act(site, route, wish, from, ctx, hooks) : done('text', 'your wish', false, 'That wish was not clear enough to change the page. Say it in other words.', 'unclear')

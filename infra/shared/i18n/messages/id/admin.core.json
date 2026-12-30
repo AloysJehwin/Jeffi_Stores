@@ -1384,7 +1384,6 @@
     "keep": "Simpan",
     "takeOver": "Ambil alih",
     "requestAccess": "Minta akses",
-    "networkError": "Kesalahan jaringan",
     "tabLabel": "Draf",
     "confirm": {
       "title": "Buat draf untuk mengedit",
@@ -1411,11 +1410,6 @@
       "noteLabel": "Catatan untuk pemegang draf",
       "notePlaceholder": "Alasan Anda membutuhkannya (opsional)",
       "sendRequest": "Kirim permintaan"
-    },
-    "row": {
-      "applyConfirm": "Terapkan semua perubahan yang disiapkan untuk \"{name}\" ke {entity} yang aktif?",
-      "discardConfirm": "Buang semua perubahan yang belum disimpan untuk \"{name}\"? Tindakan ini tidak dapat dibatalkan.",
-      "discardFailed": "Gagal membuang perubahan"
     },
     "behind": {
       "changed": "Versi aktif telah berubah sejak Anda memulai draf ini{count, plural, =0 {} =1 {} other { ({count} perubahan)}}. Saat diterbitkan, perubahan mereka tetap dipertahankan; untuk setiap kolom yang sama-sama Anda ubah, Anda akan diminta memilih mana yang dipertahankan.",
@@ -1493,15 +1487,32 @@
       "emptyUnclaimedTitle": "Tidak ada draf yang belum diklaim.",
       "emptyUnclaimedBody": "Draf yang dilepaskan, atau draf yang belum dibuka siapa pun sejak penguncian diberlakukan, akan muncul di sini."
     },
-    "wizard": {
-      "discardTitle": "Buang draf",
-      "discardMessage": "Buang \"{name}\"? {detail}",
-      "discardFailed": "Tidak dapat membuang draf",
-      "discarded": "Draf dibuang",
-      "startedBy": "dimulai oleh {name} · {ago}",
-      "someone": "seseorang",
-      "editedBy": "sedang diedit oleh {name}",
-      "resume": "Lanjutkan"
+    "oneList": {
+      "finish": {
+        "quotation": "Dikirim ke pelanggan dari editornya.",
+        "purchaseOrder": "Dikirim ke pemasok dari pesanan.",
+        "poNew": "Menjadi pesanan setelah dibuat di editor.",
+        "poReceive": "Stok masuk saat penerimaan selesai di pesanan.",
+        "cashSale": "Selesai di kasir saat dibayar.",
+        "wizard": "Tayang saat langkah terakhirnya selesai di editor.",
+        "mailer": "Dikirim atau dijadwalkan dari editornya.",
+        "rfqReply": "Dikirim dari permintaan yang dijawabnya.",
+        "broadcast": "Dikirim dari editornya."
+      },
+      "heldReason": "{name} sedang mengeditnya: terbitkan setelah diserahkan atau dilepas.",
+      "newEntity": "Baru, belum pernah terbit",
+      "changes": "{count, plural, one {{count} perubahan} other {{count} perubahan}}",
+      "publishConfirm": "Terbitkan perubahan \"{name}\"? Langsung tayang.",
+      "publishNewConfirm": "Terbitkan \"{name}\"? Langsung tayang.",
+      "published": "\"{name}\" telah terbit",
+      "bulkPublishConfirm": "Terbitkan draf yang dicentang? Perubahannya langsung tayang.",
+      "bulkDiscardConfirm": "Buang draf yang dicentang? Perubahan yang belum terbit hilang dan yang belum pernah terbit dihapus. Tidak bisa dibatalkan.",
+      "bulkPublished": "{count, plural, one {{count} draf terbit} other {{count} draf terbit}}",
+      "bulkDiscarded": "{count, plural, one {{count} draf dibuang} other {{count} draf dibuang}}",
+      "bulkFailed": "{count, plural, one {Tidak berhasil untuk {count} draf: {names}} other {Tidak berhasil untuk {count} draf: {names}}}",
+      "conflictName": "{name} (juga diubah orang lain: buka untuk menerbitkan)",
+      "emptyEveryTitle": "Tidak ada draf di sini.",
+      "emptyEveryBody": "Draf muncul di sini begitu seseorang menyimpan perubahan tanpa menerbitkannya."
     },
     "mine": {
       "askedOfYou": "Diminta dari Anda",

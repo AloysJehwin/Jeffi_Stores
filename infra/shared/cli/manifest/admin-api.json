@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "72f12876cbc94280e773877c564f483769c93f7c9db284b4f5effbe0bbd0a22c",
+ "manifestHash": "8338b09518bc0d38213fd6b9a041172bbdd9dac5e71b7898618015ffc58bd0cd",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -12964,8 +12964,10 @@
      "schema": {
       "type": "string",
       "enum": [
+       "mine",
        "all",
-       "unclaimed"
+       "unclaimed",
+       "every"
       ]
      }
     },
@@ -12997,7 +12999,7 @@
    "guard": "auth",
    "platform": "owner",
    "body": null,
-   "summary": "Drafts dashboard: ?scope=mine|all|unclaimed&type=a[,b]&page=&sort=&dir=, limited to the types the caller can read.",
+   "summary": "Drafts dashboard: ?scope=mine|all|unclaimed|every&type=a[,b]&page=&sort=&dir=, limited to the types the caller can read.",
    "command": "draft-locks list"
   },
   {
@@ -26591,6 +26593,17 @@
        }
       ]
      },
+     "shipment_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "items": {
       "type": "array",
       "items": {
@@ -26849,6 +26862,601 @@
    "noBody": true,
    "summary": "Resend email for a purchase order",
    "command": "inventory-po resend-email"
+  },
+  {
+   "id": "admin GET /api/admin/inventory/po/{id}/shipments",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/inventory/po/{id}/shipments",
+   "gatewayPath": "/v1/admin/inventory/po/{id}/shipments",
+   "file": "admin-service/src/app/api/(admin)/admin/inventory/po/[id]/shipments/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "inventory:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "inventory:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "List shipments for a purchase order",
+   "command": "inventory-po-shipments list"
+  },
+  {
+   "id": "admin POST /api/admin/inventory/po/{id}/shipments",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/inventory/po/{id}/shipments",
+   "gatewayPath": "/v1/admin/inventory/po/{id}/shipments",
+   "file": "admin-service/src/app/api/(admin)/admin/inventory/po/[id]/shipments/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "inventory:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "inventory:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "mode": {
+      "type": "string",
+      "enum": [
+       "courier",
+       "transporter",
+       "own_vehicle"
+      ]
+     },
+     "carrier_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "tracking_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "tracking_url": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "vehicle_number": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 20
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "driver_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "driver_phone": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^\\+?[0-9 -]{6,20}$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "eway_bill_no": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^\\d{12}$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "dispatched_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "expected_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "parcels": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 9999
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "weight_kg": {
+      "anyOf": [
+       {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "maximum": 100000
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "po_item_id": {
+         "type": "string",
+         "format": "uuid"
+        },
+        "quantity": {
+         "type": "number",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "po_item_id",
+        "quantity"
+       ]
+      },
+      "maxItems": 500
+     }
+    },
+    "required": [
+     "mode",
+     "lines"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Create a shipment for a purchase order",
+   "command": "inventory-po-shipments create"
+  },
+  {
+   "id": "admin PATCH /api/admin/inventory/po/{id}/shipments/{sid}",
+   "host": "admin",
+   "method": "PATCH",
+   "path": "/api/admin/inventory/po/{id}/shipments/{sid}",
+   "gatewayPath": "/v1/admin/inventory/po/{id}/shipments/{sid}",
+   "file": "admin-service/src/app/api/(admin)/admin/inventory/po/[id]/shipments/[sid]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    },
+    {
+     "name": "sid",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "inventory:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "inventory:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "mode": {
+      "type": "string",
+      "enum": [
+       "courier",
+       "transporter",
+       "own_vehicle"
+      ]
+     },
+     "carrier_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "tracking_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "tracking_url": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "vehicle_number": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 20
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "driver_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "driver_phone": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^\\+?[0-9 -]{6,20}$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "eway_bill_no": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^\\d{12}$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "dispatched_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "expected_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "parcels": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 9999
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "weight_kg": {
+      "anyOf": [
+       {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "maximum": 100000
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "po_item_id": {
+         "type": "string",
+         "format": "uuid"
+        },
+        "quantity": {
+         "type": "number",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "po_item_id",
+        "quantity"
+       ]
+      },
+      "maxItems": 500
+     }
+    },
+    "required": [
+     "mode",
+     "lines"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Update a shipment (inventory / purchase order)",
+   "command": "inventory-po-shipments update"
+  },
+  {
+   "id": "admin POST /api/admin/inventory/po/{id}/shipments/{sid}/cancel",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/inventory/po/{id}/shipments/{sid}/cancel",
+   "gatewayPath": "/v1/admin/inventory/po/{id}/shipments/{sid}/cancel",
+   "file": "admin-service/src/app/api/(admin)/admin/inventory/po/[id]/shipments/[sid]/cancel/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    },
+    {
+     "name": "sid",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "inventory:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "inventory:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Cancel a shipment",
+   "command": "inventory-po-shipments cancel"
+  },
+  {
+   "id": "admin POST /api/admin/inventory/po/{id}/shipments/{sid}/documents",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/inventory/po/{id}/shipments/{sid}/documents",
+   "gatewayPath": "/v1/admin/inventory/po/{id}/shipments/{sid}/documents",
+   "file": "admin-service/src/app/api/(admin)/admin/inventory/po/[id]/shipments/[sid]/documents/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    },
+    {
+     "name": "sid",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "inventory:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "inventory:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "raw": true,
+    "description": "the request is passed to proxyAdminDocs admin/inventory/po/*/shipments/*/documents"
+   },
+   "bodyUnknown": true,
+   "summary": "Create a document for a shipment",
+   "command": "inventory-po-shipments-documents create"
+  },
+  {
+   "id": "admin GET /api/admin/inventory/po/{id}/shipments/{sid}/documents/{did}",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/inventory/po/{id}/shipments/{sid}/documents/{did}",
+   "gatewayPath": "/v1/admin/inventory/po/{id}/shipments/{sid}/documents/{did}",
+   "file": "admin-service/src/app/api/(admin)/admin/inventory/po/[id]/shipments/[sid]/documents/[did]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    },
+    {
+     "name": "sid",
+     "catchAll": false,
+     "optional": false
+    },
+    {
+     "name": "did",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "inventory:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "inventory:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "A shipment paper (PDF or photo): shown inline, never sniffed as anything else nor kept in a cache.",
+   "command": "inventory-po-shipments-documents get"
+  },
+  {
+   "id": "admin POST /api/admin/inventory/po/{id}/shipments/{sid}/status",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/inventory/po/{id}/shipments/{sid}/status",
+   "gatewayPath": "/v1/admin/inventory/po/{id}/shipments/{sid}/status",
+   "file": "admin-service/src/app/api/(admin)/admin/inventory/po/[id]/shipments/[sid]/status/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    },
+    {
+     "name": "sid",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "inventory:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "inventory:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string"
+     },
+     "happened_at": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "location": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "note": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "needs_attention": {
+      "type": "boolean",
+      "examples": [
+       true
+      ]
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Submit status for a shipment",
+   "command": "inventory-po-shipments status"
   },
   {
    "id": "admin GET /api/admin/inventory/po/draft",
@@ -27154,6 +27762,37 @@
    "body": null,
    "summary": "Get purchase unit (inventory purchase order)",
    "command": "inventory-po purchase-unit"
+  },
+  {
+   "id": "admin GET /api/admin/inventory/po/shipments",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/inventory/po/shipments",
+   "gatewayPath": "/v1/admin/inventory/po/shipments",
+   "file": "admin-service/src/app/api/(admin)/admin/inventory/po/shipments/route.ts",
+   "pathParams": [],
+   "query": [
+    "supplier_id"
+   ],
+   "queryParams": [
+    {
+     "name": "supplier_id",
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "scope": "inventory:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "inventory:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "What is on the way from suppliers (all, or ?supplier_id=), with late ones counted.",
+   "command": "inventory-po shipments"
   },
   {
    "id": "admin GET /api/admin/inventory/serials/available",

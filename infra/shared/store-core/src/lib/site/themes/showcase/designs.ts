@@ -5,9 +5,9 @@ import type { ShowcaseDesign } from './types'
 // are shown and in what follows what. A design's needs are what it must have to look as meant; designPage swaps or
 // drops a section whose own needs a business does not meet.
 
-const d = (id: string, plan: string, name: string, sections: string[], trades: ShowcaseDesign['trades'], needs: ShowcaseDesign['needs'] = []): ShowcaseDesign => {
+const d = (id: string, plan: string, name: string, sections: string[], trades: ShowcaseDesign['trades'], needs: ShowcaseDesign['needs'] = [], kinds?: string[]): ShowcaseDesign => {
   const look = id.split('-')[0] as ShowcaseDesign['look']
-  return { id, look, plan, name, sections: sections.map(s => `${look}/${s}`), trades, needs }
+  return { id, look, plan, name, sections: sections.map(s => `${look}/${s}`), trades, needs, ...(kinds ? { kinds } : {}) }
 }
 
 export const SHOWCASE_DESIGNS: ShowcaseDesign[] = [
@@ -38,6 +38,9 @@ export const SHOWCASE_DESIGNS: ShowcaseDesign[] = [
   d('bazaar-local', 'local', 'Market Lane', ['header.dense', 'opening.grid', 'services.tiles', 'reviews.grid', 'questions.compact', 'visit.map', 'contact.form', 'footer.dense'], ['food', 'shop', 'repair'], ['hours', 'photos3']),
   d('bazaar-practical', 'practical', 'Rate Card', ['header.dense', 'opening.counter', 'services.pricelist', 'steps.compact', 'reviews.top', 'call.strip', 'contact.form', 'footer.dense'], ['repair', 'beauty', 'other'], ['hours', 'prices']),
   d('bazaar-trusted', 'trusted', 'Crowd Favourite', ['header.dense', 'opening.ticker', 'numbers.band', 'reviews.grid', 'services.rows', 'why.badges', 'questions.compact', 'contact.full', 'footer.dense'], ['food', 'teaching', 'shop'], ['reviews2']),
+  // Made for sweets, snacks and bakeries (trades.ts kinds): what they sell first, a story, reasons, then where to come.
+  d('bazaar-sweets', 'local', 'Sweet Counter', ['header.dense', 'opening.festive', 'services.tiles', 'why.badges', 'story.compact', 'work.wall', 'reviews.strip', 'questions.compact', 'visit.map', 'contact.form', 'footer.dense'], ['food', 'shop'], ['photo'], ['sweets', 'snacks']),
+  d('crafted-sweets', 'local', 'Mithai Tray', ['header.warm', 'opening.tray', 'services.labels', 'story.split', 'why.stitched', 'work.album', 'reviews.carousel', 'questions.warm', 'visit.card', 'contact.form', 'footer.warm'], ['food'], ['photo'], ['sweets', 'snacks']),
   d('bazaar-portfolio', 'portfolio', 'Shop Window', ['header.dense', 'opening.banner', 'work.wall', 'services.rows', 'reviews.strip', 'call.strip', 'contact.full', 'footer.dense'], ['events', 'beauty', 'shop'], ['photo', 'work3']),
   d('luxury-personal', 'personal', 'Atelier', ['header.centered', 'opening.portrait', 'story.atelier', 'services.menu', 'steps.ritual', 'reviews.single', 'contact.full', 'footer.quiet'], ['beauty', 'health', 'teaching', 'other'], ['photo', 'story']),
   d('luxury-portfolio', 'portfolio', 'Maison', ['header.centered', 'opening.panorama', 'work.salon', 'services.gallery', 'reviews.carousel', 'call.evening', 'contact.form', 'footer.quiet'], ['events', 'beauty', 'stay', 'other'], ['photo', 'work3']),

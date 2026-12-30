@@ -1031,14 +1031,7 @@
       "status": "Status"
     },
     "drafts": {
-      "readyToPublish": "Ready to publish ({count})",
-      "notPublished": "Not yet published to the live list",
-      "newSubtitle": "{sku} — new product, not yet published",
-      "publishConfirm": "Publish \"{name}\" to the live product list?",
-      "discardConfirm": "Delete the draft product \"{name}\"? This cannot be undone.",
-      "entity": "product",
-      "new": "new",
-      "draftBy": "draft by {author}"
+      "entity": "product"
     },
     "stockShort": {
       "out": "Out",
@@ -1506,13 +1499,6 @@
       "replacementPolicy": "Replacement policy"
     },
     "drafts": {
-      "ready": "Ready to publish ({count})",
-      "notPublished": "Not yet published to the live list",
-      "new": "new",
-      "newSubtitle": "New category — not yet published",
-      "draftBy": "Draft by {author}",
-      "publishConfirm": "Publish \"{name}\" to the live category list?",
-      "discardConfirm": "Delete the draft category \"{name}\"? This cannot be undone.",
       "entity": "category"
     },
     "view": {
@@ -1652,12 +1638,6 @@
       "total": "Total brands"
     },
     "drafts": {
-      "ready": "Ready to publish ({count})",
-      "notPublished": "Not yet published to the live list",
-      "newSubtitle": "New brand — not yet published",
-      "draftBy": "Draft by {author}",
-      "publishConfirm": "Publish \"{name}\" to the live brand list?",
-      "discardConfirm": "Delete the draft brand \"{name}\"? This cannot be undone.",
       "entity": "brand"
     },
     "table": {
@@ -2185,10 +2165,7 @@
       "price": "Price"
     },
     "drafts": {
-      "emptyTitle": "No draft invoices.",
-      "emptyBody": "Invoices saved as drafts wait here until they are finalized.",
       "title": "Draft Invoices",
-      "subtitle": "Draft invoices pending finalization or amendment publishing",
       "finalize": "Finalize"
     },
     "list": {
@@ -2694,7 +2671,6 @@
     },
     "discard": {
       "title": "Discard held bill",
-      "namedMessage": "Discard \"{name}\"? Its items are not sold and nothing changes in stock.",
       "confirm": "Discard",
       "keep": "Keep",
       "failed": "Could not discard the bill",
@@ -2702,16 +2678,7 @@
       "message": "Discard this held bill? Its items are not sold and nothing changes in stock."
     },
     "held": {
-      "fallbackName": "Held bill",
-      "emptyTitle": "No held bills",
-      "emptyBody": "Use Hold Bill on a sale to park it and serve the next customer.",
-      "items": "{count, plural, one {{count} item} other {{count} items}}",
-      "heldBy": "held by {name}",
-      "someone": "someone",
-      "beingRungUp": "being rung up by {name}",
-      "anotherCashier": "another cashier",
-      "resume": "Resume",
-      "noun": "held bills"
+      "fallbackName": "Held bill"
     },
     "badge": "Cash Sale",
     "walkInCustomer": "Walk-in Customer",
@@ -4718,14 +4685,6 @@
       "noun": "purchase orders",
       "empty": "No purchase orders in this range.",
       "weekly": "Purchase orders · weekly"
-    },
-    "drafts": {
-      "heading": "Your purchase orders in progress",
-      "resumeHint": "Resume where you left off",
-      "noSupplier": "No supplier yet",
-      "lines": "{count, plural, one {{count} line} other {{count} lines}} · edited {when}",
-      "resume": "Resume",
-      "noun": "drafts"
     },
     "status": {
       "draft": "Draft",

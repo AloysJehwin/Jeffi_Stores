@@ -1,19 +1,19 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { listParamNames } from '@jeffi/list-filters/client'
 import { INVOICE_ALIASES, INVOICE_FIELDS } from '@jeffi/list-filters/fields'
 import { TabActionsHost, Tabs } from '@/components/admin/channels/ui'
 import { ap } from '@/lib/shared/admin-path'
-import { ListBusy, PageHeader, fetchJson, useListNav } from '@/components/admin/kit'
+import { ListBusy, PageHeader, useListNav } from '@/components/admin/kit'
 import PageDrafts, { DraftsTabLabel } from '@/components/admin/drafts/PageDrafts'
 import { resolveOverviewTab, type OverviewTab } from '@/lib/overviews/sales-documents'
 import DocumentAddonsManager from '@/components/admin/line-items/DocumentAddonsManager'
 import InvoicesClient from './InvoicesClient'
+import { InvoiceDraftRowExtra, useInvoiceDrafts } from './_components/InvoiceDraftActions'
 import InvoicesOverview from './_components/InvoicesOverview'
-import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 // Params the list reads; a link carrying any of them (without ?tab) opens the list. from / to is
 // also the Overview period, so it never flips the tab.
@@ -34,15 +34,13 @@ export default function InvoicesTabs({ canWrite, storeStateCode = '' }: { canWri
   const { replace: tabReplace, pending: tabPending } = useListNav()
   const tab: OverviewTab | 'addons' = sp.get('tab') === 'addons' ? 'addons' : resolveOverviewTab(sp, LIST_KEYS)
   const editing = sp.get('view') === 'create' || sp.get('view') === 'edit'
-  // Draft invoices (every one awaiting finalization, claimed or not) for the Drafts tab count.
-  const [draftCount, setDraftCount] = useState<number | undefined>()
-  const [liveTick, setLiveTick] = useState(0)
-  useLiveRefresh(() => setLiveTick(n => n + 1))
+  // Draft invoices (every one awaiting finalization, claimed or not): the Drafts tab count and each row's stock check.
+  const invoiceDrafts = useInvoiceDrafts()
+  const reloadDrafts = invoiceDrafts.reload
   useEffect(() => {
-    fetchJson('/api/admin/invoices/drafts')
-      .then(d => setDraftCount((d.drafts || []).length))
-      .catch(() => {})
-  }, [tab, editing, liveTick])
+    void reloadDrafts()
+  }, [tab, editing, reloadDrafts])
+  const draftCount = invoiceDrafts.byId ? Object.keys(invoiceDrafts.byId).length : undefined
 
   const go = (next: OverviewTab | 'addons') => {
     const p = new URLSearchParams(sp.toString())
@@ -79,9 +77,10 @@ export default function InvoicesTabs({ canWrite, storeStateCode = '' }: { canWri
         ) : tab === 'addons' ? (
           <DocumentAddonsManager canWrite={canWrite} />
         ) : tab === 'drafts' ? (
-          <PageDrafts type="invoice">
+          <>
+            <PageDrafts type="invoice" rowExtra={(r, done) => <InvoiceDraftRowExtra r={r} draft={invoiceDrafts.byId?.[r.resourceId]} onChanged={() => { void invoiceDrafts.reload(); done() }} />} />
             <InvoicesClient canWrite={canWrite} section="drafts" storeStateCode={storeStateCode} />
-          </PageDrafts>
+          </>
         ) : (
           <InvoicesClient canWrite={canWrite} storeStateCode={storeStateCode} />
         )}

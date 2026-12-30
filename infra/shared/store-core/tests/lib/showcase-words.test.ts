@@ -6,6 +6,7 @@ import { describe, it, expect } from 'vitest'
 
 import { LABELS_EN, SHOWCASE_TRADES, WORDS, WORD_KEYS, cleanWords, fitWord, neutralWords, tradeOf, wordsRecord, wordsView } from '@/lib/showcase/words'
 import { cleanContent } from '@/lib/showcase/clean'
+import { kindOfBusiness } from '@/lib/site/themes/showcase/trades'
 import { makesClaim } from '@/lib/showcase/starter'
 import { emptyShowcaseContent, type ShowcaseBusiness } from '@/lib/showcase/types'
 
@@ -91,9 +92,11 @@ describe('the words a page says', () => {
     expect(v.headline).toBe('Bread worth the walk')
     expect(v.eyebrow).toBe('Neighbourhood bakery')
     expect(v.story_text).toBe(b.about)
-    expect(v.lead).toBe(neutralWords('food').lead)
+    // A missing line is the kind's own neutral one (a bakery's, not food's in general).
+    expect(v.lead).toBe({ ...neutralWords('food'), ...kindOfBusiness({ category: b.profession }).say }.lead)
+    expect(kindOfBusiness({ category: b.profession }).id).toBe('bakery')
     const long = wordsView({}, { ...b, tagline: 'Bread, buns and bakes made in small batches every single morning by our own two hands' })
-    expect(long.headline).toBe(neutralWords('food').headline)
+    expect(long.headline).toBe({ ...neutralWords('food'), ...kindOfBusiness({ category: b.profession }).say }.headline)
     expect(long.lead).toContain('small batches')
     const own = wordsView({ headline: 'Warm bread, kind hands', story_text: 'Our story.', trade: 'shop' }, b)
     expect(own.headline).toBe('Warm bread, kind hands')

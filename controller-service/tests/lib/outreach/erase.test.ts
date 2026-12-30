@@ -3,11 +3,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { readFileSync } from 'fs'
 import path from 'path'
 
-const h = vi.hoisted(() => ({ query: vi.fn(), release: vi.fn(), eraseKeptFiles: vi.fn(async (_id: string) => 0), deleteObjectKey: vi.fn(async (_key: string) => {}) }))
+const h = vi.hoisted(() => ({ query: vi.fn(), release: vi.fn(), eraseKeptFiles: vi.fn(async (_id: string) => 0), deleteObjectKey: vi.fn(async (_key: string) => {}), isTest: vi.fn(async (_p: string) => false) }))
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ connect: async () => ({ query: h.query, release: h.release }) }) }))
 vi.mock('@controller/lib/outreach/call-events', () => ({ RECORDING_KEY: /^recordings\// }))
 vi.mock('@controller/lib/outreach/agent/guards', () => ({ maskPhone: (p: string) => `••••${p.slice(-4)}` }))
 vi.mock('@controller/lib/outreach/reply-files', () => ({ eraseKeptFiles: h.eraseKeptFiles }))
+vi.mock('@controller/lib/outreach/workflows/test-numbers', () => ({ isTestRecipient: h.isTest }))
 vi.mock('@/lib/shared/s3', () => ({ deleteObjectKey: h.deleteObjectKey, deletePlatformObject: vi.fn() }))
 vi.mock('@controller/lib/outreach/events', () => ({ recordEvent: vi.fn((contactId: string, kind: string, o: { data: unknown }) => void h.query('event', [contactId, kind, o.data])) }))
 
@@ -203,5 +204,47 @@ describe('eraseContact: the rows and pictures of a contact with a Showcase', () 
     await expect(dropPublicCopy(url(picture(1)))).resolves.toBeUndefined()
     await dropPublicCopy('https://elsewhere.example.com/logo.png')
     expect(h.deleteObjectKey.mock.calls).toEqual([[picture(1)]])
+  })
+})
+
+describe('eraseContact: a paid site', () => {
+  const PAID = new Date(Date.now() + 4 * 86400_000).toISOString()
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.spyOn(console, 'info').mockImplementation(() => {})
+    h.isTest.mockResolvedValue(false)
+    h.query.mockImplementation(async (sql: string) => {
+      const s = sql.trimStart()
+      if (s.startsWith('SELECT id, phone, showcase_site_id FROM outreach_contacts')) return { rows: [{ id: 'c1', phone: PHONE, showcase_site_id: 's1' }] }
+      if (s.startsWith('SELECT id, paid_until')) return { rows: [{ id: 's1', paid_until: PAID, content: {}, page: null, theme: null, business: {} }] }
+      return { rows: [], rowCount: 0 }
+    })
+  })
+
+  it('stays for a real customer: refused, nothing deleted', async () => {
+    await expect(eraseContact('c1', 'admin:a1')).rejects.toThrow(`The site is paid up to ${PAID.slice(0, 10)}. Cancel it in the customer's ecom account first.`)
+    expect(h.isTest).toHaveBeenCalledWith(PHONE)
+    expect(sqlCalls('DELETE FROM showcase_sites')).toEqual([])
+    expect(sqlCalls('DELETE FROM outreach_contacts')).toEqual([])
+    expect(sqlCalls('COMMIT')).toEqual([])
+  })
+
+  it('goes with a test number: the paid test site, its billing line and its entries are deleted', async () => {
+    h.isTest.mockResolvedValue(true)
+    const r = await eraseContact('c1', 'admin:a1')
+    expect(r).toMatchObject({ siteDeleted: true })
+    expect(sqlCalls('DELETE FROM showcase_sites')).toEqual([[expect.any(String), ['s1']]])
+    expect(sqlCalls('UPDATE billing_lines')).toEqual([[expect.stringContaining("status = 'ended'"), ['s1']]])
+    expect(sqlCalls('DELETE FROM showcase_leads')).toEqual([[expect.any(String), ['s1']]])
+    expect(sqlCalls('DELETE FROM outreach_contacts')).toEqual([[expect.any(String), ['c1']]])
+    expect(sqlCalls('COMMIT')).toHaveLength(1)
+  })
+
+  it('a test number\'s site on a custom domain is still refused', async () => {
+    h.isTest.mockResolvedValue(true)
+    const base = h.query.getMockImplementation()!
+    h.query.mockImplementation(async (sql: string, args?: unknown[]) => (sql.trimStart().startsWith('SELECT domain FROM') ? { rows: [{ domain: 'shop.example.com' }], rowCount: 1 } : base(sql, args)))
+    await expect(eraseContact('c1', 'admin:a1')).rejects.toThrow('custom domain shop.example.com')
+    expect(sqlCalls('DELETE FROM showcase_sites')).toEqual([])
   })
 })

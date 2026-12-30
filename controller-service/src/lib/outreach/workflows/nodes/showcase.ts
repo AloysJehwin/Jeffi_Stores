@@ -1,11 +1,12 @@
 import * as build from '../../build'
 import { readBrief } from '../../build/brief'
-import { contactFacts, readFacts } from '../../build/facts'
+import { contactFacts, readFacts, servicesIn } from '../../build/facts'
 import { readBuild, isRunning } from '../../build/state'
 import * as steps from '../../build/steps'
 import { getContact } from '../../contacts'
 import { nameOf, personSaid, tradeOf } from '../../lead-facts'
 import { InvalidTransitionError, transition } from '../../state'
+import { wishOnly } from '../../agent/wish'
 import { currentRunLog } from '../run-log'
 import { at, callTool, errText, minutesOf } from './shared'
 import type { NodeExecutor } from './types'
@@ -89,6 +90,7 @@ const triggerFacts = (data: unknown): build.BuildSeed => {
     ...(f.address ? { address: f.address } : {}),
     ...(f.mapsUrl ? { mapsUrl: f.mapsUrl } : {}),
     ...(hours ? { hours } : {}),
+    ...(f.services?.length ? { services: f.services } : {}),
     ...pasted(src.reviews),
     ...ratedOn(src),
   }
@@ -98,6 +100,13 @@ const triggerFacts = (data: unknown): build.BuildSeed => {
 function briefOf(ctx: Parameters<NodeExecutor['execute']>[0]): { seed: build.BuildSeed; whatTheyDo: string | undefined } {
   const own = seedOf(ctx.config)
   const seed: build.BuildSeed = { ...own, ...triggerFacts(ctx.run.context?.trigger?.data), ...(own.address ? { address: own.address } : {}), ...(own.hours ? { hours: own.hours } : {}), ...(own.mapsUrl ? { mapsUrl: own.mapsUrl } : {}), ...pasted(ctx.config.reviews), ...ratedOn(ctx.config) }
+  // What they sell (the start form's services, else the lead's) leads the site's services and, with no highlights given, stands as them.
+  const given = servicesIn(seed.services)
+  const services = given.length ? given : (contactFacts(ctx.contact).services ?? [])
+  if (services.length) {
+    seed.services = services
+    if (!seed.highlights?.length && !readBrief(ctx.contact.extra).highlights?.length) seed.highlights = services
+  }
   const kind = tradeOf(ctx.contact, seed.whatTheyDo) ?? ''
   const learned = readBrief(ctx.contact.extra).whatTheyDo
   const whatTheyDo = personSaid(ctx.contact, 'whatTheyDo') ? undefined : composeAbout([kind, seed.notes || contactFacts(ctx.contact).notes, learned]) || undefined
@@ -300,11 +309,13 @@ export const showcasePreview: NodeExecutor = {
 /** One change to the contact's site (build.requestChange): into the design while it runs, else applied to the page. */
 export const showcaseChange: NodeExecutor = {
   async execute(ctx) {
-    const instruction = str(ctx.config.instruction, 300)
-    if (instruction.length < 3) return { kind: 'next', port: 'failed', output: { ok: false, error: 'no_instruction' } }
+    // The order alone reaches the site; an agent's remark ("the owner approved the preview…") stays in the output as a note.
+    const { wish: instruction, note } = wishOnly(str(ctx.config.instruction, 300))
+    const noted = note ? { note } : {}
+    if (instruction.length < 3) return { kind: 'next', port: 'failed', output: { ok: false, error: 'no_instruction', ...noted } }
     try {
       const r = await build.requestChange(ctx.contact.id, instruction, { unlimited: !!ctx.testRecipient })
-      return { kind: 'next', port: r.ok ? 'done' : 'failed', output: { ok: r.ok, summary: r.summary, ...(r.error ? { error: r.error } : {}) } }
+      return { kind: 'next', port: r.ok ? 'done' : 'failed', output: { ok: r.ok, summary: r.summary, ...(r.error ? { error: r.error } : {}), ...noted } }
     } catch (e) {
       return { kind: 'next', port: 'failed', output: { ok: false, error: errText(e) } }
     }

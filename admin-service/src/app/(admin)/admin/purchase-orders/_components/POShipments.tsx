@@ -4,9 +4,11 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Ban, ExternalLink, Paperclip, PackageCheck, Pencil, Plus, Truck } from 'lucide-react'
 import { fillTrackingUrl, isPoShipmentLate, PO_SHIPPABLE } from '@jeffi/api-contracts'
+import { ActionCorner } from '@/components/admin/kit/core'
 import { Card } from '@/components/admin/kit/layout'
 import { StatusBadge, SHIPMENT_STATUS, type StatusMap } from '@/components/admin/kit/status'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
@@ -40,15 +42,15 @@ const toBase64 = (f: File) =>
     r.readAsDataURL(f)
   })
 
-export default function POShipments({ poId, lines, canWrite, india, onReceive }: {
+export default function POShipments({ poId, lines, india, onReceive }: {
   poId: string
   lines: PoLineInfo[]
-  canWrite: boolean
   india: boolean
   onReceive: (shipment: { id: string; seq: number; items: Array<{ po_item_id: string; quantity: number }> }) => void
 }) {
   const t = useTranslations('admin.commerce')
   const ts = (k: string, v?: Record<string, string | number>) => t(`purchaseOrders.shipments.${k}`, v)
+  const canWrite = useCanWrite('inventory')
   const fmt = useStoreFormatters()
   const confirm = useConfirm()
   const { showToast } = useToast()
@@ -139,13 +141,15 @@ export default function POShipments({ poId, lines, canWrite, india, onReceive }:
                   <span className="text-xs text-foreground-muted">{ts(`by.${s.created_by}`)}</span>
                 </div>
                 {canWrite && live && (
-                  <div className="flex items-center gap-1">
-                    {open && <IconButton icon={PackageCheck} label={ts('receive')} variant="accent" onClick={() => onReceive({ id: s.id, seq: s.seq, items: s.items.map(i => ({ po_item_id: i.po_item_id, quantity: Number(i.quantity) })) })} />}
+                  <ActionCorner
+                    className="flex items-center gap-1"
+                    primary={open && <IconButton icon={PackageCheck} label={ts('receive')} variant="accent" onClick={() => onReceive({ id: s.id, seq: s.seq, items: s.items.map(i => ({ po_item_id: i.po_item_id, quantity: Number(i.quantity) })) })} />}
+                  >
                     <IconButton icon={Truck} label={ts('updateStatus')} onClick={() => setStatusFor(s)} />
                     <IconButton icon={Paperclip} label={ts('addPaper')} onClick={() => { uploadFor.current = s; fileRef.current?.click() }} />
                     <IconButton icon={Pencil} label={ts('correct')} onClick={() => setEditing(s)} />
                     <IconButton icon={Ban} label={ts('callOff.action')} variant="danger" onClick={() => void callOff(s)} />
-                  </div>
+                  </ActionCorner>
                 )}
               </div>
               <div className="grid gap-3 p-3 md:grid-cols-2">

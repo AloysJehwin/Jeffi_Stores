@@ -2,7 +2,7 @@ import { sendQuota } from '../agent/guards'
 import { effectiveLimits } from '../agent/limits'
 import { OutreachBuildError, publish } from '../build'
 import { recordEvent } from '../events'
-import { sendPublishLinks } from './publish-links'
+import { alertLinksNotSent, sendPublishLinks } from './publish-links'
 import { isRunning, readBuild, withContact, writeExtra } from './state'
 
 // They said yes to going live while the site was still being designed (build.publishOrQueue set
@@ -32,6 +32,7 @@ export async function publishWhenBuilt(contactId: string): Promise<void> {
     // Over the template limit the site is live and the links wait for the team, as for publishSite.
     if (await sendQuota(contactId, 'template', effectiveLimits(), new Date())) {
       await recordEvent(contactId, 'publish_links_held', { actor: 'build', data: { reason: 'template_limit' } })
+      await alertLinksNotSent(contactId, 'template_limit')
       return
     }
     // A link that did not go is on the timeline as publish_links_failed; the site is live either way.

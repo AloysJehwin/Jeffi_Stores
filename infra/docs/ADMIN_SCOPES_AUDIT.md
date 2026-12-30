@@ -263,7 +263,7 @@ otherwise. Headings are the scope groups in `ADMIN_SCOPES`, not the sidebar sect
 | The write-scope audit test passed a whole route file if any handler in it checked a `:write` scope. | The test checks each mutating handler on its own (including `export const POST = …` and re-exports), through a file-local helper or a recognised lib helper. Per-handler allowlist entries carry reasons. |
 | `products/[id]` DELETE checked only the owner role. | Also needs `products:write`. |
 | Edit links, draft panels, "Add"/"Create"/"New message" buttons and brochure buttons showed for read-only members (brands, categories, coupons, offers, review forms, suppliers, products, campaigns, messaging, purchase-order drafts; product links in Products and Returns overviews). | Hidden without the area's `:write`; product names link to the view page instead of the editor. |
-| `DraftRowActions` gated Publish/Discard on `orders:write` for every entity. | `writeScope` is a required prop; each list passes its own. |
+| `DraftRowActions` gated Publish/Discard on `orders:write` for every entity. | `writeScope` is a required prop; each list passes its own. Since removed: the drafts list publishes on each row, gated on that row's `writeScope`. |
 | Messaging (mailer) Send, row and mobile controls checked `campaigns:write`; the mailer APIs need `mailer:write`. | Gated on `mailer:write`. |
 | Offers' product lists needed `coupons:write` to read. | `coupons:read`. |
 | GETs with no scope check: Site builder AI page and site, template variables, media videos, scan/product. | Each checks a read scope (template variables, media and scan accept any of the areas that use them). |

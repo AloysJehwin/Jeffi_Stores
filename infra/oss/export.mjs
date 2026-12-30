@@ -6,7 +6,8 @@
 //
 // Env: GH_TOKEN (push to the org repos, open issues), OSS_BOT_NAME / OSS_BOT_EMAIL (commit identity in CI).
 // Every export commit carries "Upstream-Commit: <sha>": the org repos' merge pipeline skips those commits, and the
-// next export diffs from that sha. Changes apply 3-way, so contributions merged in the org but not yet promoted
+// next export compares what the repo got at that sha, by the list of repos of that time, with what it gets now, so a
+// folder may move in the monorepo. Changes apply 3-way, so contributions merged in the org but not yet promoted
 // survive; a conflict stops that repo and opens an issue there. Files under infra/oss/templates and infra/oss/workspace,
 // infra/docs/CODE_STYLE.md and each repo's graph are "managed": rewritten on every export (the org's PR gate refuses
 // changes to them). Every changed file is scanned
@@ -78,16 +79,30 @@ const upstreamUrl = `https://github.com/${manifest.upstream.repo}`
 
 // ── What goes where ──────────────────────────────────────────────────────────────────────────────
 
-const managedOf = r => [...manifest.managed, ...(r.managed ?? [])]
-function specs(r) {
-  if (!r.path) return [...r.include, ...(r.exclude ?? []).map(e => `:(exclude)${e}`)]
-  return [`${r.path}/`, ...[...(r.exclude ?? []), ...managedOf(r)].map(e => `:(exclude)${r.path}/${e.replace(/\/$/, '')}`)]
-}
-// Is `file` (a monorepo path) one of the files this repo gets?
+// Is `file` (a monorepo path) one of the files this repo gets, by this list of repos?
 const covered = (file, list) => list.some(e => (e.endsWith('/') ? file.startsWith(e) : file === e))
-function gets(r, file) {
+function gets(r, file, list = manifest) {
   if (!r.path) return covered(file, r.include) && !covered(file, r.exclude ?? [])
-  return file.startsWith(`${r.path}/`) && !covered(file.slice(r.path.length + 1), [...(r.exclude ?? []), ...managedOf(r)])
+  return file.startsWith(`${r.path}/`) && !covered(file.slice(r.path.length + 1), [...(r.exclude ?? []), ...list.managed, ...(r.managed ?? [])])
+}
+
+// The list of repos at a commit; it lay in oss/ before the folders moved (30 Dec 2026).
+function listAt(sha) {
+  for (const f of ['infra/oss/repos.json', 'oss/repos.json']) {
+    const res = run('git', ['show', `${sha}:${f}`], { allowFail: true })
+    if (res.status === 0) return JSON.parse(res.stdout)
+  }
+  return manifest
+}
+
+// What a repo gets at a commit, as a git tree with the repo's own paths.
+function treeOf(r, sha, list, workdir) {
+  const env = { GIT_INDEX_FILE: path.join(workdir, `${r.name}-${sha}.index`) }
+  fs.rmSync(env.GIT_INDEX_FILE, { force: true })
+  const files = monoGit(['ls-tree', '-r', '-z', '--full-tree', sha]).split('\0').filter(Boolean).map(l => l.split('\t'))
+    .filter(([, f]) => gets(r, f, list)).map(([meta, f]) => `${meta}\t${r.path ? f.slice(r.path.length + 1) : f}\0`)
+  monoGit(['update-index', '-z', '--index-info'], { env, input: files.join('') })
+  return monoGit(['write-tree'], { env }).trim()
 }
 
 // Each service repo gets its unit's code map (branch code-maps, infra/scripts/graphify.mjs), cut again so that it names
@@ -224,19 +239,15 @@ function ensureMonoCommit(sha) {
   monoGit(['fetch', '--quiet', '--no-tags', '--depth=1', 'origin', sha])
 }
 
-function snapshot(r, dir) {
+function snapshot(r, dir, workdir) {
   if (r.name === ORG_REPO) return
-  const args = r.path
-    ? ['archive', '--format=tar', `${U1}:${r.path}`, '--', '.', ...[...(r.exclude ?? []), ...managedOf(r)].map(e => `:(exclude)${e.replace(/\/$/, '')}`)]
-    : ['archive', '--format=tar', U1, '--', ...specs(r)]
-  run('tar', ['-x', '-C', dir], { input: monoGit(args, { binary: true }), binary: true })
+  run('tar', ['-x', '-C', dir], { input: monoGit(['archive', '--format=tar', treeOf(r, U1, manifest, workdir)], { binary: true }), binary: true })
 }
 
 // Which upstream changes still need applying: drops files the org repo already has in their new state
 // (promoted contributions coming back), so only real differences reach the 3-way apply.
-function pendingChanges(r, U0, dir) {
-  const rel = r.path ? [`--relative=${r.path}/`] : []
-  const raw = monoGit(['diff', '--raw', '-z', '--no-renames', '--full-index', '--no-abbrev', ...rel, U0, U1, '--', ...specs(r)])
+function pendingChanges(from, to, dir) {
+  const raw = monoGit(['diff', '--raw', '-z', '--no-renames', '--full-index', '--no-abbrev', from, to])
   const parts = raw.split('\0')
   const entries = []
   for (let i = 0; i + 1 < parts.length; i += 2) {
@@ -285,7 +296,7 @@ async function exportRepo(r, workdir) {
   if (opts.init) {
     if (hasMain) return { status: 'skipped', note: 'already imported' }
     orgGit(dir, ['symbolic-ref', 'HEAD', 'refs/heads/main'])
-    snapshot(r, dir)
+    snapshot(r, dir, workdir)
     writeManaged(dir, r)
     // --force: Jeffi_Stores tracks some files its own .gitignore matches (infra/scripts/*), and they must come along.
     orgGit(dir, ['add', '-A', '--force'])
@@ -303,20 +314,22 @@ async function exportRepo(r, workdir) {
     orgGit(dir, ['checkout', '--quiet', 'main'])
     U0 = lastUpstream(dir)
     if (!U0) return { status: 'failed', note: 'no Upstream-Commit trailer on main' }
-    let upstreamChanged = false
+    let from, to
     if (r.name !== ORG_REPO && U0 !== U1) {
       ensureMonoCommit(U0)
-      upstreamChanged = run('git', ['diff', '--quiet', U0, U1, '--', ...specs(r)], { allowFail: true }).status === 1
+      const list = listAt(U0)
+      from = treeOf(list.repos.find(x => x.name === r.name) ?? r, U0, list, workdir)
+      to = treeOf(r, U1, manifest, workdir)
     }
+    const upstreamChanged = from !== to
     if (upstreamChanged) {
-      const pending = pendingChanges(r, U0, dir)
+      const pending = pendingChanges(from, to, dir)
       if (pending.length) {
         for (const e of pending) {
           if (/^0+$/.test(e.src)) continue
           orgGit(dir, ['hash-object', '-w', '--stdin'], { input: monoGit(['cat-file', 'blob', e.src], { binary: true }) })
         }
-        const files = pending.map(e => (r.path ? `${r.path}/${e.path}` : e.path))
-        const patch = monoGit(['diff', '--binary', '--full-index', '--no-renames', ...(r.path ? [`--relative=${r.path}/`] : []), U0, U1, '--', ...files], { env: { GIT_LITERAL_PATHSPECS: '1' } })
+        const patch = monoGit(['diff', '--binary', '--full-index', '--no-renames', from, to, '--', ...pending.map(e => e.path)], { env: { GIT_LITERAL_PATHSPECS: '1' } })
         const patchFile = path.join(workdir, `${r.name}.patch`)
         fs.writeFileSync(patchFile, patch)
         const res = orgGit(dir, ['apply', '--3way', '--index', '--whitespace=nowarn', patchFile], { allowFail: true })

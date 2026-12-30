@@ -1031,14 +1031,7 @@
       "status": "Status"
     },
     "drafts": {
-      "readyToPublish": "Prontos para publicar ({count})",
-      "notPublished": "Ainda não publicado na lista ativa",
-      "newSubtitle": "{sku} — novo produto, ainda não publicado",
-      "publishConfirm": "Publicar \"{name}\" na lista de produtos ativa?",
-      "discardConfirm": "Excluir o rascunho do produto \"{name}\"? Esta ação não pode ser desfeita.",
-      "entity": "produto",
-      "new": "novo",
-      "draftBy": "rascunho de {author}"
+      "entity": "produto"
     },
     "stockShort": {
       "out": "Esgotado",
@@ -1506,13 +1499,6 @@
       "replacementPolicy": "Política de troca"
     },
     "drafts": {
-      "ready": "Prontos para publicar ({count})",
-      "notPublished": "Ainda não publicado na lista ativa",
-      "new": "novo",
-      "newSubtitle": "Nova categoria — ainda não publicada",
-      "draftBy": "Rascunho de {author}",
-      "publishConfirm": "Publicar \"{name}\" na lista de categorias ativa?",
-      "discardConfirm": "Excluir o rascunho da categoria \"{name}\"? Esta ação não pode ser desfeita.",
       "entity": "categoria"
     },
     "view": {
@@ -1652,12 +1638,6 @@
       "total": "Total de marcas"
     },
     "drafts": {
-      "ready": "Prontos para publicar ({count})",
-      "notPublished": "Ainda não publicado na lista ativa",
-      "newSubtitle": "Nova marca — ainda não publicada",
-      "draftBy": "Rascunho de {author}",
-      "publishConfirm": "Publicar \"{name}\" na lista de marcas ativas?",
-      "discardConfirm": "Excluir o rascunho da marca \"{name}\"? Esta ação não pode ser desfeita.",
       "entity": "marca"
     },
     "table": {
@@ -2185,10 +2165,7 @@
       "price": "Preço"
     },
     "drafts": {
-      "emptyTitle": "Nenhuma fatura em rascunho.",
-      "emptyBody": "As faturas salvas como rascunho ficam aqui até serem finalizadas.",
       "title": "Faturas em rascunho",
-      "subtitle": "Faturas em rascunho aguardando finalização ou publicação de retificação",
       "finalize": "Finalizar"
     },
     "list": {
@@ -2694,7 +2671,6 @@
     },
     "discard": {
       "title": "Descartar conta em espera",
-      "namedMessage": "Descartar \"{name}\"? Os itens não serão vendidos e nada muda no estoque.",
       "confirm": "Descartar",
       "keep": "Manter",
       "failed": "Não foi possível descartar a conta",
@@ -2702,16 +2678,7 @@
       "message": "Descartar esta conta em espera? Os itens não serão vendidos e nada muda no estoque."
     },
     "held": {
-      "fallbackName": "Conta em espera",
-      "emptyTitle": "Nenhuma conta em espera",
-      "emptyBody": "Use Colocar conta em espera em uma venda para deixá-la de lado e atender o próximo cliente.",
-      "items": "{count, plural, one {{count} item} many {{count} itens} other {{count} itens}}",
-      "heldBy": "em espera por {name}",
-      "someone": "alguém",
-      "beingRungUp": "sendo registrada por {name}",
-      "anotherCashier": "outro operador de caixa",
-      "resume": "Retomar",
-      "noun": "contas em espera"
+      "fallbackName": "Conta em espera"
     },
     "badge": "Venda à vista",
     "walkInCustomer": "Cliente de balcão",
@@ -4718,14 +4685,6 @@
       "noun": "pedidos de compra",
       "empty": "Nenhum pedido de compra neste período.",
       "weekly": "Pedidos de compra · semanal"
-    },
-    "drafts": {
-      "heading": "Seus pedidos de compra em andamento",
-      "resumeHint": "Continue de onde você parou",
-      "noSupplier": "Nenhum fornecedor ainda",
-      "lines": "{count, plural, one {{count} linha} many {{count} linhas} other {{count} linhas}} · editado {when}",
-      "resume": "Retomar",
-      "noun": "rascunhos"
     },
     "status": {
       "draft": "Rascunho",

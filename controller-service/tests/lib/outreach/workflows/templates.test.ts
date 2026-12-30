@@ -175,6 +175,17 @@ describe('the Showcase site builder in the templates', () => {
     expect(await renderTemplateAsync(message, { nodes: { preview: { error: 'provider_error' }, preview_again: { error: 'not_on_whatsapp' } } })).toBe('not_on_whatsapp')
   })
 
+  it.each(KEYS)('%s: every way to a live site passes the live-link step first, which goes on to the end either way', key => {
+    const g = getWorkflowTemplate(key)!.build({ showcaseAgentId: 'agent-1' })
+    const step = g.nodes.find(n => n.id === 'live_link')!
+    expect(step.config).toEqual({ resource: 'site', operation: 'send_link', link: 'live' })
+    expect(step.settings).toMatchObject({ retry: { maxAttempts: 3, delaySeconds: 120 }, onError: 'errorOutput' })
+    const ends = g.nodes.filter(n => n.type === 'end' && n.config.outcome === 'published').map(n => n.id)
+    expect(ends).toHaveLength(1)
+    expect(g.edges.filter(e => e.to === ends[0]).map(e => `${e.from}.${e.fromPort}`).sort()).toEqual(['live_link.error', 'live_link.out'])
+    expect(g.edges.filter(e => e.to === 'live_link').length).toBeGreaterThan(0)
+  })
+
   it('a WhatsApp of ours that does not arrive tells the team why, and the run goes on', async () => {
     const graph = (key: string) => getWorkflowTemplate(key)!.build({ showcaseAgentId: 'agent-1' })
     type G = ReturnType<typeof graph>
@@ -484,7 +495,7 @@ describe('templates on the generic input model', () => {
       for (const n of sites) {
         // The call's language is the agent's; the site's comes from what the owner chose on the call (addDetails).
         expect(n.config.language, `${key}/${n.id}`).toBeUndefined()
-        if (n.config.highlights !== undefined) expect(n.config.highlights, `${key}/${n.id}`).toBe('{{= $input.customers_like ? $input.customers_like : $lead.highlights }}')
+        if (n.config.highlights !== undefined) expect(n.config.highlights, `${key}/${n.id}`).toMatch(/^\{\{= \$input\.customers_like \? \$input\.customers_like : \(\$lead\.highlights \? \$lead\.highlights : /)
       }
     }
   })
@@ -505,6 +516,18 @@ describe('templates on the generic input model', () => {
   it('owner templates send as the platform', () => {
     for (const t of WORKFLOW_TEMPLATES.filter(x => x.key.startsWith('owner-'))) {
       for (const n of t.build(ids).nodes) if (n.type.startsWith('whatsapp.')) expect(n.config.from, `${t.key}/${n.id}`).toBe('platform')
+    }
+  })
+
+  // A list entry's services are the site's highlights when nobody said what customers like: the call never asks for them.
+  it.each(['showcase-call', 'showcase-short-calls'])('%s: highlights fall back to the list entry\'s services', async key => {
+    const exprs = getWorkflowTemplate(key)!.build(ids).nodes.map(n => (n.config as Record<string, unknown>).highlights).filter((h): h is string => typeof h === 'string')
+    expect(exprs.length).toBeGreaterThan(0)
+    for (const h of exprs) {
+      expect(await renderTemplateAsync(h, { input: { services: ['Sweets', 'Savouries', 3] }, lead: {} })).toBe('Sweets\nSavouries')
+      expect(await renderTemplateAsync(h, { input: { customers_like: 'Fresh ghee', services: ['Sweets'] }, lead: {} })).toBe('Fresh ghee')
+      expect(await renderTemplateAsync(h, { input: {}, lead: { highlights: 'Gift boxes' } })).toBe('Gift boxes')
+      expect(await renderTemplateAsync(h, { input: {}, lead: {} })).toBe('')
     }
   })
 })

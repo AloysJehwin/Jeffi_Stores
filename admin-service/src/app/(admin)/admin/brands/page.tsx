@@ -6,7 +6,7 @@ import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { buildWhere, normalizeQuery, sortClause, withColumnSorts, type FilterQuery, type SortDef } from '@jeffi/list-filters'
 import { listKey } from '@/lib/admin/list-key'
 import { isListUrl, tabHref } from '@/lib/admin/filter-url'
-import { ChevronRight, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { TabAction } from '@/components/admin/channels/ui'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
@@ -15,8 +15,6 @@ import { BRANDS_ENTITY, BRAND_PRODUCTS_SQL } from '@/lib/filters/entities/brands
 import { BRAND_ALIASES, BRAND_FIELDS, BRAND_SEARCH } from '@/lib/filters/fields/brands'
 import { Kpi, ListFilters, PageBody, PageHeader, TabActionsHost, TabLinks } from '@/components/admin/kit'
 import BrochureButton from '@/components/admin/BrochureButton'
-import DraftRowActions from '@/components/admin/DraftRowActions'
-import { draftLockChips } from '@/lib/admin/draft-locks'
 import BrandsTable from './_components/BrandsTable'
 import GroupOverview from '../categories/_components/GroupOverview'
 import { TabMemory } from '../products/_components/catalog-overview'
@@ -83,87 +81,6 @@ async function BrandsStats({ q }: { q: FilterQuery }) {
         <Kpi label={tc('status.inactive')} value={f.number(inactiveBrands)} />
       </WidgetArea>
     </div>
-  )
-}
-
-// Publish / discard rows for the Drafts tab.
-async function BrandPendingDrafts() {
-  const host = await getHost()
-  const [pendingDrafts, createDrafts] = await Promise.all([
-    // Edit-drafts: one row per draft (several admins can each hold one of the same brand).
-    // A new brand edited through a draft before its first publish is listed here too.
-    queryMany<{ id: string; brand_id: string; name: string; title: string | null; author: string | null; is_new: boolean; updated_at: string }>(
-      `SELECT bd.id, bd.brand_id, COALESCE(NULLIF(bd.fields->>'name', ''), b.name) AS name, bd.title, b.is_draft AS is_new, bd.updated_at,
-              COALESCE(NULLIF(TRIM(CONCAT_WS(' ', u.first_name, u.last_name)), ''), u.email) AS author
-       FROM brand_drafts bd
-       JOIN brands b ON b.id = bd.brand_id
-       LEFT JOIN admins ad ON ad.id = bd.author_admin_id LEFT JOIN users u ON u.id = ad.user_id
-       ORDER BY bd.updated_at DESC
-       LIMIT 200`
-    ),
-    // Create-drafts: brand-new brands never published to the live list (is_draft = true), edited in place.
-    queryMany<{ id: string; name: string; created_at: string }>(
-      `SELECT b.id, b.name, b.created_at FROM brands b
-       WHERE b.is_draft = true AND NOT EXISTS (SELECT 1 FROM brand_drafts bd WHERE bd.brand_id = b.id)
-       ORDER BY b.created_at DESC LIMIT 200`
-    ),
-  ])
-  const pendingDraftsCount = pendingDrafts.length + createDrafts.length
-  if (!pendingDraftsCount) return null
-  const locks = await draftLockChips('brand', [...createDrafts.map(d => d.id), ...pendingDrafts.map(d => d.id)])
-  const t = await getTranslations('admin.commerce')
-
-  return (
-        <details open className="group rounded-xl border border-amber-500/40 bg-amber-500/5">
-          <summary className="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 px-4 h-11">
-            <span className="flex items-center gap-2 text-sm font-semibold text-amber-700 dark:text-amber-400">
-              <ChevronRight aria-hidden className="w-4 h-4 shrink-0 transition-transform group-open:rotate-90" />
-              {t('brands.drafts.ready', { count: pendingDraftsCount })}
-            </span>
-            <span className="text-xs text-foreground-muted">{t('brands.drafts.notPublished')}</span>
-          </summary>
-          <div className="border-t border-amber-500/30 overflow-hidden">
-            <div className="divide-y divide-amber-500/20">
-              {/* Create-drafts: brand-new brands not yet on the live list. Publish activates them. */}
-              {createDrafts.map(d => (
-                <DraftRowActions
-                  key={`new-${d.id}`}
-                  entityId={d.id}
-                  name={d.name}
-                  subtitle={t('brands.drafts.newSubtitle')}
-                  updatedAt={d.created_at}
-                  editHref={ap(`/admin/brands/${d.id}/edit`, host)}
-                  publishPath={`/api/admin/brands/${d.id}`}
-                  publishMethod="PATCH"
-                  publishBody={{ is_draft: false, is_active: true }}
-                  publishConfirm={t('brands.drafts.publishConfirm', { name: d.name })}
-                  discardPath={`/api/brands/${d.id}`}
-                  discardConfirm={t('brands.drafts.discardConfirm', { name: d.name })}
-                  writeScope="brands:write"
-                  entityLabel={t('brands.drafts.entity')}
-                  lock={locks[d.id]}
-                />
-              ))}
-              {pendingDrafts.map(d => (
-                <DraftRowActions
-                  key={d.id}
-                  entityId={d.brand_id}
-                  name={d.title ? `${d.name} · ${d.title}` : d.name}
-                  subtitle={[d.is_new ? t('brands.drafts.newSubtitle') : null, d.author ? t('brands.drafts.draftBy', { author: d.author }) : null].filter(Boolean).join(' · ') || null}
-                  updatedAt={d.updated_at}
-                  editHref={ap(`/admin/brands/${d.brand_id}/edit?draft=${d.id}`, host)}
-                  publishPath={`/api/admin/brands/${d.brand_id}/publish?draft=${d.id}`}
-                  publishConfirm={d.is_new ? t('brands.drafts.publishConfirm', { name: d.name }) : undefined}
-                  discardPath={`/api/admin/brands/${d.brand_id}/draft?draft=${d.id}`}
-                  writeScope="brands:write"
-                  entityLabel={t('brands.drafts.entity')}
-                  lock={locks[d.id]}
-                />
-              ))}
-            </div>
-          </div>
-        </details>
-      
   )
 }
 
@@ -238,11 +155,7 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
           <GroupOverview dim="brand" />
         </Suspense>
       ) : tab === 'drafts' ? (
-        <PageDrafts type="brand">
-          <Suspense fallback={null}>
-            <BrandPendingDrafts />
-          </Suspense>
-        </PageDrafts>
+        <PageDrafts type="brand" />
       ) : (
         <>
           <Suspense key={JSON.stringify(q)} fallback={<LoadingKpis labels={[t('brands.stats.total'), tc('status.active'), tc('status.inactive')]} />}>

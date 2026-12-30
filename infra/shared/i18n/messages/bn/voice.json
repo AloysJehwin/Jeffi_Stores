@@ -1,10 +1,10 @@
 {
   "call": {
     "greeting": {
-      "owner": "Hello! {business}-এর {owner} বলছেন তো? আমি {name}, Jeffi Stores থেকে বলছি। বলে রাখি, call-টা কিন্তু record হচ্ছে। কেমন আছেন?",
-      "business": "Hello! এটা {business} তো? আমি {name}, Jeffi Stores থেকে বলছি। বলে রাখি, call-টা কিন্তু record হচ্ছে। কেমন আছেন?",
-      "name": "Hello! {owner} বলছেন তো? আমি {name}, Jeffi Stores থেকে বলছি। বলে রাখি, call-টা কিন্তু record হচ্ছে। কেমন আছেন?",
-      "nobody": "Hello! আমি {name}, Jeffi Stores থেকে বলছি। বলে রাখি, call-টা কিন্তু record হচ্ছে। কেমন আছেন?",
+      "owner": "Hello! {business}-এর {owner} বলছেন তো? আমি {name}, Jeffi Stores থেকে বলছি, আশা করি ভালো আছেন। বলে রাখি, call-টা কিন্তু record হচ্ছে।",
+      "business": "Hello! এটা {business} তো? আমি {name}, Jeffi Stores থেকে বলছি, আশা করি ভালো আছেন। বলে রাখি, call-টা কিন্তু record হচ্ছে।",
+      "name": "Hello! {owner} বলছেন তো? আমি {name}, Jeffi Stores থেকে বলছি, আশা করি ভালো আছেন। বলে রাখি, call-টা কিন্তু record হচ্ছে।",
+      "nobody": "Hello! আমি {name}, Jeffi Stores থেকে বলছি, আশা করি ভালো আছেন। বলে রাখি, call-টা কিন্তু record হচ্ছে।",
       "again": "Hello! আমি {name}, Jeffi Stores থেকে আবার call করলাম। বলে রাখি, call-টা কিন্তু record হচ্ছে। এখন একটু কথা বলা যাবে?",
       "called": "Hello! Jeffi Stores থেকে {name} বলছি। বলে রাখি, call-টা কিন্তু record হচ্ছে। বলুন, কী help লাগবে?"
     },

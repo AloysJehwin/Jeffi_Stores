@@ -11,8 +11,10 @@ import { useDraftLock } from '@/hooks/useDraftLock'
 import { useDraftCounts, useDraftsList, type DraftListItem, type DraftsScope } from '@/hooks/useDraftsList'
 import { NO_REQUESTS, timeAgo } from '@/lib/client/draft-lock-client'
 import { DataTable, DraftLockBadge, HandoverDialog, IncomingRequests, RequestControls, TakeoverDialog, Tabs, useActionToast, useListSort, type DataCol } from '@/components/admin/kit'
+import { ChangesNote, NotReadyNote, PublishButton, useDraftBulkActions } from './DraftPublish'
 
-// A list page's Drafts tab (one draft type, or a comma list with a Type column), with claim / hand over / take over / request / approve / delete.
+// A list page's Drafts tab (one draft type, or a comma list with a Type column): one list, "Who is editing", with
+// publish / delete and claim / hand over / take over / request / approve on each row, and publish / delete for several.
 
 const SORT_NS = 'drafts'
 
@@ -61,8 +63,11 @@ function Owner({ r }: { r: DraftListItem }) {
   return <DraftLockBadge lock={l} mine={r.isMine} />
 }
 
-/** Claim / release / hand over / take over / request / approve / delete for one row. Its own lock state; no presence. */
-function RowLockActions({ r, onChanged }: { r: DraftListItem; onChanged: () => void }) {
+/** A page's own action on a row (an invoice's Finalise), shown with the row's actions to those who may write. */
+export type DraftRowExtra = (r: DraftListItem, onChanged: () => void) => ReactNode
+
+/** Publish / claim / release / hand over / take over / request / approve / delete for one row. Its own lock state; no presence. */
+function RowLockActions({ r, onChanged, extra }: { r: DraftListItem; onChanged: () => void; extra?: DraftRowExtra }) {
   const canWrite = useCanWrite(r.writeScope)
   const t = useTranslations('admin.core')
   const tc = useTranslations('common')
@@ -88,6 +93,9 @@ function RowLockActions({ r, onChanged }: { r: DraftListItem; onChanged: () => v
     takeover: async (reason: string) => done(await lock.takeover(reason)),
   }
   const buttons: ReactNode[] = []
+  if (r.canPublish && !lock.closed) buttons.push(<PublishButton key="publish" r={r} onDone={onChanged} />)
+  const own = extra?.(r, onChanged)
+  if (own) buttons.push(<span key="extra" className="contents">{own}</span>)
   const requests = lock.requests ?? NO_REQUESTS
   const incoming = lock.isMine ? requests.incoming : []
   if (lock.isMine) {
@@ -183,7 +191,7 @@ function RowLockActions({ r, onChanged }: { r: DraftListItem; onChanged: () => v
 export function DraftsTabLabel({ type, label, count }: { type: string; label?: string; count?: number }) {
   const t = useTranslations('admin.core')
   const { counts } = useDraftCounts(type)
-  const n = count ?? (counts ? counts.all + counts.unclaimed : 0)
+  const n = count ?? counts?.every ?? 0
   return (
     <span className="inline-flex items-center gap-1.5">
       {label ?? t('drafts.tabLabel')}
@@ -192,33 +200,33 @@ export function DraftsTabLabel({ type, label, count }: { type: string; label?: s
   )
 }
 
-/** Body of a list page's Drafts tab: `children` (publish / discard rows) above the lock table. */
-export default function PageDrafts({ type, children }: { type: string; children?: ReactNode }) {
+/** Body of a list page's Drafts tab: the one list of drafts. `actions` sit in its header (start a new draft); `rowExtra` adds a page's own row action. */
+export default function PageDrafts({ type, actions, rowExtra }: { type: string; actions?: ReactNode; rowExtra?: DraftRowExtra }) {
   const { counts, refresh: refreshCounts } = useDraftCounts(type)
-  const [scope, setScope] = useState<DraftsScope>('all')
+  const [scope, setScope] = useState<DraftsScope>('every')
   const t = useTranslations('admin.core')
   const tabs = [
-    { id: 'all' as const, label: t('drafts.table.tabAll', { count: counts?.all ?? 0 }) },
+    { id: 'every' as const, label: t('drafts.table.tabAll', { count: counts?.every ?? 0 }) },
     { id: 'mine' as const, label: t('drafts.table.tabMine', { count: counts?.mine ?? 0 }) },
     { id: 'unclaimed' as const, label: t('drafts.table.tabUnclaimed', { count: counts?.unclaimed ?? 0 }) },
   ]
   return (
-    <div className="space-y-4">
-      {children}
-      <section data-card="" className="space-y-3 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
+    <section data-card="" className="space-y-3 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <FileClock className="h-4 w-4 shrink-0 text-accent-500" />
           <span className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('drafts.table.whoIsEditing')}</span>
         </div>
-        <Tabs tabs={tabs} value={scope} onChange={setScope} />
-        <DraftsTable type={type} scope={scope} onChanged={() => void refreshCounts()} />
-      </section>
-    </div>
+        {actions}
+      </div>
+      <Tabs tabs={tabs} value={scope} onChange={setScope} />
+      <DraftsTable type={type} scope={scope} onChanged={() => void refreshCounts()} rowExtra={rowExtra} />
+    </section>
   )
 }
 
 /** Lock table of one scope. `type` '' = every type the admin can read; `showType` adds the Type column. */
-export function DraftsTable({ type, scope, onChanged, showType }: { type: string; scope: DraftsScope; onChanged: () => void; showType?: boolean }) {
+export function DraftsTable({ type, scope, onChanged, showType, rowExtra }: { type: string; scope: DraftsScope; onChanged: () => void; showType?: boolean; rowExtra?: DraftRowExtra }) {
   const t = useTranslations('admin.core')
   const { sort, dir } = useListSort(SORT_NS)
   const list = useDraftsList(scope, type, sort, dir)
@@ -226,10 +234,23 @@ export function DraftsTable({ type, scope, onChanged, showType }: { type: string
     void list.refresh()
     onChanged()
   }
+  const bulk = useDraftBulkActions(refresh)
+  const canAct = list.rows.some(r => r.canPublish || r.canDiscard)
   const entity = (r: DraftListItem) => (
-    <Link href={ap(r.editHref)} className="font-medium text-foreground hover:text-accent-500 hover:underline">
-      {r.label}
-    </Link>
+    <div className="min-w-0 break-words">
+      <Link href={ap(r.editHref)} className="font-medium text-foreground hover:text-accent-500 hover:underline">
+        {r.label}
+      </Link>
+      <p className="text-[11px] text-foreground-muted empty:hidden">
+        <ChangesNote r={r} />
+      </p>
+    </div>
+  )
+  const actions = (r: DraftListItem) => (
+    <div className="flex flex-col items-end gap-1">
+      <RowLockActions r={r} onChanged={refresh} extra={rowExtra} />
+      <NotReadyNote r={r} />
+    </div>
   )
   const cols: DataCol<DraftListItem>[] = [
     { key: 'entity', label: t('drafts.table.colDraft'), sortParam: 'label', render: entity },
@@ -253,7 +274,7 @@ export function DraftsTable({ type, scope, onChanged, showType }: { type: string
       render: r => <span className="whitespace-nowrap text-foreground-secondary">{timeAgo(r.lock?.lastActiveAt ?? r.updatedAt) || '—'}</span>,
     },
     { key: 'viewers', label: t('drafts.table.colViewers'), num: true, hideBelow: 'md', sortParam: 'viewers', render: r => <span className="text-foreground-secondary">{r.viewers || '—'}</span> },
-    { key: 'actions', label: '', render: r => <RowLockActions r={r} onChanged={refresh} /> },
+    { key: 'actions', label: '', render: actions },
   ]
 
   return (
@@ -266,24 +287,29 @@ export function DraftsTable({ type, scope, onChanged, showType }: { type: string
         noun={t('drafts.table.noun')}
         sortNs={SORT_NS}
         bare
+        selectable={canAct}
+        tickCards
+        bulkActions={canAct ? bulk : undefined}
         mobileCard={r => (
           <div data-list-card="" className="space-y-2 rounded-xl border border-border-default bg-surface-elevated px-3 py-2.5">
             <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0 break-words">
+              <div className="min-w-0">
                 {entity(r)}
                 <p className="text-[11px] text-foreground-muted">{t('drafts.table.activeAgo', { ago: timeAgo(r.lock?.lastActiveAt ?? r.updatedAt) || '—' })}</p>
               </div>
               <Owner r={r} />
             </div>
-            <RowLockActions r={r} onChanged={refresh} />
+            {actions(r)}
           </div>
         )}
         empty={
           scope === 'mine'
             ? { title: t('drafts.table.emptyMineTitle'), body: t('drafts.table.emptyMineBody') }
-            : scope === 'all'
-              ? { title: t('drafts.table.emptyAllTitle') }
-              : { title: t('drafts.table.emptyUnclaimedTitle'), body: t('drafts.table.emptyUnclaimedBody') }
+            : scope === 'every'
+              ? { title: t('drafts.oneList.emptyEveryTitle'), body: t('drafts.oneList.emptyEveryBody') }
+              : scope === 'all'
+                ? { title: t('drafts.table.emptyAllTitle') }
+                : { title: t('drafts.table.emptyUnclaimedTitle'), body: t('drafts.table.emptyUnclaimedBody') }
         }
       />
   )

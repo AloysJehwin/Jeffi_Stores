@@ -114,6 +114,19 @@ describe('listDrafts', () => {
     expect(r.rows[1].lock).toBeNull()
   })
 
+  it('every scope: held and unclaimed together, newest first, with ref and changes', async () => {
+    const c = new FakeClient()
+      .on('l.closed_at IS NULL AND l.resource_type = ANY', { rows: [lockRow({ resource_id: 'p1', last_active_at: '2026-04-03T00:00:00Z' })] })
+      .on('WHERE NOT EXISTS', { rows: [{ id: 'd1', updated_at: '2026-04-05T00:00:00Z' }] })
+      .on('l.owner_admin_id IS NULL', { rows: [] })
+      .on('FROM product_drafts d JOIN products', { rows: [{ id: 'p1', label: 'Widget', ref: 'ent-1', changes: 3 }, { id: 'd1', label: 'New one', ref: 'd1', changes: null }] })
+    const r = await listDrafts(c, { scope: 'every', adminId: 'admin-1', types: ['product'], limit: 10, offset: 0 })
+    expect(r.total).toBe(2)
+    expect(r.rows.map(x => x.resourceId)).toEqual(['d1', 'p1'])
+    expect(r.rows[1]).toMatchObject({ ref: 'ent-1', changes: 3 })
+    expect(r.rows[0]).toMatchObject({ ref: 'd1', changes: null, lock: null })
+  })
+
   it('sort by label (asc) fetches names once and orders them', async () => {
     const c = new FakeClient()
       .on('l.closed_at IS NULL AND l.resource_type = ANY', {

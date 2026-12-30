@@ -1031,14 +1031,7 @@
       "status": "Status"
     },
     "drafts": {
-      "readyToPublish": "Siap dipublikasikan ({count})",
-      "notPublished": "Belum dipublikasikan ke daftar aktif",
-      "newSubtitle": "{sku} — produk baru, belum dipublikasikan",
-      "publishConfirm": "Publikasikan \"{name}\" ke daftar produk aktif?",
-      "discardConfirm": "Hapus draf produk \"{name}\"? Tindakan ini tidak dapat dibatalkan.",
-      "entity": "produk",
-      "new": "baru",
-      "draftBy": "draf oleh {author}"
+      "entity": "produk"
     },
     "stockShort": {
       "out": "Habis",
@@ -1506,13 +1499,6 @@
       "replacementPolicy": "Kebijakan penggantian"
     },
     "drafts": {
-      "ready": "Siap dipublikasikan ({count})",
-      "notPublished": "Belum dipublikasikan ke daftar aktif",
-      "new": "baru",
-      "newSubtitle": "Kategori baru — belum dipublikasikan",
-      "draftBy": "Draf oleh {author}",
-      "publishConfirm": "Publikasikan \"{name}\" ke daftar kategori aktif?",
-      "discardConfirm": "Hapus draf kategori \"{name}\"? Tindakan ini tidak dapat dibatalkan.",
       "entity": "kategori"
     },
     "view": {
@@ -1652,12 +1638,6 @@
       "total": "Total merek"
     },
     "drafts": {
-      "ready": "Siap dipublikasikan ({count})",
-      "notPublished": "Belum dipublikasikan ke daftar aktif",
-      "newSubtitle": "Merek baru — belum dipublikasikan",
-      "draftBy": "Draf oleh {author}",
-      "publishConfirm": "Publikasikan \"{name}\" ke daftar merek yang aktif?",
-      "discardConfirm": "Hapus draf merek \"{name}\"? Tindakan ini tidak dapat dibatalkan.",
       "entity": "merek"
     },
     "table": {
@@ -2185,10 +2165,7 @@
       "price": "Harga"
     },
     "drafts": {
-      "emptyTitle": "Tidak ada draf faktur.",
-      "emptyBody": "Faktur yang disimpan sebagai draf menunggu di sini hingga difinalisasi.",
       "title": "Draf Faktur",
-      "subtitle": "Draf faktur yang menunggu finalisasi atau publikasi perubahan",
       "finalize": "Finalkan"
     },
     "list": {
@@ -2694,7 +2671,6 @@
     },
     "discard": {
       "title": "Buang tagihan yang ditahan",
-      "namedMessage": "Buang \"{name}\"? Barangnya tidak terjual dan stok tidak berubah.",
       "confirm": "Buang",
       "keep": "Simpan",
       "failed": "Tidak dapat membuang tagihan",
@@ -2702,16 +2678,7 @@
       "message": "Buang tagihan yang ditahan ini? Barangnya tidak terjual dan stok tidak berubah."
     },
     "held": {
-      "fallbackName": "Tagihan ditahan",
-      "emptyTitle": "Tidak ada tagihan yang ditahan",
-      "emptyBody": "Gunakan Tahan Tagihan pada penjualan untuk menyimpannya sementara dan melayani pelanggan berikutnya.",
-      "items": "{count, plural, other {{count} item}}",
-      "heldBy": "ditahan oleh {name}",
-      "someone": "seseorang",
-      "beingRungUp": "sedang diproses oleh {name}",
-      "anotherCashier": "kasir lain",
-      "resume": "Lanjutkan",
-      "noun": "tagihan ditahan"
+      "fallbackName": "Tagihan ditahan"
     },
     "badge": "Penjualan Tunai",
     "walkInCustomer": "Pelanggan Langsung",
@@ -4718,14 +4685,6 @@
       "noun": "pesanan pembelian",
       "empty": "Tidak ada pesanan pembelian dalam rentang ini.",
       "weekly": "Pesanan pembelian · mingguan"
-    },
-    "drafts": {
-      "heading": "Pesanan pembelian Anda yang sedang diproses",
-      "resumeHint": "Lanjutkan dari terakhir kali",
-      "noSupplier": "Belum ada pemasok",
-      "lines": "{count, plural, other {{count} baris}} · diedit {when}",
-      "resume": "Lanjutkan",
-      "noun": "draf"
     },
     "status": {
       "draft": "Draf",

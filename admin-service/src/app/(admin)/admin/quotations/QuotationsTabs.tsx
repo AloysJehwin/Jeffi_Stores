@@ -66,9 +66,7 @@ export default function QuotationsTabs({ canWrite, originState = '', storeStateC
         ) : tab === 'addons' ? (
           <DocumentAddonsManager canWrite={canWrite} />
         ) : tab === 'drafts' ? (
-          <PageDrafts type="quotation">
-            <QuotationsClient canWrite={canWrite} section="drafts" originState={originState} storeStateCode={storeStateCode} />
-          </PageDrafts>
+          <PageDrafts type="quotation" />
         ) : (
           <QuotationsClient canWrite={canWrite} originState={originState} storeStateCode={storeStateCode} />
         )}

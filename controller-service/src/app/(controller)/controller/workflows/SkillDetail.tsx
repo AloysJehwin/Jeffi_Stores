@@ -18,7 +18,7 @@ import AgentPanels from './AgentPanels'
 import AgentJobsClient from './AgentJobsClient'
 import Ltr from '@/components/ui/Ltr'
 
-type Detail = { skill: SkillSummary; versions: SkillVersionRow[]; lists: { id: string; name: string; pinned_version_id: string | null }[] }
+type Detail = { skill: SkillSummary; versions: SkillVersionRow[]; lists: { id: string; name: string; pinned_version_id: string | null }[]; builtinNewer?: { builtin: string | null; current: string | null; content: string } | null }
 
 const counts = (v: SkillVersionRow['validation']) => {
   const issues = ((v as SkillValidation).issues ?? []) as SkillValidation['issues']
@@ -164,6 +164,16 @@ export default function SkillDetail({ id, existingSlugs, onBack, onChanged }: { 
         <div className="mb-2 flex flex-wrap items-center gap-1.5 empty:hidden md:hidden">{marks}</div>
         {skill.description && <p className="text-sm text-foreground-muted">{skill.description}</p>}
         {skill.status === 'draft' && !archived && <p className="mt-1 text-xs text-foreground-muted">{t('outreach.detail.draftNote')}</p>}
+        {d.builtinNewer && !archived && (
+          <p className="mt-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-700">
+            {t('outreach.detail.builtinNewer', { builtin: d.builtinNewer.builtin ?? '', current: d.builtinNewer.current ?? '' })}
+            {canWrite && (
+              <button type="button" className="ms-2 font-medium underline" onClick={() => { setDraft(d.builtinNewer!.content); setAdding(true); setTab('overview') }}>
+                {t('outreach.detail.takeBuiltin')}
+              </button>
+            )}
+          </p>
+        )}
       </Card>
       <ConfirmDialog
         open={confirming}

@@ -991,13 +991,9 @@
     "list": {
       "openRow": "{name} खोलें",
       "actions": "कार्रवाइयाँ",
-      "discardConfirm": "\"{name}\" के सभी बिना सहेजे बदलाव हटाएँ? इसे वापस नहीं लाया जा सकता।",
-      "published": "{name} प्रकाशित हो गया",
       "runTitle": "कैंपेन अभी चलाएँ?",
       "runConfirm": "\"{name}\" अभी सभी पात्र ग्राहकों को ईमेल भेजेगा। जारी रखें?",
       "sentEmails": "{count, plural, one {{n} ईमेल भेजा गया।} other {{n} ईमेल भेजे गए।}}",
-      "pendingDrafts": "लंबित ड्राफ़्ट ({count})",
-      "unpublishedEdits": "अप्रकाशित बदलाव — खोलने के लिए क्लिक करें",
       "searchPlaceholder": "कैंपेन खोजें...",
       "statusFilter": {
         "all": "सभी",
@@ -1076,17 +1072,6 @@
       "neverRun": "कभी नहीं"
     },
     "off": "बंद",
-    "drafts": {
-      "step": {
-        "describe": "विवरण दे रहे हैं",
-        "review_sql": "SQL की जाँच",
-        "dry_run": "ट्रायल रन",
-        "save": "नाम देना"
-      },
-      "heading": "अधूरे सिनेरियो",
-      "untitled": "बिना नाम का सिनेरियो",
-      "discardMessage": "बना हुआ SQL और ट्रायल रन मिट जाएँगे।"
-    },
     "insights": {
       "title": "कैंपेन से भेजे गए",
       "unit": "भेजे गए",
@@ -4768,14 +4753,6 @@
     "cols": {
       "title": "शीर्षक",
       "link": "शेयर लिंक"
-    },
-    "drafts": {
-      "ready": "प्रकाशन के लिए तैयार ({count})",
-      "notOnList": "अभी लाइव सूची में प्रकाशित नहीं",
-      "newForm": "नया फ़ॉर्म — अभी प्रकाशित नहीं",
-      "publishConfirm": "\"{title}\" को लाइव फ़ॉर्म सूची में प्रकाशित करें?",
-      "discardConfirm": "ड्राफ़्ट फ़ॉर्म \"{title}\" मिटाएँ? इसे वापस नहीं लाया जा सकता।",
-      "by": "{author} का ड्राफ़्ट"
     },
     "table": {
       "type": "प्रकार",

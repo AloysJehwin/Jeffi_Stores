@@ -3,13 +3,11 @@
 import { useState, useMemo } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { CampaignCardListSkeleton } from '@/components/admin/campaigns/CampaignSkeletons'
 import CampaignsListLoading from './_components/CampaignsListLoading'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { ap } from '@/lib/shared/admin-path'
 import { badgeCls } from '@/components/admin/kit/tones'
-import { RequireWrite } from '@/contexts/AdminScopesContext'
 import {
   type CampaignRow,
   getChannels,
@@ -24,7 +22,7 @@ import { useMessagingChannels } from '@/hooks/useStoreFlags'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
-export default function CampaignsListClient({ draftsOnly = false }: { draftsOnly?: boolean }) {
+export default function CampaignsListClient() {
   const t = useTranslations('admin.customers')
   const tc = useTranslations('common')
   const sf = useStoreFormatters()
@@ -72,35 +70,6 @@ export default function CampaignsListClient({ draftsOnly = false }: { draftsOnly
     })
   }, [campaigns, search, statusFilter, channelFilter, waOn, pushOn])
 
-  async function discardDraft(c: CampaignRow) {
-    const ok = await confirm({
-      message: t('campaigns.list.discardConfirm', { name: c.name }),
-      variant: 'danger',
-      confirmLabel: t('campaigns.actions.discard'),
-    })
-    if (!ok) return
-    setBusy(c.kind)
-    try {
-      await fetch(`/api/admin/campaigns/${c.kind}/draft`, { method: 'DELETE', credentials: 'include' })
-      await load()
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  async function publishDraft(c: CampaignRow) {
-    setBusy(c.kind)
-    try {
-      const res = await fetch(`/api/admin/campaigns/${c.kind}/publish`, { method: 'POST', credentials: 'include' })
-      const data = await res.json().catch(() => ({}))
-      if (res.ok) showToast(t('campaigns.list.published', { name: c.name }), 'success')
-      else showToast(data.error || t('campaigns.publishFailed'), 'error')
-      await load()
-    } finally {
-      setBusy(null)
-    }
-  }
-
   async function toggle(c: CampaignRow) {
     setBusy(c.kind)
     try {
@@ -135,60 +104,8 @@ export default function CampaignsListClient({ draftsOnly = false }: { draftsOnly
     }
   }
 
-  if (loading) return draftsOnly ? <CampaignCardListSkeleton /> : <CampaignsListLoading />
+  if (loading) return <CampaignsListLoading />
 
-  // Unpublished edits, for the Drafts tab.
-  const pendingBlock = (() => {
-    const pendingDrafts = campaigns.filter(c => c.kind !== 'broadcast' && c.draft_fields != null)
-    if (!pendingDrafts.length) return null
-    return (
-      <div className="overflow-hidden rounded-xl border border-amber-500/40 bg-amber-500/5">
-        <div className="flex flex-wrap items-center justify-between gap-x-3 px-4 py-2.5 border-b border-amber-500/40">
-          <p className="text-sm font-semibold text-amber-700 dark:text-amber-400">
-            {t('campaigns.list.pendingDrafts', { count: pendingDrafts.length })}
-          </p>
-          <p className="text-xs text-foreground-muted">{t('campaigns.list.unpublishedEdits')}</p>
-        </div>
-        <div className="divide-y divide-amber-500/20">
-          {pendingDrafts.map(d => (
-            <div
-              key={d.kind}
-              className="flex flex-wrap items-center justify-between gap-y-2 px-4 py-2.5 hover:bg-amber-500/10 transition-colors"
-            >
-              <Link href={ap(`/admin/campaigns/${d.kind}/edit`)} className="flex-1 min-w-0 me-4">
-                <p className="text-sm font-medium text-amber-700 dark:text-amber-400">{d.name}</p>
-              </Link>
-              <div className="flex items-center gap-2 shrink-0">
-                <DraftLockBadge lock={d.draft_lock} mine={d.draft_lock?.mine} />
-                <RequireWrite scope="campaigns:write">
-                  {!(d.draft_lock && !d.draft_lock.mine) && (
-                    <button
-                      type="button"
-                      onClick={() => publishDraft(d)}
-                      disabled={busy === d.kind}
-                      className="control-sm bg-green-600 font-semibold text-white hover:bg-green-700 disabled:opacity-50"
-                    >
-                      {t('campaigns.actions.publish')}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => discardDraft(d)}
-                    disabled={busy === d.kind}
-                    className="control-sm border border-amber-500/40 font-semibold text-amber-700 hover:bg-amber-500/10 disabled:opacity-50 dark:text-amber-400"
-                  >
-                    {busy === d.kind ? '…' : t('campaigns.actions.discard')}
-                  </button>
-                </RequireWrite>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    )
-  })()
-
-  if (draftsOnly) return pendingBlock
 
   return (
     <div className="space-y-3">

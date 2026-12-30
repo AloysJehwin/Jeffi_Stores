@@ -259,7 +259,7 @@ Rough total: phase 0 and 1 about a week; waves A to F about two weeks with six a
 
 ## 6. Risks
 
-- **Server actions and forms.** Create/edit pages post through server actions (`actions.ts` next to the page) and draft flows (`DraftEditButton`, `DraftConfirmModal`, `DraftRowActions`). Only markup changes; form field `name`s, hidden inputs, `useActionState` wiring and redirect targets must stay identical. `FormFooter` must render a real `type="submit"` inside the form.
+- **Server actions and forms.** Create/edit pages post through server actions (`actions.ts` next to the page) and draft flows (`DraftEditButton`, `DraftConfirmModal`, `PageDrafts`). Only markup changes; form field `name`s, hidden inputs, `useActionState` wiring and redirect targets must stay identical. `FormFooter` must render a real `type="submit"` inside the form.
 - **Scopes and write gates.** Every page keeps its server-side `hasScope`/`isPlatformOwner` checks; `Action.scope` in the new kit is for disabling buttons only, never the gate. `tests/lib/admin-page-scope-coverage.test.ts`, `admin-write-scope-audit.test.ts`, `admin-client-write-gate.test.ts`, `nav-scope-alignment.test.ts` and `platform-only-scopes.test.ts` must pass unchanged; if one keys on a component name or file path being moved, update the test's fixture, not its rule.
 - **URL contracts.** List filters, sort and page parameters, `?tab=` values and `?back=` links are bookmarked and used by the main dashboard and attention lists. `DataTable` server mode must accept the existing parameter names; keep the redirect-only alias routes.
 - **Tenant paths.** Links go through `ap()` with the host; the kit's `Action.href` must take an already-resolved path and never build `/admin/...` itself.

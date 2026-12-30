@@ -520,7 +520,9 @@ export function renderNode(n: unknown, env: Env, key?: Key): ReactNode {
     case 'each': {
       const items = evalValue(node.items, env.vars)
       if (!Array.isArray(items) || typeof node.param !== 'string') return null
-      return items.slice(0, MAX_EACH).map((item, i) => <Fragment key={i}>{renderNode(node.body, bind(env, node.param, item, node.index, i))}</Fragment>)
+      // An item linking to a missing section or category goes before the count, so numbered menus stay 01 02 03.
+      const live = env.anchors || env.taxonomy ? items.filter(x => !(x && typeof x === 'object' && missing((x as { href?: unknown }).href, env))) : items
+      return live.slice(0, MAX_EACH).map((item, i) => <Fragment key={i}>{renderNode(node.body, bind(env, node.param, item, node.index, i))}</Fragment>)
     }
     case 'el':
       return renderEl(node, env, key)

@@ -18,12 +18,12 @@ import { monogram } from '@/lib/site/monogram'
 const DESIGNS = showcaseDesigns()
 
 describe('the designs', () => {
-  it('are fewer than fifty, four a look at most, each id once', () => {
+  it('are fewer than fifty, five a look at most, each id once', () => {
     expect(DESIGNS.length).toBeGreaterThanOrEqual(12)
     expect(DESIGNS.length).toBeLessThan(50)
     expect(new Set(DESIGNS.map(d => d.id)).size).toBe(DESIGNS.length)
     const perLook = DESIGNS.reduce<Record<string, number>>((m, d) => ({ ...m, [d.look]: (m[d.look] ?? 0) + 1 }), {})
-    for (const n of Object.values(perLook)) expect(n).toBeLessThanOrEqual(4)
+    for (const n of Object.values(perLook)) expect(n).toBeLessThanOrEqual(5)
   })
 
   for (const d of DESIGNS)

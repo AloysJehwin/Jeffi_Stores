@@ -4,7 +4,7 @@ import { ExportButton } from '@/components/admin/export/ExportButton'
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Image as ImageIcon, Megaphone, Pause, Play, Plus, RefreshCw, Send, Unplug, Wallet } from 'lucide-react'
+import { Image as ImageIcon, Pause, Play, Plus, RefreshCw, Send, Unplug, Wallet } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import ConnectionsGear, { NotConnectedState, type ConnectionState } from '@/components/admin/ConnectionsGear'
 import MetaAppCard from '@/components/admin/MetaAppCard'
@@ -42,7 +42,6 @@ import type { MadsTab } from '@/lib/meta-ads/console'
 import BrandApprovalsPanel from '@/components/admin/channels/BrandApprovalsPanel'
 import ChannelProducts from '@/components/admin/channels/ChannelProducts'
 import PageDrafts, { DraftsTabLabel } from '@/components/admin/drafts/PageDrafts'
-import WizardDrafts from '@/components/admin/drafts/WizardDrafts'
 import { ChangeImageDialog, NewAdDialog } from './AdCreativeDialogs'
 import { NewCampaignButton } from './CampaignWizard'
 import ManageControls from './ManageControls'
@@ -273,24 +272,7 @@ export default function MetaAdsConsole() {
           ) : tab === 'brands' ? (
             <BrandApprovalsPanel channel="meta_ads" />
           ) : tab === 'drafts' ? (
-            <PageDrafts type="meta_ads_campaign">
-              <WizardDrafts
-                key={reloadKey}
-                endpoint="/api/admin/meta-ads/campaign-drafts"
-                heading={t('metaAds.drafts.heading')}
-                icon={<Megaphone className="h-4 w-4" />}
-                writeScope="meta_ads_campaigns"
-                label={d => d.title || t('metaAds.drafts.untitled')}
-                // i18n-keys: admin.marketing.metaAds.wizard.objective.*
-                detail={d => (d.objective ? t(`metaAds.wizard.objective.${String(d.objective)}`) : null)}
-                onResume={id => {
-                  const params = new URLSearchParams(sp.toString())
-                  params.set('draft', id)
-                  router.replace(`${ap('/admin/meta-ads')}?${params.toString()}`, { scroll: false })
-                }}
-                discardMessage={t('metaAds.drafts.discardMessage')}
-              />
-            </PageDrafts>
+            <PageDrafts type="meta_ads_campaign" />
           ) : error ? (
             <ErrorState body={error} />
           ) : DATA_TABS.has(tab) && !data ? (
