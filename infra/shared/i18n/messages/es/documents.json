@@ -403,7 +403,7 @@
       "vehicleHint": "Vehículo y conductor solo si la mercancía va por carretera con un transportista o su propio vehículo.",
       "vehicleHintIndia": "El número del vehículo y el conductor son necesarios para el e-way bill cuando la mercancía va por carretera.",
       "papers": "Documentos",
-      "papersHint": "PDF o foto, hasta 10 MB cada uno.",
+      "papersHint": "PDF o foto, hasta 5 MB cada uno.",
       "cancelEdit": "Volver",
       "saveEdit": "Guardar corrección",
       "submit": "Guardar envío"
@@ -486,9 +486,10 @@
       "cancelled": "Este envío se anuló.",
       "pickStatus": "Elija un estado.",
       "emptyFile": "El archivo está vacío.",
-      "fileTooBig": "Un archivo puede tener hasta 10 MB.",
+      "fileTooBig": "Un archivo puede tener hasta 5 MB.",
       "fileType": "Solo PDF y fotos (JPEG, PNG, WebP).",
       "tooManyFiles": "Son más documentos de los que admite un envío.",
+      "tooManyShipments": "Este pedido ya llegó al límite de 30 envíos.",
       "uploadFailed": "El envío está guardado, pero no se pudo conservar un documento. Añádalo de nuevo."
     },
     "notice": {

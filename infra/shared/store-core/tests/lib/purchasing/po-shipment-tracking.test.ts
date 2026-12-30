@@ -50,6 +50,12 @@ describe('purchase order shipments job', () => {
     expect(calls()).toContainEqual([`/system/po-shipments/${SID}/tracker`, { state: 'failed', reason: 'invalid_number' }])
   })
 
+  it('a passing failure (Ship24 unavailable) is tried again later, not turned off', async () => {
+    mockCreate.mockResolvedValue({ ok: false, reason: 'unavailable', code: null })
+    await runPoShipments()
+    expect(calls()).toContainEqual([`/system/po-shipments/${SID}/tracker`, { state: 'retry', reason: 'unavailable' }])
+  })
+
   it('registers nothing in an Indian store or without Ship24, and leaves the shipments for later', async () => {
     mockRegion.mockResolvedValue({ ...GERMANY, country: 'IN', isIndia: true })
     expect(await runPoShipments()).toEqual({ late: 2, registered: 0, failed: 0 })

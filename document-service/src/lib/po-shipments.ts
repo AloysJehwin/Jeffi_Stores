@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type pg from 'pg'
 import { currentTenant, queryMany, queryOne, withTransaction } from '@jeffi/tenancy'
 import {
-  PO_SHIPMENT_LIMITS, PO_SHIPPABLE, checkPoShipmentLines, cleanFileName, isPoShipmentStatus, poLeftToShip, poShipmentErrors,
+  PO_SHIPMENT_LIMITS, PO_SHIPPABLE, checkPoShipmentLines, poPaperPolicy, cleanFileName, isPoShipmentStatus, poLeftToShip, poShipmentErrors,
   poShipmentInput, sniffPoDocument, type PoShipmentDocKind, type PoShipmentInput, type PoShipmentStatus,
 } from '@jeffi/api-contracts'
 import { getPdf, putObject } from '../storage'
@@ -71,6 +71,8 @@ export const loadShipment = async (poId: string, id: string) => (await loadShipm
 
 /** A line's ordered quantity in its purchase unit (lines keep pieces): what shipments count in. */
 export const PURCHASE_QTY = `ROUND(quantity / COALESCE(NULLIF(purchase_unit_factor, 0), 1), 3)`
+/** A line's ordered and received quantity in its purchase unit, for poLeftToShip. */
+export const PURCHASE_LINES = `SELECT id, ${PURCHASE_QTY} AS quantity, ROUND(COALESCE(quantity_received, 0) / COALESCE(NULLIF(purchase_unit_factor, 0), 1), 3) AS received FROM purchase_order_items WHERE po_id = $1`
 
 type PoRow = { id: string; status: string; po_number: string; supplier_id: string }
 
@@ -108,11 +110,11 @@ export async function saveShipment(poId: string, input: PoShipmentInput, actor: 
       if (before.received_at) return fail(409, 'alreadyReceived')
       if (before.cancelled_at) return fail(409, 'cancelled')
     }
-    const ordered = (await c.query<{ id: string; quantity: string }>(`SELECT id, ${PURCHASE_QTY} AS quantity FROM purchase_order_items WHERE po_id = $1`, [poId])).rows
+    const ordered = (await c.query<{ id: string; quantity: string; received: string }>(PURCHASE_LINES, [poId])).rows
     const shipped = (
       await c.query<{ po_item_id: string; quantity: string }>(
         `SELECT i.po_item_id, i.quantity FROM po_shipment_items i JOIN po_shipments s ON s.id = i.shipment_id
-          WHERE s.po_id = $1 AND s.cancelled_at IS NULL AND s.id IS DISTINCT FROM $2::uuid`,
+          WHERE s.po_id = $1 AND s.cancelled_at IS NULL AND s.received_at IS NULL AND s.id IS DISTINCT FROM $2::uuid`,
         [poId, id ?? null]
       )
     ).rows
@@ -122,6 +124,8 @@ export async function saveShipment(poId: string, input: PoShipmentInput, actor: 
     let sid = id ?? ''
     if (!before) {
       const seq = (await c.query<{ n: number }>(`SELECT COALESCE(MAX(seq), 0) + 1 AS n FROM po_shipments WHERE po_id = $1`, [poId])).rows[0].n
+      // Called-off ones count too: seq never goes back.
+      if (seq > PO_SHIPMENT_LIMITS.perOrder) return fail(409, 'tooManyShipments')
       sid = (
         await c.query<{ id: string }>(
           `INSERT INTO po_shipments (po_id, seq, ${FIELDS.join(', ')}, created_by, created_by_admin_id)
@@ -130,7 +134,14 @@ export async function saveShipment(poId: string, input: PoShipmentInput, actor: 
         )
       ).rows[0].id
     } else {
-      await c.query(`UPDATE po_shipments SET ${FIELDS.map((f, i) => `${f} = $${i + 2}`).join(', ')}, updated_at = NOW() WHERE id = $1`, [sid, ...values])
+      // A new number or carrier needs a new tracker; a new expected day may be late again.
+      const was = before
+      const moved = (f: string) => String(was[f as keyof PoShipment] ?? '') !== String(input[f as keyof PoShipmentInput] ?? '')
+      const resets = [
+        ...(moved('tracking_number') || moved('carrier_name') ? ['tracker_state = NULL', 'tracker_id = NULL', 'tracker_reason = NULL'] : []),
+        ...(moved('expected_on') ? ['late_notified_at = NULL'] : []),
+      ].map(x => `, ${x}`).join('')
+      await c.query(`UPDATE po_shipments SET ${FIELDS.map((f, i) => `${f} = $${i + 2}`).join(', ')}${resets}, updated_at = NOW() WHERE id = $1`, [sid, ...values])
       await c.query(`DELETE FROM po_shipment_items WHERE shipment_id = $1`, [sid])
     }
     for (const l of checked.lines) await c.query(`INSERT INTO po_shipment_items (shipment_id, po_item_id, quantity) VALUES ($1, $2, $3)`, [sid, l.po_item_id, l.quantity])
@@ -252,5 +263,5 @@ export const documentHeaders = (d: { type: string; name: string; body: Buffer })
   'content-length': String(d.body.length),
   'x-content-type-options': 'nosniff',
   'cache-control': 'private, no-store',
-  'content-security-policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox",
+  'content-security-policy': poPaperPolicy(d.type),
 })

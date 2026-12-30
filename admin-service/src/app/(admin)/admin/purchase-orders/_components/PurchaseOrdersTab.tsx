@@ -1404,7 +1404,6 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
         <POShipments
           poId={viewPO.po.id}
           lines={viewPO.items.map(it => ({ id: it.id, name: [it.product_name, it.variant_name].filter(Boolean).join(' / '), unit: it.purchase_unit || poBaseUnitLabel(it, t) }))}
-          canWrite={canWrite}
           india={india}
           onReceive={s => void openReceive(viewPO.po.id, s)}
         />

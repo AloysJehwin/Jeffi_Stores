@@ -1,16 +1,25 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest, NextResponse } from 'next/server'
 
-const m = vi.hoisted(() => ({
+const m = vi.hoisted(() => {
+  class EraseRefusedError extends Error {}
+  class EraseConfirmNeededError extends EraseRefusedError {
+    constructor(public paidUntil: string) {
+      super(`paid up to ${paidUntil}`)
+    }
+  }
+  return {
+  EraseConfirmNeededError,
   detail: vi.fn(), suppress: vi.fn(), restore: vi.fn(), transition: vi.fn(), ensureRun: vi.fn(), handOff: vi.fn(), resume: vi.fn(),
   RestoreRefusedError: class RestoreRefusedError extends Error {},
   erase: vi.fn(), recordEvent: vi.fn(),
-  EraseRefusedError: class EraseRefusedError extends Error {},
+  EraseRefusedError,
   markDnd: vi.fn(),
   DndRefusedError: class DndRefusedError extends Error {},
-}))
+  }
+})
 vi.mock('@controller/lib/outreach/dnd-checked', () => ({ DND_EVIDENCE: ['consent', 'checked'], markDndChecked: m.markDnd, DndRefusedError: m.DndRefusedError }))
-vi.mock('@controller/lib/outreach/erase', () => ({ eraseContact: m.erase, EraseRefusedError: m.EraseRefusedError }))
+vi.mock('@controller/lib/outreach/erase', () => ({ eraseContact: m.erase, EraseRefusedError: m.EraseRefusedError, EraseConfirmNeededError: m.EraseConfirmNeededError }))
 vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ isPlatformAdmin: vi.fn() }))
 vi.mock('@controller/lib/outreach/contacts', () => ({ getContactDetail: m.detail }))
@@ -171,7 +180,7 @@ describe('DELETE /api/admin/ecom/outreach/contacts/[id]', () => {
     const res = await del()
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ ok: true, siteDeleted: true, recordings: 1, images: 2 })
-    expect(m.erase).toHaveBeenCalledWith(ID, expect.any(String))
+    expect(m.erase).toHaveBeenCalledWith(ID, expect.any(String), { otherAccount: false })
   })
 
   it('404s an unknown contact and 400s a bad id', async () => {
@@ -185,6 +194,16 @@ describe('DELETE /api/admin/ecom/outreach/contacts/[id]', () => {
     const res = await del()
     expect(res.status).toBe(409)
     expect((await res.json()).error).toMatch(/call to this contact is live/)
+  })
+
+  it('another account\'s paid site: 409 with needsConfirm, and the confirmation passed on when the request carries it', async () => {
+    m.erase.mockRejectedValueOnce(new m.EraseConfirmNeededError('2027-01-03'))
+    const res = await del()
+    expect(res.status).toBe(409)
+    expect(await res.json()).toMatchObject({ needsConfirm: true, paidUntil: '2027-01-03' })
+    m.erase.mockResolvedValueOnce({ siteDeleted: true })
+    expect((await DELETE(new NextRequest(`${url}?otherAccount=1`, { method: 'DELETE' }), ctx(ID))).status).toBe(200)
+    expect(m.erase).toHaveBeenLastCalledWith(ID, expect.any(String), { otherAccount: true })
   })
 
   it('needs write access', async () => {

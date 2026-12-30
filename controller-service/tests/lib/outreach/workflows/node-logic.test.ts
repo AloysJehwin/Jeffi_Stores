@@ -283,7 +283,7 @@ describe('showcaseChange', () => {
   it('sends the builder the order alone; the agent\'s remark comes back as a note', async () => {
     b.requestChange.mockResolvedValueOnce({ ok: true, summary: 'Done.' })
     expect(await run('The owner approved the preview and asked for more photos of the sweets to be added.')).toMatchObject({ port: 'done', output: { ok: true, note: 'The owner approved the preview' } })
-    expect(b.requestChange).toHaveBeenCalledWith('c1', 'Add more photos of the sweets', expect.anything())
+    expect(b.requestChange).toHaveBeenCalledWith('c1', 'asked for more photos of the sweets to be added.', expect.anything())
     b.requestChange.mockClear()
     expect(await run('The owner is happy with the preview.')).toMatchObject({ port: 'failed', output: { error: 'no_instruction', note: 'The owner is happy with the preview' } })
     expect(b.requestChange).not.toHaveBeenCalled()

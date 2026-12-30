@@ -403,7 +403,7 @@
       "vehicleHint": "Kendaraan dan sopir hanya jika barang lewat darat dengan ekspedisi atau kendaraan sendiri.",
       "vehicleHintIndia": "Nomor kendaraan dan sopir diperlukan untuk e-way bill jika barang lewat darat.",
       "papers": "Dokumen",
-      "papersHint": "PDF atau foto, masing-masing hingga 10 MB.",
+      "papersHint": "PDF atau foto, masing-masing hingga 5 MB.",
       "cancelEdit": "Kembali",
       "saveEdit": "Simpan koreksi",
       "submit": "Simpan pengiriman"
@@ -486,9 +486,10 @@
       "cancelled": "Pengiriman ini sudah dibatalkan.",
       "pickStatus": "Pilih status.",
       "emptyFile": "Berkas kosong.",
-      "fileTooBig": "Ukuran berkas maksimal 10 MB.",
+      "fileTooBig": "Ukuran berkas maksimal 5 MB.",
       "fileType": "Hanya PDF dan foto (JPEG, PNG, WebP).",
       "tooManyFiles": "Dokumennya melebihi batas satu pengiriman.",
+      "tooManyShipments": "Pesanan ini sudah mencapai batas 30 pengiriman.",
       "uploadFailed": "Pengiriman tersimpan, tetapi satu dokumen gagal disimpan. Tambahkan lagi."
     },
     "notice": {

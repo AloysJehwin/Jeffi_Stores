@@ -18,6 +18,8 @@ import { page, storeTagId } from './page'
 type PoData = { po: any; items: any[]; grns: any[]; settings: Record<string, string> }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const DOC_FIELDS = ['invoice', 'lr', 'ewaybill', 'other'] as const
+/** Papers one post can carry: one per field. */
+export const DOC_FIELDS_COUNT = DOC_FIELDS.length
 
 export async function shippingState(poId: string, extra: Partial<ShippingState> = {}): Promise<ShippingState> {
   const today = zonedToday((await getStoreRegion()).timeZone)

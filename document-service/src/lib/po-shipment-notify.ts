@@ -28,13 +28,15 @@ export async function notifyStore(kind: ShipmentNotice, ref: NoticeRef, { mail =
     const message = text.t(`shipments.notice.${kind}.body`, values)
     const path = `/admin/purchase-orders?tab=orders&po=${ref.poId}`
     // One unread notice per shipment and kind: a second correction before anyone looked does not add another.
-    await query(
+    const kept = await query(
       `INSERT INTO admin_notifications (type, category, title, message, link, entity_type, entity_id, severity, scope)
        SELECT $1::varchar, 'inventory', $2::varchar, $3::text, $4::varchar, 'po_shipment', $5::varchar, $6::varchar, 'inventory:read'
-        WHERE NOT EXISTS (SELECT 1 FROM admin_notifications WHERE type = $1::varchar AND entity_type = 'po_shipment' AND entity_id = $5::varchar AND is_read = false)`,
+        WHERE NOT EXISTS (SELECT 1 FROM admin_notifications WHERE type = $1::varchar AND entity_type = 'po_shipment' AND entity_id = $5::varchar AND is_read = false)
+       RETURNING id`,
       [`po_shipment_${kind}`, title, message, path, ref.shipmentId, SEVERITY[kind]]
     )
-    if (mail && store?.email) {
+    // Mail goes with a new bell notice only: while one is unread, more changes send nothing more.
+    if (mail && store?.email && kept.rowCount) {
       const link = `${await currentAdminBaseUrlAsync()}${path}`
       await sendStoreMail(store.email, store.locale, title, message, link, `po_shipment_${kind}`, { poNumber: ref.poNumber, seq: ref.seq })
     }

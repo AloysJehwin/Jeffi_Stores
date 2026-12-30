@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react'
 
+import { AdminScopesProvider } from '@/contexts/AdminScopesContext'
 import { ConfirmProvider } from '@/contexts/ConfirmContext'
 import { ToastProvider } from '@/contexts/ToastContext'
 import POShipments from '@admin/app/(admin)/admin/purchase-orders/_components/POShipments'
@@ -26,7 +27,9 @@ function mount(canWrite = true, onReceive = vi.fn()) {
   render(
     <ToastProvider>
       <ConfirmProvider>
-        <POShipments poId="po1" lines={LINES} canWrite={canWrite} india onReceive={onReceive} />
+        <AdminScopesProvider role="staff" scopes={['inventory:read', ...(canWrite ? ['inventory:write'] : [])]}>
+          <POShipments poId="po1" lines={LINES} india onReceive={onReceive} />
+        </AdminScopesProvider>
       </ConfirmProvider>
     </ToastProvider>
   )

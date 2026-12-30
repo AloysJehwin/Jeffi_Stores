@@ -102,6 +102,7 @@ describe('staff routes for a purchase order shipments', () => {
       { id: 's1', supplier_id: 'sup1', supplier_name: 'A', late: true },
       { id: 's2', supplier_id: 'sup1', supplier_name: 'A', late: false },
     ])
+      .mockResolvedValueOnce([{ supplier_id: 'sup1', supplier_name: 'A', on_the_way: 2, late: 1 }])
     const res = await ship.open(req('GET', '/admin/inventory/po/shipments', undefined, reader))
     expect((await res.json()).suppliers).toEqual([{ supplier_id: 'sup1', supplier_name: 'A', on_the_way: 2, late: 1 }])
     expect((await ship.open(req('GET', '/admin/inventory/po/shipments?supplier_id=x', undefined, reader))).status).toBe(400)

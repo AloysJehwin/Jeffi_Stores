@@ -1,38 +1,29 @@
-// A change wish as the agent words it can carry its own remark ("The owner approved the preview and asked for more
-// photos to be added"); the builder takes every word as the wish, so the remark ended up on the site. Split here: the
-// wish goes to the builder as an order, the remark is kept as a note for the team and never reaches the site.
+// A change wish as the agent words it can open with its own remark ("The owner approved the preview and asked for more
+// photos"); the builder took every word as the wish. Only a bare approval at the start is moved out as a note for the
+// team; everything else goes to the builder as written. When in doubt the sentence is left whole: a wrong cut can turn
+// a wish around ("should not be shown").
 
 const WHO = String.raw`(?:the\s+)?(?:owner|customer|client|caller|shopkeeper|they|he|she)`
-const LIKED = String.raw`(?:has\s+|have\s+)?(?:approved|liked|loved|likes|loves|is\s+happy\s+with|was\s+happy\s+with|are\s+happy\s+with|agreed\s+to|said\s+yes\s+to|confirmed)`
-const LEAD = new RegExp(String.raw`^${WHO}\s+${LIKED}\b[^,.;]*?(?:,\s*(?:and\s+|but\s+)?|\s+and\s+|\s+but\s+)`, 'i')
-const ONLY_LIKED = new RegExp(String.raw`^${WHO}\s+${LIKED}\b[^,;]*$`, 'i')
-const ASKED = new RegExp(String.raw`^(?:${WHO}\s+)?(?:has\s+|have\s+)?(?:asked|asks|want|wants|wanted|would\s+like|requested|requests|said)\s+(?:for\s+)?(?:us\s+)?(?:to\s+|that\s+)?`, 'i')
-const PASSIVE = /^(.+?)\s+(?:to\s+be|be)\s+(added|shown|removed|changed|replaced|updated|put)\b(.*)$/i
-const VERB: Record<string, string> = { added: 'Add', shown: 'Show', removed: 'Remove', changed: 'Change', replaced: 'Replace', updated: 'Update', put: 'Put' }
+const LIKED = String.raw`(?:has\s+|have\s+)?(?:approved|liked|loved|likes|loves|is\s+happy\s+with|was\s+happy\s+with|are\s+happy\s+with|is\s+fine\s+with|agreed\s+to|said\s+yes\s+to)`
+const WHAT = String.raw`(?:the\s+(?:preview|site|website|design|page|draft)|it|everything)(?:\s+so\s+far)?`
+const LEAD = new RegExp(String.raw`^${WHO}\s+${LIKED}\s+${WHAT}\s*(?:,\s*(?:and|but)?|\s+(?:and|but))\s+`, 'i')
+const ONLY = new RegExp(String.raw`^${WHO}\s+${LIKED}\s+${WHAT}\s*[.!]?$`, 'i')
+// Words that change what a sentence asks: such a sentence is never cut.
+const CAREFUL = /\b(?:not|no|never|none|nothing|without|except|unless|only\s+if|instead|rather|should|shouldn't|don't|doesn't|didn't|won't|can't|isn't|aren't|but\s+not|with\s+the\s+change)\b|n't\b/i
 
-const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s)
-const tidy = (s: string) => s.replace(/\s+/g, ' ').replace(/^[\s,;:-]+|[\s,;:]+$/g, '').trim()
-
-/** One sentence: the remark before the wish moved out, reported speech turned into the order itself. */
 function sentence(raw: string): { wish: string; note: string } {
-  let s = tidy(raw.replace(/\.$/, ''))
-  let note = ''
+  const s = raw.trim()
+  if (!s) return { wish: '', note: '' }
+  if (ONLY.test(s)) return { wish: '', note: s.replace(/[.!]$/, '') }
   const lead = LEAD.exec(s)
-  if (!lead && ONLY_LIKED.test(s)) return { wish: '', note: s }
-  if (lead) {
-    note = tidy(lead[0].replace(/\s+(?:and|but)\s*$|,\s*(?:and|but)?\s*$/i, ''))
-    s = s.slice(lead[0].length)
-  }
-  s = s.replace(ASKED, '')
-  const p = PASSIVE.exec(s)
-  if (p) s = `${VERB[p[2].toLowerCase()]} ${p[1].replace(/^(?:the\s+site\s+)?(?:for\s+)?/i, '')}${p[3]}`
-  return { wish: cap(tidy(s)), note }
+  if (!lead || CAREFUL.test(s)) return { wish: s, note: '' }
+  const rest = s.slice(lead[0].length).trim()
+  return rest ? { wish: rest, note: lead[0].replace(/\s*(?:,\s*(?:and|but)?|\s+(?:and|but))\s+$/i, '').trim() } : { wish: s, note: '' }
 }
 
-/** The order for the builder and, apart, any remark (for the team only). Words in quotes are left as they are. */
+/** The wish for the builder and, apart, a bare approval the agent put before it (for the team only). */
 export function wishOnly(text: string): { wish: string; note: string } {
   const t = (typeof text === 'string' ? text : '').replace(/\s+/g, ' ').trim()
-  if (/["“”]/.test(t)) return { wish: t, note: '' }
   const parts = t.split(/(?<=[.!?])\s+/).map(sentence)
-  return { wish: parts.map(p => p.wish).filter(Boolean).join('. '), note: parts.map(p => p.note).filter(Boolean).join('. ') }
+  return { wish: parts.map(p => p.wish).filter(Boolean).join(' '), note: parts.map(p => p.note).filter(Boolean).join('. ') }
 }
