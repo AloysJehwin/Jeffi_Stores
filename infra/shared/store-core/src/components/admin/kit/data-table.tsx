@@ -59,7 +59,7 @@ export interface BulkAction<T> {
   label: string
   icon?: ReactNode
   danger?: boolean
-  confirm?: string
+  confirm?: string | ((rows: T[]) => string)
   scope?: string
   onRun: (rows: T[]) => void | Promise<void>
 }

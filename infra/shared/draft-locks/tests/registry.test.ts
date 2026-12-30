@@ -80,6 +80,15 @@ describe('registry', () => {
       expect(DRAFT_RESOURCES.rfq_reply.editHref('d1', 'rfq-7')).toBe('/admin/business/rfqs/rfq-7')
       expect(DRAFT_RESOURCES.rfq_reply.editHref('d1')).toBe('/admin/business/rfqs/')
     })
+    it('invoice drafts also list the orders waiting for their invoice, marked finalise and opened on the order', () => {
+      const def = DRAFT_RESOURCES.invoice
+      expect(def.listSql).toContain(`o.status = 'confirmed' AND EXISTS (SELECT 1 FROM invoices i WHERE i.order_id = o.id AND i.status = 'draft')`)
+      expect(def.listSql).toContain(`o.status = 'processing' AND o.source IN ('business', 'offline') AND o.invoice_number IS NULL`)
+      expect(def.labelSql).toContain(`CASE WHEN status = 'draft' THEN NULL ELSE 'finalise' END`)
+      // Only a real draft can be locked.
+      expect(def.existsSql).toContain(`status = 'draft'`)
+      expect(def.editHref('o1', 'finalise')).toBe('/admin/orders/o1/view')
+    })
     it('simple href builders', () => {
       expect(DRAFT_RESOURCES.invoice.editHref('o1')).toBe('/admin/invoices?view=edit&edit=o1')
       expect(DRAFT_RESOURCES.quotation.editHref('q1')).toBe('/admin/quotations?view=editor&edit=q1')

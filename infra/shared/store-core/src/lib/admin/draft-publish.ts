@@ -37,3 +37,6 @@ export function draftPublishTarget(type: DraftResourceType, id: string, ref: str
 
 /** A never-published entity: publishing makes it live, discarding deletes it. */
 export const isNewEntityDraft = (type: string, id: string, ref: string | null) => type in CATALOG && (!ref || ref === id)
+
+/** An order waiting for its invoice (not a draft): listed with the invoice drafts, finalised from its page, never held. */
+export const isToFinalise = (type: string, ref: string | null | undefined) => type === 'invoice' && ref === 'finalise'

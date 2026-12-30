@@ -115,6 +115,18 @@ describe('inputs', () => {
     expect(screen.getByText('₹')).toBeInTheDocument()
   })
 
+  it('a field with a width of its own keeps it, so a name beside it has room', () => {
+    render(
+      <>
+        <NumberInput aria-label="qty" className="w-24 shrink-0" />
+        <TextInput aria-label="name" className="min-w-0 flex-1" />
+      </>
+    )
+    expect(screen.getByLabelText('qty')).toHaveClass('w-24')
+    expect(screen.getByLabelText('qty')).not.toHaveClass('w-full')
+    expect(screen.getByLabelText('name')).toHaveClass('w-full')
+  })
+
   it('MoneyInput carries the sign of the store abroad', () => {
     region = { country: 'DE', currency: 'EUR', isIndia: false }
     const { rerender } = render(<MoneyInput aria-label="price" />)

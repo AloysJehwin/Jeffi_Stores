@@ -2166,7 +2166,8 @@
     },
     "drafts": {
       "title": "Factures en brouillon",
-      "finalize": "Finaliser"
+      "finalize": "Finaliser",
+      "finalizeConfirm": "Finaliser la facture de {number} de {amount} ? Elle est émise aussitôt."
     },
     "list": {
       "emptyTitle": "Aucune facture trouvée.",

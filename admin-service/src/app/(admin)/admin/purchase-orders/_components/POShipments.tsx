@@ -111,9 +111,9 @@ export default function POShipments({ poId, lines, india, onReceive }: {
 
   const row = (label: string, value: ReactNode) =>
     value == null || value === '' ? null : (
-      <div className="flex min-w-0 gap-2 text-sm">
-        <dt className="shrink-0 text-foreground-muted">{label}</dt>
-        <dd className="min-w-0 break-words text-foreground">{value}</dd>
+      <div className="flex min-w-0 flex-wrap gap-x-2 text-sm">
+        <dt className="text-foreground-muted">{label}</dt>
+        <dd className="min-w-0 max-w-full text-foreground [overflow-wrap:anywhere]">{value}</dd>
       </div>
     )
 
@@ -142,7 +142,7 @@ export default function POShipments({ poId, lines, india, onReceive }: {
                 </div>
                 {canWrite && live && (
                   <ActionCorner
-                    className="flex items-center gap-1"
+                    className="ms-auto flex items-center gap-1"
                     primary={open && <IconButton icon={PackageCheck} label={ts('receive')} variant="accent" onClick={() => onReceive({ id: s.id, seq: s.seq, items: s.items.map(i => ({ po_item_id: i.po_item_id, quantity: Number(i.quantity) })) })} />}
                   >
                     <IconButton icon={Truck} label={ts('updateStatus')} onClick={() => setStatusFor(s)} />
@@ -152,13 +152,13 @@ export default function POShipments({ poId, lines, india, onReceive }: {
                   </ActionCorner>
                 )}
               </div>
-              <div className="grid gap-3 p-3 md:grid-cols-2">
-                <dl className="space-y-1">
+              <div className="grid grid-cols-1 gap-3 p-3 md:grid-cols-2">
+                <dl className="min-w-0 space-y-1">
                   {/* i18n-keys: admin.commerce.purchaseOrders.shipments.mode.* */}
                   {row(ts('field.mode'), ts(`mode.${s.mode}`))}
                   {row(ts('field.carrier_name'), s.carrier_name)}
                   {row(ts('field.tracking_number'), s.tracking_number && (link
-                    ? <a href={link} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1 text-accent-500 underline"><Ltr>{s.tracking_number}</Ltr><ExternalLink className="h-3 w-3" aria-hidden /></a>
+                    ? <a href={link} target="_blank" rel="noopener noreferrer nofollow" className="text-accent-500 underline"><Ltr>{s.tracking_number}</Ltr><ExternalLink className="ms-1 inline h-3 w-3" aria-hidden /></a>
                     : <Ltr>{s.tracking_number}</Ltr>))}
                   {row(ts('field.vehicle_number'), s.vehicle_number && <Ltr>{s.vehicle_number}</Ltr>)}
                   {row(ts('field.driver_name'), s.driver_name)}
@@ -169,7 +169,7 @@ export default function POShipments({ poId, lines, india, onReceive }: {
                   {row(ts('field.weight_kg'), s.weight_kg != null ? fmt.number(Number(s.weight_kg)) : null)}
                   {row(ts('field.note'), s.note)}
                 </dl>
-                <div className="space-y-3">
+                <div className="min-w-0 space-y-3">
                   <ul className="space-y-1">
                     {s.items.map(i => (
                       <li key={i.po_item_id} className="flex justify-between gap-2 text-sm">

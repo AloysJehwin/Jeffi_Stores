@@ -400,7 +400,7 @@ describe('the call a Google place sets up', () => {
   it('asks nothing it was given, takes the listing number as given, and leaves the rest for WhatsApp', () => {
     const slots = callSlots(job as any, contact as any)
     expect(slots.source).toBe('google_maps')
-    expect(slots.facts).not.toHaveProperty('source')
+    expect(slots.facts).toHaveProperty('source', 'google_maps')
     const p = renderSystemPrompt(DEFAULT, ctx({ business: slots.business, owner: slots.owner, category: slots.category, city: slots.city, onFile: slots.onFile, missing: slots.missing, source: slots.source, tools: ['startPreview', 'addDetails', 'requestChange', 'publishSite'] }))
     expect(p).toContain('THE CALL (a short one')
     expect(p).toContain('- Address: 4 Temple Street, Coimbatore')

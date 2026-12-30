@@ -142,12 +142,15 @@ export function FormField({ label, htmlFor, hint, error, required, span, childre
 
 type InputProps = React.InputHTMLAttributes<HTMLInputElement>
 
+/** A width of its own (`w-24`) takes the place of the full width, which would win over it in the stylesheet. */
+const fieldCls = (className: string) => (/(?:^|\s)w-/.test(className) ? fieldInputCls.replace('w-full ', '') : fieldInputCls)
+
 export const TextInput = forwardRef<HTMLInputElement, InputProps>(function TextInput({ className = '', type = 'text', ...rest }, ref) {
-  return <input ref={ref} type={type} {...rest} className={`${fieldInputCls} ${className}`} />
+  return <input ref={ref} type={type} {...rest} className={`${fieldCls(className)} ${className}`} />
 })
 
 export const NumberInput = forwardRef<HTMLInputElement, InputProps>(function NumberInput({ className = '', ...rest }, ref) {
-  return <input ref={ref} type="number" inputMode="decimal" {...rest} className={`${fieldInputCls} tabular-nums ${className}`} />
+  return <input ref={ref} type="number" inputMode="decimal" {...rest} className={`${fieldCls(className)} tabular-nums ${className}`} />
 })
 
 /** Amount in the store's currency; the value stays whatever the caller posts (as typed), only the prefix is added. */

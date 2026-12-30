@@ -2,13 +2,17 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import { badgeCls } from '@/components/admin/kit'
 import HoverCard from '@/components/ui/HoverCard'
+import { useConfirm } from '@/contexts/ConfirmContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { moneyText } from '@/lib/orders/store-money'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import type { DraftListItem } from '@/hooks/useDraftsList'
 
-// An invoice draft's own part of its row in the Drafts tab: the stock check, and Finalise (or Publish
-// for an amendment). The actions run in InvoicesClient, mounted on the tab, where the batch / serial pickers live.
+// An invoice draft's own part of its row in the Drafts tab: order number and amount, the stock check, and Finalise
+// (or Publish for an amendment). The actions run in InvoicesClient, mounted on the tab, where the batch / serial pickers live.
 
 export const INVOICE_DRAFT_EVENT = 'invoice-draft-action'
 export interface InvoiceDraftAction {
@@ -39,14 +43,44 @@ export function useInvoiceDrafts() {
 const btn =
   'control-sm inline-flex items-center whitespace-nowrap border border-accent-500/40 bg-accent-500/10 text-xs font-semibold text-accent-500 hover:bg-accent-500/20'
 
+/** The amount in the store's currency, as the invoices list shows it. */
+function useAmount() {
+  const currency = useStoreConfig().region?.currency
+  return (v: unknown) => {
+    const n = Number(v ?? 0)
+    return moneyText(n, currency, formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
+  }
+}
+
+/** Under the row's name: the order number and the amount. */
+export function InvoiceDraftNote({ draft }: { draft: any }) {
+  const amount = useAmount()
+  if (!draft) return null
+  return (
+    <span className="block tabular-nums">
+      <span className="font-mono">{draft.order_number}</span> · {amount(draft.total_amount)}
+    </span>
+  )
+}
+
 export function InvoiceDraftRowExtra({ r, draft, onChanged }: { r: DraftListItem; draft: any; onChanged: () => void }) {
   const t = useTranslations('admin.commerce')
+  const confirm = useConfirm()
+  const amount = useAmount()
   if (!draft) return null
   const amendment = String(draft.order_number ?? '').startsWith('AMD-')
-  const run = () =>
+  const run = async () => {
+    if (!amendment) {
+      const ok = await confirm({
+        message: t('invoices.drafts.finalizeConfirm', { number: String(draft.order_number ?? ''), amount: amount(draft.total_amount) }),
+        confirmLabel: t('invoices.drafts.finalize'),
+      })
+      if (!ok) return
+    }
     window.dispatchEvent(
       new CustomEvent<InvoiceDraftAction>(INVOICE_DRAFT_EVENT, { detail: { id: r.resourceId, action: amendment ? 'amendment' : 'finalize', done: onChanged } })
     )
+  }
   return (
     <>
       {!amendment && <DraftStockPill draft={draft} />}

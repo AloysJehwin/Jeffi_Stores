@@ -118,6 +118,14 @@ describe('PeriodBar', () => {
     expect(menu()).toHaveTextContent('30 days')
   })
 
+  it('on a tight tab line only the menu button is left, named by its preset', () => {
+    render(<PeriodBar value={value} onChange={() => {}} />)
+    expect(screen.getByRole('group', { name: 'Period presets' })).toHaveClass('[[data-tight]_&]:hidden')
+    const [name, dates] = Array.from(screen.getByRole('button', { name: 'Choose period' }).querySelectorAll('span'))
+    expect(name).toHaveClass('[[data-tight]_&]:inline')
+    expect(dates).toHaveClass('[[data-tight]_&]:hidden')
+  })
+
   it('renders actions at the right, before Refresh', () => {
     render(<PeriodBar value={value} onChange={() => {}} onRefresh={() => {}} actions={<button type="button">Insights</button>} />)
     const insights = screen.getByRole('button', { name: 'Insights' })

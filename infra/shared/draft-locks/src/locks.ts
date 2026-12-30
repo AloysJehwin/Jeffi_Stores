@@ -125,6 +125,8 @@ const scopesOf = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : [
 function canEdit(row: Row, hasScope: HasScopeFn): boolean {
   if (!row.owner_admin_id || !row.owner_active) return false
   const def = DRAFT_RESOURCES[row.resource_type as DraftResourceType]
+  // A store owner's stored scopes are those of the day the store was made; what the owner may do comes from the plan.
+  if (row.owner_role === 'super_admin') return !!def
   return !!def && hasScope(String(row.owner_role ?? ''), scopesOf(row.owner_scopes), def.writeScope)
 }
 
