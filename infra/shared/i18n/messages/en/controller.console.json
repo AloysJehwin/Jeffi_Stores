@@ -6362,6 +6362,8 @@
       "archiveNote": "New runs will skip it. Runs and pinned lists keep working.",
       "confirmArchive": "Confirm archive",
       "draftNote": "A draft takes only test jobs. Activate it to add jobs and let its trigger run.",
+      "builtinNewer": "The built-in text ({builtin}) is newer than the current version ({current}), which wins over it. Compare them and take it over as a new version; nothing changes by itself.",
+      "takeBuiltin": "Open the built-in text",
       "overview": "Overview",
       "jobs": "Jobs",
       "newVersion": "New version",

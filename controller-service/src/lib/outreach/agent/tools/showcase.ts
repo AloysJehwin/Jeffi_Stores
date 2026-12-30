@@ -4,13 +4,15 @@ import * as build from '../../build'
 import { missingOf } from '../../build/brief'
 import { designOf, readBuild } from '../../build/state'
 import { heldBrief, readFacts } from '../../build/facts'
-import { sendPublishLinks, sendTemplate } from '../../build/publish-links'
+import { alertLinksNotSent, sendPublishLinks, sendTemplate } from '../../build/publish-links'
 import { outreachPool } from '../../db'
+import { recordEvent } from '../../events'
 import { jobName, otherBusinessThan, sameBusinessFacts, setFacts, toolSource, type FactsRow } from '../../lead-facts'
 import { customDesignOn, spokenPrice } from '../../offer'
 import { LINES } from '../../prompt'
 import { sendQuota } from '../guards'
 import { previewSent, siteLinkSent, siteLive, siteOf, testSince } from '../site-state'
+import { wishOnly } from '../wish'
 import type { ToolContext, ToolDef, ToolResult } from '../types'
 import { advance, ALL, jobFacts, nv, s, setCall, str } from './common'
 
@@ -312,7 +314,7 @@ export const setAccountEmail: ToolDef<typeof setAccountEmailArgs> = {
   },
 }
 
-const requestChangeArgs = z.object({ instruction: s(500) })
+const requestChangeArgs = z.object({ instruction: s(500), note: s(300).optional() })
 export const requestChange: ToolDef<typeof requestChangeArgs> = {
   name: 'requestChange',
   description:
@@ -321,9 +323,21 @@ export const requestChange: ToolDef<typeof requestChangeArgs> = {
   effect: 'write',
   quiet: true,
   args: requestChangeArgs,
-  inputSchema: { type: 'object', properties: { instruction: str('the change they asked for, in English; words to show on the site as they gave them') }, required: ['instruction'] },
-  async run({ contact, language, channel, unlimited }, a) {
-    const r = await build.requestChange(contact.id, a.instruction, { unlimited })
+  inputSchema: {
+    type: 'object',
+    properties: {
+      instruction: str('only the change, as an order to the site ("Add more photos of the sweets"), in English; words to show on the site in quotes, as they gave them', 500),
+      note: str('anything else worth keeping for our team, such as that they liked the preview; never shown on the site', 300),
+    },
+    required: ['instruction'],
+  },
+  async run({ contact, language, channel, unlimited, call, run, actor }, a) {
+    // The site gets the order alone; a remark (theirs or the agent's) is kept for the team as a note, never as a wish.
+    const { wish, note } = wishOnly(a.instruction)
+    const kept = [a.note, note].filter(Boolean).join('. ')
+    if (kept) await recordEvent(contact.id, 'agent_note', { callId: call?.id ?? null, actor, data: { outcome: 'change_note', note: kept.slice(0, 500), tags: [], channel, runId: run?.id ?? null } }).catch(() => {})
+    if (!wish) return { ok: true, data: { changed: false, note: 'Nothing to change was asked; the remark is kept for the team.' }, detail: { summary: 'remark only' } }
+    const r = await build.requestChange(contact.id, wish, { unlimited })
     // Only noted, something to ask, or still being made ("in a few seconds"): the "done" line would not be true, so the
     // agent has build's own words. "Done" only for what build marks changed.
     if (r.tell || (r.ok && !r.changed)) return { ok: r.ok, ...(r.ok ? { data: { changed: !!r.changed, note: r.summary } } : { error: r.summary }), detail: { summary: r.summary } }
@@ -371,6 +385,7 @@ async function publishNow({ call, contact, language, actor, channel, limits, now
   if (call) await setCall(call.id, { outcome: 'published' })
   void import('../../workflows/engine').then(m => m.emitSiteEvent(contact.id, 'site.published', {}, call ? `site.published:${contact.id}:${call.id}` : undefined)).catch(() => {})
   const links = quota ? null : await sendPublishLinks(contact.id, r, { language, actor, callId: call?.id ?? null })
+  if (quota) await alertLinksNotSent(contact.id, quota)
   const linksSent = !!links?.sent
   const failed = links?.failed.length ? { linksFailed: links.failed } : quota ? { linksHeld: quota } : {}
   return { ok: true, say: linksSent ? L.published : L.publishedNoLinks, ...nv({ channel }, { published: true, linksSent, design: r.design, ...failed }), detail: { liveUrl: r.liveUrl, linksSent, design: r.design, ...failed } }

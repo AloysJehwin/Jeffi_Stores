@@ -1,10 +1,10 @@
 {
   "call": {
     "greeting": {
-      "owner": "Hello! {owner} बोलताय ना, {business} मधून? मी {name} बोलतेय, Jeffi Stores मधून. हा call record होतोय, बरं का. कसं चाललंय?",
-      "business": "Hello! {business} ना? मी {name} बोलतेय, Jeffi Stores मधून. हा call record होतोय, बरं का. कसं चाललंय?",
-      "name": "Hello! {owner} बोलताय ना? मी {name} बोलतेय, Jeffi Stores मधून. हा call record होतोय, बरं का. कसं चाललंय?",
-      "nobody": "Hello! मी {name} बोलतेय, Jeffi Stores मधून. हा call record होतोय, बरं का. कसं चाललंय?",
+      "owner": "Hello! {owner} बोलताय ना, {business} मधून? मी {name} बोलतेय, Jeffi Stores मधून, सगळं मजेत असेल अशी आशा आहे. हा call record होतोय, बरं का.",
+      "business": "Hello! {business} ना? मी {name} बोलतेय, Jeffi Stores मधून, सगळं मजेत असेल अशी आशा आहे. हा call record होतोय, बरं का.",
+      "name": "Hello! {owner} बोलताय ना? मी {name} बोलतेय, Jeffi Stores मधून, सगळं मजेत असेल अशी आशा आहे. हा call record होतोय, बरं का.",
+      "nobody": "Hello! मी {name} बोलतेय, Jeffi Stores मधून, सगळं मजेत असेल अशी आशा आहे. हा call record होतोय, बरं का.",
       "again": "Hello! मी {name} बोलतेय परत, Jeffi Stores मधून. हा call record होतोय, बरं का. आत्ता वेळ आहे का बोलायला?",
       "called": "Hello! मी {name} बोलतेय, Jeffi Stores मधून. हा call record होतोय, बरं का. बोला ना, काय help हवीय?"
     },

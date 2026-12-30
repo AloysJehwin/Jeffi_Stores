@@ -1,10 +1,10 @@
 {
   "call": {
     "greeting": {
-      "owner": "Hello! {business} {owner} ಅವ್ರಲ್ವಾ? ನಾನು {name}, Jeffi Stores ಇಂದ. ಈ call record ಆಗ್ತಿದೆ, ಸುಮ್ನೆ ಹೇಳ್ದೆ ಅಷ್ಟೆ. ಹೇಗಿದೀರಾ?",
-      "business": "Hello! {business} ಅಲ್ವಾ? ನಾನು {name}, Jeffi Stores ಇಂದ. ಈ call record ಆಗ್ತಿದೆ, ಸುಮ್ನೆ ಹೇಳ್ದೆ ಅಷ್ಟೆ. ಹೇಗಿದೀರಾ?",
-      "name": "Hello! {owner} ಅವ್ರಲ್ವಾ? ನಾನು {name}, Jeffi Stores ಇಂದ. ಈ call record ಆಗ್ತಿದೆ, ಸುಮ್ನೆ ಹೇಳ್ದೆ ಅಷ್ಟೆ. ಹೇಗಿದೀರಾ?",
-      "nobody": "Hello! ನಾನು {name}, Jeffi Stores ಇಂದ. ಈ call record ಆಗ್ತಿದೆ, ಸುಮ್ನೆ ಹೇಳ್ದೆ ಅಷ್ಟೆ. ಹೇಗಿದೀರಾ?",
+      "owner": "Hello! {business} {owner} ಅವ್ರಲ್ವಾ? ನಾನು {name}, Jeffi Stores ಇಂದ, ಚೆನ್ನಾಗಿದೀರಾ ಅಂದ್ಕೋತೀನಿ. ಈ call record ಆಗ್ತಿದೆ, ಸುಮ್ನೆ ಹೇಳ್ದೆ ಅಷ್ಟೆ.",
+      "business": "Hello! {business} ಅಲ್ವಾ? ನಾನು {name}, Jeffi Stores ಇಂದ, ಚೆನ್ನಾಗಿದೀರಾ ಅಂದ್ಕೋತೀನಿ. ಈ call record ಆಗ್ತಿದೆ, ಸುಮ್ನೆ ಹೇಳ್ದೆ ಅಷ್ಟೆ.",
+      "name": "Hello! {owner} ಅವ್ರಲ್ವಾ? ನಾನು {name}, Jeffi Stores ಇಂದ, ಚೆನ್ನಾಗಿದೀರಾ ಅಂದ್ಕೋತೀನಿ. ಈ call record ಆಗ್ತಿದೆ, ಸುಮ್ನೆ ಹೇಳ್ದೆ ಅಷ್ಟೆ.",
+      "nobody": "Hello! ನಾನು {name}, Jeffi Stores ಇಂದ, ಚೆನ್ನಾಗಿದೀರಾ ಅಂದ್ಕೋತೀನಿ. ಈ call record ಆಗ್ತಿದೆ, ಸುಮ್ನೆ ಹೇಳ್ದೆ ಅಷ್ಟೆ.",
       "again": "Hello! ಮತ್ತೆ ನಾನೇ, {name}, Jeffi Stores ಇಂದ. ಈ call record ಆಗ್ತಿದೆ, ಸುಮ್ನೆ ಹೇಳ್ದೆ ಅಷ್ಟೆ. ಈಗ ಮಾತಾಡ್ಬೋದಾ?",
       "called": "Hello! Jeffi Stores ಇಂದ {name} ಮಾತಾಡ್ತಿದೀನಿ. ಈ call record ಆಗ್ತಿದೆ, ಸುಮ್ನೆ ಹೇಳ್ದೆ ಅಷ್ಟೆ. ಹೇಳಿ, ಏನ್ help ಬೇಕಿತ್ತು?"
     },

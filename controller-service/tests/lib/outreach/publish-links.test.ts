@@ -8,6 +8,7 @@ const h = vi.hoisted(() => ({
   sends: [] as { template: string; url: string }[],
   events: [] as { kind: string; data: any }[],
   outcome: {} as Record<string, unknown>,
+  bells: [] as any[],
 }))
 
 vi.mock('@controller/lib/outreach/whatsapp', () => ({
@@ -18,7 +19,10 @@ vi.mock('@controller/lib/outreach/whatsapp', () => ({
 }))
 vi.mock('@controller/lib/outreach/events', () => ({ recordEvent: async (_c: string, kind: string, o: { data?: unknown }) => void h.events.push({ kind, data: o?.data }) }))
 
-import { CLAIM_AFTER_MS, sendPublishLinks } from '@controller/lib/outreach/build/publish-links'
+vi.mock('@/lib/shared/admin-notify', () => ({ createAdminNotification: async (p: unknown) => void h.bells.push(p) }))
+vi.mock('@controller/lib/outreach/contacts', () => ({ getContact: async () => ({ business_name: 'Sample Bakes' }) }))
+
+import { alertLinksNotSent, CLAIM_AFTER_MS, sendPublishLinks } from '@controller/lib/outreach/build/publish-links'
 
 const URLS = { liveUrl: 'https://site-sample-bakes.example.com', claimUrl: 'https://ecom.example.com/claim/made-up-token' }
 const O = { actor: 'agent', callId: 'call-1' }
@@ -28,6 +32,7 @@ beforeEach(() => {
   h.sends = []
   h.events = []
   h.outcome = {}
+  h.bells = []
 })
 afterEach(() => vi.useRealTimers())
 
@@ -51,6 +56,9 @@ describe('sendPublishLinks', () => {
     expect(h.sends.map(s => s.template)).toEqual(['site_live'])
     expect(h.events).toHaveLength(1)
     expect(h.events[0].kind).toBe('publish_links_failed')
+    expect(h.bells).toHaveLength(1)
+    expect(h.bells[0]).toMatchObject({ type: 'outreach_links_failed', title: 'Live link not sent: Sample Bakes', severity: 'warning', entityId: 'c1' })
+    expect(h.bells[0].message).toContain('site_live: provider down')
   })
 
   it('records a claim link that failed later without the link itself', async () => {
@@ -60,6 +68,16 @@ describe('sendPublishLinks', () => {
     expect(h.events).toHaveLength(1)
     expect(h.events[0].data.failed).toEqual([{ template: 'claim', reason: 'failed', error: 'refused [claim link]' }])
     expect(JSON.stringify(h.events)).not.toContain('made-up-token')
+    expect(JSON.stringify(h.bells)).not.toContain('made-up-token')
+    expect(h.bells).toHaveLength(1)
+  })
+
+  it('a send that went rings no bell; links held over the template limit do', async () => {
+    await sendPublishLinks('c1', URLS, O)
+    await vi.advanceTimersByTimeAsync(CLAIM_AFTER_MS)
+    expect(h.bells).toEqual([])
+    await alertLinksNotSent('c1', 'template_limit')
+    expect(h.bells[0].message).toContain('held: template_limit')
   })
 
   it('sends only the live link when there is no claim link', async () => {

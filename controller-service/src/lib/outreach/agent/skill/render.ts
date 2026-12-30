@@ -1,7 +1,7 @@
 import { resolveRecipientLocale } from '@jeffi/i18n'
 import { SHOWCASE_TRIAL_DAYS } from '@/lib/showcase/types'
 import { aboutUsBlock } from '../../about-us'
-import { LANGUAGE_NAMES, LINES, PERSONA_NAMES, PERSONA_RULE, SPOKEN, factsBlock, isLanguage, istStamp, knownLines } from '../../prompt'
+import { LANGUAGE_NAMES, LINES, PERSONA_NAMES, PERSONA_RULE, SPOKEN, factsBlock, isLanguage, istStamp, knownLines, opensWithOffer } from '../../prompt'
 import { SAMPLE_CHAT, SHORT_CHAT } from '../../sample-chat'
 import type { OutreachLanguage } from '../../types'
 import { CONSENT_TOOLS } from '../consent'
@@ -221,34 +221,48 @@ const MISSING_WORDS: Record<string, string> = {
   style: 'a look or style they like',
 }
 
-/** Form questions: nobody has an answer ready on the phone, and the design does without. */
-const NOT_ON_A_CALL = ['audience', 'style']
+/** What a call asks when it is missing: the site cannot be made without it. The rest waits for WhatsApp. */
+const ON_A_CALL = ['whatTheyDo']
+/** Lead sources whose number is the business's public one. */
+const LISTINGS = ['google_maps', 'justdial', 'indiamart', 'open_map']
 
-/** What came with the lead, given as known, and the only details still to ask for. `has`: the tools the agent has; `short`: a call that asks one thing at most. */
-function onFileBlock(ctx: RenderContext, has: ReadonlySet<string>, short = false): string[] {
+/** What came with the lead, given as known (never asked, never read back), and the only details still to ask for; `has`: the tools the agent has. */
+function onFileBlock(ctx: RenderContext, has: ReadonlySet<string>): string[] {
   const f = ctx.onFile ?? {}
-  const rows = ([['What they do', f.whatTheyDo], ['City', f.city], ['Address', f.address], ['Hours', f.hours]] as const).filter(([, v]) => v).map(([k, v]) => `- ${k}: ${v}`)
+  const rows = ([['What they do', f.whatTheyDo], ['What they sell', f.highlights], ['City', f.city], ['Address', f.address], ['Location', f.location], ['Hours', f.hours]] as const).filter(([, v]) => v).map(([k, v]) => `- ${k}: ${v}`)
   const out = rows.length
     ? [
-        `- On file, from their listing or the lead list. Once they agree this is their business, treat these as known${has.has('addDetails') || has.has('startPreview') ? ': they go on the website as they are' : ''}, so never ask for any of them. ${short ? 'At most confirm one of them once, in passing, by its area or street' : 'At most check the address once, in a few words, by its area or street'}.${has.has('addDetails') ? ' When they correct one, call addDetails with what is right.' : ''}${has.has('requestChange') ? ' When they want one left off the website, call requestChange.' : ''}`,
+        `- On file, from their listing or the lead list. Once they agree this is their business, treat these as known${has.has('addDetails') || has.has('startPreview') ? ': they go on the website as they are' : ''}, so never ask for any of them and never read them back to confirm (not the hours, not the area or street, not what they sell).${has.has('addDetails') ? ' When they correct one, call addDetails with what is right.' : ''}${has.has('requestChange') ? ' When they want one left off the website, call requestChange.' : ''}`,
         ...rows,
       ]
     : []
   if (!ctx.missing || ctx.published || !has.has('addDetails')) return out
   const call = ctx.channel === 'voice'
-  const ask = [...(ctx.business ? [] : ['the name of their business']), ...ctx.missing.filter(k => !call || !NOT_ON_A_CALL.includes(k)).flatMap(k => MISSING_WORDS[k] ?? [])]
+  const words = (keys: string[]) => keys.flatMap(k => MISSING_WORDS[k] ?? [])
+  const name = ctx.business ? [] : ['the name of their business']
+  if (!call) {
+    const ask = [...name, ...words(ctx.missing)]
+    return [...out, ...contactLine(ctx, false), ask.length ? `- Not known yet: ${ask.join('; ')}. Ask only for these, one at a time, and leave out any they would rather not give.` : '- Nothing else is missing for the website; ask for nothing more.']
+  }
+  // On a call only what the site cannot be made without; everything else is asked on WhatsApp after it (the workflow's ask step).
+  const now = [...name, ...words(ctx.missing.filter(k => ON_A_CALL.includes(k)))]
+  const later = words(ctx.missing.filter(k => !ON_A_CALL.includes(k) && k !== 'contact'))
   return [
     ...out,
-    ...(ctx.missing.includes('contact') ? [`- Contact number for the website: the number ${ctx.channel !== 'voice' ? 'of this chat' : ctx.called ? 'they are calling from' : 'you called'}. Never ask for a number; ask once whether to show this one, then call addDetails with use_called_number true.`] : []),
-    ask.length
-      ? `- Not known yet: ${ask.join('; ')}. ${!call
-        ? 'Ask only for these, one at a time, and leave out any they would rather not give.'
-        : short
-        ? 'Ask about one of these at most on this call, the first that matters for the website (what they do comes first), as someone curious about their business; the rest is asked on WhatsApp after the call.'
-        : 'Find out two or three of these at most on this call, one at a time, as someone curious about their business, not as a form; the rest can follow on WhatsApp.'}`
-      : '- Nothing else is missing for the website; ask for nothing more.',
-    ...(call ? ['- Whatever a step below says, on a call never ask who their customers are, which style they like or for an email, and never ask what to change on a website they have not opened yet.'] : []),
+    ...contactLine(ctx, true),
+    now.length
+      ? `- Not known yet and needed for the website: ${now.join('; ')}. Ask for ${now.length > 1 ? 'these one at a time' : 'it'}, as someone curious about their business, and nothing else.`
+      : '- Everything the website needs is known: ask for nothing on this call.',
+    ...(later.length ? [`- Asked on WhatsApp after the call, never on it: ${later.join('; ')}.`] : []),
+    '- Whatever a step below says, on a call never ask who their customers are, which style they like, for an email or a number, and never ask what to change on a website they have not opened yet.',
   ]
+}
+
+/** On a call: a number from their public listing is given; any other is asked once, whether to show the one we called. */
+function contactLine(ctx: RenderContext, call: boolean): string[] {
+  if (!ctx.missing?.includes('contact')) return []
+  if (call && LISTINGS.includes(String(ctx.source ?? ''))) return ['- Contact number for the website: the number you called, from their public listing. It is given: never ask about it.']
+  return [`- Contact number for the website: the number ${!call ? 'of this chat' : ctx.called ? 'they are calling from' : 'you called'}. Never ask for a number; ask once whether to show this one, then call addDetails with use_called_number true.`]
 }
 
 /** How their yes to WhatsApp is kept: the send takes it along, and an agent that sends nothing records it. */
@@ -324,8 +338,9 @@ function voicePrompt(skill: ParsedSkill, ctx: RenderContext): string {
     `- Do not volunteer that you are an AI. If the person sincerely asks whether you are a person, a bot or an AI, say truthfully: "${L.aiAnswer}" Never claim to be human.`,
     '- The greeting already said the call may be recorded so we get their details right. Say it again only if asked.',
   ].join('\n')
-  const short = skill.meta.opening === 'offer'
-  const state = shopper(ctx) || ownerAud(ctx) ? [consentLine(ctx, has)] : [consentLine(ctx, has), siteLine(ctx, has), ...pastLines(ctx), ...siteLanguageLine(ctx, has), ...knownBlock(ctx), ...onFileBlock(ctx, has, short)]
+  // A Showcase lead's call is the short one even when its skill text lacks `opening: offer` (prompt.ts opensWithOffer).
+  const short = opensWithOffer(skill.meta.opening, skill.meta.name, ownerAud(ctx) ? 'owner' : null)
+  const state = shopper(ctx) || ownerAud(ctx) ? [consentLine(ctx, has)] : [consentLine(ctx, has), siteLine(ctx, has), ...pastLines(ctx), ...siteLanguageLine(ctx, has), ...knownBlock(ctx), ...onFileBlock(ctx, has)]
   const steps = skillText(skill, 'voice', ctx)
   const continuing = ctx.cutOff ? cutOffBlock(ctx.cutOff) : ctx.continuing ? 'You have spoken with them before (a call back or a language switch). Pick up where things stand below; do not restart the pitch.\n\n' : ''
   const knowsUs = aboutUs(skill, ctx, has).map(b => `${b}\n\n`).join('')

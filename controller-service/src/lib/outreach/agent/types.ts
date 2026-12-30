@@ -471,7 +471,7 @@ export interface RenderContext {
   published: boolean
   known: KnownBrief
   /** What came with the lead (its listing or list row) and nobody has said yet: it goes on their site as it is. */
-  onFile?: { whatTheyDo?: string; city?: string; address?: string; hours?: string }
+  onFile?: { whatTheyDo?: string; city?: string; address?: string; hours?: string; highlights?: string; location?: string }
   /** What their site still lacks, in the order to ask (build/brief.ts missingOf). */
   missing?: readonly string[]
   /** The tools this call has; not given: the skill's own list. */
