@@ -7,10 +7,11 @@ export * from './auth'
 
 type Handler = (req: NextRequest, ctx: { params: Promise<any> }) => Promise<Response>
 
-export function mount(app: FastifyInstance, method: HTTPMethods, path: string, handler: Handler) {
+export function mount(app: FastifyInstance, method: HTTPMethods, path: string, handler: Handler, opts: { bodyLimit?: number } = {}) {
   app.route({
     method,
     url: path,
+    ...opts,
     handler: async (req: FastifyRequest, reply: FastifyReply) => {
       const c = req.claims
       if (!c?.internal) return reply.code(403).send({ error: 'forbidden', message: 'Internal calls only' })
