@@ -13,7 +13,8 @@ metadata:
 spec:
   # No replicas: the HPA below owns the count; a fixed value would reset it on every deploy.
   revisionHistoryLimit: 5
-  strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  # At least 2 pods (HPA): a release replaces one at a time, with no extra pod on the core.
+  strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 1, maxSurge: 0 } }
   selector: { matchLabels: { app: controller-service, jeffi.io/tenant: jeffi-stores } }
   template:
     metadata:
