@@ -168,7 +168,7 @@ export default function SkillDetail({ id, existingSlugs, onBack, onChanged }: { 
           <p className="mt-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-700">
             {t('outreach.detail.builtinNewer', { builtin: d.builtinNewer.builtin ?? '', current: d.builtinNewer.current ?? '' })}
             {canWrite && (
-              <button type="button" className="ml-2 font-medium underline" onClick={() => { setDraft(d.builtinNewer!.content); setAdding(true); setTab('overview') }}>
+              <button type="button" className="ms-2 font-medium underline" onClick={() => { setDraft(d.builtinNewer!.content); setAdding(true); setTab('overview') }}>
                 {t('outreach.detail.takeBuiltin')}
               </button>
             )}

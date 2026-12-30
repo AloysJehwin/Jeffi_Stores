@@ -6,6 +6,7 @@ import * as steps from '../../build/steps'
 import { getContact } from '../../contacts'
 import { nameOf, personSaid, tradeOf } from '../../lead-facts'
 import { InvalidTransitionError, transition } from '../../state'
+import { wishOnly } from '../../agent/wish'
 import { currentRunLog } from '../run-log'
 import { at, callTool, errText, minutesOf } from './shared'
 import type { NodeExecutor } from './types'
@@ -300,11 +301,13 @@ export const showcasePreview: NodeExecutor = {
 /** One change to the contact's site (build.requestChange): into the design while it runs, else applied to the page. */
 export const showcaseChange: NodeExecutor = {
   async execute(ctx) {
-    const instruction = str(ctx.config.instruction, 300)
-    if (instruction.length < 3) return { kind: 'next', port: 'failed', output: { ok: false, error: 'no_instruction' } }
+    // The order alone reaches the site; an agent's remark ("the owner approved the preview…") stays in the output as a note.
+    const { wish: instruction, note } = wishOnly(str(ctx.config.instruction, 300))
+    const noted = note ? { note } : {}
+    if (instruction.length < 3) return { kind: 'next', port: 'failed', output: { ok: false, error: 'no_instruction', ...noted } }
     try {
       const r = await build.requestChange(ctx.contact.id, instruction, { unlimited: !!ctx.testRecipient })
-      return { kind: 'next', port: r.ok ? 'done' : 'failed', output: { ok: r.ok, summary: r.summary, ...(r.error ? { error: r.error } : {}) } }
+      return { kind: 'next', port: r.ok ? 'done' : 'failed', output: { ok: r.ok, summary: r.summary, ...(r.error ? { error: r.error } : {}), ...noted } }
     } catch (e) {
       return { kind: 'next', port: 'failed', output: { ok: false, error: errText(e) } }
     }

@@ -192,7 +192,7 @@ const TOOLS: Record<string, Upgrade> = {
     resend: ai('resend', 'true only when they say they cannot find the preview they were sent', 'boolean', false),
   }),
   getSiteStatus: tool('getSiteStatus', 'showcase', { resource: 'site', operation: 'get' }),
-  requestChange: tool('requestChange', 'showcase', { resource: 'site', operation: 'update', instruction: ai('instruction', 'What they want changed on the website, in English') }),
+  requestChange: tool('requestChange', 'showcase', { resource: 'site', operation: 'update', instruction: ai('instruction', 'Only the change, as an order to the site, in English; never a remark about how the call went') }),
   // Contacts
   getLead: tool('getLead', 'contacts', { operation: 'get' }),
   updateLead: tool('updateLead', 'contacts', {
