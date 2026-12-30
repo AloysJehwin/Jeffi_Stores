@@ -44,10 +44,11 @@ async function send(to: string, subject: string, html: string, templateName: str
 /** The words for whoever the mail is addressed to: their account's language, else the store's. The store's region
  *  gives the amounts (its currency, sign and digits) and, abroad, the neutral wording; amounts, units and the store's
  *  country read there as on the paper itself. */
-async function recipient(email: string) {
+async function recipient(email: string, storeLocale?: string | null) {
   let locale: Locale = DEFAULT_LOCALE
   try {
-    locale = documentLocale((await queryOne<LocaleFields>(`SELECT ${localeColumns('LOWER(email) = LOWER($1)')}`, [email])) ?? {})
+    locale = storeLocale !== undefined ? documentLocale({ store_locale: storeLocale })
+      : documentLocale((await queryOne<LocaleFields>(`SELECT ${localeColumns('LOWER(email) = LOWER($1)')}`, [email])) ?? {})
   } catch {
     // A mail is never lost over its language.
   }
@@ -178,4 +179,15 @@ export async function sendPOReceiveNotificationEmail(
     <table class="rows"><thead><tr><th>${t('mail.product')}</th><th style="text-align:right">${t('mail.qtyReceived')}</th><th style="text-align:right">${t('mail.unitCost')}</th></tr></thead><tbody>${rows}</tbody></table>
     <p style="margin-top:20px">${t('mail.poReceive.thanks')}</p>`, { phone: true })
   return send(toEmail, t('mail.poReceive.subject', { number: poNumber, status: statusLabel }), html, 'po_receive', { poNumber, grnNumber, newStatus, supplierName, locale })
+}
+
+/** A note to the store's own team (a supplier's shipment), in the store's language: what happened and where to look. */
+export async function sendStoreMail(
+  toEmail: string, storeLocale: string | null, title: string, message: string, link: string, templateName: string, metadata: Record<string, unknown>
+): Promise<Result> {
+  const to = await recipient(toEmail, storeLocale)
+  const { html } = await shell(to, to.t('shipments.mail.kicker'), esc(title), `
+    <p>${esc(message)}</p>
+    <div class="cta"><a href="${esc(link)}" class="button" style="color:#ffffff;">${to.t('shipments.mail.open')}</a></div>`)
+  return send(toEmail, title, html, templateName, { ...metadata, locale: to.locale })
 }
