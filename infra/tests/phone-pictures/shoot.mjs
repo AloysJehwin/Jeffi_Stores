@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Photographs walks/<app>.json at phone width, for .github/workflows/phone-pictures.yml:
-//   node tests/phone-pictures/shoot.mjs admin        (or: controller portal)
-// Writes phone-out/<walk>/*.png and phone-out/<walk>/shots.json, in the form of scripts/razer/box-shots.mjs. A walk that
+//   node infra/tests/phone-pictures/shoot.mjs admin        (or: controller portal)
+// Writes phone-out/<walk>/*.png and phone-out/<walk>/shots.json, in the form of infra/scripts/razer/box-shots.mjs. A walk that
 // fails is a line in the log; the others go on and the exit code stays 0.
 import fs from 'node:fs'
 import path from 'node:path'
@@ -52,7 +52,7 @@ const all = []
 for (const app of apps) {
   const context = await browser.newContext({
     viewport: { width: W, height: 812 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, userAgent: UA,
-    locale: 'en-IN', timezoneId: 'Asia/Kolkata', storageState: `tests/ui-output/${app.replace('-abroad', '')}-state.json`,
+    locale: 'en-IN', timezoneId: 'Asia/Kolkata', storageState: `infra/tests/ui-output/${app.replace('-abroad', '')}-state.json`,
   })
   // The admin's first-visit tour would cover half the page.
   await context.route(/\/api\/admin\/tours(\?|$)/, r => (r.request().method() === 'GET' ? r.fulfill({ json: { progress: {}, autoStart: false } }) : r.continue()))

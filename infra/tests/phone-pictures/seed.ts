@@ -1,8 +1,8 @@
 /* eslint-disable no-console */
 // Made-up rows for the phone pictures (.github/workflows/phone-pictures.yml): each page of walks/*.json gets something
-// to show. Test databases only, after scripts/seed-test-db.sql, seed-plans.sql and seed-provider-registry.sql. A second
+// to show. Test databases only, after infra/scripts/seed-test-db.sql, seed-plans.sql and seed-provider-registry.sql. A second
 // run adds only what is missing. With --sessions it also signs in the admin, the controller and the portal's owner.
-//   npx tsx --tsconfig tests/responsive/tsconfig.sweep.json tests/phone-pictures/seed.ts [--sessions]
+//   npx tsx --tsconfig infra/tests/responsive/tsconfig.sweep.json infra/tests/phone-pictures/seed.ts [--sessions]
 import fs from 'node:fs'
 import path from 'node:path'
 import { Pool } from 'pg'

@@ -1,5 +1,5 @@
 # Throwaway, on branch claude/phone-pictures only (never merged): the admin's, the controller's and the owner portal's
-# pages at phone width, on made-up rows. tests/phone-pictures has the rows (seed.ts), the walks and the driver (shoot.mjs).
+# pages at phone width, on made-up rows. infra/tests/phone-pictures has the rows (seed.ts), the walks and the driver (shoot.mjs).
 name: Phone pictures
 on:
   push:
@@ -77,13 +77,13 @@ jobs:
       - name: Schema, made-up rows, sessions
         run: |
           set -uo pipefail
-          for f in $(node scripts/db-files.mjs platform) $(node scripts/db-files.mjs control-plane); do
+          for f in $(node infra/scripts/db-files.mjs platform) $(node infra/scripts/db-files.mjs control-plane); do
             psql "$DATABASE_URL" -q -f "$f" >/dev/null 2>"$RUNNER_TEMP/psql.err" || echo "::warning::$f: $(head -c 300 "$RUNNER_TEMP/psql.err")"
           done
-          for f in scripts/seed-test-db.sql controller-service/database/seeds/seed-plans.sql controller-service/database/seeds/seed-provider-registry.sql; do
+          for f in infra/scripts/seed-test-db.sql controller-service/database/seeds/seed-plans.sql controller-service/database/seeds/seed-provider-registry.sql; do
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f "$f"
           done
-          npx tsx --tsconfig tests/responsive/tsconfig.sweep.json tests/phone-pictures/seed.ts --sessions
+          npx tsx --tsconfig infra/tests/responsive/tsconfig.sweep.json infra/tests/phone-pictures/seed.ts --sessions
           (cd messaging-service && MESSAGING_DATABASE_URL="$DATABASE_URL" node --import tsx scripts/seed-catalog.ts | tail -3)
       - name: Start ${{ matrix.app }} and take the pictures
         timeout-minutes: 15
@@ -108,12 +108,12 @@ jobs:
           # A redirect names the host without its port, as on live: port 80 leads to the app too.
           sudo iptables -t nat -A OUTPUT -d 127.0.0.1 -p tcp --dport 80 -j REDIRECT --to-ports ${{ matrix.port }}
           sudo ip6tables -t nat -A OUTPUT -d ::1 -p tcp --dport 80 -j REDIRECT --to-ports ${{ matrix.port }} || true
-          node tests/phone-pictures/shoot.mjs ${{ matrix.walks }} | tee shots.log
+          node infra/tests/phone-pictures/shoot.mjs ${{ matrix.walks }} | tee shots.log
           # The same shop as one in the United States: its country is kept for 30 seconds.
           if [ "${{ matrix.app }}" = storefront ]; then
             abroad
             sleep 35
-            node tests/phone-pictures/shoot.mjs storefront-abroad | tee -a shots.log
+            node infra/tests/phone-pictures/shoot.mjs storefront-abroad | tee -a shots.log
           fi
       - if: always()
         name: Logs, with the app's last lines when something failed
