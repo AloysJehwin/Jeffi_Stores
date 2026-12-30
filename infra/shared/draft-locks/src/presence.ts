@@ -71,6 +71,10 @@ export interface DraftListRow {
   resourceId: string
   label: string
   editHref: string
+  /** The entity a branch draft edits; the draft's own id for a never-published entity. */
+  ref: string | null
+  /** Fields a branch draft changed; null where the type doesn't say. */
+  changes: number | null
   lock: DraftLock | null
   updatedAt: string | null
 }
@@ -84,10 +88,10 @@ const LIST_SELECT = `
 export async function draftLabels(c: SqlClient, rows: { resourceType: DraftResourceType; resourceId: string }[]) {
   const byType = new Map<DraftResourceType, string[]>()
   for (const r of rows) byType.set(r.resourceType, [...(byType.get(r.resourceType) ?? []), r.resourceId])
-  const out = new Map<string, { label: string; ref: string | null }>()
+  const out = new Map<string, { label: string; ref: string | null; changes: number | null }>()
   for (const [type, ids] of byType) {
     const res = await q(c, DRAFT_RESOURCES[type].labelSql, DRAFT_RESOURCES[type].labelSql.includes('$1') ? [ids] : [])
-    for (const r of res.rows) out.set(`${type}:${r.id}`, { label: r.label ?? DRAFT_RESOURCES[type].label, ref: r.ref ?? null })
+    for (const r of res.rows) out.set(`${type}:${r.id}`, { label: r.label ?? DRAFT_RESOURCES[type].label, ref: r.ref ?? null, changes: r.changes ?? null })
   }
   return out
 }
@@ -99,12 +103,12 @@ export const isDraftListSort = (k: string | null | undefined): k is DraftListSor
 
 /**
  * The drafts dashboard. `mine` = locks the admin holds, `all` = every held lock, `unclaimed` =
- * drafts nobody holds (no lock row yet, or released). `types` limits to what the caller may read.
+ * drafts nobody holds (no lock row yet, or released), `every` = `all` and `unclaimed` together. `types` limits to what the caller may read.
  */
 export async function listDrafts(
   c: SqlClient,
   opts: {
-    scope: 'mine' | 'all' | 'unclaimed'
+    scope: 'mine' | 'all' | 'unclaimed' | 'every'
     adminId: string
     types: DraftResourceType[]
     limit: number
@@ -116,8 +120,9 @@ export async function listDrafts(
 ): Promise<{ rows: DraftListRow[]; total: number }> {
   const hasScope = opts.hasScope ?? defaultHasScope
   if (!opts.types.length) return { rows: [], total: 0 }
-  let base: { resourceType: DraftResourceType; resourceId: string; lock: DraftLock | null; updatedAt: string | null }[] = []
-  if (opts.scope === 'unclaimed') {
+  type Base = { resourceType: DraftResourceType; resourceId: string; lock: DraftLock | null; updatedAt: string | null }
+  const unclaimed = async (): Promise<Base[]> => {
+    const out: Base[] = []
     for (const type of opts.types) {
       const r = await q(c, 
         `SELECT d.id, d.updated_at FROM (${DRAFT_RESOURCES[type].listSql}) d
@@ -128,7 +133,7 @@ export async function listDrafts(
       const open = await q(c, `${LIST_SELECT} WHERE l.resource_type = $1 AND l.closed_at IS NULL AND l.owner_admin_id IS NULL`, [type])
       const released = new Map(open.rows.map(row => [row.resource_id, toLock(row, hasScope)]))
       for (const row of r.rows) {
-        base.push({
+        out.push({
           resourceType: type,
           resourceId: row.id,
           lock: released.get(row.id) ?? null,
@@ -136,16 +141,23 @@ export async function listDrafts(
         })
       }
     }
-    base.sort((a, b) => String(b.updatedAt ?? '').localeCompare(String(a.updatedAt ?? '')))
-  } else {
+    return out
+  }
+  const held = async (mine: boolean): Promise<Base[]> => {
     const r = await q(c, 
       `${LIST_SELECT} WHERE l.closed_at IS NULL AND l.resource_type = ANY($1::text[])
-          AND ${opts.scope === 'mine' ? 'l.owner_admin_id = $2' : 'l.owner_admin_id IS NOT NULL AND $2::uuid IS NOT NULL'}
+          AND ${mine ? 'l.owner_admin_id = $2' : 'l.owner_admin_id IS NOT NULL AND $2::uuid IS NOT NULL'}
         ORDER BY l.last_active_at DESC`,
       [opts.types, opts.adminId]
     )
-    base = r.rows.map(row => ({ resourceType: row.resource_type, resourceId: row.resource_id, lock: toLock(row, hasScope), updatedAt: null }))
+    return r.rows.map(row => ({ resourceType: row.resource_type, resourceId: row.resource_id, lock: toLock(row, hasScope), updatedAt: null }))
   }
+  const recent = (b: Base) => String(b.lock?.lastActiveAt ?? b.updatedAt ?? '')
+  let base: Base[]
+  if (opts.scope === 'unclaimed') base = (await unclaimed()).sort((a, b) => String(b.updatedAt ?? '').localeCompare(String(a.updatedAt ?? '')))
+  // Every draft: held ones and the ones nobody holds, most recently active first.
+  else if (opts.scope === 'every') base = [...(await held(false)), ...(await unclaimed())].sort((a, b) => recent(b).localeCompare(recent(a)))
+  else base = await held(opts.scope === 'mine')
   const total = base.length
   let allNames: Awaited<ReturnType<typeof draftLabels>> | null = null
   if (opts.sort) {
@@ -180,6 +192,8 @@ export async function listDrafts(
         ...p,
         label: meta?.label ?? def.label,
         editHref: def.editHref(p.resourceId, meta?.ref),
+        ref: meta?.ref ?? null,
+        changes: meta?.changes ?? null,
         updatedAt: p.updatedAt ?? p.lock?.lastActiveAt ?? null,
       }
     }),
