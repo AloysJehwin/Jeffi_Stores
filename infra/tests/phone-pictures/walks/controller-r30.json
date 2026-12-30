@@ -58,5 +58,17 @@
     "shot": "list"
    }
   ]
+ },
+ {
+  "name": "r30-workflows-kpis-1440",
+  "path": "/workflows?tab=kpis",
+  "do": [
+   {
+    "wait": 3500
+   },
+   {
+    "shot": "list"
+   }
+  ]
  }
 ]

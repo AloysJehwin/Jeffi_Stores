@@ -63,6 +63,8 @@ async function settle(page) {
     const imgs = [...document.images]
     imgs.forEach(i => { i.loading = 'eager' })
     await Promise.race([Promise.all(imgs.map(i => (i.complete ? null : new Promise(r => { i.addEventListener('load', r); i.addEventListener('error', r) })))), new Promise(r => setTimeout(r, 15_000))])
+    // Loaded is not drawn yet: a large picture decodes later, and the shot had an empty box.
+    await Promise.race([Promise.all(imgs.map(i => i.decode().catch(() => null))), new Promise(r => setTimeout(r, 15_000))])
     await document.fonts.ready
     window.scrollTo(0, 0)
   })

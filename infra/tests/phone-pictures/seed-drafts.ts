@@ -13,6 +13,9 @@ type H = {
   idOf: (sql: string, args?: unknown[]) => Promise<string>
 }
 
+// The write scopes of every kind of draft.
+const EDITOR = ['products', 'brands', 'categories', 'inventory', 'invoices', 'quotations', 'coupons', 'campaigns', 'mailer', 'settings', 'business_rfqs', 'google_ads_campaigns', 'meta_ads_campaigns'].map(s => `${s}:write`)
+
 export default async function seedDrafts({ add, id, J, ago, day, r2, extra, idOf }: H) {
   const me = await idOf(`SELECT id FROM admins WHERE role = 'super_admin' ORDER BY created_at LIMIT 1`)
   const one = id(1003)
@@ -22,8 +25,8 @@ export default async function seedDrafts({ add, id, J, ago, day, r2, extra, idOf
     { id: id(1002), email: 'test-colleague-two@example.com', first_name: 'Test Colleague With a Longer Name', last_name: 'Two', user_type: 'customer', created_at: ago(150) },
   ])
   await add('admins', [
-    { id: one, user_id: id(1001), role: 'admin', scopes: J(['*']), is_active: true, created_at: ago(200) },
-    { id: two, user_id: id(1002), role: 'admin', scopes: J(['*']), is_active: true, created_at: ago(150) },
+    { id: one, user_id: id(1001), role: 'admin', scopes: J(EDITOR), is_active: true, created_at: ago(200) },
+    { id: two, user_id: id(1002), role: 'admin', scopes: J(EDITOR), is_active: true, created_at: ago(150) },
   ])
   const lock = (type: string, n: number, owner: string, started: number, active: number): Row => ({
     resource_type: type, resource_id: id(n), owner_admin_id: owner, started_by_admin_id: owner, started_at: ago(started), acquired_at: ago(started), last_active_at: ago(active), updated_at: ago(active),

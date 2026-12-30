@@ -59,11 +59,16 @@
     "wait": 3000
    },
    {
-    "tap": "Update status",
-    "or": [
-     "More actions",
-     "Update status"
-    ]
+    "to": "text=Late"
+   },
+   {
+    "tap": "css=[data-card] .rounded-xl [aria-label=\"More actions\"]"
+   },
+   {
+    "wait": 400
+   },
+   {
+    "tap": "Update status"
    },
    {
     "wait": 800
@@ -100,6 +105,30 @@
    },
    {
     "shot": "card"
+   }
+  ]
+ },
+ {
+  "name": "r30-suppliers-overview-1280",
+  "path": "/suppliers?tab=overview",
+  "do": [
+   {
+    "wait": 3000
+   },
+   {
+    "shot": "tabs"
+   }
+  ]
+ },
+ {
+  "name": "r30-suppliers-overview-1440",
+  "path": "/suppliers?tab=overview",
+  "do": [
+   {
+    "wait": 3000
+   },
+   {
+    "shot": "tabs"
    }
   ]
  }

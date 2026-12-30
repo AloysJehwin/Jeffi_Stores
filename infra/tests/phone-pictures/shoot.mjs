@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
 import { walksOf, walkPage } from '../../scripts/razer/box-steps.mjs'
 
-const HOSTS = { documents: 'http://localhost:3102', admin: 'http://admin.localhost:3011', controller: 'http://controller.localhost:3013', portal: 'http://ecom.localhost:3013', storefront: 'http://localhost:3010', 'storefront-abroad': 'http://localhost:3010', 'business-abroad': 'http://localhost:3012' }
+const HOSTS = { documents: 'http://purchaseorder.localhost:3102', admin: 'http://admin.localhost:3011', controller: 'http://controller.localhost:3013', portal: 'http://ecom.localhost:3013', storefront: 'http://localhost:3010', 'storefront-abroad': 'http://localhost:3010', 'business-abroad': 'http://localhost:3012' }
 const OUT = 'phone-out'
 const W = 375
 // The phone of box-shots.mjs.
