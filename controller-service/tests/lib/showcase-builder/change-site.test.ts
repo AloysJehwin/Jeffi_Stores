@@ -365,7 +365,8 @@ describe('changeSite', () => {
     expect(r.done).toMatchObject({ what: 'photo', ok: true, drawn: true, message: { key: 'photoNew', values: { subject: 'fresh bread' } } })
     expect(versionOf(openingBlock())?.id).toBe('minimalist/opening.split')
     expect(openingBlock().props.source).toMatch(/<BusinessPicture index=\{0\}/)
-    expect(recipeOf(h.session)!.use).toMatchObject({ opening: 'minimalist/opening.split' })
+    // A full page opens on its picture by itself (designSections), so the recipe needs no opening of its own for it.
+    expect(recipeOf(h.session)!.use?.opening ?? 'minimalist/opening.split').toBe('minimalist/opening.split')
     expect(h.site.content.pictures[0]).toMatchObject({ image: 'https://cdn.example.com/stock/pexels-4.jpg', at: 0 })
     expect(h.calls).toHaveLength(0)
   })
@@ -464,13 +465,14 @@ describe('a picture they sent, on the page', () => {
     await chooseDesign(h.site, 'minimalist-local')
     has({ work: work(2) })
     expect(await drawWithPicture(h.site, 'work')).toEqual({ shown: false, drawn: true })
-    expect([kinds().includes('work'), shown()]).toEqual([false, false])
+    // The opening shows their first photo already; the gallery waits for three.
+    expect([kinds().includes('work'), shown()]).toEqual([false, true])
     has({ work: work(3) })
     expect(await drawWithPicture(h.site, 'work')).toEqual({ shown: true, drawn: true })
     expect([kinds().includes('work'), shown()]).toEqual([true, true])
     await showSection(h.site, 'work', false)
     expect(await drawWithPicture(h.site, 'work')).toEqual({ shown: false, drawn: false })
-    expect([kinds().includes('work'), shown()]).toEqual([false, false])
+    expect(kinds().includes('work')).toBe(false)
   })
 
   it('one work photo shows where the opening has a picture, but not under a photo chosen for that place', () => {

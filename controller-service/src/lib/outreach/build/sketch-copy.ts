@@ -1,4 +1,5 @@
 import { createHash } from 'crypto'
+import { kindInWords } from '@/lib/site/themes/showcase/trades'
 import type { UiStyleId } from '@/lib/site/studio/ui-styles'
 import type { ShowcaseStat } from '@/lib/showcase/types'
 import type { OutreachBrief } from './brief'
@@ -316,7 +317,7 @@ const KIND_STYLES: UiStyleId[][] = [
 const DEFAULT_STYLES: UiStyleId[] = ['soft', 'crafted', 'minimalist']
 
 /** The styles that suit the kind of business in `text` (a default set when it is no known kind). */
-export const stylesFor = (text: string): UiStyleId[] => KIND_STYLES[kindIndex(text)] ?? DEFAULT_STYLES
+export const stylesFor = (text: string): UiStyleId[] => kindInWords(text)?.looks ?? KIND_STYLES[kindIndex(text)] ?? DEFAULT_STYLES
 
 /** One of the fitting styles, fixed for this seed (the lead's id), so neighbouring shops of one kind are not all alike. */
 export function uiStyleFor(text: string, seed: string): UiStyleId {
@@ -335,6 +336,9 @@ export const kindPalette = (text: string): string | null => kindOf(text)?.palett
 export function photoQueries(category: string | null | undefined, whatTheyDo: string | undefined): string[][] | null {
   const cat = categoryName(category)
   const what = clean(whatTheyDo)
+  // The Showcase kinds first (themes/showcase/trades.ts): a sweet shop searches sweets, not a bakery's bread.
+  const named = kindInWords(what) ?? kindInWords(cat)
+  if (named) return named.photos.map(q => [...q])
   const kind = kindOf(kindText(category, what))
   if (kind) {
     const p = kind.photos

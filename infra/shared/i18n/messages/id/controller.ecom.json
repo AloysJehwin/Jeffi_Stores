@@ -5244,7 +5244,9 @@
         "photoNotShown": "{kept, select, yes {Foto disimpan, tetapi desain ini tidak menampilkan foto di paling atas.} other {Desain ini tidak menampilkan foto di paling atas.}}",
         "photoAbsent": "Pembuka tidak menampilkan foto.",
         "photoWork": "Pembuka menampilkan foto karya pertama Anda. Foto ini ikut berubah mengikuti foto karya Anda di detail Anda.",
-        "photoOut": "{next, select, yes {Foto itu dikeluarkan. Pembuka sekarang menampilkan foto berikutnya.} other {Foto pembuka dikeluarkan.}}"
+        "photoOut": "{next, select, yes {Foto itu dikeluarkan. Pembuka sekarang menampilkan foto berikutnya.} other {Foto pembuka dikeluarkan.}}",
+        "photosAdded": "{many, select, yes {{count} foto lagi tentang “{subject}” ditambahkan ke situs Anda.} other {Satu foto lagi tentang “{subject}” ditambahkan ke situs Anda.}}",
+        "photosNone": "Tidak ada lagi foto yang cocok tentang “{subject}”. Kirim foto Anda sendiri dan foto itu akan dipasang."
       }
     }
   },

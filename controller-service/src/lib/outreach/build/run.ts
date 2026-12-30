@@ -8,6 +8,7 @@ import { recipeOf } from '@controller/lib/showcase-builder/design'
 import { firstDesign } from '@controller/lib/showcase-builder/pick'
 import { startShowcaseStudio } from '@controller/lib/showcase-builder/studio'
 import { writeWords } from '@controller/lib/showcase-builder/write-words'
+import { checkTrade } from '@controller/lib/showcase-builder/trade-check'
 import { getStudioSession, getStudioSessionById, type StudioSession } from '@controller/lib/site-studio/sessions'
 import { siteHolderId } from '../claim'
 import { getContact } from '../contacts'
@@ -42,7 +43,7 @@ export async function pushPage(site: ShowcaseSiteRow, session: StudioSession | n
 export async function checkPage(contactId: string, siteId: string, session: StudioSession): Promise<{ session: StudioSession; report: QaReport | null }> {
   const qa = await qaShowcasePage(session, await getShowcaseById(siteId).catch(() => null))
   if (!qa) return { session, report: null }
-  if (qa.report.found) await recordEvent(contactId, 'build_qa', { actor: 'build', data: { ...qa.report } }).catch(() => {})
+  if (qa.report.found || qa.report.left.length) await recordEvent(contactId, 'build_qa', { actor: 'build', data: { ...qa.report } }).catch(() => {})
   if (!qa.report.fixed) return { session, report: qa.report }
   const fresh = await getShowcaseById(siteId)
   if (fresh) await pushPage(fresh, qa.session)
@@ -79,6 +80,11 @@ async function runOnce(contactId: string): Promise<RunResult> {
   const keep = kind === 'follow_up' ? { fresh: true, keep: readBuild(contact.extra).ownWords ?? [] } : {}
   const w = await runStudioWithModel(outreachModel(), async () => writeWords((await getShowcaseById(site.id)) ?? site, { notes, ...keep }))
   if (!w.ok) return { ok: false, kind, error: w.error, spentInr: await spent(), ...(w.code === 'ai_down' ? { aiDown: true } : {}) }
+  // Once, on the first build: the words and pictures checked against the kind of business, one repair (trade-check.ts).
+  if (kind === 'first') {
+    const tc = await runStudioWithModel(outreachModel(), () => checkTrade(w.site, { pictures: s => import('./sketch-content').then(m => m.sitePictures(s)) }))
+    if (tc.fixed.length) await recordEvent(contactId, 'build_qa', { actor: 'build', data: { trade: tc } }).catch(() => {})
+  }
   // The services and questions the words brought can change which versions the design shows; then the checks.
   const redrawn = await redraw(w.site.id)
   const after = await getStudioSessionById(session.id)

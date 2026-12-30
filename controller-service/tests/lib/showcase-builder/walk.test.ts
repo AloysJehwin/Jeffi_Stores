@@ -130,7 +130,7 @@ import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
 import { callEstimateInr, USD_INR } from '@/lib/site/studio/cost'
 import { mergeBrief } from '@controller/lib/outreach/build'
 import { AI_PICTURE_CAP } from '@controller/lib/outreach/build/sketch-content'
-import { SHOWCASE_SITE_BUDGET_INR } from '@controller/lib/showcase-builder/budget'
+import { SHOWCASE_BUILD_LIMIT_INR, SHOWCASE_SITE_BUDGET_INR } from '@controller/lib/showcase-builder/budget'
 import { recipeOf } from '@controller/lib/showcase-builder/design'
 import { designStateOf, runDesignAction } from '@controller/lib/showcase-builder/design-actions'
 import { publishOwnerShowcase } from '@controller/lib/showcase-builder/publish'
@@ -216,9 +216,10 @@ describe('the walk from the call to the live page', () => {
     expect(h.site.theme).toEqual(normalizeTheme(h.session.theme ?? h.session.direction?.theme ?? null))
     expect(look()).toEqual(portal)
 
-    // Two AI calls in all, both in the words run (the brief check and the words); with every AI picture a site may
-    // ever get on top, still well inside its ₹50.
-    expect(h.calls).toEqual({ words: 2 })
+    // Three AI calls in all, all in the words run (the brief check, the words and the one trade check); with every AI
+    // picture a site may ever get on top, still well inside its ₹50, and the build inside its own limit.
+    expect(h.calls).toEqual({ words: 3 })
+    expect(h.inr.words).toBeLessThanOrEqual(SHOWCASE_BUILD_LIMIT_INR)
     expect(h.db.events.map((e: { kind: string }) => e.kind)).toContain('build_finished')
     expect(h.db.events.map((e: { kind: string }) => e.kind)).not.toContain('build_failed')
     expect(h.miss).toEqual([])

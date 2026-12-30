@@ -101,7 +101,7 @@ describe('what they said beats the category', () => {
 
   it('gives the profession, photos, palette and styles of what they said', () => {
     expect(sketchCopy(PHONES, { category: 'Sweet shop' }).profession).toBe('Refurbished phone seller')
-    expect(photoQueries('Sweet shop', PHONES.whatTheyDo)?.[0][0]).toBe('electronics store')
+    expect(photoQueries('Sweet shop', PHONES.whatTheyDo)?.[0][0]).toBe('smartphones display')
     expect(kindPalette(kindText('Sweet shop', PHONES.whatTheyDo))).toBe('mono-ink')
     expect(stylesFor(kindText('Sweet shop', PHONES.whatTheyDo))).toEqual(stylesFor('Electronics'))
     expect(sketchCopy({ whatTheyDo: 'Fresh sweets and savouries' }, { category: 'Sweet shop' }).profession).toBe('Sweet shop')
@@ -120,7 +120,8 @@ describe('what they said beats the category', () => {
 describe('the kind of business', () => {
   it('has photo searches and a palette, and none for what it does not know', () => {
     expect(photoQueries(null, CARS.whatTheyDo)).toEqual([['used car showroom', 'car dealership'], ['car interior'], ['car dealership'], ['cars parked']])
-    expect(photoQueries('Dental clinic', undefined)?.[0][0]).toBe('medical clinic reception')
+    expect(photoQueries('Dental clinic', undefined)?.[0][0]).toBe('dental clinic')
+    expect(photoQueries('Sweet shop', undefined)?.[0][0]).toBe('indian sweets display')
     // As shops here call themselves.
     expect(['Kumar Medicals', 'Electricals shop', 'Gents saloon', 'Blouse stitching'].map(kindLabel)).toEqual(['Healthcare', 'Home services', 'Beauty and salon', 'Fashion and clothing'])
     expect(photoQueries('Workshop', undefined)?.[0]).toEqual(['workshop shop', 'workshop'])

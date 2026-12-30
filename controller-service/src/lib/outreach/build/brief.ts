@@ -1,5 +1,6 @@
 import { createHash } from 'crypto'
 import { cleanBusiness } from '@/lib/showcase/clean'
+import { publicText } from '@/lib/showcase/public-text'
 import type { ShowcaseBusiness } from '@/lib/showcase/types'
 import type { StudioFacts, StudioInferred } from '@/lib/site/studio'
 import { wrongScript } from '@/lib/site/studio/script-check'
@@ -56,6 +57,7 @@ const HIGHLIGHTS = 8
 const CHANGES = 5
 
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '')
+const SAID = new Set<string>(['whatTheyDo', 'audience', 'style'])
 const rec = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
 
 function union(a: unknown, b: unknown, max: number, cap: number): string[] {
@@ -82,11 +84,13 @@ export function mergeBriefs(base: StoredBrief, partial: Partial<StoredBrief>): S
   const out: StoredBrief = {}
   const leaveOut = (['address', 'hours'] as const).filter(k => !text(p[k], MAX[k]) && [base.leaveOut, p.leaveOut].some(l => Array.isArray(l) && l.includes(k)))
   for (const k of ['whatTheyDo', 'audience', 'hours', 'address', 'style', 'language'] as const) {
-    const v = text(p[k], MAX[k]) || text(base[k], MAX[k])
+    // A fact for the page only: a remark about the call or the job in it never reaches the site.
+    const said = (v: string) => (SAID.has(k) ? publicText(v) : v)
+    const v = said(text(p[k], MAX[k])) || said(text(base[k], MAX[k]))
     if (v && !(leaveOut as string[]).includes(k)) out[k] = v
   }
   if (leaveOut.length) out.leaveOut = leaveOut
-  const highlights = union(base.highlights, p.highlights, MAX.highlight, HIGHLIGHTS)
+  const highlights = union(base.highlights, p.highlights, MAX.highlight, HIGHLIGHTS).filter(h => publicText(h))
   if (highlights.length) out.highlights = highlights
   const contact: NonNullable<OutreachBrief['contact']> = {}
   const bc = rec(base.contact)
@@ -113,7 +117,7 @@ export function readInferred(extra: unknown, brief: StoredBrief): InferredBrief 
   if (!r.brief || r.brief !== briefHash(brief)) return {}
   const out: InferredBrief = { brief: String(r.brief) }
   for (const [k, max] of [['profession', 60], ['kind', 60], ['audience', 200], ['mood', 120], ['tagline', 90], ['about', 400]] as const) {
-    const v = text(r[k], max)
+    const v = publicText(text(r[k], max))
     if (v) out[k] = v
   }
   const offerings = (Array.isArray(r.offerings) ? r.offerings : []).map(rec).map(o => ({ title: text(o.title, 60), description: text(o.description, 200) })).filter(o => o.title.length >= 3)

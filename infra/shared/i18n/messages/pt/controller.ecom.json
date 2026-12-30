@@ -5244,7 +5244,9 @@
         "photoNotShown": "{kept, select, yes {A foto foi guardada, mas este design não mostra foto no topo.} other {Este design não mostra foto no topo.}}",
         "photoAbsent": "A abertura não mostra nenhuma foto.",
         "photoWork": "A abertura mostra sua primeira foto de trabalho. Ela muda com suas fotos de trabalhos, nos seus dados.",
-        "photoOut": "{next, select, yes {Essa foto foi retirada. A abertura agora mostra a próxima.} other {A foto da abertura foi retirada.}}"
+        "photoOut": "{next, select, yes {Essa foto foi retirada. A abertura agora mostra a próxima.} other {A foto da abertura foi retirada.}}",
+        "photosAdded": "{many, select, yes {Mais {count} fotos de “{subject}” foram adicionadas ao seu site.} other {Mais uma foto de “{subject}” foi adicionada ao seu site.}}",
+        "photosNone": "Não foram encontradas mais fotos adequadas de “{subject}”. Envie as suas e elas serão colocadas."
       }
     }
   },
