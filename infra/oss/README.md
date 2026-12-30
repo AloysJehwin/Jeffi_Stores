@@ -121,8 +121,10 @@ personal data (`razorpay-route-payload`, `shipping/courier-consignee`, `showcase
   and the org's `.github` repo (CONTRIBUTING, the pull request and issue templates). Change them here, never there.
   What doesn't: repo settings, labels, rulesets, environments and the team (`node infra/oss/configure.mjs repos|protect|team`
   after you change `repos.json` or `configure.mjs`), and the list of repos.
-- **A new service**: create the org repo, add it to `repos.json` (path, checks, topics), run `node infra/oss/configure.mjs
-  repos` and `node infra/oss/export.mjs --init --only <name>`. Until it is in `repos.json` the export leaves it out, so
-  adding the entry before the repo exists would fail every export.
+- **A new service**: add it to `repos.json` (path, checks, topics) and to the table in `templates/org/profile/README.md`
+  on a branch. From there, once the service is on `main`, run `node infra/oss/configure.mjs create|repos|team --only <name>`,
+  `node infra/oss/export.mjs --init --upstream origin/main --only <name>` and last `… protect --only <name>` (from then on
+  only the export app can push). Then merge the branch: an entry on `main` before its repo is filled fails every export.
+  The promote app's key goes into the new repo's `promote` environment before its first contribution is merged.
 - **Adding a maintainer**: add them to the `maintainers` team (Maintain on every repo, merge rights through the
   ruleset, approver of promotions).
