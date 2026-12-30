@@ -6,7 +6,7 @@ import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { getStoreRegion } from '../../lib/store-region'
 import {
-  PURCHASE_QTY, addDocument, addStatus, cancelShipment, documentHeaders, loadShipments, readDocument, readShipmentInput, saveShipment,
+  PURCHASE_LINES, addDocument, addStatus, cancelShipment, documentHeaders, loadShipments, readDocument, readShipmentInput, saveShipment,
 } from '../../lib/po-shipments'
 
 // Staff's side of a purchase order's shipments: the same rules as the supplier's page, plus status updates, papers
@@ -37,8 +37,8 @@ export async function GET(request: NextRequest, ctx: Ctx) {
   const po = await queryOne<{ id: string; status: string }>(`SELECT id, status FROM purchase_orders WHERE id = $1`, [p.id])
   if (!po) return bad(404, { form: 'notFound' })
   const shipments = await loadShipments(p.id)
-  const ordered = await queryMany<{ id: string; quantity: string }>(`SELECT id, ${PURCHASE_QTY} AS quantity FROM purchase_order_items WHERE po_id = $1`, [p.id])
-  const left = poLeftToShip(ordered, shipments.filter(s => !s.cancelled_at).flatMap(s => s.items))
+  const ordered = await queryMany<{ id: string; quantity: string; received: string }>(PURCHASE_LINES, [p.id])
+  const left = poLeftToShip(ordered, shipments.filter(s => !s.cancelled_at && !s.received_at).flatMap(s => s.items))
   const today = zonedToday((await getStoreRegion()).timeZone)
   return NextResponse.json({
     status: po.status,

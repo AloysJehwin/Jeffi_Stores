@@ -71,6 +71,8 @@ export const loadShipment = async (poId: string, id: string) => (await loadShipm
 
 /** A line's ordered quantity in its purchase unit (lines keep pieces): what shipments count in. */
 export const PURCHASE_QTY = `ROUND(quantity / COALESCE(NULLIF(purchase_unit_factor, 0), 1), 3)`
+/** A line's ordered and received quantity in its purchase unit, for poLeftToShip. */
+export const PURCHASE_LINES = `SELECT id, ${PURCHASE_QTY} AS quantity, ROUND(COALESCE(quantity_received, 0) / COALESCE(NULLIF(purchase_unit_factor, 0), 1), 3) AS received FROM purchase_order_items WHERE po_id = $1`
 
 type PoRow = { id: string; status: string; po_number: string; supplier_id: string }
 
@@ -108,11 +110,11 @@ export async function saveShipment(poId: string, input: PoShipmentInput, actor: 
       if (before.received_at) return fail(409, 'alreadyReceived')
       if (before.cancelled_at) return fail(409, 'cancelled')
     }
-    const ordered = (await c.query<{ id: string; quantity: string }>(`SELECT id, ${PURCHASE_QTY} AS quantity FROM purchase_order_items WHERE po_id = $1`, [poId])).rows
+    const ordered = (await c.query<{ id: string; quantity: string; received: string }>(PURCHASE_LINES, [poId])).rows
     const shipped = (
       await c.query<{ po_item_id: string; quantity: string }>(
         `SELECT i.po_item_id, i.quantity FROM po_shipment_items i JOIN po_shipments s ON s.id = i.shipment_id
-          WHERE s.po_id = $1 AND s.cancelled_at IS NULL AND s.id IS DISTINCT FROM $2::uuid`,
+          WHERE s.po_id = $1 AND s.cancelled_at IS NULL AND s.received_at IS NULL AND s.id IS DISTINCT FROM $2::uuid`,
         [poId, id ?? null]
       )
     ).rows

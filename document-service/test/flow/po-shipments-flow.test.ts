@@ -23,7 +23,7 @@ vi.mock('../../src/storage', async importOriginal => ({
 
 import { runAsPlatform, query, queryOne, queryMany } from '@jeffi/tenancy'
 import { NextRequest } from '../../src/next'
-import { readShipmentInput, saveShipment, loadShipments } from '../../src/lib/po-shipments'
+import { readShipmentInput, saveShipment, loadShipments, cancelShipment } from '../../src/lib/po-shipments'
 import * as system from '../../src/admin/po/shipments-system'
 import * as receive from '../../src/admin/po/receive'
 import * as staff from '../../src/admin/po/shipments'
@@ -151,6 +151,62 @@ describe.skipIf(!ON)('purchase order shipment, end to end (scratch database)', (
       expect(await saveShipment(PO, (fix as any).input, { by: 'supplier' }, sid)).toMatchObject({ ok: false, errors: { form: 'alreadyReceived' } })
       const rest = readShipmentInput({ mode: 'own_vehicle', vehicle_number: 'MH12AB1234', lines: [{ po_item_id: L1, quantity: '4' }, { po_item_id: L2, quantity: '4' }] })
       expect(await saveShipment(PO, (rest as any).input, { by: 'supplier' })).toMatchObject({ ok: true })
+    })
+  })
+})
+
+describe.skipIf(!ON)('purchase order shipment: short receipts and two people receiving at once (scratch database)', () => {
+  const PO2 = randomUUID()
+  const L = randomUUID()
+  const claims = () => ({ internal: true, adminId: admin, role: 'super_admin', scopes: ['inventory:read', 'inventory:write'] })
+  const ship = (qty: number) => readShipmentInput({ mode: 'courier', carrier_name: 'Made-up Couriers', lines: [{ po_item_id: L, quantity: String(qty) }] })
+  const take = (qty: number, shipmentId?: string) => receive.POST(
+    req(`/admin/inventory/po/${PO2}/receive`, { items: [{ po_item_id: L, product_id: product, variant_id: null, sub_variant_id: null, quantity_received: qty, unit_cost: 50, purchase_unit_factor: 1 }], ...(shipmentId ? { shipment_id: shipmentId } : {}) }, claims()),
+    ctx({ id: PO2 })
+  )
+  const left = async () => (await (await staff.GET(req(`/admin/inventory/po/${PO2}/shipments`, undefined, claims()), ctx({ id: PO2 }))).json()).lines[0].left
+
+  beforeAll(async () => {
+    await runAsPlatform(async () => {
+      const s = (await queryOne<{ id: string }>(`SELECT id FROM suppliers ORDER BY created_at LIMIT 1`))!
+      await query(`INSERT INTO purchase_orders (id, po_number, supplier_id, status, order_date, currency, view_token) VALUES ($1, $2, $3, 'sent', CURRENT_DATE, 'INR', $4)`,
+        [PO2, `PO-FLOW-${PO2.slice(0, 6)}`, s.id, randomUUID()])
+      await query(`INSERT INTO purchase_order_items (id, po_id, product_id, product_name, quantity, unit_cost, total_cost, quantity_received, purchase_unit_factor, gst_inclusive)
+                   VALUES ($1, $2, $3, 'Made-up item', 10, 50, 500, 0, 1, false)`, [L, PO2, product])
+    })
+  })
+
+  it('10 shipped and 6 received: the missing 4 can be sent again, not more', async () => {
+    await asStore(async () => {
+      const first = await saveShipment(PO2, (ship(10) as any).input, { by: 'supplier' })
+      expect(first.ok).toBe(true)
+      expect(await left()).toBe(0)
+      expect((await take(6, (first as any).id)).status).toBe(200)
+      expect(await left()).toBe(4)
+      expect(await saveShipment(PO2, (ship(5) as any).input, { by: 'supplier' })).toMatchObject({ ok: false, errors: { lines: 'tooMany' } })
+      expect(await saveShipment(PO2, (ship(4) as any).input, { by: 'supplier' })).toMatchObject({ ok: true })
+    })
+  })
+
+  it('a receipt without a shipment counts as well', async () => {
+    await asStore(async () => {
+      const [open] = (await loadShipments(PO2)).filter(s => !s.received_at && !s.cancelled_at)
+      await cancelShipment(PO2, open.id, { by: 'supplier' })
+      expect(await left()).toBe(4)
+      expect((await take(1)).status).toBe(200)
+      expect(await left()).toBe(3)
+    })
+  })
+
+  it('two receipts of one shipment at the same moment: one goes through, the other is refused, stock moves once', async () => {
+    await asStore(async () => {
+      const s = await saveShipment(PO2, (ship(3) as any).input, { by: 'supplier' })
+      const before = await stock()
+      const both = await Promise.all([take(3, (s as any).id), take(3, (s as any).id)])
+      expect(both.map(r => r.status).sort()).toEqual([200, 409])
+      expect(await stock()).toBe(before + 3)
+      expect(Number((await queryOne<{ q: string }>(`SELECT quantity_received AS q FROM purchase_order_items WHERE id = $1`, [L]))!.q)).toBe(10)
+      expect((await queryMany(`SELECT id FROM grns WHERE shipment_id = $1`, [(s as any).id])).length).toBe(1)
     })
   })
 })

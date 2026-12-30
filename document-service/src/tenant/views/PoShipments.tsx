@@ -42,8 +42,8 @@ export default function PoShipments({ po, items, token, text, india, state, fmtD
   }
   const open = (PO_SHIPPABLE as readonly string[]).includes(po.status)
   const editing = state.editId ? state.shipments.find(s => s.id === state.editId && !s.received_at && !s.cancelled_at) ?? null : null
-  const ordered = items.map(it => ({ id: it.id, quantity: Math.round(unitOf(it).quantity * 1000) / 1000 }))
-  const others = state.shipments.filter(s => !s.cancelled_at && s.id !== editing?.id).flatMap(s => s.items)
+  const ordered = items.map(it => ({ id: it.id, quantity: Math.round(unitOf(it).quantity * 1000) / 1000, received: Number(it.quantity_received ?? 0) / (Number(it.purchase_unit_factor) || 1) }))
+  const others = state.shipments.filter(s => !s.cancelled_at && !s.received_at && s.id !== editing?.id).flatMap(s => s.items)
   const left = poLeftToShip(ordered, others)
   const lines: FormLine[] = items.map(it => ({ id: it.id, name: poLineName(it), unit: unitOf(it).unit, left: left.get(it.id) ?? 0, ordered: ordered.find(o => o.id === it.id)!.quantity }))
   const anyLeft = lines.some(l => l.left > 0)

@@ -29,6 +29,12 @@ describe('purchase order shipments: shared rules', () => {
     if (!r.success) expect(poShipmentErrors(r.error.issues)).toEqual({ vehicle_number: 'vehicleNeeded' })
   })
 
+  it('what was received counts, with or without a shipment', () => {
+    const left = poLeftToShip([{ id: A, quantity: 10, received: '6' }, { id: B, quantity: 5, received: null }], [{ po_item_id: B, quantity: 2 }])
+    expect(left.get(A)).toBe(4)
+    expect(left.get(B)).toBe(3)
+  })
+
   it('never sends more than is left of a line', () => {
     const left = poLeftToShip([{ id: A, quantity: '10' }, { id: B, quantity: 5 }], [{ po_item_id: A, quantity: '6.5' }])
     expect(left.get(A)).toBe(3.5)

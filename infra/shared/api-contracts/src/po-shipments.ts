@@ -84,12 +84,15 @@ export function poShipmentErrors(issues: ReadonlyArray<{ path: PropertyKey[]; me
   return out
 }
 
-export interface PoLineRef { id: string; quantity: number | string }
+export interface PoLineRef { id: string; quantity: number | string; received?: number | string | null }
 export interface PoShippedRef { po_item_id: string; quantity: number | string }
 
-/** How much of each line is still to be sent: ordered less what the other open shipments carry. */
+/**
+ * How much of each line is still to be sent: ordered, less what was received (with or without a shipment), less what the
+ * open shipments carry. Pass only shipments neither received nor called off.
+ */
 export function poLeftToShip(lines: PoLineRef[], shipped: PoShippedRef[]): Map<string, number> {
-  const left = new Map(lines.map(l => [l.id, Number(l.quantity)]))
+  const left = new Map(lines.map(l => [l.id, Number(l.quantity) - (Number(l.received) || 0)]))
   for (const s of shipped) if (left.has(s.po_item_id)) left.set(s.po_item_id, (left.get(s.po_item_id) ?? 0) - Number(s.quantity))
   for (const [k, v] of left) left.set(k, Math.max(0, Math.round(v * 1000) / 1000))
   return left
