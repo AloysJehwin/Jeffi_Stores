@@ -3,8 +3,9 @@
 # announced over SNS to POST /api/webhooks/ses-inbound, which files it into the customer's support
 # chat and the record it answers. Shows the current setup; --apply creates or updates:
 #   S3 bucket + lifecycle + SES write policy, SNS topic + HTTPS subscription, receipt rule (in the
-#   active rule set, or a new one made active), read access for the node role, MX record.
-# Usage: bash infra/deploy/k8s/bootstrap/ses-inbound.sh [--apply]
+#   active rule set, or a new one made active), read access for the node role, MX record,
+#   and the domain's notices of returned mail and spam reports to the same topic (they stop a campaign).
+# Usage: bash deploy/k8s/bootstrap/ses-inbound.sh [--apply]
 set -euo pipefail
 DOMAIN=${DOMAIN:-jeffistores.in}
 SUB=${REPLY_MAIL_DOMAIN:-reply.$DOMAIN}
@@ -25,10 +26,11 @@ ACTIVE=$(aws ses describe-active-receipt-rule-set --region "$REGION" --query Met
 echo "Active receipt rule set: ${ACTIVE:-none}"
 echo "MX now:   $(aws route53 list-resource-record-sets --hosted-zone-id "$ZONE" --query "ResourceRecordSets[?Name=='$SUB.' && Type=='MX'].ResourceRecords[].Value" --output text)"
 echo "Webhook:  $ENDPOINT"
+echo "Returned mail and spam reports of $DOMAIN now go to: $(aws ses get-identity-notification-attributes --region "$REGION" --identities "$DOMAIN" --query "NotificationAttributes.\"$DOMAIN\".[BounceTopic,ComplaintTopic]" --output text 2>/dev/null || echo unknown)"
 
 if [ "${1:-}" != "--apply" ]; then
   echo
-  echo "Dry run. Re-run with --apply to create the bucket, topic, receipt rule, node-role read access and"
+  echo "Dry run. Re-run with --apply to create the bucket, topic, receipt rule, node-role read access, notices and"
   echo "  MX $SUB -> 10 inbound-smtp.$REGION.amazonaws.com"
   exit 0
 fi
@@ -87,6 +89,11 @@ aws route53 change-resource-record-sets --hosted-zone-id "$ZONE" --change-batch 
 JSON
 )" >/dev/null
 
+# An address of the domain verified on its own (aws ses list-identities) keeps its own notices: set them there too.
+for T in Bounce Complaint; do
+  aws ses set-identity-notification-topic --region "$REGION" --identity "$DOMAIN" --notification-type "$T" --sns-topic "$TOPIC_ARN"
+done
+
 echo "Done. Rule '$RULE' in set '$SET' -> s3://$BUCKET/inbound/ -> $TOPIC_ARN -> $ENDPOINT"
 echo "Set REPLY_MAIL_DOMAIN=$SUB on the controller only if it differs from reply.\$PLATFORM_DOMAIN."
-echo "If AWS_MESSAGING_SNS_TOPIC_ARNS is set in jeffi/production, it must include $TOPIC_ARN."
+echo "AWS_MESSAGING_SNS_TOPIC_ARNS in jeffi/production must name every topic in use, this one too ($TOPIC_ARN): without it, returned mail and spam reports are ignored."

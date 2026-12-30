@@ -117,6 +117,13 @@ describe.skipIf(!API_DB_ENABLED)('coupons in the console (real DB)', () => {
     expect(totals.discountInr - before.discountInr).toBe(3000)
   })
 
+  it('says in the list how many owners it names, never who', async () => {
+    const named = await row((await make('NAMED', { emails: ['one@shop.in', 'two@shop.in'] })).id)
+    expect(named.named).toBe(2)
+    expect(named).not.toHaveProperty('emails')
+    expect((await row((await make('OPEN')).id)).named).toBe(0)
+  })
+
   it('wallet credit is counted apart from the discounts', async () => {
     const c = await make('WALLET', { benefits: [{ kind: 'wallet_credit', amountInr: 250 }] })
     const taken = await take(0, c.code)

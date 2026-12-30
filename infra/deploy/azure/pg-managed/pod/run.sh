@@ -152,7 +152,8 @@ stage_compare() {
   if pg_dumpall --globals-only --no-role-passwords -d "$(dst_ci postgres)" -f target-globals.sql 2> target-globals.err; then note dst_globals ok
   else note dst_globals FAIL; fi
   if [ "${DUMP_CHECK:-0}" = 1 ]; then
-    if pg_dump -Fc -Z 0 -d "$(dst_ci)" -f /dev/null 2> target-dump.err; then note dst_dump ok; else note dst_dump FAIL; fi
+    # --no-sync: fsync of /dev/null fails (EINVAL) once the dump has read everything.
+    if pg_dump --no-sync -Fc -Z 0 -d "$(dst_ci)" -f /dev/null 2> target-dump.err; then note dst_dump ok; else note dst_dump FAIL; fi
   fi
   note dst_version "$(dst postgres -At -c 'SHOW server_version')"
   note src_version "$(src postgres -At -c 'SHOW server_version')"

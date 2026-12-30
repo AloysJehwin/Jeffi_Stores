@@ -35,10 +35,10 @@ function setRefs<T>(el: T, ...refs: (ForwardedRef<T> | ((el: T) => void) | undef
  *  kept on screen, following scroll and resize. Carries data-popover and data-side. One with onDismiss is one pop-up at
  *  a time (useOnePopup): opening it closes the others, except those it sits in. */
 const Popover = forwardRef<HTMLElement, PopoverProps>(function Popover(
-  { open, anchor, placement, offset, padding, flip, sameWidth, onDismiss, portal = true, fit, zIndex = 9999, as = 'div', style, children, onPointerDownCapture, onKeyDown, ...rest },
+  { open, anchor, placement, offset, padding, flip, sameWidth, aboveKeyboard, onDismiss, portal = true, fit, zIndex = 9999, as = 'div', style, children, onPointerDownCapture, onKeyDown, ...rest },
   ref
 ) {
-  const pos = useAnchoredPosition(open, anchor, { placement, offset, padding, flip, sameWidth })
+  const pos = useAnchoredPosition(open, anchor, { placement, offset, padding, flip, sameWidth, aboveKeyboard })
   const elRef = useRef<HTMLElement | null>(null)
   const dismiss = usePopoverDismiss(open, onDismiss, anchor, elRef)
   const one = useOnePopup(open, onDismiss && (() => onDismiss('outside')))

@@ -30,7 +30,7 @@ describe('PhoneVerifyModal outside India', () => {
 
   it("picks the country, starting at the store's, with no +91", () => {
     setup()
-    expect(screen.getByRole('combobox', { name: 'Country code' })).toHaveValue('DE')
+    expect(screen.getByRole('combobox', { name: 'Country code' })).toHaveTextContent('Germany +49')
     expect(screen.queryByText('+91')).not.toBeInTheDocument()
     const send = screen.getByRole('button', { name: 'Send OTP' })
     expect(send).toBeDisabled()

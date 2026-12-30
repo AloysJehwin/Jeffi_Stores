@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import AdminSelect from '@/components/admin/AdminSelect'
 
@@ -33,7 +33,34 @@ describe('AdminSelect', () => {
     const b = screen.getByRole('option', { name: 'B' })
     expect(b.getAttribute('aria-selected')).toBe('true')
     expect(b.hasAttribute('data-highlighted')).toBe(false)
-    fireEvent.mouseEnter(screen.getByRole('option', { name: 'A' }))
+    fireEvent.mouseMove(screen.getByRole('option', { name: 'A' }))
     expect(screen.getByRole('option', { name: 'A' }).hasAttribute('data-highlighted')).toBe(true)
+  })
+
+  it('goes to what is typed, and to its ends with Home and End', () => {
+    const onChange = vi.fn()
+    const shortcut = vi.fn()
+    const options = ['Morning', 'Noon', 'Night', 'Never'].map(label => ({ value: label, label, disabled: label === 'Never' }))
+    render(<AdminSelect options={options} onChange={onChange} />)
+    const box = screen.getByRole('combobox')
+    const at = () => document.querySelector('[data-highlighted]')?.textContent
+    const press = (key: string) => fireEvent.keyDown(box, { key })
+    press('Enter')
+    document.addEventListener('keydown', shortcut)
+    press('n')
+    expect(at()).toBe('Noon')
+    press('i')
+    expect(at()).toBe('Night')
+    document.removeEventListener('keydown', shortcut)
+    expect(shortcut).not.toHaveBeenCalled()
+    press('Home')
+    expect(at()).toBe('Morning')
+    press('End')
+    expect(at()).toBe('Night')
+    // A row that comes to lie under a resting mouse leaves the highlight where the keys put it.
+    fireEvent.mouseEnter(screen.getByRole('option', { name: 'Morning' }))
+    expect(at()).toBe('Night')
+    press('Enter')
+    expect(onChange.mock.calls).toEqual([['Night']])
   })
 })

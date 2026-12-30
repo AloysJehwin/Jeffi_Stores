@@ -14,23 +14,39 @@ function setup(props: Partial<PhoneInputProps> = {}) {
   )
   return { onChange, input: screen.getByLabelText('Phone') as HTMLInputElement }
 }
-const type = (input: HTMLElement, value: string) => fireEvent.change(input, { target: { value } })
+const type = (input: Element, value: string) => fireEvent.change(input, { target: { value } })
+const country = () => screen.getByRole('combobox', { name: 'Country code' })
 
 describe('PhoneInput', () => {
   it('themes both fields with ui-input', () => {
     const { input } = setup()
     expect(input.className).toMatch(/\bui-input\b/)
-    expect(screen.getByRole('combobox', { name: 'Country code' }).className).toMatch(/\bui-input\b/)
+    expect(country().className).toMatch(/\bui-input\b/)
   })
 
   it('is as high on phones as the fields around it (36 px), the country picker too', () => {
     const { input } = setup()
-    for (const el of [input, screen.getByRole('combobox', { name: 'Country code' })]) expect(el).toHaveClass('max-md:h-control', 'max-md:py-0')
+    for (const el of [input, country()]) expect(el).toHaveClass('max-md:h-control', 'max-md:py-0')
+  })
+
+  it('takes the classes of the form around it for both fields', () => {
+    const { input } = setup({ inputClassName: 'text-xs', selectClassName: 'w-28' })
+    expect(input).toHaveClass('ui-input', 'text-xs')
+    expect(country()).toHaveClass('ui-input', 'w-28')
+    expect(country()).not.toHaveClass('w-32')
+  })
+
+  it('shows the country as its two letters, which no phone cuts off, and says its name to a screen reader', () => {
+    setup({ value: '+971501234567' })
+    const seen = country().cloneNode(true) as HTMLElement
+    for (const el of seen.querySelectorAll('.sr-only')) el.remove()
+    expect(seen).toHaveTextContent(/^AE \+971$/)
+    expect(country().querySelector('.sr-only')).toHaveTextContent('United Arab Emirates')
   })
 
   it("emits E.164 for the store's country, without its trunk 0", () => {
     const { onChange, input } = setup({ defaultCountry: 'DE' })
-    expect(screen.getByRole('combobox', { name: 'Country code' })).toHaveValue('DE')
+    expect(country()).toHaveTextContent('Germany +49')
     type(input, '01512 3456789')
     expect(input).toHaveValue('15123456789')
     expect(onChange).toHaveBeenLastCalledWith('+4915123456789')
@@ -46,13 +62,23 @@ describe('PhoneInput', () => {
   it('moves the number to the country picked', () => {
     const { onChange, input } = setup({ defaultCountry: 'DE' })
     type(input, '612345678')
-    fireEvent.change(screen.getByRole('combobox', { name: 'Country code' }), { target: { value: 'FR' } })
+    fireEvent.click(country())
+    type(screen.getByRole('searchbox'), '+33')
+    fireEvent.click(screen.getByRole('option', { name: 'France +33' }))
+    expect(onChange).toHaveBeenLastCalledWith('+33612345678')
+    expect(country()).toHaveTextContent('France +33')
+  })
+
+  it('takes the dialling code the browser fills in', () => {
+    const { onChange, input } = setup({ defaultCountry: 'DE' })
+    type(input, '612345678')
+    type(document.querySelector('input[autocomplete="tel-country-code"]')!, '+33')
     expect(onChange).toHaveBeenLastCalledWith('+33612345678')
   })
 
   it('splits a saved value by its calling code', () => {
     setup({ value: '+447911123456', defaultCountry: 'DE' })
-    expect(screen.getByRole('combobox', { name: 'Country code' })).toHaveValue('GB')
+    expect(country()).toHaveTextContent('United Kingdom +44')
     expect(screen.getByLabelText('Phone')).toHaveValue('7911123456')
   })
 
@@ -74,19 +100,20 @@ describe('PhoneInput', () => {
 
   it('limits the picker to the countries given', () => {
     setup({ countries: ['IN'] })
+    fireEvent.click(country())
     expect(screen.getAllByRole('option')).toHaveLength(1)
   })
 
   // Node and the browser name a few places differently: the page drawn on the server must be the browser's first one.
   it("names the countries from its own table on the server, in the reader's language once mounted", () => {
-    const html = renderToString(<PhoneInput value="" onChange={() => {}} countries={['CD']} countryLabel="Country code" />)
+    const html = renderToString(<PhoneInput value="" onChange={() => {}} defaultCountry="CD" countryLabel="Country code" />)
     expect(html).toContain('Democratic Republic of the Congo')
     expect(html).not.toContain('Kinshasa')
-    setup({ countries: ['CD'] })
-    expect(screen.getByRole('option').textContent).toContain(new Intl.DisplayNames(['en'], { type: 'region' }).of('CD'))
+    setup({ defaultCountry: 'CD' })
+    expect(country().textContent).toContain(new Intl.DisplayNames(['en'], { type: 'region' }).of('CD'))
   })
 
-  it('draws the picker it is given in place of the select', () => {
+  it('draws the picker it is given in place of its own', () => {
     setup({ defaultCountry: 'IE', picker: ({ value, countries }) => <span>{`${value} of ${countries.length}`}</span> })
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
     expect(screen.getByText(/^IE of \d+$/)).toBeInTheDocument()

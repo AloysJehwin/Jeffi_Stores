@@ -6,6 +6,7 @@ import { createFormatters } from '@jeffi/i18n'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { api, btnGhost, btnPrimary, inputCls } from '@/components/admin/kit/core'
 import DatePicker from '@/components/ui/DatePicker'
+import SuggestInput from '@/components/ui/SuggestInput'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { useStoreDay } from '@/components/admin/kit/period'
 import type { ActionRequest, ActionResponse, ActionSpec, PickupSlot } from '@/lib/marketplace/fulfilment-contract'
@@ -166,12 +167,7 @@ export default function MarketplaceActionDialog({
               <label htmlFor="mp-act-courier" className={labelCls}>
                 {t('orders.market.fields.courier')}
               </label>
-              <input id="mp-act-courier" list="mp-couriers" value={courier} onChange={e => setCourier(e.target.value)} className={inputCls} maxLength={80} />
-              <datalist id="mp-couriers">
-                {COURIERS.map(c => (
-                  <option key={c} value={c} />
-                ))}
-              </datalist>
+              <SuggestInput id="mp-act-courier" suggestions={COURIERS} value={courier} onChange={setCourier} inputClassName={inputCls} maxLength={80} />
             </div>
             <div>
               <label htmlFor="mp-act-awb" className={labelCls}>

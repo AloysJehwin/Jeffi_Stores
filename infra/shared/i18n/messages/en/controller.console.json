@@ -5513,7 +5513,7 @@
   },
   "messageTemplates": {
     "title": "Templates",
-    "description": "The standard email, SMS and WhatsApp templates every store uses. Publishing updates every store and the flagship at once.",
+    "description": "The platform's email, SMS and WhatsApp templates. Those published to the stores reach every store at once; the rest stay in the controller.",
     "channel": {
       "email": "Email",
       "sms": "SMS",
@@ -5523,6 +5523,18 @@
       "email": "Publish goes live for every store and the flagship at once.",
       "sms": "Publish goes live for every store and the flagship at once. The text must match its DLT template.",
       "whatsapp": "Publish goes live for every store and the flagship at once. An edited body goes to Meta for approval; stores keep sending the approved text until then."
+    },
+    "ownNote": {
+      "email": "Only the controller uses it; no store sees it.",
+      "sms": "Only the controller uses it; no store sees it. The text must match its DLT template.",
+      "whatsapp": "Only the controller uses it; no store sees it. An edited body goes to Meta for approval; the approved text keeps going out until then."
+    },
+    "inStores": {
+      "label": "Publish to stores",
+      "on": "Published to the stores. Every store has it now.",
+      "off": "Taken back from the stores. Messages already set up with it keep going out.",
+      "yes": "In stores",
+      "no": "Controller only"
     },
     "approval": {
       "approved": "approved",
@@ -5535,28 +5547,36 @@
     },
     "saveFailed": "Save failed: {reason}",
     "published": "Published. Every store and the flagship use it now.",
+    "saveOwn": "Save",
+    "savedOwn": "Saved. Only the controller uses it.",
     "draftSaved": "Draft saved.",
     "newTemplate": "New template",
     "libraryAction": "Template library",
-    "libraryNote": "Templates added here become the platform's own templates, not standards, and go to the platform's WhatsApp number. Edit them in the platform store's admin under Marketing > Messaging templates.",
+    "libraryNote": "Templates added here stay in the controller until you publish them to the stores. They go to the platform's WhatsApp number.",
     "filter": "Filter templates",
     "filterPlaceholder": "Filter by name, slug, or category",
     "loadFailed": "Templates did not load",
     "noMatch": "No templates match",
     "noneYet": "No {channel} templates yet",
+    "noneIn": {
+      "stores": "No {channel} template is published to the stores",
+      "controller": "Every {channel} template is published to the stores"
+    },
     "tryFilter": "Try a different filter.",
     "createOne": "Create one with “New template”.",
     "uncategorised": "uncategorised",
     "noun": "templates",
     "select": "Select a template",
-    "selectHint": "Changes here reach every store once published.",
+    "selectHint": "Publishing one that is in the stores changes it in every store at once.",
     "slug": "Slug",
     "slugPlaceholder": "e.g. {slug}",
     "slugHint": "The key store code sends by. Lowercase, use / to group.",
     "readOnly": "You have read-only access to templates.",
     "show": {
       "label": "Show",
-      "all": "All",
+      "all": "All templates ({count})",
+      "stores": "In stores ({count})",
+      "controller": "Controller only ({count})",
       "unsubmitted": "Not submitted ({count})"
     },
     "notSubmittedTitle": "Not sent to Meta on Twilio or AWS yet",

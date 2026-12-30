@@ -364,7 +364,15 @@
       "signedInAs": "Masuk sebagai",
       "progress": "{done} dari {total} cara masuk telah diverifikasi"
     },
-    "keepsOld": "Nomor Anda saat ini tetap digunakan hingga nomor baru diverifikasi."
+    "keepsOld": "Nomor Anda saat ini tetap digunakan hingga nomor baru diverifikasi.",
+    "whatsapp": {
+      "title": "Kabar lewat WhatsApp",
+      "body": "Tips dan penawaran untuk toko Anda dari Jeffi Commerce. Matikan kapan pun Anda mau.",
+      "to": "Dikirim ke {to}.",
+      "needsNumber": "Tambahkan dan verifikasi nomor ponsel dulu.",
+      "on": "Kabar WhatsApp aktif",
+      "off": "Kabar WhatsApp nonaktif"
+    }
   },
   "addStore": {
     "metaTitle": "Tambah toko",
@@ -784,7 +792,10 @@
     "numberOnAccount": "Nomor ini terdaftar pada akun <b>{email}</b>. Masukkan email tersebut untuk masuk ke akun itu.",
     "showcaseTitle": "Buat akun Anda",
     "showcaseSubtitle": "Lalu buat situs web bisnis gratis Anda: gratis {days} hari sejak hari Anda memublikasikannya.",
-    "indiaOnly": "Kode saat ini hanya dapat dikirim ke nomor India. Gunakan email Anda."
+    "indiaOnly": "Kode saat ini hanya dapat dikirim ke nomor India. Gunakan email Anda.",
+    "agree": "Saya menyetujui <privacy>Kebijakan Privasi</privacy> serta <terms>Syarat & Ketentuan</terms>.",
+    "acceptRequired": "Harap setujui Kebijakan Privasi serta Syarat & Ketentuan",
+    "noAccountYet": "Tidak ada akun untuk <b>{email}</b>. Buat akun untuk melanjutkan."
   },
   "claim": {
     "title": "Klaim situs Anda",
@@ -3313,6 +3324,7 @@
       "whatsapp": "WhatsApp",
       "sameAsNumber": "Sama dengan nomor telepon",
       "sameAsPhone": "Sama dengan nomor telepon",
+      "whatsappNews": "Jeffi Commerce boleh mengirimi saya tips dan penawaran untuk toko saya lewat WhatsApp. Saya bisa menghentikannya kapan saja.",
       "email": "Email",
       "addressPlaceholder": "Nomor toko, jalan, dan area",
       "social": "Tautan media sosial",

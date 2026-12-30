@@ -99,6 +99,18 @@ describe('ConnectionsPanel', () => {
     })
   })
 
+  it('offers the secret names the platform has while a name is typed', async () => {
+    render(<ConnectionsPanel />)
+    await screen.findByText('Acme API')
+    fireEvent.click(screen.getByRole('button', { name: 'New connection' }))
+    const name = screen.getByRole('combobox', { name: 'Token: secret name' }) as HTMLInputElement
+    fireEvent.change(name, { target: { value: 'acme' } })
+    expect(name.value).toBe('ACME')
+    fireEvent.click(screen.getByRole('option', { name: 'ACME_ID' }))
+    expect(name.value).toBe('ACME_ID')
+    expect(screen.queryByRole('listbox')).toBeNull()
+  })
+
   it('tests a connection and shows the redacted result', async () => {
     render(<ConnectionsPanel />)
     fireEvent.click(await screen.findByRole('button', { name: 'Test Acme API' }))

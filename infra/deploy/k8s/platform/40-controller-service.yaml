@@ -44,6 +44,9 @@ spec:
             - { name: SM_SECRET_ID, value: jeffi/production }
             - { name: WEB_CONCURRENCY, value: '1' }
             - { name: IN_PROCESS_CRON, value: 'false' }
+            # Workflow steps, site builds and campaign runs each hold a control-plane connection while they work; with the
+            # default of 3 a few at once leave the pages none.
+            - { name: CONTROL_PLANE_POOL_MAX, value: '8' }
             - { name: CLIENT_CERT_PROXY, value: traefik }
             # Sign-ups from the countries of SIGNUP_ALLOWLIST (infra/docs/STORES_ABROAD.md); staff approve each store. A
             # platform_infra row intl_signups_enabled = false closes them without a release.

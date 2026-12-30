@@ -4,7 +4,7 @@ import { campaignInsights } from '@controller/lib/ecom-campaigns/insights'
 
 export const dynamic = 'force-dynamic'
 
-// GET ?days=30 → { insights: { totals, byChannel, bySteps, daily, reasons } }.
+// GET ?days=30 → { insights: { totals, byChannel, bySteps, daily, reasons, brought, broughtBySteps } }.
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const me = await marketingGuard(req, 'read')
   if (me instanceof NextResponse) return me

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 vi.mock('@/components/i18n/LocaleLink', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
@@ -45,6 +45,7 @@ describe('ManualPayClient', () => {
     store.region = undefined
     store.locale = 'en'
   })
+  afterEach(() => vi.useRealTimers())
 
   it('shows where to pay, then sends the transaction ID without a file', async () => {
     fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => (init?.method === 'POST' ? json(true, { success: true }) : json(true, view)))
@@ -128,6 +129,20 @@ describe('ManualPayClient', () => {
       expect(posts(), text).toHaveLength(sent ? 1 : 0)
       unmount()
     }
+  })
+
+  it('sends the day picked, today at the latest', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-15T12:00:00Z') })
+    fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => (init?.method === 'POST' ? json(true, { success: true }) : json(true, view)))
+    render(screenFor())
+    fireEvent.click(await screen.findByRole('button', { name: 'Date paid' }))
+    const day = (date: string) => document.querySelector<HTMLButtonElement>(`[data-day="${date}"]`)!
+    expect([day('2026-12-15').disabled, day('2026-12-16').disabled]).toEqual([false, true])
+    fireEvent.click(day('2026-12-10'))
+    fireEvent.change(screen.getByLabelText('Transaction ID'), { target: { value: '9XK12345' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send payment details' }))
+    await waitFor(() => expect(posts()).toHaveLength(1))
+    expect((posts()[0][1].body as FormData).get('paidOn')).toBe('2026-12-10')
   })
 
   it('asks for the transaction ID the method requires', async () => {

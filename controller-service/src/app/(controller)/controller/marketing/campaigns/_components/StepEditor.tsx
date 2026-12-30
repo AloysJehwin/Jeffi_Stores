@@ -1,16 +1,18 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Mail, MessageCircle, MessageSquare, Sparkles, Trash2 } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import AdminSelect from '@/components/admin/AdminSelect'
 import AIEnrichButton, { controllerEnrichEndpoint } from '@/components/admin/AIEnrichButton'
 import { Card, FormButton, FormField, NumberInput, TextArea, TextInput, api } from '@/components/admin/kit'
-import { bodyHtml, ctaButton, MERGE_FIELDS, mergeVars, renderMerge, type MergeContact } from '@controller/lib/ecom-campaigns/render'
+import { bodyHtml, ctaButton, MERGE_FIELDS, mergeVars, namesCoupon, renderMerge, type MergeContact } from '@controller/lib/ecom-campaigns/render'
 import type { CampaignTemplate } from '@controller/lib/ecom-campaigns/templates'
 import { STEP_CONDITIONS, type Channel, type Step, type TemplateContent } from '@controller/lib/ecom-campaigns/types'
-import { API } from './shared'
+import type { CouponRow } from '@controller/lib/platform-coupons/admin'
+import { useGives } from '../../coupons/_components/shared'
+import { API, languageName } from './shared'
 
 export interface Brief {
   goal: string
@@ -25,11 +27,15 @@ const AI_ENDPOINT = controllerEnrichEndpoint('marketing')
 const ICONS = { email: Mail, whatsapp: MessageCircle, sms: MessageSquare }
 
 // i18n-keys: controller.marketing.campaigns.step.when.*
+// i18n-keys: controller.console.coupons.states.*
+// i18n-keys: controller.console.coupons.regions.*
 export default function StepEditor(p: {
   step: Step
   index: number
   brief: Brief
   templates: Templates
+  /** The platform's coupons; null while they load. */
+  coupons: CouponRow[] | null
   sample: MergeContact
   disabled?: boolean
   onChange: (s: Step) => void
@@ -37,6 +43,9 @@ export default function StepEditor(p: {
   onNeedTemplates: (c: 'whatsapp' | 'sms') => void
 }) {
   const t = useTranslations('controller.marketing')
+  const tc = useTranslations('controller.console')
+  const gives = useGives()
+  const page = useLocale()
   const { showToast } = useToast()
   const { step, index } = p
   const [busy, setBusy] = useState<string | null>(null)
@@ -60,7 +69,8 @@ export default function StepEditor(p: {
   }
 
   async function writeCopy() {
-    const r = await ai('copy', { current: step.email?.body })
+    const offer = [p.brief.offer, coupon && `${coupon.benefits.map(gives).join(', ')} with the coupon code {coupon} (write it exactly like that)`].filter(Boolean).join('. ')
+    const r = await ai('copy', { current: step.email?.body, offer })
     if (r) set({ email: { ...step.email!, subject: r.subject, preheader: r.preheader || step.email?.preheader, body: r.body, ctaLabel: r.ctaLabel || step.email?.ctaLabel } })
   }
 
@@ -83,9 +93,17 @@ export default function StepEditor(p: {
   }
 
   const email = step.email
+  const coupon = p.coupons?.find(c => c.id === step.coupon)
+  const limits = (c: CouponRow) => [
+    c.named > 0 && t('campaigns.step.couponNamed', { n: c.named }),
+    c.audience === 'new' && tc('coupons.audiences.new'),
+    c.region !== 'any' && tc(`coupons.regions.${c.region}`),
+  ].filter(Boolean).join(', ')
+  const couponHint = [step.coupon && t('campaigns.step.couponHint', { field: '{coupon}' }), coupon && limits(coupon) && t('campaigns.step.couponOnly', { who: limits(coupon) })].filter(Boolean).join(' ')
+  const couponProblem = step.coupon ? !!p.coupons && coupon?.state !== 'active' && t('campaigns.step.couponOff') : namesCoupon(step) && t('campaigns.step.couponMissing', { field: '{coupon}' })
   const briefCtx = [p.brief.goal && `Goal: ${p.brief.goal}.`, p.brief.audience && `Audience: ${p.brief.audience}.`, p.brief.offer && `Offer: ${p.brief.offer}.`, p.brief.tone && `Tone: ${p.brief.tone}.`].filter(Boolean).join(' ')
-  const mergeNames = MERGE_FIELDS.filter(f => f !== 'unsubscribeUrl')
-  const sampleVars = mergeVars(p.sample, { ctaUrl: email?.ctaUrl || '', unsubscribeUrl: '#' })
+  const mergeNames = MERGE_FIELDS.filter(f => f !== 'unsubscribeUrl' && (f !== 'coupon' || step.coupon))
+  const sampleVars = mergeVars(p.sample, { ctaUrl: email?.ctaUrl || '', unsubscribeUrl: '#', coupon: coupon?.code })
   const preview = email ? renderMerge(bodyHtml(email.body), sampleVars, true) + (email.ctaLabel && email.ctaUrl ? ctaButton(renderMerge(email.ctaLabel, sampleVars, false), email.ctaUrl) : '') : ''
 
   function templateBlock(c: 'whatsapp' | 'sms', content: TemplateContent) {
@@ -122,6 +140,13 @@ export default function StepEditor(p: {
             <TextInput value={content.buttonUrl ?? ''} disabled={p.disabled} placeholder={"https://"} onChange={e => set({ [c]: { ...content, buttonUrl: e.target.value } } as Partial<Step>)} />
           </FormField>
         )}
+        {tmpl && c === 'whatsapp' && tmpl.approved && (
+          <p className="text-xs text-foreground-muted">
+            {tmpl.languages.length
+              ? t('campaigns.step.languages', { list: new Intl.ListFormat(page, { type: 'conjunction' }).format(tmpl.languages.map(l => languageName(l, page))) })
+              : t('campaigns.step.englishOnly')}
+          </p>
+        )}
         {tmpl && (
           <div className="flex flex-wrap items-start gap-3">
             <p className="min-w-0 flex-1 whitespace-pre-wrap rounded-lg bg-surface-secondary p-3 text-sm text-foreground">{text}</p>
@@ -156,6 +181,19 @@ export default function StepEditor(p: {
             </FormField>
           </div>
         )}
+        <FormField label={t('campaigns.step.coupon')} hint={couponHint || undefined} error={couponProblem || undefined}>
+          <AdminSelect
+            value={step.coupon ?? ''}
+            disabled={p.disabled || !p.coupons}
+            placeholder={t('campaigns.step.noCoupon')}
+            onChange={v => set({ coupon: v || undefined })}
+            options={[
+              { value: '', label: t('campaigns.step.noCoupon') },
+              ...(p.coupons ?? []).filter(c => c.state === 'active' || c.state === 'notStarted' || c.id === step.coupon)
+                .map(c => ({ value: c.id, label: c.state === 'active' ? c.code : `${c.code} (${tc(`coupons.states.${c.state}`)})`, hint: [limits(c), c.benefits.map(gives).join(', ')].filter(Boolean).join(' · ') })),
+            ]}
+          />
+        </FormField>
         <div className="flex flex-wrap gap-2" role="group" aria-label={t('campaigns.step.channels')}>
           {(['email', 'whatsapp', 'sms'] as const).map(c => {
             const Icon = ICONS[c]

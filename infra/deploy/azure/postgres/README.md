@@ -352,7 +352,7 @@ In order:
    `maxUnavailable: 1`: one pod serves while the other is replaced, and a release adds about 1 GB. One-pod services
    keep the surge, or they would be down.
 3. **Seven days measured** without the pod: `SINCE=<the day it was retired>`.
-4. **The dry run.** `bash infra/deploy/azure/core-resize.sh Standard_D4ps_v6` fits once the pod is gone: about 12.4 of the
+4. **The dry run.** `bash deploy/azure/core-resize.sh Standard_D4ps_v6` fits once the pod is gone: about 12.4 of the
    13.6 GB allowed at last week's peak; the CPU fits already. `Standard_E2ps_v6` (2 vCPU) needs more first: the
    scheduled jobs from one permanent runner instead of 83 CronJobs (the 5-minute peaks are 2.99 vCPU, mostly the 50
    cron pods at once at :00 and :30) and the CPU requests under 1.6 vCPU (1.86 without the pod; the AI gateway asks

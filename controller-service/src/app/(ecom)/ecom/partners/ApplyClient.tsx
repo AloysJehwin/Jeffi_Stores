@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { useTranslations } from 'next-intl'
+import Select from '@/components/ui/Select'
 import { Field, Panel, inputCls, primaryBtn } from '../tools/ToolUi'
 
 const TYPES = ['ca', 'dealer', 'agency', 'creator', 'other'] as const
@@ -65,10 +66,16 @@ export default function ApplyClient() {
         <Field label={t('partners.form.firm')} error={err('firm')}>{p => <input {...p} className={inputCls} value={v.firm} onChange={set('firm')} required maxLength={160} autoComplete="organization" />}</Field>
         <Field label={t('partners.form.partnerType')} error={err('partnerType')}>
           {p => (
-            <select {...p} className={inputCls} value={v.partnerType} onChange={set('partnerType')} required>
-              <option value="" disabled>{t('partners.form.choose')}</option>
-              {TYPES.map(k => <option key={k} value={k}>{t(`partners.form.type.${k}`)}</option>)}
-            </select>
+            <Select
+              {...p}
+              className="w-full"
+              triggerClassName={`${inputCls} flex items-center justify-between text-start`}
+              value={v.partnerType}
+              onChange={value => set('partnerType')({ target: { value } })}
+              placeholder={t('partners.form.choose')}
+              options={TYPES.map(k => ({ value: k as string, label: t(`partners.form.type.${k}`) }))}
+              required
+            />
           )}
         </Field>
         <Field label={t('partners.form.clientCount')} hint={t('partners.form.clientCountHint')} error={err('clientCount')}>{p => <input {...p} className={inputCls} type="number" inputMode="numeric" min={0} max={1000000} value={v.clientCount} onChange={set('clientCount')} required />}</Field>

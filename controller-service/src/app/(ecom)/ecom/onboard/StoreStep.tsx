@@ -292,6 +292,15 @@ export default function StoreStep({
                 </label>
               </div>
             </div>
+            <label className="flex cursor-pointer items-start gap-2 text-xs text-foreground-secondary">
+              <input
+                type="checkbox"
+                className="mt-0.5 h-4 w-4 shrink-0 rounded accent-accent-600"
+                checked={c.whatsappNews}
+                onChange={e => setContact({ whatsappNews: e.target.checked })}
+              />
+              {t('onboard.store.whatsappNews')}
+            </label>
             <div>
               <label htmlFor="store-email" className={lbl}>
                 {t('onboard.store.email')}

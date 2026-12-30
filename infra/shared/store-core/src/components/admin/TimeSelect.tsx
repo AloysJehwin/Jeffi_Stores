@@ -24,9 +24,12 @@ type Props = Omit<ComponentProps<typeof AdminSelect>, 'options' | 'value' | 'onC
   value: string
   onChange: (value: string) => void
   step?: number
+  /** Offers "—" for no time. */
+  clearable?: boolean
 }
 
 /** Time-of-day picker in the admin dropdown style; value is 'HH:mm'. */
-export default function TimeSelect({ value, onChange, step = 30, ...rest }: Props) {
-  return <AdminSelect {...rest} value={value?.slice(0, 5) ?? ''} onChange={onChange} options={timeOptions(step, value)} />
+export default function TimeSelect({ value, onChange, step = 30, clearable, ...rest }: Props) {
+  const times = timeOptions(step, value)
+  return <AdminSelect {...rest} value={value?.slice(0, 5) ?? ''} onChange={onChange} options={clearable ? [{ value: '', label: '—' }, ...times] : times} />
 }

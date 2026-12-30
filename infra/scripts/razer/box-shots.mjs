@@ -356,7 +356,7 @@ export async function portalSignIn(page, base, email) {
   const post = postFrom(page), who = { email, name: 'Test Runner' }, since = Date.now()
   const sent = await post('/api/ecom/auth/send-otp', who)
   if (sent.status !== 200) throw new Error(`no code sent to ${email} (${sent.status}): ${sent.body.error || ''}`)
-  const res = await post('/api/ecom/auth/verify-otp', { ...who, otp: await mailCode(email, since) })
+  const res = await post('/api/ecom/auth/verify-otp', { ...who, otp: await mailCode(email, since), acceptTerms: true })
   if (res.status !== 200) throw new Error(`owner sign-in refused (${res.status}): ${res.body.error || ''}`)
 }
 

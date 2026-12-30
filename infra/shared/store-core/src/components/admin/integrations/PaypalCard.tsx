@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useConfirm } from '@/contexts/ConfirmContext'
 import { FormButton, FormField, TextInput, badgeCls } from '@/components/admin/kit'
 import Ltr from '@/components/ui/Ltr'
 
@@ -25,6 +26,7 @@ const URL_ = '/api/admin/integrations/paypal'
 
 export default function PaypalCard() {
   const t = useTranslations('admin.core.integrations.paypal')
+  const confirm = useConfirm()
   const canWrite = useCanWrite('financial:write')
   const [status, setStatus] = useState<PaypalStatus | null>(null)
   const [hidden, setHidden] = useState(false)
@@ -80,7 +82,7 @@ export default function PaypalCard() {
   }
 
   async function disconnect() {
-    if (!window.confirm(t('disconnectConfirm'))) return
+    if (!(await confirm({ title: t('disconnect'), message: t('disconnectConfirm'), confirmLabel: t('disconnect'), variant: 'danger' }))) return
     setBusy('remove')
     const { ok, data } = await send('DELETE')
     setBusy(null)

@@ -46,11 +46,11 @@ async function dbTemplates(channel: 'whatsapp' | 'sms'): Promise<Row[]> {
   return r.rows
 }
 
-/** The library's templates for a channel, from messaging-service, else the DB; neither answering gives an empty picker. */
+/** The library's templates for a channel, those kept from the stores too, from messaging-service, else the DB; neither answering gives an empty picker. */
 async function libraryTemplates(channel: 'whatsapp' | 'sms'): Promise<Row[]> {
   try {
     const { tenantId, slug } = await messagingTenant()
-    const r = await resilientFetch('messaging', `${MESSAGING_URL}/v2/templates?channel=${channel}`, { headers: { authorization: `Bearer ${serviceToken(tenantId, slug)}` }, cache: 'no-store' })
+    const r = await resilientFetch('messaging', `${MESSAGING_URL}/v2/templates?channel=${channel}&every=1`, { headers: { authorization: `Bearer ${serviceToken(tenantId, slug)}` }, cache: 'no-store' })
     if (r.ok) return (await r.json()).items ?? []
   } catch {
     // falls through to the DB

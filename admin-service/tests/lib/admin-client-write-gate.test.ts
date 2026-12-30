@@ -178,10 +178,13 @@ const ALLOWED_WITHOUT_CLIENT_GATE = new Set([
   // which every handler checks again.
   'controller-service/src/app/(controller)/controller/team/dev-credentials/DevCredentialsClient.tsx',
   // Gated on the stricter isSuperAdmin, which no tenant :write scope expresses.
-  'infra/shared/store-core/src/components/admin/CustomerTagDefinitionsCard.tsx',
-  // Marketing > Campaigns: the clients pass canWrite from useCanWrite('marketing'). The lists and conversions take it as a
-  // prop, TestSendPanel renders only with it, and StepEditor's AI buttons hide when the editor is read-only.
+  'packages/store-core/src/components/admin/CustomerTagDefinitionsCard.tsx',
+  // Marketing > Campaigns: the clients pass canWrite from useCanWrite('marketing'). The lists, the scenarios with their pause
+  // and conversions take it as a prop, TestSendPanel renders only with it, and StepEditor's AI buttons hide when the editor is
+  // read-only.
   'controller-service/src/app/(controller)/controller/marketing/campaigns/_components/DatasetList.tsx',
+  'controller-service/src/app/(controller)/controller/marketing/campaigns/_components/PauseSetting.tsx',
+  'controller-service/src/app/(controller)/controller/marketing/campaigns/_components/ScenarioList.tsx',
   'controller-service/src/app/(controller)/controller/marketing/campaigns/_components/StepEditor.tsx',
   'controller-service/src/app/(controller)/controller/marketing/campaigns/_components/TestSendPanel.tsx',
   'controller-service/src/app/(controller)/controller/marketing/campaigns/_components/UnsubscribeList.tsx',
@@ -206,6 +209,8 @@ const ALLOWED_WITHOUT_CLIENT_GATE = new Set([
   // Workflows > Shops and Previews: both dialogs open only from actions the pages show with useCanWrite('ecom_outreach:write').
   'controller-service/src/app/(controller)/controller/workflows/previews/MakePreview.tsx',
   'controller-service/src/app/(controller)/controller/workflows/shops/FindShops.tsx',
+  // Templates > Submit all: opens only from the button TemplatesClient shows with useCanWrite('templates').
+  'controller-service/src/app/(controller)/controller/templates/_components/SubmitAllDialog.tsx',
   // A contact's do-not-disturb check: ContactDetailClient hands it useCanWrite('ecom_outreach:write').
   'controller-service/src/app/(controller)/controller/workflows/DndCheck.tsx',
   // Promote dialog: opens only from PostGroup's button, shown with useCanWrite('social') and 'meta_ads_campaigns'; the route checks both.

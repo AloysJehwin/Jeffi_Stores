@@ -36,6 +36,19 @@ describe('DatePicker', () => {
     await open()
     expect((screen.getByRole('button', { name: '5' }) as HTMLButtonElement).disabled).toBe(true)
   })
+  it("is named by a form's label, and the date it shows describes it", () => {
+    render(
+      <>
+        <label htmlFor="paid">Date paid</label>
+        <DatePicker id="paid" value="2026-10-15" onChange={vi.fn()} aria-describedby="hint" />
+        <p id="hint">The day you paid</p>
+        <DatePicker value="2026-10-20" onChange={vi.fn()} />
+      </>
+    )
+    expect(screen.getByRole('button', { name: 'Date paid', description: 'The day you paid 15 Oct 2026' })).toBeTruthy()
+    // Without a label the date is its name.
+    expect(screen.getByRole('button', { name: '20 Oct 2026' }).hasAttribute('aria-describedby')).toBe(false)
+  })
 })
 
 // 1 October 2026 is a Thursday.

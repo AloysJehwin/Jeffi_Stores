@@ -12,7 +12,7 @@ import OnboardingRemindersClient from '@controller/app/(controller)/controller/m
 
 const API = '/api/controller/marketing/campaigns/automatic/onboarding-reminders'
 const counts = { sent: 10, owners: 8, opened: 5, clicked: 2, finished: 1, unsubscribed: 1 }
-const schedule = { first: 24, second: 72, gap: 24, cap: 2, days: 30 }
+const schedule = { first: 24, second: 72, cap: 2, days: 30 }
 
 afterEach(() => {
   cleanup()

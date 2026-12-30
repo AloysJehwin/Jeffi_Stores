@@ -12,6 +12,7 @@ ALTER TABLE ONLY public.template_version ADD CONSTRAINT template_version_layout_
 ALTER TABLE ONLY public.template ADD CONSTRAINT template_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.template ADD CONSTRAINT template_channel_check CHECK (channel IN ('email','sms','whatsapp'));
 ALTER TABLE ONLY public.template ADD CONSTRAINT template_status_check CHECK (status IN ('draft','active','archived'));
+ALTER TABLE ONLY public.template ADD CONSTRAINT template_stores_check CHECK (stores IN ('published','withdrawn','private'));
 ALTER TABLE ONLY public.template ADD CONSTRAINT template_family_channel_key UNIQUE (family_id, channel);
 
 ALTER TABLE ONLY public.template_variant ADD CONSTRAINT template_variant_pkey PRIMARY KEY (id);

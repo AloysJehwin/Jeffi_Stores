@@ -174,6 +174,18 @@ describe('ControlsClient', () => {
     await waitFor(() => expect(historyLoads()).toBe(2))
   })
 
+  it('takes a launch date from our own calendar, and no date takes it off', async () => {
+    draw()
+    await chooseOp('set_launch_date')
+    const value = screen.getByRole('button', { name: 'Value' })
+    fireEvent.click(value)
+    fireEvent.click(screen.getByRole('button', { name: 'Today' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Apply to 2 products' }))
+    const posted = () => fetchMock.mock.calls.filter(c => c[0] === '/api/admin/controls' && c[1]?.method === 'POST').map(c => JSON.parse(c[1].body))
+    await waitFor(() => expect(posted()).toHaveLength(1))
+    expect(posted()[0]).toMatchObject({ operation: 'set_launch_date', value: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) })
+  })
+
   it('uses a danger confirm for destructive operations and skips the request when declined', async () => {
     confirm.mockResolvedValue(false)
     draw()

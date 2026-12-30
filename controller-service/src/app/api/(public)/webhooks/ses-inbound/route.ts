@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { simpleParser, type ParsedMail } from 'mailparser'
-import { confirmSnsSubscription, verifySns, type SnsEnvelope } from '@controller/lib/shared/messaging/sns'
+import { mailFeedback } from '@controller/lib/ecom-campaigns/stop'
+import { confirmSnsSubscription, isListedTopic, verifySns, type SnsEnvelope } from '@controller/lib/shared/messaging/sns'
 import { lookupTenantContextBySlug } from '@/lib/tenant-registry/host-resolution'
 import { runWithTenantContext } from '@/lib/tenancy/tenant-context'
 import { parseReplyAddress } from '@/lib/replies/context'
@@ -20,11 +21,14 @@ export const runtime = 'nodejs'
 // SES receiving for reply.<domain>: the rule stores each mail in S3 and announces it over SNS. The
 // reply+<store>.<token> address picks the store and the question; the mail joins the customer's
 // support chat and the reply engine reads it. upi+<store>.<token> is a merchant's forwarded bank
-// credit alert (infra/docs/PAYMENTS_UPI.md), handled in that store's context. help@ / help+<token>@ is a store owner writing
-// to the platform team: it goes to the controller's owner inbox (infra/docs/CONTROLLER_SUPPORT.md), never a store's chat.
+// credit alert (docs/PAYMENTS_UPI.md), handled in that store's context. help@ / help+<token>@ is a store owner writing
+// to the platform team: it goes to the controller's owner inbox (docs/CONTROLLER_SUPPORT.md), never a store's chat.
+// Bounce and complaint notices of the sending domain arrive here too and stop campaigns (lib/ecom-campaigns/stop.ts).
 
 interface SesReceived {
   notificationType?: string
+  bounce?: { bounceType?: string; bouncedRecipients?: { emailAddress?: string }[] }
+  complaint?: { complainedRecipients?: { emailAddress?: string }[] }
   mail?: { messageId?: string; destination?: string[] }
   receipt?: {
     recipients?: string[]
@@ -59,6 +63,7 @@ export async function POST(request: NextRequest) {
   } catch {
     return new NextResponse(null, { status: 204 })
   }
+  if (n.notificationType === 'Bounce' || n.notificationType === 'Complaint') return feedback(env, n)
   const r = n.receipt
   if (n.notificationType !== 'Received' || r?.action?.type !== 'S3' || !r.action.bucketName || !r.action.objectKey || !n.mail?.messageId) {
     return new NextResponse(null, { status: 204 })
@@ -70,6 +75,23 @@ export async function POST(request: NextRequest) {
     duplicate: done,
     inFlight: () => NextResponse.json({ error: 'retry' }, { status: 503 }),
   })
+}
+
+/** Only from a topic we named: these put people on the unsubscribe list. A full mailbox or a slow server (Transient) is no reason to. */
+async function feedback(env: SnsEnvelope, n: SesReceived): Promise<NextResponse> {
+  const done = () => new NextResponse(null, { status: 204 })
+  if (!isListedTopic(env.TopicArn)) {
+    console.warn('[ses-inbound] mail notice dropped: its topic is not in AWS_MESSAGING_SNS_TOPIC_ARNS')
+    return done()
+  }
+  const kind = n.notificationType === 'Complaint' ? 'complaint' : 'bounced'
+  const list = kind === 'complaint' ? n.complaint?.complainedRecipients : n.bounce?.bounceType === 'Permanent' ? n.bounce.bouncedRecipients : []
+  const addresses = (list ?? []).flatMap(x => (x.emailAddress ? [x.emailAddress] : [])).slice(0, 50)
+  if (!addresses.length) return done()
+  return inWebhookInbox({ provider: 'sns:ses-inbound', eventId: env.MessageId, payload: env.Message }, async () => {
+    for (const a of addresses) await mailFeedback(a, kind)
+    return done()
+  }, { duplicate: done, inFlight: () => NextResponse.json({ error: 'retry' }, { status: 503 }) })
 }
 
 async function deliver(n: SesReceived): Promise<NextResponse> {

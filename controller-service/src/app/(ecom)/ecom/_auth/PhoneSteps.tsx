@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import Ltr from '@/components/ui/Ltr'
 import { useToast } from '@/contexts/ToastContext'
 import { CODE_INPUT, EMAIL_RE, FieldError, INPUT, Label, PRIMARY, QUIET, Spinner } from './parts'
+import { NewAccount } from './TermsBox'
 
 /** Where the code went: a number typed in the form, or a sign-in link whose number only the server knows. */
 export type PhoneTarget = { phone: string } | { link: string }
@@ -15,6 +16,7 @@ export default function PhoneSteps({
   name,
   to,
   shown,
+  accepted: ticked,
   onDone,
   onBack,
 }: {
@@ -23,6 +25,8 @@ export default function PhoneSteps({
   to: PhoneTarget
   /** The number as the person sees it: typed, or masked for a link. */
   shown: string
+  /** The terms were ticked on the sign-up form. */
+  accepted: boolean
   onDone: () => void
   /** Back to the one field; with a note when the link or the phone check ended. */
   onBack: (note?: string) => void
@@ -37,6 +41,10 @@ export default function PhoneSteps({
   const [hint, setHint] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | undefined>()
+  const [accepted, setAccepted] = useState(ticked)
+  const [termsError, setTermsError] = useState<string | undefined>()
+  // No account has this email: the terms come before one is made.
+  const [fresh, setFresh] = useState(false)
 
   async function call(url: string, body: object): Promise<any | null> {
     setBusy(true)
@@ -82,8 +90,11 @@ export default function PhoneSteps({
     e.preventDefault()
     if (!/^\d{6}$/.test(emailCode)) return setError(t('auth.enterCode'))
     setError(undefined)
-    const body = { ticket, email: email.trim(), code: emailCode, name: mode === 'signup' && name?.trim() ? name.trim() : undefined }
-    if (await call('/api/ecom/auth/phone/email/verify', body)) onDone()
+    if (fresh && !accepted) return setTermsError(t('auth.acceptRequired'))
+    const body = { ticket, email: email.trim(), code: emailCode, name: mode === 'signup' && name?.trim() ? name.trim() : undefined, acceptTerms: accepted }
+    const d = await call('/api/ecom/auth/phone/email/verify', body)
+    if (d?.needTerms) setFresh(true)
+    else if (d) onDone()
   }
 
   const codeInput = (id: string, value: string, set: (v: string) => void) => (
@@ -167,8 +178,22 @@ export default function PhoneSteps({
     <form noValidate onSubmit={verifyEmail} className="mt-6 space-y-4">
       <p className="text-sm text-foreground-secondary break-words">{t.rich('auth.codeSentTo', { to: email, b: chunks => <span className="font-medium">{chunks}</span> })}</p>
       {codeInput('owner-email-code', emailCode, setEmailCode)}
-      {submit(mode === 'signup' ? t('auth.createAccount') : t('auth.signIn'), t('auth.signingYouIn'))}
-      {back(t('auth.differentEmail'), () => setStep('email'))}
+      {fresh && (
+        <NewAccount
+          email={email.trim()}
+          checked={accepted}
+          onChange={v => {
+            setAccepted(v)
+            setTermsError(undefined)
+          }}
+          error={termsError}
+        />
+      )}
+      {submit(mode === 'signup' || fresh ? t('auth.createAccount') : t('auth.signIn'), t('auth.signingYouIn'))}
+      {back(t('auth.differentEmail'), () => {
+        setFresh(false)
+        setStep('email')
+      })}
     </form>
   )
 }

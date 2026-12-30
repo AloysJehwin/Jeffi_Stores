@@ -309,6 +309,15 @@ export function countryInfo(code: string | null | undefined): CountryInfo | null
   return code && Object.prototype.hasOwnProperty.call(COUNTRIES, code) ? COUNTRIES[code] : null
 }
 
+/** Short names in common use that are not ISO codes. */
+export const COUNTRY_ALIASES: Readonly<Record<string, string>> = { UK: 'GB', USA: 'US', UAE: 'AE' }
+
+/** What a country is also looked for by, whatever the page's language: 'GB United Kingdom UK'. */
+export function countryWords(code: string): string {
+  const aliases = Object.keys(COUNTRY_ALIASES).filter(a => COUNTRY_ALIASES[a] === code)
+  return [code, countryInfo(code)?.english, ...aliases].filter(Boolean).join(' ')
+}
+
 /** A country as somebody reading `locale` names it (Deutschland): its English name in English and where no other is known,
  *  the code itself for an unknown one. */
 export function countryName(code: string, locale = 'en'): string {

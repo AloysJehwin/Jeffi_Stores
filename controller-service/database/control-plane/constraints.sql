@@ -346,6 +346,7 @@ ALTER TABLE ONLY public.ecom_campaigns ADD CONSTRAINT ecom_campaigns_kind_check 
 ALTER TABLE ONLY public.ecom_campaigns ADD CONSTRAINT ecom_campaigns_status_check CHECK (status IN ('draft','scheduled','running','paused','completed','cancelled'));
 ALTER TABLE ONLY public.ecom_campaigns ADD CONSTRAINT ecom_campaigns_quiet_check CHECK (quiet_start BETWEEN 0 AND 23 AND quiet_end BETWEEN 0 AND 23);
 ALTER TABLE ONLY public.ecom_campaigns ADD CONSTRAINT ecom_campaigns_rate_check CHECK (rate_per_minute BETWEEN 1 AND 600);
+ALTER TABLE ONLY public.ecom_campaigns ADD CONSTRAINT ecom_campaigns_daily_limit_check CHECK (daily_limit >= 1);
 ALTER TABLE ONLY public.ecom_campaign_recipients ADD CONSTRAINT ecom_campaign_recipients_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.ecom_campaign_recipients ADD CONSTRAINT ecom_campaign_recipients_token_key UNIQUE (token);
 ALTER TABLE ONLY public.ecom_campaign_recipients ADD CONSTRAINT ecom_campaign_recipients_channel_check CHECK (channel IN ('email','whatsapp','sms'));

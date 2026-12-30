@@ -7,6 +7,7 @@ import AdminImage from '@/components/admin/AdminImage'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import IconButton from '@/components/ui/IconButton'
+import SuggestInput from '@/components/ui/SuggestInput'
 import { Badge, Banner, Section, api, btnGhost, btnPrimary, inputCls, when, type Col, type Tone } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { Dialog } from '@/components/admin/kit/dialog'
@@ -647,16 +648,11 @@ function TemplateDialog({ channel, keys, categories, attributeKeys, onClose }: {
       }
     >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <label className="block min-w-0">
-          <span className="mb-1 block text-xs font-medium text-foreground-secondary">{t('marketplace.listings.template.category', { channel: LABEL[channel] })}</span>
-          <input list={`${channel}-template-categories`} value={category} onChange={e => setCategory(e.target.value)} placeholder={t('marketplace.listings.template.categoryExample')} className={inputCls} />
-          <datalist id={`${channel}-template-categories`}>
-            {categories.map(c => (
-              <option key={c} value={c} />
-            ))}
-          </datalist>
-          <span className="mt-1 block text-[11px] text-foreground-muted">{t('marketplace.listings.template.categoryHint')}</span>
-        </label>
+        <div className="block min-w-0">
+          <label htmlFor={`${channel}-template-category`} className="mb-1 block text-xs font-medium text-foreground-secondary">{t('marketplace.listings.template.category', { channel: LABEL[channel] })}</label>
+          <SuggestInput id={`${channel}-template-category`} aria-describedby={`${channel}-template-hint`} suggestions={categories} value={category} onChange={setCategory} placeholder={t('marketplace.listings.template.categoryExample')} inputClassName={inputCls} />
+          <span id={`${channel}-template-hint`} className="mt-1 block text-[11px] text-foreground-muted">{t('marketplace.listings.template.categoryHint')}</span>
+        </div>
         <div className="block min-w-0">
           <span className="mb-1 block text-xs font-medium text-foreground-secondary">{t('marketplace.listings.template.blankFile')}</span>
           <FileButton

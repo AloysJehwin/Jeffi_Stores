@@ -12,7 +12,7 @@ use warnings;
 my ($admin, $optional) = @ARGV;
 die "usage: roles-filter.pl <admin> <optional-file>\n" unless defined $optional;
 open(my $opt, '>', $optional) or die "$optional: $!\n";
-my %azure = map { $_ => 1 } qw(azure_pg_admin azuresu azure_superuser replication localadmin);
+my %azure = map { $_ => 1 } qw(azure_pg_admin azuresu azure_superuser replication localadmin pgqs_secure_reader);
 my $id = qr/("(?:[^"]|"")+"|[^\s;]+)/;
 sub name { my $n = shift; $n =~ s/^"(.*)"$/$1/s and $n =~ s/""/"/g; return $n }
 sub ours { my $n = name(shift); return !($n eq $admin || $azure{$n}) }

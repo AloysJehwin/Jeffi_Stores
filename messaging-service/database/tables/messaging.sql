@@ -28,6 +28,10 @@ CREATE TABLE IF NOT EXISTS public.template (
     channel character varying(16) NOT NULL,
     current_variant_id uuid,
     status character varying(16) NOT NULL DEFAULT 'draft',
+    -- Read on the flagship's standards only. published: every store lists and sends it. withdrawn: no store lists it, what
+    -- already sends it goes on. private: the controller's own, no store ever had it.
+    stores character varying(16) NOT NULL DEFAULT 'published',
+    published_at timestamp with time zone, -- when the controller first gave it to the stores; NULL: they had it from the start
     created_at timestamp with time zone NOT NULL DEFAULT now(),
     updated_at timestamp with time zone NOT NULL DEFAULT now()
 );

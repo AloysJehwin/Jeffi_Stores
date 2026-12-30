@@ -7,6 +7,7 @@ import { ChevronLeft } from 'lucide-react'
 import { DEFAULT_CURRENCY, currencySymbol } from '@jeffi/i18n'
 import AdminSelect, { SelectOption } from '@/components/admin/AdminSelect'
 import GalleryPicker from '@/components/admin/GalleryPicker'
+import DatePicker from '@/components/ui/DatePicker'
 import AiMediaButton from '@/components/admin/ai/AiMediaButton'
 import { AI_SIZE_PRESETS } from '@/lib/ai/media-features'
 import { useConfirm } from '@/contexts/ConfirmContext'
@@ -694,7 +695,9 @@ export default function ControlsClient({
                       <label className="block text-xs font-medium text-foreground-secondary mb-1.5">
                         {t('controls.operation.value')} {opUnit ? <span className="text-foreground-muted">({opUnit})</span> : null}
                       </label>
-                      {typed ? (
+                      {opDef.inputType === 'date' ? (
+                        <DatePicker value={opValue} onChange={setOpValue} clearable className="w-full" aria-label={t('controls.operation.value')} />
+                      ) : typed ? (
                         <input
                           type={opDef.inputType}
                           value={opValue}

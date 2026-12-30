@@ -191,7 +191,7 @@ export default function ProductsSearch({
             }}
             placeholder={t('placeholder')}
             autoComplete="off"
-            className="ui-input w-full px-4 py-2 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-transparent [&::-webkit-search-cancel-button]:appearance-none"
+            className="ui-input w-full px-4 py-2 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-transparent [&::-webkit-search-cancel-button]:hidden"
           />
           {loading && (
             <div className="absolute end-3 top-1/2 -translate-y-1/2">

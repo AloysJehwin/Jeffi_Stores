@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
@@ -13,10 +13,12 @@ import { foreignNumber } from '@controller/lib/region/signup-countries'
 import { useVisitorAbroad } from './_visitor/Visitor'
 import GoogleButton from './_auth/GoogleButton'
 import PhoneSteps, { type PhoneTarget } from './_auth/PhoneSteps'
+import TermsBox, { NewAccount } from './_auth/TermsBox'
 import { afterAuth, authHref, CODE_INPUT, EMAIL_RE, FieldError, identify, indiaCoded, indianMobile, INPUT, Label, PRIMARY, QUIET, Spinner } from './_auth/parts'
 
 // OTP + Google auth form for ecom owners: one field takes the email or the mobile number and works out which it is.
-// mode 'signup' also asks for a name. The answer never says whether an account exists (the routes upsert on verify).
+// mode 'signup' also asks for a name and the terms. Only a proven email learns whether an account exists: where the
+// sign-in page would make a new one, the routes answer needTerms and the form shows the box first.
 // onboardQuery ("plan=growth&interval=yearly" or "service=showcase", validated server-side) is carried to /onboard;
 // returnTo (validated server-side) sends them back there. `link` comes from a sign-in link: the number is shown masked
 // and the server sends the code to it; where no code can reach it, the form asks for the email in plain words.
@@ -38,7 +40,7 @@ export default function OwnerAuthForm({
   const localize = useEcomHref()
   const router = useRouter()
   const { showToast } = useToast()
-  const [step, setStep] = useState<'start' | 'emailCode' | 'phoneCode'>('start')
+  const [step, setStep] = useState<'start' | 'emailCode' | 'phoneCode' | 'googleNew'>('start')
   const [value, setValue] = useState('')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -48,14 +50,26 @@ export default function OwnerAuthForm({
   const [sent, setSent] = useState<{ to: PhoneTarget; shown: string } | null>(null)
   const [busy, setBusy] = useState(false)
   // The forms are noValidate: these replace the browser's own "fill out this field" bubbles.
-  const [errors, setErrors] = useState<{ name?: string; value?: string; otp?: string }>({})
+  const [errors, setErrors] = useState<{ name?: string; value?: string; otp?: string; terms?: string }>({})
+  const [accepted, setAccepted] = useState(false)
+  const [fresh, setFresh] = useState<{ email: string; accessToken?: string } | null>(null)
+  const termsInput = useRef<HTMLInputElement>(null)
   const { leaving, go } = useLeaveTo()
   const showcase = onboardQuery === 'service=showcase'
   // Codes reach Indian numbers only: a visitor whose clock is elsewhere is shown the email example, and a number of
   // theirs is taken only with India's code in front (ten digits alone would go to whoever has them in India).
   const abroad = useVisitorAbroad()
 
-  const done = (how: 'email' | 'phone') => {
+  const accept = (v: boolean) => {
+    setAccepted(v)
+    setErrors(e => ({ ...e, terms: undefined }))
+  }
+  const askTerms = () => {
+    setErrors(e => ({ ...e, terms: t('auth.acceptRequired') }))
+    termsInput.current?.focus()
+  }
+
+  const done = (how: 'email' | 'phone' | 'google') => {
     trackOwnerAuth(mode, how)
     go(afterAuth(mode, onboardQuery, returnTo))
     router.refresh()
@@ -76,16 +90,17 @@ export default function OwnerAuthForm({
   async function start(e: React.FormEvent) {
     e.preventDefault()
     const nameError = mode === 'signup' && !name.trim() ? t('auth.enterName') : undefined
+    const termsError = mode === 'signup' && !accepted ? t('auth.acceptRequired') : undefined
     if (via) {
-      setErrors({ name: nameError })
-      if (!nameError) await sendToPhone({ link: via.code }, via.masked)
+      setErrors({ name: nameError, terms: termsError })
+      if (!nameError && !termsError) await sendToPhone({ link: via.code }, via.masked)
       return
     }
     const v = value.trim()
     const kind = identify(v)
     const valueError = valueProblem(v, kind)
-    setErrors({ name: nameError, value: valueError })
-    if (nameError || valueError) return
+    setErrors({ name: nameError, value: valueError, terms: termsError })
+    if (nameError || valueError || termsError) return
     setNote(null)
     // 0091 is India's code as dialled from abroad; the server reads it as +91.
     if (kind === 'phone') return sendToPhone({ phone: v.replace(/^00/, '+') }, v)
@@ -124,16 +139,29 @@ export default function OwnerAuthForm({
   async function verify(e: React.FormEvent) {
     e.preventDefault()
     if (!/^\d{6}$/.test(otp)) return setErrors({ otp: t('auth.enterCode') })
+    if (fresh && !accepted) return askTerms()
     setErrors({})
-    const r = await post('/api/ecom/auth/verify-otp', { email, otp, name: mode === 'signup' ? name : undefined })
+    const r = await post('/api/ecom/auth/verify-otp', { email, otp, name: mode === 'signup' ? name : undefined, acceptTerms: accepted })
     if (!r.ok) return showToast(r.data.error || t('auth.invalidOtp'), 'error')
+    if (r.data.needTerms) return setFresh({ email })
     done('email')
+  }
+
+  async function createWithGoogle(e: React.FormEvent) {
+    e.preventDefault()
+    if (!accepted) return askTerms()
+    const r = await post('/api/ecom/auth/google', { accessToken: fresh?.accessToken, acceptTerms: true })
+    if (r.ok) return done('google')
+    showToast(r.data.error || t('auth.googleFailed'), 'error')
+    // Google's token has run out: back to its button.
+    if (r.status === 401) backToStart()
   }
 
   const backToStart = (message?: string) => {
     setErrors({})
     setOtp('')
     setSent(null)
+    setFresh(null)
     setStep('start')
     if (message) {
       setVia(null)
@@ -151,7 +179,18 @@ export default function OwnerAuthForm({
       </p>
 
       {step === 'phoneCode' && sent ? (
-        <PhoneSteps mode={mode} name={name} to={sent.to} shown={sent.shown} onDone={() => done('phone')} onBack={backToStart} />
+        <PhoneSteps mode={mode} name={name} to={sent.to} shown={sent.shown} accepted={accepted} onDone={() => done('phone')} onBack={backToStart} />
+      ) : step === 'googleNew' && fresh ? (
+        <form noValidate onSubmit={createWithGoogle} className="mt-6 space-y-4">
+          <NewAccount email={fresh.email} checked={accepted} onChange={accept} error={errors.terms} inputRef={termsInput} />
+          <button disabled={busy || leaving} className={PRIMARY}>
+            {(busy || leaving) && <Spinner />}
+            {busy || leaving ? t('auth.signingYouIn') : t('auth.createAccount')}
+          </button>
+          <button type="button" onClick={() => backToStart()} className={QUIET}>
+            {t('auth.useAnother')}
+          </button>
+        </form>
       ) : step === 'emailCode' ? (
         <form noValidate onSubmit={verify} className="mt-6 space-y-4">
           <p className="text-sm text-foreground-secondary break-words">
@@ -175,9 +214,10 @@ export default function OwnerAuthForm({
             />
             <FieldError id="owner-otp-error" message={errors.otp} />
           </div>
+          {fresh && <NewAccount email={fresh.email} checked={accepted} onChange={accept} error={errors.terms} inputRef={termsInput} />}
           <button disabled={busy || leaving} className={PRIMARY}>
             {(busy || leaving) && <Spinner />}
-            {busy || leaving ? t('auth.signingYouIn') : mode === 'signup' ? t('auth.createAccount') : t('auth.signIn')}
+            {busy || leaving ? t('auth.signingYouIn') : mode === 'signup' || fresh ? t('auth.createAccount') : t('auth.signIn')}
           </button>
           <button type="button" onClick={() => backToStart()} className={QUIET}>
             {t('auth.useAnother')}
@@ -242,6 +282,7 @@ export default function OwnerAuthForm({
             )}
             <FieldError id="owner-id-error" message={errors.value} />
           </div>
+          {mode === 'signup' && <TermsBox checked={accepted} onChange={accept} error={errors.terms} inputRef={termsInput} />}
           <button disabled={busy} className={PRIMARY}>
             {busy && <Spinner />}
             {busy ? t('auth.sending') : via ? t('auth.sendCode') : t('auth.continue')}
@@ -266,7 +307,18 @@ export default function OwnerAuthForm({
           <div className="my-6 flex items-center gap-3 text-xs text-foreground-muted">
             <span className="flex-1 h-px bg-border-default" /> {t('auth.or')} <span className="flex-1 h-px bg-border-default" />
           </div>
-          <GoogleButton mode={mode} onboardQuery={onboardQuery} returnTo={returnTo} onError={m => showToast(m, 'error')} />
+          <GoogleButton
+            mode={mode}
+            onboardQuery={onboardQuery}
+            returnTo={returnTo}
+            accepted={accepted}
+            onAskTerms={askTerms}
+            onNewAccount={(email, accessToken) => {
+              setFresh({ email, accessToken })
+              setStep('googleNew')
+            }}
+            onError={m => showToast(m, 'error')}
+          />
         </>
       )}
 

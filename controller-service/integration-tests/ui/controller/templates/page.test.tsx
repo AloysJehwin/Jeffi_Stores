@@ -18,7 +18,7 @@ describe('TemplatesPage', () => {
     render(await TemplatesPage())
     expect(m.controllerPageArea).toHaveBeenCalledWith('templates')
     expect(screen.getByRole('heading', { name: 'Templates' })).toBeInTheDocument()
-    expect(screen.getByText(/Publishing updates every store and the flagship at once/)).toBeInTheDocument()
+    expect(screen.getByText(/the rest stay in the controller/)).toBeInTheDocument()
     expect(screen.getByTestId('client')).toBeInTheDocument()
   })
 

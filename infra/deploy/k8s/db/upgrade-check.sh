@@ -53,10 +53,10 @@ visit "$EDIT" edit
 say "The main database: the release's own stage, with pages and edits going on"
 bash infra/deploy/k8s/db/release-db.sh --flagship --yes > "$W/stage.log" 2>&1 || { stop; grep -v NOTICE "$W/stage.log" | tail -40; fail "The database stage fails on a copy of what is live"; }
 stop
-plan=$(sed -nE 's/.*NOTICE: +([0-9]+) statement\(s\) applied.*/\1/p' "$W/stage.log" | head -1)
+plan=$(sed -nE 's/.*NOTICE: +([0-9]+) statement\(s\) applied.*/\1/p' "$W/stage.log" | awk '{ n += $1 } END { print n + 0 }')
 new=$(run "$APP" -c "SELECT count(*) FROM schema_migrations WHERE filename NOT IN (SELECT filename FROM upgrade_before)")
 read -r visits slowest <<<"$(cat "$W"/visit-*.log | awk '/^Time:/ { n++; if ($2 + 0 > m) m = $2 + 0 } END { printf "%d %.1f", n, m / 1000 }')"
-echo "${plan:-0} schema statement(s) and $new migration(s) applied; $visits statements by pages and edits meanwhile, the slowest took $slowest s" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+echo "$plan schema statement(s) and $new migration(s) applied; $visits statements by pages and edits meanwhile, the slowest took $slowest s" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
 grep -hE '(^|: )(ERROR|FATAL):' "$W"/visit-*.log | sort | uniq -c > "$W/errors.txt" || true
 [ ! -s "$W/errors.txt" ] || { cat "$W/errors.txt"; fail "Pages failed while the database changed"; }
 awk "BEGIN { exit !($slowest <= 5) }" || fail "A page waited $slowest s for the database"

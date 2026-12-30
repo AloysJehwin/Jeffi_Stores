@@ -1,30 +1,36 @@
 'use client'
 
 import { useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Send } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { Card, FormButton, FormField, TextInput, api } from '@/components/admin/kit'
 import type { TestResult } from '@controller/lib/ecom-campaigns/engine'
+import type { CampaignTemplate } from '@controller/lib/ecom-campaigns/templates'
 import { stepChannels, type Step } from '@controller/lib/ecom-campaigns/types'
-import { API } from './shared'
+import { API, languageName, useLoad } from './shared'
 
 // i18n-keys: controller.marketing.campaigns.test.result.*
 export default function TestSendPanel({ id, steps, onSent }: { id: string; steps: Step[]; onSent: () => void }) {
   const t = useTranslations('controller.marketing')
+  const page = useLocale()
   const [step, setStep] = useState(0)
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
+  const [locale, setLocale] = useState('en')
   const [busy, setBusy] = useState(false)
   const [results, setResults] = useState<TestResult[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const channels = steps[step] ? stepChannels(steps[step]) : []
   const needsPhone = channels.some(c => c !== 'email')
+  const { data } = useLoad<{ templates: CampaignTemplate[] }>(channels.includes('whatsapp') ? `${API}/templates?channel=whatsapp` : null)
+  const languages = data?.templates?.find(x => x.slug === steps[step]?.whatsapp?.slug)?.languages ?? []
+  const language = languages.find(l => l === locale) ?? 'en'
 
   async function send() {
     setBusy(true)
     setError(null)
-    const r = await api<{ results: TestResult[] }>(`${API}/${id}/test`, { method: 'POST', json: { step, email, phone } })
+    const r = await api<{ results: TestResult[] }>(`${API}/${id}/test`, { method: 'POST', json: { step, email, phone, ...(languages.length ? { locale: language } : {}) } })
     setBusy(false)
     if (!r.ok) return setError(r.data.error || t('campaigns.common.failed'))
     setResults(r.data.results)
@@ -47,6 +53,11 @@ export default function TestSendPanel({ id, steps, onSent }: { id: string; steps
         {needsPhone && (
           <FormField label={t('campaigns.test.phone')}>
             <TextInput type="tel" value={phone} onChange={e => setPhone(e.target.value)} />
+          </FormField>
+        )}
+        {languages.length > 0 && (
+          <FormField label={t('campaigns.test.language')}>
+            <AdminSelect value={language} onChange={setLocale} options={['en', ...languages].map(l => ({ value: l, label: languageName(l, page) }))} />
           </FormField>
         )}
       </div>

@@ -10,8 +10,8 @@ import { messagingProvider } from './providers/policy.js'
 import { tenantSender, type TenantSender } from './providers/senders.js'
 import { awsTemplate } from './wa-approval.js'
 import { onlyLeader } from './leader.js'
-import { HOURLY_LIMIT, librarySeedFor, queueRows, type QueueRow } from './wa-library.js'
-import { CATALOG, type TemplateSeed } from '../seed/catalog.js'
+import { HOURLY_LIMIT, isLibrarySlug, librarySeedFor, queueRows, type QueueRow } from './wa-library.js'
+import { CATALOG, platformOwn, type TemplateSeed } from '../seed/catalog.js'
 
 type Db = pg.Pool | pg.PoolClient
 
@@ -34,12 +34,26 @@ const err = (status: number, code: string, message: string) => Object.assign(new
 export const inboxCatalog = (): TemplateSeed[] =>
   CATALOG.filter(t => t.channel === 'whatsapp' && t.meta_category === 'UTILITY' && !t.tags?.includes('outreach') && t.slug !== 'otp/verify' && !t.slug.startsWith('otp/'))
 
-const platformOnly = (t: TemplateSeed) => t.slug.startsWith('outreach/') || !!t.tags?.some(x => x === 'outreach' || x === 'platform-only')
-
 /** Everything a store's own number may send, so none of it fails once the number carries its WhatsApp: the inbox set plus
- *  OTP and marketing. Outreach goes out from the platform's number only. */
+ *  OTP and marketing. What the platform sends for itself goes out from its own numbers only. */
 export const storeCatalog = (tenantId: string): TemplateSeed[] =>
-  CATALOG.filter(t => t.channel === 'whatsapp' && (!platformOnly(t) || tenantId === tpl.PLATFORM_TENANT_ID))
+  CATALOG.filter(t => t.channel === 'whatsapp' && (!platformOwn(t) || tenantId === tpl.PLATFORM_TENANT_ID))
+
+const seedOf = (m: tpl.WaStandard): TemplateSeed => ({
+  slug: m.slug, channel: 'whatsapp', name: m.name, category: m.category ?? undefined, locale: m.locale, tags: m.tags,
+  meta_category: m.meta_category ?? 'UTILITY', body: m.body ?? '', blocks: m.blocks, blocks_format: 'wa-content',
+})
+
+/** storeCatalog as the controller has marked it (template.stores): without what it keeps from the stores, with the templates
+ *  it gave them later, once Meta has approved those on the platform's number. */
+export async function numberCatalog(tenantId: string): Promise<TemplateSeed[]> {
+  if (tenantId === tpl.PLATFORM_TENANT_ID) return storeCatalog(tenantId)
+  const marks = await tpl.waStandards(db)
+  const stores = new Map(marks.map(m => [m.slug, m.stores]))
+  const base = CATALOG.filter(t => t.channel === 'whatsapp' && (stores.has(t.slug) ? stores.get(t.slug) === 'published' : !platformOwn(t)))
+  const have = new Set(base.map(qkey))
+  return [...base, ...marks.filter(m => m.stores === 'published' && m.approved && m.body && !have.has(qkey(m))).map(seedOf)]
+}
 
 export function mapMetaStatus(s: string | undefined | null): string {
   switch ((s ?? '').toUpperCase()) {
@@ -126,7 +140,7 @@ type Due = { entry: TemplateSeed; row?: MetaTemplateRow }
 // Never tried before a retry; what workflows and outreach send before the rest, marketing last.
 const urgency = (t: TemplateSeed) => (t.tags?.some(x => x === 'outreach' || x === 'workflows') ? 0 : t.meta_category === 'UTILITY' ? 1 : 2)
 
-function dueEntries(tenantId: string, rows: MetaTemplateRow[], auto: boolean, now: number, entries = storeCatalog(tenantId)): Due[] {
+function dueEntries(entries: TemplateSeed[], rows: MetaTemplateRow[], auto: boolean, now: number): Due[] {
   const existing = new Map(rows.map(r => [`${r.slug}|${r.locale}`, r]))
   const due = entries
     .map((entry): Due => ({ entry, row: existing.get(`${entry.slug}|${entry.locale ?? 'en'}`) }))
@@ -148,7 +162,7 @@ export async function submitStoreTemplates(tenantId: string, opts: { auto?: bool
   const pool = (await poolsForTenant(tenantId)).pools.tenant
   const handles = new Map<string, string>()
   const results: Array<{ slug: string; status: string; reason?: string | null }> = []
-  const due = dueEntries(tenantId, await rowsOf(pool), !!opts.auto, Date.now(), opts.entries)
+  const due = dueEntries(opts.entries ?? await numberCatalog(tenantId), await rowsOf(pool), !!opts.auto, Date.now())
   const budget = due.length ? Math.max(0, HOURLY_LIMIT - await recentSubmissions(pool)) : 0
   for (const { entry, row } of due.slice(0, Math.min(opts.limit ?? due.length, budget))) {
     const locale = entry.locale ?? 'en'
@@ -242,7 +256,7 @@ export async function submitLibraryQueue(tenantId: string) {
   const due = queue.filter(q => !settled(q) && now - new Date(byKey.get(qkey(q))?.submitted_at ?? 0).getTime() >= FAILED_RETRY_MS)
   if (!due.length) return []
   const sender = await metaSender(tenantId)
-  const lacking = storeCatalog(tenantId).filter(e => !byKey.has(qkey(e))).length
+  const lacking = (await numberCatalog(tenantId)).filter(e => !byKey.has(qkey(e))).length
   const room = Math.max(0, (await wabaRoom(sender, rows.filter(r => r.status !== 'failed').length)) - lacking)
   await pool.query(`UPDATE wa_meta_template_queue SET held = CASE WHEN slug || '|' || locale = ANY($1::text[]) THEN 'account_full' END`, [due.slice(room).map(qkey)])
   const take = due.slice(0, Math.min(AUTO_SUBMIT_BATCH, room))
@@ -265,13 +279,18 @@ export async function inboxTemplates(tenantId: string, audience: 'customer' | 'e
   const sender = await tenantSender(tenantId, 'whatsapp', audience).catch(() => null)
   const provider = sender?.provider ?? (await messagingProvider(tenantId, 'whatsapp'))
   const bySlug = new Map(CATALOG.filter(t => t.channel === 'whatsapp').map(t => [t.slug, t]))
+  // The platform's own numbers also offer the templates kept from the stores.
+  const every = tenantId === tpl.PLATFORM_TENANT_ID && (audience === 'ecom' || audience === 'team')
   if (provider === 'meta') {
+    const marks = new Map((await tpl.waStandards(db)).map(m => [m.slug, m]))
     // One option per slug: a library template has a row per language; its approved English copy speaks for it.
     const rank = (r: MetaTemplateRow) => Number(r.status !== 'approved') * 2 + Number(r.locale !== 'en')
     const best = new Map<string, MetaTemplateRow>()
     for (const r of await listStoreTemplates(tenantId)) { const b = best.get(r.slug); if (!b || rank(r) < rank(b)) best.set(r.slug, r) }
     const templates = [...best.values()].flatMap((r): TemplateOption[] => {
-      const c = bySlug.get(r.slug) ?? librarySeedFor(r.slug, 'en')
+      const mark = marks.get(r.slug)
+      if (!every && mark && mark.stores !== 'published' && !isLibrarySlug(r.slug)) return []
+      const c = bySlug.get(r.slug) ?? librarySeedFor(r.slug, 'en') ?? (mark?.body ? seedOf(mark) : null)
       if (!c || !sendable(r.slug, r.category ?? c.meta_category, c.tags)) return []
       return [{ slug: r.slug, name: c.name, body: r.body ?? c.body, variables: placeholders(r.body ?? c.body), category: r.category ?? c.meta_category ?? 'UTILITY', header: headerOf(c.blocks), approved: r.status === 'approved' }]
     })
@@ -279,7 +298,7 @@ export async function inboxTemplates(tenantId: string, audience: 'customer' | 'e
   }
   const wp: tpl.WaProvider = provider === 'aws' ? 'aws' : 'twilio'
   const pools = (await poolsForTenant(tenantId)).pools
-  const list = await tpl.listTemplatesWithDefaults(pools, tenantId, 'whatsapp', 'store', { withBody: true })
+  const list = await tpl.listTemplatesWithDefaults(pools, tenantId, 'whatsapp', 'store', { withBody: true, every })
   const templates = list
     .filter(r => r.body && String(r.category ?? '') === 'transactional' && sendable(r.slug, bySlug.get(r.slug)?.meta_category, r.tags))
     .map((r): TemplateOption => ({

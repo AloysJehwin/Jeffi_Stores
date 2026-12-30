@@ -134,6 +134,22 @@ describe('addLibrary', () => {
     expect(tpl.flagshipFamily).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps the controller\'s picks from the stores and never writes over another template', async () => {
+    const pick = (slug: string) => addLibrary(tpl.PLATFORM_TENANT_ID, { templates: [{ slug, locales: ['hi'] }] }, true)
+    expect(await pick(OWNER)).toMatchObject({ installed: 1, skipped: [] })
+    expect(vi.mocked(tpl.upsertTemplate).mock.calls[0][4]).toEqual({ flagshipOnly: false, stores: 'private' })
+    // Its own from before takes another language.
+    vi.mocked(tpl.flagshipFamily).mockResolvedValue({ flagship_only: false, tags: ['library', 'owner'] } as any)
+    expect(await pick(OWNER)).toMatchObject({ installed: 1, skipped: [] })
+    for (const other of [{ flagship_only: false, tags: ['orders'] }, { flagship_only: false, tags: null }, { flagship_only: true, tags: ['library'] }]) {
+      vi.mocked(tpl.flagshipFamily).mockResolvedValue(other as any)
+      expect(await pick(CUSTOMER)).toMatchObject({ installed: 0, skipped: [{ slug: CUSTOMER, locale: 'hi', reason: 'standard' }] })
+    }
+    // Only the platform has a controller.
+    await addLibrary('t1', { templates: [{ slug: CUSTOMER, locales: ['en'] }] }, true)
+    expect(vi.mocked(tpl.upsertTemplate).mock.calls.at(-1)![4]).toEqual({})
+  })
+
   it('skips what a store may not add: unknown, owner-only, a standard slug', async () => {
     vi.mocked(tpl.isStandard).mockResolvedValue(true)
     const r = await addLibrary('t1', { templates: [{ slug: 'nope/none', locales: ['en'] }, { slug: OWNER, locales: ['en'] }, { slug: CUSTOMER, locales: ['en'] }] })

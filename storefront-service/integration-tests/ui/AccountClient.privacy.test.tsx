@@ -46,8 +46,7 @@ describe('account home data link and phone field by region', () => {
     render(<AccountClient />)
     expect(screen.getByRole('link', { name: 'Your data & privacy' })).toHaveAttribute('href', '/account/privacy')
     fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
-    const country = screen.getByRole('combobox', { name: 'Country code' }) as HTMLSelectElement
-    expect(country.value).toBe('DE')
+    expect(screen.getByRole('combobox', { name: 'Country code' })).toHaveTextContent('Germany +49')
     expect(screen.getByDisplayValue('30123456')).toBeInTheDocument()
     expect(screen.getByText('how a date is written')).toBeInTheDocument()
     expect(screen.queryByText('+91')).not.toBeInTheDocument()
