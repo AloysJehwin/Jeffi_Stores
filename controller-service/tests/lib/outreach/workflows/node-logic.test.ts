@@ -136,6 +136,18 @@ describe('showcase step nodes', () => {
     expect(await showcaseFacts.execute(blank)).toMatchObject({ output: { kind: 'Sweet shop' } })
   })
 
+  it('Business facts: what they sell fills empty highlights and leads the services; given highlights stay', async () => {
+    b.runFacts.mockResolvedValue({ siteId: 's1', ready: true, missing: [], brief: { whatTheyDo: 'Sweets' } })
+    const listed = sctx({ whatTheyDo: 'Sweet shop' })
+    listed.run = { context: { trigger: { data: { services: 'Mysore pak\nLaddu\nKaju katli' } } } }
+    await showcaseFacts.execute(listed)
+    expect(b.runFacts).toHaveBeenLastCalledWith('c', expect.anything(), expect.objectContaining({ services: ['Mysore pak', 'Laddu', 'Kaju katli'], highlights: ['Mysore pak', 'Laddu', 'Kaju katli'] }))
+    const fromLead = sctx({ whatTheyDo: 'Sweet shop', highlights: 'Pure ghee only' })
+    Object.assign(fromLead.contact, { extra: { facts: { services: ['Halwa', 'Jalebi'] } } })
+    await showcaseFacts.execute(fromLead)
+    expect(b.runFacts).toHaveBeenLastCalledWith('c', expect.anything(), expect.objectContaining({ services: ['Halwa', 'Jalebi'], highlights: ['Pure ghee only'] }))
+  })
+
   it('Business facts keeps what the caller said they do: no account composed from the inputs', async () => {
     b.runFacts.mockResolvedValue({ siteId: 's1', ready: true, missing: [], brief: { whatTheyDo: 'We sell refurbished phones' } })
     const said = sctx({ whatTheyDo: 'Sweet shop', city: 'Madurai' })

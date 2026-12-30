@@ -1,6 +1,6 @@
 import * as build from '../../build'
 import { readBrief } from '../../build/brief'
-import { contactFacts, readFacts } from '../../build/facts'
+import { contactFacts, readFacts, servicesIn } from '../../build/facts'
 import { readBuild, isRunning } from '../../build/state'
 import * as steps from '../../build/steps'
 import { getContact } from '../../contacts'
@@ -90,6 +90,7 @@ const triggerFacts = (data: unknown): build.BuildSeed => {
     ...(f.address ? { address: f.address } : {}),
     ...(f.mapsUrl ? { mapsUrl: f.mapsUrl } : {}),
     ...(hours ? { hours } : {}),
+    ...(f.services?.length ? { services: f.services } : {}),
     ...pasted(src.reviews),
     ...ratedOn(src),
   }
@@ -99,6 +100,13 @@ const triggerFacts = (data: unknown): build.BuildSeed => {
 function briefOf(ctx: Parameters<NodeExecutor['execute']>[0]): { seed: build.BuildSeed; whatTheyDo: string | undefined } {
   const own = seedOf(ctx.config)
   const seed: build.BuildSeed = { ...own, ...triggerFacts(ctx.run.context?.trigger?.data), ...(own.address ? { address: own.address } : {}), ...(own.hours ? { hours: own.hours } : {}), ...(own.mapsUrl ? { mapsUrl: own.mapsUrl } : {}), ...pasted(ctx.config.reviews), ...ratedOn(ctx.config) }
+  // What they sell (the start form's services, else the lead's) leads the site's services and, with no highlights given, stands as them.
+  const given = servicesIn(seed.services)
+  const services = given.length ? given : (contactFacts(ctx.contact).services ?? [])
+  if (services.length) {
+    seed.services = services
+    if (!seed.highlights?.length && !readBrief(ctx.contact.extra).highlights?.length) seed.highlights = services
+  }
   const kind = tradeOf(ctx.contact, seed.whatTheyDo) ?? ''
   const learned = readBrief(ctx.contact.extra).whatTheyDo
   const whatTheyDo = personSaid(ctx.contact, 'whatTheyDo') ? undefined : composeAbout([kind, seed.notes || contactFacts(ctx.contact).notes, learned]) || undefined
