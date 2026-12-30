@@ -346,11 +346,11 @@ In order:
 1. **The pod retired** (Afterwards), the earliest 7 days after the switch. Until then it holds about 2.3 GB (3 GB
    requested), and the check refuses both sizes: 14.6 GB in use at the peak (dry run, 29 Dec), over 13.6 (85% of
    16 GB).
-2. **Less room taken by a release** (recommended, in any release before the resize). Every Deployment starts its new
-   pod before the old one stops (`maxSurge: 1`, `maxUnavailable: 0`), about 3 GB more while they all roll. The six
-   with two pods (storefront, admin, business, controller, AI gateway, public API) change to `maxSurge: 0`,
-   `maxUnavailable: 1`: one pod serves while the other is replaced, and a release adds about 1 GB. One-pod services
-   keep the surge, or they would be down.
+2. **Less room taken by a release** (done 30 Dec, from the next release on). Every Deployment used to start its new
+   pod before the old one stops (`maxSurge: 1`, `maxUnavailable: 0`), about 3 GB more while they all roll. The five
+   whose HPA never goes below two pods (storefront, admin, business, controller, AI gateway) now roll with
+   `maxSurge: 0`, `maxUnavailable: 1`: one pod serves while the other is replaced, and a release adds about 1 GB. The
+   public API keeps the surge (its HPA goes down to one pod), and so do the one-pod services, or they would be down.
 3. **Seven days measured** without the pod: `SINCE=<the day it was retired>`.
 4. **The dry run.** `bash deploy/azure/core-resize.sh Standard_D4ps_v6` fits once the pod is gone: about 12.4 of the
    13.6 GB allowed at last week's peak; the CPU fits already. `Standard_E2ps_v6` (2 vCPU) needs more first: the

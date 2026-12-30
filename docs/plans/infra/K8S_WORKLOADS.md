@@ -11,7 +11,7 @@ NetworkPolicies, observability.
 |---|---|---|
 | Probes | liveness and startup `/api/health` (Next) or `/healthz` (Node); readiness `/api/ready` or `/readyz` | startup allows a cold Next start; liveness never calls a dependency |
 | Shutdown | `preStop` sleep 5 s (10 s for the store apps and controller); grace at least preStop + 20 s drain | exec `sleep`, which every image has |
-| Rollout | `maxUnavailable: 0`, `maxSurge: 1`, `revisionHistoryLimit: 5` (stores keep 3) | store exceptions below |
+| Rollout | `maxUnavailable: 0`, `maxSurge: 1`, `revisionHistoryLimit: 5` (stores keep 3) | the platform's services that never go below two pods roll one at a time (below); store exceptions below |
 | Pod security | non-root, `seccompProfile: RuntimeDefault`, no privilege escalation, drop `ALL` | |
 | Root filesystem | read-only, with mounts for what is written (below) | stores only with `TENANT_READONLY_ROOTFS=true` |
 | API token | `automountServiceAccountToken: false` | kept by the controller (provisions stores) and `ecr-refresh` (writes the pull secret) |
@@ -96,7 +96,8 @@ Requests → limits per pod. Limits are unchanged from before this work, so noth
 | **Total at maximum** | **about 2.4 vCPU** | **about 11.7 GiB** |
 
 Memory limits at maximum are about 17 GiB for the services plus 6 GiB for Postgres, under the node's 32 GiB. A rollout
-adds one surge pod per service being rolled.
+adds one surge pod per service being rolled, except storefront, admin, business, controller and the AI gateway: never
+below two pods (HPA), they roll with `maxSurge: 0`, `maxUnavailable: 1`, one pod at a time.
 
 ## Database connections: the real ceiling
 
