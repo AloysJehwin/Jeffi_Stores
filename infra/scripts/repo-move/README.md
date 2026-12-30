@@ -104,6 +104,10 @@ node infra/scripts/repo-move/run.mjs rewrite && node infra/scripts/repo-move/run
 ```
 
 A file a branch added in a moved folder follows the folder; the rerun rewrites the paths the branch's own lines name.
+In a conflict, take the branch's lines and let the rerun fix their paths. A generated list whose every path moved
+(`component-owners.json`) shows as deleted here and changed there: drop the old file and run its generator
+(`node infra/scripts/component-owners.mjs`), then the others with `--check` or by hand (`component-anchors.mjs`,
+`npm run cli:manifest`, `infra/deploy/k8s/gen-routes.ts`, `infra/deploy/k8s/gen-cronjobs.ts`).
 Both steps can run again at any time: only what is still old changes. If `npm run check:conventions` then asks for
 `npm run cli:manifest`, run it and commit the result: a longer path in a route's comment moves where its summary is cut.
 Neither step sees an old folder that no `/` follows: in a regex group (`(\.github/scripts|deploy)/`) or as a helper's
