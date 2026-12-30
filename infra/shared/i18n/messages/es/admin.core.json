@@ -1508,6 +1508,8 @@
       "published": "\"{name}\" publicado",
       "bulkPublishConfirm": "¿Publicar los borradores marcados? Sus cambios se aplican al instante.",
       "bulkDiscardConfirm": "¿Descartar los borradores marcados? Los cambios sin publicar se pierden y lo nunca publicado se elimina. No se puede deshacer.",
+      "bulkDiscardHeld": "{count, plural, one {{count} borrador se queda: otra persona lo está editando.} other {{count} borradores se quedan: otra persona los está editando.}}",
+      "bulkDiscardOrders": "{count, plural, one {{count} orden de compra se queda: cada orden se cancela por separado, con su propia pregunta.} other {{count} órdenes de compra se quedan: cada orden se cancela por separado, con su propia pregunta.}}",
       "bulkPublished": "{count, plural, one {{count} borrador publicado} many {{count} borradores publicados} other {{count} borradores publicados}}",
       "bulkDiscarded": "{count, plural, one {{count} borrador descartado} many {{count} borradores descartados} other {{count} borradores descartados}}",
       "bulkFailed": "{count, plural, one {No se hizo en {count} borrador: {names}} many {No se hizo en {count} borradores: {names}} other {No se hizo en {count} borradores: {names}}}",

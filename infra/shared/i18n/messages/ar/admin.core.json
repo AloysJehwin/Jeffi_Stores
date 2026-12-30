@@ -1508,6 +1508,8 @@
       "published": "تم نشر \"{name}\"",
       "bulkPublishConfirm": "نشر المسودات المحددة؟ تصبح تغييراتها فعّالة فورًا.",
       "bulkDiscardConfirm": "تجاهل المسودات المحددة؟ تضيع التغييرات غير المنشورة ويُحذف ما لم يُنشر قط. لا يمكن التراجع.",
+      "bulkDiscardHeld": "{count, plural, one {تبقى {count} مسودة: شخص آخر يحررها.} other {تبقى {count} مسودات: شخص آخر يحررها.}}",
+      "bulkDiscardOrders": "{count, plural, one {يبقى {count} أمر شراء: يُلغى كل أمر وحده، بسؤال خاص به.} other {تبقى {count} أوامر شراء: يُلغى كل أمر وحده، بسؤال خاص به.}}",
       "bulkPublished": "{count, plural, one {نُشرت مسودة واحدة} two {نُشرت مسودتان} few {نُشرت {count} مسودات} many {نُشرت {count} مسودة} other {نُشرت {count} مسودة}}",
       "bulkDiscarded": "{count, plural, one {تم تجاهل مسودة واحدة} two {تم تجاهل مسودتين} few {تم تجاهل {count} مسودات} many {تم تجاهل {count} مسودة} other {تم تجاهل {count} مسودة}}",
       "bulkFailed": "{count, plural, one {لم يتم لمسودة واحدة: {names}} two {لم يتم لمسودتين: {names}} few {لم يتم لـ {count} مسودات: {names}} many {لم يتم لـ {count} مسودة: {names}} other {لم يتم لـ {count} مسودة: {names}}}",

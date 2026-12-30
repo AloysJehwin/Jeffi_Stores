@@ -1508,6 +1508,8 @@
       "published": "\"{name}\" telah terbit",
       "bulkPublishConfirm": "Terbitkan draf yang dicentang? Perubahannya langsung tayang.",
       "bulkDiscardConfirm": "Buang draf yang dicentang? Perubahan yang belum terbit hilang dan yang belum pernah terbit dihapus. Tidak bisa dibatalkan.",
+      "bulkDiscardHeld": "{count, plural, other {{count} draf tetap ada: orang lain sedang mengeditnya.}}",
+      "bulkDiscardOrders": "{count, plural, other {{count} pesanan pembelian tetap ada: tiap pesanan dibatalkan sendiri, dengan pertanyaannya sendiri.}}",
       "bulkPublished": "{count, plural, one {{count} draf terbit} other {{count} draf terbit}}",
       "bulkDiscarded": "{count, plural, one {{count} draf dibuang} other {{count} draf dibuang}}",
       "bulkFailed": "{count, plural, one {Tidak berhasil untuk {count} draf: {names}} other {Tidak berhasil untuk {count} draf: {names}}}",

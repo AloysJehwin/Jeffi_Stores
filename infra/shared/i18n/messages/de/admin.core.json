@@ -1508,6 +1508,8 @@
       "published": "„{name}“ ist veröffentlicht",
       "bulkPublishConfirm": "Markierte Entwürfe veröffentlichen? Ihre Änderungen sind sofort live.",
       "bulkDiscardConfirm": "Markierte Entwürfe verwerfen? Unveröffentlichte Änderungen gehen verloren, nie Veröffentlichtes wird gelöscht. Das lässt sich nicht rückgängig machen.",
+      "bulkDiscardHeld": "{count, plural, one {{count} Entwurf bleibt: Jemand anderes bearbeitet ihn.} other {{count} Entwürfe bleiben: Jemand anderes bearbeitet sie.}}",
+      "bulkDiscardOrders": "{count, plural, one {{count} Bestellung bleibt: Eine Bestellung wird einzeln storniert, mit eigener Rückfrage.} other {{count} Bestellungen bleiben: Jede Bestellung wird einzeln storniert, mit eigener Rückfrage.}}",
       "bulkPublished": "{count, plural, one {{count} Entwurf veröffentlicht} other {{count} Entwürfe veröffentlicht}}",
       "bulkDiscarded": "{count, plural, one {{count} Entwurf verworfen} other {{count} Entwürfe verworfen}}",
       "bulkFailed": "{count, plural, one {Bei {count} Entwurf nicht erledigt: {names}} other {Bei {count} Entwürfen nicht erledigt: {names}}}",

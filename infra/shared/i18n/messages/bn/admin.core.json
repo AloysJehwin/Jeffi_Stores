@@ -1498,6 +1498,8 @@
       "published": "\"{name}\" পাবলিশ হয়েছে",
       "bulkPublishConfirm": "বাছাই করা ড্রাফট পাবলিশ করবেন? পরিবর্তন সঙ্গে সঙ্গে লাইভ হবে।",
       "bulkDiscardConfirm": "বাছাই করা ড্রাফট বাতিল করবেন? পাবলিশ না হওয়া পরিবর্তন হারাবে আর কখনো পাবলিশ না হওয়া জিনিস মুছে যাবে। এটি ফেরানো যাবে না।",
+      "bulkDiscardHeld": "{count, plural, one {{count}টি ড্রাফট থাকবে: অন্য কেউ এটি এডিট করছেন।} other {{count}টি ড্রাফট থাকবে: অন্য কেউ এগুলো এডিট করছেন।}}",
+      "bulkDiscardOrders": "{count, plural, other {{count}টি পারচেজ অর্ডার থাকবে: প্রতিটি অর্ডার আলাদাভাবে, নিজের প্রশ্নসহ বাতিল হয়।}}",
       "bulkPublished": "{count, plural, one {{count}টি ড্রাফট পাবলিশ হয়েছে} other {{count}টি ড্রাফট পাবলিশ হয়েছে}}",
       "bulkDiscarded": "{count, plural, one {{count}টি ড্রাফট বাতিল হয়েছে} other {{count}টি ড্রাফট বাতিল হয়েছে}}",
       "bulkFailed": "{count, plural, one {{count}টি ড্রাফটে হয়নি: {names}} other {{count}টি ড্রাফটে হয়নি: {names}}}",

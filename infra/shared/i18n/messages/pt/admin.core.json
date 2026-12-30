@@ -1508,6 +1508,8 @@
       "published": "\"{name}\" publicado",
       "bulkPublishConfirm": "Publicar os rascunhos marcados? As alterações entram no ar na hora.",
       "bulkDiscardConfirm": "Descartar os rascunhos marcados? Alterações não publicadas se perdem e o que nunca foi publicado é excluído. Não dá para desfazer.",
+      "bulkDiscardHeld": "{count, plural, one {{count} rascunho fica: outra pessoa está a editá-lo.} other {{count} rascunhos ficam: outra pessoa está a editá-los.}}",
+      "bulkDiscardOrders": "{count, plural, one {{count} ordem de compra fica: cada ordem é cancelada à parte, com a sua própria pergunta.} other {{count} ordens de compra ficam: cada ordem é cancelada à parte, com a sua própria pergunta.}}",
       "bulkPublished": "{count, plural, one {{count} rascunho publicado} many {{count} rascunhos publicados} other {{count} rascunhos publicados}}",
       "bulkDiscarded": "{count, plural, one {{count} rascunho descartado} many {{count} rascunhos descartados} other {{count} rascunhos descartados}}",
       "bulkFailed": "{count, plural, one {Não feito em {count} rascunho: {names}} many {Não feito em {count} rascunhos: {names}} other {Não feito em {count} rascunhos: {names}}}",
