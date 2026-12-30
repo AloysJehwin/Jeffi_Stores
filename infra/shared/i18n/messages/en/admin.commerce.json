@@ -4521,6 +4521,12 @@
       "purchased": "Purchased (from POs)",
       "emptyPurchased": "No purchases recorded from this supplier"
     },
+    "shipments": {
+      "title": "On the way from suppliers",
+      "onTheWay": "On the way: {count}",
+      "late": "Late: {count}",
+      "expected": "Expected {date}"
+    },
     "edit": {
       "notFound": "Supplier not found",
       "loadFailed": "Failed to load supplier",
@@ -4903,6 +4909,123 @@
       "failed": "Failed to receive goods",
       "labelFailed": "Label print failed",
       "notEmailed": "Goods received. The notice to the supplier was not sent: {reason}"
+    },
+    "shipments": {
+      "title": "Shipments",
+      "add": "Add shipment",
+      "empty": "Nothing sent yet. Shipments the supplier enters on the order page show here.",
+      "none": "No shipments.",
+      "seq": "Shipment {seq}",
+      "receive": "Receive this shipment",
+      "updateStatus": "Update status",
+      "addPaper": "Add a paper",
+      "correct": "Correct",
+      "receivingAgainst": "against shipment {seq}",
+      "callOff": {
+        "action": "Call off",
+        "title": "Call off shipment {seq}?",
+        "message": "Its quantities count as not sent again. This cannot be undone.",
+        "confirm": "Yes, call off"
+      },
+      "state": {
+        "cancelled": "Called off",
+        "received": "Received",
+        "late": "Late",
+        "attention": "Needs a look"
+      },
+      "by": {
+        "supplier": "From the supplier",
+        "staff": "Entered by staff"
+      },
+      "mode": {
+        "courier": "Courier",
+        "transporter": "Transporter",
+        "own_vehicle": "Own vehicle"
+      },
+      "field": {
+        "mode": "How it goes",
+        "carrier_name": "Courier or transporter",
+        "tracking_number": "Tracking or LR number",
+        "trackingHintIndia": "AWB, docket or LR number",
+        "tracking_url": "Tracking link",
+        "vehicle_number": "Vehicle number",
+        "driver_name": "Driver",
+        "driver_phone": "Driver's phone",
+        "eway_bill_no": "E-way bill number",
+        "dispatched_on": "Dispatched on",
+        "expected_on": "Expected on",
+        "parcels": "Number of parcels",
+        "weight_kg": "Weight (kg)",
+        "note": "Note"
+      },
+      "doc": {
+        "invoice": "Invoice",
+        "lr": "LR copy",
+        "ewaybill": "E-way bill",
+        "other": "Other paper"
+      },
+      "status": {
+        "created": "Dispatched",
+        "picked_up": "Picked up",
+        "in_transit": "In transit",
+        "out_for_delivery": "Out for delivery",
+        "delivery_attempted": "Delivery attempted",
+        "delivered": "Delivered",
+        "rto_initiated": "Returning",
+        "rto_in_transit": "Returning",
+        "rto_out_for_return": "Returning",
+        "rto_delivered": "Returned"
+      },
+      "event": {
+        "created": "Shipment saved",
+        "edited": "Corrected",
+        "received": "Goods received",
+        "cancelled": "Called off",
+        "late": "Expected day passed",
+        "status": "Status update"
+      },
+      "form": {
+        "title": "Add a shipment",
+        "editTitle": "Correct shipment {seq}",
+        "cancel": "Cancel",
+        "save": "Save",
+        "lines": "What goes in this shipment",
+        "left": "Left to send: {count} {unit}",
+        "qtyFor": "Quantity of {name}"
+      },
+      "statusForm": {
+        "title": "Status of shipment {seq}",
+        "save": "Save status",
+        "status": "Status",
+        "location": "Where"
+      },
+      "errors": {
+        "invalid": "Please check this field.",
+        "tooLong": "This is too long.",
+        "badDate": "Please pick a valid date.",
+        "badUrl": "Please enter a link that starts with https://.",
+        "badPhone": "Please enter a valid phone number.",
+        "badEwayBill": "An e-way bill number has 12 digits.",
+        "badNumber": "Please enter a number above zero.",
+        "pickMode": "Please choose how it goes.",
+        "carrierNeeded": "Please name the courier or transporter.",
+        "vehicleNeeded": "Please enter the vehicle number.",
+        "expectedBeforeDispatch": "The expected day can't be before the dispatch day.",
+        "pickLines": "Please enter how many of at least one line go now.",
+        "unknownLine": "This line is not on the order.",
+        "tooMany": "That is more than is left to send of a line.",
+        "notFound": "This shipment was not found.",
+        "orderClosed": "This order is closed.",
+        "alreadyReceived": "This shipment has been received and can't be changed.",
+        "cancelled": "This shipment was called off.",
+        "pickStatus": "Please choose a status.",
+        "emptyFile": "The file is empty.",
+        "fileTooBig": "A file can be up to 10 MB.",
+        "fileType": "Only PDF and photos (JPEG, PNG, WebP).",
+        "tooManyFiles": "That is more papers than a shipment can hold.",
+        "uploadFailed": "The shipment is saved, but a paper could not be kept. Please add it again.",
+        "saveFailed": "Could not save. Please try again."
+      }
     },
     "form": {
       "purchaseUnits": {
