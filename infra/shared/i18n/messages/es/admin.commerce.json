@@ -4860,6 +4860,7 @@
       "slotsFull": "Todos los espacios de números de serie están completos",
       "lockedNotSaved": "Otra persona está recibiendo esta orden de compra; tus datos no se guardaron",
       "saveFailed": "No se pudo guardar el borrador",
+      "earlierDraftKept": "Hay una recepción sin terminar de este pedido. Termínela o descártela antes de recibir este envío.",
       "saved": "Borrador guardado: retoma esta recepción cuando quieras desde la lista de órdenes de compra.",
       "nothingReceived": "Introduce la cantidad recibida de al menos un artículo",
       "costRequired": "Coste unitario obligatorio para: {names} (0 si fue gratis)",

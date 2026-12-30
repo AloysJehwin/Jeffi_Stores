@@ -4860,6 +4860,7 @@
       "slotsFull": "Tous les emplacements de numéros de série sont remplis",
       "lockedNotSaved": "Une autre personne est en train de réceptionner ce bon de commande — vos saisies n'ont pas été enregistrées",
       "saveFailed": "Impossible d'enregistrer le brouillon",
+      "earlierDraftKept": "Une réception inachevée de cette commande est ouverte. Terminez-la ou abandonnez-la avant de recevoir cet envoi.",
       "saved": "Brouillon enregistré — vous pouvez reprendre ce reçu à tout moment depuis la liste des bons de commande.",
       "nothingReceived": "Saisissez la quantité reçue pour au moins un article",
       "costRequired": "Coût unitaire requis pour : {names} (0 si c'était gratuit)",

@@ -4860,6 +4860,7 @@
       "slotsFull": "Todos os campos de número de série estão preenchidos",
       "lockedNotSaved": "Outra pessoa está recebendo este pedido de compra — seus dados não foram salvos",
       "saveFailed": "Não foi possível salvar o rascunho",
+      "earlierDraftKept": "Há um recebimento inacabado deste pedido. Conclua-o ou descarte-o antes de receber esta remessa.",
       "saved": "Rascunho salvo — retome este recebimento a qualquer momento na lista de pedidos de compra.",
       "nothingReceived": "Informe a quantidade recebida de pelo menos um item",
       "costRequired": "Custo unitário obrigatório para: {names} (0 se foi gratuito)",
