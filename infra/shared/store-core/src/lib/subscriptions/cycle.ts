@@ -19,6 +19,8 @@ import {
 } from '@/lib/email/subscription'
 import type { SubscriptionRow } from './types'
 import { INDIA_REGION } from '@/lib/region/store-region'
+import { entryNumber } from '@/lib/numbering/entry-number'
+import { newOrderNumber } from '@/lib/orders/order-number'
 
 export const ACCESS_GRACE_MS = 3 * 24 * 60 * 60 * 1000
 
@@ -196,7 +198,7 @@ export async function commitCycle(input: CommitCycleInput): Promise<CommitCycleR
 
     const isGranted = isDigital
     const status = isGranted ? 'granted' : 'confirmed'
-    const orderNumber = `ORD-${Date.now()}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`
+    const orderNumber = await entryNumber('order', { channel: 'online', payment: 'prepaid', items: 1 }, newOrderNumber, address?.state)
     const customerName = `${user.first_name || ''} ${user.last_name || ''}`.trim() || 'Customer'
     const snapshot = JSON.stringify(address)
 

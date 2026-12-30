@@ -16,6 +16,7 @@ import { lockNewDraft, type DraftActor } from '@/lib/admin/draft-locks'
 import { moneyText, orderCurrencySql, roundStoreMoney } from '@/lib/orders/store-money'
 import { INDIA_REGION } from '@/lib/region/store-region'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { entryNumber } from '@/lib/numbering/entry-number'
 import { countryNameFor, isCountryCode } from '@/lib/shared/address-formats'
 import type { StoreRegion } from '@jeffi/i18n'
 
@@ -160,9 +161,12 @@ export async function createOfflineInvoice(
       )
       const addressId = addrResult.rows[0].id
 
-      const ts = Date.now()
-      const rand = Math.random().toString(36).substring(2, 8).toUpperCase()
-      const orderNumber = `OFF-${ts}-${rand}`
+      const orderNumber = await entryNumber('order', {
+        channel: 'counter',
+        payment: /credit|unpaid|due/i.test(String(paymentMode ?? '')) ? 'credit' : 'prepaid',
+        customer: buyerGstin ? 'business' : 'retail',
+        items: items.length,
+      }, () => `OFF-${Date.now()}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`, state)
 
       // Flag ON ⇒ check store-product stock (custom lines never touch inventory).
       const insufficientItems: string[] = []

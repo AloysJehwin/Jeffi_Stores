@@ -16,6 +16,7 @@ import { getBusinessValues, getFeatureFlags } from '../../lib/site-controls'
 import { lockBadges, lockNewDraft } from '../../lib/draft-locks'
 import { getStoreRegion, quoteNumberPrefix } from '../../lib/store-region'
 import { zonedToday } from '@jeffi/i18n'
+import { entryNumber } from '../../lib/numbering'
 
 // A new quotation is always a draft, so its lines may be half-filled; finalising checks them.
 const createQuotationSchema = z.object({
@@ -95,15 +96,15 @@ export async function POST(request: NextRequest) {
     // Server computes amounts (rate is per base piece; count units scale by factor).
     const rows = items.map(item => quotationLineRow(item, gstEnabled, region.currency))
     const now = new Date()
-    const prefix = quoteNumberPrefix(now, region)
-
-    const maxRow = await queryOne<{ max_seq: string | null }>(
-      `SELECT MAX(CAST(split_part(quote_number, '/', 4) AS INTEGER)) AS max_seq
-       FROM quotations WHERE quote_number LIKE $1`,
-      [prefix + '%']
-    )
-    const seq = (parseInt(maxRow?.max_seq || '0') || 0) + 1
-    const quoteNumber = `${prefix}${seq}`
+    const quoteNumber = await entryNumber('quotation', undefined, async () => {
+      const prefix = quoteNumberPrefix(now, region)
+      const maxRow = await queryOne<{ max_seq: string | null }>(
+        `SELECT MAX(CAST(split_part(quote_number, '/', 4) AS INTEGER)) AS max_seq
+         FROM quotations WHERE quote_number LIKE $1`,
+        [prefix + '%']
+      )
+      return `${prefix}${(parseInt(maxRow?.max_seq || '0') || 0) + 1}`
+    })
     const { storeOrigin } = await import('../../lib/brand')
     // An Indian customer without a state is taken to be in the store's own; abroad the line stays empty.
     const storeState = region.isIndia ? (await storeOrigin()).state : ''
