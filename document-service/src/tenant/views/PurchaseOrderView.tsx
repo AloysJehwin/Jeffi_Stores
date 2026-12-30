@@ -199,7 +199,7 @@ export default function PurchaseOrderView({ po, items, settings, token, grns, te
             <PoShipments
               po={po} items={items} token={token} text={text} india={india} state={shipping} fmtDay={fmtDate}
               fmtTime={at => { const o = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: region.timeZone } as const; return text.date(at, () => new Intl.DateTimeFormat('en-GB', o).format(new Date(at)), o) }}
-              quantity={n => fmt(n, n % 1 === 0 ? 0 : 3)}
+              quantity={n => fmt(n, Math.min(3, String(n).split('.')[1]?.length ?? 0))}
             />
           )}
 
