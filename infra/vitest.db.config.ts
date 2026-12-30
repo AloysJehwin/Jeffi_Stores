@@ -24,6 +24,9 @@ export default defineConfig({
     fileParallelism: false,
     setupFiles: ['./infra/shared/store-core/integration-tests/db/setup.ts'],
     pool: 'forks',
+    // GitHub's machines are at times six times slower: at Vitest's 5 s a test (10 s a hook) sound tests failed a release.
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
     // @ts-expect-error poolOptions not yet in vitest v4 InlineConfig types
     poolOptions: {
       forks: {
