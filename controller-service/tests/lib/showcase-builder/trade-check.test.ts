@@ -13,7 +13,7 @@ const h = vi.hoisted(() => {
 })
 
 vi.mock('server-only', () => ({}))
-vi.mock('@/lib/ai/stock', () => ({ seedOf: () => 7, stockPicture: h.stock }))
+vi.mock('@/lib/ai/stock', async orig => ({ onTopic: (await orig<typeof import('@/lib/ai/stock')>()).onTopic, seedOf: () => 7, stockPicture: h.stock }))
 vi.mock('@/lib/site/studio/ai', () => ({ askJson: h.ask, orNull: () => null, StudioBudgetError: h.StudioBudgetError, StudioAiDownError: h.StudioAiDownError }))
 vi.mock('@/lib/showcase/store', () => ({
   getShowcaseById: async () => structuredClone(h.now),
@@ -31,7 +31,10 @@ vi.mock('@controller/lib/showcase-builder/studio', () => ({ startShowcaseStudio:
 vi.mock('@controller/lib/site-studio/sessions', () => ({ getStudioSession: vi.fn() }))
 vi.mock('@controller/lib/site-studio/funded', () => ({ funded: vi.fn() }))
 
-import { checkTrade, dodgingFaq, fillerService, JOB_TALK, mergeRepair, ruleRepairs } from '@controller/lib/showcase-builder/trade-check'
+import { checkTrade, dodgingFaq, fillerService, mergeRepair, ruleRepairs, servicePictures } from '@controller/lib/showcase-builder/trade-check'
+import { onTopic } from '@/lib/ai/stock'
+import { READING } from '@/lib/showcase/words'
+import { jobTalk } from '@/lib/showcase/public-text'
 import { buildLeftOf, leftOf, SHOWCASE_BUILD_LIMIT_INR } from '@controller/lib/showcase-builder/budget'
 import { noPictureLine } from '@controller/lib/showcase-builder/qa'
 import { kindOfBusiness } from '@/lib/site/themes/showcase'
@@ -55,9 +58,10 @@ const site = (): any => ({
       { q: 'Do you take bulk orders?', a: 'Yes, a day ahead.', ai: true },
     ],
     pictures: [
-      { image: 'https://s/sweets.jpg', alt: 'Indian sweets on a tray', credit },
-      { image: 'https://s/car.jpg', alt: 'A car engine', credit },
+      { image: 'https://s/sweets.jpg', alt: 'Indian sweets on a tray', credit, sketch: true },
+      { image: 'https://s/car.jpg', alt: 'A car engine', credit, sketch: true },
       { image: 'https://own/shop.jpg', alt: 'Our counter' },
+      { image: 'https://s/chosen.jpg', alt: 'A brass lamp', credit },
     ],
     words: { headline: 'Sweets for every day', lead: 'Your preview is ready with the photos you asked for.', cta: 'Call to order', story_title: 'Our salon' },
     typed: ['cta'],
@@ -75,8 +79,8 @@ beforeEach(() => {
 
 describe('the rules, free', () => {
   it('know talk about making the site, a service that only names the kind and a question the page answers', () => {
-    expect(['Your preview is ready', 'The owner approved it', 'Visit our website', 'We added the photos you asked for'].every(t => JOB_TALK.test(t))).toBe(true)
-    expect(['Fresh ghee sweets every morning', 'Order for your wedding', 'Boxes for every festival'].some(t => JOB_TALK.test(t))).toBe(false)
+    expect(['Your preview is ready', 'The owner approved it', 'We added the photos you asked for'].every(jobTalk)).toBe(true)
+    expect(['Fresh ghee sweets every morning', 'Order for your wedding', 'Boxes for every festival', 'Visit our website'].some(jobTalk)).toBe(false)
     const b = site().business
     expect(fillerService({ title: 'Sweets', description: 'The shop sells sweets.', ai: true }, b, SWEETS)).toBe(true)
     expect(fillerService({ title: 'Sweets', ai: false } as any, b, SWEETS)).toBe(false)
@@ -87,7 +91,7 @@ describe('the rules, free', () => {
   })
 
   it('take out what they find, and keep what the owner typed', () => {
-    const r = ruleRepairs(site(), SWEETS)
+    const r = ruleRepairs(site(), SWEETS, 'call')
     expect(r.content.words.lead).toBeUndefined()
     expect(r.content.words.cta).toBe('Call to order')
     expect(r.business.about).toBe('Lakshmi Sweets makes ghee sweets every morning.')
@@ -95,14 +99,20 @@ describe('the rules, free', () => {
     expect(r.content.faqs!.map(f => f.q)).toEqual(['Do you take bulk orders?'])
     expect(r.fixed.length).toBe(4)
   })
+
+  it('never touch an About the owner typed, nor a true one written from a call', () => {
+    expect(ruleRepairs(site(), SWEETS).business.about).toBe(site().business.about)
+    for (const about of ['DTCP approved plots near the bus stand.', 'An RTO approved driving school.', 'We design websites for small shops.', 'We visit the site before we quote.'])
+      expect(ruleRepairs({ ...site(), business: { ...site().business, about } }, SWEETS, 'call').business.about).toBe(about)
+  })
 })
 
 describe('the check and its one repair', () => {
   it('asks once on the build’s limit and repairs what does not fit, never the owner’s own', async () => {
-    h.ask.mockResolvedValue({ words: ['story_title', 'cta'], services: [1], pictures: [1, 2] })
+    h.ask.mockResolvedValue({ words: ['story_title', 'cta'], services: [1], pictures: [1, 2, 3] })
     h.stock.mockImplementation(async (r: any) => ({ url: `https://s/${encodeURIComponent(r.queries[1])}.jpg`, credit }))
     const pictures = vi.fn()
-    const r = await checkTrade(site(), { pictures })
+    const r = await checkTrade(site(), { pictures, from: 'call' })
     expect(h.ask).toHaveBeenCalledTimes(1)
     expect(h.funded).toEqual([{ max: 2, build: true }])
     expect(h.ask.mock.calls[0][1]).toMatch(/Kind of business: Sweet shop/)
@@ -114,7 +124,7 @@ describe('the check and its one repair', () => {
     expect(c.words.story_title).toBeUndefined()
     expect(c.services.map((s: any) => s.title)).toEqual(['Kaju katli', 'Festival boxes'])
     expect(c.services.every((s: any) => s.image)).toBe(true)
-    expect(c.pictures.map((p: any) => p.image)).toEqual(['https://s/sweets.jpg', 'https://own/shop.jpg'])
+    expect(c.pictures.map((p: any) => p.image)).toEqual(['https://s/sweets.jpg', 'https://own/shop.jpg', 'https://s/chosen.jpg'])
     expect(pictures).toHaveBeenCalledTimes(1)
   })
 
@@ -145,6 +155,51 @@ describe('the check and its one repair', () => {
     expect(out.content.words.lead).toBe('Fresh sweets, made today.')
     expect(out.content.pictures!.map(p => p.image)).toContain('https://s/new.jpg')
     expect(out.content.services.map(s => s.title)).not.toContain('Sweets')
+  })
+})
+
+describe('a card’s picture', () => {
+  // A small library: what each search finds, filtered as the real search filters (onTopic against topic or search).
+  const LIBRARY: Record<string, { url: string; alt: string }[]> = {
+    'Savouries Sweet shop': [{ url: 'https://s/pink-milk-sweets.jpg', alt: 'pink milk sweets, indian sweet, dessert' }],
+    Savouries: [{ url: 'https://s/pink-milk-sweets-2.jpg', alt: 'indian sweet, mithai' }],
+    Mixture: [{ url: 'https://s/murukku.jpg', alt: 'murukku, mixture, indian snack' }],
+    'Milk sweets Sweet shop': [{ url: 'https://s/peda.jpg', alt: 'milk sweets, peda, sweet' }],
+    'Gift wrapping Sweet shop': [{ url: 'https://s/laddu.jpg', alt: 'laddu, sweets, festival' }],
+  }
+  const library = async (r: any) => {
+    for (const q of r.queries) {
+      const hit = (LIBRARY[q] ?? []).find(x => !r.onTopic || onTopic(x.alt, r.topic ?? q))
+      if (hit) return { url: hit.url, credit }
+    }
+    return null
+  }
+  const services = [
+    { title: 'Milk sweets', description: 'Peda and barfi made fresh each morning.', ai: true },
+    { title: 'Savouries', description: 'Mixture, murukku and ribbon pakoda by the kilo.', ai: true },
+    { title: 'Gift wrapping', description: 'Ribbons and paper for your parcel.', ai: true },
+  ]
+
+  it('on a site drawn now fits its own item, or the card has none', async () => {
+    h.stock.mockImplementation(library)
+    const out = await servicePictures(services, SWEETS, 'site-1', true)
+    expect(out.map(s => s.image ?? null)).toEqual(['https://s/peda.jpg', 'https://s/murukku.jpg', null])
+  })
+
+  it('on a site drawn before is searched as it was', async () => {
+    h.stock.mockImplementation(library)
+    const out = await servicePictures(services, SWEETS, 'site-1')
+    expect(out.map(s => s.image ?? null)).toEqual(['https://s/peda.jpg', 'https://s/pink-milk-sweets.jpg', 'https://s/laddu.jpg'])
+  })
+
+  it('reads which from the mark when the build checks the site', async () => {
+    h.stock.mockImplementation(library)
+    h.ask.mockResolvedValue({ words: [], services: [], pictures: [] })
+    const marked = site()
+    marked.content = { ...marked.content, services, words: { ...marked.content.words, reading: READING } }
+    h.now = structuredClone(marked)
+    await checkTrade(marked)
+    expect(h.saved[0].content.services.map((s: any) => s.image ?? null)).toEqual(['https://s/peda.jpg', 'https://s/murukku.jpg', null])
   })
 })
 

@@ -4,7 +4,7 @@ import { cleanContent } from '@/lib/showcase/clean'
 import { bareFaqs, cleanStarter, makesClaim, sameService, starterFill } from '@/lib/showcase/starter'
 import { getShowcaseById, updateShowcase, type ShowcaseSiteRow } from '@/lib/showcase/store'
 import type { ShowcaseService } from '@/lib/showcase/types'
-import { cleanWords, fitWord, wordSpec, WORDS, type WordKey } from '@/lib/showcase/words'
+import { cleanWords, fitWord, freshReading, wordSpec, WORDS, type WordKey } from '@/lib/showcase/words'
 import { BUILD_STEP_INR, siteFunded } from './budget'
 import { businessKind, siteTrade } from './design'
 import { ownWordKeys } from './own-words'
@@ -32,7 +32,7 @@ export const wordsWritten = (site: Pick<ShowcaseSiteRow, 'content'>) => { const 
 
 export function openTexts(site: ShowcaseSiteRow, o: WriteOptions = {}): { words: WordKey[]; more: boolean } {
   const own = cleanWords(site.content.words)
-  const theirs = ownWordKeys(site.business, siteTrade(site))
+  const theirs = ownWordKeys(site.business, siteTrade(site), undefined, freshReading(site.content.words))
   const keep = [...(o.keep ?? []), ...(site.content.typed ?? [])]
   const words = WORDS.map(w => w.key).filter(k => !theirs.includes(k) && (!own[k] || (o.fresh && !keep.includes(k))))
   const { services, faqs } = site.content

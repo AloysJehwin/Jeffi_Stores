@@ -11,6 +11,7 @@ vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: { href: str
 
 import { designSections, FULL_PAGE, kindOfBusiness, lookFit, needsOf, showcaseDesigns, type TradeKind } from '@/lib/site/themes/showcase'
 import { emptyShowcaseContent, type ShowcaseBusiness, type ShowcaseContent } from '@/lib/showcase/types'
+import { READING } from '@/lib/showcase/words'
 import { deadLinks, drawPage, emptyPictures, factCounts, viewOf } from '../helpers/showcase-pages'
 
 const pic = (name: string) => `https://cdn.example.com/test/${name}.webp`
@@ -38,7 +39,8 @@ function built(name: string, profession: string, kind: TradeKind, i: number): { 
     services: kind.subjects.map((s, n) => ({ title: `${kind.label} ${['classics', 'specials', 'orders'][n]}`, description: `Made with care: ${s.split(',')[0]}.`, image: pic(`${kind.id}-s${n}`), credit, ai: true })),
     faqs: [{ q: 'Do you take orders ahead?', a: 'Yes, tell us a day ahead.', ai: true }, { q: 'Can I ask for something special?', a: 'Yes, ask us.', ai: true }],
     pictures: [0, 1, 2, 3].map(n => ({ image: pic(`${kind.id}-p${n}`), alt: kind.subjects[n % 3], credit })),
-    words: { story_text: `${name} is a ${profession.toLowerCase()} in Madurai.`, why_title: 'Why people come to us' },
+    // Drawn by the current generator: its mark.
+    words: { story_text: `${name} is a ${profession.toLowerCase()} in Madurai.`, why_title: 'Why people come to us', reading: READING },
   }
   return { business, content }
 }

@@ -214,6 +214,8 @@ export interface StockRequest {
   noPeople?: boolean
   /** Keep only hits whose tags share a word with the search (libraries return odd matches). */
   onTopic?: boolean
+  /** With onTopic: the words a hit must share instead of the search's (a card's own item, not the kind it is searched with). */
+  topic?: string
   tenantId?: string | null
 }
 
@@ -224,7 +226,7 @@ export async function stockPicture(r: StockRequest): Promise<StockPicture | null
   for (const q of stockQueries(r.queries)) for (const shape of shapes) {
     const minWidth = STOCK_MIN_WIDTH[shape]
     const found = await searchStock(q, shape)
-    const hits = r.onTopic ? found.filter(h => onTopic(h.alt, q)) : found
+    const hits = r.onTopic ? found.filter(h => onTopic(h.alt, r.topic ?? q)) : found
     if (!hits.length) continue
     const recent = await recentFor(q)
     for (let attempt = 0; attempt < 2; attempt++) {

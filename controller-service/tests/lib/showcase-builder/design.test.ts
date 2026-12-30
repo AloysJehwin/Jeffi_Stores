@@ -43,11 +43,12 @@ vi.mock('@controller/lib/showcase-builder/write-words', async orig => ({ ...(awa
 vi.mock('@controller/lib/showcase-builder/change-site', () => ({ changeSite: vi.fn() }))
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ connect: async () => Promise.reject(new Error('no database here')) }) }))
 
-import { showcaseDesign, showcaseDesigns, versionOf, type SectionKind } from '@/lib/site/themes/showcase'
+import { designSections, showcaseDesign, showcaseDesigns, versionOf, type SectionKind } from '@/lib/site/themes/showcase'
+import { READING } from '@/lib/showcase/words'
 import { LOOK_PALETTES } from '@/lib/site/themes/showcase/palettes'
 import { KIND_PALETTES, PALETTE_WORDS, STYLE_WORDS } from '@controller/lib/showcase-builder/look-words'
 import { designPreviewSession, designStateOf, runDesignAction } from '@controller/lib/showcase-builder/design-actions'
-import { moveSection, placed, recipeOf, refitDesign, setWord, showSection, chooseDesign, chooseSection } from '@controller/lib/showcase-builder/design'
+import { moveSection, placed, recipeOf, refitDesign, setWord, showSection, chooseDesign, chooseSection, whatItHas } from '@controller/lib/showcase-builder/design'
 import { firstDesign, pickDesign, siteKind } from '@controller/lib/showcase-builder/pick'
 import { left, leftOf, SHOWCASE_SITE_BUDGET_INR } from '@controller/lib/showcase-builder/budget'
 
@@ -233,6 +234,22 @@ describe('changing the worn design, without AI', () => {
     expect(recipeOf(h.session)).toMatchObject({ id: 'glass-trusted', colours: 'mint' })
     expect(recipeOf(h.session)!.has).toContain('photo')
     expect(await refitDesign(h.site)).toBe(false)
+  })
+
+  it('draws a page made before the release again without new sections; a design chosen now is a full page with the mark', async () => {
+    h.site.business.about = 'We bake in small batches, by hand.'
+    await chooseDesign(h.site, 'bazaar-local')
+    expect(page().settings).toEqual({ reading: READING })
+    const full = kinds()
+    // The same design as worn before the release: its page without the mark.
+    h.session = { ...h.session, pages: { 'showcase:home': { ...page(), settings: undefined } }, direction: { ...h.session.direction, design: { ...h.session.direction.design, has: [] } } }
+    expect(await refitDesign(h.site)).toBe(true)
+    expect(page().settings).toBeUndefined()
+    expect(kinds()).toEqual(designSections(showcaseDesign('bazaar-local')!, { has: whatItHas(h.site) }).map(v => v.kind))
+    expect(full.filter(k => !kinds().includes(k))).toEqual(expect.arrayContaining(['why', 'story']))
+    // Asked again, the design is drawn as it is made now.
+    await chooseDesign(h.site, 'bazaar-local')
+    expect(kinds()).toEqual(full)
   })
 
   it('wears a custom design made for this site again, and no one else\'s', async () => {

@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest'
 // what the business does, every key always has a text, a missing one says the business's own tagline or story where it
 // fits, and the neutral words promise nothing: no number, price, time, rating or boast.
 
-import { LABELS_EN, SHOWCASE_TRADES, WORDS, WORD_KEYS, cleanWords, fitWord, neutralWords, tradeOf, wordsRecord, wordsView } from '@/lib/showcase/words'
+import { LABELS_EN, READING, SHOWCASE_TRADES, WORDS, WORD_KEYS, cleanWords, fitWord, neutralWords, tradeOf, wordsRecord, wordsView } from '@/lib/showcase/words'
 import { cleanContent } from '@/lib/showcase/clean'
 import { kindOfBusiness } from '@/lib/site/themes/showcase/trades'
 import { makesClaim } from '@/lib/showcase/starter'
@@ -88,14 +88,16 @@ describe('the words a page says', () => {
   })
 
   it("says the business's own tagline, profession and story where they fit, and its own words before all", () => {
-    const v = wordsView({}, b)
+    const v = wordsView({ reading: READING }, b)
     expect(v.headline).toBe('Bread worth the walk')
     expect(v.eyebrow).toBe('Neighbourhood bakery')
     expect(v.story_text).toBe(b.about)
-    // A missing line is the kind's own neutral one (a bakery's, not food's in general).
+    // On a page drawn now a missing line is the kind's own neutral one (a bakery's, not food's in general)...
     expect(v.lead).toBe({ ...neutralWords('food'), ...kindOfBusiness({ category: b.profession }).say }.lead)
     expect(kindOfBusiness({ category: b.profession }).id).toBe('bakery')
-    const long = wordsView({}, { ...b, tagline: 'Bread, buns and bakes made in small batches every single morning by our own two hands' })
+    // ...on one drawn before, the trade's, as it always was.
+    expect(wordsView({}, b).lead).toBe(neutralWords('food').lead)
+    const long = wordsView({ reading: READING }, { ...b, tagline: 'Bread, buns and bakes made in small batches every single morning by our own two hands' })
     expect(long.headline).toBe({ ...neutralWords('food'), ...kindOfBusiness({ category: b.profession }).say }.headline)
     expect(long.lead).toContain('small batches')
     const own = wordsView({ headline: 'Warm bread, kind hands', story_text: 'Our story.', trade: 'shop' }, b)

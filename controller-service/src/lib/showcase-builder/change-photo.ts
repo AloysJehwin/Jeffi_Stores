@@ -3,6 +3,7 @@ import type { PageDoc } from '@jeffi/site-blocks'
 import { cleanContent } from '@/lib/showcase/clean'
 import { getShowcaseById, updateShowcase, type ShowcaseSiteRow } from '@/lib/showcase/store'
 import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
+import { freshReading } from '@/lib/showcase/words'
 import { pictureViews } from '@/lib/showcase/views'
 import { showcaseDesign, versionOf, versionsFor } from '@/lib/site/themes/showcase'
 import type { ChangeDone, ChangeMessageKey } from './change-site'
@@ -118,7 +119,7 @@ export async function morePhotos(site: ShowcaseSiteRow, subject: string, worn: {
   const query = photoQuery(subject) || photoQuery(site.business.profession) || photoQuery(site.business.name)
   if (!query) return say(false, 'Say what the photos should show.', 'photoSubject')
   const before = (await getShowcaseById(site.id)) ?? site
-  const services = await servicePictures(before.content.services, businessKind(before), site.id).catch(() => before.content.services)
+  const services = await servicePictures(before.content.services, businessKind(before), site.id, freshReading(before.content.words)).catch(() => before.content.services)
   const served = services.filter((x, i) => x.image && !before.content.services[i]?.image).length
   const hits = await searchPhotos(query, 'wide').catch(() => null)
   if (hits === null && !served) return say(false, 'The photo libraries cannot be reached right now. Try again in a little while.', 'photoOffline')
