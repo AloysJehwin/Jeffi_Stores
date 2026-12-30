@@ -4861,6 +4861,7 @@
       "slotsFull": "All serial slots are full",
       "lockedNotSaved": "Someone else is receiving this PO — your entries were not saved",
       "saveFailed": "Could not save draft",
+      "earlierDraftKept": "An unfinished receipt of this order is open. Finish or discard it before receiving this shipment.",
       "saved": "Draft saved — resume this receipt anytime from the PO list.",
       "nothingReceived": "Enter the quantity received for at least one item",
       "costRequired": "Unit cost required for: {names} (0 if it was free)",
