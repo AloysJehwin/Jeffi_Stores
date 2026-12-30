@@ -15,7 +15,7 @@ import { READING } from '@/lib/showcase/words'
 import { deadLinks, drawPage, emptyPictures, factCounts, viewOf } from '../helpers/showcase-pages'
 
 const pic = (name: string) => `https://cdn.example.com/test/${name}.webp`
-const credit = { name: 'A photographer', url: 'https://example.com/photo', source: 'Pexels' as const }
+const credit = { name: 'A photographer', url: 'https://example.com/who', source: 'pexels' as const, pageUrl: 'https://example.com/photo' }
 
 const SHOPS: [string, string, string][] = [
   ['Lakshmi Sweets', 'Sweet shop', 'sweets'],
