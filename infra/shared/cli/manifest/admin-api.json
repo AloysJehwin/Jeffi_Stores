@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "8338b09518bc0d38213fd6b9a041172bbdd9dac5e71b7898618015ffc58bd0cd",
+ "manifestHash": "cb9486225da9c1b864fd8031d4640783deeef2992f5ada77fbbd9261b44ccb83",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -27036,7 +27036,7 @@
       "anyOf": [
        {
         "type": "number",
-        "exclusiveMinimum": 0,
+        "minimum": 0.001,
         "maximum": 100000
        },
        {
@@ -27065,7 +27065,8 @@
         },
         "quantity": {
          "type": "number",
-         "minimum": 0
+         "minimum": 0,
+         "maximum": 1000000000
         }
        },
        "required": [
@@ -27237,7 +27238,7 @@
       "anyOf": [
        {
         "type": "number",
-        "exclusiveMinimum": 0,
+        "minimum": 0.001,
         "maximum": 100000
        },
        {
@@ -27266,7 +27267,8 @@
         },
         "quantity": {
          "type": "number",
-         "minimum": 0
+         "minimum": 0,
+         "maximum": 1000000000
         }
        },
        "required": [
@@ -76762,8 +76764,20 @@
      "optional": false
     }
    ],
-   "query": [],
-   "queryParams": [],
+   "query": [
+    "otherAccount"
+   ],
+   "queryParams": [
+    {
+     "name": "otherAccount",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "1"
+      ]
+     }
+    }
+   ],
    "scope": "ecom_outreach:read",
    "scopeSource": "path",
    "scopes": [],
