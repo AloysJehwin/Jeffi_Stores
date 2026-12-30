@@ -15,6 +15,7 @@ import { useConfirm } from '@/contexts/ConfirmContext'
 import DatePicker from '@/components/ui/DatePicker'
 import { ap } from '@/lib/shared/admin-path'
 import ShareMenu from '@/components/admin/share/ShareMenu'
+import { NumberExplainButton } from '@/components/admin/site-controls/numbering/NumberExplain'
 import { generateSerialNumber, generateLotNumber, generateSerialRun } from '@/lib/catalog/selling-unit'
 import CopySku from '@/components/ui/CopySku'
 import { useBarcodeScanner } from '@/hooks/useBarcodeScanner'
@@ -1260,6 +1261,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
           secondary={[{ key: 'back', label: tc('actions.back'), icon: ChevronLeft, onClick: () => setViewPO(null) }]}
           actions={
           <>
+            <NumberExplainButton number={viewPO.po.po_number || ''} />
             <ShareMenu record={{ kind: 'purchase_order', id: viewPO.po.id }} title={viewPO.po.po_number} />
             {viewPO.po.view_token && (
               <a

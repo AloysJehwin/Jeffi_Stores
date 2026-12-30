@@ -26,9 +26,8 @@ export const HOW_TO_ABROAD: Record<string, HowTo> = {
   'invoice-setup': {
     before: ['A short invoice prefix, for example ABC/', 'A scan of your seal or signature as a transparent PNG'],
     steps: [
-      'Open Settings → Site Controls → Store tab → Legal & Banking.',
-      'Set the Invoice number prefix before your first invoice, and keep it short.',
-      'Upload your seal or signature under Seal / signature URL. It prints at the foot of every invoice.',
+      'Open Settings → Site Controls → Numbers tab and open Invoices. Set the fixed text at the start before your first invoice, and keep it short.',
+      'On the Store tab, under Legal & Banking, upload your seal or signature under Seal / signature URL. It prints at the foot of every invoice.',
       'Optional: fill in your bank account there too, with its IBAN or account number and the SWIFT / BIC. It prints on invoices and quotations.',
       'Open any order and preview its invoice to check the layout.',
     ],

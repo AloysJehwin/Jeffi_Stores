@@ -1,0 +1,125 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react'
+import { presetsFor, type NumberFormat } from '@jeffi/api-contracts'
+
+const showToast = vi.fn()
+vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }) }))
+vi.mock('@/components/admin/site-controls/controls', () => ({
+  SectionCard: ({ title, children }: { title: string; children: React.ReactNode }) => <section aria-label={title}>{children}</section>,
+}))
+
+import NumbersPanel from '@/components/admin/site-controls/numbering/NumbersPanel'
+import NumberEditor from '@/components/admin/site-controls/numbering/NumberEditor'
+import { NumberExplainButton, NumberExplainer } from '@/components/admin/site-controls/numbering/NumberExplain'
+
+const zone = { timeZone: 'Asia/Kolkata', fyStartMonth: 4 }
+const fetchMock = vi.fn()
+const ok = (body: unknown) => ({ ok: true, json: async () => body })
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.stubGlobal('fetch', fetchMock)
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+function editor(start: NumberFormat, kind: Parameters<typeof NumberEditor>[0]['kind'] = 'order', extra: Partial<Parameters<typeof NumberEditor>[0]> = {}) {
+  const onSave = vi.fn()
+  const onBackToBefore = vi.fn()
+  render(<NumberEditor kind={kind} start={start} zone={zone} isIndia custom={false} canWrite saving={false} onSave={onSave} onBackToBefore={onBackToBefore} {...extra} />)
+  return { onSave, onBackToBefore }
+}
+
+describe('Numbers tab', () => {
+  it('lists every kind with the example of today, the old numbers where no format is set', async () => {
+    fetchMock.mockResolvedValue(ok({ settings: null, invoicePrefix: 'ACME', isIndia: true, zone, widened: {} }))
+    render(<NumbersPanel canWrite />)
+    expect(await screen.findByText('Orders')).toBeTruthy()
+    for (const kind of ['Invoices', 'Cash sales', 'Quotations', 'Purchase orders', 'Goods receipts', 'Bills', 'Enquiries', 'Support tickets']) expect(screen.getByText(kind)).toBeTruthy()
+    expect(screen.getAllByText('As before')).toHaveLength(9)
+    expect(screen.getByText(/^ACME\/\d\d-\d\d\/001$/)).toBeTruthy()
+  })
+
+  it('saves the edited format and shows the reason when the server refuses', async () => {
+    fetchMock.mockResolvedValueOnce(ok({ settings: null, invoicePrefix: 'JS', isIndia: true, zone, widened: { order: '2026-12-30T10:00:00.000Z' } }))
+    render(<NumbersPanel canWrite />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Change how Orders are numbered' }))
+    expect(screen.getByText(/Endings were drawn one character longer/)).toBeTruthy()
+    fetchMock.mockResolvedValueOnce({ ok: false, json: async () => ({ error: 'format', problems: [{ code: 'randomNeedsDate' }] }) })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith(expect.stringMatching(/needs the full date/), 'error'))
+    const [, init] = fetchMock.mock.calls[1]
+    expect(init.method).toBe('PUT')
+    expect(JSON.parse(init.body).kind).toBe('order')
+  })
+})
+
+describe('the editor', () => {
+  it('prints a live example and samples, and refuses a short ending without the full date with a one-tap fix', () => {
+    const { onSave } = editor({ blocks: [{ type: 'text', value: 'ORD' }], separator: '-', random: { length: 4, chars: 'mixed' } })
+    expect(screen.getByText(/needs the full date/)).toBeTruthy()
+    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Add the date' }))
+    expect(screen.queryByText(/needs the full date/)).toBeNull()
+    // The example and the three samples.
+    expect(screen.getAllByText(/^ORD-\d{6}-[0-9A-HJKMNP-TV-Z]{4}$/)).toHaveLength(4)
+    expect(screen.getByText('Cash on delivery')).toBeTruthy()
+    expect(screen.getByText('1,048,576 possible endings.', { exact: false })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(onSave).toHaveBeenCalledWith({ blocks: [{ type: 'text', value: 'ORD' }, { type: 'date', style: 'yymmdd' }], separator: '-', random: { length: 4, chars: 'mixed' } })
+  })
+
+  it('moves and removes parts with buttons a keyboard reaches', () => {
+    const { onSave } = editor(presetsFor('order')[0].format)
+    const parts = screen.getAllByRole('listitem').filter(li => li.closest('ol'))
+    expect(parts.map(li => li.getAttribute('aria-label'))).toEqual(['Fixed text', 'Date', 'Running number'])
+    fireEvent.click(within(parts[0]).getByRole('button', { name: 'Move down' }))
+    expect(screen.getAllByRole('listitem').filter(li => li.closest('ol')).map(li => li.getAttribute('aria-label'))).toEqual(['Date', 'Fixed text', 'Running number'])
+    fireEvent.click(within(screen.getAllByRole('listitem').filter(li => li.closest('ol'))[1]).getByRole('button', { name: 'Remove' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(onSave.mock.calls[0][0].blocks.map((b: { type: string }) => b.type)).toEqual(['date', 'counter'])
+  })
+
+  it('offers no random ending for Indian invoices and warns past 16 characters', () => {
+    editor({ blocks: [{ type: 'text', value: 'INVOICEABC' }, { type: 'fy', style: 'dash' }, { type: 'counter', length: 4, start: 1, restart: 'fy' }], separator: '/', random: { length: 0, chars: 'mixed' } }, 'invoice')
+    expect(screen.queryByText('Random ending')).toBeNull()
+    expect(screen.getByText('21 of 16 characters')).toBeTruthy()
+    expect(screen.getByText(/at most 16 are allowed/)).toBeTruthy()
+  })
+
+  it('shows no save buttons to a reader and goes back to how it was for an own format', () => {
+    const { onBackToBefore } = editor(presetsFor('order')[0].format, 'order', { custom: true })
+    fireEvent.click(screen.getByRole('button', { name: 'Back to how it was' }))
+    expect(onBackToBefore).toHaveBeenCalled()
+    cleanup()
+    editor(presetsFor('order')[0].format, 'order', { canWrite: false, custom: true })
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
+  })
+})
+
+describe('what a number says', () => {
+  const answer = {
+    explanations: [{ kind: 'order', source: 'current', parts: [{ type: 'text', text: 'ORD' }, { type: 'fact', text: 'C', fact: 'payment', value: 'cod' }, { type: 'random', text: 'K7Q2M' }] }],
+    found: [{ kind: 'order', href: '/admin/orders/o1/view' }],
+    names: {},
+  }
+
+  it('reads a typed number part by part and links the entry', async () => {
+    fetchMock.mockResolvedValue(ok(answer))
+    render(<NumberExplainer />)
+    fireEvent.change(screen.getByLabelText('What does this number say?'), { target: { value: 'ORD-C-K7Q2M' } })
+    expect(await screen.findByText('Payment: Cash on delivery')).toBeTruthy()
+    expect(screen.getByText('Random part')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Open' }).getAttribute('href')).toBe('/admin/orders/o1/view')
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/admin/numbering/explain?n=ORD-C-K7Q2M')
+  })
+
+  it('opens the same explanation from a detail page', async () => {
+    fetchMock.mockResolvedValue(ok({ explanations: [], found: [], names: {} }))
+    render(<NumberExplainButton number="ZZ-1" />)
+    fireEvent.click(screen.getByRole('button', { name: 'What this number says' }))
+    expect(await screen.findByText("This number doesn't match any format of this store.")).toBeTruthy()
+  })
+})
