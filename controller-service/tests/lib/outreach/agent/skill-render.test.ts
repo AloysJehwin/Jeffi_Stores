@@ -9,6 +9,7 @@ import type { RenderContext } from '@controller/lib/outreach/agent/types'
 import { LANGUAGE_NAMES, LINES, PERSONA_NAMES, SCRIPT_VERSION, SPOKEN, type KnownBrief } from '@controller/lib/outreach/prompt'
 import { LANGUAGES } from '@controller/lib/outreach/types'
 import { legacySystemPrompt } from './legacy-prompt'
+import { callSlots } from '@controller/lib/outreach/agent/slots'
 
 const parse = (slug: string) => parseSkill(BUILTIN_SKILLS.find(b => b.slug === slug)!.content, { builtin: true }).skill!
 const DEFAULT = parse(DEFAULT_SKILL_SLUG)
@@ -387,3 +388,37 @@ describe('helpers', () => {
     expect(LANGUAGE_NAMES.en.english).toBe('English')
   })
 })
+
+// Acceptance case from a test call of 27 Dec (made-up details): a Google place gave the name, owner, trade, town, address,
+// rating and years, but no hours, pin or list of what they sell. That call asked for customers, highlights, hours, the
+// address, the number and a style, one turn each (about 110 of its 197 seconds). The short call asks none of them.
+describe('the call a Google place sets up', () => {
+  const contact = { id: 'k1', phone: '+910000000000', business_name: 'Lakshmi Sweets', owner_name: 'Meena', category: 'Sweet shop', city: 'Coimbatore', address: '4 Temple Street, Coimbatore', source: 'workflow', extra: { facts: { address: '4 Temple Street, Coimbatore', rating: 4.5, reviewCount: 120, yearsRunning: 12 } } }
+  const job = { id: 'j1', context: { facts: { source: 'google_maps', business_name: 'Lakshmi Sweets', address: '4 Temple Street, Coimbatore', google_rating: 4.5, review_count: 120 } } }
+  const ASKED_THEN = ['who their customers are', 'two or three highlights', 'opening hours', 'address or area', 'a look or style they like']
+
+  it('asks nothing it was given, takes the listing number as given, and leaves the rest for WhatsApp', () => {
+    const slots = callSlots(job as any, contact as any)
+    expect(slots.source).toBe('google_maps')
+    expect(slots.facts).not.toHaveProperty('source')
+    const p = renderSystemPrompt(DEFAULT, ctx({ business: slots.business, owner: slots.owner, category: slots.category, city: slots.city, onFile: slots.onFile, missing: slots.missing, source: slots.source, tools: ['startPreview', 'addDetails', 'requestChange', 'publishSite'] }))
+    expect(p).toContain('THE CALL (a short one')
+    expect(p).toContain('- Address: 4 Temple Street, Coimbatore')
+    expect(p).toContain('- Everything the website needs is known: ask for nothing on this call.')
+    expect(p).not.toContain('Not known yet and needed for the website')
+    expect(p).toContain('the number you called, from their public listing. It is given: never ask about it.')
+    expect(p).not.toContain('ask once whether to show this one')
+    const later = p.match(/- Asked on WhatsApp after the call, never on it: ([^\n]*)/)![1]
+    // Of the six things that call asked, the address and the number are given; the other four wait for WhatsApp.
+    expect(ASKED_THEN.filter(q => later.includes(q))).toEqual(['who their customers are', 'two or three highlights', 'opening hours', 'a look or style they like'])
+    expect(p).not.toMatch(/at most confirm|check the address once/)
+  })
+
+  it('a lead the workflow did not mark as a listing still gets one yes-or-no about its number', () => {
+    const slots = callSlots({ id: 'j1', context: { facts: {} } } as any, contact as any)
+    expect(slots.source).toBe('workflow')
+    const p = renderSystemPrompt(DEFAULT, ctx({ onFile: slots.onFile, missing: slots.missing, source: slots.source, tools: ['startPreview', 'addDetails'] }))
+    expect(p).toContain('ask once whether to show this one')
+  })
+})
+

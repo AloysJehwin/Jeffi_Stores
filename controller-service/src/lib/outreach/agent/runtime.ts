@@ -239,7 +239,7 @@ export async function buildVoiceSession(callId: string, now: Date = new Date()):
       scriptVersion: skill.ref,
       ...taskContext(skill, job),
       facts: shopper ? slots.facts : withoutPlace(slots.facts),
-      source: contact.source,
+      source: slots.source,
       aboutUs: attached?.aboutUs,
       instruction: attached?.outcomes?.length ? [slots.instruction, outcomesLine(attached.outcomes)].filter(Boolean).join('\n') : slots.instruction,
     }),
