@@ -44,6 +44,8 @@ describe('purchase order shipment routes', () => {
     const res = await paper.GET(req(), p({ id: 'po1', sid: 's1', did: 'd1' }))
     expect(proxyAdminDocs).toHaveBeenLastCalledWith(expect.anything(), '/admin/inventory/po/po1/shipments/s1/documents/d1', 'inventory:read')
     expect(res.headers.get('x-content-type-options')).toBe('nosniff')
+    expect(res.headers.get('content-security-policy')).toMatch(/^default-src 'none'/)
+    expect(res.headers.get('content-security-policy')).not.toContain('sandbox')
     expect(res.headers.get('cache-control')).toBe('private, no-store')
   })
 

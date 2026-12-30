@@ -30,6 +30,8 @@ import { notifyStore } from '../../src/lib/po-shipment-notify'
 import { addDocument, cancelShipment, loadShipments, readDocument, saveShipment } from '../../src/lib/po-shipments'
 import { docText } from '../../src/lib/doc-text'
 import PoShipments from '../../src/tenant/views/PoShipments'
+import { queryOne } from '@jeffi/tenancy'
+import { PO_SHIPMENT_LIMITS } from '@jeffi/api-contracts'
 
 const TOKEN = '00000000-0000-4000-8000-0000000000aa'
 const SID = '00000000-0000-4000-8000-0000000000bb'
@@ -75,6 +77,7 @@ beforeEach(() => {
   vi.mocked(getStoreRegion).mockResolvedValue(INDIA_REGION as any)
   vi.mocked(loadPurchaseOrder).mockResolvedValue(poData() as any)
   vi.mocked(loadShipments).mockResolvedValue([])
+  vi.mocked(queryOne).mockImplementation((async (sql: string, args?: unknown[]) => (sql.includes('view_token') && args?.[0] === TOKEN ? { id: 'po1' } : null)) as any)
 })
 
 describe('the shipment form, read as the shared input', () => {
@@ -190,6 +193,24 @@ describe('POST shipments from the supplier page', () => {
   })
 })
 
+describe('a post is checked before its body is read', () => {
+  const OTHER = '00000000-0000-4000-8000-0000000000ee'
+  const post = async (url: string, body: { payload: Buffer; type: string }, headers: Record<string, string> = {}) =>
+    (await app()).inject({ method: 'POST', url, payload: body.payload, headers: { host: HOST, 'content-type': body.type, ...headers } })
+  const big = async () => multipart({ mode: 'courier' }, [{ field: 'doc_invoice', name: 'big.pdf', bytes: new Uint8Array(4 * PO_SHIPMENT_LIMITS.docBytes + 2_000_000) }])
+
+  it('an unknown order is refused without reading the body', async () => {
+    expect((await post(`/t/purchaseorder/${OTHER}/shipments`, await big(), { origin: `http://${HOST}` })).statusCode).toBe(404)
+    expect((await post(`/t/purchaseorder/${TOKEN}/shipments`, await big(), { origin: 'https://elsewhere.test' })).statusCode).toBe(403)
+    expect(loadPurchaseOrder).not.toHaveBeenCalled()
+  })
+
+  it('a known order still refuses a body over the papers allowed', async () => {
+    expect((await post(`/t/purchaseorder/${TOKEN}/shipments`, await big(), { origin: `http://${HOST}` })).statusCode).toBe(413)
+    expect(saveShipment).not.toHaveBeenCalled()
+  })
+})
+
 describe('GET a shipment paper', () => {
   it('serves it privately, never as a page', async () => {
     vi.mocked(readDocument).mockResolvedValue({ body: Buffer.from(PDF), type: 'application/pdf', name: 'inv.pdf' })
@@ -231,5 +252,18 @@ describe('PoShipments outside India', () => {
       }) as any)
     expect(html).toContain('Every line of this order is on its way.')
     expect(html).not.toContain('id="ship-form"')
+  })
+
+  const unescape = (h: string) => h.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&')
+  it('shows a failed paper or call-off even when the form is gone, and errors of the whole post above the form', async () => {
+    const text = await docText('en')
+    const view = (state: Record<string, unknown>, items = [{ po_item_id: L1, quantity: '10' }]) => unescape(renderToStaticMarkup(PoShipments({
+      po: { status: 'sent' }, items: poData().items, token: TOKEN, text, india: false,
+      state: { shipments: [shipment({ items })] as any, today: '2026-12-20', ...state },
+      fmtDay: (d: string) => d, fmtTime: (t: string) => t, quantity: (n: number) => String(n),
+    }) as any))
+    const all = text.t('shipments.errors.uploadFailed')
+    expect(view({ saved: 'added', errors: { documents: 'uploadFailed' } })).toContain(all)
+    expect(view({ errors: { form: 'alreadyReceived' } }, [{ po_item_id: L1, quantity: '4' }])).toContain(text.t('shipments.errors.alreadyReceived'))
   })
 })

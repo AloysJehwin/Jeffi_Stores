@@ -861,6 +861,7 @@ describe('receiving against a supplier shipment', () => {
       if (sql.includes('INSERT INTO grns')) return { rows: [{ id: 'grn-9' }] }
       if (sql.includes('FROM purchase_order_items WHERE po_id')) return { rows: [{ quantity: '10', quantity_received: '10' }] }
       if (sql.includes('UPDATE po_shipments SET received_at')) return { rows: [], rowCount: 1 }
+      if (sql.includes('FOR UPDATE')) return { rows: [{}], rowCount: 1 }
       return { rows: [] }
     })
     mockGetClient.mockResolvedValue(client as any)
@@ -870,6 +871,18 @@ describe('receiving against a supplier shipment', () => {
     expect(calls.find(c => c[0].includes('UPDATE po_shipments SET received_at'))?.[1]).toEqual([SHIP, poId, 'grn-9'])
     expect(calls.find(c => c[0].includes('UPDATE grns SET shipment_id'))?.[1]).toEqual([SHIP, 'grn-9'])
     expect(calls.some(c => c[0].includes('INSERT INTO po_shipment_events'))).toBe(true)
+  })
+
+  it('a shipment closed by someone else meanwhile: the receipt is rolled back with a 409', async () => {
+    mockQueryOne.mockResolvedValueOnce(mockPO as any).mockResolvedValueOnce({ id: SHIP } as any).mockResolvedValueOnce({ cnt: 0 } as any)
+    const client = buildMockClient()
+    client.query.mockImplementation((sql: string) => (sql.includes('FOR UPDATE') ? { rows: [], rowCount: 0 } : { rows: [] }))
+    mockGetClient.mockResolvedValue(client as any)
+    const res = await POST(makePost({ ...validBody, shipment_id: SHIP }), params as any)
+    expect(res.status).toBe(409)
+    const sqls: string[] = client.query.mock.calls.map((c: any[]) => c[0])
+    expect(sqls).toContain('ROLLBACK')
+    expect(sqls.some(q => q.includes('INSERT INTO grns'))).toBe(false)
   })
 
   it('refuses a shipment that is not open on this order, before any stock moves', async () => {
