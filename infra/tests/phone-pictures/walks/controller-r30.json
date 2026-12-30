@@ -1,0 +1,62 @@
+[
+ {
+  "name": "r30-workflows-kpis",
+  "path": "/workflows?tab=kpis",
+  "do": [
+   {
+    "wait": 3500
+   },
+   {
+    "shot": "list"
+   }
+  ]
+ },
+ {
+  "name": "r30-workflows-insights",
+  "path": "/workflows?tab=insights",
+  "do": [
+   {
+    "wait": 3500
+   },
+   {
+    "shot": "list"
+   }
+  ]
+ },
+ {
+  "name": "r30-workflows-runs",
+  "path": "/workflows?tab=runs",
+  "do": [
+   {
+    "wait": 3500
+   },
+   {
+    "shot": "list"
+   }
+  ]
+ },
+ {
+  "name": "r30-overview",
+  "path": "/overview",
+  "do": [
+   {
+    "wait": 3500
+   },
+   {
+    "shot": "list"
+   }
+  ]
+ },
+ {
+  "name": "r30-workflows-kpis-1280",
+  "path": "/workflows?tab=kpis",
+  "do": [
+   {
+    "wait": 3500
+   },
+   {
+    "shot": "list"
+   }
+  ]
+ }
+]

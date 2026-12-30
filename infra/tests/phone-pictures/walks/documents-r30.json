@@ -1,0 +1,95 @@
+[
+ {
+  "name": "r30-supplier-form",
+  "path": "/00000000-0000-4000-9000-000000001190",
+  "do": [
+   {
+    "wait": 1500
+   },
+   {
+    "to": "css=#ship-form"
+   },
+   {
+    "tap": "css=#m-courier"
+   },
+   {
+    "wait": 300
+   },
+   {
+    "shot": "courier"
+   },
+   {
+    "tap": "css=#m-transporter"
+   },
+   {
+    "wait": 300
+   },
+   {
+    "shot": "transporter"
+   },
+   {
+    "tap": "css=#m-own"
+   },
+   {
+    "wait": 300
+   },
+   {
+    "shot": "own-vehicle"
+   }
+  ]
+ },
+ {
+  "name": "r30-supplier-sent",
+  "path": "/00000000-0000-4000-9000-000000001190#shipments",
+  "do": [
+   {
+    "wait": 1500
+   },
+   {
+    "to": "css=#ship-1"
+   },
+   {
+    "shot": "sent"
+   },
+   {
+    "tap": "css=#ship-1 summary"
+   },
+   {
+    "wait": 400
+   },
+   {
+    "shot": "call-off"
+   }
+  ]
+ },
+ {
+  "name": "r30-supplier-correct",
+  "path": "/00000000-0000-4000-9000-000000001190?edit=00000000-0000-4000-9000-000000001101#ship-form",
+  "do": [
+   {
+    "wait": 1500
+   },
+   {
+    "to": "css=#ship-form"
+   },
+   {
+    "shot": "correct"
+   }
+  ]
+ },
+ {
+  "name": "r30-supplier-late",
+  "path": "/00000000-0000-4000-9000-000000001191#shipments",
+  "do": [
+   {
+    "wait": 1500
+   },
+   {
+    "to": "css=#ship-2"
+   },
+   {
+    "shot": "late"
+   }
+  ]
+ }
+]

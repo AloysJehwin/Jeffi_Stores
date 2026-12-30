@@ -1,5 +1,5 @@
 # Throwaway, on branch claude/phone-pictures only (never merged): the admin's, the controller's and the owner portal's
-# pages at phone width, on made-up rows. infra/tests/phone-pictures has the rows (seed.ts), the walks and the driver (shoot.mjs).
+# pages at phone width, on made-up rows, and the showcase app's made-up shops at 375 and 1280. infra/tests/phone-pictures has the rows (seed.ts), the walks and the driver (shoot.mjs).
 name: Phone pictures
 on:
   push:
@@ -21,6 +21,8 @@ jobs:
           # Round of 30 December: only its pages (walks/<app>-r30.json).
           - { app: controller, port: 3013, walks: controller }
           - { app: admin, port: 3011, walks: admin documents }
+          # The made-up shops of seed-showcase.ts, by shoot-showcase.mjs instead of the walks.
+          - { app: showcase, port: 3014, walks: '' }
     services:
       postgres:
         image: pgvector/pgvector:pg16
@@ -39,7 +41,7 @@ jobs:
       NEXT_PUBLIC_APP_URL: http://localhost:${{ matrix.port }}
       SKIP_DB_CHECK: true
       IN_PROCESS_CRON: 'false'
-      WALKS: controller-r30,admin-r30,documents-r30
+      WALKS: controller-r30,admin-r30,admin-r30-po,documents-r30
       COMPUTE_SPEC_ENABLED: 'true'
       CONTROLLER_OWNER_EMAILS: apitest-admin@jeffi.test
       WORKFLOW_SECRET_TEST_SHOP_KEY: made-up
@@ -109,7 +111,11 @@ jobs:
           # A redirect names the host without its port, as on live: port 80 leads to the app too.
           sudo iptables -t nat -A OUTPUT -d 127.0.0.1 -p tcp --dport 80 -j REDIRECT --to-ports ${{ matrix.port }}
           sudo ip6tables -t nat -A OUTPUT -d ::1 -p tcp --dport 80 -j REDIRECT --to-ports ${{ matrix.port }} || true
-          node infra/tests/phone-pictures/shoot.mjs ${{ matrix.walks }} | tee shots.log
+          if [ "${{ matrix.app }}" = showcase ]; then
+            node infra/tests/phone-pictures/shoot-showcase.mjs ${{ matrix.port }} | tee shots.log
+          else
+            node infra/tests/phone-pictures/shoot.mjs ${{ matrix.walks }} | tee shots.log
+          fi
           # The same shop as one in the United States: its country is kept for 30 seconds.
           if [ "${{ matrix.app }}" = storefront ]; then
             abroad

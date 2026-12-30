@@ -28,7 +28,7 @@ async function shoot(context, app, walk) {
   const keep = s => { if (errors.length < 20) errors.push(String(s).slice(0, 2000)) }
   let results = []
   // A name ending in -320 is photographed at that width.
-  const width = Number(walk.name.match(/-(\d{3})$/)?.[1]) || W
+  const width = Number(walk.name.match(/-(\d{3,4})$/)?.[1]) || W
   const page = await context.newPage()
   if (width !== W) await page.setViewportSize({ width, height: 812 })
   page.on('console', m => { if (m.type() === 'error') keep(`${m.text()} (${m.location()?.url ?? ''})`) })
