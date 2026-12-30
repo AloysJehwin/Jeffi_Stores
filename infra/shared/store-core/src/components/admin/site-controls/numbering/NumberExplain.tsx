@@ -97,8 +97,8 @@ export function NumberExplainer() {
   const answer = useAnswer(n)
   return (
     <div className="space-y-3">
-      <FormField label={t('siteControls.numbers.explainTitle')} htmlFor={id}>
-        <TextInput id={id} dir="ltr" value={n} maxLength={60} placeholder={t('siteControls.numbers.explainPlaceholder')} onChange={e => setN(e.target.value)} />
+      <FormField label={t('siteControls.numbers.explainPlaceholder')} htmlFor={id}>
+        <TextInput id={id} dir="ltr" value={n} maxLength={60} onChange={e => setN(e.target.value)} />
       </FormField>
       <Explained answer={answer} />
     </div>

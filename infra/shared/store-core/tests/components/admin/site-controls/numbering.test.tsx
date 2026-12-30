@@ -125,7 +125,7 @@ describe('what a number says', () => {
   it('reads a typed number part by part and links the entry', async () => {
     fetchMock.mockResolvedValue(ok(answer))
     render(<NumberExplainer />)
-    fireEvent.change(screen.getByLabelText('What does this number say?'), { target: { value: 'ORD-C-K7Q2M' } })
+    fireEvent.change(screen.getByLabelText('Type or paste a number'), { target: { value: 'ORD-C-K7Q2M' } })
     expect(await screen.findByText('Payment: Cash on delivery')).toBeTruthy()
     expect(screen.getByText('Random part')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Open' }).getAttribute('href')).toBe('/admin/orders/o1/view')
