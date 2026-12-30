@@ -11,6 +11,7 @@ import { useDraftLock } from '@/hooks/useDraftLock'
 import { useDraftCounts, useDraftsList, type DraftListItem, type DraftsScope } from '@/hooks/useDraftsList'
 import { NO_REQUESTS, timeAgo } from '@/lib/client/draft-lock-client'
 import { DataTable, DraftLockBadge, HandoverDialog, IncomingRequests, RequestControls, TakeoverDialog, Tabs, useActionToast, useListSort, type DataCol } from '@/components/admin/kit'
+import { isToFinalise } from '@/lib/admin/draft-publish'
 import { ChangesNote, NotReadyNote, PublishButton, useDraftBulkActions } from './DraftPublish'
 
 // A list page's Drafts tab (one draft type, or a comma list with a Type column): one list, "Who is editing", with
@@ -58,6 +59,7 @@ const rowKey = (r: DraftListItem) => `${r.resourceType}:${r.resourceId}:${r.lock
 function Owner({ r }: { r: DraftListItem }) {
   const t = useTranslations('admin.core')
   const l = r.lock
+  if (isToFinalise(r.resourceType, r.ref)) return <span className="text-xs font-medium text-amber-700 dark:text-amber-400">{t('drafts.oneList.toFinalise')}</span>
   if (!l?.ownerId) return <span className="text-xs text-foreground-muted">{t('drafts.table.unclaimed')}</span>
   if (!l.ownerCanEdit) return <span className="text-xs text-foreground-muted">{t('drafts.table.cannotEdit', { name: l.ownerName ?? t('drafts.table.admin') })}</span>
   return <DraftLockBadge lock={l} mine={r.isMine} />
@@ -65,6 +67,8 @@ function Owner({ r }: { r: DraftListItem }) {
 
 /** A page's own action on a row (an invoice's Finalise), shown with the row's actions to those who may write. */
 export type DraftRowExtra = (r: DraftListItem, onChanged: () => void) => ReactNode
+/** A page's own line under a row's name (an invoice's order number and amount). */
+export type DraftRowNote = (r: DraftListItem) => ReactNode
 
 /** Publish / claim / release / hand over / take over / request / approve / delete for one row. Its own lock state; no presence. */
 function RowLockActions({ r, onChanged, extra }: { r: DraftListItem; onChanged: () => void; extra?: DraftRowExtra }) {
@@ -200,8 +204,8 @@ export function DraftsTabLabel({ type, label, count }: { type: string; label?: s
   )
 }
 
-/** Body of a list page's Drafts tab: the one list of drafts. `actions` sit in its header (start a new draft); `rowExtra` adds a page's own row action. */
-export default function PageDrafts({ type, actions, rowExtra }: { type: string; actions?: ReactNode; rowExtra?: DraftRowExtra }) {
+/** Body of a list page's Drafts tab: the one list of drafts. `actions` sit in its header (start a new draft); `rowExtra` / `rowNote` add a page's own row action / line. */
+export default function PageDrafts({ type, actions, rowExtra, rowNote }: { type: string; actions?: ReactNode; rowExtra?: DraftRowExtra; rowNote?: DraftRowNote }) {
   const { counts, refresh: refreshCounts } = useDraftCounts(type)
   const [scope, setScope] = useState<DraftsScope>('every')
   const t = useTranslations('admin.core')
@@ -220,13 +224,13 @@ export default function PageDrafts({ type, actions, rowExtra }: { type: string; 
         {actions}
       </div>
       <Tabs tabs={tabs} value={scope} onChange={setScope} />
-      <DraftsTable type={type} scope={scope} onChanged={() => void refreshCounts()} rowExtra={rowExtra} />
+      <DraftsTable type={type} scope={scope} onChanged={() => void refreshCounts()} rowExtra={rowExtra} rowNote={rowNote} />
     </section>
   )
 }
 
 /** Lock table of one scope. `type` '' = every type the admin can read; `showType` adds the Type column. */
-export function DraftsTable({ type, scope, onChanged, showType, rowExtra }: { type: string; scope: DraftsScope; onChanged: () => void; showType?: boolean; rowExtra?: DraftRowExtra }) {
+export function DraftsTable({ type, scope, onChanged, showType, rowExtra, rowNote }: { type: string; scope: DraftsScope; onChanged: () => void; showType?: boolean; rowExtra?: DraftRowExtra; rowNote?: DraftRowNote }) {
   const t = useTranslations('admin.core')
   const { sort, dir } = useListSort(SORT_NS)
   const list = useDraftsList(scope, type, sort, dir)
@@ -243,6 +247,7 @@ export function DraftsTable({ type, scope, onChanged, showType, rowExtra }: { ty
       </Link>
       <p className="text-[11px] text-foreground-muted empty:hidden">
         <ChangesNote r={r} />
+        {rowNote?.(r)}
       </p>
     </div>
   )

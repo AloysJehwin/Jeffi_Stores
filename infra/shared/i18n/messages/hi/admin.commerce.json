@@ -1983,7 +1983,8 @@
     },
     "drafts": {
       "title": "ड्राफ़्ट इनवॉइस",
-      "finalize": "फ़ाइनल करें"
+      "finalize": "फ़ाइनल करें",
+      "finalizeConfirm": "{number} का इनवॉइस, {amount}, फ़ाइनल करें? यह तुरंत जारी हो जाएगा।"
     },
     "list": {
       "emptyTitle": "कोई इनवॉइस नहीं मिला।",

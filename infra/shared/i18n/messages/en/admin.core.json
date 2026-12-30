@@ -1501,6 +1501,7 @@
       },
       "heldReason": "{name} is editing it: publish once they hand it over or release it.",
       "newEntity": "New, never published",
+      "toFinalise": "To finalize",
       "changes": "{count, plural, one {{count} change} other {{count} changes}}",
       "publishConfirm": "Publish the changes of \"{name}\"? They go live at once.",
       "publishNewConfirm": "Publish \"{name}\"? It goes live at once.",

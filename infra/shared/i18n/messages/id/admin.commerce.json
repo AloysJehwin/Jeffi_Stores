@@ -2166,7 +2166,8 @@
     },
     "drafts": {
       "title": "Draf Faktur",
-      "finalize": "Finalkan"
+      "finalize": "Finalkan",
+      "finalizeConfirm": "Finalkan faktur untuk {number} sebesar {amount}? Faktur langsung diterbitkan."
     },
     "list": {
       "emptyTitle": "Faktur tidak ditemukan.",

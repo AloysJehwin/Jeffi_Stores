@@ -1501,6 +1501,7 @@
       },
       "heldReason": "{name} está editando: publique quando a pessoa passar ou liberar.",
       "newEntity": "Novo, nunca publicado",
+      "toFinalise": "Por finalizar",
       "changes": "{count, plural, one {{count} alteração} many {{count} alterações} other {{count} alterações}}",
       "publishConfirm": "Publicar as alterações de \"{name}\"? Entram no ar na hora.",
       "publishNewConfirm": "Publicar \"{name}\"? Entra no ar na hora.",

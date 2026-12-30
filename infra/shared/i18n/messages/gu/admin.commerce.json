@@ -1983,7 +1983,8 @@
     },
     "drafts": {
       "title": "ડ્રાફ્ટ ઇન્વૉઇસ",
-      "finalize": "ફાઇનલ કરો"
+      "finalize": "ફાઇનલ કરો",
+      "finalizeConfirm": "{number}નું ઇન્વૉઇસ, {amount}, ફાઇનલ કરવું છે? તે તરત જ બહાર પડશે."
     },
     "list": {
       "emptyTitle": "કોઈ ઇન્વૉઇસ મળ્યું નહીં.",

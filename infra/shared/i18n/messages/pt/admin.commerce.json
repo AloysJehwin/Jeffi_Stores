@@ -2166,7 +2166,8 @@
     },
     "drafts": {
       "title": "Faturas em rascunho",
-      "finalize": "Finalizar"
+      "finalize": "Finalizar",
+      "finalizeConfirm": "Finalizar a fatura de {number} no valor de {amount}? Ela é emitida na hora."
     },
     "list": {
       "emptyTitle": "Nenhuma fatura encontrada.",

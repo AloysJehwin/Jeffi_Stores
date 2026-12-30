@@ -1501,6 +1501,7 @@
       },
       "heldReason": "{name} bearbeitet es: veröffentlichen, sobald es übergeben oder freigegeben ist.",
       "newEntity": "Neu, nie veröffentlicht",
+      "toFinalise": "Abzuschließen",
       "changes": "{count, plural, one {{count} Änderung} other {{count} Änderungen}}",
       "publishConfirm": "Änderungen von „{name}“ veröffentlichen? Sie sind sofort live.",
       "publishNewConfirm": "„{name}“ veröffentlichen? Es ist sofort live.",

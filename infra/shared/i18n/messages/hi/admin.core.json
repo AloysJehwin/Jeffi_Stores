@@ -1491,6 +1491,7 @@
       },
       "heldReason": "{name} इसे बदल रहे हैं: उनके सौंपने या छोड़ने के बाद पब्लिश करें।",
       "newEntity": "नया, कभी पब्लिश नहीं हुआ",
+      "toFinalise": "फ़ाइनल करना बाकी",
       "changes": "{count, plural, one {{count} बदलाव} other {{count} बदलाव}}",
       "publishConfirm": "\"{name}\" के बदलाव पब्लिश करें? वे तुरंत लाइव होंगे।",
       "publishNewConfirm": "\"{name}\" पब्लिश करें? यह तुरंत लाइव होगा।",

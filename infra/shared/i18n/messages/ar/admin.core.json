@@ -1501,6 +1501,7 @@
       },
       "heldReason": "يعدّله {name}: انشره بعد أن يسلّمه أو يتركه.",
       "newEntity": "جديد، لم يُنشر قط",
+      "toFinalise": "بانتظار الإنهاء",
       "changes": "{count, plural, zero {لا تغييرات} one {تغيير واحد} two {تغييران} few {{count} تغييرات} many {{count} تغييرًا} other {{count} تغيير}}",
       "publishConfirm": "نشر تغييرات \"{name}\"؟ تصبح فعّالة فورًا.",
       "publishNewConfirm": "نشر \"{name}\"؟ يصبح منشورًا فورًا.",

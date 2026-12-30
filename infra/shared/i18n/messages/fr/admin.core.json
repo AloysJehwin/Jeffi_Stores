@@ -1501,6 +1501,7 @@
       },
       "heldReason": "{name} le modifie : publiez-le quand cette personne le cède ou le libère.",
       "newEntity": "Nouveau, jamais publié",
+      "toFinalise": "À finaliser",
       "changes": "{count, plural, one {{count} modification} many {{count} modifications} other {{count} modifications}}",
       "publishConfirm": "Publier les modifications de « {name} » ? Elles sont en ligne aussitôt.",
       "publishNewConfirm": "Publier « {name} » ? Il est en ligne aussitôt.",

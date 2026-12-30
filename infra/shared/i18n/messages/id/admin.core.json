@@ -1501,6 +1501,7 @@
       },
       "heldReason": "{name} sedang mengeditnya: terbitkan setelah diserahkan atau dilepas.",
       "newEntity": "Baru, belum pernah terbit",
+      "toFinalise": "Perlu difinalkan",
       "changes": "{count, plural, one {{count} perubahan} other {{count} perubahan}}",
       "publishConfirm": "Terbitkan perubahan \"{name}\"? Langsung tayang.",
       "publishNewConfirm": "Terbitkan \"{name}\"? Langsung tayang.",

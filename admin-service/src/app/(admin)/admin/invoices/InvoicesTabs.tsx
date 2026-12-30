@@ -12,7 +12,7 @@ import PageDrafts, { DraftsTabLabel } from '@/components/admin/drafts/PageDrafts
 import { resolveOverviewTab, type OverviewTab } from '@/lib/overviews/sales-documents'
 import DocumentAddonsManager from '@/components/admin/line-items/DocumentAddonsManager'
 import InvoicesClient from './InvoicesClient'
-import { InvoiceDraftRowExtra, useInvoiceDrafts } from './_components/InvoiceDraftActions'
+import { InvoiceDraftNote, InvoiceDraftRowExtra, useInvoiceDrafts } from './_components/InvoiceDraftActions'
 import InvoicesOverview from './_components/InvoicesOverview'
 
 // Params the list reads; a link carrying any of them (without ?tab) opens the list. from / to is
@@ -34,13 +34,12 @@ export default function InvoicesTabs({ canWrite, storeStateCode = '' }: { canWri
   const { replace: tabReplace, pending: tabPending } = useListNav()
   const tab: OverviewTab | 'addons' = sp.get('tab') === 'addons' ? 'addons' : resolveOverviewTab(sp, LIST_KEYS)
   const editing = sp.get('view') === 'create' || sp.get('view') === 'edit'
-  // Draft invoices (every one awaiting finalization, claimed or not): the Drafts tab count and each row's stock check.
+  // Invoices waiting to be finalised, by id: each Drafts row's order number, amount and stock check. The tab counts the list itself.
   const invoiceDrafts = useInvoiceDrafts()
   const reloadDrafts = invoiceDrafts.reload
   useEffect(() => {
     void reloadDrafts()
   }, [tab, editing, reloadDrafts])
-  const draftCount = invoiceDrafts.byId ? Object.keys(invoiceDrafts.byId).length : undefined
 
   const go = (next: OverviewTab | 'addons') => {
     const p = new URLSearchParams(sp.toString())
@@ -64,7 +63,7 @@ export default function InvoicesTabs({ canWrite, storeStateCode = '' }: { canWri
           tabs={[
             { id: 'overview', label: t('invoices.tabs.overview') },
             { id: 'list', label: t('invoices.noun') },
-            { id: 'drafts', label: <DraftsTabLabel type="invoice" count={draftCount} /> },
+            { id: 'drafts', label: <DraftsTabLabel type="invoice" /> },
             { id: 'addons', label: t('documentAddons.tab') },
           ]}
           value={tab}
@@ -78,7 +77,7 @@ export default function InvoicesTabs({ canWrite, storeStateCode = '' }: { canWri
           <DocumentAddonsManager canWrite={canWrite} />
         ) : tab === 'drafts' ? (
           <>
-            <PageDrafts type="invoice" rowExtra={(r, done) => <InvoiceDraftRowExtra r={r} draft={invoiceDrafts.byId?.[r.resourceId]} onChanged={() => { void invoiceDrafts.reload(); done() }} />} />
+            <PageDrafts type="invoice" rowNote={r => <InvoiceDraftNote draft={invoiceDrafts.byId?.[r.resourceId]} />} rowExtra={(r, done) => <InvoiceDraftRowExtra r={r} draft={invoiceDrafts.byId?.[r.resourceId]} onChanged={() => { void invoiceDrafts.reload(); done() }} />} />
             <InvoicesClient canWrite={canWrite} section="drafts" storeStateCode={storeStateCode} />
           </>
         ) : (
