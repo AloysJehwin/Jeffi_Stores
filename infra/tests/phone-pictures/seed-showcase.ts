@@ -88,6 +88,7 @@ const credit = (p: Photo) => ({ name: p.name, url: `https://www.pexels.com/@${p.
 export default async function seedShowcase({ add, id, J, ago, extra }: Helpers) {
   const { cleanContent } = await import('@/lib/showcase/clean')
   const { emptyShowcaseContent } = await import('@/lib/showcase/types')
+  const { freshPage, READING } = await import('@/lib/showcase/words')
   const { showcaseDesign } = await import('@/lib/site/themes/showcase')
   const { LOOK_PALETTES } = await import('@/lib/site/themes/showcase/palettes')
   const { pickDesign, siteKind } = await import('@controller/lib/showcase-builder/pick')
@@ -120,6 +121,8 @@ export default async function seedShowcase({ add, id, J, ago, extra }: Helpers) 
       if (s.n === 0) sweets = pick.design
       const drawn = await drawDesign(site, { id: pick.design, colours: pick.colours })
       if (!drawn) throw new Error(`${pick.design}: no page`)
+      // What publishing does (publish.ts, markReading): the words read as the page was drawn.
+      if (freshPage(drawn.page as never)) content.words = { ...content.words, reading: READING }
       await add('showcase_sites', [{
         id: site.id, tenant_id: id(214), owner_id: id(204), slug: s.slug, status: 'live', business: J(business), content: J(content),
         page: J(drawn.page), theme: J(drawn.theme), paid_until: ago(-60), trial_ends_at: ago(-30), published_at: ago(1), renew: true, created_at: ago(2),
