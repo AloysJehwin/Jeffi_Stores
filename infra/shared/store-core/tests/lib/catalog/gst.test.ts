@@ -109,8 +109,10 @@ describe('getNextInvoiceSequence', () => {
     const client = { query: vi.fn<(...a: any[]) => any>(async () => ({ rows: [{ next_seq: '42' }] })) }
     const n = await getNextInvoiceSequence(client, '26-27')
     expect(n).toBe(42)
-    expect(client.query).toHaveBeenCalledTimes(1)
-    const [sql, params] = client.query.mock.calls[0]
+    // One invoice at a time: the lock, then the highest number so far.
+    expect(client.query).toHaveBeenCalledTimes(2)
+    expect(client.query.mock.calls[0][0]).toContain('pg_advisory_xact_lock')
+    const [sql, params] = client.query.mock.calls[1]
     expect(sql).toContain('GREATEST')
     expect(params).toEqual(['26-27', '%/26-27/%'])
   })

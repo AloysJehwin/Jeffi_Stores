@@ -274,7 +274,7 @@ describe('eraseContact: a test number\'s paid site, by who holds it', () => {
     h.removeLine.mockResolvedValue({ status: 'cancelled' })
   })
 
-  it.each([
+  it.each<[string, { owner: string; ownerPhone?: string }]>([
     ['the outreach owner', { owner: 'outreach-owner' }],
     ['an account on a test number', { owner: 'o2', ownerPhone: PHONE }],
     ['an account on the contact\'s own number, however written', { owner: 'o2', ownerPhone: '09000000017' }],

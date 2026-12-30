@@ -16,6 +16,7 @@ import { HomepageLockBanner, HomepageLockProvider } from '@/components/admin/hom
 import { NewDraftForm } from '@/components/admin/drafts/EntityDrafts'
 import DraftBehindBanner from '@/components/admin/drafts/DraftBehindBanner'
 import MergeOnLoad from '@/components/admin/drafts/MergeOnLoad'
+import EntityDrafts from '@/components/admin/drafts/EntityDrafts'
 import PageDrafts, { DraftsTabLabel } from '@/components/admin/drafts/PageDrafts'
 import { HOMEPAGE_ENTITY_ID, initialDraftLock } from '@/lib/admin/draft-locks'
 import { draftBehind, draftsForView } from '@/lib/admin/draft-branches'

@@ -92,8 +92,8 @@ describe('the rules, free', () => {
 
   it('take out what they find, and keep what the owner typed', () => {
     const r = ruleRepairs(site(), SWEETS, 'call')
-    expect(r.content.words.lead).toBeUndefined()
-    expect(r.content.words.cta).toBe('Call to order')
+    expect(r.content.words!.lead).toBeUndefined()
+    expect(r.content.words!.cta).toBe('Call to order')
     expect(r.business.about).toBe('Lakshmi Sweets makes ghee sweets every morning.')
     expect(r.content.services.map(s => s.title)).toEqual(['Kaju katli', 'Haircuts', 'Festival boxes'])
     expect(r.content.faqs!.map(f => f.q)).toEqual(['Do you take bulk orders?'])
@@ -152,7 +152,7 @@ describe('the check and its one repair', () => {
     now.content.words.lead = 'Fresh sweets, made today.'
     now.content.pictures = [...now.content.pictures, { image: 'https://s/new.jpg', credit }]
     const out = mergeRepair(was, fixed, now)
-    expect(out.content.words.lead).toBe('Fresh sweets, made today.')
+    expect(out.content.words!.lead).toBe('Fresh sweets, made today.')
     expect(out.content.pictures!.map(p => p.image)).toContain('https://s/new.jpg')
     expect(out.content.services.map(s => s.title)).not.toContain('Sweets')
   })

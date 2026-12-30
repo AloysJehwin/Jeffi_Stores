@@ -398,7 +398,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
                     const k = rowKey(r)
                     return selectable && (mobileCard === autoCard || props.tickCards) ? (
                       <TickCard key={k} on={selected.has(k)} onToggle={() => toggleRow(k)}>
-                        <MobileCardRow r={r} render={mobileCard} />
+                        <MobileCardRow r={r} render={mobileCard!} />
                       </TickCard>
                     ) : (
                       <MobileCardRow key={k} r={r} render={mobileCard!} />
