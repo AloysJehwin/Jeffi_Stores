@@ -5,8 +5,8 @@
 // context, the AI timer and reminders. Sends to Meta are not exercised (no sender row in the test DB).
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import crypto from 'crypto'
-import { API_DB_ENABLED, requireTestDb, FIXTURES } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeAdminSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, FIXTURES } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { makeAdminSession, apiRequest, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 describe.skipIf(!API_DB_ENABLED)('WhatsApp page API (real DB)', () => {
   let db: typeof import('@/lib/shared/db')

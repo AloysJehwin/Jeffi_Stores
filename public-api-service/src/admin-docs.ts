@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { ROOT_DOMAIN } from '@jeffi/tenancy'
 import type { PublicHost, StoreRef } from './admin-gateway.js'
 
-// /openapi.json per public host, from the CLI's admin route manifest (packages/cli/manifest/admin-api.json):
+// /openapi.json per public host, from the CLI's admin route manifest (infra/shared/cli/manifest/admin-api.json):
 //   public-{slug}: that store's /v1/admin routes its plan sells, nothing flagship-only (no messaging,
 //                  documents, templates, media, wallet, pricing, designs, /d/:token, /v1/platform)
 //   public.:       today's document plus the flagship's /v1/admin section
@@ -33,7 +33,7 @@ export interface Manifest {
   routes: ManifestRoute[]
 }
 
-const MANIFEST_URL = new URL('../../packages/cli/manifest/admin-api.json', import.meta.url)
+const MANIFEST_URL = new URL('../../infra/shared/cli/manifest/admin-api.json', import.meta.url)
 let manifestCache: { mtimeMs: number; m: Manifest | null } | null = null
 
 /** The manifest, re-read when the file changes; null when it isn't there. */

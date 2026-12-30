@@ -6,7 +6,7 @@ import { awsDailyCallLimit, reserveCall } from './budget'
 // AWS bill via Cost Explorer: daily UnblendedCost by service and by the tenant cost allocation tag. Signs in like the
 // team-access connector: a role assumed with the controller pod's web identity token, or static keys.
 
-/** The cost allocation tag on tenant resources (provisioning writes it; deploy/aws/costs/apply.sh activates it). */
+/** The cost allocation tag on tenant resources (provisioning writes it; infra/deploy/aws/costs/apply.sh activates it). */
 export const TENANT_TAG = env('COSTS_AWS_TENANT_TAG', 'jeffi-tenant')
 
 const KEYS = ['COSTS_AWS_ACCESS_KEY_ID', 'COSTS_AWS_SECRET_ACCESS_KEY']
@@ -108,8 +108,8 @@ export const awsFetcher: CostFetcher = {
         `Cost Explorer charges $0.01 per API request: a sync makes one or two, and the controller stops at ${awsDailyCallLimit()} a day (UTC).`,
       ],
       setup: [
-        'Run `bash deploy/aws/costs/apply.sh --apply` (creates the read-only role jeffi-cost-reader).',
-        'Store the role ARN it prints: `scripts/team-access-secret.sh COSTS_AWS_ROLE_ARN=<arn>`, then restart the controller.',
+        'Run `bash infra/deploy/aws/costs/apply.sh --apply` (creates the read-only role jeffi-cost-reader).',
+        'Store the role ARN it prints: `infra/scripts/team-access-secret.sh COSTS_AWS_ROLE_ARN=<arn>`, then restart the controller.',
         `Activate the cost allocation tag ${tenantTag()} (apply.sh tries; AWS lists a tag only after a resource carries it).`,
       ],
     }

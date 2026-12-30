@@ -6,13 +6,14 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
 import { query } from '@/lib/shared/db'
 import { draftRequestsByKey } from '@/lib/admin/draft-requests'
+import { draftPublishTarget, isToFinalise } from '@/lib/admin/draft-publish'
 
 export const dynamic = 'force-dynamic'
 
 const PAGE_SIZE = 50
 const db = { query: (t: string, p?: unknown[]) => query(t, p as any[]) }
 
-/** Drafts dashboard: ?scope=mine|all|unclaimed&type=a[,b]&page=&sort=&dir=, limited to the types the caller can read. */
+/** Drafts dashboard: ?scope=mine|all|unclaimed|every&type=a[,b]&page=&sort=&dir=, limited to the types the caller can read. */
 export async function GET(req: NextRequest) {
   const admin = await authenticateAdmin(req, { passive: true })
   if (!admin) {
@@ -20,7 +21,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
   }
   const sp = req.nextUrl.searchParams
-  const scope = sp.get('scope') === 'all' ? 'all' : sp.get('scope') === 'unclaimed' ? 'unclaimed' : 'mine'
+  const raw = sp.get('scope')
+  const scope = raw === 'all' || raw === 'unclaimed' || raw === 'every' ? raw : 'mine'
   // One type or a comma list (a section whose Drafts tab covers several editors).
   const want = (sp.get('type') ?? '').split(',').filter(Boolean)
   if (want.some(t => !isDraftResourceType(t))) {
@@ -55,6 +57,11 @@ export async function GET(req: NextRequest) {
       const writer = hasScope(admin.role, admin.scopes, writeScope)
       const held = !!r.lock?.ownerId && r.lock.ownerCanEdit
       const isMine = !!r.lock?.ownerId && r.lock.ownerId === admin.adminId
+      const publish = draftPublishTarget(r.resourceType, r.resourceId, r.ref)
+      // Not a draft: nothing to claim, take over or discard; its page adds Finalise.
+      if (isToFinalise(r.resourceType, r.ref))
+        return { ...r, typeLabel: DRAFT_RESOURCES[r.resourceType].label, writeScope, viewers: 0, requests: { incoming: [], mine: null }, isMine: false,
+          canEdit: false, canClaim: false, canTakeOver: false, canDiscard: false, publish: null, canPublish: false }
       return {
         ...r,
         typeLabel: DRAFT_RESOURCES[r.resourceType].label,
@@ -67,6 +74,9 @@ export async function GET(req: NextRequest) {
         canTakeOver: writer && owner && held && !isMine,
         // Same rule as getDraftLockState: holder, unclaimed / holder can no longer edit, or an owner role.
         canDiscard: writer && (isMine || !held || owner),
+        publish,
+        // Same rule as the old publish rows: not while someone else holds it.
+        canPublish: writer && !!publish && (isMine || !held),
       }
     }),
   })

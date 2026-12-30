@@ -1,9 +1,9 @@
 // Browser UI tests for signed-in admin pages: dashboard, products list, one product editor. The session comes from
-// tests/ui-kit/global-setup.ts (admin_sid for the seeded store owner); data from scripts/seed-test-db.sql.
-//   UI_APP=admin npx playwright test -c playwright.ui.config.ts admin-service/ui-tests/pages
+// infra/tests/ui-kit/global-setup.ts (admin_sid for the seeded store owner); data from infra/scripts/seed-test-db.sql.
+//   UI_APP=admin npx playwright test -c infra/playwright.ui.config.ts admin-service/ui-tests/pages
 import { test, expect } from '@playwright/test'
-import { expectPageVisible, watchPageErrors } from '../../../tests/ui-kit/visible'
-import { storageStatePath } from '../../../tests/ui-kit/session'
+import { expectPageVisible, watchPageErrors } from '../../../infra/tests/ui-kit/visible'
+import { storageStatePath } from '../../../infra/tests/ui-kit/session'
 
 test.use({ storageState: storageStatePath('admin') })
 

@@ -1,7 +1,7 @@
 // Imperative access to the shared tokens (StyleSheet values, icon colours, navigation themes). For
 // className styling use the semantic Tailwind classes instead — they follow the colour scheme on their own.
 import { useColorScheme } from 'nativewind'
-import tokens from '../../../packages/design-tokens'
+import tokens from '../../../infra/shared/design-tokens'
 
 export const { primary, secondary, accent, schemes, status, radius } = tokens
 export type Scheme = typeof schemes.light

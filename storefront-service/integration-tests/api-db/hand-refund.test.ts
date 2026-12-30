@@ -6,8 +6,8 @@
 // payment waits for the gateway's own notice, and cash on delivery stays as it is.
 import { randomUUID } from 'node:crypto'
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
-import { API_DB_ENABLED, FIXTURES, requireTestDb, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeAdminSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, FIXTURES, requireTestDb, uniqueSuffix } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { makeAdminSession, apiRequest, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 // No mail leaves the test.
 vi.mock('@/lib/shared/mail-audit', () => ({ sendAuditedMail: async () => ({ messageId: 'test' }) }))

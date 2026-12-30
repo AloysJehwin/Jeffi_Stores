@@ -4,7 +4,7 @@ vi.mock('@/lib/shared/db', () => ({ query: vi.fn(), queryOne: vi.fn(), queryMany
 vi.mock('@/lib/catalog/on-sale-switch', () => ({ switchSubCategories: vi.fn(), switchProducts: vi.fn() }))
 vi.mock('@/lib/orders/placement', () => ({ stockFollowsInventory: vi.fn(async () => false) }))
 
-import core from '../../../../../packages/i18n/messages/en/admin.core.json'
+import core from '../../../../../infra/shared/i18n/messages/en/admin.core.json'
 import { OpValueError } from '@admin/app/api/(admin)/admin/controls/bulk-ops'
 import { applyTaxonomyOp, checkTaxonomyOp, restoreTaxonomyUnit, switchOwn, switchSlice } from '@admin/app/api/(admin)/admin/controls/taxonomy-ops'
 import { switchProducts, switchSubCategories } from '@/lib/catalog/on-sale-switch'

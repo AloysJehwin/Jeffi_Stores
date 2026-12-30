@@ -9,7 +9,7 @@ import { getPublishedPage, getSiteDraft, siteEditorEnabled } from '@/lib/site/st
 
 export const dynamic = 'force-dynamic'
 
-// GET ?key=<audience:web:page:slug>: one page as the visual editor opens it (docs/plans/SITE_EDITOR_PLAN.md): the
+// GET ?key=<audience:web:page:slug>: one page as the visual editor opens it (infra/docs/plans/SITE_EDITOR_PLAN.md): the
 // draft's version, else the published one, code sections as v2 trees. One responsive document per page: `phone` says
 // whether the phone layout is that same document (the editor saves both), one of its own, or none (it follows desktop).
 // Saving goes through PUT drafts/[id], which compiles every tree again.

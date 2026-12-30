@@ -1,4 +1,4 @@
--- Brand / category profile (docs/BRAND_CATEGORY_PLAN.md Phase 1): the brands updated_at trigger the
+-- Brand / category profile (infra/docs/BRAND_CATEGORY_PLAN.md Phase 1): the brands updated_at trigger the
 -- schema diff does not create, and category tax defaults taken from their products. Safe to run twice.
 
 UPDATE public.brands SET updated_at = created_at WHERE updated_at IS NULL;

@@ -1,5 +1,5 @@
-import { perPack, type SoldPack } from '../../../../packages/api-contracts/src/sold-as'
-import { unitSymbol } from '../../../../packages/api-contracts/src/unit-symbol'
+import { perPack, type SoldPack } from '../../../../infra/shared/api-contracts/src/sold-as'
+import { unitSymbol } from '../../../../infra/shared/api-contracts/src/unit-symbol'
 import { money } from './format'
 
 type Price = number | string | null | undefined

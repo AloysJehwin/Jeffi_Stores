@@ -1,5 +1,5 @@
 // @vitest-environment node
-import '../../../../../../packages/store-core/tests/helpers/demo-channel'
+import '../../../../../../infra/shared/store-core/tests/helpers/demo-channel'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const m = vi.hoisted(() => ({ tenant: vi.fn(), creds: vi.fn(), record: vi.fn(), process: vi.fn(), india: true, later: [] as (() => Promise<unknown>)[] }))

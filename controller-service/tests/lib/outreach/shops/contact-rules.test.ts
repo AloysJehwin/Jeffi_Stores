@@ -31,7 +31,7 @@ describe('contact rules', () => {
   })
 
   it('is written down, country by country, with the same source', () => {
-    const doc = fs.readFileSync(new URL('../../../../../docs/SHOP_CONTACT_RULES.md', import.meta.url), 'utf8')
+    const doc = fs.readFileSync(new URL('../../../../../infra/docs/SHOP_CONTACT_RULES.md', import.meta.url), 'utf8')
     for (const [country, rule] of Object.entries(CONTACT_RULES)) expect(doc, country).toContain(rule.source)
   })
 })

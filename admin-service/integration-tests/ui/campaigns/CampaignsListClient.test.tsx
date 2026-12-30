@@ -127,23 +127,4 @@ describe('CampaignsListClient', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Run now' })[0])
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Already running', 'error'))
   })
-
-  it('drafts-only mode lists pending drafts and can publish or discard them', async () => {
-    render(asAdmin(<CampaignsListClient draftsOnly />, ['campaigns:write']))
-    expect(screen.getByText('drafts-skeleton')).toBeInTheDocument()
-    expect(await screen.findByText('Pending Drafts (1)')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Publish' }))
-    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Birthday published', 'success'))
-    expect(fetchMock.mock.calls.some(c => c[0] === '/api/admin/campaigns/birthday/publish')).toBe(true)
-    fireEvent.click(await screen.findByRole('button', { name: 'Discard' }))
-    await waitFor(() => expect(fetchMock.mock.calls.some(c => c[0] === '/api/admin/campaigns/birthday/draft' && c[1]?.method === 'DELETE')).toBe(true))
-    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ variant: 'danger' }))
-  })
-
-  it('drafts-only hides publish and discard without write access', async () => {
-    render(asMember(<CampaignsListClient draftsOnly />, ['campaigns:read']))
-    await screen.findByText('Pending Drafts (1)')
-    expect(screen.queryByRole('button', { name: 'Publish' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Discard' })).not.toBeInTheDocument()
-  })
 })

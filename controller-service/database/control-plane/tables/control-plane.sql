@@ -1,4 +1,4 @@
--- controller-service: tables (control-plane set). Load order comes from scripts/db-files.mjs.
+-- controller-service: tables (control-plane set). Load order comes from infra/scripts/db-files.mjs.
 
 -- Jeffi Stores SaaS control-plane schema
 -- Separate database (jeffi_control_plane) — the source of truth for tenants,
@@ -417,7 +417,7 @@ CREATE TABLE IF NOT EXISTS public.tenant_kyc (
     store_profile   jsonb,                     -- Store step, what the site shows {tagline,about,phone,whatsapp,email,address,city,state,pincode,socials}
     legals_accepted_version character varying(20),   -- POLICY_VERSION the owner agreed to at onboarding
     legals_accepted_at      timestamp with time zone,
-    -- KYB (controller-service/src/lib/kyb, docs/KYB.md): what each service needs verified. business_name is the legal name;
+    -- KYB (controller-service/src/lib/kyb, infra/docs/KYB.md): what each service needs verified. business_name is the legal name;
     -- business_address is rebuilt from the address_* parts when they are set.
     entity_type     character varying(16),     -- lib/kyb/ids.ts ENTITY_TYPES; business_type keeps its five values
     trade_name      character varying(200),
@@ -832,7 +832,7 @@ CREATE TABLE IF NOT EXISTS public.api_key_usage_daily (
 -- ─────────────────────────────────────────────────────────────────────────────
 
 -- ─────────────────────────────────────────────────────────────────────────────
--- ai_price_list: platform-wide AI price list (docs/plans/AI_MEDIA_PLATFORM_PLAN.md). One row per
+-- ai_price_list: platform-wide AI price list (infra/docs/plans/AI_MEDIA_PLATFORM_PLAN.md). One row per
 -- (capability, provider, model, unit_type). cost_inr is the platform's cost per unit; price_inr is
 -- what a tenant's wallet is charged per unit (Razer rows carry a non-zero price so local inference
 -- is still charged). Edited at /admin/ecom/ai-pricing; seeded in seed-plans.sql.
@@ -940,7 +940,7 @@ CREATE TABLE IF NOT EXISTS public.razorpay_downtimes (
 
 --
 -- Owner-chosen store compute (configurable provisioning). compute_prices: AWS on-demand list prices the
--- calculator prices from, in USD (rewritten by deploy/k8s/db/refresh-compute-prices.sh). The rate, margin and pool
+-- calculator prices from, in USD (rewritten by infra/deploy/k8s/db/refresh-compute-prices.sh). The rate, margin and pool
 -- sizes it prices with are platform_infra key 'compute_pricing'.
 --
 CREATE TABLE IF NOT EXISTS public.compute_prices (
@@ -1106,7 +1106,7 @@ ALTER TABLE public.tenants ADD COLUMN IF NOT EXISTS kind varchar(16) NOT NULL DE
 ALTER TABLE public.tenants ADD COLUMN IF NOT EXISTS cloud varchar(8) NOT NULL DEFAULT 'aws';
 
 --
--- The store's region (packages/store-core/src/lib/region): ISO 3166 country, ISO 4217 currency, IANA time zone, tax
+-- The store's region (infra/shared/store-core/src/lib/region): ISO 3166 country, ISO 4217 currency, IANA time zone, tax
 -- regime and the month its financial year starts. The master copy: provisioning writes it into the store's own
 -- site_settings. The defaults are India, so existing stores and the flagship need no backfill.
 --

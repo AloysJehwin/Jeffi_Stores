@@ -13,9 +13,10 @@ import HomepageSectionManager from '@/components/admin/homepage/HomepageSectionM
 import HomepagePreviewButton from '@/components/admin/homepage/HomepagePreview'
 import HomepageFormFooter from '@/components/admin/homepage/HomepageFormFooter'
 import { HomepageLockBanner, HomepageLockProvider } from '@/components/admin/homepage/HomepageLock'
-import EntityDrafts from '@/components/admin/drafts/EntityDrafts'
+import { NewDraftForm } from '@/components/admin/drafts/EntityDrafts'
 import DraftBehindBanner from '@/components/admin/drafts/DraftBehindBanner'
 import MergeOnLoad from '@/components/admin/drafts/MergeOnLoad'
+import EntityDrafts from '@/components/admin/drafts/EntityDrafts'
 import PageDrafts, { DraftsTabLabel } from '@/components/admin/drafts/PageDrafts'
 import { HOMEPAGE_ENTITY_ID, initialDraftLock } from '@/lib/admin/draft-locks'
 import { draftBehind, draftsForView } from '@/lib/admin/draft-branches'
@@ -258,9 +259,7 @@ export default async function HomepagePage({
         </TabStrip>
 
         {showDrafts ? (
-          <PageDrafts type="homepage">
-            <EntityDrafts drafts={drafts} start={startHomepageDraft} back={base} me={adminId} noun={t('homepage.draftNoun')} />
-          </PageDrafts>
+          <PageDrafts type="homepage" actions={<NewDraftForm start={startHomepageDraft} back={base} />} />
         ) : showTranslations ? (
           <SiteTranslationsCard scope="homepage" />
         ) : (

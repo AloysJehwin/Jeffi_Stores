@@ -122,7 +122,7 @@ export default function DevCredentialsClient({ userId, initial }: { userId: stri
         <p>
           {t.rich('devCredentials.intro', {
             code: chunks => <code dir="ltr" className="rounded bg-surface-secondary px-1 py-0.5 text-xs">{chunks}</code>,
-            command: 'node scripts/team-env.mjs run -- <command>',
+            command: 'node infra/scripts/team-env.mjs run -- <command>',
           })}
         </p>
       </div>

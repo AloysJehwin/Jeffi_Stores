@@ -1,4 +1,4 @@
--- document-service: tables. Load order comes from scripts/db-files.mjs.
+-- document-service: tables. Load order comes from infra/scripts/db-files.mjs.
 
 -- Generated from live RDS jeffi_stores on 2026-06-30
 -- Schema-only dump, no owner, no acl
@@ -32,7 +32,9 @@ CREATE TABLE public.grns (
     supplier_id uuid,
     received_date date DEFAULT CURRENT_DATE NOT NULL,
     notes text,
-    created_at timestamp with time zone DEFAULT now()
+    created_at timestamp with time zone DEFAULT now(),
+    -- The supplier's shipment these goods came with, when received against one.
+    shipment_id uuid
 );
 
 

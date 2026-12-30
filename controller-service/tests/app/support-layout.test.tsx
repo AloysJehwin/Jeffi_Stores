@@ -11,7 +11,7 @@ import { mergeTrees, nestNamespace, pickNamespaces, type Messages } from '@jeffi
 
 // The shared next-intl mock answers from every catalog, so a component test can't see what reaches the browser:
 // this reads the texts the segment sends, the app's client set plus the layout's namespaces.
-const dir = path.resolve(__dirname, '../../../packages/i18n/messages/en')
+const dir = path.resolve(__dirname, '../../../infra/shared/i18n/messages/en')
 const english = fs
   .readdirSync(dir)
   .filter(f => f.endsWith('.json'))

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 // @ts-expect-error plain .mjs script
-import { COLUMNS, encodingOf, lengthOf, rowsFor, segmentsOf, toCsv, toDltBody } from '../../scripts/dlt-template-sheet.mjs'
+import { COLUMNS, encodingOf, lengthOf, rowsFor, segmentsOf, toCsv, toDltBody } from '../../infra/scripts/dlt-template-sheet.mjs'
 import { CATALOG } from '../seed/catalog.js'
 
 // A small RFC 4180 reader: quoted cells, doubled quotes.
@@ -79,8 +79,8 @@ describe('dlt-template-sheet', () => {
     expect(rows.filter((r: { dlt_body: string }) => !r.dlt_body.startsWith('{#var#}: ') && !r.dlt_body.endsWith(' - Jeffi Stores')).map((r: { slug: string }) => r.slug)).toEqual([])
   })
 
-  it('docs/DLT_SMS_TEMPLATES.csv is the current output', () => {
-    const file = readFileSync(resolve(__dirname, '../../docs/DLT_SMS_TEMPLATES.csv'), 'utf8')
+  it('infra/docs/DLT_SMS_TEMPLATES.csv is the current output', () => {
+    const file = readFileSync(resolve(__dirname, '../../infra/docs/DLT_SMS_TEMPLATES.csv'), 'utf8')
     expect(file).toBe(toCsv(rows))
   })
 })

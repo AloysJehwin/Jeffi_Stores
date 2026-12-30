@@ -1,4 +1,4 @@
--- business-service: constraints. Load order comes from scripts/db-files.mjs.
+-- business-service: constraints. Load order comes from infra/scripts/db-files.mjs.
 
 --
 -- Name: business_rfq_items business_rfq_items_pkey; Type: CONSTRAINT; Schema: public; Owner: -

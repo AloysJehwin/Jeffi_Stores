@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { expectNoViolations } from '../../../../packages/store-core/integration-tests/helpers/axe'
+import { expectNoViolations } from '../../../../infra/shared/store-core/integration-tests/helpers/axe'
 
 vi.mock('next-intl/server', () => ({ getTranslations: async () => (key: string) => key }))
 vi.mock('@controller/lib/ecom/seo', () => ({ ecomMetadata: async (o: { path: string; title?: string }) => ({ alternates: { canonical: o.path }, title: o.title }) }))

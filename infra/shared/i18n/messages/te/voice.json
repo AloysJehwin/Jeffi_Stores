@@ -1,0 +1,111 @@
+{
+  "call": {
+    "greeting": {
+      "owner": "Hello! {business} {owner} గారేనాండి? నేను Jeffi Stores నుంచి {name} మాట్లాడుతున్నా, బాగున్నారని అనుకుంటున్నా. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా.",
+      "business": "Hello! {business} కదండి? నేను Jeffi Stores నుంచి {name} మాట్లాడుతున్నా, బాగున్నారని అనుకుంటున్నా. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా.",
+      "name": "Hello! {owner} గారేనాండి? నేను Jeffi Stores నుంచి {name} మాట్లాడుతున్నా, బాగున్నారని అనుకుంటున్నా. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా.",
+      "nobody": "Hello! నేను Jeffi Stores నుంచి {name} మాట్లాడుతున్నా, బాగున్నారని అనుకుంటున్నా. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా.",
+      "again": "Hello! నేనండి, Jeffi Stores నుంచి {name}, మళ్ళీ చేస్తున్నా. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా. ఇప్పుడు మాట్లాడొచ్చా?",
+      "called": "Hello! Jeffi Stores నుంచి {name} మాట్లాడుతున్నా. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా. చెప్పండి, ఏం help కావాలి?"
+    },
+    "opening": {
+      "owner": "Hello {owner} గారు! నేను Jeffi Stores నుంచి {name} మాట్లాడుతున్నా, బాగున్నారని అనుకుంటున్నా. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా. ఇక్కడి shops కి free గా websites చేసి ఇస్తున్నామండి, {business} కి కూడా ఒకటి చేసి చూపించాలని ఉంది. Link ఈ number కి WhatsApp చేయనా అండి?",
+      "business": "Hello, {business}! నేను Jeffi Stores నుంచి {name} మాట్లాడుతున్నా, బాగున్నారని అనుకుంటున్నా. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా. ఇక్కడి shops కి free గా websites చేసి ఇస్తున్నామండి, మీ shop కి కూడా ఒకటి చేసి చూపించాలని ఉంది. Link ఈ number కి WhatsApp చేయనా అండి?",
+      "name": "Hello {owner} గారు! నేను Jeffi Stores నుంచి {name} మాట్లాడుతున్నా, బాగున్నారని అనుకుంటున్నా. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా. ఇక్కడి shops కి free గా websites చేసి ఇస్తున్నామండి, మీ shop కి కూడా ఒకటి చేయాలని ఉంది. మీ shop పేరు ఏంటండి?",
+      "nobody": "Hello! నేను Jeffi Stores నుంచి {name} మాట్లాడుతున్నా, బాగున్నారని అనుకుంటున్నా. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా. ఇక్కడి shops కి free గా websites చేసి ఇస్తున్నామండి, మీ shop కి కూడా ఒకటి చేయాలని ఉంది. మీ shop పేరు ఏంటండి?",
+      "sent": "Hello, {business}! నేను Jeffi Stores నుంచి {name} మాట్లాడుతున్నా, బాగున్నారని అనుకుంటున్నా. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా. మీ shop కి ఒక free website WhatsApp లో పంపించామండి. చూడటానికి time దొరికిందా?",
+      "cutOff": "Hello! నేనండి, Jeffi Stores నుంచి {name}, sorry, call కట్ అయింది. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా. ఎక్కడ ఆగామో అక్కడి నుంచి మాట్లాడదామా?"
+    },
+    "hello": {
+      "morning": "Good morning",
+      "afternoon": "Good afternoon",
+      "evening": "Good evening"
+    },
+    "recordingNotice": "ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా.",
+    "pitch": "ఇక్కడి shops కి free గా websites చేసి ఇస్తున్నామండి. మీకూ ఒకటి చేసి చూపించనా?",
+    "callback": "సరేనండి, {when} కి నేనే మళ్ళీ call చేస్తాను. Thank you, bye!",
+    "consentAsk": "Link ఈ number కి WhatsApp చేయనా అండి?",
+    "aiAnswer": "నేను AI నే అండి, Jeffi Stores నుంచి.",
+    "previewSent": "మీ WhatsApp కి link పంపించానండి, ఒకసారి చూడండి.",
+    "previewLater": "మీ website ready అయిందండి. కాసేపట్లో link మీ WhatsApp కి వస్తుంది.",
+    "consentNeeded": "మీ website చూపించాలంటే link WhatsApp లో పంపాలండి. ఈ number కి పంపించనా?",
+    "failedSoft": "Sorry అండి, నా side అది ఇప్పుడు అవ్వలేదు. సరే, మనం మాట్లాడుకుందాం.",
+    "changeDone": "సరేనండి, మీ preview లో అది ఇప్పుడే మారుతోంది. ఇంకేమైనా మార్చాలా?",
+    "changeFailed": "Sorry అండి, అది ఇప్పుడు మార్చలేకపోయాను. మా team వాళ్ళు చేసిపెడతారు.",
+    "publishNeedsConsent": "Website live చేయాలంటే మీకు links WhatsApp లో పంపాలండి. ఈ number కి పంపించనా?",
+    "published": "మీ website live అయిపోయిందండి! Live link, website ని మీ పేరు మీదకి మార్చుకునే link, రెండూ మీ WhatsApp కి పంపించాను. ఇవాల్టి నుంచి ఏడు రోజులు మీకు free trial.",
+    "publishedNoLinks": "మీ website live అయిపోయిందండి! Links మా team వాళ్ళు మీకు WhatsApp లో పంపిస్తారు. ఇవాల్టి నుంచి ఏడు రోజులు మీకు free trial.",
+    "publishFailed": "Sorry అండి, ఇప్పుడు live చేయలేకపోయాను. మా team వాళ్ళు అది చేసేసి మీకు message చేస్తారు.",
+    "buildBusy": "మీ website ఇంకా design అవుతోందండి. ఒకటి రెండు నిమిషాల్లో ready అయిపోతుంది.",
+    "publishLater": "Ready అవ్వగానే live చేసేసి, live link మీకు WhatsApp లో పంపిస్తానండి.",
+    "buildNeedsMore": "ముందు మీ business లో ఏం చేస్తారో కొంచెం చెప్పండి.",
+    "needContact": "Live చేసే ముందు, website లో పెట్టడానికి phone number కావాలండి. లేదంటే WhatsApp number, email ఏదైనా పర్లేదు.",
+    "numberAgain": "Sorry అండి, ఆ number సరిగ్గా వినపడలేదు, ఇంకా రాసుకోలేదు. ఇంకోసారి చెప్తారా?",
+    "callbackCapped": "Sorry అండి, ఇంకో call పెట్టడం కుదరదు. మీరు ఎప్పుడైనా మాకు WhatsApp లో message చేయండి. Thank you, bye!",
+    "callbackAskTime": "మళ్ళీ ఏ time కి call చేయమంటారండి?",
+    "notInterested": "అయ్యో, పర్లేదండి. మాట్లాడినందుకు thank you, bye!",
+    "wrongNumber": "అయ్యో sorry అండి, మిమ్మల్ని disturb చేశాను. ఉంటానండి, bye!",
+    "optedOut": "సరేనండి, ఇంక మీకు call చేయం. Disturb చేసినందుకు sorry అండి. Bye.",
+    "switching": "సరేనండి, ఇప్పుడే తెలుగులో మళ్ళీ call చేస్తాను.",
+    "handedOff": "సరేనండి, మా team కి చెప్తాను, వాళ్ళలో ఒకరు మీకు call చేస్తారు. Thank you!",
+    "missed": "Call చేసినందుకు thank you అండి. ఇప్పుడు మీ call ఎత్తలేకపోతున్నాం. తొందర్లోనే మేమే మీకు call చేస్తాం."
+  },
+  "apology": {
+    "whatsapp": "Sorry అండి, voice cut అవుతోంది. నేను మీకు WhatsApp లో message చేస్తాను.",
+    "callBack": "Sorry అండి, voice cut అవుతోంది. మేమే మళ్ళీ తర్వాత call చేస్తాం."
+  },
+  "filler": {
+    "first": "ఒక్క నిమిషం అండి.",
+    "second": "ఒక్క second.",
+    "third": "సరే, ఒక్క నిమిషం."
+  },
+  "shopper": {
+    "greeting": {
+      "named": "{hello}! నేను {store} నుంచి {persona} మాట్లాడుతున్నాను. అంతా correct గా ఉండటానికి ఈ call record అవ్వచ్చు. {name} గారు మాట్లాడుతున్నారా?",
+      "anonymous": "{hello}! నేను {store} నుంచి {persona} మాట్లాడుతున్నాను. అంతా correct గా ఉండటానికి ఈ call record అవ్వచ్చు. ఇప్పుడు ఒక్క నిమిషం మాట్లాడొచ్చా?",
+      "again": "{hello}! నేను {store} నుంచి {persona}, మళ్ళీ call చేస్తున్నాను. అంతా correct గా ఉండటానికి ఈ call record అవ్వచ్చు. ఇప్పుడు continue చేద్దామా?"
+    },
+    "bye": "మీ time కి thank you. Bye!"
+  },
+  "whatsapp": {
+    "optedOut": "సరే. ఇకపై మీకు WhatsApp లో ఎలాంటి సందేశాలు పంపము. అసౌకర్యానికి క్షమించండి.",
+    "fallbackReply": "ధన్యవాదాలు, మీ సందేశం అందింది. మా టీమ్ త్వరలోనే ఇక్కడే మీకు సమాధానం ఇస్తుంది."
+  },
+  "ownerLink": {
+    "dashboard": "మీ Jeffi Stores డ్యాష్‌బోర్డ్: {url}",
+    "setup": "మీ స్టోర్ సెటప్ గైడ్: {url}",
+    "kyb": "బిజినెస్ వెరిఫికేషన్: {url}",
+    "wallet": "మీ వాలెట్ (ఇక్కడ టాప్ అప్ చేయండి): {url}",
+    "plans": "ప్లాన్లు మరియు బిల్లింగ్: {url}",
+    "whatsapp": "మీ స్టోర్‌కు WhatsApp లింక్ చేయండి: {url}",
+    "domains": "మీ డొమైన్లు: {url}",
+    "support": "Jeffi Stores టీమ్ సహాయం: {url}"
+  },
+  "work": {
+    "thing": {
+      "photo": "photo",
+      "text": "text",
+      "look": "design",
+      "section": "section",
+      "detail": "details",
+      "any": "ఆ"
+    },
+    "now": {
+      "first": "ఇప్పుడు {thing} change చేస్తున్నానండి.",
+      "second": "{thing} change అవుతోంది, కొన్ని seconds అండి."
+    },
+    "next": "ఇప్పుడు next, {thing} change చేస్తున్నానండి.",
+    "still": {
+      "first": "{thing} change ఇంకా జరుగుతోందండి, కొంచెం ఆగండి.",
+      "second": "ఇంకొన్ని seconds అండి, {thing} change అవుతోంది.",
+      "third": "{thing} change మీదే ఉన్నానండి, ఒక్క నిమిషం."
+    },
+    "applied": {
+      "first": "{thing} change అయిపోయిందండి, మీ page లో ఉంది. Time ఉన్నప్పుడు చూడండి.",
+      "second": "{thing} change పూర్తయిందండి, page లో వచ్చేసింది. Free అయినప్పుడు చూడండి."
+    },
+    "partly": "{thing} change కొంచెమే అయిందండి, అంతవరకే page లో ఉంది.",
+    "failed": "Sorry అండి, {thing} change ఇప్పుడు కుదరలేదు.",
+    "longer": "దీనికి ఇంకొంచెం టైమ్ పడుతుందండి. పూర్తయ్యాక WhatsApp లో పంపిస్తాను. Thank you, bye!"
+  }
+}

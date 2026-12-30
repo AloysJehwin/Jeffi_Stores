@@ -1,1 +1,1 @@
-{ "extends": "../tsconfig.services.json", "include": ["src/**/*.ts", "../packages/*/src/**/*.ts"], "exclude": ["../packages/store-core"] }
+{ "extends": "../infra/tsconfig.services.json", "include": ["src/**/*.ts", "../infra/shared/*/src/**/*.ts"], "exclude": ["../infra/shared/store-core"] }

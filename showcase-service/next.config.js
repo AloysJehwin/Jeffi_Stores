@@ -1,4 +1,4 @@
-const { baseConfig, withI18n } = require('../packages/store-core/next.base')
+const { baseConfig, withI18n } = require('../infra/shared/store-core/next.base')
 
 const SECURITY_HEADERS = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },

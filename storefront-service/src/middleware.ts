@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server'
 import { middleware as shared } from '@/middleware'
 
-// The middleware lives in packages/store-core (shared by every app). Next reads config from this file,
+// The middleware lives in infra/shared/store-core (shared by every app). Next reads config from this file,
 // and Turbopack only applies its runtime to a middleware function declared here, not a re-export.
 export function middleware(request: NextRequest) {
   return shared(request)

@@ -1,7 +1,7 @@
 import { SHOWCASE_PRICES_INR, type ShowcaseItem } from '@jeffi/pricing'
 
 // What an agent may offer a business and at what price, read in one place. Prices come from the Showcase price list,
-// never typed in a prompt: India's, which every new Showcase workspace pays (docs/STORES_ABROAD.md, before billing abroad).
+// never typed in a prompt: India's, which every new Showcase workspace pays (infra/docs/STORES_ABROAD.md, before billing abroad).
 
 export type PricedItem = Exclude<ShowcaseItem, 'studio_change'>
 

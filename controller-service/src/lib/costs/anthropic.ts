@@ -27,7 +27,7 @@ export const anthropicFetcher: CostFetcher = {
       notes: ['Reads cost after discounts and before credits.', 'Data lands within ~4 h (up to 24 h); days can be revised until ~7 days after month end.'],
       setup: [
         'An organization admin creates an Admin API key at platform.claude.com/settings/admin-keys (Create admin key, with an expiry; an individual Console organization must convert to a team one first).',
-        'Store it with `scripts/team-access-secret.sh COSTS_ANTHROPIC_ADMIN_KEY` (hidden prompt; controller secrets only), then restart the controller. Until then its spend is the gateway’s per-call cost.',
+        'Store it with `infra/scripts/team-access-secret.sh COSTS_ANTHROPIC_ADMIN_KEY` (hidden prompt; controller secrets only), then restart the controller. Until then its spend is the gateway’s per-call cost.',
       ],
     }
   },

@@ -137,7 +137,7 @@ export interface NodeSpec {
    * without a subject.
    */
   needsContact?: boolean
-  /** A sub-node: never a step of the run; it attaches to its parent by an edge of this kind (docs/plans/WORKFLOW_BUILDER_NODES.md). */
+  /** A sub-node: never a step of the run; it attaches to its parent by an edge of this kind (infra/docs/plans/WORKFLOW_BUILDER_NODES.md). */
   subNode?: SubNodeKind
   /** The sub-node kinds this node takes, with how many (null: any number). */
   slots?: Partial<Record<SubNodeKind, number | null>>
@@ -157,7 +157,7 @@ export interface NodeSpec {
   icon?: string
   /** Kept so saved graphs and parked runs still work: hidden from the palette and upgraded to `replacedBy` (migrate/). */
   deprecated?: { replacedBy: string }
-  /** Items engine (docs/plans/WORKFLOWS_N8N_FULL_PARITY.md): the node takes and returns arrays of items; its executor is in items/nodes. */
+  /** Items engine (infra/docs/plans/WORKFLOWS_N8N_FULL_PARITY.md): the node takes and returns arrays of items; its executor is in items/nodes. */
   items?: boolean
   /** Input slots (n8n Merge has 2 or more); absent: one. A function when the count comes from the config. */
   inputs?: readonly string[] | ((config: Record<string, unknown>) => string[])

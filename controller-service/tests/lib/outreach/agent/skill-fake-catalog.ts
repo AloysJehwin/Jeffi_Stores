@@ -38,7 +38,7 @@ const defs = [
   def('scheduleFollowUp', ALL),
   def('endCall', ['voice']),
   def('switchLanguage', ['voice']),
-  // Task-agent tools (docs/plans/OUTREACH_AGENTS.md §4)
+  // Task-agent tools (infra/docs/plans/OUTREACH_AGENTS.md §4)
   def('getJob', ALL, 'read'),
   def('setOutcome', ALL, 'write'),
   def('getOrder', ALL, 'read'),

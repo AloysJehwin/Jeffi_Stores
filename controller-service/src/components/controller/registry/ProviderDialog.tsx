@@ -15,7 +15,7 @@ import {
 import ModelsEditor, { modelsBody, toModelDraft, type ModelDraft } from './ModelsEditor'
 
 // Add or edit a registry row. A coded provider takes only its label, order, switch and (AI) extra models. The key is
-// never typed here: the row names the PROVIDER_* env var it is read from, set with scripts/set-gateway-key.sh.
+// never typed here: the row names the PROVIDER_* env var it is read from, set with infra/scripts/set-gateway-key.sh.
 
 interface Draft {
   slug: string

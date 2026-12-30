@@ -5,7 +5,7 @@
 // asserted as a diff from a baseline (other tests may leave rows in the window); tenant-scoped numbers are exact.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { Pool } from 'pg'
-import { API_DB_ENABLED, requireTestDb } from '../../../packages/store-core/integration-tests/db/harness'
+import { API_DB_ENABLED, requireTestDb } from '../../../infra/shared/store-core/integration-tests/db/harness'
 import { loadIncome, loadSpend, loadStoreProfit } from '@controller/lib/overviews/profitability'
 
 const PERIOD = { from: '2020-03-01', to: '2020-03-30' }

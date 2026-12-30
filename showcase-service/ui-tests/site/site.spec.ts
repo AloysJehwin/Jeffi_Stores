@@ -1,9 +1,9 @@
 // Browser UI test for one seeded Showcase site. Showcase is host-routed, so the site opens on
-// site-<slug>.localhost (Chromium resolves *.localhost to loopback). scripts/seed-test-db.sql seeds
+// site-<slug>.localhost (Chromium resolves *.localhost to loopback). infra/scripts/seed-test-db.sql seeds
 // site-ui-test-studio as a paused site, which draws the business name and a note without a compiled page.
-//   UI_APP=showcase npx playwright test -c playwright.ui.config.ts showcase-service/ui-tests/site
+//   UI_APP=showcase npx playwright test -c infra/playwright.ui.config.ts showcase-service/ui-tests/site
 import { test, expect } from '@playwright/test'
-import { expectPageVisible, watchPageErrors } from '../../../tests/ui-kit/visible'
+import { expectPageVisible, watchPageErrors } from '../../../infra/tests/ui-kit/visible'
 
 const PORT = new URL(process.env.UI_BASE_URL || 'http://localhost:3014').port || '3014'
 

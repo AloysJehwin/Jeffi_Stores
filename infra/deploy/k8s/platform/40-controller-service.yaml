@@ -1,0 +1,144 @@
+# jeffi-stores-controller-service: the control plane (ecom console, certificate portal, platform admin pages,
+# provisioning, platform crons and webhooks). Stores never run it. Its routes are in 49-routes.yaml.
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: jeffi-stores-controller-service, namespace: jeffi }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jeffi-stores-controller-service
+  namespace: jeffi
+  labels: { app: controller-service, jeffi.io/service: controller, jeffi.io/tenant: jeffi-stores }
+spec:
+  # No replicas: the HPA below owns the count; a fixed value would reset it on every deploy.
+  revisionHistoryLimit: 5
+  # At least 2 pods (HPA): a release replaces one at a time, with no extra pod on the core.
+  strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 1, maxSurge: 0 } }
+  selector: { matchLabels: { app: controller-service, jeffi.io/tenant: jeffi-stores } }
+  template:
+    metadata:
+      labels: { app: controller-service, jeffi.io/service: controller, jeffi.io/tenant: jeffi-stores }
+    spec:
+      dnsConfig: { options: [{ name: ndots, value: '2' }] }
+      # Keeps its token: provisioning calls the Kubernetes API (43-provisioner-rbac.yaml).
+      serviceAccountName: jeffi-stores-controller-service
+      priorityClassName: jeffi-platform-core
+      nodeSelector: { jeffi.io/role: core }
+      imagePullSecrets: [{ name: regcred }]
+      terminationGracePeriodSeconds: 60
+      securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, fsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector: { matchLabels: { app: controller-service, jeffi.io/tenant: jeffi-stores } }
+      containers:
+        - name: app
+          image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
+          ports: [{ name: http, containerPort: 3000 }]
+          envFrom:
+            - configMapRef: { name: jeffi-telemetry, optional: true }
+            - configMapRef: { name: provisioning, optional: true }
+          env:
+            - { name: HOME, value: /tmp }
+            - { name: SM_SECRET_ID, value: jeffi/production }
+            - { name: WEB_CONCURRENCY, value: '1' }
+            - { name: IN_PROCESS_CRON, value: 'false' }
+            # Workflow steps, site builds and campaign runs each hold a control-plane connection while they work; with the
+            # default of 3 a few at once leave the pages none.
+            - { name: CONTROL_PLANE_POOL_MAX, value: '8' }
+            - { name: CLIENT_CERT_PROXY, value: traefik }
+            # Sign-ups from the countries of SIGNUP_ALLOWLIST (infra/docs/STORES_ABROAD.md); staff approve each store. A
+            # platform_infra row intl_signups_enabled = false closes them without a release.
+            - { name: INTL_SIGNUPS_ENABLED, value: 'true' }
+            # The custom Showcase design for a price (lib/showcase-custom): off until the founder has seen the proof.
+            - { name: SHOWCASE_CUSTOM_DESIGN, value: 'off' }
+            - { name: MESSAGING_URL, value: 'http://jeffi-stores-messaging-service.jeffi.svc.cluster.local:3101' }
+            - { name: DOCUMENTS_URL, value: 'http://jeffi-stores-document-service.jeffi.svc.cluster.local:3102' }
+            - { name: VOICE_SERVICE_URL, value: 'http://jeffi-stores-voice-service.jeffi.svc.cluster.local:8080' }
+            # The cron fan-out runs store jobs on the flagship's admin service and on each store's own
+            # ({service}: admin-service, or controller-service while a store is on the old all-in-one app).
+            - { name: CRON_FLAGSHIP_BASE, value: 'http://jeffi-stores-admin-service.jeffi.svc.cluster.local:3000' }
+            - { name: CRON_STORE_BASE, value: 'http://{slug}-{service}.tenant-{slug}.svc.cluster.local:3000' }
+            # Traces → Coroot in-cluster (the public k8s. URL is behind mTLS). Every request is traced (14-day retention).
+            - { name: OTEL_SERVICE_NAME, value: jeffi-stores-controller-service }
+            - { name: OTEL_EXPORTER_OTLP_TRACES_ENDPOINT, value: 'http://coroot-coroot.observability:8080/v1/traces' }
+            - { name: OTEL_EXPORTER_OTLP_PROTOCOL, value: http/protobuf }
+            - { name: OTEL_TRACES_SAMPLER, value: parentbased_traceidratio }
+            - { name: OTEL_TRACES_SAMPLER_ARG, value: '1.0' }
+            - { name: NODE_OPTIONS, value: --max-old-space-size=1024 }
+            # It serves /api/ecom, /api/internal and the webhooks on the apex, so the origin lock covers it too
+            # (40-store-services.yaml, infra/deploy/aws/edge/README.md); EDGE_ORIGIN_SECRET comes with jeffi/production.
+            - { name: EDGE_ORIGIN_ENFORCE, value: '0' }
+            - name: REDIS_PASSWORD
+              valueFrom: { secretKeyRef: { name: redis, key: password } }
+            - { name: REDIS_URL, value: 'redis://:$(REDIS_PASSWORD)@redis:6379' }
+            - name: GOOGLE_SERVICE_ACCOUNT_JSON
+              valueFrom: { secretKeyRef: { name: google-sa, key: json, optional: true } }
+          resources:
+            requests: { cpu: 100m, memory: 768Mi }
+            limits: { cpu: 1500m, memory: 1400Mi }
+          startupProbe:
+            httpGet: { path: /api/health, port: http, httpHeaders: [{ name: Host, value: localhost }] }
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet: { path: /api/ready, port: http, httpHeaders: [{ name: Host, value: localhost }] }
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: { path: /api/health, port: http, httpHeaders: [{ name: Host, value: localhost }] }
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+          lifecycle:
+            preStop: { exec: { command: [sleep, '10'] } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts:
+            - { name: certs, mountPath: /app/certs, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
+            - { name: next-cache, mountPath: /app/controller-service/.next/cache }
+      volumes:
+        - name: certs
+          projected:
+            sources:
+              - configMap: { name: rds-ca }
+              - secret: { name: platform-ca-key }
+        - name: tmp
+          emptyDir: { sizeLimit: 512Mi }
+        # Resized images and the fetch cache; Next keeps the images under 256 MB itself.
+        - name: next-cache
+          emptyDir: { sizeLimit: 1Gi }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: jeffi-stores-controller-service, namespace: jeffi }
+spec:
+  minAvailable: 1
+  selector: { matchLabels: { app: controller-service, jeffi.io/tenant: jeffi-stores } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: jeffi-stores-controller-service, namespace: jeffi }
+spec:
+  selector: { app: controller-service, jeffi.io/tenant: jeffi-stores }
+  ports: [{ name: http, port: 3000, targetPort: http }]
+---
+# Held at 2 pods: a third needs room in the flagship's connection budget (infra/docs/plans/infra/K8S_WORKLOADS.md).
+# Targets are average usage per pod, not a share of the (deliberately small) request.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: jeffi-stores-controller-service, namespace: jeffi }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: jeffi-stores-controller-service }
+  minReplicas: 2
+  maxReplicas: 2
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: AverageValue, averageValue: 700m } }
+    - type: Resource
+      resource: { name: memory, target: { type: AverageValue, averageValue: 1200Mi } }
+  behavior:
+    scaleDown: { stabilizationWindowSeconds: 300, policies: [{ type: Pods, value: 1, periodSeconds: 120 }] }

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const h = vi.hoisted(() => ({
-  query: vi.fn(), transition: vi.fn(), startDraft: vi.fn(), send: vi.fn(), sendText: vi.fn(), createClaimToken: vi.fn(), getShowcaseById: vi.fn(), sendQuota: vi.fn(),
+  query: vi.fn(), notify: vi.fn(), transition: vi.fn(), startDraft: vi.fn(), send: vi.fn(), sendText: vi.fn(), createClaimToken: vi.fn(), getShowcaseById: vi.fn(), sendQuota: vi.fn(),
 }))
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: h.query }) }))
 vi.mock('@controller/lib/outreach/session', () => ({ knownBrief: vi.fn(), readVoiceSettings: vi.fn() }))
@@ -13,6 +13,8 @@ vi.mock('@controller/lib/outreach/state', async orig => ({ ...(await orig<typeof
 vi.mock('@controller/lib/outreach/suppress', () => ({ isSuppressed: vi.fn() }))
 vi.mock('@controller/lib/outreach/agent/guards', async orig => ({ ...(await orig<typeof import('@controller/lib/outreach/agent/guards')>()), sendQuota: h.sendQuota }))
 vi.mock('@/lib/showcase/store', () => ({ getShowcaseById: h.getShowcaseById }))
+vi.mock('@/lib/shared/admin-notify', () => ({ createAdminNotification: h.notify }))
+vi.mock('@controller/lib/outreach/contacts', () => ({ getContact: async () => ({ business_name: 'Ravi Stores' }) }))
 
 import { readMessages, sendLink, sendWhatsAppTemplate, sendWhatsAppText } from '@controller/lib/outreach/agent/tools/messaging'
 import { HARD_LIMITS } from '@controller/lib/outreach/agent/limits'
@@ -92,6 +94,40 @@ describe('sendLink', () => {
     expect(r.ok).toBe(true)
     expect(h.send.mock.calls[0][1]).toMatchObject({ template: 'site_live' })
     expect(h.send.mock.calls[0][1].url).toContain('ravi-stores')
+  })
+
+  it('live: sent once per publish; a workflow step after a publish whose link went sends nothing, a resend does', async () => {
+    h.query.mockImplementation(async (sql: string) => (sql.includes("template_slug = $2") ? { rows: [{ '?column?': 1 }] } : { rows: [], rowCount: 1 }))
+    const r = await sendLink.run(ctx({ status: 'published' }), { kind: 'live' })
+    expect(r).toMatchObject({ ok: true, data: { sent: false, alreadySent: true, kind: 'live' } })
+    expect(h.send).not.toHaveBeenCalled()
+    const q = h.query.mock.calls.find(c => String(c[0]).includes('template_slug = $2'))!
+    expect(q[1]).toEqual(['k1', 'outreach/site_live', null])
+    expect(String(q[0])).toContain("kind = 'published'")
+    expect(await sendLink.run(ctx({ status: 'published' }), { kind: 'live', resend: true })).toMatchObject({ ok: true, data: { sent: true, kind: 'live' } })
+  })
+
+  it('live: when the publish\'s link failed, the step sends it and the held claim link follows a minute later', async () => {
+    vi.useFakeTimers()
+    try {
+      h.createClaimToken.mockResolvedValue({ token: 'TOK', expiresAt: 'x', url: 'https://ecom.example/claim/TOK' })
+      const r = await sendLink.run(ctx({ status: 'published' }), { kind: 'live' })
+      expect(r).toMatchObject({ ok: true, data: { sent: true, kind: 'live' }, detail: { claimFollows: true } })
+      expect(JSON.stringify(r)).not.toContain('TOK')
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(h.send.mock.calls.map(c => c[1].template)).toEqual(['site_live', 'claim'])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('live: a failed send is refused with its reason and rings the team\'s bell', async () => {
+    h.send.mockResolvedValueOnce({ ok: false, reason: 'failed', error: 'Invalid request' })
+    const r = await sendLink.run(ctx({ status: 'claimed' }), { kind: 'live' })
+    expect(r).toMatchObject({ ok: false, error: 'failed' })
+    expect(h.notify).toHaveBeenCalledTimes(1)
+    expect(h.notify.mock.calls[0][0]).toMatchObject({ type: 'outreach_links_failed', title: 'Live link not sent: Ravi Stores', link: '/workflows/contacts/k1', entityId: 'k1' })
+    expect(h.notify.mock.calls[0][0].message).toContain('site_live: Invalid request')
   })
 
   it('claim: the token URL goes only into the template, never into the reply', async () => {

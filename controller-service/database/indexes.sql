@@ -1,4 +1,4 @@
--- controller-service: indexes. Load order comes from scripts/db-files.mjs.
+-- controller-service: indexes. Load order comes from infra/scripts/db-files.mjs.
 
 --
 -- Name: idx_admin_agent_actions_admin; Type: INDEX; Schema: public; Owner: -

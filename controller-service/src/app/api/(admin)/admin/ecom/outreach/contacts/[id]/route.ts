@@ -9,7 +9,7 @@ import * as runs from '@controller/lib/outreach/agent/runs'
 import { liveJobOf } from '@controller/lib/outreach/agent/jobs'
 import { transition, InvalidTransitionError, ContactNotFoundError, RESTORABLE } from '@controller/lib/outreach/state'
 import { callContactNow, CallNowError } from '@controller/lib/outreach/worker'
-import { eraseContact, EraseRefusedError } from '@controller/lib/outreach/erase'
+import { EraseConfirmNeededError, eraseContact, EraseRefusedError } from '@controller/lib/outreach/erase'
 import { DND_EVIDENCE, DndRefusedError, markDndChecked } from '@controller/lib/outreach/dnd-checked'
 import { controllerApi } from '@/lib/i18n/api-text'
 
@@ -99,10 +99,12 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   const { id } = await params
   if (!isId(id)) return NextResponse.json({ error: await controllerApi('invalidContactId') }, { status: 400 })
   try {
-    const r = await eraseContact(id, admin.label)
+    // A test number's paid site held by another account: 409 with needsConfirm until the request carries ?otherAccount=1.
+    const r = await eraseContact(id, admin.label, { otherAccount: req.nextUrl.searchParams.get('otherAccount') === '1' })
     if (!r) return NextResponse.json({ error: await controllerApi('contactNotFound') }, { status: 404 })
     return NextResponse.json({ ok: true, ...r })
   } catch (e) {
+    if (e instanceof EraseConfirmNeededError) return NextResponse.json({ error: e.message, needsConfirm: true, paidUntil: e.paidUntil }, { status: 409 })
     if (e instanceof EraseRefusedError) return NextResponse.json({ error: e.message }, { status: 409 })
     return serverError(e)
   }

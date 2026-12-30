@@ -1,4 +1,4 @@
--- admin-service: tables. Load order comes from scripts/db-files.mjs.
+-- admin-service: tables. Load order comes from infra/scripts/db-files.mjs.
 
 --
 -- Status updates of a shipment sent outside our couriers (orders.shipping_provider = 'manual'): typed by the

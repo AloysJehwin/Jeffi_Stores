@@ -1,4 +1,4 @@
--- admin-service: tables. Load order comes from scripts/db-files.mjs.
+-- admin-service: tables. Load order comes from infra/scripts/db-files.mjs.
 
 -- Generated from live RDS jeffi_stores on 2026-06-30
 -- Schema-only dump, no owner, no acl
@@ -22,7 +22,7 @@ CREATE TABLE public.brands (
     replacement_allowed boolean DEFAULT true NOT NULL,
     replacement_window_days integer DEFAULT 7 NOT NULL,
     is_draft boolean DEFAULT false NOT NULL,
-    -- Profile (docs/BRAND_CATEGORY_PLAN.md §3.1). Origin, maker, warranty and lead time are product defaults.
+    -- Profile (infra/docs/BRAND_CATEGORY_PLAN.md §3.1). Origin, maker, warranty and lead time are product defaults.
     updated_at timestamp with time zone DEFAULT now(),
     legal_name character varying(255),
     aliases text[] DEFAULT '{}'::text[] NOT NULL,
@@ -107,7 +107,7 @@ CREATE TABLE public.categories (
     hero_image_desktop text,
     is_draft boolean DEFAULT false NOT NULL,
     reorder_interval_days integer,
-    -- Profile (docs/BRAND_CATEGORY_PLAN.md §3.2). default_* prefill new products; HSN/GST/UQC also back invoices.
+    -- Profile (infra/docs/BRAND_CATEGORY_PLAN.md §3.2). default_* prefill new products; HSN/GST/UQC also back invoices.
     short_name character varying(40),
     tagline character varying(160),
     show_in_nav boolean DEFAULT true NOT NULL,
@@ -669,7 +669,7 @@ CREATE TABLE public.products (
     image_url text,
     supplier_id uuid,
     is_draft boolean DEFAULT false NOT NULL,
-    -- Channel standard (docs/plans/CHANNEL_PRODUCT_STANDARD.md): axis kinds (NULL: inferred from the labels) and
+    -- Channel standard (infra/docs/plans/CHANNEL_PRODUCT_STANDARD.md): axis kinds (NULL: inferred from the labels) and
     -- attributes from the registry in lib/channel-standard/attributes.ts.
     variant_axis character varying(24),
     sub_variant_axis character varying(24),

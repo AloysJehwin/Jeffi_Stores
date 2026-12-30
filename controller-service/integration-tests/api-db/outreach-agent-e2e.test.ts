@@ -8,8 +8,8 @@
 // mode; the AI is a scripted model and the site generation (startRun) is mocked. Nothing is dialled or sent.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import crypto from 'crypto'
-import { API_DB_ENABLED, requireTestDb } from '../../../packages/store-core/integration-tests/db/harness'
-import { endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 const h = vi.hoisted(() => ({ startRun: vi.fn(), placeCall: vi.fn(), hangupCall: vi.fn() }))
 vi.mock('@controller/lib/outreach/build/run', async orig => ({ ...(await orig<typeof import('@controller/lib/outreach/build/run')>()), startRun: h.startRun }))

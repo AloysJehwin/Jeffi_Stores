@@ -11,14 +11,11 @@ import { headers } from 'next/headers'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { hasScope } from '@/lib/auth/scopes'
-import { queryMany } from '@/lib/shared/db'
 import { getCouponsSummary, queryCoupons } from '@/lib/queries/coupons'
 import { COUPONS_ENTITY } from '@/lib/filters/entities/coupons'
 import { COUPON_ALIASES, COUPON_FIELDS, COUPON_SEARCH } from '@/lib/filters/fields/coupons'
 import CouponsTable, { type CouponRow } from './_components/CouponsTable'
-import { DraftLockBadge, Kpi, ListFilters, PageBody, PageHeader, TabActionsHost } from '@/components/admin/kit'
-import DraftRowActions from '@/components/admin/DraftRowActions'
-import { draftLockChips } from '@/lib/admin/draft-locks'
+import { Kpi, ListFilters, PageBody, PageHeader, TabActionsHost } from '@/components/admin/kit'
 import OverviewTabs from './_components/OverviewTabs'
 import CouponsOverview from './_components/CouponsOverview'
 import PageDrafts, { DraftsTabLabel } from '@/components/admin/drafts/PageDrafts'
@@ -68,11 +65,7 @@ export default async function CouponsPage({ searchParams }: { searchParams: Prom
         </Suspense>
         </div>
       ) : tab === 'drafts' ? (
-        <PageDrafts type="coupon">
-          <Suspense fallback={null}>
-            <CouponPendingDrafts />
-          </Suspense>
-        </PageDrafts>
+        <PageDrafts type="coupon" />
       ) : (
         <>
           <Suspense key={JSON.stringify(q)} fallback={<LoadingKpis labels={[t('coupons.page.total'), t('coupons.page.active'), t('coupons.page.expired'), t('coupons.page.fromCampaigns')]} />}>
@@ -136,117 +129,6 @@ async function CouponsStats({ q }: { q: FilterQuery }) {
 
 // Keys the table Suspense on the query string so filter/pagination changes re-trigger the shimmer
 // while the stats + filters above stay mounted.
-// Publish / discard rows for the Drafts tab.
-async function CouponPendingDrafts() {
-  const host = await getHost()
-  const h = await headers()
-  const role = h.get('x-user-role') || ''
-  const scopes: string[] = JSON.parse(h.get('x-user-scopes') || '[]')
-  const canWrite = hasScope(role, scopes, 'coupons:write')
-  const [editDrafts, createDrafts] = await Promise.all([
-    // Edit-drafts: one row per draft (several admins can each hold one of the same coupon).
-    // A new coupon edited before its first publish has one too, and is listed here.
-    queryMany<{ id: string; coupon_id: string; code: string; title: string | null; author: string | null; is_new: boolean; updated_at: string }>(
-      `SELECT cd.id, cd.coupon_id, COALESCE(NULLIF(cd.fields->>'code', ''), c.code) AS code, cd.title, c.is_draft AS is_new, cd.updated_at,
-              COALESCE(NULLIF(TRIM(CONCAT_WS(' ', u.first_name, u.last_name)), ''), u.email) AS author
-       FROM coupon_drafts cd
-       JOIN coupons c ON c.id = cd.coupon_id
-       LEFT JOIN admins ad ON ad.id = cd.author_admin_id LEFT JOIN users u ON u.id = ad.user_id
-       ORDER BY cd.updated_at DESC
-       LIMIT 200`
-    ),
-    // Create-drafts: brand-new coupons never published to the live list (is_draft = true), no draft yet.
-    queryMany<{ id: string; code: string; created_at: string }>(
-      `SELECT c.id, c.code, c.created_at FROM coupons c
-       WHERE c.is_draft = true AND NOT EXISTS (SELECT 1 FROM coupon_drafts cd WHERE cd.coupon_id = c.id)
-       ORDER BY c.created_at DESC LIMIT 200`
-    ),
-  ])
-  const pendingDrafts = editDrafts
-  const pendingDraftsCount = editDrafts.length + createDrafts.length
-  if (!pendingDraftsCount) return null
-  const locks = await draftLockChips('coupon', [...createDrafts.map(d => d.id), ...editDrafts.map(d => d.id)])
-  const t = await getTranslations('admin.commerce')
-
-  return (
-        <details open className="group rounded-xl border border-amber-500/40 bg-amber-500/5">
-          <summary className="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 px-4 h-11">
-            <span className="flex items-center gap-2 text-sm font-semibold text-amber-700 dark:text-amber-400">
-              <svg
-                className="w-4 h-4 shrink-0 transition-transform rtl:-scale-x-100 group-open:rotate-90 rtl:group-open:-rotate-90"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-              </svg>
-              {t('coupons.page.readyToPublish', { count: pendingDraftsCount })}
-            </span>
-            <span className="text-xs text-foreground-muted">{t('coupons.page.notYetPublished')}</span>
-          </summary>
-          <div className="border-t border-amber-500/30 overflow-hidden">
-            <div className="divide-y divide-amber-500/20">
-              {/* Create-drafts: brand-new coupons not yet on the live list. Publish activates them. */}
-              {createDrafts.map(d =>
-                canWrite ? (
-                  <DraftRowActions
-                    key={`new-${d.id}`}
-                    entityId={d.id}
-                    name={d.code}
-                    subtitle={t('coupons.page.newUnpublished')}
-                    updatedAt={d.created_at}
-                    editHref={ap(`/admin/coupons/${d.id}/edit`, host)}
-                    publishPath={`/api/admin/coupons/${d.id}`}
-                    publishMethod="PATCH"
-                    publishBody={{ is_draft: false, is_active: true }}
-                    publishConfirm={t('coupons.page.publishConfirm', { code: d.code })}
-                    discardPath={`/api/admin/coupons/${d.id}`}
-                    discardConfirm={t('coupons.page.discardConfirm', { code: d.code })}
-                    writeScope="coupons:write"
-                    entityLabel={t('coupons.noun')}
-                    lock={locks[d.id]}
-                  />
-                ) : (
-                  <div key={`new-${d.id}`} className="px-4 py-2.5 flex items-center gap-2">
-                    <p className="min-w-0 text-sm font-medium text-amber-700 dark:text-amber-400 font-mono truncate" title={d.code}>
-                      {d.code}
-                    </p>
-                    <span className="text-xs text-amber-600 dark:text-amber-400">{t('coupons.page.newBadge')}</span>
-                    <DraftLockBadge lock={locks[d.id]} mine={locks[d.id]?.mine} />
-                  </div>
-                )
-              )}
-              {pendingDrafts.map(d =>
-                canWrite ? (
-                  <DraftRowActions
-                    key={d.id}
-                    entityId={d.coupon_id}
-                    name={d.title ? `${d.code} · ${d.title}` : d.code}
-                    subtitle={[d.is_new ? t('coupons.page.newUnpublished') : null, d.author ? t('coupons.page.draftBy', { author: d.author }) : null].filter(Boolean).join(' · ') || null}
-                    updatedAt={d.updated_at}
-                    editHref={ap(`/admin/coupons/${d.coupon_id}/edit?draft=${d.id}`, host)}
-                    publishPath={`/api/admin/coupons/${d.coupon_id}/publish?draft=${d.id}`}
-                    publishConfirm={d.is_new ? t('coupons.page.publishConfirm', { code: d.code }) : undefined}
-                    discardPath={`/api/admin/coupons/${d.coupon_id}/draft?draft=${d.id}`}
-                    writeScope="coupons:write"
-                    entityLabel={t('coupons.noun')}
-                    lock={locks[d.id]}
-                  />
-                ) : (
-                  <div key={d.id} className="px-4 py-2.5 flex items-center gap-2">
-                    <p className="min-w-0 text-sm font-medium text-amber-700 dark:text-amber-400 font-mono truncate" title={d.title ? `${d.code} · ${d.title}` : d.code}>
-                      {d.title ? `${d.code} · ${d.title}` : d.code}
-                    </p>
-                    <DraftLockBadge lock={locks[d.id]} mine={locks[d.id]?.mine} />
-                  </div>
-                )
-              )}
-            </div>
-          </div>
-        </details>
-  )
-}
-
 function CouponsListSection({ resolvedSearchParams }: { resolvedSearchParams: SP }) {
   const t = useTranslations('admin.commerce')
   const key = listKey(resolvedSearchParams)

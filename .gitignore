@@ -45,104 +45,104 @@ next-env.d.ts
 # ...but CI helper scripts MUST be committed — the workflows check them out and
 # run them on the runner, so an ignored script means "No such file" in Actions.
 !.github/scripts/*.sh
-!deploy/k8s/**/*.sh
-# Azure landing zone, self-hosted IRSA and the AWS tenant edge (deploy/azure/README.md).
-!deploy/azure/**/*.sh
-!deploy/aws/edge/*.sh
-# The controller's team-access connector setup (docs/CONTROLLER_TEAM_ACCESS.md).
-!deploy/aws/team-access/*.sh
-# The controller's bill reader setup (docs/CONTROLLER_PROFITABILITY.md).
-!deploy/aws/costs/*.sh
-!deploy/gcp/*.sh
-# The test store on the Razer box (deploy/test-store/README.md).
-!deploy/test-store/*.sh
+!infra/deploy/k8s/**/*.sh
+# Azure landing zone, self-hosted IRSA and the AWS tenant edge (infra/deploy/azure/README.md).
+!infra/deploy/azure/**/*.sh
+!infra/deploy/aws/edge/*.sh
+# The controller's team-access connector setup (infra/docs/CONTROLLER_TEAM_ACCESS.md).
+!infra/deploy/aws/team-access/*.sh
+# The controller's bill reader setup (infra/docs/CONTROLLER_PROFITABILITY.md).
+!infra/deploy/aws/costs/*.sh
+!infra/deploy/gcp/*.sh
+# The test store on the Razer box (infra/deploy/test-store/README.md).
+!infra/deploy/test-store/*.sh
 # Razer host scripts: the box installs them from the release's GitHub tarball.
-!ai-platform/deploy/**/*.sh
-/scripts/*
+!infra/deploy/ai-platform/**/*.sh
+/infra/scripts/*
 # CI runs the CLI manifest generator (npm run cli:check).
-!/scripts/gen-admin-manifest.ts
-!/scripts/admin-manifest/
+!/infra/scripts/gen-admin-manifest.ts
+!/infra/scripts/admin-manifest/
 # The SQL file manifest the release scripts load the schema through, and the one-off split that produced the layout.
-!/scripts/db-files.mjs
-!/scripts/db-split-by-service.mjs
-!/scripts/team-access-secret.sh
-!/scripts/db-ownership-evidence.mjs
+!/infra/scripts/db-files.mjs
+!/infra/scripts/db-split-by-service.mjs
+!/infra/scripts/team-access-secret.sh
+!/infra/scripts/db-ownership-evidence.mjs
 # DB-backed API test tier: the jeffi_test bootstrap + seed (CI api-db-tests job runs the seed).
-!/scripts/setup-test-db.sh
-!/scripts/seed-test-db.sql
+!/infra/scripts/setup-test-db.sh
+!/infra/scripts/seed-test-db.sql
 # Operator tools: set a key in every Secrets Manager secret (an AI gateway key live and local); rebuild the Google taxonomy snapshot.
-!/scripts/set-secret.sh
-!/scripts/set-gateway-key.sh
-!/scripts/refresh-google-taxonomy.mjs
-!/scripts/indexnow.mjs
+!/infra/scripts/set-secret.sh
+!/infra/scripts/set-gateway-key.sh
+!/infra/scripts/refresh-google-taxonomy.mjs
+!/infra/scripts/indexnow.mjs
 # India DLT SMS template sheet: generator and its reviewed output.
-!/scripts/dlt-template-sheet.mjs
-# The ready-made site themes' generators (packages/store-core/src/lib/site/themes).
-!/scripts/site-themes/
+!/infra/scripts/dlt-template-sheet.mjs
+# The ready-made site themes' generators (infra/shared/store-core/src/lib/site/themes).
+!/infra/scripts/site-themes/
 # The landing page's product films: record, narrate, render (outputs and .local/ stay ignored inside).
-!/scripts/demo-films/
-# The laptop's command for running checks, screenshots and previews on the Razer box (scripts/razer/README.md).
-!/scripts/razer/
-!/scripts/demo-films/**/*.sh
+!/infra/scripts/demo-films/
+# The laptop's command for running checks, screenshots and previews on the Razer box (infra/scripts/razer/README.md).
+!/infra/scripts/razer/
+!/infra/scripts/demo-films/**/*.sh
 # Short social videos: templates, content and the render pipeline (renders stay ignored inside).
-!/scripts/social-videos/
-!/scripts/social-videos/**/*.sh
+!/infra/scripts/social-videos/
+!/infra/scripts/social-videos/**/*.sh
 # Test ratchets and CI planning scripts (per-service tests plan).
-!/scripts/check-component-tests.mjs
-!/scripts/check-route-tests.mjs
-!/scripts/lib/
-# The one-off move to <name>-service folders and infra/ (scripts/repo-move/README.md).
-!/scripts/repo-move/
-!/scripts/component-tests-allowlist.json
-!/scripts/route-tests-allowlist.json
-!/scripts/check-theme-classes.mjs
-!/scripts/theme-classes-allowlist.json
-!/scripts/affected.mjs
-!/scripts/component-owners.mjs
-!/scripts/component-owners.json
-!/scripts/component-anchors.mjs
-!/scripts/check-service-routes.mjs
-!/scripts/check-sql.mjs
-!/scripts/service-routes-allowlist.json
-# Local development credentials from the controller (docs/TEAM_DEV_CREDENTIALS.md).
-!/scripts/team-env.mjs
+!/infra/scripts/check-component-tests.mjs
+!/infra/scripts/check-route-tests.mjs
+!/infra/scripts/lib/
+# The one-off move to <name>-service folders and infra/ (infra/scripts/repo-move/README.md).
+!/infra/scripts/repo-move/
+!/infra/scripts/component-tests-allowlist.json
+!/infra/scripts/route-tests-allowlist.json
+!/infra/scripts/check-theme-classes.mjs
+!/infra/scripts/theme-classes-allowlist.json
+!/infra/scripts/affected.mjs
+!/infra/scripts/component-owners.mjs
+!/infra/scripts/component-owners.json
+!/infra/scripts/component-anchors.mjs
+!/infra/scripts/check-service-routes.mjs
+!/infra/scripts/check-sql.mjs
+!/infra/scripts/service-routes-allowlist.json
+# Local development credentials from the controller (infra/docs/TEAM_DEV_CREDENTIALS.md).
+!/infra/scripts/team-env.mjs
 # Every AI call goes through the gateway (CI ratchet).
-!/scripts/check-ai-routing.mjs
-!/scripts/check-ai-routing.test.mjs
-!/scripts/ai-routing-allowlist.txt
+!/infra/scripts/check-ai-routing.mjs
+!/infra/scripts/check-ai-routing.test.mjs
+!/infra/scripts/ai-routing-allowlist.txt
 # Store money and dates follow the store's region (CI ratchets).
-!/scripts/check-store-money.mjs
-!/scripts/check-store-time.mjs
-!/scripts/check-store-locale.test.mjs
-!/scripts/store-locale-allowlist/
-!/scripts/check-rtl-classes.mjs
-!/scripts/check-rtl-classes.test.mjs
-!/scripts/rtl-allowlist/
-!/scripts/phone-controls.mjs
-!/scripts/phone-controls-allowlist.json
-!/scripts/phone-controls.test.mjs
-!/scripts/mobile-audit.mjs
-!/scripts/mobile-audit.test.mjs
-!/scripts/mobile-audit-exceptions.json
+!/infra/scripts/check-store-money.mjs
+!/infra/scripts/check-store-time.mjs
+!/infra/scripts/check-store-locale.test.mjs
+!/infra/scripts/store-locale-allowlist/
+!/infra/scripts/check-rtl-classes.mjs
+!/infra/scripts/check-rtl-classes.test.mjs
+!/infra/scripts/rtl-allowlist/
+!/infra/scripts/phone-controls.mjs
+!/infra/scripts/phone-controls-allowlist.json
+!/infra/scripts/phone-controls.test.mjs
+!/infra/scripts/mobile-audit.mjs
+!/infra/scripts/mobile-audit.test.mjs
+!/infra/scripts/mobile-audit-exceptions.json
 # Every card of the store admin and the console can be adjusted on its own (CI ratchet).
-!/scripts/check-adjustable-cards.mjs
-!/scripts/check-adjustable-cards.test.mjs
-!/scripts/adjustable-cards-allowlist.txt
-# Code graphs and house rules (docs/CODE_STYLE.md).
-!/scripts/graphify.mjs
-!/scripts/graphify.test.mjs
-!/scripts/check-conventions.mjs
-!/scripts/install-hooks.mjs
-# Translation catalogs (docs/plans/I18N.md).
-!/scripts/i18n-check.mjs
-!/scripts/i18n-check.test.mjs
-!/scripts/i18n-translate.mjs
-!/scripts/i18n-check-baseline.json
-# Local setup, light run profiles and the fast clone (docs/LOCAL_DEVELOPMENT.md).
-!/scripts/onboarding.mjs
-!/scripts/dev-profile.mjs
-!/scripts/fast-clone.mjs
-!/scripts/dev/
+!/infra/scripts/check-adjustable-cards.mjs
+!/infra/scripts/check-adjustable-cards.test.mjs
+!/infra/scripts/adjustable-cards-allowlist.txt
+# Code graphs and house rules (infra/docs/CODE_STYLE.md).
+!/infra/scripts/graphify.mjs
+!/infra/scripts/graphify.test.mjs
+!/infra/scripts/check-conventions.mjs
+!/infra/scripts/install-hooks.mjs
+# Translation catalogs (infra/docs/plans/I18N.md).
+!/infra/scripts/i18n-check.mjs
+!/infra/scripts/i18n-check.test.mjs
+!/infra/scripts/i18n-translate.mjs
+!/infra/scripts/i18n-check-baseline.json
+# Local setup, light run profiles and the fast clone (infra/docs/LOCAL_DEVELOPMENT.md).
+!/infra/scripts/onboarding.mjs
+!/infra/scripts/dev-profile.mjs
+!/infra/scripts/fast-clone.mjs
+!/infra/scripts/dev/
 *.csv
 RDS_SECURITY_GROUP_FIX.md
 ADD_IP_TO_SECURITY_GROUP.md
@@ -178,8 +178,8 @@ ML_JOURNEY.md
 .claude/worktrees/
 
 # Claude-generated planning/architecture docs (not checked in)
-docs/MULTI_TENANT_ARCHITECTURE.md
-docs/MULTI_TENANT_PHASES.md
+infra/docs/MULTI_TENANT_ARCHITECTURE.md
+infra/docs/MULTI_TENANT_PHASES.md
 # Research reports and their notes. Anchored: admin-service has reports/ folders of its own.
 /reports/
 /research_notes/
@@ -206,12 +206,12 @@ graphify-out/
 document-service/.documents/
 /.vitest-reports
 
-# Publishing helper (deploy/k8s/bootstrap/npm-token.sh stores its token)
-!packages/cli/publish.sh
-tests/ui-output/
+# Publishing helper (infra/deploy/k8s/bootstrap/npm-token.sh stores its token)
+!infra/shared/cli/publish.sh
+infra/tests/ui-output/
 
 # India DLT SMS template sheet (the founder reviews it before registering on the DLT portal).
-!/docs/DLT_SMS_TEMPLATES.csv
+!/infra/docs/DLT_SMS_TEMPLATES.csv
 
 # Downloaded onboarding model, onnxruntime files and its training data (the model alone is over GitHub's 100 MB limit).
 /data/

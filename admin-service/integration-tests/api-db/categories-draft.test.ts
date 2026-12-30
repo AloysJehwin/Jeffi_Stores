@@ -3,8 +3,8 @@
 // DB-backed API test (jeffi_test tier) — category drafts (GET/POST/PATCH/DELETE on [id]/draft).
 // All four methods gated on categories:write. Real draft rows in category_drafts + draft_locks.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeAdminSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { makeAdminSession, apiRequest, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 describe.skipIf(!API_DB_ENABLED)('admin category drafts API (real DB)', () => {
   let GET: (req: any, ctx: any) => Promise<Response>

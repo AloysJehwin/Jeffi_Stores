@@ -1,4 +1,4 @@
--- messaging-service: platform-only indexes (flagship DB only, never a store tenant's). Load order comes from scripts/db-files.mjs.
+-- messaging-service: platform-only indexes (flagship DB only, never a store tenant's). Load order comes from infra/scripts/db-files.mjs.
 
 CREATE INDEX IF NOT EXISTS idx_short_link_tenant ON public.short_link (tenant_id, created_at DESC);
 

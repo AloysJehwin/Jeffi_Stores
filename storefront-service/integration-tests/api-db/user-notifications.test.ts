@@ -3,8 +3,8 @@
 // DB-backed API test (jeffi_test tier) — storefront /api/(public)/user/notifications
 // (inbox list, mark-read, mark-opened). Real session, real notifications rows, real side-effects.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeCustomerSession, apiRequest, cleanupRows, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { makeCustomerSession, apiRequest, cleanupRows, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 describe.skipIf(!API_DB_ENABLED)('user notifications API (real DB)', () => {
   let db: typeof import('@/lib/shared/db')

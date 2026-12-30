@@ -1,0 +1,111 @@
+{
+  "call": {
+    "greeting": {
+      "owner": "Hello! {business}-ലെ {owner} അല്ലേ? ഞാൻ {name}, Jeffi Stores-ൽ നിന്നാ, സുഖമാണെന്ന് വിചാരിക്കുന്നു. പിന്നേ, ഈ call record ചെയ്യുന്നുണ്ട് കേട്ടോ.",
+      "business": "Hello! {business} അല്ലേ? ഞാൻ {name}, Jeffi Stores-ൽ നിന്നാ, സുഖമാണെന്ന് വിചാരിക്കുന്നു. പിന്നേ, ഈ call record ചെയ്യുന്നുണ്ട് കേട്ടോ.",
+      "name": "Hello! {owner} അല്ലേ? ഞാൻ {name}, Jeffi Stores-ൽ നിന്നാ, സുഖമാണെന്ന് വിചാരിക്കുന്നു. പിന്നേ, ഈ call record ചെയ്യുന്നുണ്ട് കേട്ടോ.",
+      "nobody": "Hello! ഞാൻ {name}, Jeffi Stores-ൽ നിന്നാ, സുഖമാണെന്ന് വിചാരിക്കുന്നു. പിന്നേ, ഈ call record ചെയ്യുന്നുണ്ട് കേട്ടോ.",
+      "again": "Hello! Jeffi Stores-ലെ {name} ആണേ, ഒന്നൂടെ വിളിച്ചതാ. പിന്നേ, ഈ call record ചെയ്യുന്നുണ്ട് കേട്ടോ. ഇപ്പൊ ഒന്ന് സംസാരിക്കാൻ പറ്റുവോ?",
+      "called": "Hello! Jeffi Stores-ലെ {name} ആണേ. പിന്നേ, ഈ call record ചെയ്യുന്നുണ്ട് കേട്ടോ. പറഞ്ഞോളൂ, എന്താ help വേണ്ടത്?"
+    },
+    "opening": {
+      "owner": "Hello {owner}! ഞാൻ {name}, Jeffi Stores-ൽ നിന്നാ, സുഖമാണെന്ന് വിചാരിക്കുന്നു. പിന്നേ, ഈ call record ചെയ്യുന്നുണ്ട് കേട്ടോ. ഇവിടുത്തെ കടകൾക്ക് ഞങ്ങൾ free ആയിട്ട് website ചെയ്തു കൊടുക്കുന്നുണ്ട്, {business}-നും ഒരെണ്ണം ചെയ്ത് കാണിക്കണമെന്നുണ്ട്. Link ഈ number-ലേക്ക് WhatsApp ചെയ്യട്ടെ?",
+      "business": "Hello, {business}! ഞാൻ {name}, Jeffi Stores-ൽ നിന്നാ, സുഖമാണെന്ന് വിചാരിക്കുന്നു. പിന്നേ, ഈ call record ചെയ്യുന്നുണ്ട് കേട്ടോ. ഇവിടുത്തെ കടകൾക്ക് ഞങ്ങൾ free ആയിട്ട് website ചെയ്തു കൊടുക്കുന്നുണ്ട്, നിങ്ങളുടെ കടയ്ക്കും ഒരെണ്ണം ചെയ്ത് കാണിക്കണമെന്നുണ്ട്. Link ഈ number-ലേക്ക് WhatsApp ചെയ്യട്ടെ?",
+      "name": "Hello {owner}! ഞാൻ {name}, Jeffi Stores-ൽ നിന്നാ, സുഖമാണെന്ന് വിചാരിക്കുന്നു. പിന്നേ, ഈ call record ചെയ്യുന്നുണ്ട് കേട്ടോ. ഇവിടുത്തെ കടകൾക്ക് ഞങ്ങൾ free ആയിട്ട് website ചെയ്തു കൊടുക്കുന്നുണ്ട്, നിങ്ങളുടെ കടയ്ക്കും ഒരെണ്ണം ചെയ്യണമെന്നുണ്ട്. കടയുടെ പേരെന്താ?",
+      "nobody": "Hello! ഞാൻ {name}, Jeffi Stores-ൽ നിന്നാ, സുഖമാണെന്ന് വിചാരിക്കുന്നു. പിന്നേ, ഈ call record ചെയ്യുന്നുണ്ട് കേട്ടോ. ഇവിടുത്തെ കടകൾക്ക് ഞങ്ങൾ free ആയിട്ട് website ചെയ്തു കൊടുക്കുന്നുണ്ട്, നിങ്ങളുടെ കടയ്ക്കും ഒരെണ്ണം ചെയ്യണമെന്നുണ്ട്. കടയുടെ പേരെന്താ?",
+      "sent": "Hello, {business}! ഞാൻ {name}, Jeffi Stores-ൽ നിന്നാ, സുഖമാണെന്ന് വിചാരിക്കുന്നു. പിന്നേ, ഈ call record ചെയ്യുന്നുണ്ട് കേട്ടോ. നിങ്ങളുടെ കടയ്ക്ക് ഒരു free website WhatsApp-ൽ അയച്ചിരുന്നു. നോക്കാൻ സമയം കിട്ടിയോ?",
+      "cutOff": "Hello! Jeffi Stores-ലെ {name} ആണേ, sorry, call cut ആയിപ്പോയി. പിന്നേ, ഈ call record ചെയ്യുന്നുണ്ട് കേട്ടോ. നിർത്തിയിടത്തുന്ന് തുടരട്ടെ?"
+    },
+    "hello": {
+      "morning": "Good morning",
+      "afternoon": "Good afternoon",
+      "evening": "Good evening"
+    },
+    "recordingNotice": "പിന്നേ, ഈ call record ചെയ്യുന്നുണ്ട് കേട്ടോ.",
+    "pitch": "ഇവിടുത്തെ കടകൾക്ക് ഞങ്ങൾ free ആയിട്ട് website ചെയ്തു കൊടുക്കുന്നുണ്ട്. നിങ്ങൾക്കും ഒരെണ്ണം ചെയ്ത് കാണിക്കട്ടെ?",
+    "callback": "ശരി, {when}-ന് ഞാൻ തിരിച്ചു വിളിക്കാം ട്ടോ. Thank you, bye!",
+    "consentAsk": "Link ഈ number-ലേക്ക് WhatsApp ചെയ്യട്ടെ?",
+    "aiAnswer": "ഞാൻ AI തന്നെയാ, Jeffi Stores-ൽ നിന്ന്.",
+    "previewSent": "Link WhatsApp-ൽ വിട്ടിട്ടുണ്ട് ട്ടോ, ഒന്ന് നോക്കിക്കോളൂ.",
+    "previewLater": "നിങ്ങടെ website ready ആയിട്ടുണ്ട്. Link കുറച്ചു കഴിയുമ്പോ WhatsApp-ൽ വരും ട്ടോ.",
+    "consentNeeded": "Website കാണിക്കണമെങ്കിൽ link WhatsApp-ൽ അയക്കണം. ഈ number-ലേക്ക് അയച്ചാൽ കുഴപ്പമില്ലല്ലോ?",
+    "failedSoft": "അയ്യോ sorry, എന്റെ ഭാഗത്ത് അതിപ്പൊ ശരിയായില്ല. സാരമില്ല, നമുക്ക് ബാക്കി നോക്കാം.",
+    "changeDone": "ആ, അത് ഇപ്പൊ മാറ്റുന്നുണ്ട്, preview-ൽ വരും ട്ടോ. വേറെ എന്തെങ്കിലും മാറ്റണോ?",
+    "changeFailed": "Sorry ട്ടോ, അതിപ്പൊ എനിക്ക് മാറ്റാൻ പറ്റിയില്ല. ഞങ്ങടെ team അത് ശരിയാക്കിത്തരും.",
+    "publishNeedsConsent": "Website live ആക്കണമെങ്കിൽ link-കൾ WhatsApp-ൽ അയക്കണം. ഈ number-ലേക്ക് അയക്കട്ടെ?",
+    "published": "നിങ്ങടെ website live ആയി ട്ടോ! Live link-ഉം, website നിങ്ങടെ പേരിലാക്കാനുള്ള link-ഉം WhatsApp-ൽ അയച്ചിട്ടുണ്ട്. ഇന്ന് മുതൽ ഏഴ് ദിവസം free trial ആണ്.",
+    "publishedNoLinks": "നിങ്ങടെ website live ആയി ട്ടോ! Link-കൾ ഞങ്ങടെ team WhatsApp-ൽ അയച്ചുതരും. ഇന്ന് മുതൽ ഏഴ് ദിവസം free trial ആണ്.",
+    "publishFailed": "Sorry ട്ടോ, ഇപ്പൊ live ആക്കാൻ പറ്റിയില്ല. ഞങ്ങടെ team അത് ചെയ്തിട്ട് നിങ്ങൾക്ക് message അയക്കും.",
+    "buildBusy": "Website ചെയ്തോണ്ടിരിക്കുവാ, ഒന്നു രണ്ട് മിനിറ്റിൽ ready ആവും ട്ടോ.",
+    "publishLater": "Ready ആയാൽ ഉടനെ ഞാൻ live ആക്കിയിട്ട് live link WhatsApp-ൽ അയക്കാം ട്ടോ.",
+    "buildNeedsMore": "ആദ്യം, നിങ്ങൾക്ക് അവിടെ എന്താ പരിപാടി എന്ന് ഒന്ന് പറയാമോ?",
+    "needContact": "Live ആക്കുന്നതിനു മുമ്പ് website-ൽ കൊടുക്കാൻ ഒരു phone number വേണം, അല്ലെങ്കിൽ WhatsApp number, email ഏതെങ്കിലും മതി.",
+    "numberAgain": "Sorry, number ശരിക്ക് കേട്ടില്ല, ഞാൻ എഴുതിയെടുത്തിട്ടില്ല ട്ടോ. ഒന്നൂടെ പറയാമോ?",
+    "callbackCapped": "Sorry ട്ടോ, ഇനി ഒരു call കൂടി വെക്കാൻ പറ്റില്ല. എപ്പൊ വേണേലും ഞങ്ങൾക്ക് WhatsApp-ൽ message അയച്ചോളൂ. Thank you, bye!",
+    "callbackAskTime": "തിരിച്ചു വിളിക്കാൻ എപ്പഴാ സൗകര്യം?",
+    "notInterested": "ഏയ്, കുഴപ്പമില്ല ട്ടോ. സംസാരിച്ചതിന് thank you, bye!",
+    "wrongNumber": "അയ്യോ sorry, വെറുതെ ബുദ്ധിമുട്ടിച്ചു. ശരി, bye!",
+    "optedOut": "ശരി, ഇനി ഞങ്ങൾ വിളിക്കില്ല ട്ടോ. ബുദ്ധിമുട്ടിച്ചതിന് sorry. Bye.",
+    "switching": "ആ ശരി, ഞാൻ ഇപ്പൊത്തന്നെ മലയാളത്തിൽ തിരിച്ചു വിളിക്കാം ട്ടോ.",
+    "handedOff": "ശരി, ഞാൻ ഇത് പറഞ്ഞേക്കാം, ഞങ്ങടെ team-ൽ നിന്ന് ഒരാൾ തിരിച്ചു വിളിക്കും ട്ടോ. Thank you!",
+    "missed": "വിളിച്ചതിന് thank you. ഇപ്പൊ call എടുക്കാൻ പറ്റുന്നില്ല ട്ടോ, ഞങ്ങൾ വേഗം തിരിച്ചു വിളിക്കാം."
+  },
+  "apology": {
+    "whatsapp": "Sorry, ശബ്ദം മുറിഞ്ഞു പോകുന്നുണ്ട്. ഞാൻ WhatsApp-ൽ message അയക്കാം ട്ടോ.",
+    "callBack": "Sorry, ശബ്ദം മുറിഞ്ഞു പോകുന്നുണ്ട്. ഞങ്ങൾ പിന്നെ വിളിക്കാം ട്ടോ."
+  },
+  "filler": {
+    "first": "ഒരു മിനിറ്റ് ട്ടോ.",
+    "second": "ഒരു second, ഇപ്പൊ നോക്കാം.",
+    "third": "ആ ശരി, ഒരു മിനിറ്റേ."
+  },
+  "shopper": {
+    "greeting": {
+      "named": "{hello}! ഞാൻ {store}-ൽ നിന്ന് {persona} ആണ് സംസാരിക്കുന്നത്. എല്ലാം ശരിയാകാൻ ഈ call record ചെയ്തേക്കാം. {name} ആണോ സംസാരിക്കുന്നത്?",
+      "anonymous": "{hello}! ഞാൻ {store}-ൽ നിന്ന് {persona} ആണ് സംസാരിക്കുന്നത്. എല്ലാം ശരിയാകാൻ ഈ call record ചെയ്തേക്കാം. ഇപ്പോൾ ഒരു മിനിറ്റ് സംസാരിക്കാമോ?",
+      "again": "{hello}! ഞാൻ {store}-ൽ നിന്ന് {persona} ആണ്, വീണ്ടും വിളിക്കുകയാണ്. എല്ലാം ശരിയാകാൻ ഈ call record ചെയ്തേക്കാം. ഇപ്പോൾ continue ചെയ്യാമോ?"
+    },
+    "bye": "നിങ്ങളുടെ time-ന് thank you. Bye!"
+  },
+  "whatsapp": {
+    "optedOut": "ശരി. ഇനി നിങ്ങൾക്ക് WhatsApp-ൽ സന്ദേശങ്ങൾ അയക്കില്ല. ബുദ്ധിമുട്ടിന് ക്ഷമിക്കണം.",
+    "fallbackReply": "നന്ദി, നിങ്ങളുടെ സന്ദേശം ലഭിച്ചു. ഞങ്ങളുടെ ടീം ഉടൻ തന്നെ ഇവിടെ മറുപടി നൽകും."
+  },
+  "ownerLink": {
+    "dashboard": "നിങ്ങളുടെ Jeffi Stores ഡാഷ്ബോർഡ്: {url}",
+    "setup": "നിങ്ങളുടെ സ്റ്റോർ സെറ്റപ്പ് ഗൈഡ്: {url}",
+    "kyb": "ബിസിനസ് വെരിഫിക്കേഷൻ: {url}",
+    "wallet": "നിങ്ങളുടെ വാലറ്റ് (ഇവിടെ ടോപ്പ് അപ്പ് ചെയ്യാം): {url}",
+    "plans": "പ്ലാനുകളും ബില്ലിംഗും: {url}",
+    "whatsapp": "നിങ്ങളുടെ സ്റ്റോറുമായി WhatsApp ബന്ധിപ്പിക്കുക: {url}",
+    "domains": "നിങ്ങളുടെ ഡൊമെയ്‌നുകൾ: {url}",
+    "support": "Jeffi Stores ടീമിൽ നിന്നുള്ള സഹായം: {url}"
+  },
+  "work": {
+    "thing": {
+      "photo": "photo",
+      "text": "text",
+      "look": "design",
+      "section": "section",
+      "detail": "details",
+      "any": "ആ"
+    },
+    "now": {
+      "first": "ഇപ്പൊ {thing} change ചെയ്യുവാണ് ട്ടോ.",
+      "second": "{thing} change നടക്കുന്നുണ്ട്, കുറച്ച് seconds മതി."
+    },
+    "next": "ഇനി {thing} change ചെയ്യുവാണ്, ഒരു second ട്ടോ.",
+    "still": {
+      "first": "{thing} change ഇപ്പോഴും നടക്കുന്നുണ്ട്, ഒന്ന് wait ചെയ്യണേ.",
+      "second": "കുറച്ച് seconds കൂടി, {thing} change ആയിക്കൊണ്ടിരിക്കുവാ.",
+      "third": "{thing} change തന്നെ ചെയ്തോണ്ടിരിക്കുവാ, ഒരു മിനിറ്റ് ട്ടോ."
+    },
+    "applied": {
+      "first": "{thing} change ആയി ട്ടോ, നിങ്ങടെ page-ൽ ഉണ്ട്. Time കിട്ടുമ്പോ നോക്കിക്കോ.",
+      "second": "{thing} change കഴിഞ്ഞു, page-ൽ വന്നിട്ടുണ്ട്. Free ആകുമ്പോ നോക്കിക്കോ."
+    },
+    "partly": "{thing} change കുറച്ചേ ആയുള്ളൂ, അത്രയും page-ൽ ഉണ്ട്.",
+    "failed": "Sorry ട്ടോ, {thing} change ഇപ്പൊ പറ്റിയില്ല.",
+    "longer": "ഇതിന് കുറച്ചൂടെ സമയം വേണം. മുഴുവൻ ആയിട്ട് WhatsApp-ൽ അയക്കാം. Thank you, bye!"
+  }
+}

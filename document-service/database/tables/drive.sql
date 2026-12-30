@@ -1,4 +1,4 @@
--- document-service: tables. Load order comes from scripts/db-files.mjs.
+-- document-service: tables. Load order comes from infra/scripts/db-files.mjs.
 
 --
 -- Drive: the staff file store. Bytes live in the private bucket (lib/vault/storage.ts), served only

@@ -1,7 +1,7 @@
 import { TOOL_MANIFEST } from '../../agent/tool-manifest'
 import type { FieldSpec, NodeSpec } from './types'
 
-// Sub-nodes (docs/plans/WORKFLOW_BUILDER_NODES.md): an AI Agent and speech engines under a call, tools under an agent. They are
+// Sub-nodes (infra/docs/plans/WORKFLOW_BUILDER_NODES.md): an AI Agent and speech engines under a call, tools under an agent. They are
 // never steps of a run; the call compiles them into its job when it dials. Imports only the tool manifest, never the catalog and its handlers.
 
 /** What a tool node says it does, in plain words (the catalog's descriptions are written for the model). */
@@ -246,7 +246,7 @@ export const ATTACH_NODES: Record<string, NodeSpec> = {
     fields: TTS_FIELDS,
     deprecated: { replacedBy: 'text_to_speech' },
   },
-  // The n8n-style sub-nodes (docs/plans/WORKFLOW_N8N_NODES.md §3): they hang under an AI Agent or a Phone Call and never run as steps.
+  // The n8n-style sub-nodes (infra/docs/plans/WORKFLOW_N8N_NODES.md §3): they hang under an AI Agent or a Phone Call and never run as steps.
   chat_model: {
     label: 'Chat Model',
     category: 'ai',

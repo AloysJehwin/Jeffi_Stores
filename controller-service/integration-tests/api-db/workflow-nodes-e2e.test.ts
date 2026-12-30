@@ -9,7 +9,7 @@
 // shared fixture table (tests/lib/outreach/workflows/node-fixtures.ts): a node with no fixture fails here by name.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import crypto from 'crypto'
-import { API_DB_ENABLED, requireTestDb } from '../../../packages/store-core/integration-tests/db/harness'
+import { API_DB_ENABLED, requireTestDb } from '../../../infra/shared/store-core/integration-tests/db/harness'
 import { IDS, NODE_FIXTURES, ev, type NodeFixture } from '../../tests/lib/outreach/workflows/node-fixtures'
 import { NODE_MANIFEST, nodePorts } from '@controller/lib/outreach/workflows/node-manifest'
 import { resolvePath } from '@controller/lib/outreach/workflows/template'

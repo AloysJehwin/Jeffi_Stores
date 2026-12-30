@@ -11,13 +11,27 @@ import { deleteRuns } from './workflows/run-rows'
 // preview links, its studio session, its analytics events, its billing line ended) and the files only it used (call
 // recordings, the site's uploaded pictures, what they sent on WhatsApp and the copies made of it). The ecom owner account
 // stays, and so does the number's suppression entry, so we never call someone who asked us not to. Refused while a call is
-// live, or when the site is paid up or has a custom domain.
+// live, when the site is paid up (a test number's goes, after one more confirmation when another account holds it, its
+// autopay ended first) or has a custom domain.
 
 export class EraseRefusedError extends Error {
   constructor(message: string) {
     super(message)
     this.name = 'EraseRefusedError'
   }
+}
+
+/** A test number's paid site that another account holds: deleted only after one more confirmation (`otherAccount`). */
+export class EraseConfirmNeededError extends EraseRefusedError {
+  constructor(public paidUntil: string) {
+    super(`The site belongs to another account and is paid up to ${paidUntil}. Confirm once more to delete it with its autopay.`)
+    this.name = 'EraseConfirmNeededError'
+  }
+}
+
+export interface EraseOptions {
+  /** The extra confirmation for a test number's paid site held by another account. */
+  otherAccount?: boolean
 }
 
 export interface EraseResult {
@@ -34,12 +48,78 @@ export interface EraseResult {
 const OF_CONTACT = ['outreach_agent_tasks', 'outreach_agent_runs', 'outreach_jobs', 'outreach_messages', 'outreach_events', 'outreach_calls']
 const OF_SITE = ['showcase_leads', 'showcase_preview_tokens', 'showcase_site_revisions', 'showcase_translations', 'showcase_events', 'showcase_sessions', 'site_studio_sessions']
 
+const testNumber = async (phone: string): Promise<boolean> => (await import('./workflows/test-numbers')).isTestRecipient(phone)
+
 async function dropRows(db: Queryable, tables: string[], column: 'contact_id' | 'site_id', id: string): Promise<void> {
   for (const t of tables) await db.query(`DELETE FROM ${t} WHERE ${column} = $1`, [id])
 }
 
+type SiteRow = { id: string; paid_until: string | null; owner_id: string | null; content: unknown; page: unknown; theme: unknown; business: unknown }
+interface Plan {
+  phone: string
+  site: SiteRow | null
+  /** The workspace whose subscription still charges for the site. */
+  autopay: string | null
+}
+
+/** Who may hold a test number's paid site for it to go as built: nobody, the outreach owner, a test number or the contact's own number. */
+async function heldByUs(db: Queryable, ownerId: string | null, phone: string): Promise<boolean> {
+  if (!ownerId) return true
+  if (ownerId === (await (await import('./claim')).ensureOutreachSystemOwner()).id) return true
+  const owner = (await db.query(`SELECT phone FROM owners WHERE id = $1`, [ownerId])).rows[0]
+  const theirs = typeof owner?.phone === 'string' ? owner.phone : ''
+  return !!theirs && ((await testNumber(theirs)) || normalizePhone(theirs) === normalizePhone(phone))
+}
+
+/**
+ * Every refusal, read before anything changes (and again under lock in the transaction): a live call, a paid site of a
+ * real customer, another account's paid site without the extra confirmation, a custom domain. null: no such contact.
+ */
+async function planErase(db: Queryable, contactId: string, opts: EraseOptions, lock: boolean): Promise<Plan | null> {
+  const forUpdate = lock ? ' FOR UPDATE' : ''
+  const c = (await db.query(`SELECT id, phone, showcase_site_id FROM outreach_contacts WHERE id = $1${forUpdate}`, [contactId])).rows[0]
+  if (!c) return null
+  const liveCall = await db.query(
+    `SELECT 1 FROM outreach_calls WHERE contact_id = $1 AND status IN ('queued', 'ringing', 'in_progress') AND ended_at IS NULL AND created_at > now() - interval '30 minutes' LIMIT 1`,
+    [contactId]
+  )
+  if (liveCall.rowCount) throw new EraseRefusedError('A call to this contact is live. Delete the data once it ends.')
+  const siteId: string | null = c.showcase_site_id
+  const shared = siteId && (await db.query(`SELECT 1 FROM outreach_contacts WHERE showcase_site_id = $1 AND id <> $2 LIMIT 1`, [siteId, contactId])).rowCount
+  const s: SiteRow | null = siteId && !shared ? ((await db.query(`SELECT id, paid_until, owner_id, content, page, theme, business FROM showcase_sites WHERE id = $1${forUpdate}`, [siteId])).rows[0] ?? null) : null
+  if (!s) return { phone: c.phone, site: null, autopay: null }
+  if (s.paid_until && new Date(s.paid_until).getTime() > Date.now()) {
+    const until = new Date(s.paid_until).toISOString().slice(0, 10)
+    // A paid site stays until the customer cancels it; one of our test numbers (Executions › test numbers) takes its paid test site with it.
+    if (!(await testNumber(c.phone))) throw new EraseRefusedError(`The site is paid up to ${until}. Cancel it in the customer's ecom account first.`)
+    if (!opts.otherAccount && !(await heldByUs(db, s.owner_id ?? null, c.phone))) throw new EraseConfirmNeededError(until)
+  }
+  const domain = await db.query(`SELECT domain FROM tenant_custom_domains WHERE showcase_site_id = $1 LIMIT 1`, [s.id])
+  if (domain.rowCount) throw new EraseRefusedError(`The site is on the custom domain ${domain.rows[0].domain}. Remove the domain in ecom first.`)
+  const pay = await db.query(
+    `SELECT l.tenant_id FROM billing_lines l JOIN billing_subscriptions b ON b.id = l.subscription_id
+      WHERE l.kind = 'showcase_site' AND l.ref = $1 AND l.status IN ('trial', 'active', 'awaiting_payment') AND b.status IN ('authenticated', 'active', 'pending', 'halted') LIMIT 1`,
+    [s.id]
+  )
+  return { phone: c.phone, site: s, autopay: pay.rows[0]?.tenant_id ?? null }
+}
+
+/** Takes the site off its workspace's subscription the way billing does (removeLine); refused in plain words when it cannot. */
+async function stopAutopay(db: Queryable, tenantId: string, siteId: string): Promise<void> {
+  const o = (
+    await db.query(`SELECT o.email, o.name FROM owner_tenants ot JOIN owners o ON o.id = ot.owner_id WHERE ot.tenant_id = $1 ORDER BY (ot.role = 'owner') DESC, ot.created_at LIMIT 1`, [tenantId])
+  ).rows[0]
+  const stopped = o?.email
+    ? await import('@controller/lib/billing/subscription')
+        .then(m => m.removeLine(tenantId, { kind: 'showcase_site', ref: siteId }, { email: o.email, name: o.name }))
+        .then(() => true)
+        .catch(err => (console.warn(`[outreach] autopay not stopped for site ${siteId}: ${(err as Error)?.message || err}`), false))
+    : false
+  if (!stopped) throw new EraseRefusedError("The site's autopay could not be stopped, so nothing was deleted. Try again, or end the autopay in the customer's ecom account first.")
+}
+
 /** Deletes the contact and its Showcase; null when there is no such contact. */
-export async function eraseContact(contactId: string, actor: string): Promise<EraseResult | null> {
+export async function eraseContact(contactId: string, actor: string, opts: EraseOptions = {}): Promise<EraseResult | null> {
   const client = await outreachPool().connect()
   let recordings: string[] = []
   let images: string[] = []
@@ -47,36 +127,25 @@ export async function eraseContact(contactId: string, actor: string): Promise<Er
   let executions = 0
   let phone = ''
   try {
+    // The refusals first, then a running autopay ended, and only then the rows: nothing goes half way.
+    const first = await planErase(client, contactId, opts, false)
+    if (!first) return null
+    if (first.site && first.autopay) await stopAutopay(client, first.autopay, first.site.id)
     await client.query('BEGIN')
     // Executions before the contact: one being started holds its row while its runs upsert this contact.
     const held = await executionsHolding(client, contactId)
-    const c = (await client.query(`SELECT id, phone, showcase_site_id FROM outreach_contacts WHERE id = $1 FOR UPDATE`, [contactId])).rows[0]
-    if (!c) {
+    const plan = await planErase(client, contactId, opts, true)
+    if (!plan) {
       await client.query('ROLLBACK')
       return null
     }
-    phone = c.phone
-    const refuse = async (msg: string) => {
-      await client.query('ROLLBACK')
-      throw new EraseRefusedError(msg)
-    }
-    const liveCall = await client.query(
-      `SELECT 1 FROM outreach_calls WHERE contact_id = $1 AND status IN ('queued', 'ringing', 'in_progress') AND ended_at IS NULL AND created_at > now() - interval '30 minutes' LIMIT 1`,
-      [contactId]
-    )
-    if (liveCall.rowCount) await refuse('A call to this contact is live. Delete the data once it ends.')
+    phone = plan.phone
     const calls = (await client.query(`SELECT id, recording_key FROM outreach_calls WHERE contact_id = $1`, [contactId])).rows
     recordings = calls.map(r => r.recording_key as string | null).filter((k): k is string => !!k && RECORDING_KEY.test(k))
     images = await publicCopies(contactId, client)
 
-    const siteId: string | null = c.showcase_site_id
-    const shared = siteId && (await client.query(`SELECT 1 FROM outreach_contacts WHERE showcase_site_id = $1 AND id <> $2 LIMIT 1`, [siteId, contactId])).rowCount
-    const s = siteId && !shared ? (await client.query(`SELECT id, paid_until, content, page, theme, business FROM showcase_sites WHERE id = $1 FOR UPDATE`, [siteId])).rows[0] : null
+    const s = plan.site
     if (s) {
-      if (s.paid_until && new Date(s.paid_until).getTime() > Date.now())
-        await refuse(`The site is paid up to ${new Date(s.paid_until).toISOString().slice(0, 10)}. Cancel it in the customer's ecom account first.`)
-      const domain = await client.query(`SELECT domain FROM tenant_custom_domains WHERE showcase_site_id = $1 LIMIT 1`, [s.id])
-      if (domain.rowCount) await refuse(`The site is on the custom domain ${domain.rows[0].domain}. Remove the domain in ecom first.`)
       images = [...new Set([...images, ...uploadKeys(s.content, s.page, s.theme, s.business)])]
       await dropRows(client, OF_SITE, 'site_id', s.id)
       await client.query(`UPDATE tenant_domain_orders SET showcase_site_id = NULL, updated_at = now() WHERE showcase_site_id = $1`, [s.id])

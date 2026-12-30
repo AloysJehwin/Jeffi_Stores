@@ -11,7 +11,7 @@ import { SPEND_CATEGORIES, type AiFeatureRow, type SelfHostedRow, type SpendCate
 export * from './tenant-spend-types'
 
 // Billing & pricing → Spend: what the platform pays out per store (Jeffi Stores included, not overhead), by category
-// and service. Profitability's records and rules, attributed per store; sources and gaps in docs/CONTROLLER_SPEND.md.
+// and service. Profitability's records and rules, attributed per store; sources and gaps in infra/docs/CONTROLLER_SPEND.md.
 
 const MESSAGE_CATEGORY: Record<string, SpendCategory> = { sms: 'sms', whatsapp: 'whatsapp', media: 'whatsapp', email: 'email', rcs: 'other', voice: 'other', campaign: 'other' }
 const SHIPPING_CATS = ['shipping_forward', 'shipping_rvp', 'shipping_correction', 'shipping_cancel_credit']

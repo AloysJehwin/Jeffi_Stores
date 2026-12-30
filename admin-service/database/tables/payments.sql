@@ -1,4 +1,4 @@
--- admin-service: tables. Load order comes from scripts/db-files.mjs.
+-- admin-service: tables. Load order comes from infra/scripts/db-files.mjs.
 
 -- Generated from live RDS jeffi_stores on 2026-06-30
 -- Schema-only dump, no owner, no acl
@@ -232,7 +232,7 @@ CREATE TABLE public.bank_transfer_proofs (
 -- Name: upi_payment_intents; Type: TABLE; Schema: public; Owner: -
 --
 -- One UPI payment attempt (PhonePe PG, or UPG: pay the merchant's UPI ID, seen in its bank alerts) and
--- what it pays for. merchant_order_id = 'JS' + id without dashes (docs/PAYMENTS_UPI.md).
+-- what it pays for. merchant_order_id = 'JS' + id without dashes (infra/docs/PAYMENTS_UPI.md).
 -- UPG: one intent per receiving_vpa is active/processing at a time; the rest queue FIFO.
 
 CREATE TABLE public.upi_payment_intents (

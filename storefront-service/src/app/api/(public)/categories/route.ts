@@ -11,7 +11,7 @@ export async function OPTIONS() {
   return new NextResponse(null, { status: 204 })
 }
 
-// ?slug=: one category's page profile (docs/BRAND_CATEGORY_PLAN.md §3.2) with its published FAQs, for the app.
+// ?slug=: one category's page profile (infra/docs/BRAND_CATEGORY_PLAN.md §3.2) with its published FAQs, for the app.
 const CATEGORY_DETAIL_COLUMNS = [
   'id', 'name', 'slug', 'parent_category_id', 'image_url', 'display_order', 'description', 'icon_name',
   'hero_image_desktop', 'hero_image_mobile', 'short_name', 'tagline', 'show_in_nav', 'is_featured',

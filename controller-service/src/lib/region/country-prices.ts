@@ -141,7 +141,7 @@ export async function saveDraft(input: DraftInput, actor: Actor): Promise<DraftR
   return rows[0] ? { ok: true, set: toSet(rows[0]) } : { ok: false, error: 'changed' }
 }
 
-/** Drafts from the proposal (packages/pricing) for the countries that have neither a draft nor prices in force. */
+/** Drafts from the proposal (infra/shared/pricing) for the countries that have neither a draft nor prices in force. */
 export async function draftProposal(actor: Actor): Promise<number> {
   const taken = new Set((await q(`SELECT DISTINCT country FROM country_price_sets`)).rows.map(r => String(r.country)))
   let made = 0

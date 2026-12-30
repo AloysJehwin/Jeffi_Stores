@@ -8,9 +8,9 @@
 // store's product choice, the finance overview.
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest'
 import { NextRequest } from 'next/server'
-import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { endPool } from '../../../packages/store-core/integration-tests/db/helpers'
-import { fakeKonnect } from '../../../packages/store-core/tests/lib/marketplace/jiomart/fake-konnect'
+import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
+import { fakeKonnect } from '../../../infra/shared/store-core/tests/lib/marketplace/jiomart/fake-konnect'
 
 process.env.SOCIAL_TOKEN_ENC_KEY ??= '7'.repeat(64)
 // Konnect takes five calls a second, so a step with many of them takes its time.

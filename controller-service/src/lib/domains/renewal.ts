@@ -8,7 +8,7 @@ import { notifyDomain } from './notify'
 import { addSubscriptionAddon, deleteAddon, fetchAddon } from '@controller/lib/payments/razorpay-subscriptions'
 import { currentSubscription } from '@controller/lib/billing/subscription'
 
-// Yearly renewal policy (docs/DOMAIN_PURCHASE.md):
+// Yearly renewal policy (infra/docs/DOMAIN_PURCHASE.md):
 //  - AWS auto-renew is off on every domain, so AWS never renews on its own at the platform's cost.
 //  - renewLeadDays (30) before expiry a renewal row opens for the term. With auto-renew on, the wallet is
 //    debited the current renewal price + margin; RenewDomain is called only after that debit succeeds.

@@ -12,7 +12,7 @@ vi.mock('@/lib/shared/s3', () => ({
 }))
 vi.mock('@/lib/catalog/product-media', () => ({ syncLegacyImagesToMedia: vi.fn() }))
 
-import core from '../../../../../packages/i18n/messages/en/admin.core.json'
+import core from '../../../../../infra/shared/i18n/messages/en/admin.core.json'
 import { applyImageOp, forgetStaged, readImageForm, stageImage, stagedBytes } from '@admin/app/api/(admin)/admin/controls/image-op'
 import { queryMany } from '@/lib/shared/db'
 import { copyGalleryImageToProduct, getImportFile, uploadImportFile, uploadProductImage } from '@/lib/shared/s3'

@@ -6,7 +6,7 @@
 // session builder, the tools route and the events handler are the ones a live call reaches. Only the voice client is swapped.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import crypto from 'crypto'
-import { API_DB_ENABLED, requireTestDb } from '../../../packages/store-core/integration-tests/db/harness'
+import { API_DB_ENABLED, requireTestDb } from '../../../infra/shared/store-core/integration-tests/db/harness'
 import { FakeVoiceService, until } from '@controller/lib/outreach/workflows/simulate'
 
 const h = vi.hoisted(() => ({ sim: null as null | import('@controller/lib/outreach/workflows/simulate').FakeVoiceService }))

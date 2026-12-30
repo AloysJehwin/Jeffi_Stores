@@ -1,0 +1,43 @@
+services:
+  nginx:
+    image: nginx:alpine
+    container_name: jeffi-nginx
+    logging:
+      driver: json-file
+      options:
+        max-size: '50m'
+        max-file: '3'
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infra/deploy/active-upstream.conf:/etc/nginx/conf.d/upstream.conf:ro
+      - ./infra/deploy/nginx-servers.conf:/etc/nginx/conf.d/servers.conf:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - ./certbot-webroot:/var/www/certbot:ro
+      - ./certs:/etc/nginx/certs:ro
+    restart: always
+    networks:
+      - internal
+
+  redis:
+    image: redis:7-alpine
+    container_name: jeffi-redis
+    logging:
+      driver: json-file
+      options:
+        max-size: '50m'
+        max-file: '3'
+    volumes:
+      - redis-data:/data
+    restart: always
+    networks:
+      - internal
+
+volumes:
+  redis-data:
+
+networks:
+  internal:
+    name: jeffi_internal
+    driver: bridge

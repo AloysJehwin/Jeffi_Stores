@@ -1,7 +1,7 @@
 // @vitest-environment node
 //
 // DB-backed (jeffi_test): a Showcase call workflow runs on freely typed data, with no store or tenant data involved.
-// The workflow is the showcase-call template (14 declared inputs). Covered (docs/plans/WORKFLOW_GENERIC_INPUTS.md section 9):
+// The workflow is the showcase-call template (14 declared inputs). Covered (infra/docs/plans/WORKFLOW_GENERIC_INPUTS.md section 9):
 // (a) the inputs the form asks for, (b) a dry test on a typed row (trigger data, the call's context, Simulate), (c) no
 // tenant/owner SQL anywhere, (d) a dry test leaves an existing lead's business columns alone, (e) a non-dry test to a
 // non-test number is a 400 row problem, (f) a non-dry test to a test number stores the call context and the voice prompt
@@ -10,7 +10,7 @@
 // Only boundaries are mocked: the voice client and the AI gateway. WhatsApp stays in capture mode; nothing is dialled or sent.
 import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from 'vitest'
 import crypto from 'crypto'
-import { API_DB_ENABLED, requireTestDb } from '../../../packages/store-core/integration-tests/db/harness'
+import { API_DB_ENABLED, requireTestDb } from '../../../infra/shared/store-core/integration-tests/db/harness'
 import { getWorkflowTemplate } from '@controller/lib/outreach/workflows/templates'
 import { coerceRow, workflowInputs } from '@controller/lib/outreach/workflows/inputs'
 import type { WorkflowGraph } from '@controller/lib/outreach/workflows/types'

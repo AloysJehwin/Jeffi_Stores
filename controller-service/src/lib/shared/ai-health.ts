@@ -154,7 +154,7 @@ export async function recordAiHealth(result: AiHealthResult, send: AlertSender =
     await send(
       '[Jeffi] AI platform DOWN',
       `${result.reasons.map(r => `- ${r}`).join('\n')}\n\n${details}\n\n` +
-        'Runbook: ai-platform/README.md ("Ollama addresses and health"). You will get one recovery notice; no repeats while this lasts.'
+        'Runbook: ai-gateway-service/README.md ("Ollama addresses and health"). You will get one recovery notice; no repeats while this lasts.'
     )
     return 'opened'
   }

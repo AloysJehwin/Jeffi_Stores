@@ -2,7 +2,7 @@ name: Azure release setup
 description: Azure login (federated), the tailnet (the core's API; Postgres goes through kubectl port-forward), psql and the Azure core's kubeconfig for a release job on Azure.
 inputs:
   client-id:
-    description: The jeffi-prod-github-deploy identity's client id (deploy/azure, apply.sh output githubClientId)
+    description: The jeffi-prod-github-deploy identity's client id (infra/deploy/azure, apply.sh output githubClientId)
     required: true
   tenant-id:
     description: Entra tenant id
@@ -27,14 +27,14 @@ runs:
         client-id: ${{ inputs.client-id }}
         tenant-id: ${{ inputs.tenant-id }}
         subscription-id: ${{ inputs.subscription-id }}
-    # --accept-routes: the core's advertised routes (deploy/azure/cloud-init/core.sh); Postgres no longer needs one.
+    # --accept-routes: the core's advertised routes (infra/deploy/azure/cloud-init/core.sh); Postgres no longer needs one.
     - uses: tailscale/github-action@6cae46e2d796f265265cfcf628b72a32b4d7cade # v3.3.0
       with:
         oauth-client-id: ${{ inputs.ts-oauth-client-id }}
         oauth-secret: ${{ inputs.ts-oauth-secret }}
         tags: tag:ci
         args: --accept-routes
-    # scripts/db-files.mjs (the schema/migration manifest) runs in the DB stages; builtins only, no npm ci.
+    # infra/scripts/db-files.mjs (the schema/migration manifest) runs in the DB stages; builtins only, no npm ci.
     - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
       with: { node-version: 20 }
     - name: Tools and kubeconfig
@@ -50,4 +50,4 @@ runs:
         chmod 600 ~/.kube/jeffi-azure.yaml
     - name: Release tag
       shell: bash
-      run: echo "TAG=$(bash deploy/k8s/bootstrap/image-tag.sh)" >> "$GITHUB_ENV" # needs the full history (fetch-depth 0)
+      run: echo "TAG=$(bash infra/deploy/k8s/bootstrap/image-tag.sh)" >> "$GITHUB_ENV" # needs the full history (fetch-depth 0)

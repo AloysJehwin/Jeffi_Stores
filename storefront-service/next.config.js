@@ -1,4 +1,4 @@
-const { baseConfig, withI18n, ALLOWED_ORIGINS, VAULT_HOST_RE, VAULT_CSP } = require('../packages/store-core/next.base')
+const { baseConfig, withI18n, ALLOWED_ORIGINS, VAULT_HOST_RE, VAULT_CSP } = require('../infra/shared/store-core/next.base')
 
 const cors = methods => [
   { key: 'Access-Control-Allow-Origin', value: ALLOWED_ORIGINS },

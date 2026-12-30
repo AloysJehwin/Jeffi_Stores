@@ -1,4 +1,4 @@
--- messaging-service: platform-only tables (flagship DB only, never a store tenant's). Load order comes from scripts/db-files.mjs.
+-- messaging-service: platform-only tables (flagship DB only, never a store tenant's). Load order comes from infra/scripts/db-files.mjs.
 
 CREATE TABLE IF NOT EXISTS public.short_link (
     code character varying(16) NOT NULL,

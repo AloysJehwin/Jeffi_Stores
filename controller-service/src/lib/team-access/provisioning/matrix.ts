@@ -2,7 +2,7 @@ import type { ControllerRole } from '@/lib/controller-auth/roles'
 import { githubRootRepo, githubTeams } from '../connectors/github'
 import { listEnv } from '../connectors/types'
 
-// What each controller role gets in each system (docs/plans/TEAM_ACCESS_PROVISIONING_PLAN.md). Targets use the
+// What each controller role gets in each system (infra/docs/plans/TEAM_ACCESS_PROVISIONING_PLAN.md). Targets use the
 // connectors' own ids; a target must also be on that connector's allowlist, so nothing here can grant beyond it.
 // Never here: owner/admin roles, Key Vault secrets, AdministratorAccess, the maintainers team (one-off grants only).
 

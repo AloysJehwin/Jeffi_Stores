@@ -3,8 +3,8 @@
 // DB-backed API test (jeffi_test tier): every Overview's insights series route runs its SQL against the real
 // schema, for each filter, and returns a Monday-aligned grid with one value per series. Also the dashboard's buyer mix.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { API_DB_ENABLED, requireTestDb, uniqueSuffix, FIXTURES } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeAdminSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, uniqueSuffix, FIXTURES } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { makeAdminSession, apiRequest, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 const PAGES: { page: string; scope: string; filters: string[]; series: number }[] = [
   { page: 'orders', scope: 'orders:read', filters: ['all', 'online', 'cod', 'business'], series: 3 },

@@ -13,3 +13,5 @@ e7a1f5842f2cc6a29044f9fea8c233e3e6cc20f2
 afadbdaed5bd701a994b0e6eccd2c4b6d2c5b0fc
 # style: format files left unformatted by the restructure batches
 1a1ae8fa04fc25dbe4de33daf938299834741f5d
+# refactor(repo): paths follow the new layout
+311086a56434d173bf3145148a2fd7328536f404

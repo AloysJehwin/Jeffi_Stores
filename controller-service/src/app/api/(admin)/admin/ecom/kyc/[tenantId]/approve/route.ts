@@ -72,7 +72,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   // API-only workspace (Messaging/Documents): approve KYC + its pending services; no plan, no payment.
   // One applying for a store (store_request) goes through the store path below instead.
   if (!hasService(tenant, 'store') && !tenant.store_request) {
-    // Services switch on only once their KYB is complete (docs/KYB.md).
+    // Services switch on only once their KYB is complete (infra/docs/KYB.md).
     const pending = (await listServiceApprovals(tenantId)).filter(a => a.status === 'pending').map(a => a.service)
     const gate = await kybGate(tenant, kyc.owner_id, pending)
     if (!gate.ok && body?.force !== true) return NextResponse.json({ error: gate.message, missing: gate.missing, canForce: true }, { status: 409 })

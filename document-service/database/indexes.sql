@@ -1,4 +1,4 @@
--- document-service: indexes. Load order comes from scripts/db-files.mjs.
+-- document-service: indexes. Load order comes from infra/scripts/db-files.mjs.
 
 --
 -- Name: idx_cash_sale_items_product_id; Type: INDEX; Schema: public; Owner: -
@@ -261,3 +261,10 @@ CREATE INDEX IF NOT EXISTS idx_documents_tenant_created ON public.documents (ten
 
 -- Warehouses section: at most one default warehouse.
 CREATE UNIQUE INDEX uq_warehouses_default ON public.warehouses USING btree ((true)) WHERE is_default;
+
+-- Purchase order shipments: per order, the open ones per store (on the way, late), the timeline, an aggregator's event once.
+CREATE INDEX idx_po_shipments_po ON public.po_shipments (po_id, seq);
+CREATE INDEX idx_po_shipments_open ON public.po_shipments (expected_on) WHERE received_at IS NULL AND cancelled_at IS NULL;
+CREATE INDEX idx_po_shipment_events_shipment ON public.po_shipment_events (shipment_id, happened_at DESC);
+CREATE UNIQUE INDEX uq_po_shipment_events_external ON public.po_shipment_events (shipment_id, external_id) WHERE external_id IS NOT NULL;
+CREATE INDEX idx_po_shipment_documents_shipment ON public.po_shipment_documents (shipment_id);

@@ -1,5 +1,5 @@
 --
--- ai_wallet_holds: a paid AI generation's hold on its tenant's wallet (packages/store-core/src/lib/ai/paid-generation.ts).
+-- ai_wallet_holds: a paid AI generation's hold on its tenant's wallet (infra/shared/store-core/src/lib/ai/paid-generation.ts).
 -- The cap's wallet_ledger debit (external_ref aigen:<ref>) and this row are written in one transaction; the run
 -- checkpoints its provider cost here as it spends. Settling claims the row (settled_at IS NULL) and trues the debit up
 -- to min(cap, cost × margin) in one transaction, so it happens once: by the run, or, when the run never did (its process

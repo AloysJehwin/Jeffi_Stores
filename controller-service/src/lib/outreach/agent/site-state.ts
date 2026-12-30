@@ -44,6 +44,19 @@ export async function previewSent(contactId: string, since?: string): Promise<bo
   return (r?.rows?.length ?? 0) > 0
 }
 
+/** Whether the live or claim link went out (did not fail) since the site last went live; for a test number, since its run began. */
+export async function publishLinkSent(ctx: For, template: 'site_live' | 'claim'): Promise<boolean> {
+  const since = testSince(ctx)
+  const r = await outreachPool().query(
+    `SELECT 1 FROM outreach_messages
+      WHERE contact_id = $1 AND direction = 'out' AND template_slug = $2 AND COALESCE(status, '') <> 'failed'
+        AND created_at >= COALESCE($3::timestamptz, (SELECT max(created_at) FROM outreach_events WHERE contact_id = $1 AND kind = 'published'), 'epoch'::timestamptz)
+      LIMIT 1`,
+    [ctx.contact.id, `outreach/${template}`, since]
+  )
+  return (r?.rows?.length ?? 0) > 0
+}
+
 // A person who got the link a little while ago remembers it, so a call talks from it even on a test run that sends it again.
 export const RECENT_LINK_MS = 6 * 3600_000
 

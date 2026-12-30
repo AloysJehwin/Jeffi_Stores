@@ -3,11 +3,11 @@
 // DB-backed API test (jeffi_test tier): GET /api/user/data-export holds only the signed-in shopper's own rows.
 // Two shoppers with an address and an order each; neither export may carry the other's rows, staff notes, SKUs or ids.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
-import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeCustomerSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { makeCustomerSession, apiRequest, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 // The routes translate their messages; this tier has no setup file to stand in for next-intl.
-vi.mock('next-intl/server', async () => (await import('../../../packages/store-core/tests/helpers/next-intl')).server)
+vi.mock('next-intl/server', async () => (await import('../../../infra/shared/store-core/tests/helpers/next-intl')).server)
 
 describe.skipIf(!API_DB_ENABLED)('storefront data export API (real DB)', () => {
   let GET: (req: any) => Promise<Response>

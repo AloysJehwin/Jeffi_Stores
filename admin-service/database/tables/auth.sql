@@ -1,4 +1,4 @@
--- admin-service: tables. Load order comes from scripts/db-files.mjs.
+-- admin-service: tables. Load order comes from infra/scripts/db-files.mjs.
 
 -- Auth sessions — server-side revocable sessions backing the JWT `sid` claim.
 -- Each login creates a row; the Node-layer authenticate* functions validate the

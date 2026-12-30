@@ -1,4 +1,4 @@
--- admin-service: tables. Load order comes from scripts/db-files.mjs.
+-- admin-service: tables. Load order comes from infra/scripts/db-files.mjs.
 
 --
 -- Shared tables for the sales-channel consoles (lib/channels): Google Merchant, Amazon Seller,
@@ -125,7 +125,7 @@ CREATE TABLE public.channel_brand_approvals (
 --
 -- Name: channel_conversion_rules; Type: TABLE; Schema: public; Owner: -
 -- How products convert to a sales channel: the channel default, a category's rule (nearest ancestor wins) or a
--- product's own. NULL mode inherits. docs/plans/CHANNEL_PRODUCT_STANDARD.md section 4.
+-- product's own. NULL mode inherits. infra/docs/plans/CHANNEL_PRODUCT_STANDARD.md section 4.
 --
 
 CREATE TABLE public.channel_conversion_rules (

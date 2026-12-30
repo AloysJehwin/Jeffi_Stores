@@ -1,4 +1,4 @@
-// Line item names in the document's language (docs/plans/DYNAMIC_CONTENT_I18N.md, "Messages and documents"): the
+// Line item names in the document's language (infra/docs/plans/DYNAMIC_CONTENT_I18N.md, "Messages and documents"): the
 // store's translation of exactly the name kept on the line, matched on its source hash, so a product renamed since
 // the sale shows only the name it was sold under.
 import { createHash } from 'node:crypto'

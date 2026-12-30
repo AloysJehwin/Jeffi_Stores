@@ -1,6 +1,6 @@
--- admin-service: tables. Load order comes from scripts/db-files.mjs.
--- Store content in the store's other languages (docs/plans/DYNAMIC_CONTENT_I18N.md). The source text stays in its own
--- table; what can be translated is the registry in packages/store-core/src/lib/i18n/content/registry.ts.
+-- admin-service: tables. Load order comes from infra/scripts/db-files.mjs.
+-- Store content in the store's other languages (infra/docs/plans/DYNAMIC_CONTENT_I18N.md). The source text stays in its own
+-- table; what can be translated is the registry in infra/shared/store-core/src/lib/i18n/content/registry.ts.
 
 
 --

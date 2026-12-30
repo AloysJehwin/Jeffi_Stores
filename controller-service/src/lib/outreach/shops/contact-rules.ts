@@ -1,5 +1,5 @@
 // How a shop that never asked may be contacted for the first time, per country. Read at the official source on the day
-// given; docs/SHOP_CONTACT_RULES.md has the reading and what each message must carry. A country that is not here is
+// given; infra/docs/SHOP_CONTACT_RULES.md has the reading and what each message must carry. A country that is not here is
 // closed. WhatsApp is never a first contact, and the AI caller calls in India only.
 
 /** mail_check: a mail, once a person has seen the address on the shop's own page. */

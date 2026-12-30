@@ -166,7 +166,7 @@ export const azureConnector: Connector = {
         'Register the Entra app "jeffi-team-access" with the Microsoft Graph application permission User.Invite.All and grant admin consent.',
         'Add a federated credential: issuer https://oidc.jeffistores.in, subject system:serviceaccount:jeffi:jeffi-stores-controller-service, audience api://AzureADTokenExchange (no client secret needed).',
         'Give its service principal Role Based Access Control Administrator at each allowlisted scope, with a condition that allows only the allowlisted roles for principal type User.',
-        'Put TEAM_AZURE_TENANT_ID, TEAM_AZURE_CLIENT_ID and TEAM_AZURE_SUBSCRIPTION_ID in the controller secrets; optionally TEAM_AZURE_ROLES (Role@scope, comma separated). deploy/azure/team-access.sh does all of this.',
+        'Put TEAM_AZURE_TENANT_ID, TEAM_AZURE_CLIENT_ID and TEAM_AZURE_SUBSCRIPTION_ID in the controller secrets; optionally TEAM_AZURE_ROLES (Role@scope, comma separated). infra/deploy/azure/team-access.sh does all of this.',
       ],
     }
   },

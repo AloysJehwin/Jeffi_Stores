@@ -1,4 +1,4 @@
--- admin-service: constraints. Load order comes from scripts/db-files.mjs.
+-- admin-service: constraints. Load order comes from infra/scripts/db-files.mjs.
 
 -- Generated from live RDS jeffi_stores on 2026-06-30
 -- Schema-only dump, no owner, no acl
@@ -2052,7 +2052,7 @@ ALTER TABLE public.product_media ADD CONSTRAINT product_media_kind_check CHECK (
 ALTER TABLE public.product_media ADD CONSTRAINT product_media_status_check CHECK (status IN ('processing','ready','failed'));
 ALTER TABLE ONLY public.product_faqs ADD CONSTRAINT product_faqs_pkey PRIMARY KEY (id);
 
--- brand / category profile (docs/BRAND_CATEGORY_PLAN.md)
+-- brand / category profile (infra/docs/BRAND_CATEGORY_PLAN.md)
 ALTER TABLE ONLY public.category_faqs ADD CONSTRAINT category_faqs_pkey PRIMARY KEY (id);
 ALTER TABLE public.brands ADD CONSTRAINT brands_brand_type_check CHECK (brand_type IN ('manufacturer','private_label','distributor','white_label'));
 ALTER TABLE public.brands ADD CONSTRAINT brands_brand_color_check CHECK (brand_color IS NULL OR brand_color ~ '^#[0-9A-Fa-f]{6}$');
@@ -2307,3 +2307,8 @@ ALTER TABLE ONLY public.ebay_offers ADD CONSTRAINT ebay_offers_ebay_sku_check CH
 ALTER TABLE ONLY public.ebay_offers ADD CONSTRAINT ebay_offers_status_check CHECK (status IN ('draft','listed','ended','refused'));
 ALTER TABLE ONLY public.ebay_category_choices ADD CONSTRAINT ebay_category_choices_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.ebay_order_contacts ADD CONSTRAINT ebay_order_contacts_pkey PRIMARY KEY (order_id);
+
+-- Numbers of new entries (tables/numbering.sql)
+ALTER TABLE ONLY public.entry_counters ADD CONSTRAINT entry_counters_pkey PRIMARY KEY (kind, period);
+ALTER TABLE ONLY public.entry_counters ADD CONSTRAINT entry_counters_value_check CHECK (value >= 0);
+ALTER TABLE ONLY public.entry_number_claims ADD CONSTRAINT entry_number_claims_pkey PRIMARY KEY (kind, number);

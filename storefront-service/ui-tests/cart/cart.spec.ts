@@ -1,7 +1,7 @@
 // Browser UI test: storefront cart page. Runs against a running storefront on seeded jeffi_test.
-// Run: npx playwright test --config playwright.ui.config.ts storefront-service/ui-tests/cart
+// Run: npx playwright test --config infra/playwright.ui.config.ts storefront-service/ui-tests/cart
 import { test, expect } from '@playwright/test'
-import { expectPageVisible, watchPageErrors } from '../../../tests/ui-kit/visible'
+import { expectPageVisible, watchPageErrors } from '../../../infra/tests/ui-kit/visible'
 
 test.describe('storefront cart (UI)', () => {
   test('empty cart page renders for a guest', async ({ page }) => {

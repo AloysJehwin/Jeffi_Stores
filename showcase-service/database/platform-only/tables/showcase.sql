@@ -1,8 +1,8 @@
--- showcase-service: platform-only tables (flagship DB only, never a store tenant's). Load order comes from scripts/db-files.mjs.
+-- showcase-service: platform-only tables (flagship DB only, never a store tenant's). Load order comes from infra/scripts/db-files.mjs.
 
 --
 -- showcase_sites: a Showcase, the one-page site of a business served at site-{slug}.<root> by showcase-service
--- (packages/store-core/src/lib/showcase). Read and written through the control-plane pool: a Showcase-only workspace
+-- (infra/shared/store-core/src/lib/showcase). Read and written through the control-plane pool: a Showcase-only workspace
 -- has no store database. Hosting is free for SHOWCASE_TRIAL_DAYS from the first publish, then a showcase_site line on the
 -- workspace's subscription (controller-service/src/lib/billing); billing writes paid_until.
 --

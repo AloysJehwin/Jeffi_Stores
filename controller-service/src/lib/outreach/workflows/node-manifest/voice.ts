@@ -23,7 +23,7 @@ export const callPorts = (config: Record<string, unknown>): string[] =>
 /** What a call takes under it: one AI Agent, one Speech-to-text, one Text-to-speech. */
 export const CALL_SLOTS: Partial<Record<SubNodeKind, number | null>> = { agent: 1, stt: 1, tts: 1 }
 
-/** Who talks on a call (docs/plans/AI_GATEWAY_REALTIME.md §3): the speech pipeline, or Gemini Live over the AI gateway. */
+/** Who talks on a call (infra/docs/plans/AI_GATEWAY_REALTIME.md §3): the speech pipeline, or Gemini Live over the AI gateway. */
 const engineFields = (op: string): FieldSpec[] => {
   const live = { show: { operation: [op], voiceEngine: ['gemini_live'] } }
   return [

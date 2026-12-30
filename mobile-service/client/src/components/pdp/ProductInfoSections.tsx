@@ -4,7 +4,7 @@ import { useTranslations } from 'use-intl'
 import { Card, Overline, Text } from '../../ui'
 
 // What's in the box, usage & care and the Legal Metrology declarations, as on the web PDP
-// (packages/store-core/src/components/visitor/pdp/ProductInfoSections.tsx). FAQs render separately.
+// (infra/shared/store-core/src/components/visitor/pdp/ProductInfoSections.tsx). FAQs render separately.
 
 const lines = (v?: string | null) =>
   (v ?? '')

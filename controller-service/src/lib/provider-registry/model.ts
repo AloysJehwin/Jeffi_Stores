@@ -1,4 +1,4 @@
-// The provider registry as the controller page and its API share it (docs/PROVIDER_REGISTRY.md). Client-safe: no DB,
+// The provider registry as the controller page and its API share it (infra/docs/PROVIDER_REGISTRY.md). Client-safe: no DB,
 // no env. Rows hold env var names for credentials, never a value.
 
 import { COURIER_TEMPLATE } from '@/lib/shipping/providers/generic/config'
@@ -116,7 +116,7 @@ export interface TestOutcome {
   models?: string[]
 }
 
-/** What a new generic provider's settings start from (docs/PROVIDER_REGISTRY.md has the format). */
+/** What a new generic provider's settings start from (infra/docs/PROVIDER_REGISTRY.md has the format). */
 export const GENERIC_TEMPLATES: Partial<Record<ProviderKind, unknown>> = { courier: COURIER_TEMPLATE }
 
 export const REGISTRY_URL = '/api/controller/providers/registry'

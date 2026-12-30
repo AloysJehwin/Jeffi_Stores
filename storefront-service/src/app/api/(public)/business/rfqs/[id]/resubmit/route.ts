@@ -4,6 +4,7 @@ import { queryMany, query, queryOne } from '@/lib/shared/db'
 import { sendRfqSubmittedEmail } from '@/lib/shared/email-business'
 import { rfqSeries } from '@/lib/business/rfq-number'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { entryNumber } from '@/lib/numbering/entry-number'
 import { withApiErrors } from '@storefront/lib/api-messages'
 
 async function post(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -41,14 +42,14 @@ async function post(request: NextRequest, { params }: { params: Promise<{ id: st
       ? `${baseNote}\n\n${source.notes}`
       : baseNote
 
-  const prefix = rfqSeries(new Date(), await getStoreRegion())
-
-  const maxRow = await queryOne<{ max_seq: string | null }>(
-    `SELECT MAX(CAST(split_part(rfq_number, '/', 4) AS INTEGER)) AS max_seq FROM business_rfqs WHERE rfq_number LIKE $1`,
-    [prefix + '%']
-  )
-  const seq = (parseInt(maxRow?.max_seq || '0') || 0) + 1
-  const rfqNumber = `${prefix}${seq}`
+  const rfqNumber = await entryNumber('rfq', undefined, async () => {
+    const prefix = rfqSeries(new Date(), await getStoreRegion())
+    const maxRow = await queryOne<{ max_seq: string | null }>(
+      `SELECT MAX(CAST(split_part(rfq_number, '/', 4) AS INTEGER)) AS max_seq FROM business_rfqs WHERE rfq_number LIKE $1 AND rfq_number ~ '^([^/]*/){3}[0-9]{1,9}$'`,
+      [prefix + '%']
+    )
+    return `${prefix}${(parseInt(maxRow?.max_seq || '0') || 0) + 1}`
+  })
 
   const newRfq = await queryOne<any>(
     `INSERT INTO business_rfqs (rfq_number, user_id, notes) VALUES ($1,$2,$3) RETURNING *`,

@@ -1,4 +1,4 @@
-// Mirrors packages/store-core/src/lib/catalog/return-policy-rules.ts (the app cannot import store-core).
+// Mirrors infra/shared/store-core/src/lib/catalog/return-policy-rules.ts (the app cannot import store-core).
 // Product window first; otherwise the stricter of brand and category (category already falls back to its parent).
 // `minReturnDays` (lib/europe) raises a shorter return window; goods marked as not returnable stay so.
 

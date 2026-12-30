@@ -1,4 +1,4 @@
-// File executors of the items engine (docs/plans/WORKFLOWS_N8N_FULL_PARITY.md). Parameter names and defaults follow n8n's.
+// File executors of the items engine (infra/docs/plans/WORKFLOWS_N8N_FULL_PARITY.md). Parameter names and defaults follow n8n's.
 
 import { gunzipSync, gzipSync } from 'node:zlib'
 import ExcelJS from 'exceljs'

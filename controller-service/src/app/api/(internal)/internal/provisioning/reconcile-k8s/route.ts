@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic'
 // document pods at the release images (a store still on the old all-in-one app keeps that app's image until
 // switch-layout moves it). Idempotent. ?slug= limits it to one store.
 // ?part= re-applies one slice of each store, as the release pipeline rolls each service on its own
-// (deploy/k8s/bootstrap/rollout.sh `stores <part>`): `shared` (namespace, routes, config, database) or one
+// (infra/deploy/k8s/bootstrap/rollout.sh `stores <part>`): `shared` (namespace, routes, config, database) or one
 // service's own objects; answers 500 when a store failed. Auth: Bearer ${CRON_SECRET}.
 export async function POST(request: NextRequest) {
   if (!verifyCronRequest(request)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })

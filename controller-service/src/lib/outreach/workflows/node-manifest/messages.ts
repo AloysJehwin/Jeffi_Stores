@@ -170,7 +170,7 @@ MESSAGE_NODES['message.send'] = {
   ],
 }
 
-// The n8n-style nodes (docs/plans/WORKFLOW_N8N_NODES.md): one node per service, an operation picking what it does. A failed send
+// The n8n-style nodes (infra/docs/plans/WORKFLOW_N8N_NODES.md): one node per service, an operation picking what it does. A failed send
 // takes the `error` exit (the run fails when nothing is connected to it); the old types above stay as aliases and upgrade to these.
 const SEND_PORTS = ['out', 'error'] as const
 

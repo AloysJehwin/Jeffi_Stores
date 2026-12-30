@@ -20,6 +20,7 @@ const h = vi.hoisted(() => ({
   getStudioSession: vi.fn(),
   getStudioSessionById: vi.fn(),
   writeWords: vi.fn(),
+  checkTrade: vi.fn(async () => ({ fixed: [] as string[], checked: true, dropped: 0 })),
   firstDesign: vi.fn(),
   redraw: vi.fn(),
   copyStudioPage: vi.fn(),
@@ -52,6 +53,7 @@ vi.mock('@controller/lib/showcase-builder/qa', () => ({ qaShowcasePage: h.qa }))
 vi.mock('@controller/lib/showcase-builder/publish', () => ({ copyStudioPage: h.copyStudioPage, publishOwnerShowcase: h.publishOwnerShowcase }))
 vi.mock('@controller/lib/showcase-builder/studio', () => ({ startShowcaseStudio: async () => h.session }))
 vi.mock('@controller/lib/showcase-builder/write-words', () => ({ writeWords: h.writeWords }))
+vi.mock('@controller/lib/showcase-builder/trade-check', () => ({ checkTrade: h.checkTrade }))
 vi.mock('@controller/lib/showcase-builder/pick', () => ({ firstDesign: h.firstDesign }))
 vi.mock('@controller/lib/showcase-builder/design', () => ({ recipeOf: (s: any) => s?.direction?.design ?? null }))
 vi.mock('@controller/lib/outreach/build/site-queue', () => ({ redraw: h.redraw }))
@@ -98,8 +100,10 @@ beforeEach(() => {
 describe('the words run', () => {
   it('writes the words of the design they saw in one call, from what they said, on the studio’s model', async () => {
     await runLoop(CONTACT, 'run-1')
-    expect(h.models).toEqual(['deep'])
+    // The words, then the one check against the kind of business, both on the studio's model.
+    expect(h.models).toEqual(['deep', 'deep'])
     expect(h.writeWords).toHaveBeenCalledTimes(1)
+    expect(h.checkTrade).toHaveBeenCalledTimes(1)
     const [to, opts] = h.writeWords.mock.calls[0]
     expect(to).toMatchObject({ id: SITE })
     expect(opts.notes).toContain('Wedding photography')
@@ -151,7 +155,7 @@ describe('the words run', () => {
   it('honours OUTREACH_STUDIO_MODEL', async () => {
     process.env.OUTREACH_STUDIO_MODEL = 'fast'
     await runLoop(CONTACT, 'run-1')
-    expect(h.models).toEqual(['fast'])
+    expect(h.models).toEqual(['fast', 'fast'])
   })
 
   it('records words that did not come, and leaves the page alone', async () => {

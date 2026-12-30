@@ -1,6 +1,6 @@
 import type { DisplayOptions, FieldSpec, NodeSpec } from './types'
 
-// n8n file nodes for the items engine (docs/plans/WORKFLOWS_N8N_FULL_PARITY.md). Keys and defaults follow n8n's parameters.
+// n8n file nodes for the items engine (infra/docs/plans/WORKFLOWS_N8N_FULL_PARITY.md). Keys and defaults follow n8n's parameters.
 const opts = (...v: [string, string][]): { value: string; label: string }[] => v.map(([value, label]) => ({ value, label }))
 const on = (key: string, ...v: unknown[]): DisplayOptions => ({ show: { [key]: v } })
 const base = { category: 'data', app: 'Core', group: 'Files', items: true, ports: ['out'] } as const

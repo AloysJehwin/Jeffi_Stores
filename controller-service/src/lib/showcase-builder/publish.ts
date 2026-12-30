@@ -2,7 +2,8 @@ import 'server-only'
 import { normalizeTheme, validateDoc, type PageDoc } from '@jeffi/site-blocks'
 import { CodeSectionInvalid, recompileCodeSections } from '@/lib/site/code/compile'
 import { siteRegistry } from '@/lib/site/blocks'
-import { publishShowcase, updateShowcase, type ShowcaseSiteRow } from '@/lib/showcase/store'
+import { getShowcaseById, publishShowcase, updateShowcase, type ShowcaseSiteRow } from '@/lib/showcase/store'
+import { freshPage, freshReading, READING } from '@/lib/showcase/words'
 import { showcaseUrl } from '@/lib/showcase/host'
 import { businessIssues } from '@/lib/showcase/clean'
 import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
@@ -46,7 +47,16 @@ export async function copyStudioPage(site: Pick<ShowcaseSiteRow, 'id' | 'theme'>
   if (!page?.order.length) return false
   const theme = normalizeTheme(session.theme ?? (session.direction as { theme?: object } | null)?.theme ?? site.theme ?? null)
   await updateShowcase(site.id, { page, theme })
+  await markReading(site.id, freshPage(page))
   return true
+}
+
+// The site's words read as the page now on it was drawn: the current reading only with a page drawn by it.
+async function markReading(siteId: string, fresh: boolean): Promise<void> {
+  const row = await getShowcaseById(siteId)
+  if (!row || freshReading(row.content.words) === fresh) return
+  const { reading: _, ...words } = row.content.words ?? {}
+  await updateShowcase(siteId, { content: { ...row.content, words: fresh ? { ...words, reading: READING } : words } })
 }
 
 /** The owner's first Showcase going live is an ad conversion when they came from a Google ad; never blocks the publish. */

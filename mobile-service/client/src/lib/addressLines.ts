@@ -1,4 +1,4 @@
-import { addressCountryCode, addressFormat, countryNameFor } from '../../../../packages/store-core/src/lib/shared/address-formats'
+import { addressCountryCode, addressFormat, countryNameFor } from '../../../../infra/shared/store-core/src/lib/shared/address-formats'
 
 // store-core lib/site/address-lines.ts, which reaches the formats through an alias the app can't resolve.
 

@@ -1,4 +1,4 @@
--- storefront-service: tables. Load order comes from scripts/db-files.mjs.
+-- storefront-service: tables. Load order comes from infra/scripts/db-files.mjs.
 
 -- Generated from live RDS jeffi_stores on 2026-06-30
 -- Schema-only dump, no owner, no acl
@@ -15,7 +15,7 @@ CREATE TABLE public.back_in_stock_notify (
     notified boolean DEFAULT false NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     notified_at timestamp with time zone,
-    -- Registered from a WhatsApp chat (docs/WHATSAPP_INBOX.md): the phone, the variant asked for, the chat.
+    -- Registered from a WhatsApp chat (infra/docs/WHATSAPP_INBOX.md): the phone, the variant asked for, the chat.
     phone text,
     variant_id uuid,
     session_id uuid,

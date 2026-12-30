@@ -1,10 +1,10 @@
 // The storefront /products listing's URL state (web: app/(storefront)/products/page.tsx and MobileFilterSheet).
 // Filtering, sorting, paging and facets all happen server-side in GET /api/products/listing.
 
-import type { ProductSortOption } from '../../../../../packages/api-contracts/src/product-sort'
+import type { ProductSortOption } from '../../../../../infra/shared/api-contracts/src/product-sort'
 import { getTranslations } from '../../i18n'
 
-// The shared product sorts (web, business portal, app). packages/api-contracts is in metro.config.js watchFolders.
+// The shared product sorts (web, business portal, app). infra/shared/api-contracts is in metro.config.js watchFolders.
 export {
   PRODUCT_SORTS,
   PRODUCT_TABLE_COLUMNS,
@@ -15,7 +15,7 @@ export {
   type ProductSortId,
   type ProductSortOption,
   type ProductTableColumn,
-} from '../../../../../packages/api-contracts/src/product-sort'
+} from '../../../../../infra/shared/api-contracts/src/product-sort'
 
 const SORT_KEYS: Record<ProductSortOption['id'], string> = {
   featured: 'featured',

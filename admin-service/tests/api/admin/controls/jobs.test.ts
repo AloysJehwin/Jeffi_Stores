@@ -144,7 +144,7 @@ vi.mock('@admin/app/api/(admin)/admin/controls/taxonomy-ops', () => ({
 }))
 vi.mock('@admin/app/api/(admin)/admin/controls/image-op', () => ({ applyImageOp: vi.fn(), forgetStaged: vi.fn() }))
 
-import core from '../../../../../packages/i18n/messages/en/admin.core.json'
+import core from '../../../../../infra/shared/i18n/messages/en/admin.core.json'
 import { ControlsBusyError, JobStartError, jobBusy, rollbackCheck, runTick, snapshotUnits, startJob, startRollback } from '@admin/app/api/(admin)/admin/controls/jobs'
 import { OpValueError } from '@admin/app/api/(admin)/admin/controls/bulk-ops'
 import { applyProductOp, productChangedCount, restoreProductUnit } from '@admin/app/api/(admin)/admin/controls/product-ops'

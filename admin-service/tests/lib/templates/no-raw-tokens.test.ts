@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 // Every admin send/preview route, rendered for real, must leave no registered variable token behind.
-// The library checks are in packages/store-core/tests/lib/templates/no-raw-tokens.test.ts.
+// The library checks are in infra/shared/store-core/tests/lib/templates/no-raw-tokens.test.ts.
 
 vi.mock('@/lib/shared/db', () => ({ query: vi.fn(), queryOne: vi.fn(), queryMany: vi.fn(), withTransaction: vi.fn() }))
 vi.mock('@/lib/catalog/site-controls', () => ({ getStoreIdentity: vi.fn() }))
@@ -45,7 +45,7 @@ vi.mock('@/lib/queries', () => ({ getCustomerById: vi.fn() }))
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
 import { sendAdminContactEmail } from '@/lib/email'
-import { IDENTITY, COMPOSED, COMPOSED_SUBJECT, SUPPORT_HOURS_VAR, expectClean, jsonRequest as json } from '../../../../packages/store-core/tests/helpers/template-tokens'
+import { IDENTITY, COMPOSED, COMPOSED_SUBJECT, SUPPORT_HOURS_VAR, expectClean, jsonRequest as json } from '../../../../infra/shared/store-core/tests/helpers/template-tokens'
 import { POST as mailerPreview } from '@admin/app/api/(admin)/admin/mailer/preview/route'
 import { POST as orderMail } from '@admin/app/api/(admin)/admin/orders/[id]/send-customer-mail/route'
 import { POST as orderMailPreview } from '@admin/app/api/(admin)/admin/orders/[id]/send-customer-mail/preview/route'

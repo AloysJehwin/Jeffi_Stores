@@ -10,6 +10,6 @@ set -e
 cd /opt/jeffi-stores || exit 0
 SLOT=$(cat active_slot 2>/dev/null || echo green)
 docker pull ghcr.io/aloysjehwin/jeffi_stores:latest || true
-docker compose -f docker-compose.infra.yml -f docker-compose.\${SLOT}.yml up -d
+docker compose --project-directory . -f infra/compose/docker-compose.infra.yml -f infra/compose/docker-compose.\${SLOT}.yml up -d
 `
 }

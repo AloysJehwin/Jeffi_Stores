@@ -1,4 +1,4 @@
--- admin-service: tables. Load order comes from scripts/db-files.mjs.
+-- admin-service: tables. Load order comes from infra/scripts/db-files.mjs.
 
 --
 -- Name: admin_agent_attachments; Type: TABLE; Schema: public; Owner: -
@@ -190,7 +190,7 @@ CREATE TABLE public.product_ai_enrichment_log (
 
 --
 -- Name: entity_ai_enrichment_log; Type: TABLE; Schema: public; Owner: -
--- AI proposals for brand / category profile fields (docs/BRAND_CATEGORY_PLAN.md §3.4); an admin approves.
+-- AI proposals for brand / category profile fields (infra/docs/BRAND_CATEGORY_PLAN.md §3.4); an admin approves.
 -- entity_id is a brand or category id (no FK: two parents); fields = proposed column values, faqs for categories.
 --
 

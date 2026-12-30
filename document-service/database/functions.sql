@@ -1,4 +1,4 @@
--- document-service: functions. Load order comes from scripts/db-files.mjs.
+-- document-service: functions. Load order comes from infra/scripts/db-files.mjs.
 
 --
 -- Name: cash_sales_search_vector_update(); Type: FUNCTION; Schema: public; Owner: -

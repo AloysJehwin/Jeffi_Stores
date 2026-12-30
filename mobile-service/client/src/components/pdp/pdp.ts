@@ -1,6 +1,6 @@
 import type { CardProduct } from '../../types/home'
 import { calendarDay, zonedToday } from '@jeffi/i18n'
-import { unitSymbol } from '../../../../../packages/api-contracts/src/unit-symbol'
+import { unitSymbol } from '../../../../../infra/shared/api-contracts/src/unit-symbol'
 
 // Mirrors controller-service components/visitor/pdp/pdp.ts plus the pricing helpers the PDP uses.
 

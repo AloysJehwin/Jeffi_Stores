@@ -1,4 +1,4 @@
--- storefront-service: tables. Load order comes from scripts/db-files.mjs.
+-- storefront-service: tables. Load order comes from infra/scripts/db-files.mjs.
 
 --
 -- Name: ai_feedback; Type: TABLE; Schema: public; Owner: -

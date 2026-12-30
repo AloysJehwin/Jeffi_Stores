@@ -1,6 +1,6 @@
 import type { Product } from '../types'
 import type { CardProduct } from '../types/home'
-import { asSold } from '../../../../packages/api-contracts/src/sold-as'
+import { asSold } from '../../../../infra/shared/api-contracts/src/sold-as'
 import { rowPrior } from './prior-price'
 import { ownerRibbon } from './ribbon'
 

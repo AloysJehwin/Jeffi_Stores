@@ -1,7 +1,7 @@
 import { nodeSpec, type SubNodeKind } from './node-manifest'
 import { GROUP_COLORS, isMainEdge, type ExposedSetting, type NodeGroup, type WorkflowEdge, type WorkflowGraph, type WorkflowNode } from './types'
 
-// Builders (docs/plans/WORKFLOW_BUILDER_NODES.md): a frame around nodes that make one thing, like a call with its speech engines
+// Builders (infra/docs/plans/WORKFLOW_BUILDER_NODES.md): a frame around nodes that make one thing, like a call with its speech engines
 // and AI Agent. Layout and editing only: the engine, the validator and the dry run never read graph.groups, so a builder runs
 // as the plain nodes inside it. Light: the editor and Ask AI both use this.
 

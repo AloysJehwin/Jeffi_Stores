@@ -1,4 +1,4 @@
-// Idempotency-Key for /v1 POST and PATCH (table public_api_idempotency, docs/plans/infra/ASYNC_RELIABILITY.md).
+// Idempotency-Key for /v1 POST and PATCH (table public_api_idempotency, infra/docs/plans/infra/ASYNC_RELIABILITY.md).
 // Same key + same request replays the stored response for 24 h; another request on that key is 422; a copy still
 // running is 409. Safe across replicas (one atomic claim). A database problem lets the request run without it.
 import { createHash, randomUUID } from 'node:crypto'

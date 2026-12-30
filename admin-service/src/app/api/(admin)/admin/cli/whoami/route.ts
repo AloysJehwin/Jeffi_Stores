@@ -14,7 +14,7 @@ let cached: { file: string; mtimeMs: number; hash: string | null } | null = null
 // The CLI's admin route manifest, to tell a CLI whose commands no longer match this server.
 function serverManifestHash(): string | null {
   for (const dir of [path.join(process.cwd(), '..'), process.cwd()]) {
-    const file = path.join(dir, 'packages/cli/manifest/admin-api.json')
+    const file = path.join(dir, 'infra/shared/cli/manifest/admin-api.json')
     try {
       const { mtimeMs } = fs.statSync(file)
       if (cached?.file === file && cached.mtimeMs === mtimeMs) return cached.hash

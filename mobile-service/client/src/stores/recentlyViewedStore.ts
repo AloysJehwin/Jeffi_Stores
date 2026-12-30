@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { SoldPack } from '../../../../packages/api-contracts/src/sold-as'
+import type { SoldPack } from '../../../../infra/shared/api-contracts/src/sold-as'
 
 // In-memory mirror of the web's localStorage 'jeffi_recently_viewed' list (components/visitor/RecentlyViewed.tsx).
 

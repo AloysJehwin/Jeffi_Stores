@@ -1,0 +1,7 @@
+# Store-locale allowlist, storefront: files that still hold rupee or India-time literals.
+# Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
+# <path> <money|time|money time>  # reason (infra/scripts/lib/store-locale.mjs)
+
+infra/shared/store-core/src/components/subscriptions/SubscribeCheckout.tsx money  # India-only: the UPI AutoPay cycle cap is in rupees
+infra/shared/store-core/src/components/subscriptions/SubscribeOption.tsx money  # India-only: the UPI AutoPay cycle cap is in rupees
+storefront-service/src/app/(portal)/staff/notes/_components/StaffVoiceMemo.tsx money  # India-only: Indian speech-language hints for the transcriber, not a money format

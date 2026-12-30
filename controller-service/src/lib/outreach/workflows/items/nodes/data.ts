@@ -1,4 +1,4 @@
-// Data-transformation executors of the items engine (docs/plans/WORKFLOWS_N8N_FULL_PARITY.md). Parameter names and defaults follow n8n's.
+// Data-transformation executors of the items engine (infra/docs/plans/WORKFLOWS_N8N_FULL_PARITY.md). Parameter names and defaults follow n8n's.
 
 import { createHash, createHmac, createPrivateKey, createPublicKey, createSign, randomBytes, randomUUID } from 'node:crypto'
 import { DateTime } from 'luxon'

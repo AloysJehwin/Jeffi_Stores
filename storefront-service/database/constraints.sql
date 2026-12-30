@@ -1,4 +1,4 @@
--- storefront-service: constraints. Load order comes from scripts/db-files.mjs.
+-- storefront-service: constraints. Load order comes from infra/scripts/db-files.mjs.
 
 --
 -- Name: addresses addresses_pkey; Type: CONSTRAINT; Schema: public; Owner: -

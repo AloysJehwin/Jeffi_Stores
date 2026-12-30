@@ -1,5 +1,5 @@
 // Draft locks for invoice / quotation / purchase-order drafts. Same rules as the controller
-// (packages/draft-locks); the actor comes from the service token, audit + notifications go in by
+// (infra/shared/draft-locks); the actor comes from the service token, audit + notifications go in by
 // direct SQL, and the controller's SSE poll on draft_locks.updated_at relays the changes.
 import type pg from 'pg'
 import * as dl from '@jeffi/draft-locks'

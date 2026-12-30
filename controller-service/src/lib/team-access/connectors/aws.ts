@@ -24,7 +24,7 @@ import { ConnectorNotConfigured, liveCallsAllowed, listEnv, missingEnv, type Con
 // AWS: an IAM user per member under /jeffi/team/, with the required permissions boundary, added to allowlisted groups
 // only. The first console password goes straight to the member by email (SES) with a reset at first sign-in; it is
 // never shown or stored. No access keys are made. The connector's own credential may only manage users on that path:
-// role TEAM_AWS_ROLE_ARN, assumed with the controller pod's web identity token (deploy/aws/team-access), or static keys.
+// role TEAM_AWS_ROLE_ARN, assumed with the controller pod's web identity token (infra/deploy/aws/team-access), or static keys.
 
 export const AWS_TEAM_PATH = '/jeffi/team/'
 const TAG_MEMBER = 'jeffi:controller-user'
@@ -160,7 +160,7 @@ export const awsConnector: Connector = {
       setup: [
         'Create the boundary policy jeffi-team-boundary (the most any team user may ever do).',
         `Create the role "jeffi-team-access", trusted only by the controller's service account through oidc.jeffistores.in, whose policy allows only iam:CreateUser/DeleteUser/GetUser/TagUser/ListUserTags/CreateLoginProfile/DeleteLoginProfile/ListGroupsForUser/ListMFADevices/DeactivateMFADevice/ListAccessKeys/DeleteAccessKey on arn:aws:iam::<account>:user${AWS_TEAM_PATH}*, iam:AddUserToGroup/RemoveUserFromGroup on the allowlisted groups, and requires iam:PermissionsBoundary = the boundary ARN on CreateUser.`,
-        'Create the groups (jeffi-developers, jeffi-readonly, jeffi-ops) with their policies; never an admin group. deploy/aws/team-access/apply.sh does these three steps.',
+        'Create the groups (jeffi-developers, jeffi-readonly, jeffi-ops) with their policies; never an admin group. infra/deploy/aws/team-access/apply.sh does these three steps.',
         'Put TEAM_AWS_ROLE_ARN, TEAM_AWS_PERMISSIONS_BOUNDARY_ARN and TEAM_AWS_CONSOLE_URL (https://<account or alias>.signin.aws.amazon.com/console) in the controller secrets; optionally TEAM_AWS_GROUPS.',
       ],
     }

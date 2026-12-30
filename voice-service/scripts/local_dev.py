@@ -125,7 +125,7 @@ def start_tunnel(port: str, children: list[subprocess.Popen]) -> str:
 
 def renew_token(children: list[subprocess.Popen]) -> None:
     """Keeps ~/.jeffi/wif/token fresh for as long as this runs (1 h tokens, renewed every 30 min)."""
-    script = REPO / "ai-platform" / "scripts" / "local-wif-token.mjs"
+    script = REPO / "ai-gateway-service" / "scripts" / "local-wif-token.mjs"
     node = shutil.which("node")
     if script.is_file() and node:
         children.append(subprocess.Popen([node, str(script), "mint", "--watch"], cwd=REPO))

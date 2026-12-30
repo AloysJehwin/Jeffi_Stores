@@ -4,8 +4,8 @@
 // Single GET handler: the payments of the customer's own orders and those paid without one, paginated.
 // Exercises real auth (401), ownership scoping, payment shape mapping, and pagination.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeCustomerSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { makeCustomerSession, apiRequest, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 describe.skipIf(!API_DB_ENABLED)('storefront transactions API (real DB)', () => {
   let GET: (req: any) => Promise<Response>
@@ -109,7 +109,7 @@ describe.skipIf(!API_DB_ENABLED)('storefront transactions API (real DB)', () => 
   })
 
   it('GET lists a payment closed by a refund of one line as paid, with what went back beside it', async () => {
-    const { makeAdminSession } = await import('../../../packages/store-core/integration-tests/db/helpers')
+    const { makeAdminSession } = await import('../../../infra/shared/store-core/integration-tests/db/helpers')
     const auth = await import('@/lib/auth/auth-sessions')
     const refund = (await import('@storefront/app/api/(public)/orders/[id]/refund/route')).POST as (req: any, ctx: any) => Promise<Response>
     const admin = await makeAdminSession(auth, FIXTURES.adminId, ['orders:write'])
@@ -148,7 +148,7 @@ describe.skipIf(!API_DB_ENABLED)('storefront transactions API (real DB)', () => 
   })
 
   it('GET lists an order paid without a payment of ours: its day, way and amount, and the refund given by hand', async () => {
-    const { makeAdminSession } = await import('../../../packages/store-core/integration-tests/db/helpers')
+    const { makeAdminSession } = await import('../../../infra/shared/store-core/integration-tests/db/helpers')
     const auth = await import('@/lib/auth/auth-sessions')
     const refund = (await import('@storefront/app/api/(public)/orders/[id]/refund/route')).POST as (req: any, ctx: any) => Promise<Response>
     const admin = await makeAdminSession(auth, FIXTURES.adminId, ['orders:write'])

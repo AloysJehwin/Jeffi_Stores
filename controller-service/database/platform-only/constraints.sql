@@ -1,4 +1,4 @@
--- controller-service: platform-only constraints (flagship DB only, never a store tenant's). Load order comes from scripts/db-files.mjs.
+-- controller-service: platform-only constraints (flagship DB only, never a store tenant's). Load order comes from infra/scripts/db-files.mjs.
 
 ALTER TABLE ONLY public.platform_invoices ADD CONSTRAINT platform_invoices_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.platform_invoices ADD CONSTRAINT platform_invoices_kind_ref_key UNIQUE (kind, external_ref);

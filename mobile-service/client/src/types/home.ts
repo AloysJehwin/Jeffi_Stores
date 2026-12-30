@@ -1,4 +1,4 @@
-import type { SoldPack } from '../../../../packages/api-contracts/src/sold-as'
+import type { SoldPack } from '../../../../infra/shared/api-contracts/src/sold-as'
 
 // Mirrors controller-service lib/catalog/homepage-model.ts (HomeModelJson), served by GET /api/home.
 

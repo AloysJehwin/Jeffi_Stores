@@ -4,9 +4,9 @@ import { cleanContent } from '@/lib/showcase/clean'
 import { bareFaqs, cleanStarter, makesClaim, sameService, starterFill } from '@/lib/showcase/starter'
 import { getShowcaseById, updateShowcase, type ShowcaseSiteRow } from '@/lib/showcase/store'
 import type { ShowcaseService } from '@/lib/showcase/types'
-import { cleanWords, fitWord, wordSpec, WORDS, type WordKey } from '@/lib/showcase/words'
-import { siteFunded } from './budget'
-import { siteTrade } from './design'
+import { cleanWords, fitWord, freshReading, wordSpec, WORDS, type WordKey } from '@/lib/showcase/words'
+import { BUILD_STEP_INR, siteFunded } from './budget'
+import { businessKind, siteTrade } from './design'
 import { ownWordKeys } from './own-words'
 
 // The site's words, its services' descriptions and its questions in ONE call (at most 3,500 tokens out) on what is left
@@ -27,9 +27,12 @@ type WriteOptions = { notes?: string | null; fresh?: boolean; keep?: readonly st
  * typed; never the ones their own tagline, About or profession fill), the services' texts and the questions when some
  * are missing, and the business's kind and story when notes could tell them. Nothing open means no AI call.
  */
+/** Some text of the site is written already (the first writing is the build's). */
+export const wordsWritten = (site: Pick<ShowcaseSiteRow, 'content'>) => { const own = cleanWords(site.content.words); return WORDS.some(w => !!own[w.key]) }
+
 export function openTexts(site: ShowcaseSiteRow, o: WriteOptions = {}): { words: WordKey[]; more: boolean } {
   const own = cleanWords(site.content.words)
-  const theirs = ownWordKeys(site.business, siteTrade(site))
+  const theirs = ownWordKeys(site.business, siteTrade(site), undefined, freshReading(site.content.words))
   const keep = [...(o.keep ?? []), ...(site.content.typed ?? [])]
   const words = WORDS.map(w => w.key).filter(k => !theirs.includes(k) && (!own[k] || (o.fresh && !keep.includes(k))))
   const { services, faqs } = site.content
@@ -37,7 +40,7 @@ export function openTexts(site: ShowcaseSiteRow, o: WriteOptions = {}): { words:
   return { words, more: !services.length || services.some(s => !s.description) || !faqs?.length || bareFaqs(faqs) || notes }
 }
 
-const RULES = `never state a number, year, price, rating, count, phone number, address, email or link (the page shows those from its data); never call them the best, famous, award-winning, certified, trusted or leading, never promise or guarantee, never invent clients or reviews, and say nothing the details do not support.`
+const RULES = `never mention the website, its preview, the call, the owner's requests or anything about making the site (the text is for their customers); never state a number, year, price, rating, count, phone number, address, email or link (the page shows those from its data); never call them the best, famous, award-winning, certified, trusted or leading, never promise or guarantee, never invent clients or reviews, and say nothing the details do not support.`
 
 // Words, numbers, currency signs and per cent: a price or a share they said stays theirs.
 const TOKEN = /[\p{L}\p{N}\p{Sc}%]+/gu
@@ -53,8 +56,11 @@ export function claimFree(text: string, own = ''): boolean {
 const businessLines = (site: ShowcaseSiteRow) => {
   const b = site.business
   const services = site.content.services.map(s => `- ${s.title}${s.description ? `: ${s.description}` : ' (no description yet)'}`).join('\n')
+  const known = [b.hours && 'opening hours', b.address && 'address and map', (b.phone || b.whatsapp) && 'phone', b.email && 'email'].filter(Boolean).join(', ')
   return `Business: ${b.name}
+Kind of business: ${businessKind(site).label}
 What they do: ${b.profession || '(not given)'}
+The page already shows: ${known || 'only the contact form'} (no question may ask for these)
 Where: ${[b.city, b.state].filter(Boolean).join(', ') || '(not given)'}
 ${b.tagline ? `Their own line: ${b.tagline}\n` : ''}${b.about ? `About them: ${b.about.slice(0, 600)}\n` : ''}Services:
 ${services || '(none listed)'}`
@@ -110,7 +116,9 @@ export async function writeWords(site: ShowcaseSiteRow, o: WriteOptions = {}): P
   if (!open.length && !more) return { ok: true, site, written: 0 }
   const notes = (o.notes ?? '').replace(/\s+/g, ' ').trim().slice(0, NOTES_MAX)
   try {
-    const out = await siteFunded(site, () => ask(site, open, notes))
+    // The first writing is part of the build and stays within its limit.
+    const first = !wordsWritten(site)
+    const out = await siteFunded(site, () => ask(site, open, notes), first ? BUILD_STEP_INR.words : Infinity, { build: first })
     if (!out) return { ok: false, status: 502, error: 'No words came back. Try again in a little while.', code: 'no_words' }
     // What changed on the site meanwhile (a word set during the call) wins over what the call wrote.
     const now = (await getShowcaseById(site.id)) ?? site

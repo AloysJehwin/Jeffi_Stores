@@ -1,4 +1,4 @@
-// Items mode (docs/plans/WORKFLOWS_N8N_FULL_PARITY.md): every connection carries an array of items, as in n8n. Types only.
+// Items mode (infra/docs/plans/WORKFLOWS_N8N_FULL_PARITY.md): every connection carries an array of items, as in n8n. Types only.
 
 import type { WaitSpec, WorkflowEvent, WorkflowGraph, WorkflowNode, WorkflowRunRow } from '../types'
 

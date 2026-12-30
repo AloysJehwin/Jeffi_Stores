@@ -39,7 +39,7 @@ import { storeMoney, type StoreMoney } from '@controller/lib/region/country-pric
 import { RUPEE } from '@jeffi/pricing'
 import { billRefusal, couponsApply, lineMinor, logRefusal, rebill, specSize, storePlanKey, type PlanKey } from './currency'
 
-// One Razorpay subscription per workspace, its amount the sum of its lines (docs/plans/SUBSCRIPTION_BILLING_PLAN.md).
+// One Razorpay subscription per workspace, its amount the sum of its lines (infra/docs/plans/SUBSCRIPTION_BILLING_PLAN.md).
 // Razorpay rejects subscriptions.update for UPI and eMandate, so every change of amount is a replacement: a new
 // subscription starting at the old one's current_end (the billing date doesn't move). An increase collects the
 // difference for the rest of the cycle upfront and takes effect at the replacement's authentication (webhook.ts); a

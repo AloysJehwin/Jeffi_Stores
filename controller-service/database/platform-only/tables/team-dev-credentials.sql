@@ -1,5 +1,5 @@
 -- Dev credentials handed to a developer's terminal (controller-service/src/lib/team-access/dev-credentials).
--- Names and sign-ins only: no credential value is ever stored here. docs/TEAM_DEV_CREDENTIALS.md.
+-- Names and sign-ins only: no credential value is ever stored here. infra/docs/TEAM_DEV_CREDENTIALS.md.
 
 -- A `team-env login` waiting for the member to approve it (10 minutes).
 CREATE TABLE IF NOT EXISTS public.team_dev_logins (

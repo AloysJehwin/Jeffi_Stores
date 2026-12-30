@@ -3,14 +3,14 @@
 // DB-backed (jeffi_test): the showcase-call template from its trigger to the preview link, with a caller who corrects the
 // inputs. The test row says a Madurai sweet shop; on the call the owner says refurbished phones in Whitefield, Bangalore.
 // What the caller said must win everywhere after the call: the lead's columns and provenance, the facts step, the site,
-// the photo search and the WhatsApp link (docs/plans/WORKFLOW_GENERIC_INPUTS.md "Which value wins"). A second lead's
+// the photo search and the WhatsApp link (infra/docs/plans/WORKFLOW_GENERIC_INPUTS.md "Which value wins"). A second lead's
 // address and hours come with it: they are on the site without being asked for, and a price question goes to the team
 // while the call goes on. A third changes their mind over the goodbye, after the outcome was set. The fake voice-service
 // plays the calls through the real session builder, tools route and events handler; the AI design run and the picture
 // providers are mocked; WhatsApp stays in capture mode.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import crypto from 'crypto'
-import { API_DB_ENABLED, requireTestDb } from '../../../packages/store-core/integration-tests/db/harness'
+import { API_DB_ENABLED, requireTestDb } from '../../../infra/shared/store-core/integration-tests/db/harness'
 import { FakeVoiceService, until, type CallScript } from '@controller/lib/outreach/workflows/simulate'
 import { getWorkflowTemplate } from '@controller/lib/outreach/workflows/templates'
 import type { WorkflowGraph } from '@controller/lib/outreach/workflows/types'
@@ -258,9 +258,11 @@ describe.skipIf(!API_DB_ENABLED)('Showcase call: what the caller says beats the 
     const prompt = call.session!.systemPrompt
     expect(prompt).toContain('- Address: 12 East Masi Street, Madurai')
     expect(prompt).toContain('- Hours: 9 am to 9 pm')
-    const missing = prompt.match(/- Not known yet: .*/)?.[0] ?? ''
-    expect(missing).toContain('two or three highlights')
-    expect(missing).not.toMatch(/customers|address|hours/)
+    // Nothing is asked on the call: what is still open (the highlights) waits for WhatsApp after it.
+    expect(prompt).toContain('Everything the website needs is known: ask for nothing on this call.')
+    const later = prompt.match(/- Asked on WhatsApp after the call, never on it: .*/)?.[0] ?? ''
+    expect(later).toContain('two or three highlights')
+    expect(later).not.toMatch(/address|hours/)
     expect(site.business.address).toBe('12 East Masi Street, Madurai')
     expect(JSON.stringify(site.business)).toContain('9 am to 9 pm')
     expect(site.business.phone).toBe(`+91 ${phone2.slice(3)}`)

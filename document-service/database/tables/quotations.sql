@@ -1,4 +1,4 @@
--- document-service: tables. Load order comes from scripts/db-files.mjs.
+-- document-service: tables. Load order comes from infra/scripts/db-files.mjs.
 
 --
 -- Name: purchase_order_items; Type: TABLE; Schema: public; Owner: -

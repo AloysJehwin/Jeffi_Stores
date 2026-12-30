@@ -5,7 +5,7 @@ import { AREA_LABELS, ROLE_LABELS, type ControllerArea, type ControllerRole, typ
 import { CONTROLLER_TOOLS } from './tools'
 import { loadHistory, saveReply } from './conversations'
 
-// The controller assistant's toolkit for the shared engine (packages/store-core/src/lib/admin-agent): read-only tools
+// The controller assistant's toolkit for the shared engine (infra/shared/store-core/src/lib/admin-agent): read-only tools
 // gated by the member's controller scopes. The actor's `adminId` carries the controller member's id and `scopes` their
 // effective controller scopes.
 

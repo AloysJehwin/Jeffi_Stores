@@ -9,8 +9,8 @@
 // There, in the 14 days, money back asked on the order page as a withdrawal needs no reason or photo and is kept and
 // confirmed as the withdrawal page does, once.
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest'
-import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeAdminSession, makeCustomerSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { makeAdminSession, makeCustomerSession, apiRequest, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 const store = vi.hoisted(() => ({ charge: 0, razorpay: false, confirmations: [] as Array<{ to: string; items: string | null; order: string }> }))
 vi.mock('@/lib/catalog/site-controls', async orig => {

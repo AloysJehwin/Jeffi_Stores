@@ -2,7 +2,7 @@ import { readFileSync } from 'fs'
 import { FakeVoiceService, type FakeVoiceOptions } from './fake-voice'
 import type { CallScript, ScriptSource } from './types'
 
-// The call simulator (docs/workflows/CALL_AGENT_ARCHITECTURE.md §9). Tests build a FakeVoiceService and point the voice
+// The call simulator (infra/docs/workflows/CALL_AGENT_ARCHITECTURE.md §9). Tests build a FakeVoiceService and point the voice
 // client's placeCall / hangupCall / injectToolResult at it; local runs set OUTREACH_CALL_SIMULATOR=1 and voice-client.ts
 // routes to the shared one below. Never active in production.
 

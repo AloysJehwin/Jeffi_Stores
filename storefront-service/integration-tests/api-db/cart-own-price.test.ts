@@ -3,8 +3,8 @@
 // DB-backed API test (jeffi_test tier): what a product without options costs from the cart to the order row.
 // It is the GST-inclusive price its page shows, with the GST taken out of it, also for a cart saved without GST.
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest'
-import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeCustomerSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { makeCustomerSession, apiRequest, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 vi.mock('@/lib/email', () => ({ sendOrderConfirmationEmail: vi.fn(async () => {}), sendNewOrderNotification: vi.fn(async () => {}) }))
 vi.mock('@/lib/shared/sms', () => ({ sendOrderConfirmedSMS: vi.fn(async () => {}) }))

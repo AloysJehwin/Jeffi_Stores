@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
-import { readerLocale } from '../../../packages/store-core/tests/helpers/next-intl'
+import { readerLocale } from '../../../infra/shared/store-core/tests/helpers/next-intl'
 
 // The default address reads in its own country's order: India keeps "City, State — PIN", Germany reads "10115 Berlin".
 const store = vi.hoisted(() => ({ region: undefined as any }))

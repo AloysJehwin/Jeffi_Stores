@@ -20,6 +20,7 @@ import { closedUnpaid, refundPlan, unpaidPart } from '@/lib/orders/unpaid'
 import { ap } from '@/lib/shared/admin-path'
 import { documentUrl } from '@/lib/shared/customer-links'
 import ShareMenu from '@/components/admin/share/ShareMenu'
+import { NumberExplainButton } from '@/components/admin/site-controls/numbering/NumberExplain'
 import { getHost } from '@/lib/tenancy/get-host'
 import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
@@ -411,6 +412,7 @@ export default async function OrderDetailsPage({
       identifiers={[{ label: t('orders.view.placed'), value: placedAt }, ...(order.external_order_id ? [{ label: t('orders.view.sourceOrder', { source: sourceLabel(order.source, t) }), value: String(order.external_order_id), copy: true }] : []), ...(mpSummary?.settlement ? [{ label: t('orders.view.settled'), value: mpSummary.settlement.settledOn ? t('orders.view.amountOnDate', { amount: rs(mpSummary.settlement.net), date: String(mpSummary.settlement.settledOn) }) : rs(mpSummary.settlement.net) }] : []), ...(order.invoice_number ? [{ label: ajioInvoice ? t('orders.list.ajioInvoice') : t('orders.mobile.invoice'), value: String(order.invoice_number), copy: true }] : [])]}
       actions={
         <>
+          {order.order_number && <NumberExplainButton number={String(order.order_number)} />}
           <ShareMenu record={{ kind: 'order', id: order.id }} title={String(order.order_number || order.id.slice(0, 8))} />
           {canPackingSlips && !isAllDigital && (
             <span className={phonePair} data-tour="orderDetail.documents">

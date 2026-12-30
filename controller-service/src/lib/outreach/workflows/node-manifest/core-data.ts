@@ -1,6 +1,6 @@
 import type { DisplayOptions, FieldSpec, NodeSpec } from './types'
 
-// n8n data-transformation nodes for the items engine (docs/plans/WORKFLOWS_N8N_FULL_PARITY.md). Keys and defaults follow n8n's parameters so exported workflows import.
+// n8n data-transformation nodes for the items engine (infra/docs/plans/WORKFLOWS_N8N_FULL_PARITY.md). Keys and defaults follow n8n's parameters so exported workflows import.
 const opts = (...v: [string, string][]): { value: string; label: string }[] => v.map(([value, label]) => ({ value, label }))
 const same = (...v: string[]): { value: string; label: string }[] => v.map(x => ({ value: x, label: x }))
 const on = (key: string, ...v: unknown[]): DisplayOptions => ({ show: { [key]: v } })

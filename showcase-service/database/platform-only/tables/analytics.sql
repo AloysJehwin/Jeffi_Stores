@@ -1,4 +1,4 @@
--- showcase-service: platform-only tables (flagship DB only, never a store tenant's). Load order comes from scripts/db-files.mjs.
+-- showcase-service: platform-only tables (flagship DB only, never a store tenant's). Load order comes from infra/scripts/db-files.mjs.
 
 --
 -- showcase_sessions: one row per visit to a Showcase (a browser tab's sessionStorage id, like the storefront's

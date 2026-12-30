@@ -1,4 +1,4 @@
-# Dependencies live in requirements.in / requirements.txt (pinned, like ai-platform/paddleocr); this file only
+# Dependencies live in requirements.in / requirements.txt (pinned, like ocr-service); this file only
 # configures the tests: `python -m pytest voice-service` from the repo root.
 [project]
 name = "voice-service"

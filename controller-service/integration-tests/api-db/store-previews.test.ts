@@ -3,8 +3,8 @@
 // DB-backed (jeffi_test): store previews on real tables. Only the free photo search is made up.
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest'
 import crypto from 'crypto'
-import { API_DB_ENABLED, requireTestDb } from '../../../packages/store-core/integration-tests/db/harness'
-import { endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 const h = vi.hoisted(() => ({ photo: vi.fn(), later: [] as (() => Promise<unknown>)[], intl: true }))
 vi.mock('@/lib/ai/stock', async orig => ({ ...(await orig<typeof import('@/lib/ai/stock')>()), stockPicture: h.photo }))

@@ -1,5 +1,5 @@
 --
--- Store plans abroad in the country's own currency (packages/pricing/src/country-prices.ts, lib/region/country-prices.ts).
+-- Store plans abroad in the country's own currency (infra/shared/pricing/src/country-prices.ts, lib/region/country-prices.ts).
 -- One row per version of a country's prices: the newest confirmed one is in force for new subscriptions, and a confirmed
 -- row never changes, so the rows are the history. At most one draft (confirmed_at null) per country.
 --

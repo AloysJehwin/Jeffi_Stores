@@ -5,8 +5,8 @@
 // message to that person; a timer waits to the run's next step, and each park to its own resume. Nothing is sent.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import crypto from 'crypto'
-import { API_DB_ENABLED, requireTestDb } from '../../../packages/store-core/integration-tests/db/harness'
-import { endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 import { addDays, istToday } from '@/lib/overview/period'
 
 type Wf = { id: string; version: string }

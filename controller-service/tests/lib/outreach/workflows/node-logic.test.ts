@@ -7,8 +7,8 @@ vi.mock('@controller/lib/outreach/agent/limits', () => ({}))
 vi.mock('@controller/lib/outreach/agent/store/refs', () => ({}))
 vi.mock('@controller/lib/outreach/db', () => ({}))
 vi.mock('@controller/lib/outreach/prompt', () => ({}))
-const b = vi.hoisted(() => ({ startDraft: vi.fn(), mergeBrief: vi.fn(), sketchWillDo: vi.fn(), sitePictures: vi.fn(), getContact: vi.fn(), readBuild: vi.fn(), runFacts: vi.fn(), runCopy: vi.fn(), runPictures: vi.fn(), runQa: vi.fn(), recordStep: vi.fn() }))
-vi.mock('@controller/lib/outreach/build', () => ({ startDraft: b.startDraft, mergeBrief: b.mergeBrief, sketchWillDo: b.sketchWillDo, sitePictures: b.sitePictures, OutreachBuildError: class extends Error {} }))
+const b = vi.hoisted(() => ({ requestChange: vi.fn(), startDraft: vi.fn(), mergeBrief: vi.fn(), sketchWillDo: vi.fn(), sitePictures: vi.fn(), getContact: vi.fn(), readBuild: vi.fn(), runFacts: vi.fn(), runCopy: vi.fn(), runPictures: vi.fn(), runQa: vi.fn(), recordStep: vi.fn() }))
+vi.mock('@controller/lib/outreach/build', () => ({ startDraft: b.startDraft, mergeBrief: b.mergeBrief, sketchWillDo: b.sketchWillDo, sitePictures: b.sitePictures, requestChange: b.requestChange, OutreachBuildError: class extends Error {} }))
 vi.mock('@controller/lib/outreach/build/steps', () => ({ runFacts: b.runFacts, runCopy: b.runCopy, runPictures: b.runPictures, runQa: b.runQa, recordStep: b.recordStep }))
 vi.mock('@controller/lib/outreach/build/state', () => ({ readBuild: b.readBuild, isRunning: () => false }))
 vi.mock('@controller/lib/outreach/contacts', () => ({ getContact: b.getContact }))
@@ -18,7 +18,7 @@ vi.mock('@/lib/shared/ai-client', () => ({ aiChat: vi.fn() }))
 import { compare, logicSwitch, logicIf, setValues } from '@controller/lib/outreach/workflows/nodes/logic'
 import { pickLabel } from '@controller/lib/outreach/workflows/nodes/classify'
 import { waitEvent, waitReply } from '@controller/lib/outreach/workflows/nodes/wait'
-import { showcaseBuild, showcaseCompose, showcaseCopy, showcaseFacts, showcasePictures, showcasePreview, showcaseQa } from '@controller/lib/outreach/workflows/nodes/showcase'
+import { showcaseBuild, showcaseChange, showcaseCompose, showcaseCopy, showcaseFacts, showcasePictures, showcasePreview, showcaseQa } from '@controller/lib/outreach/workflows/nodes/showcase'
 
 const ctx = (config: Record<string, unknown>) => ({ config }) as any
 
@@ -134,6 +134,18 @@ describe('showcase step nodes', () => {
     const blank = sctx({ whatTheyDo: 'Sweet shop' })
     blank.contact.category = null
     expect(await showcaseFacts.execute(blank)).toMatchObject({ output: { kind: 'Sweet shop' } })
+  })
+
+  it('Business facts: what they sell fills empty highlights and leads the services; given highlights stay', async () => {
+    b.runFacts.mockResolvedValue({ siteId: 's1', ready: true, missing: [], brief: { whatTheyDo: 'Sweets' } })
+    const listed = sctx({ whatTheyDo: 'Sweet shop' })
+    listed.run = { context: { trigger: { data: { services: 'Mysore pak\nLaddu\nKaju katli' } } } }
+    await showcaseFacts.execute(listed)
+    expect(b.runFacts).toHaveBeenLastCalledWith('c', expect.anything(), expect.objectContaining({ services: ['Mysore pak', 'Laddu', 'Kaju katli'], highlights: ['Mysore pak', 'Laddu', 'Kaju katli'] }))
+    const fromLead = sctx({ whatTheyDo: 'Sweet shop', highlights: 'Pure ghee only' })
+    Object.assign(fromLead.contact, { extra: { facts: { services: ['Halwa', 'Jalebi'] } } })
+    await showcaseFacts.execute(fromLead)
+    expect(b.runFacts).toHaveBeenLastCalledWith('c', expect.anything(), expect.objectContaining({ services: ['Halwa', 'Jalebi'], highlights: ['Pure ghee only'] }))
   })
 
   it('Business facts keeps what the caller said they do: no account composed from the inputs', async () => {
@@ -265,3 +277,16 @@ describe('showcase step nodes', () => {
     expect(await showcaseQa.execute(sctx())).toMatchObject({ port: 'failed', output: { error: 'no_site' } })
   })
 })
+
+describe('showcaseChange', () => {
+  const run = (instruction: string) => showcaseChange.execute({ config: { instruction }, contact: { id: 'c1' } } as any)
+  it('sends the builder the order alone; the agent\'s remark comes back as a note', async () => {
+    b.requestChange.mockResolvedValueOnce({ ok: true, summary: 'Done.' })
+    expect(await run('The owner approved the preview and asked for more photos of the sweets to be added.')).toMatchObject({ port: 'done', output: { ok: true, note: 'The owner approved the preview' } })
+    expect(b.requestChange).toHaveBeenCalledWith('c1', 'asked for more photos of the sweets to be added.', expect.anything())
+    b.requestChange.mockClear()
+    expect(await run('The owner is happy with the preview.')).toMatchObject({ port: 'failed', output: { error: 'no_instruction', note: 'The owner is happy with the preview' } })
+    expect(b.requestChange).not.toHaveBeenCalled()
+  })
+})
+

@@ -6,8 +6,8 @@
 // OTP delivery, social/oauth and session-binding (rt) routes depend on Redis/external HTTP/crypto
 // and are out of this tier — see the report. Opt-in via API_DB=1.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
-import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeCustomerSession, makeAdminSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { makeCustomerSession, makeAdminSession, apiRequest, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 // logout + (indirectly) any route using next/headers cookies(). cookies().set is a no-op sink.
 vi.mock('next/headers', () => ({
@@ -16,7 +16,7 @@ vi.mock('next/headers', () => ({
 }))
 
 // The routes translate their messages; this tier has no setup file to stand in for next-intl.
-vi.mock('next-intl/server', async () => (await import('../../../packages/store-core/tests/helpers/next-intl')).server)
+vi.mock('next-intl/server', async () => (await import('../../../infra/shared/store-core/tests/helpers/next-intl')).server)
 
 describe.skipIf(!API_DB_ENABLED)('storefront (public) auth API (real DB)', () => {
   let db: typeof import('@/lib/shared/db')

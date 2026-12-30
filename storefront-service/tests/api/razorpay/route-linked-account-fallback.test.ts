@@ -14,8 +14,8 @@ import path from 'path'
  * resolvePayoutTarget in route-settlement (every capture path: verify, webhook, subscription cycle,
  * via recordCapturedPayment) and the subscription checkout both call. This test guards that rule.
  */
-const RESOLVER = 'packages/store-core/src/lib/payments/route-settlement.ts'
-const RULE = 'packages/store-core/src/lib/payments/payout-account.ts'
+const RESOLVER = 'infra/shared/store-core/src/lib/payments/route-settlement.ts'
+const RULE = 'infra/shared/store-core/src/lib/payments/payout-account.ts'
 
 const read = (f: string) => fs.readFileSync(path.join(process.cwd(), f), 'utf8')
 
@@ -42,7 +42,7 @@ describe('Route transfer resolves the linked account with the owner-bank fallbac
     expect(start, `${RESOLVER} defines resolvePayoutTarget`).toBeGreaterThanOrEqual(0)
     expect(src.slice(start, src.indexOf('\n}\n', start))).toContain('payoutAccount(')
     expect(src).not.toMatch(/SELECT\s+razorpay_linked_account_id,\s*daily_payout\s+FROM\s+tenants\s+WHERE\s+id\s*=\s*\$1/)
-    expect(read('packages/store-core/src/lib/subscriptions/create.ts')).toContain('payoutAccount(')
+    expect(read('infra/shared/store-core/src/lib/subscriptions/create.ts')).toContain('payoutAccount(')
   })
 
   it('gates the linked account on an active store (a suspended account must stay inert)', () => {
@@ -51,14 +51,14 @@ describe('Route transfer resolves the linked account with the owner-bank fallbac
   })
 
   it('every capture path goes through recordCapturedPayment, not a hand-rolled transfer', () => {
-    for (const f of ['packages/store-core/src/lib/payments/capture.ts', 'packages/store-core/src/lib/subscriptions/cycle.ts']) {
+    for (const f of ['infra/shared/store-core/src/lib/payments/capture.ts', 'infra/shared/store-core/src/lib/subscriptions/cycle.ts']) {
       const src = fs.readFileSync(path.join(process.cwd(), f), 'utf8')
       expect(src, `${f} uses recordCapturedPayment`).toContain('recordCapturedPayment')
       expect(src, `${f} no longer calls transferToLinkedAccount directly`).not.toContain('transferToLinkedAccount')
     }
     for (const f of [
       'storefront-service/src/app/api/(public)/razorpay/verify/route.ts',
-      'packages/store-core/src/lib/payments/razorpay-events/payments.ts',
+      'infra/shared/store-core/src/lib/payments/razorpay-events/payments.ts',
     ]) {
       const src = fs.readFileSync(path.join(process.cwd(), f), 'utf8')
       expect(src, `${f} goes through lib/payments/capture`).toContain('@/lib/payments/capture')

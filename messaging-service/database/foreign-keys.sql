@@ -1,4 +1,4 @@
--- messaging-service: foreign-keys. Load order comes from scripts/db-files.mjs.
+-- messaging-service: foreign-keys. Load order comes from infra/scripts/db-files.mjs.
 
 ALTER TABLE ONLY public.template ADD CONSTRAINT template_family_fkey FOREIGN KEY (family_id) REFERENCES public.template_family(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.template_variant ADD CONSTRAINT template_variant_template_fkey FOREIGN KEY (template_id) REFERENCES public.template(id) ON DELETE CASCADE;

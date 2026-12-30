@@ -1,5 +1,5 @@
 -- products.off_with and categories.off_with: which category's or brand's switch took the row off sale, so that
--- switching it on brings back those rows and no others (packages/store-core/src/lib/catalog/on-sale-switch.ts).
+-- switching it on brings back those rows and no others (infra/shared/store-core/src/lib/catalog/on-sale-switch.ts).
 -- The schema diff adds the columns, but neither function nor triggers: this file does. What stands off sale in a
 -- category or brand that is off today is marked as switched off with it, so it comes back with it as before.
 -- Safe to run twice.

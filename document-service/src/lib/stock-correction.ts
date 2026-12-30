@@ -8,7 +8,7 @@ import { restoreTrackedLine, SERIAL_GRAIN_IS_LEAF } from './order-stock'
 // The lines of an order whose goods already left the stock change (an invoice corrected, items adjusted after an override):
 // the difference is booked in pieces per product, option and sub-option, in the transaction that changes the lines. Fewer
 // go back to the batch or serial they came from, more go out as the sale takes them. The rows keep the order as reference
-// (its invoice number) and carry the note CORRECTION. Kept in step with packages/store-core/src/lib/orders/stock-correction.ts.
+// (its invoice number) and carry the note CORRECTION. Kept in step with infra/shared/store-core/src/lib/orders/stock-correction.ts.
 
 /** Ledger note of a correction; the stock pages show it in the reader's words. */
 export const CORRECTION = 'correction'

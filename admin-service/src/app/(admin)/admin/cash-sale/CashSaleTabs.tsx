@@ -13,7 +13,6 @@ import DocumentAddonsManager from '@/components/admin/line-items/DocumentAddonsM
 import type { OverviewTab } from '@/lib/overviews/sales-documents'
 import CashSaleClient, { type View } from './CashSaleClient'
 import CashSaleOverview from './_components/CashSaleOverview'
-import HeldBills from './_components/HeldBills'
 
 // The POS opens on the sale screen; Overview is the second tab.
 
@@ -59,9 +58,7 @@ export default function CashSaleTabs({ canWrite = true }: { canWrite?: boolean }
         ) : tab === 'addons' ? (
           <DocumentAddonsManager canWrite={canWrite} />
         ) : tab === 'drafts' ? (
-          <PageDrafts type="cash_sale">
-            <HeldBills />
-          </PageDrafts>
+          <PageDrafts type="cash_sale" />
         ) : (
           <CashSaleClient onViewChange={setView} />
         )}

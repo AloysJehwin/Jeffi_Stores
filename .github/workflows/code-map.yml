@@ -1,6 +1,6 @@
 name: Code maps
 
-# One graphify map per unit (every <name>-service, the shared packages, infra; scripts/graphify.mjs), built from main
+# One graphify map per unit (every <name>-service, the shared packages, infra; infra/scripts/graphify.mjs), built from main
 # after every push and published on branch code-maps, which holds only the latest maps: one commit, replaced each
 # time, never merged. Checkouts read them with `npm run graphify:fetch`; the OSS export copies each service's map to
 # its Jeffi-ERP repo. A build needs graphify and about 7 GB, so it runs here or on the box, never on a laptop.
@@ -39,13 +39,13 @@ jobs:
           key: graphify-0.8.41-${{ github.sha }}
           restore-keys: graphify-0.8.41-
       - name: The last published maps (the build starts from them)
-        run: node scripts/graphify.mjs fetch || echo "::notice::No maps published yet; this build starts from the code alone."
+        run: node infra/scripts/graphify.mjs fetch || echo "::notice::No maps published yet; this build starts from the code alone."
       - name: Build every map
         env:
           NODE_OPTIONS: --max-old-space-size=8192
-        run: node scripts/graphify.mjs update all
+        run: node infra/scripts/graphify.mjs update all
       - name: Pack
-        run: node scripts/graphify.mjs pack all > code-maps.tar
+        run: node infra/scripts/graphify.mjs pack all > code-maps.tar
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: code-maps
@@ -65,8 +65,8 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with: { name: code-maps }
       - name: Unpack (map files only)
-        run: node scripts/graphify.mjs unpack code-maps.tar
+        run: node infra/scripts/graphify.mjs unpack code-maps.tar
       - name: Publish
         env:
           CODE_MAPS_TOKEN: ${{ github.token }}
-        run: node scripts/graphify.mjs publish
+        run: node infra/scripts/graphify.mjs publish

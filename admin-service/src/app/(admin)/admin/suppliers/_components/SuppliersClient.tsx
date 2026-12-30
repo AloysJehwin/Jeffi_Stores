@@ -11,6 +11,7 @@ import { ap } from '@/lib/shared/admin-path'
 import { tabHref } from '@/lib/admin/filter-url'
 import { SUPPLIER_FIELDS, SUPPLIER_LIST_PRESET } from '@/lib/filters/fields/suppliers'
 import SuppliersOverview from './SuppliersOverview'
+import SupplierShipments from './SupplierShipments'
 import SuppliersTab from './SuppliersTab'
 import PageDrafts, { DraftsTabLabel } from '@/components/admin/drafts/PageDrafts'
 
@@ -51,7 +52,7 @@ export default function SuppliersClient() {
         />
         </div>
         <ListBusy nav={false} busy={tabPending}>
-          {tab === 'overview' ? <div data-tour="suppliers.overview"><SuppliersOverview /></div> : tab === 'drafts' ? <PageDrafts type="supplier" /> : <SuppliersTab />}
+          {tab === 'overview' ? <div data-tour="suppliers.overview" className="space-y-4"><SupplierShipments /><SuppliersOverview /></div> : tab === 'drafts' ? <PageDrafts type="supplier" /> : <SuppliersTab />}
         </ListBusy>
       </div>
     </TabActionsHost>

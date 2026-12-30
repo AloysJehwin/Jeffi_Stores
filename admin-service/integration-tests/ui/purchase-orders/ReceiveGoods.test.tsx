@@ -30,6 +30,7 @@ beforeEach(() => {
       if (url.endsWith('/receive')) received(JSON.parse(String(init?.body)))
       if (url.includes('/receive/draft')) return answer({ draft })
       if (url.includes('/shelving/warehouses')) return answer({ warehouses: [{ id: 'w1', name: 'Main hall', code: 'MH' }] })
+      if (url.endsWith(`/inventory/po/${PO}/shipments`)) return answer({ status: 'sent', today: '2026-12-30', shipments: [], lines: [] })
       if (url.includes(`/inventory/po/${PO}`)) return answer({ purchase_order: { id: PO, po_number: 'PO-1', status: 'sent', supplier_name: 'Paper Mill' }, items, grns: [] })
       return answer({ purchase_orders: [], locations: [], categories: [], total: 0 })
     })

@@ -1,5 +1,5 @@
 --
--- The controller's owner inbox (controller-service/src/lib/owner-support, docs/CONTROLLER_SUPPORT.md): store owners'
+-- The controller's owner inbox (controller-service/src/lib/owner-support, infra/docs/CONTROLLER_SUPPORT.md): store owners'
 -- conversations with the platform team, keyed by owner and store. Sources: the flagship's ecom WhatsApp number, mail
 -- to help@reply.<domain>, and the Help chat in the ecom dashboard. Replies go back over the channel the owner last used.
 --

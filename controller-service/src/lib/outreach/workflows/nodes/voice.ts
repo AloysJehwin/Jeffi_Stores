@@ -150,7 +150,7 @@ const withMemory = (instruction: string | undefined, memory: string): string | u
 }
 
 /**
- * What a call binds before it dials or answers (docs/plans/WORKFLOW_BUILDER_NODES.md): the attached AI Agent and speech
+ * What a call binds before it dials or answers (infra/docs/plans/WORKFLOW_BUILDER_NODES.md): the attached AI Agent and speech
  * engines, the agent's memory, and the call config the job is made from, the agent's fields laid over the call's own
  * (older calls kept them on the call). The tools are bound now: the media socket needs them the moment the call connects.
  */

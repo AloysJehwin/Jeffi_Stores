@@ -1,4 +1,4 @@
--- admin-service: tables. Load order comes from scripts/db-files.mjs.
+-- admin-service: tables. Load order comes from infra/scripts/db-files.mjs.
 
 --
 -- Name: delhivery_pickup_requests; Type: TABLE; Schema: public; Owner: -
@@ -159,7 +159,7 @@ CREATE TABLE public.orders (
     paid_at timestamp with time zone,
     -- How it was paid, where that differs from the order's terms (payment_mode); NULL = its payment says, or the terms.
     paid_via character varying(50),
-    -- A sale abroad of an Indian store (packages/gst export.ts): 'lut' = without tax under a letter of undertaking,
+    -- A sale abroad of an Indian store (infra/shared/gst export.ts): 'lut' = without tax under a letter of undertaking,
     -- 'igst' = with IGST; NULL = no export.
     export_type text,
     -- The number of that letter, so the invoice of an earlier year keeps it.

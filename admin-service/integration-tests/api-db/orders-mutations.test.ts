@@ -4,8 +4,8 @@
 // Real authenticateAdmin → resolveSession → hasScope chain; real UPDATE / audit side-effects verified back
 // against the DB. Covered: [id] PATCH (notes), [id]/payment-status PATCH, [id]/entitlements POST (validation).
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest'
-import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeAdminSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { makeAdminSession, apiRequest, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 describe.skipIf(!API_DB_ENABLED)('admin orders mutation API (real DB)', () => {
   let db: typeof import('@/lib/shared/db')

@@ -7,7 +7,7 @@ import { updateStudioSession } from '@controller/lib/site-studio/sessions'
 
 export const dynamic = 'force-dynamic'
 
-// Before a page changed by hand in the visual editor is designed again, the owner's choice (docs/plans/SITE_EDITOR_PLAN.md
+// Before a page changed by hand in the visual editor is designed again, the owner's choice (infra/docs/plans/SITE_EDITOR_PLAN.md
 // phase 4). Body: { page, keep }. Keep: the words on the page now go into the brief (StudioBrief.keepWords), which the
 // section writer reuses where they fit; start fresh: they come out. Returns how many words were kept.
 

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import { readerLocale } from '../../../../packages/store-core/tests/helpers/next-intl'
+import { readerLocale } from '../../../../infra/shared/store-core/tests/helpers/next-intl'
 import { asAdmin, asMember } from '../_support'
 
 const push = vi.fn()

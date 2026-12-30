@@ -1,4 +1,4 @@
-"""Client for the AI gateway's realtime voice socket (docs/plans/AI_GATEWAY_REALTIME.md §2, Live).
+"""Client for the AI gateway's realtime voice socket (infra/docs/plans/AI_GATEWAY_REALTIME.md §2, Live).
 
 GET /v1/ws/live?provider=&model=&namespace=platform with the gateway token as a Bearer header (never in the URL), then
 `start` -> `ready`. Up: binary PCM16LE at inputRate, JSON text / tool_result / audio_end / close. Down: binary PCM16LE

@@ -9,7 +9,7 @@ import { buildRunning, saveStudioPage } from '@controller/lib/site-studio/sessio
 
 export const dynamic = 'force-dynamic'
 
-// The visual editor (docs/plans/SITE_EDITOR_PLAN.md) on a Showcase's page, while site_settings site_editor_enabled is
+// The visual editor (infra/docs/plans/SITE_EDITOR_PLAN.md) on a Showcase's page, while site_settings site_editor_enabled is
 // on. The session is the request's (`?product=showcase&site=`), so each site edits its own.
 // GET ?check=1: { enabled }. GET: { doc }, the page with its code sections as v2 trees.
 // PUT { doc }: saves the page. Every tree is printed and compiled again (compileCodeProps), and the page must keep

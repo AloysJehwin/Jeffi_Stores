@@ -3,8 +3,8 @@
 // DB-backed API test (jeffi_test tier) — customer tags. GET read-scope, POST/DELETE write-scope,
 // real customer_tags writes (query the table back), validation (empty tag → 400, missing param → 400).
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeAdminSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { makeAdminSession, apiRequest, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 describe.skipIf(!API_DB_ENABLED)('admin customers/[id]/tags API (real DB)', () => {
   let GET: (req: any, ctx: any) => Promise<Response>

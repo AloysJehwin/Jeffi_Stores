@@ -1,4 +1,4 @@
--- messaging-service: platform-only constraints (flagship DB only, never a store tenant's). Load order comes from scripts/db-files.mjs.
+-- messaging-service: platform-only constraints (flagship DB only, never a store tenant's). Load order comes from infra/scripts/db-files.mjs.
 
 ALTER TABLE ONLY public.short_link ADD CONSTRAINT short_link_pkey PRIMARY KEY (code);
 ALTER TABLE ONLY public.short_link ADD CONSTRAINT short_link_kind_check CHECK (kind IN ('image','page','product'));

@@ -12,8 +12,8 @@ name: Jeffi Stores Pipeline
 #         ├→ UI kit, Service API · service, Test ratchets, Conventions
 #         └→ Images (9, release only, after Lint and Type check)
 #
-# Init decides what a PR touches (scripts/affected.mjs: files to apps and services, store-core through
-# scripts/component-owners.json). A push to main, workflow_dispatch and the nightly schedule run everything; a card
+# Init decides what a PR touches (infra/scripts/affected.mjs: files to apps and services, store-core through
+# infra/scripts/component-owners.json). A push to main, workflow_dispatch and the nightly schedule run everything; a card
 # for an unaffected app is skipped, which Checks passed accepts on a PR (a release needs every job green).
 #
 # Release (push to main, or workflow_dispatch with deploy=true): Checks passed waits for the one approval, then:
@@ -31,10 +31,10 @@ name: Jeffi Stores Pipeline
 #                                                                      Release · AWS · razer ───────┘   (the LLM box's host services)
 #   Mobile · Android (when the merge touched mobile-service/client) beside the DB card, after the approval.
 #
-# Two lanes, by two repository variables (deploy/azure/cutover/README.md flips both in its azure-live step):
+# Two lanes, by two repository variables (infra/deploy/azure/cutover/README.md flips both in its azure-live step):
 #   FLAGSHIP_CLOUD unset or aws (before the cutover): the AWS lane above. With AZURE_TARGET=true the Azure lane also
 #     runs, on standby: DB · Azure · flagship ─→ Deploy · Azure · prepare ─→ Release · Azure · <service>, rendered from
-#     deploy/k8s/overlays/azure-standby (the cron runner, messaging, documents and voice at 0), no stores.
+#     infra/deploy/k8s/overlays/azure-standby (the cron runner, messaging, documents and voice at 0), no stores.
 #   FLAGSHIP_CLOUD=azure (after it; needs AZURE_TARGET=true): the Azure lane is the release, stores included:
 #     DB · Azure · flagship + tenants ─→ Deploy · Azure · prepare ─→ Release · Azure · <service> ─→ CloudFront ─→ Post.
 #     Every AWS job is skipped: that cluster stays frozen and its RDS is the pre-cutover copy. So is razer: its path
@@ -47,7 +47,7 @@ name: Jeffi Stores Pipeline
 # One DB stage: the flagship (jeffi_stores, the platform set: schema diff, control-plane diff, plan seed,
 # manual.sql, then migrations) and every store tenant's own database (the tenant set: the schema fan-out, then the tenant
 # migrations, in a one-off Job from the release's controller image) side by side, each schema before its
-# migrations (deploy/k8s/db/release-db.sh --flagship | --tenants). The schema is additive, so it lands while the old
+# migrations (infra/deploy/k8s/db/release-db.sh --flagship | --tenants). The schema is additive, so it lands while the old
 # code runs. Deploy · AWS · prepare brings jeffi/store up to date, stops if the core can't fit the flagship's store pods
 # and applies what the services share (with the release images new stores get). Then one job per service, side by
 # side, each smoke-testing its own service: a platform service rolls its one deployment; a store service rolls the
@@ -90,7 +90,7 @@ env:
   # One heap ceiling for every Node step (tests, type checks, builds); runners have 16 GB.
   NODE_OPTIONS: --max-old-space-size=12288
   DRY_FLAG: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '--dry-run' || '' }}
-  # The deploy scripts read it (deploy/k8s/db/lib.sh): aws renders Azure on standby and keeps AWS; azure the reverse.
+  # The deploy scripts read it (infra/deploy/k8s/db/lib.sh): aws renders Azure on standby and keeps AWS; azure the reverse.
   FLAGSHIP_CLOUD: ${{ vars.FLAGSHIP_CLOUD || 'aws' }}
 
 jobs:
@@ -126,7 +126,7 @@ jobs:
           full='{"apps":["controller","storefront","admin","business","showcase"],"services":["messaging","documents","public-api","mobile","ai-gateway","ocr","voice","store-core"],"all":true}'
           out=$full
           if [ "$EVENT" = pull_request ]; then
-            out=$(node scripts/affected.mjs "$BASE" HEAD) || { echo "::warning::scripts/affected.mjs failed; running everything"; out=$full; }
+            out=$(node infra/scripts/affected.mjs "$BASE" HEAD) || { echo "::warning::infra/scripts/affected.mjs failed; running everything"; out=$full; }
           fi
           echo "$out"
           {
@@ -145,7 +145,7 @@ jobs:
         run: |
           set -euo pipefail
           missing=0
-          for f in $(grep -ohE '(\.github/scripts|deploy)/[A-Za-z0-9_./-]+\.sh' .github/workflows/*.yml | sort -u); do
+          for f in $(grep -ohE '(\.github/scripts|infra/deploy)/[A-Za-z0-9_./-]+\.sh' .github/workflows/*.yml | sort -u); do
             [ -f "$f" ] || { echo "::error::$f is referenced by a workflow but not committed"; missing=1; }
           done
           exit $missing
@@ -162,12 +162,12 @@ jobs:
         if: steps.mode.outputs.release == 'true'
         run: |
           set -euo pipefail
-          tag=$(bash deploy/k8s/bootstrap/image-tag.sh)
+          tag=$(bash infra/deploy/k8s/bootstrap/image-tag.sh)
           live=$(curl -fsS --max-time 15 https://jeffistores.in/api/health | sed -nE 's/.*"commit":"([0-9a-f]+)".*/\1/p' || true)
           {
             echo "## Release $tag (HEAD ${GITHUB_SHA::8})"; echo
             if [ -n "$live" ] && git cat-file -e "$live^{commit}" 2>/dev/null; then
-              schema=$(git diff --name-only "$live..HEAD" -- ':(glob)**/database/**' scripts/db-files.mjs deploy/schema-diff.sh deploy/k8s/db/manual.sql ':(glob,exclude)**/database/migrations/**' ':(glob,exclude)**/database/legacy/**')
+              schema=$(git diff --name-only "$live..HEAD" -- ':(glob)**/database/**' infra/scripts/db-files.mjs infra/deploy/schema-diff.sh infra/deploy/k8s/db/manual.sql ':(glob,exclude)**/database/migrations/**' ':(glob,exclude)**/database/legacy/**')
               migrations=$(git diff --name-only "$live..HEAD" -- ':(glob)**/database/migrations/**')
               echo "Live: \`$live\`. Commits since:"; echo
               git log --max-count=60 --format='- %h %s' "$live..HEAD" # no pipe: head would SIGPIPE git log under pipefail
@@ -213,15 +213,15 @@ jobs:
           - { app: admin, run: npx next lint admin-service }
           - { app: business, run: npx next lint business-service }
           - { app: showcase, run: npx next lint showcase-service }
-          - { app: store-core, run: npx next lint controller-service --dir ../packages/store-core/src }
-          - { app: messaging, run: npx eslint --no-eslintrc -c .eslintrc.services.cjs --ext .ts messaging-service/src }
-          - { app: documents, run: npx eslint --no-eslintrc -c .eslintrc.services.cjs --ext .ts document-service/src }
-          - { app: public-api, run: npx eslint --no-eslintrc -c .eslintrc.services.cjs --ext .ts public-api-service/src }
-          - { app: mobile, run: npx eslint --no-eslintrc -c .eslintrc.services.cjs --ext .ts mobile-service/src }
-          - { app: ai-gateway, run: npx eslint --no-eslintrc -c .eslintrc.services.cjs --ext .ts ai-platform/gateway/src ai-platform/sdk }
+          - { app: store-core, run: npx next lint controller-service --dir ../infra/shared/store-core/src }
+          - { app: messaging, run: npx eslint --no-eslintrc -c infra/.eslintrc.services.cjs --ext .ts messaging-service/src }
+          - { app: documents, run: npx eslint --no-eslintrc -c infra/.eslintrc.services.cjs --ext .ts document-service/src }
+          - { app: public-api, run: npx eslint --no-eslintrc -c infra/.eslintrc.services.cjs --ext .ts public-api-service/src }
+          - { app: mobile, run: npx eslint --no-eslintrc -c infra/.eslintrc.services.cjs --ext .ts mobile-service/src }
+          - { app: ai-gateway, run: npx eslint --no-eslintrc -c infra/.eslintrc.services.cjs --ext .ts ai-gateway-service/gateway/src ai-gateway-service/sdk }
           # The CLI's route manifest matches the route handlers; every route test mirrors a route.
           - { app: api-manifest, run: npm run cli:check }
-          - { app: api-test-mirror, run: node scripts/check-api-test-mirror.mjs }
+          - { app: api-test-mirror, run: node infra/scripts/check-api-test-mirror.mjs }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: { persist-credentials: false }
@@ -236,20 +236,20 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Each Next app with its tests; store-core also checks scripts/ and deploy/. Together they are root `tsc`.
+          # Each Next app with its tests; store-core also checks infra/scripts/ and infra/deploy/. Together they are root `tsc`.
           - { app: controller, run: npx tsc --noEmit -p controller-service/tsconfig.typecheck.json }
           - { app: storefront, run: npx tsc --noEmit -p storefront-service/tsconfig.typecheck.json }
           - { app: admin, run: npx tsc --noEmit -p admin-service/tsconfig.typecheck.json }
           - { app: business, run: npx tsc --noEmit -p business-service/tsconfig.typecheck.json }
           - { app: showcase, run: npx tsc --noEmit -p showcase-service/tsconfig.typecheck.json }
-          - { app: store-core, run: npx tsc --noEmit -p packages/store-core/tsconfig.typecheck.json }
+          - { app: store-core, run: npx tsc --noEmit -p infra/shared/store-core/tsconfig.typecheck.json }
           - { app: messaging, run: npm --prefix messaging-service run typecheck }
           - { app: documents, run: npm --prefix document-service run typecheck }
           - { app: public-api, run: npm --prefix public-api-service run typecheck }
           - { app: mobile, run: npm --prefix mobile-service run typecheck }
-          - { app: ai-gateway, install: npm --prefix ai-platform ci, run: npm --prefix ai-platform run typecheck }
+          - { app: ai-gateway, install: npm --prefix ai-gateway-service ci, run: npm --prefix ai-gateway-service run typecheck }
           - { app: mobile-app, node: 22, install: npm --prefix mobile-service/client ci, run: npm --prefix mobile-service/client run typecheck }
-          - { app: cli, run: npx tsc --noEmit -p packages/cli/tsconfig.json }
+          - { app: cli, run: npx tsc --noEmit -p infra/shared/cli/tsconfig.json }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: { persist-credentials: false }
@@ -280,13 +280,13 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: 20 }
       # Every lockfile stays clean, whatever the change: an advisory outside the allowlist fails the run.
-      - name: npm audit (root, ai-platform, mobile app)
-        run: node scripts/audit-gate.mjs
+      - name: npm audit (root, ai-gateway-service, mobile app)
+        run: node infra/scripts/audit-gate.mjs
       # GHSA-rr9w-vmjp-9cg9: Pillow ImageMath int division/modulo crash, no fixed release (13.0.0 is latest); nothing here calls ImageMath. Drop when Pillow ships a fix (review 2027-01-06).
       - name: pip-audit (PaddleOCR)
-        run: pipx run pip-audit==2.10.1 --requirement ai-platform/paddleocr/requirements.txt --no-deps --disable-pip --progress-spinner off --ignore-vuln GHSA-rr9w-vmjp-9cg9
+        run: pipx run pip-audit==2.10.1 --requirement ocr-service/requirements.txt --no-deps --disable-pip --progress-spinner off --ignore-vuln GHSA-rr9w-vmjp-9cg9
       - name: pip-audit (translation)
-        run: pipx run pip-audit==2.10.1 --requirement ai-platform/translate/requirements.txt --requirement ai-platform/translate/requirements-nodeps.txt --no-deps --disable-pip --progress-spinner off
+        run: pipx run pip-audit==2.10.1 --requirement translate-service/requirements.txt --requirement translate-service/requirements-nodeps.txt --no-deps --disable-pip --progress-spinner off
       - name: pip-audit (voice-service)
         run: pipx run pip-audit==2.10.1 --requirement voice-service/requirements.txt --no-deps --disable-pip --progress-spinner off --ignore-vuln GHSA-rr9w-vmjp-9cg9
 
@@ -335,7 +335,7 @@ jobs:
           - { app: documents, run: npm --prefix document-service test -- --coverage }
           - { app: public-api, run: npm --prefix public-api-service test -- --coverage }
           - { app: mobile, run: npm --prefix mobile-service test -- --coverage }
-          - { app: ai-gateway, install: npm --prefix ai-platform ci, run: npm --prefix ai-platform test -- --coverage }
+          - { app: ai-gateway, install: npm --prefix ai-gateway-service ci, run: npm --prefix ai-gateway-service test -- --coverage }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: { persist-credentials: false }
@@ -343,7 +343,7 @@ jobs:
         with:
           install: ${{ matrix.install }}
       - if: matrix.part
-        run: npx vitest run --project ${{ matrix.part }} --passWithNoTests --coverage --reporter=default --reporter=blob --outputFile.blob=.vitest-reports/${{ matrix.part }}.json
+        run: npx vitest run --config infra/vitest.config.ts --project ${{ matrix.part }} --passWithNoTests --coverage --reporter=default --reporter=blob --outputFile.blob=.vitest-reports/${{ matrix.part }}.json
         env:
           VITEST_PART: '1'
       - if: matrix.part
@@ -370,7 +370,7 @@ jobs:
           pattern: vitest-*
           path: .vitest-reports
           merge-multiple: true
-      - run: npx vitest run --merge-reports --coverage
+      - run: npx vitest run --config infra/vitest.config.ts --merge-reports --coverage
 
   integration:
     name: Integration tests · ${{ matrix.app }}
@@ -392,7 +392,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: { persist-credentials: false }
       - uses: ./.github/actions/node-setup
-      - run: npx vitest run --config vitest.integration.config.ts --project ${{ matrix.app }} --passWithNoTests
+      - run: npx vitest run --config infra/vitest.integration.config.ts --project ${{ matrix.app }} --passWithNoTests
 
   api-db-tests:
     name: API tests (real DB) · ${{ matrix.app }}
@@ -405,7 +405,7 @@ jobs:
         app: ${{ fromJSON(needs.init.outputs.apidb) }}
     services:
       postgres:
-        image: pgvector/pgvector:pg16 # database/extensions.sql needs vector
+        image: pgvector/pgvector:pg16 # admin-service/database/extensions.sql needs vector
         env:
           POSTGRES_USER: jeffi
           POSTGRES_PASSWORD: jeffi
@@ -428,7 +428,7 @@ jobs:
       - name: Schema into jeffi_test (platform + control-plane sets, manifest order)
         run: |
           set -uo pipefail
-          for f in $(node scripts/db-files.mjs platform) $(node scripts/db-files.mjs control-plane); do
+          for f in $(node infra/scripts/db-files.mjs platform) $(node infra/scripts/db-files.mjs control-plane); do
             psql "$DATABASE_URL" -q -f "$f" >/dev/null 2>"$RUNNER_TEMP/psql.err" || echo "::warning::$f: $(head -c 300 "$RUNNER_TEMP/psql.err")"
           done
           psql "$DATABASE_URL" -Atc "SELECT 1 FROM products, orders, cart_items, users, auth_sessions LIMIT 1" >/dev/null
@@ -437,9 +437,9 @@ jobs:
         run: npm run check:sql
       - name: The release's database steps get past live traffic
         if: matrix.app == fromJSON(needs.init.outputs.apidb)[0]
-        run: APPLY_PLAN_DB="$DATABASE_URL" node --test deploy/k8s/db/release-db.test.mjs
+        run: APPLY_PLAN_DB="$DATABASE_URL" node --test infra/deploy/k8s/db/release-db.test.mjs
       - name: Seed test fixtures
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f scripts/seed-test-db.sql
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f infra/scripts/seed-test-db.sql
       - run: npm run test:db -- --project ${{ matrix.app }} --passWithNoTests
 
   # Both database stages of the next release on a copy of what is live (its schema files, made-up rows, pages going
@@ -464,11 +464,11 @@ jobs:
         run: |
           live=$(curl -fsS --max-time 15 https://jeffistores.in/api/health | sed -nE 's/.*"commit":"([0-9a-f]+)".*/\1/p' || true)
           git cat-file -e "$live^{commit}" 2>/dev/null || { echo "::notice::The live shop did not name its commit, so this starts from main"; live=origin/main; }
-          bash deploy/k8s/db/upgrade-check.sh "$live"
+          bash infra/deploy/k8s/db/upgrade-check.sh "$live"
 
   # Each Next app is built once and its browser specs run against `next start` of that same build (a Postgres seeded
   # like the API tier). An app with no <app>-service/ui-tests specs only builds. Ports: storefront 3010, admin 3011,
-  # business 3012, controller 3013, showcase 3014 (scripts/dev-router.ts DEV_PORTS).
+  # business 3012, controller 3013, showcase 3014 (infra/scripts/dev-router.ts DEV_PORTS).
   browser:
     name: Build + browser · ${{ matrix.app }}
     runs-on: ubuntu-latest
@@ -496,7 +496,7 @@ jobs:
       UI_BASE_URL: http://localhost:${{ matrix.port }}
       NEXT_PUBLIC_APP_URL: http://localhost:${{ matrix.port }}
       SKIP_DB_CHECK: true
-      CONTROLLER_OWNER_EMAILS: apitest-admin@jeffi.test # the seeded administrator (scripts/seed-test-db.sql) may use controller.localhost
+      CONTROLLER_OWNER_EMAILS: apitest-admin@jeffi.test # the seeded administrator (infra/scripts/seed-test-db.sql) may use controller.localhost
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: { persist-credentials: false }
@@ -510,7 +510,7 @@ jobs:
         run: npm run build:${{ matrix.app }}
         env:
           NEXT_BUILD_CHECKS: 'off' # lint and typecheck ran above; doing them again here took the admin build past the runner's 16 GB
-          # As the image build (deploy/next-app.Dockerfile): with webpack's cache the controller outgrows the runner.
+          # As the image build (infra/deploy/next-app.Dockerfile): with webpack's cache the controller outgrows the runner.
           NEXT_BUILD_CACHE: 'off'
           NODE_OPTIONS: --max-old-space-size=8192
           NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ secrets.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}
@@ -523,10 +523,10 @@ jobs:
         name: Schema + seed jeffi_test
         run: |
           set -uo pipefail
-          for f in $(node scripts/db-files.mjs platform) $(node scripts/db-files.mjs control-plane); do
+          for f in $(node infra/scripts/db-files.mjs platform) $(node infra/scripts/db-files.mjs control-plane); do
             psql "$DATABASE_URL" -q -f "$f" >/dev/null 2>"$RUNNER_TEMP/psql.err" || echo "::warning::$f: $(head -c 300 "$RUNNER_TEMP/psql.err")"
           done
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f scripts/seed-test-db.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f infra/scripts/seed-test-db.sql
       - if: steps.specs.outputs.has == 'true'
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
@@ -546,7 +546,7 @@ jobs:
           [ "$code" != 000 ] || { tail -50 app.log; exit 1; }
           npm run test:ui || { rc=$?; tail -50 app.log; exit $rc; }
 
-  # The shared visible-page helper's own checks (tests/ui-kit): Chromium, no build.
+  # The shared visible-page helper's own checks (infra/tests/ui-kit): Chromium, no build.
   ui-kit:
     name: UI kit
     runs-on: ubuntu-latest
@@ -592,7 +592,7 @@ jobs:
           ok() { [ "$1" = success ] || { [ "$1" = skipped ] && [ "$rel" != true ]; }; }
           ok "$b" && ok "$k" || { echo "::error::UI tests (real browser): build + browser $b, UI kit $k"; exit 1; }
 
-  # The Fastify services' route tests (Fastify inject), and every route has one (scripts/check-service-routes.mjs).
+  # The Fastify services' route tests (Fastify inject), and every route has one (infra/scripts/check-service-routes.mjs).
   service-api:
     name: Service API · ${{ matrix.service }}
     runs-on: ubuntu-latest
@@ -628,9 +628,9 @@ jobs:
       - run: npm run check:component-tests
       - run: npm run check:route-tests
       - run: npm run check:theme-classes
-      - run: node scripts/component-owners.mjs --check
+      - run: node infra/scripts/component-owners.mjs --check
       - name: The component search index is current
-        run: node scripts/component-anchors.mjs --check
+        run: node infra/scripts/component-anchors.mjs --check
       - name: Every AI call goes through the AI gateway
         run: npm run check:ai-routing
       - run: npm run test:ai-routing
@@ -644,15 +644,15 @@ jobs:
       - name: Phone controls keep the one size
         run: npm run check:phone-controls && npm run test:phone-controls
       - name: Every scheduled job starts once, and no script leaves two starters or none
-        run: node --test deploy/cron-runner.test.mjs deploy/k8s/bootstrap/cron-scripts.test.mjs
+        run: node --test infra/deploy/cron-runner.test.mjs infra/deploy/k8s/bootstrap/cron-scripts.test.mjs
       - name: The managed Postgres scripts pick the right tier, roots and target, and the move's dry runs change nothing
-        run: node --test deploy/azure/postgres/apply.test.mjs deploy/k8s/db/target.test.mjs deploy/k8s/db/release-db.test.mjs deploy/azure/pg-managed/pg-managed.test.mjs
+        run: node --test infra/deploy/azure/postgres/apply.test.mjs infra/deploy/k8s/db/target.test.mjs infra/deploy/k8s/db/release-db.test.mjs infra/deploy/azure/pg-managed/pg-managed.test.mjs
       - name: A merged Jeffi-ERP contribution joins the open promotion, and races and conflicts lose nothing
-        run: node --test oss/tests/*.test.mjs
+        run: node --test infra/oss/tests/*.test.mjs
       - name: One code map per unit, published on code-maps, and never committed
-        run: node --test scripts/graphify.test.mjs
+        run: node --test infra/scripts/graphify.test.mjs
 
-  # docs/CODE_STYLE.md on the pull request's diff. The job succeeds without checking anything on other events, so a
+  # infra/docs/CODE_STYLE.md on the pull request's diff. The job succeeds without checking anything on other events, so a
   # release (which needs every job green) is not held by it.
   conventions:
     name: Conventions
@@ -678,7 +678,7 @@ jobs:
         run: |
           PR_TITLE=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json title --jq .title)
           export PR_TITLE
-          node scripts/check-conventions.mjs --ci
+          node infra/scripts/check-conventions.mjs --ci
 
   # Advisory (not in Checks passed): paddlepaddle and its tree are heavy to install; promote it once it has proven
   # reliable and quick.
@@ -696,10 +696,10 @@ jobs:
         with:
           python-version: '3.12'
           cache: pip
-          cache-dependency-path: ai-platform/paddleocr/requirements.txt
+          cache-dependency-path: ocr-service/requirements.txt
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgl1 libglib2.0-0 libgomp1
-      - run: pip install -r ai-platform/paddleocr/requirements.txt pytest
-      - run: pytest ai-platform/paddleocr/tests
+      - run: pip install -r ocr-service/requirements.txt pytest
+      - run: pytest ocr-service/tests
 
   # voice-service (Python): pure-logic and contract tests, everything mocked (no calls, no network).
   voice:
@@ -725,14 +725,14 @@ jobs:
     needs: [init, lint, typecheck, api-db-tests, test] # stage 3: after stage 2, whatever its result
     # Advisory: not in `checks`' needs and continue-on-error, so it never blocks a merge. Skipped on a release run (its
     # PR already ran it, and Post fails a release on any failed job). Promote it once it has proven reliable.
-    # Renders every site pack's pages at seven widths (tests/responsive, docs/SITE_BUILDER_PLAN.md §5), and the visual
-    # editor's page (free layers, converted blocks), with a CLS and LCP budget per page (docs/plans/SITE_EDITOR_PLAN.md).
+    # Renders every site pack's pages at seven widths (infra/tests/responsive, infra/docs/SITE_BUILDER_PLAN.md §5), and the visual
+    # editor's page (free layers, converted blocks), with a CLS and LCP budget per page (infra/docs/plans/SITE_EDITOR_PLAN.md).
     if: ${{ !cancelled() && needs.init.result == 'success' && needs.init.outputs.release != 'true' }}
     continue-on-error: true
     timeout-minutes: 60
     services:
       postgres:
-        image: pgvector/pgvector:pg16 # database/extensions.sql needs vector
+        image: pgvector/pgvector:pg16 # admin-service/database/extensions.sql needs vector
         env:
           POSTGRES_USER: jeffi
           POSTGRES_PASSWORD: jeffi
@@ -760,7 +760,7 @@ jobs:
       - name: Schema into the job's Postgres (platform and control-plane sets, manifest order)
         run: |
           set -uo pipefail
-          for f in $(node scripts/db-files.mjs platform) $(node scripts/db-files.mjs control-plane); do
+          for f in $(node infra/scripts/db-files.mjs platform) $(node infra/scripts/db-files.mjs control-plane); do
             psql "$DATABASE_URL" -q -f "$f" >/dev/null 2>"$RUNNER_TEMP/psql.err" || echo "::warning::$f: $(head -c 300 "$RUNNER_TEMP/psql.err")"
           done
           psql "$DATABASE_URL" -Atc "SELECT 1 FROM site_drafts, site_pages, site_settings, products LIMIT 1" >/dev/null
@@ -776,25 +776,25 @@ jobs:
         run: |
           npx next start storefront-service -p 3010 > storefront.log 2>&1 &
           npx next start business-service -p 3012 > business.log 2>&1 &
-          npx tsx scripts/dev-router.ts > router.log 2>&1 &
+          npx tsx infra/scripts/dev-router.ts > router.log 2>&1 &
           for i in $(seq 1 60); do curl -fsS -o /dev/null http://localhost:3000/ && break; sleep 2; done
           curl -fsS -o /dev/null http://localhost:3000/ || { tail -n 50 storefront.log router.log; exit 1; }
       - run: npm run sweep:responsive
       - name: Summary
         if: always()
         run: |
-          [ -f tests/responsive/output/summary.md ] && cat tests/responsive/output/summary.md >> "$GITHUB_STEP_SUMMARY"
+          [ -f infra/tests/responsive/output/summary.md ] && cat infra/tests/responsive/output/summary.md >> "$GITHUB_STEP_SUMMARY"
           tail -n 30 storefront.log business.log 2>/dev/null || true
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: responsive-sweep
           path: |
-            tests/responsive/output/summary.md
-            tests/responsive/output/summary.json
-            tests/responsive/output/findings.jsonl
-            tests/responsive/output/screenshots
-            tests/responsive/output/report
+            infra/tests/responsive/output/summary.md
+            infra/tests/responsive/output/summary.json
+            infra/tests/responsive/output/findings.jsonl
+            infra/tests/responsive/output/screenshots
+            infra/tests/responsive/output/report
           if-no-files-found: ignore
           retention-days: 14
 
@@ -803,9 +803,9 @@ jobs:
     runs-on: ubuntu-latest
     needs: [init, lint, typecheck, api-db-tests, test] # stage 3: after stage 2, whatever its result
     # Advisory, like the responsive sweep: not in `checks`' needs and continue-on-error, skipped on a release run.
-    # The visual editor in a real browser (docs/plans/SITE_EDITOR_PLAN.md phase 6): the canvas bridge on the storefront
+    # The visual editor in a real browser (infra/docs/plans/SITE_EDITOR_PLAN.md phase 6): the canvas bridge on the storefront
     # and the editor in the admin Site Builder, behind the dev router: the editor on admin.localhost:3000 frames the store
-    # on localhost:3000. tests/site-editor/seed.ts seeds jeffi_test (flag on, a draft, an admin session). Promote once reliable.
+    # on localhost:3000. infra/tests/site-editor/seed.ts seeds jeffi_test (flag on, a draft, an admin session). Promote once reliable.
     if: ${{ !cancelled() && needs.init.result == 'success' && needs.init.outputs.release != 'true' }}
     continue-on-error: true
     timeout-minutes: 45
@@ -832,7 +832,7 @@ jobs:
       SKIP_DB_CHECK: true
       UI_BASE_URL: http://localhost:3000
       SITE_EDITOR_E2E: '1'
-      # The AI spec's stand-in gateway (tests/site-editor/ai-mock.ts), which it starts on this port.
+      # The AI spec's stand-in gateway (infra/tests/site-editor/ai-mock.ts), which it starts on this port.
       AI_GATEWAY_URL: http://localhost:8098
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -841,10 +841,10 @@ jobs:
       - name: Schema + seed jeffi_test
         run: |
           set -uo pipefail
-          for f in $(node scripts/db-files.mjs platform) $(node scripts/db-files.mjs control-plane); do
+          for f in $(node infra/scripts/db-files.mjs platform) $(node infra/scripts/db-files.mjs control-plane); do
             psql "$DATABASE_URL" -q -f "$f" >/dev/null 2>"$RUNNER_TEMP/psql.err" || echo "::warning::$f: $(head -c 300 "$RUNNER_TEMP/psql.err")"
           done
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f scripts/seed-test-db.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f infra/scripts/seed-test-db.sql
       - run: npx playwright install --with-deps chromium
       - name: Build storefront and admin
         run: npm run build:storefront && npm run build:admin
@@ -857,10 +857,10 @@ jobs:
         run: |
           npx next start storefront-service -p 3010 > storefront.log 2>&1 &
           npx next start admin-service -p 3011 > admin.log 2>&1 &
-          npx tsx scripts/dev-router.ts > router.log 2>&1 &
+          npx tsx infra/scripts/dev-router.ts > router.log 2>&1 &
           for i in $(seq 1 60); do curl -fsS -o /dev/null http://localhost:3000/ && break; sleep 2; done
           curl -fsS -o /dev/null http://localhost:3000/ || { tail -n 50 storefront.log router.log; exit 1; }
-      - run: npx playwright test --config playwright.ui.config.ts storefront-service/ui-tests/site-editor admin-service/ui-tests/site-editor
+      - run: npx playwright test --config infra/playwright.ui.config.ts storefront-service/ui-tests/site-editor admin-service/ui-tests/site-editor
       - name: Logs
         if: failure()
         run: tail -n 60 storefront.log admin.log router.log 2>/dev/null || true
@@ -868,7 +868,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: site-editor-e2e
-          path: tests/ui-output/test-results
+          path: infra/tests/ui-output/test-results
           if-no-files-found: ignore
           retention-days: 7
 
@@ -883,11 +883,11 @@ jobs:
         include:
           # The Next apps build in Build + browser; the services run their TypeScript directly, so their build is the
           # image (arm64 like production, not pushed). The service caches are shared with the release Images stage.
-          - { app: messaging, args: -f deploy/services.Dockerfile --target messaging . }
-          - { app: documents, args: -f deploy/services.Dockerfile --target documents . }
-          - { app: public-api, args: -f deploy/services.Dockerfile --target public-api . }
-          - { app: mobile, args: -f deploy/services.Dockerfile --target mobile . }
-          - { app: ai-gateway, args: -f ai-platform/gateway/Dockerfile ai-platform }
+          - { app: messaging, args: -f infra/deploy/services.Dockerfile --target messaging . }
+          - { app: documents, args: -f infra/deploy/services.Dockerfile --target documents . }
+          - { app: public-api, args: -f infra/deploy/services.Dockerfile --target public-api . }
+          - { app: mobile, args: -f infra/deploy/services.Dockerfile --target mobile . }
+          - { app: ai-gateway, args: -f ai-gateway-service/gateway/Dockerfile ai-gateway-service }
           - { app: voice, args: -f voice-service/Dockerfile . }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -923,12 +923,12 @@ jobs:
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
       - uses: crazy-max/ghaction-github-runtime@3cb05d89e1f492524af3d41a1c98c83bc3025124 # v3.1.0 (exposes the cache endpoint buildx's gha cache needs)
       - id: tag
-        run: echo "tag=$(bash deploy/k8s/bootstrap/image-tag.sh)" >> "$GITHUB_OUTPUT"
+        run: echo "tag=$(bash infra/deploy/k8s/bootstrap/image-tag.sh)" >> "$GITHUB_OUTPUT"
       - name: Build and push (skipped when the tag already exists)
         env:
           BUILDX_CACHE_ARGS: --cache-from type=gha,scope=${{ matrix.service }} --cache-to type=gha,mode=max,scope=${{ matrix.service }}
           NEXT_PUBLIC_ENABLE_ONDEVICE_SUMMARY: ${{ vars.NEXT_PUBLIC_ENABLE_ONDEVICE_SUMMARY }}
-        run: bash deploy/k8s/bootstrap/build-push-ecr.sh "${{ matrix.service }}" "${{ steps.tag.outputs.tag }}"
+        run: bash infra/deploy/k8s/bootstrap/build-push-ecr.sh "${{ matrix.service }}" "${{ steps.tag.outputs.tag }}"
 
   checks:
     name: Checks passed
@@ -961,8 +961,8 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: { fetch-depth: 0, persist-credentials: false } # origin/production and its history
       - if: needs.init.outputs.release == 'true'
-        name: This release carries every live hotfix (production; docs/HOTFIX.md)
-        run: bash deploy/k8s/hotfix/carried.sh HEAD origin/production
+        name: This release carries every live hotfix (production; infra/docs/HOTFIX.md)
+        run: bash infra/deploy/k8s/hotfix/carried.sh HEAD origin/production
       - name: Approved for release
         if: needs.init.outputs.release == 'true'
         run: echo "Approved ${GITHUB_SHA::8} ${{ env.DRY_FLAG }}"
@@ -999,15 +999,15 @@ jobs:
       - uses: ./.github/actions/release-setup
         with: { role-arn: "${{ secrets.AWS_ROLE_ARN }}", kubeconfig-b64: "${{ secrets.KUBECONFIG_B64 }}" }
       - name: Schema · ${{ matrix.db == 'flagship' && 'jeffi_stores (platform set diff, control-plane diff, plan seed, manual.sql)' || 'every store database (tenant set, in the release controller image)' }}
-        run: bash deploy/k8s/db/release-db.sh --${{ matrix.db }} --schema --yes ${{ env.DRY_FLAG }}
+        run: bash infra/deploy/k8s/db/release-db.sh --${{ matrix.db }} --schema --yes ${{ env.DRY_FLAG }}
       - name: Migrations · ${{ matrix.db == 'flagship' && 'pending files on jeffi_stores' || 'pending tenant-set files on every store database' }}
-        run: bash deploy/k8s/db/release-db.sh --${{ matrix.db }} --migrations --yes ${{ env.DRY_FLAG }}
+        run: bash infra/deploy/k8s/db/release-db.sh --${{ matrix.db }} --migrations --yes ${{ env.DRY_FLAG }}
       - if: always()
         uses: ./.github/actions/db-report
         with: { name: "db-aws-${{ matrix.db }}" }
 
-  # The databases on Azure (docs/plans/AZURE_MOVE_AND_AI_GATEWAY_PLAN.md). Off until AZURE_TARGET=true. Postgres is
-  # reached through a kubectl port-forward over the tailnet (the k8s API), app_user's password read from Key Vault (deploy/k8s/db/lib.sh).
+  # The databases on Azure (infra/docs/plans/AZURE_MOVE_AND_AI_GATEWAY_PLAN.md). Off until AZURE_TARGET=true. Postgres is
+  # reached through a kubectl port-forward over the tailnet (the k8s API), app_user's password read from Key Vault (infra/deploy/k8s/db/lib.sh).
   # Before the cutover only the flagship; with FLAGSHIP_CLOUD=azure also tenants, the fan-out Job in the Azure cluster
   # (the stores rejoined it at the cutover).
   db-azure:
@@ -1034,9 +1034,9 @@ jobs:
           ts-oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           kubeconfig-b64: ${{ secrets.KUBECONFIG_AZURE_B64 }}
       - name: Schema · ${{ matrix.db == 'flagship' && 'jeffi_stores on Azure Postgres (platform set diff, control-plane diff, plan seed, manual.sql)' || 'every store database (tenant set, the release controller image in the Azure cluster)' }}
-        run: bash deploy/k8s/db/release-db.sh --${{ matrix.db }} --schema --yes --cloud=azure ${{ env.DRY_FLAG }}
+        run: bash infra/deploy/k8s/db/release-db.sh --${{ matrix.db }} --schema --yes --cloud=azure ${{ env.DRY_FLAG }}
       - name: Migrations · ${{ matrix.db == 'flagship' && 'pending files on jeffi_stores (Azure)' || 'pending tenant-set files on every store database (Azure)' }}
-        run: bash deploy/k8s/db/release-db.sh --${{ matrix.db }} --migrations --yes --cloud=azure ${{ env.DRY_FLAG }}
+        run: bash infra/deploy/k8s/db/release-db.sh --${{ matrix.db }} --migrations --yes --cloud=azure ${{ env.DRY_FLAG }}
       - if: always()
         uses: ./.github/actions/db-report
         with: { name: "db-azure-${{ matrix.db }}" }
@@ -1055,11 +1055,11 @@ jobs:
       - uses: ./.github/actions/release-setup
         with: { role-arn: "${{ secrets.AWS_ROLE_ARN }}", kubeconfig-b64: "${{ secrets.KUBECONFIG_B64 }}" }
       - name: jeffi/store from jeffi/production, without the control-plane keys (prints no values)
-        run: bash deploy/k8s/bootstrap/store-secret.sh ${{ env.DRY_FLAG }}
+        run: bash infra/deploy/k8s/bootstrap/store-secret.sh ${{ env.DRY_FLAG }}
       - name: jeffi/production/build matches jeffi/production's NEXT_PUBLIC_* keys (warns only; prints no values)
-        run: bash deploy/k8s/bootstrap/build-secret.sh --check
+        run: bash infra/deploy/k8s/bootstrap/build-secret.sh --check
       - name: Room on the core, the ECR pull secret, and what the services share (namespaces, edge, Redis, RBAC, config, release images)
-        run: bash deploy/k8s/bootstrap/rollout.sh "$TAG" platform prep ${{ env.DRY_FLAG }}
+        run: bash infra/deploy/k8s/bootstrap/rollout.sh "$TAG" platform prep ${{ env.DRY_FLAG }}
 
   # Off once FLAGSHIP_CLOUD=azure (the whole matrix, razer too: razer-release.sh goes through the AWS core).
   release-aws:
@@ -1096,27 +1096,27 @@ jobs:
       # storefront, admin and business run the release (their jobs apply them); the routes and the cron runner come with it.
       - if: matrix.kind != 'razer'
         name: Flagship ${{ matrix.service }} at the release tag${{ matrix.service == 'controller' && ', with the platform routes and the cron runner' || '' }}
-        run: bash deploy/k8s/bootstrap/rollout.sh "$TAG" platform ${{ matrix.service }} ${{ env.DRY_FLAG }}
+        run: bash infra/deploy/k8s/bootstrap/rollout.sh "$TAG" platform ${{ matrix.service }} ${{ env.DRY_FLAG }}
       - if: matrix.kind != 'razer'
         name: Smoke · flagship ${{ matrix.service }}
-        run: bash deploy/k8s/bootstrap/smoke.sh "${TAG#local-}" ${{ matrix.service }} flagship ${{ env.DRY_FLAG }}
+        run: bash infra/deploy/k8s/bootstrap/smoke.sh "${TAG#local-}" ${{ matrix.service }} flagship ${{ env.DRY_FLAG }}
       - if: matrix.service == 'controller'
         name: Every store's namespace, routes and config; a store still on the old all-in-one app moves onto its own services
-        run: bash deploy/k8s/bootstrap/rollout.sh "$TAG" stores shared ${{ env.DRY_FLAG }}
+        run: bash infra/deploy/k8s/bootstrap/rollout.sh "$TAG" stores shared ${{ env.DRY_FLAG }}
       # The stores are re-applied by the release's controller, so a store service's stores wait for that job.
       - if: matrix.kind == 'store'
         uses: ./.github/actions/wait-for-job
         with: { job: "Release · AWS · controller", timeout-minutes: "90" }
       - if: matrix.kind == 'store'
         name: Every store's ${{ matrix.service }} at the release tag (a store without one is skipped)
-        run: bash deploy/k8s/bootstrap/rollout.sh "$TAG" stores ${{ matrix.service }} ${{ env.DRY_FLAG }}
+        run: bash infra/deploy/k8s/bootstrap/rollout.sh "$TAG" stores ${{ matrix.service }} ${{ env.DRY_FLAG }}
       - if: matrix.kind == 'store'
         name: Smoke · stores' ${{ matrix.service }}
-        run: bash deploy/k8s/bootstrap/smoke.sh "${TAG#local-}" ${{ matrix.service }} tenants ${{ env.DRY_FLAG }}
+        run: bash infra/deploy/k8s/bootstrap/smoke.sh "${TAG#local-}" ${{ matrix.service }} tenants ${{ env.DRY_FLAG }}
       - if: matrix.service == 'messaging'
         name: Templates · catalog (new catalog templates, email content for unedited copies, WhatsApp {{brand_name}} bodies; in the new messaging pod)
-        run: bash deploy/k8s/db/50-seeds.sh ${{ env.DRY_FLAG }}
-      # Post-deploy browser smoke (tests/post-deploy/<service>.spec.ts, read-only). Advisory for the first week: a
+        run: bash infra/deploy/k8s/db/50-seeds.sh ${{ env.DRY_FLAG }}
+      # Post-deploy browser smoke (infra/tests/post-deploy/<service>.spec.ts, read-only). Advisory for the first week: a
       # failure here never fails the release. Only a service with a public host and a spec runs it (the admin host
       # is not publicly reachable, and messaging and documents have none).
       - id: postdeploy
@@ -1132,9 +1132,9 @@ jobs:
             mobile) url=https://mobile.jeffistores.in/ ;;
             *) url= ;;
           esac
-          # public-api and mobile share tests/post-deploy/services.spec.ts (URL from PUBLIC_API_URL / MOBILE_URL).
+          # public-api and mobile share infra/tests/post-deploy/services.spec.ts (URL from PUBLIC_API_URL / MOBILE_URL).
           spec=${{ matrix.service }}; case $spec in public-api|mobile) spec=services ;; esac
-          [ -f "tests/post-deploy/$spec.spec.ts" ] || url=
+          [ -f "infra/tests/post-deploy/$spec.spec.ts" ] || url=
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "spec=$spec" >> "$GITHUB_OUTPUT"
       - if: steps.postdeploy.outputs.url != ''
@@ -1150,7 +1150,7 @@ jobs:
           LIVE_URL: ${{ steps.postdeploy.outputs.url }}
           PUBLIC_API_URL: ${{ matrix.service == 'public-api' && steps.postdeploy.outputs.url || '' }}
           MOBILE_URL: ${{ matrix.service == 'mobile' && steps.postdeploy.outputs.url || '' }}
-        run: npx playwright test -c playwright.post-deploy.config.ts tests/post-deploy/${{ steps.postdeploy.outputs.spec }}.spec.ts
+        run: npx playwright test -c infra/playwright.post-deploy.config.ts infra/tests/post-deploy/${{ steps.postdeploy.outputs.spec }}.spec.ts
       - if: matrix.kind == 'razer'
         uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
         with:
@@ -1158,13 +1158,13 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
       - if: matrix.kind == 'razer'
         name: Build and roll out PaddleOCR on the Razer box (SSM → core → Tailscale)
-        run: bash deploy/k8s/bootstrap/razer-release.sh "$GITHUB_SHA" ${{ env.DRY_FLAG }}
+        run: bash infra/deploy/k8s/bootstrap/razer-release.sh "$GITHUB_SHA" ${{ env.DRY_FLAG }}
       - if: matrix.kind == 'razer'
         name: Smoke · Razer LLM service (Ollama, the image server and PaddleOCR from the core, the way the gateway reaches them)
-        run: bash deploy/k8s/bootstrap/razer-release.sh smoke
+        run: bash infra/deploy/k8s/bootstrap/razer-release.sh smoke
 
   # The platform on the Azure core (JEFFI_CLOUD=azure): what the services share first (namespaces, edge, Redis, RBAC,
-  # config, the tenant edge's Traefik), then each service. Rendered from deploy/k8s/overlays/azure-standby until
+  # config, the tenant edge's Traefik), then each service. Rendered from infra/deploy/k8s/overlays/azure-standby until
   # FLAGSHIP_CLOUD=azure, from overlays/azure after it. The cluster is reached over the tailnet. Off until AZURE_TARGET=true.
   deploy-prep-azure:
     name: Deploy · Azure · prepare
@@ -1188,7 +1188,7 @@ jobs:
       # The Azure controller copies jeffi-store into each store's namespace; the deploy identity reads the vault only.
       - if: vars.FLAGSHIP_CLOUD == 'azure'
         name: jeffi-store matches jeffi-production without the control-plane keys, in Key Vault (warns only; prints no values)
-        run: bash deploy/k8s/bootstrap/store-secret.sh --check
+        run: bash infra/deploy/k8s/bootstrap/store-secret.sh --check
       - if: vars.FLAGSHIP_CLOUD == 'azure'
         uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
         with:
@@ -1196,11 +1196,11 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
       - if: vars.FLAGSHIP_CLOUD == 'azure'
         name: jeffi/production/build matches jeffi/production's NEXT_PUBLIC_* keys (warns only; prints no values)
-        run: bash deploy/k8s/bootstrap/build-secret.sh --check
+        run: bash infra/deploy/k8s/bootstrap/build-secret.sh --check
       - name: Room on the Azure core, the ECR pull secret, and what the services share
-        run: bash deploy/k8s/bootstrap/rollout.sh "$TAG" platform prep ${{ env.DRY_FLAG }}
+        run: bash infra/deploy/k8s/bootstrap/rollout.sh "$TAG" platform prep ${{ env.DRY_FLAG }}
 
-  # The platform's services on the Azure core (docs/plans/AZURE_MOVE_AND_AI_GATEWAY_PLAN.md), as release-aws does on AWS.
+  # The platform's services on the Azure core (infra/docs/plans/AZURE_MOVE_AND_AI_GATEWAY_PLAN.md), as release-aws does on AWS.
   # Before the cutover only the flagship's deployments, on standby (no stores: they are in the AWS cluster). With
   # FLAGSHIP_CLOUD=azure the stores too (controller: stores shared; each store service: stores <service> after
   # it), the template seed and the post-deploy smoke. Until the DNS cutover, AZURE_INGRESS_IP (the core's public IP) has
@@ -1241,24 +1241,24 @@ jobs:
           ts-oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           kubeconfig-b64: ${{ secrets.KUBECONFIG_AZURE_B64 }}
       - name: Flagship ${{ matrix.service }} at the release tag (Azure)${{ matrix.service == 'controller' && ', with the platform routes and the cron runner' || '' }}
-        run: bash deploy/k8s/bootstrap/rollout.sh "$TAG" platform ${{ matrix.service }} ${{ env.DRY_FLAG }}
+        run: bash infra/deploy/k8s/bootstrap/rollout.sh "$TAG" platform ${{ matrix.service }} ${{ env.DRY_FLAG }}
       - name: Smoke · flagship ${{ matrix.service }} (Azure)
-        run: bash deploy/k8s/bootstrap/smoke.sh "${TAG#local-}" ${{ matrix.service }} flagship ${{ env.DRY_FLAG }}
+        run: bash infra/deploy/k8s/bootstrap/smoke.sh "${TAG#local-}" ${{ matrix.service }} flagship ${{ env.DRY_FLAG }}
       - if: matrix.service == 'controller' && vars.FLAGSHIP_CLOUD == 'azure'
         name: Every store's namespace, routes and config; a store still on the old all-in-one app moves onto its own services (Azure)
-        run: bash deploy/k8s/bootstrap/rollout.sh "$TAG" stores shared ${{ env.DRY_FLAG }}
+        run: bash infra/deploy/k8s/bootstrap/rollout.sh "$TAG" stores shared ${{ env.DRY_FLAG }}
       - if: matrix.kind == 'store' && vars.FLAGSHIP_CLOUD == 'azure'
         uses: ./.github/actions/wait-for-job
         with: { job: "Release · Azure · controller", timeout-minutes: "90" }
       - if: matrix.kind == 'store' && vars.FLAGSHIP_CLOUD == 'azure'
         name: Every store's ${{ matrix.service }} at the release tag (a store without one is skipped; Azure)
-        run: bash deploy/k8s/bootstrap/rollout.sh "$TAG" stores ${{ matrix.service }} ${{ env.DRY_FLAG }}
+        run: bash infra/deploy/k8s/bootstrap/rollout.sh "$TAG" stores ${{ matrix.service }} ${{ env.DRY_FLAG }}
       - if: matrix.kind == 'store' && vars.FLAGSHIP_CLOUD == 'azure'
         name: Smoke · stores' ${{ matrix.service }} (Azure)
-        run: bash deploy/k8s/bootstrap/smoke.sh "${TAG#local-}" ${{ matrix.service }} tenants ${{ env.DRY_FLAG }}
+        run: bash infra/deploy/k8s/bootstrap/smoke.sh "${TAG#local-}" ${{ matrix.service }} tenants ${{ env.DRY_FLAG }}
       - if: matrix.service == 'messaging' && vars.FLAGSHIP_CLOUD == 'azure'
         name: Templates · catalog (new catalog templates, email content for unedited copies, WhatsApp {{brand_name}} bodies; in the new messaging pod)
-        run: bash deploy/k8s/db/50-seeds.sh ${{ env.DRY_FLAG }}
+        run: bash infra/deploy/k8s/db/50-seeds.sh ${{ env.DRY_FLAG }}
       # Post-deploy browser smoke against the live hosts, as in release-aws (advisory); only once DNS points at Azure.
       - id: postdeploy
         if: vars.FLAGSHIP_CLOUD == 'azure' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run)
@@ -1274,7 +1274,7 @@ jobs:
             *) url= ;;
           esac
           spec=${{ matrix.service }}; case $spec in public-api|mobile) spec=services ;; esac
-          [ -f "tests/post-deploy/$spec.spec.ts" ] || url=
+          [ -f "infra/tests/post-deploy/$spec.spec.ts" ] || url=
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "spec=$spec" >> "$GITHUB_OUTPUT"
       - if: steps.postdeploy.outputs.url != ''
@@ -1290,7 +1290,7 @@ jobs:
           LIVE_URL: ${{ steps.postdeploy.outputs.url }}
           PUBLIC_API_URL: ${{ matrix.service == 'public-api' && steps.postdeploy.outputs.url || '' }}
           MOBILE_URL: ${{ matrix.service == 'mobile' && steps.postdeploy.outputs.url || '' }}
-        run: npx playwright test -c playwright.post-deploy.config.ts tests/post-deploy/${{ steps.postdeploy.outputs.spec }}.spec.ts
+        run: npx playwright test -c infra/playwright.post-deploy.config.ts infra/tests/post-deploy/${{ steps.postdeploy.outputs.spec }}.spec.ts
 
   # After the flagship's lane (AWS, or Azure once FLAGSHIP_CLOUD=azure); a service that failed does not hold it back.
   # CloudFront stays on AWS either way: the deploy role, no cluster.

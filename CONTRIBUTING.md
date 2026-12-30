@@ -20,7 +20,7 @@ npm run setup
 npm run dev:profile admin
 ```
 
-[docs/LOCAL_DEVELOPMENT.md](docs/LOCAL_DEVELOPMENT.md) covers the fast clone, credentials, run profiles and
+[infra/docs/LOCAL_DEVELOPMENT.md](infra/docs/LOCAL_DEVELOPMENT.md) covers the fast clone, credentials, run profiles and
 troubleshooting.
 
 Useful scripts:
@@ -37,13 +37,13 @@ Useful scripts:
 ## Database changes
 
 The schema lives in split, `pg_dump`-style files in the `database/` folder of the service that owns each table
-(`docs/DATABASE_OWNERSHIP.md`):
+(`infra/docs/DATABASE_OWNERSHIP.md`):
 
 - tables in a topic file under `tables/` (`admin-service/database/tables/catalog.sql`, ...),
 - primary keys, CHECK constraints and sequence owners in that service's `constraints.sql`,
 - foreign keys in its `foreign-keys.sql`, indexes in its `indexes.sql`.
 
-`scripts/db-files.mjs` lists the files in load order and the schema pipeline applies them. Do not add migration
+`infra/scripts/db-files.mjs` lists the files in load order and the schema pipeline applies them. Do not add migration
 files for new tables.
 
 ## Pull requests

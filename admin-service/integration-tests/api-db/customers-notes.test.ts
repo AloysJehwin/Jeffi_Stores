@@ -4,8 +4,8 @@
 // customer_notes writes, scope gate, validation (empty note → 400, bad order ref → 400),
 // PATCH share toggle (404 for unknown note), DELETE.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeAdminSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { makeAdminSession, apiRequest, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 describe.skipIf(!API_DB_ENABLED)('admin customers/[id]/notes API (real DB)', () => {
   let GET: (req: any, ctx: any) => Promise<Response>

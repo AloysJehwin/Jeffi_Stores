@@ -1,6 +1,6 @@
 # voice-service: Outreach's real-time calls (Pipecat: Exotel/Twilio media stream -> Sarvam or Azure STT -> Claude -> Sarvam or
 # Azure TTS) on :8080. Built from the repo root like the other service images:
-#   bash deploy/k8s/bootstrap/build-push-ecr.sh voice <tag>
+#   bash infra/deploy/k8s/bootstrap/build-push-ecr.sh voice <tag>
 #   docker buildx build --platform linux/arm64 -f voice-service/Dockerfile .
 # Silero VAD and Smart Turn ship as ONNX files inside pipecat; nothing is downloaded at runtime.
 FROM python:3.12.16-slim-bookworm
@@ -28,7 +28,7 @@ RUN pip install -r requirements.txt && pip freeze
 
 COPY voice-service/src ./src
 # The fixed lines (phrases.py reads them at import, so the check below fails without them).
-COPY packages/i18n/messages ./packages/i18n/messages
+COPY infra/shared/i18n/messages ./infra/shared/i18n/messages
 USER 10001
 # Imports the app and loads both ONNX models once: a broken install fails the build here, never on a live call.
 RUN python -c "import voice_service.app, voice_service.pipeline; \

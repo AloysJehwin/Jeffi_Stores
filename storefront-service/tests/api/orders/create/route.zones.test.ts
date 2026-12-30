@@ -71,7 +71,7 @@ vi.mock('@/lib/orders/placement', async importOriginal => ({
 // The reader's language: English unless a test sets another.
 const intl = vi.hoisted(() => ({ locale: 'en' }))
 vi.mock('next-intl/server', async () => ({
-  ...(await import('../../../../../packages/store-core/tests/helpers/next-intl')).server,
+  ...(await import('../../../../../infra/shared/store-core/tests/helpers/next-intl')).server,
   getLocale: async () => intl.locale,
 }))
 

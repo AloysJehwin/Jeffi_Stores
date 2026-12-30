@@ -5,7 +5,7 @@ import { outreachPool } from './db'
 // with the terminal event (calls.py usage_report). It is priced at our cost from ai_price_list, stored on the call,
 // added to the contact's agent run (spend and turns, like a WhatsApp turn) and logged to ai_usage (feature
 // outreach_call) so Billing → Profitability sees it. Telephony is separate: costs/call-prices.ts fills cost_paise.
-// A Gemini Live call reports its gateway units instead (`live`, docs/plans/AI_GATEWAY_REALTIME.md "Metering live sessions").
+// A Gemini Live call reports its gateway units instead (`live`, infra/docs/plans/AI_GATEWAY_REALTIME.md "Metering live sessions").
 
 export interface LiveUnit {
   capability: 'text' | 'audio'

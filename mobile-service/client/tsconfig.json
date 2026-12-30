@@ -7,7 +7,7 @@
         "./src/*"
       ],
       "@jeffi/i18n": [
-        "../../packages/i18n/src/index.ts"
+        "../../infra/shared/i18n/src/index.ts"
       ],
       "use-intl": [
         "./node_modules/use-intl"

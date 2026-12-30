@@ -3,7 +3,7 @@ import { TENANT_DB_NAME, nodeDbHost, withTenantAdminPool } from './tenant-admin-
 import { getOrCreateTenantDbAppPassword } from './tenant-db-secret'
 
 // jeffi_app: the login a store's pods use on its own Postgres. Rows only, no schema changes (the flagship's
-// deploy/k8s/db/app-roles.sql, without the scenario reader). The admin `jeffi` creates tables, so its future
+// infra/deploy/k8s/db/app-roles.sql, without the scenario reader). The admin `jeffi` creates tables, so its future
 // tables and sequences carry the grants.
 
 export const NODE_APP_USER = 'jeffi_app'

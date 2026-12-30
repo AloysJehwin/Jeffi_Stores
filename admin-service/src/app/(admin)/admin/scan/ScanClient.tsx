@@ -145,28 +145,31 @@ export default function ScanClient() {
 
   async function handleScanResult(text: string) {
     const trimmed = text.trim()
-    if (trimmed.startsWith('ORD-')) {
-      await lookupOrder(trimmed)
-    } else {
-      await lookupProduct(trimmed)
-    }
+    // Order numbers follow the store's own format (Site Controls › Numbers), so any code may be one: an order first, then a product.
+    const surelyOrder = trimmed.startsWith('ORD-')
+    if ((await lookupOrder(trimmed, !surelyOrder)) || surelyOrder) return
+    await lookupProduct(trimmed)
   }
 
-  async function lookupOrder(orderNumber: string) {
+  /** True once the code was answered as an order; `quiet`: a miss stays silent so the code can be tried as a product. */
+  async function lookupOrder(orderNumber: string, quiet = false): Promise<boolean> {
     setStage('looking_up')
     try {
       const res = await fetch(`/api/admin/orders/by-number?q=${encodeURIComponent(orderNumber.trim())}`)
       if (res.status === 404) {
-        setStage('not_found')
-        return
+        if (!quiet) setStage('not_found')
+        return false
       }
       if (!res.ok) throw new Error('Lookup failed')
       const data = await res.json()
       setOrder(data.order)
       setStage('found_order')
+      return true
     } catch {
+      if (quiet) return false
       setErrorMsg(t('scan.orderLookupFailed'))
       setStage('error')
+      return false
     }
   }
 

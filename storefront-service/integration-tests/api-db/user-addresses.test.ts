@@ -3,11 +3,11 @@
 // DB-backed API test (jeffi_test tier) — storefront /api/(public)/user/addresses (+ [id]).
 // Real customer session, real CRUD, real SQL side-effects and ownership/default guards.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
-import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeCustomerSession, apiRequest, cleanupRows, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { makeCustomerSession, apiRequest, cleanupRows, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 // The routes translate their messages; this tier has no setup file to stand in for next-intl.
-vi.mock('next-intl/server', async () => (await import('../../../packages/store-core/tests/helpers/next-intl')).server)
+vi.mock('next-intl/server', async () => (await import('../../../infra/shared/store-core/tests/helpers/next-intl')).server)
 
 describe.skipIf(!API_DB_ENABLED)('user addresses API (real DB)', () => {
   let db: typeof import('@/lib/shared/db')

@@ -1,4 +1,4 @@
-// The portal's surface shapes (docs/ECOM_PORTAL_SHAPES.md). A plain module, so server components and loading states
+// The portal's surface shapes (infra/docs/ECOM_PORTAL_SHAPES.md). A plain module, so server components and loading states
 // can use them too.
 
 /** A card: the one framed surface of a page. */

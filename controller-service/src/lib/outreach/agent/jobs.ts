@@ -12,7 +12,7 @@ import { resolveRefs } from './store/refs'
 import { askTheTeam, wantsCall } from './tools/team'
 import { PROGRAM_OF, REF_TYPES, type AgentAudience, type AgentRunRow, type JobContext, type JobRow, type JobSource, type JobStatus } from './types'
 
-// Jobs (docs/plans/OUTREACH_AGENTS.md §1): one task for one person. This file creates them, lists them and moves them
+// Jobs (infra/docs/plans/OUTREACH_AGENTS.md §1): one task for one person. This file creates them, lists them and moves them
 // through their life; the scheduler that starts them is runtime.ts runDueJobs. Plain SQL over outreach_jobs.
 
 export class JobError extends Error {

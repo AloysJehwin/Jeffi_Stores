@@ -17,7 +17,7 @@ export { ExecutionInputError }
 
 // Executions: one start of a workflow's published version for a set of subjects (workflow_executions). Test and
 // production run the same way; a test only takes 1 to 5 rows. A row is the workflow's inputs (the trigger's schema). Runs are created in batches by the cron (50 a tick),
-// so a list of thousands is fine; a test due now starts in the request. Plan: docs/plans/WORKFLOWS_PLATFORM.md.
+// so a list of thousands is fine; a test due now starts in the request. Plan: infra/docs/plans/WORKFLOWS_PLATFORM.md.
 
 export const EXECUTION_MODES = ['test', 'production'] as const
 export type ExecutionMode = (typeof EXECUTION_MODES)[number]

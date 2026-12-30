@@ -1,7 +1,7 @@
 import { api } from './client'
 import type { Product } from '../types'
 import type { CardProduct } from '../types/home'
-import type { SoldPack } from '../../../../packages/api-contracts/src/sold-as'
+import type { SoldPack } from '../../../../infra/shared/api-contracts/src/sold-as'
 
 /** A raw /api/products row: p.* plus categories, brands, product_images and the variant aggregates. */
 export type ProductRow = Product & Record<string, any>

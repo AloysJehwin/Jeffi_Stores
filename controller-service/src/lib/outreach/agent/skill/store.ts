@@ -7,6 +7,7 @@ import { BUILTIN_SKILLS, DEFAULT_SKILL_SLUG } from './builtin'
 import { SHOPPER_SKILLS } from './shopper-library'
 import { parseSkill } from './parse'
 import { validateSkill } from './validate'
+import { builtinNewer } from './builtin-drift'
 
 export class SkillError extends Error {
   constructor(message: string, public status: number, public validation?: SkillValidation) {
@@ -117,7 +118,7 @@ async function getSummary(id: string): Promise<SkillSummary | null> {
   return r.rows[0] ? toSummary(r.rows[0]) : null
 }
 
-export async function getSkillDetail(id: string): Promise<{ skill: SkillSummary; versions: SkillVersionRow[]; lists: { id: string; name: string; pinned_version_id: string | null }[] } | null> {
+export async function getSkillDetail(id: string): Promise<{ skill: SkillSummary; versions: SkillVersionRow[]; lists: { id: string; name: string; pinned_version_id: string | null }[]; builtinNewer: ReturnType<typeof builtinNewer> } | null> {
   const skill = await getSummary(id)
   if (!skill) return null
   const pool = outreachPool()
@@ -125,7 +126,8 @@ export async function getSkillDetail(id: string): Promise<{ skill: SkillSummary;
     pool.query(`SELECT * FROM outreach_skill_versions WHERE skill_id = $1 ORDER BY version DESC`, [id]),
     pool.query(`SELECT id, name, skill_version_id AS pinned_version_id FROM outreach_lists WHERE skill_id = $1 ORDER BY name`, [id]),
   ])
-  return { skill, versions: versions.rows.map(toVersion), lists: lists.rows }
+  const rows = versions.rows.map(toVersion)
+  return { skill, versions: rows, lists: lists.rows, builtinNewer: builtinNewer(skill.slug, rows.find(v => v.id === skill.current_version_id) ?? null) }
 }
 
 /** Validation as stored on a version: the parsed skill is dropped (the content already holds it). */

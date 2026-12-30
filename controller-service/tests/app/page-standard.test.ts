@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-// The admin page standard on the controller's pages (docs/plans/ADMIN_LAYOUT_STANDARD.md): every page loads with a
+// The admin page standard on the controller's pages (infra/docs/plans/ADMIN_LAYOUT_STANDARD.md): every page loads with a
 // shape of its own, not the bare root one, and a record's status stands below the header's actions (DetailHeader
 // `states`), never by its title. The period choice in the tab row has its own test in store-core.
 const SRC = path.resolve(__dirname, '../../src')

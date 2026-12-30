@@ -4,7 +4,7 @@ import { getShowcaseById, updateShowcase, type ShowcaseSiteRow } from '@/lib/sho
 import { SHOWCASE_PAGE_KEY, type ShowcaseBusiness, type ShowcaseContent, type ShowcaseFaq, type ShowcasePagePicture, type ShowcaseService } from '@/lib/showcase/types'
 import { bareFaqs, starterFaqs } from '@/lib/showcase/starter'
 import { controlPlanePool } from '@/lib/tenant-registry'
-import { left, siteFunded } from '@controller/lib/showcase-builder/budget'
+import { BUILD_STEP_INR, buildLeftOf, siteFunded } from '@controller/lib/showcase-builder/budget'
 import { recipeOf } from '@controller/lib/showcase-builder/design'
 import { firstDesign } from '@controller/lib/showcase-builder/pick'
 import { syncShowcaseStudio } from '@controller/lib/showcase-builder/studio'
@@ -15,6 +15,7 @@ import { factStatsOf, isFactStat, mergeStats, ownStatsIn, writeFactStats, writeR
 import { redraw } from './site-queue'
 import { wornTheme } from './sketch'
 import { clashes, categoryName, deriveProfession, photoQueries, sketchCopy, statLine } from './sketch-copy'
+import { kindInWords } from '@/lib/site/themes/showcase/trades'
 
 // What makes the sketch look finished while the call goes on: clean copy, services and numbers from what the owner said
 // (sketch-copy.ts), and pictures nothing waits for. Each place is searched in the stock libraries (two searches at a time), then gets a mood
@@ -39,15 +40,31 @@ export const AI_LIMIT_MS = 40_000
 export const AI_FEATURE = 'outreach_sketch_image'
 /** Per slot (hero, story, gallery): what the mood picture shows and its size. */
 const AI_SLOTS = [
-  { scene: 'the place and its atmosphere, wide', width: 1344, height: 768 },
+  { scene: 'what such a business offers, neatly arranged, wide', width: 1344, height: 768 },
   { scene: 'a close detail of the craft: tools, materials and textures', width: 768, height: 1024 },
-  { scene: 'the setting where clients enjoy the result, calm and inviting', width: 1024, height: 768 },
+  { scene: 'the finished result, calm and inviting', width: 1024, height: 768 },
 ]
+
+/** A made picture's description: its subject, never the business, which it does not show. */
+export const madeAlt = (subject: string) => {
+  const s = subject.split(',')[0].trim()
+  return (s[0]?.toUpperCase() ?? '') + s.slice(1)
+}
 
 const errText = (err: unknown) => ((err as Error)?.message || 'unknown error').slice(0, 300)
 
+// A site with no contact (the portal) counts its made pictures here; its budget is the hard limit across restarts.
+const madeHere = new Map<string, number>()
+
 /** Counts one picture against the site's cap (extra.sketchAi on the contact) before it is made; false when none is left, or it cannot be counted. */
-async function countMade(contactId: string): Promise<boolean> {
+async function countMade(contactId: string | null, siteId: string): Promise<boolean> {
+  if (!contactId) {
+    const n = madeHere.get(siteId) ?? 0
+    if (n >= AI_PICTURE_CAP) return false
+    if (madeHere.size > 1000) madeHere.clear()
+    madeHere.set(siteId, n + 1)
+    return true
+  }
   try {
     const r = await outreachPool().query(
       `UPDATE outreach_contacts SET extra = jsonb_set(COALESCE(extra, '{}'::jsonb), '{sketchAi}', jsonb_build_object('n', COALESCE((extra->'sketchAi'->>'n')::int, 0) + 1))
@@ -128,7 +145,7 @@ export interface PictureSearch {
 const imagesOf = (list: Stored) => JSON.stringify((list ?? []).map(p => p.image))
 
 /** Fills the sketch's picture places side by side, each on its own time limits, saving every picture as it lands. `have`: a list left half full, whose other places are filled. */
-export function searchPictures(siteId: string, plan: string[][], ctx: { contactId: string; kind: string; city?: string | null }, have: ShowcasePagePicture[] = []): PictureSearch {
+export function searchPictures(siteId: string, plan: string[][], ctx: { contactId: string | null; kind: string; city?: string | null; subjects?: readonly string[] }, have: ShowcasePagePicture[] = []): PictureSearch {
   const warn = (what: string) => (err: unknown) => console.warn(`[outreach-build] sketch ${what} for ${siteId}: ${errText(err)}`)
   const got: (ShowcasePagePicture | null)[] = SLOTS.map(() => null)
   const used = new Set<string>()
@@ -181,22 +198,24 @@ export function searchPictures(siteId: string, plan: string[][], ctx: { contactI
   const make = async (i: number) => {
     const slot = AI_SLOTS[i]
     // Counted only while the site's budget can pay for it.
-    if (!slot || taken || !funds() || !(await countMade(ctx.contactId))) return
+    if (!slot || taken || !funds() || !(await countMade(ctx.contactId, siteId))) return
+    const subject = ctx.subjects?.[i] ?? slot.scene
     const picture = pictureFor({
       stock: null,
       ai: {
-        prompt: `A mood photograph for the website of a ${ctx.kind} in ${where}: ${slot.scene}. No people's faces, no text, no logos, no brand names, no watermarks.`,
+        prompt: `A photograph for the website of a ${ctx.kind} in ${where}: ${subject}. No people's faces, no text, no logos, no brand names, no watermarks.`,
         negativePrompt: 'text, letters, watermark, logo, brand, faces, people, distorted hands',
         width: slot.width,
         height: slot.height,
         feature: AI_FEATURE,
-        quality: 'draft',
+        // The opening's picture at standard quality (about Rs 3), the others at draft (about Rs 0.70).
+        quality: i === 0 ? 'standard' : 'draft',
         ref: `outreach-sketch:${siteId}`,
         skipGallery: true,
       },
       aiAllowed: funds,
     })
-    await within(picture.then(p => (p ? put(i, { image: p.url, ai: true, sketch: true }) : undefined)).catch(warn('picture not made')), AI_LIMIT_MS)
+    await within(picture.then(p => (p ? put(i, { image: p.url, alt: madeAlt(subject).slice(0, 120), ai: true, sketch: true }) : undefined)).catch(warn('picture not made')), AI_LIMIT_MS)
   }
 
   const first = SLOTS.map((_, i) => (got[i] ? Promise.resolve() : find(i, plan[i] ?? plan[0])))
@@ -223,10 +242,11 @@ export function searchPictures(siteId: string, plan: string[][], ctx: { contactI
   }
 }
 
-/** fn on what is left of the site's budget; with none left it runs unfunded, so the places take stock photos only. */
+/** fn on what is left of the build's limit (made pictures at most BUILD_STEP_INR.pictures); with none left it runs unfunded, so the places take stock photos only. */
 async function onSiteBudget<T>(siteId: string, fn: () => Promise<T>): Promise<T> {
   const site = await getShowcaseById(siteId).catch(() => null)
-  return site && (await left(site).catch(() => 0)) > 0 ? siteFunded(site, fn) : fn()
+  const session = site ? await getStudioSession(site.ownerId, 'showcase', site.id).catch(() => null) : null
+  return site && buildLeftOf(session) > 0 ? siteFunded(site, fn, BUILD_STEP_INR.pictures, { build: true }) : fn()
 }
 
 /** The searches of this process per site: the one under way, and how often the same thing was looked for. */
@@ -247,7 +267,7 @@ export async function dropSketchPhotos(siteId: string): Promise<void> {
   )
 }
 
-type PictureContact = { id: string; category: string | null; city: string | null }
+type PictureContact = { id: string | null; category: string | null; city: string | null }
 
 /** Starts looking for the sketch's pictures, or gives the search under way. Null when it has them, there is nothing to look for, or (unless `again`) this was just tried. */
 export function startPictures(site: ShowcaseSiteRow, brief: StoredBrief, contact: PictureContact, again = false): PictureSearch | null {
@@ -261,12 +281,13 @@ export function startPictures(site: ShowcaseSiteRow, brief: StoredBrief, contact
   const tries = was?.key === key ? was.tries : 0
   if (!again && tries && (tries >= MAX_TRIES || Date.now() - was!.at < RETRY_AFTER_MS)) return null
   if (searches.size > 1000) searches.clear()
-  const now = searchPictures(site.id, plan, { contactId: contact.id, kind: kindName(contact.category, brief.whatTheyDo), city: contact.city ?? site.business.city }, have)
+  const kind = kindInWords(brief.whatTheyDo) ?? kindInWords(categoryName(contact.category))
+  const now = searchPictures(site.id, plan, { contactId: contact.id, kind: kindName(contact.category, brief.whatTheyDo), city: contact.city ?? site.business.city, subjects: kind?.subjects }, have)
   const mine = { key, tries: tries + 1, at: Date.now(), now: now as PictureSearch | null }
   searches.set(site.id, mine)
   void now.done.finally(() => (mine.now = null))
   // The page takes the pictures in the versions that show them: once the stock ones are in, again at the end.
-  void now.stock.then(() => redraw(site.id)).then(() => now.done).then(() => redraw(site.id))
+  void now.stock.then(() => redraw(site.id)).then(() => now.done).then(() => redraw(site.id)).catch(err => console.warn(`[outreach-build] page not drawn again with its pictures for ${site.id}: ${errText(err)}`))
   return now
 }
 
@@ -374,4 +395,19 @@ export async function findPhotos(site: ShowcaseSiteRow, brief: StoredBrief, cont
   if (!search) return { searched: false, coming: 0 }
   await search.stock
   return { searched: true, coming: search.empty() }
+}
+
+/**
+ * The default pictures of a site that has none, from its own details: the same search as a call's sketch, for a site
+ * made in the portal. A search that ends with no picture at all is said loudly, never left silent: the page then
+ * shows the design's drawn sign, and the build's checks report it (qa.ts).
+ */
+export function sitePictures(site: ShowcaseSiteRow): PictureSearch | null {
+  const brief = { whatTheyDo: site.business.profession || (site.content.services ?? []).map(s => s.title).join(', ') } as StoredBrief
+  const search = startPictures(site, brief, { id: null, category: site.business.profession || site.business.name, city: site.business.city ?? null })
+  void search?.done.then(async () => {
+    const now = await getShowcaseById(site.id).catch(() => null)
+    if (now && !(now.content.pictures ?? []).some(p => p.image)) console.error(`[showcase] site ${site.id} has no picture after its search: stock and made pictures both failed`)
+  })
+  return search
 }

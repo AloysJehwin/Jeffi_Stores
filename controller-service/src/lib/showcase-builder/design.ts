@@ -3,15 +3,18 @@ import { googleFontsHref, normalizeTheme, type PageDoc, type ThemeTokens } from 
 import { cleanContent } from '@/lib/showcase/clean'
 import { getShowcaseById, updateShowcase, type ShowcaseSiteRow } from '@/lib/showcase/store'
 import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
-import { cleanWords, fitWord, isTrade, tradeOf, wordSpec, wordsView, WORD_KEYS, type Trade, type WordKey } from '@/lib/showcase/words'
+import { cleanWords, fitWord, freshPage, freshReading, isTrade, READING, tradeOf, wordSpec, wordsView, WORD_KEYS, type Trade, type WordKey } from '@/lib/showcase/words'
 import type { DesignDirection } from '@/lib/site/studio'
 import { uiStyle } from '@/lib/site/studio/ui-styles'
 import {
   designFits,
   designPage,
   designSections,
+  FULL_PAGE,
   isSectionKind,
   KEPT_KINDS,
+  kindOfBusiness,
+  lookFit,
   needsOf,
   showcaseDesign,
   showcaseDesigns,
@@ -25,6 +28,7 @@ import {
   type SectionVersion,
   type ShowcaseDesign,
   type ShowcaseDesignState,
+  type TradeKind,
 } from '@/lib/site/themes/showcase'
 import { LOOK_PALETTES, lookPalette, lookTokens } from '@/lib/site/themes/showcase/palettes'
 import { buildRunning, updateStudioSession, type StudioSession } from '@controller/lib/site-studio/sessions'
@@ -125,7 +129,13 @@ export function recipeFor(now: DesignRecipe | null, designId: string, colours?: 
 /** What the business has of what a section can need, from what its page would show. */
 export const whatItHas = (site: Pick<ShowcaseSiteRow, 'business' | 'content'>): Need[] => needsOf(site.business, site.content)
 
-export const siteTrade = (site: Pick<ShowcaseSiteRow, 'business' | 'content'>): Trade => tradeOf(site.business.profession, site.content.services)
+/** The site's trade as its page reads it; `fresh` for a page about to be drawn (the current reading). */
+export const siteTrade = (site: Pick<ShowcaseSiteRow, 'business' | 'content'>, fresh = freshReading(site.content.words)): Trade =>
+  tradeOf(site.business.profession, site.content.services, fresh)
+
+/** The kind of business (trades.ts) the site's own facts name: its profession, services and name, else its trade's nearest. */
+export const businessKind = (site: Pick<ShowcaseSiteRow, 'business' | 'content'>): TradeKind =>
+  kindOfBusiness({ category: site.business.profession, services: (site.content.services ?? []).map(s => s.title), name: site.business.name }, siteTrade(site, true))
 
 const abroad = (site: Pick<ShowcaseSiteRow, 'country'>) => !!site.country && site.country !== 'IN'
 
@@ -188,29 +198,33 @@ async function drawCustom(site: ShowcaseSiteRow, recipe: DesignRecipe): Promise<
   return { page: rev.page, theme, direction }
 }
 
-/** The page a recipe draws over the site's details, its theme and the studio direction that keeps the recipe. */
-export async function drawDesign(site: ShowcaseSiteRow, recipe: DesignRecipe): Promise<Drawn | null> {
+/**
+ * The page a recipe draws over the site's details, its theme and the studio direction that keeps the recipe. `fresh`
+ * for a design newly chosen (or a page drawn so before): a full page with the mark. Without it the sections of the
+ * pages drawn before, so a page live today never gains sections by itself.
+ */
+export async function drawDesign(site: ShowcaseSiteRow, recipe: DesignRecipe, fresh = false): Promise<Drawn | null> {
   if (recipe.id.startsWith(CUSTOM_DESIGN)) return drawCustom(site, recipe)
   const design = showcaseDesign(recipe.id)
   if (!design) return null
   const has = whatItHas(site)
-  const page = await designPage(design.id, { has, use: recipe.use, hide: recipe.hide, india: !abroad(site) })
+  const page = await designPage(design.id, { has, use: recipe.use, hide: recipe.hide, ...(fresh ? { fill: FULL_PAGE } : {}), india: !abroad(site) })
   if (!page) return null
-  const direction = designDirection(design, recipe.colours, { ...recipe, trade: siteTrade(site), has: needs(has) })
+  const direction = designDirection(design, recipe.colours, { ...recipe, trade: siteTrade(site, fresh || undefined), has: needs(has) })
   const order = byOrder(page.order, id => versionOf(page.blocks[id])?.kind, recipe.order)
-  return { page: { ...page, order }, theme: direction.theme, direction }
+  return { page: { ...page, order, ...(fresh ? { settings: { ...page.settings, reading: READING } } : {}) }, theme: direction.theme, direction }
 }
 
 const NO_DESIGN: DesignResult = { ok: false, status: 409, error: 'Pick a design first.', code: 'no_design' }
 const BUSY: DesignResult = { ok: false, status: 409, error: 'Your page is being made. Wait for it to finish first.', code: 'running' }
 
 /** The recipe drawn and saved on the studio; a draft site takes the page at once (its preview link shows it). */
-export async function wearDesign(site: ShowcaseSiteRow, session: StudioSession, recipe: DesignRecipe): Promise<DesignResult> {
+export async function wearDesign(site: ShowcaseSiteRow, session: StudioSession, recipe: DesignRecipe, fresh = freshPage(session.pages?.[SHOWCASE_PAGE_KEY])): Promise<DesignResult> {
   if (buildRunning(session)) return BUSY
   const was = recipeOf(session)?.id ?? ''
   // A paid design already worn is not drawn again: its row takes the owner's edits only when it leaves the studio.
   if (recipe.id.startsWith(CUSTOM_DESIGN) && was === recipe.id) return { ok: true, site, session }
-  const drawn = await drawDesign(site, recipe)
+  const drawn = await drawDesign(site, recipe, fresh)
   if (!drawn) return { ok: false, status: 422, error: 'That design could not be made for this site. Pick another.', code: 'not_drawn' }
   const saved = await updateStudioSession(session.id, {
     status: 'ready',
@@ -246,7 +260,7 @@ export async function chooseDesign(site: ShowcaseSiteRow, designId: string, o: {
   const session = await startShowcaseStudio(site.ownerId, site)
   const recipe = recipeFor(recipeOf(session), designId, o.colours)
   if (!recipe) return { ok: false, status: 404, error: 'That design does not exist.', code: 'no_such_design' }
-  return wearDesign(site, session, recipe)
+  return wearDesign(site, session, recipe, true)
 }
 
 async function worn(site: ShowcaseSiteRow): Promise<{ session: StudioSession; recipe: DesignRecipe; design: ShowcaseDesign } | null> {
@@ -330,7 +344,7 @@ function sectionRows(design: ShowcaseDesign, recipe: DesignRecipe, page: PageDoc
     if (v && !shown.has(v.kind)) shown.set(v.kind, { block: id, v })
   }
   const hidden = new Set(recipe.hide ?? [])
-  const rows = designSections(design, { has, use: recipe.use })
+  const rows = designSections(design, { has, use: recipe.use, fill: FULL_PAGE })
     .filter(v => shown.has(v.kind) || hidden.has(v.kind))
     .map(v => {
       const s = shown.get(v.kind)
@@ -341,8 +355,9 @@ function sectionRows(design: ShowcaseDesign, recipe: DesignRecipe, page: PageDoc
 }
 
 /** The designs to offer: the worn one first, then those made for the trade whose needs the business meets. */
-export function designChoices(trade: Trade, has: Need[], wornId?: string | null) {
-  const score = (d: ShowcaseDesign) => (d.id === wornId ? 100 : 0) + (d.trades.includes(trade) ? 4 : 0) + (designFits(d, has) ? 2 : 0)
+export function designChoices(trade: Trade, has: Need[], wornId?: string | null, kind?: TradeKind | null) {
+  // The looks that fit the kind of business first, then the trade's designs.
+  const score = (d: ShowcaseDesign) => (d.id === wornId ? 100 : 0) + (kind ? lookFit(kind, d.look) * 8 + (d.kinds?.includes(kind.id) ? 4 : 0) : 0) + (d.trades.includes(trade) ? 4 : 0) + (designFits(d, has) ? 2 : 0)
   return showcaseDesigns()
     .map((d, i) => ({ d, i, s: score(d) }))
     .sort((a, b) => b.s - a.s || a.i - b.i)
@@ -366,7 +381,7 @@ export function designState(site: ShowcaseSiteRow, session: StudioSession, aiLef
     written: WORD_KEYS.filter(k => !!own[k]),
     designs: [
       ...paid.map((o): DesignChoice => ({ id: o.id, name: 'Your own design', look: design?.look ?? 'glass', fits: true, own: { at: paid.length > 1 ? o.at : null } })),
-      ...designChoices(trade, has, recipe?.id),
+      ...designChoices(trade, has, recipe?.id, businessKind(site)),
     ],
     colours: design ? LOOK_PALETTES[design.look].map(p => ({ id: p.id, name: p.name, primary: p.primary, accent: p.accent })) : [],
     preview: { session: session.id, page: SHOWCASE_PAGE_KEY },

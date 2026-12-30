@@ -7,7 +7,7 @@ import { fail, readJson, studioOf } from '@controller/lib/site-studio/http'
 
 export const dynamic = 'force-dynamic'
 
-// "Convert to editable section" on a Showcase's page (docs/plans/SITE_EDITOR_PLAN.md phase 5). Body: { blockId }.
+// "Convert to editable section" on a Showcase's page (infra/docs/plans/SITE_EDITOR_PLAN.md phase 5). Body: { blockId }.
 // The block, as last saved, rewritten as a code section with the same words, links and pictures (lib/site/convert.ts);
 // returns it unsaved, for the editor to put in place as an undoable change. Free, like arranging by hand.
 
