@@ -335,7 +335,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         const prefix = settingsResult.rows[0]?.value || 'JS'
         const fy = documentFinancialYear(new Date(), region)
         const seq = await getNextInvoiceSequence(client, fy)
-        invoiceNumber = await storeInvoiceNumber(prefix, fy, seq, () => generateInvoiceNumber(prefix, fy, seq))
+        invoiceNumber = await storeInvoiceNumber(client, prefix, fy, seq, () => generateInvoiceNumber(prefix, fy, seq))
 
         await client.query(`UPDATE orders SET invoice_number = $1, invoice_date = $2 WHERE id = $3`, [
           invoiceNumber,

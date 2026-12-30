@@ -100,7 +100,7 @@ export async function POST(request: NextRequest) {
       const prefix = quoteNumberPrefix(now, region)
       const maxRow = await queryOne<{ max_seq: string | null }>(
         `SELECT MAX(CAST(split_part(quote_number, '/', 4) AS INTEGER)) AS max_seq
-         FROM quotations WHERE quote_number LIKE $1`,
+         FROM quotations WHERE quote_number LIKE $1 AND quote_number ~ '^([^/]*/){3}[0-9]{1,9}$'`,
         [prefix + '%']
       )
       return `${prefix}${(parseInt(maxRow?.max_seq || '0') || 0) + 1}`

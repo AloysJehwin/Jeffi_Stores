@@ -7,6 +7,9 @@ import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../
 import { makeAdminSession, apiRequest, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 import type { NumberFormat } from '@jeffi/api-contracts'
 
+// As small a pool as a store can have: an order that holds one connection while it asks for another shows here.
+process.env.DB_POOL_MAX = '2'
+
 describe.skipIf(!API_DB_ENABLED)('number formats (real DB)', () => {
   let db: typeof import('@/lib/shared/db')
   let numbers: typeof import('@/lib/numbering/entry-number')
@@ -47,6 +50,7 @@ describe.skipIf(!API_DB_ENABLED)('number formats (real DB)', () => {
   })
 
   afterAll(async () => {
+    await db.query(`DELETE FROM invoices WHERE order_id = ANY($1::uuid[])`, [orderIds]).catch(() => {})
     await db.query(`DELETE FROM orders WHERE id = ANY($1::uuid[])`, [orderIds]).catch(() => {})
     await db.query(`DELETE FROM entry_number_claims WHERE number LIKE $1`, [`${tag}%`]).catch(() => {})
     await db.query(`DELETE FROM entry_counters WHERE kind IN ('order', 'expense')`).catch(() => {})
@@ -72,6 +76,40 @@ describe.skipIf(!API_DB_ENABLED)('number formats (real DB)', () => {
     const made = await Promise.all(Array.from({ length: 200 }, () => numbers.ownEntryNumber('expense')))
     const values = made.map(n => Number(n!.split('-')[1])).sort((a, b) => a - b)
     expect(values).toEqual(Array.from({ length: 200 }, (_, i) => i + 1))
+  })
+
+  const counterBill = async () => {
+    const { createOfflineInvoice, createOrderSchema } = await import('@/lib/orders/offline-invoice')
+    const data = createOrderSchema.parse({
+      customerName: `Counter ${tag}`, customerPhone: '9000000001', addressLine1: '1 Test Road', city: 'Mysuru', state: 'Karnataka', postalCode: '570001',
+      items: [{ product_name: `Rack ${tag}`, unit_price: 100, quantity: 1, gst_rate: 18, discount_pct: 0, buy_unit: 'pcs' }], paymentMode: 'cash',
+    })
+    const made = await createOfflineInvoice(data, { batchAssignments: [], serialAssignments: [] })
+    orderIds.push(made.orderId)
+    return made
+  }
+
+  it('eight counter bills at once on two connections: none waits for a second one, each has its own order and invoice number', async () => {
+    const began = Date.now()
+    const made = await Promise.all(Array.from({ length: 8 }, () => counterBill()))
+    expect(Date.now() - began).toBeLessThan(8000)
+    expect(made.map(m => m.orderNumber).filter(n => !n.startsWith(`${tag}-`))).toEqual([])
+    expect(new Set(made.map(m => m.orderNumber)).size).toBe(8)
+    expect(new Set(made.map(m => m.invoiceNumber)).size).toBe(8)
+  })
+
+  it('invoices count on in a format with more parts than prefix/year/number, and in the old one afterwards', async () => {
+    await save('invoice', {
+      blocks: [{ type: 'text', value: tag.slice(0, 2) }, { type: 'text', value: 'AB' }, { type: 'fy', style: 'dash' }, { type: 'counter', length: 4, start: 1, restart: 'fy' }],
+      separator: '/', random: { length: 0, chars: 'mixed' },
+    })
+    const numbersMade: string[] = []
+    for (let i = 0; i < 3; i++) numbersMade.push((await counterBill()).invoiceNumber!)
+    expect(numbersMade.every(n => new RegExp(`^${tag.slice(0, 2)}/AB/\\d\\d-\\d\\d/\\d{4,}$`).test(n))).toBe(true)
+    const seq = numbersMade.map(n => Number(n.split('/')[3]))
+    expect(seq).toEqual([seq[0], seq[0] + 1, seq[0] + 2])
+    await save('invoice', { blocks: [], separator: '-', random: { length: 0, chars: 'mixed' } })
+    expect((await counterBill()).invoiceNumber).toMatch(new RegExp(`/${numbersMade[0].split('/')[2]}/0*${seq[0] + 3}$`))
   })
 
   it('an order in the new format is found when scanned, typed in lower case, and explained with a link', async () => {

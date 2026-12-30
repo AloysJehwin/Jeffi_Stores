@@ -12,7 +12,7 @@ import { loadOptionDelivery } from '@/lib/shipping/option-delivery-load'
 import { getFeatureFlags, getBusinessValues } from '@/lib/catalog/site-controls'
 import { afterOrderPlaced, checkoutStockError, placedOrderStatus } from '@/lib/orders/placement'
 import { newOrderNumber } from '@/lib/orders/order-number'
-import { entryNumber, regionFact } from '@/lib/numbering/entry-number'
+import { entryNumber } from '@/lib/numbering/entry-number'
 import { grantOrderEntitlements } from '@/lib/orders/entitlements'
 import { digitalUnitError } from '@/lib/catalog/digital-units'
 import { sellingUnitsFor } from '@/lib/catalog/unit-factor'
@@ -586,7 +586,7 @@ export async function commitOrder(input: CartCommitInput | BuyNowCommitInput, ho
   // A paid order starts where Site Controls says: pending, or confirmed (processing follows after the commit).
   const placed = await placedOrderStatus()
   // The store's currency names the order and rounds its money; GST maths keeps round2.
-  const { currency, country: storeCountry, isIndia } = await getStoreRegion()
+  const { currency, country: storeCountry } = await getStoreRegion()
   // INR keeps the plain sums; other currencies add amounts already at their minor unit (whole yen).
   const money = (n: number) => roundStoreLine(n, currency)
   const subtotal = money(input.subtotal)
@@ -595,17 +595,19 @@ export async function commitOrder(input: CartCommitInput | BuyNowCommitInput, ho
     subtotal - money(input.appliedDiscount) - money(input.businessDiscountAmount) + money(input.shippingAmount) + money(input.codFeeAmount)
   ))
 
+  // The store's number format may print what is known here (Site Controls › Numbers); without one, today's. Taken before
+  // the transaction: in it, checkouts that each hold a connection would wait on each other for a second one.
+  const orderNumber = await entryNumber('order', {
+    channel: 'online',
+    payment: input.paymentRecord ? 'prepaid' : 'cod',
+    customer: input.user.user_type === 'business' ? 'business' : 'retail',
+    items: input.mode === 'cart' ? input.cartItems.length : 1,
+  }, newOrderNumber, async () =>
+    (await queryOne<{ state: string | null }>(`SELECT state FROM addresses WHERE id = $1 AND user_id = $2`, [input.addressId, input.userId]))?.state)
+
   const order = await withTransaction(async client => {
     const address = await ensureAddressOnOrder(client, input.userId, input.addressId)
     if (!address) throw new Error('Address not found')
-    // The store's number format may print what is known here (Site Controls › Numbers); without one, today's.
-    const orderNumber = await entryNumber('order', {
-      channel: 'online',
-      payment: input.paymentRecord ? 'prepaid' : 'cod',
-      region: regionFact(address.state, isIndia),
-      customer: input.user.user_type === 'business' ? 'business' : 'retail',
-      items: input.mode === 'cart' ? input.cartItems.length : 1,
-    }, newOrderNumber)
 
     // is_digital is snapshotted from products at commit time (authoritative), never from the caller.
     const lineProductIds = input.mode === 'cart' ? input.cartItems.map(i => i.product_id) : [input.product.id]

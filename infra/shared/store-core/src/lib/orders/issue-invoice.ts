@@ -26,7 +26,7 @@ export async function issueOrderInvoice(
   const storeRegion = region ?? (await getStoreRegion())
   const financialYear = storeRegion.isIndia ? getFinancialYear(at) : storeFinancialYear(at, storeRegion)
   const sequence = await getNextInvoiceSequence(client, financialYear)
-  const invoiceNumber = await storeInvoiceNumber(prefix, financialYear, sequence, () => generateInvoiceNumber(prefix, financialYear, sequence))
+  const invoiceNumber = await storeInvoiceNumber(client, prefix, financialYear, sequence, () => generateInvoiceNumber(prefix, financialYear, sequence), at)
   const invoiceDate = at.toISOString()
   await client.query(`UPDATE orders SET invoice_number = $1, invoice_date = $2 WHERE id = $3`, [invoiceNumber, invoiceDate, orderId])
   await client.query(`INSERT INTO invoices (order_id, invoice_number, financial_year, sequence_number, currency) VALUES ($1, $2, $3, $4, ${orderCurrencySql('$1')})`, [

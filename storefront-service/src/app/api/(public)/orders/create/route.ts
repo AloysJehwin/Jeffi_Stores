@@ -368,6 +368,14 @@ async function post(request: NextRequest) {
     const attribution = attributionFromRequest(request)
     const adsConsent = adsConsentFromRequest(request)
     const lineAddons = await resolveLineAddons(cartItems.map(cartLineAddonInput), isGSTEnabled)
+    // Before the transaction: in it, checkouts that each hold a connection would wait on each other for a second one.
+    const orderNumber = await entryNumber('order', {
+      channel: 'online',
+      payment: isCod ? 'cod' : 'prepaid',
+      region: regionFact(shippingAddress?.state, region.isIndia),
+      customer: user?.user_type === 'business' ? 'business' : 'retail',
+      items: cartItems.length,
+    }, newOrderNumber)
     const order = await withTransaction(async client => {
       let shippingAddressId = null
       let billingAddressId = null
@@ -482,14 +490,6 @@ async function post(request: NextRequest) {
           existingOrderNumber: existing.order_number,
         })
       }
-
-      const orderNumber = await entryNumber('order', {
-        channel: 'online',
-        payment: isCod ? 'cod' : 'prepaid',
-        region: regionFact(shippingAddress?.state, region.isIndia),
-        customer: user?.user_type === 'business' ? 'business' : 'retail',
-        items: cartItems.length,
-      }, newOrderNumber)
 
       let appliedDiscount = 0
       if (couponId) {

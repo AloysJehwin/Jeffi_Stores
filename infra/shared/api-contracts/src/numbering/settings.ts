@@ -28,7 +28,8 @@ export function activeFormat(s: NumberSettings | null, kind: NumberKind): Number
 export interface MakeContext {
   zone: NumberZone
   isIndia: boolean
-  facts?: EntryFacts
+  /** A function is called only when the kind has a format, so a fact that costs a read costs nothing before. */
+  facts?: EntryFacts | (() => Promise<EntryFacts>)
   at?: Date
 }
 
@@ -40,7 +41,8 @@ export async function customNumber(db: NumberDb, kind: NumberKind, ctx: MakeCont
   try {
     const format = activeFormat(await readNumberSettings(db), kind)
     if (!format) return null
-    return (await allocateNumber(db, { kind, format, ...ctx })).number
+    const facts = typeof ctx.facts === 'function' ? await ctx.facts() : ctx.facts
+    return (await allocateNumber(db, { kind, format, ...ctx, facts })).number
   } catch (err) {
     console.error('[numbering]', kind, (err as Error).message)
     return null

@@ -12,12 +12,13 @@ export async function entryNumber(kind: NumberKind, facts: EntryFacts | undefine
   return (await customNumber(numberDb, kind, { zone: region, isIndia: region.isIndia, facts })) ?? legacy()
 }
 
-/** An invoice number for a sequence the caller took: the store's invoice format, else what the caller always made. */
-export async function storeInvoiceNumber(prefix: string, fy: string, seq: number, legacy: () => string, at: Date = new Date()): Promise<string> {
-  const settings = await readNumberSettings(numberDb).catch(() => null)
+/** An invoice number for a sequence the caller took: the store's invoice format, else what the caller always made.
+ * `db`: the caller's transaction, whose connection reads the format. */
+export async function storeInvoiceNumber(db: NumberDb, prefix: string, fy: string, seq: number, legacy: () => string, at: Date = new Date()): Promise<string> {
+  const settings = await readNumberSettings(db)
   if (!activeFormat(settings, 'invoice')) return legacy()
   const region = await getStoreRegion()
-  return invoiceNumberFrom(settings, { prefix, fy, seq, at: at, zone: region })
+  return invoiceNumberFrom(settings, { prefix, fy, seq, at, zone: region })
 }
 
 /** A supplier as a number: its place in the order suppliers were added (never its name). */

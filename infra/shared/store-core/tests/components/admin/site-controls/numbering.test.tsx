@@ -8,6 +8,7 @@ vi.mock('@/components/admin/site-controls/controls', () => ({
   SectionCard: ({ title, children }: { title: string; children: React.ReactNode }) => <section aria-label={title}>{children}</section>,
 }))
 
+import { AdminScopesProvider } from '@/contexts/AdminScopesContext'
 import NumbersPanel from '@/components/admin/site-controls/numbering/NumbersPanel'
 import NumberEditor from '@/components/admin/site-controls/numbering/NumberEditor'
 import BlockRow from '@/components/admin/site-controls/numbering/BlockRow'
@@ -36,7 +37,7 @@ function editor(start: NumberFormat, kind: Parameters<typeof NumberEditor>[0]['k
 describe('Numbers tab', () => {
   it('lists every kind with the example of today, the old numbers where no format is set', async () => {
     fetchMock.mockResolvedValue(ok({ settings: null, invoicePrefix: 'ACME', isIndia: true, zone, widened: {} }))
-    render(<NumbersPanel canWrite />)
+    render(<AdminScopesProvider role="admin" scopes={['settings:read', 'settings:write']}><NumbersPanel /></AdminScopesProvider>)
     expect(await screen.findByText('Orders')).toBeTruthy()
     for (const kind of ['Invoices', 'Cash sales', 'Quotations', 'Purchase orders', 'Goods receipts', 'Bills', 'Enquiries', 'Support tickets']) expect(screen.getByText(kind)).toBeTruthy()
     expect(screen.getAllByText('As before')).toHaveLength(9)
@@ -45,7 +46,7 @@ describe('Numbers tab', () => {
 
   it('saves the edited format and shows the reason when the server refuses', async () => {
     fetchMock.mockResolvedValueOnce(ok({ settings: null, invoicePrefix: 'JS', isIndia: true, zone, widened: { order: '2026-12-30T10:00:00.000Z' } }))
-    render(<NumbersPanel canWrite />)
+    render(<AdminScopesProvider role="admin" scopes={['settings:read', 'settings:write']}><NumbersPanel /></AdminScopesProvider>)
     fireEvent.click(await screen.findByRole('button', { name: 'Change how Orders are numbered' }))
     expect(screen.getByText(/Endings were drawn one character longer/)).toBeTruthy()
     fetchMock.mockResolvedValueOnce({ ok: false, json: async () => ({ error: 'format', problems: [{ code: 'randomNeedsDate' }] }) })

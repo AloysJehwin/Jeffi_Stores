@@ -149,6 +149,14 @@ export async function createOfflineInvoice(
       409
     )
 
+  // Before the transaction, like every read above.
+  const orderNumber = await entryNumber('order', {
+    channel: 'counter',
+    payment: /credit|unpaid|due/i.test(String(paymentMode ?? '')) ? 'credit' : 'prepaid',
+    customer: buyerGstin ? 'business' : 'retail',
+    items: items.length,
+  }, () => `OFF-${Date.now()}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`, state)
+
   let result: OfflineInvoiceResult
   try {
     result = await withTransaction(async client => {
@@ -160,13 +168,6 @@ export async function createOfflineInvoice(
           ...(typedCountry(region, data.country) ?? [countryNameFor(country), country])]
       )
       const addressId = addrResult.rows[0].id
-
-      const orderNumber = await entryNumber('order', {
-        channel: 'counter',
-        payment: /credit|unpaid|due/i.test(String(paymentMode ?? '')) ? 'credit' : 'prepaid',
-        customer: buyerGstin ? 'business' : 'retail',
-        items: items.length,
-      }, () => `OFF-${Date.now()}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`, state)
 
       // Flag ON ⇒ check store-product stock (custom lines never touch inventory).
       const insufficientItems: string[] = []

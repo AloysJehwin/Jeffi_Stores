@@ -746,7 +746,7 @@ export default async function SiteControlsPage({
             {
               id: 'numbers',
               label: t('siteControls.tabs.numbers'),
-              content: <NumbersPanel canWrite={hasScope(admin.role, adminScopes, 'settings:write')} />,
+              content: <NumbersPanel />,
             },
             ...(hasCrm
               ? [

@@ -45,7 +45,7 @@ async function post(request: NextRequest, { params }: { params: Promise<{ id: st
   const rfqNumber = await entryNumber('rfq', undefined, async () => {
     const prefix = rfqSeries(new Date(), await getStoreRegion())
     const maxRow = await queryOne<{ max_seq: string | null }>(
-      `SELECT MAX(CAST(split_part(rfq_number, '/', 4) AS INTEGER)) AS max_seq FROM business_rfqs WHERE rfq_number LIKE $1`,
+      `SELECT MAX(CAST(split_part(rfq_number, '/', 4) AS INTEGER)) AS max_seq FROM business_rfqs WHERE rfq_number LIKE $1 AND rfq_number ~ '^([^/]*/){3}[0-9]{1,9}$'`,
       [prefix + '%']
     )
     return `${prefix}${(parseInt(maxRow?.max_seq || '0') || 0) + 1}`

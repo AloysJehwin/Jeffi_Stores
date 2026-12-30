@@ -224,7 +224,7 @@ export async function POST(request: NextRequest) {
         const prefix = settingsResult.rows[0]?.value || 'JS'
         fy = documentFinancialYear(new Date(), region)
         seq = await getNextInvoiceSequence(client, fy)
-        invoiceNumber = await storeInvoiceNumber(prefix, fy, seq, () => generateInvoiceNumber(prefix, fy, seq))
+        invoiceNumber = await storeInvoiceNumber(client, prefix, fy, seq, () => generateInvoiceNumber(prefix, fy, seq))
       }
 
       const saleResult = await client.query(

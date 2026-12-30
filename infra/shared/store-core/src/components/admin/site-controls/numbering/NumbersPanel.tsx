@@ -17,6 +17,7 @@ import { Badge } from '@/components/admin/kit/core'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { SectionCard } from '@/components/admin/site-controls/controls'
 import Ltr from '@/components/ui/Ltr'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useToast } from '@/contexts/ToastContext'
 import NumberEditor, { problemText } from './NumberEditor'
 import { NumberExplainer } from './NumberExplain'
@@ -31,7 +32,8 @@ interface Loaded {
 }
 
 /** Site Controls › Numbers: one row per kind of entry with today's example; a row opens its editor. */
-export default function NumbersPanel({ canWrite }: { canWrite: boolean }) {
+export default function NumbersPanel() {
+  const canWrite = useCanWrite('settings')
   const t = useTranslations('admin.core')
   const { showToast } = useToast()
   const [data, setData] = useState<Loaded | null>(null)
