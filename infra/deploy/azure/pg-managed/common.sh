@@ -70,7 +70,7 @@ kv_value() { az keyvault secret show --vault-name "$AZ_KEY_VAULT" --name "$1" --
 kv_has() { az keyvault secret list --vault-name "$AZ_KEY_VAULT" --query "[?name=='$1'].name" -o tsv | grep -qx "$1"; }
 kv_target() { az keyvault secret show --vault-name "$AZ_KEY_VAULT" --name "$FLAGSHIP_DB_SECRET" --query value -o tsv 2>/dev/null || echo pod; }
 kv_is() { [ "$(kv_target)" = "$1" ]; }
-kv_set_target() { # <pod|managed>: not a secret, just the switch every script reads (deploy/k8s/db/target.sh)
+kv_set_target() { # <pod|managed>: not a secret, just the switch every script reads (infra/deploy/k8s/db/target.sh)
   again az keyvault secret set --vault-name "$AZ_KEY_VAULT" --name "$FLAGSHIP_DB_SECRET" --value "$1" \
     --content-type text/plain --tags set-by="pg-managed/$NAME" run="$RUN_ID" -o none
   echo "   $FLAGSHIP_DB_SECRET=$1"
@@ -84,10 +84,10 @@ kv_sync_db() { # <pod|managed>
 # failed and exits 0, which would leave that service on the old address. Written again up to 3 times.
 kv_point_db() { # <pod|managed>
   local i n out
-  n=$(set -- $(sed -n 's/^AZ_DB_SECRETS="\(.*\)"$/\1/p' "$REPO/deploy/azure/kv-sync.sh"); echo $#)
+  n=$(set -- $(sed -n 's/^AZ_DB_SECRETS="\(.*\)"$/\1/p' "$REPO/infra/deploy/azure/kv-sync.sh"); echo $#)
   for i in 1 2 3; do
     kv_sync_db "$1" || true
-    out=$(env -u AZ_PG_HOST FLAGSHIP_DB="$1" bash "$REPO/deploy/azure/kv-sync.sh" --azure-db 2>&1 || true)
+    out=$(env -u AZ_PG_HOST FLAGSHIP_DB="$1" bash "$REPO/infra/deploy/azure/kv-sync.sh" --azure-db 2>&1 || true)
     if [ "$(printf '%s\n' "$out" | grep -c ': already set$')" = "$n" ]; then echo "all $n service secrets point at $1"; return 0; fi
     [ "$i" = 3 ] || { echo "   (not every service secret points at $1 yet: again in 10 s)" >&2; sleep 10; }
   done

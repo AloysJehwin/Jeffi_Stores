@@ -6,10 +6,10 @@ import { join, relative } from 'node:path'
 // admin and the controller, ui/Select in the shop and the owner portal, ui/DatePicker and ui/SuggestInput in both.
 // Questions are asked with useConfirm and usePrompt.
 
-const ROOT = join(__dirname, '..', '..', '..', '..')
+const ROOT = join(__dirname, '..', '..', '..', '..', '..')
 const NATIVE = /<(?:select|datalist)(?=[\s/>])|\btype=\{?\s*['"`](?:date|time|datetime-local|month|week)['"`]|\bwindow\.(?:confirm|prompt|alert)\(/g
 
-const dirs = [...readdirSync(ROOT).filter(d => d.endsWith('-service')), ...readdirSync(join(ROOT, 'packages')).map(d => join('packages', d))]
+const dirs = [...readdirSync(ROOT).filter(d => d.endsWith('-service')), ...readdirSync(join(ROOT, 'infra/shared')).map(d => join('infra/shared', d))]
   .map(d => join(ROOT, d, 'src'))
   .filter(existsSync)
 

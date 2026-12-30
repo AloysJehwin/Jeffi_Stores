@@ -5,7 +5,7 @@
 #   S3 bucket + lifecycle + SES write policy, SNS topic + HTTPS subscription, receipt rule (in the
 #   active rule set, or a new one made active), read access for the node role, MX record,
 #   and the domain's notices of returned mail and spam reports to the same topic (they stop a campaign).
-# Usage: bash deploy/k8s/bootstrap/ses-inbound.sh [--apply]
+# Usage: bash infra/deploy/k8s/bootstrap/ses-inbound.sh [--apply]
 set -euo pipefail
 DOMAIN=${DOMAIN:-jeffistores.in}
 SUB=${REPLY_MAIL_DOMAIN:-reply.$DOMAIN}

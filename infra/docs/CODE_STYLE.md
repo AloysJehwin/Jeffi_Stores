@@ -110,7 +110,7 @@ Enforced by `npm run check:rtl` (`[rtl]`, a shrink-only count per file in `infra
 
 Never the browser's own `<select>`, `<datalist>`, date or time field or `window.confirm`. `AdminSelect`, `TimeSelect` and `ui/DatePicker` in the admin and the controller, `ui/Select` (with `searchable` for a long list) in the shop and the owner portal, `ui/SuggestInput` for a text with suggestions, `useConfirm` and `usePrompt` for a question.
 
-Enforced by the unit test `packages/store-core/tests/lib/no-browser-controls.test.ts`.
+Enforced by the unit test `infra/shared/store-core/tests/lib/no-browser-controls.test.ts`.
 
 ## Phones
 
