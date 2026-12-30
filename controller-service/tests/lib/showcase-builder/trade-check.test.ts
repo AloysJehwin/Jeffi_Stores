@@ -31,7 +31,8 @@ vi.mock('@controller/lib/showcase-builder/studio', () => ({ startShowcaseStudio:
 vi.mock('@controller/lib/site-studio/sessions', () => ({ getStudioSession: vi.fn() }))
 vi.mock('@controller/lib/site-studio/funded', () => ({ funded: vi.fn() }))
 
-import { checkTrade, dodgingFaq, fillerService, JOB_TALK, mergeRepair, ruleRepairs } from '@controller/lib/showcase-builder/trade-check'
+import { checkTrade, dodgingFaq, fillerService, mergeRepair, ruleRepairs } from '@controller/lib/showcase-builder/trade-check'
+import { jobTalk } from '@/lib/showcase/public-text'
 import { buildLeftOf, leftOf, SHOWCASE_BUILD_LIMIT_INR } from '@controller/lib/showcase-builder/budget'
 import { noPictureLine } from '@controller/lib/showcase-builder/qa'
 import { kindOfBusiness } from '@/lib/site/themes/showcase'
@@ -55,9 +56,10 @@ const site = (): any => ({
       { q: 'Do you take bulk orders?', a: 'Yes, a day ahead.', ai: true },
     ],
     pictures: [
-      { image: 'https://s/sweets.jpg', alt: 'Indian sweets on a tray', credit },
-      { image: 'https://s/car.jpg', alt: 'A car engine', credit },
+      { image: 'https://s/sweets.jpg', alt: 'Indian sweets on a tray', credit, sketch: true },
+      { image: 'https://s/car.jpg', alt: 'A car engine', credit, sketch: true },
       { image: 'https://own/shop.jpg', alt: 'Our counter' },
+      { image: 'https://s/chosen.jpg', alt: 'A brass lamp', credit },
     ],
     words: { headline: 'Sweets for every day', lead: 'Your preview is ready with the photos you asked for.', cta: 'Call to order', story_title: 'Our salon' },
     typed: ['cta'],
@@ -75,8 +77,8 @@ beforeEach(() => {
 
 describe('the rules, free', () => {
   it('know talk about making the site, a service that only names the kind and a question the page answers', () => {
-    expect(['Your preview is ready', 'The owner approved it', 'Visit our website', 'We added the photos you asked for'].every(t => JOB_TALK.test(t))).toBe(true)
-    expect(['Fresh ghee sweets every morning', 'Order for your wedding', 'Boxes for every festival'].some(t => JOB_TALK.test(t))).toBe(false)
+    expect(['Your preview is ready', 'The owner approved it', 'We added the photos you asked for'].every(jobTalk)).toBe(true)
+    expect(['Fresh ghee sweets every morning', 'Order for your wedding', 'Boxes for every festival', 'Visit our website'].some(jobTalk)).toBe(false)
     const b = site().business
     expect(fillerService({ title: 'Sweets', description: 'The shop sells sweets.', ai: true }, b, SWEETS)).toBe(true)
     expect(fillerService({ title: 'Sweets', ai: false } as any, b, SWEETS)).toBe(false)
@@ -87,7 +89,7 @@ describe('the rules, free', () => {
   })
 
   it('take out what they find, and keep what the owner typed', () => {
-    const r = ruleRepairs(site(), SWEETS)
+    const r = ruleRepairs(site(), SWEETS, 'call')
     expect(r.content.words.lead).toBeUndefined()
     expect(r.content.words.cta).toBe('Call to order')
     expect(r.business.about).toBe('Lakshmi Sweets makes ghee sweets every morning.')
@@ -95,14 +97,20 @@ describe('the rules, free', () => {
     expect(r.content.faqs!.map(f => f.q)).toEqual(['Do you take bulk orders?'])
     expect(r.fixed.length).toBe(4)
   })
+
+  it('never touch an About the owner typed, nor a true one written from a call', () => {
+    expect(ruleRepairs(site(), SWEETS).business.about).toBe(site().business.about)
+    for (const about of ['DTCP approved plots near the bus stand.', 'An RTO approved driving school.', 'We design websites for small shops.', 'We visit the site before we quote.'])
+      expect(ruleRepairs({ ...site(), business: { ...site().business, about } }, SWEETS, 'call').business.about).toBe(about)
+  })
 })
 
 describe('the check and its one repair', () => {
   it('asks once on the build’s limit and repairs what does not fit, never the owner’s own', async () => {
-    h.ask.mockResolvedValue({ words: ['story_title', 'cta'], services: [1], pictures: [1, 2] })
+    h.ask.mockResolvedValue({ words: ['story_title', 'cta'], services: [1], pictures: [1, 2, 3] })
     h.stock.mockImplementation(async (r: any) => ({ url: `https://s/${encodeURIComponent(r.queries[1])}.jpg`, credit }))
     const pictures = vi.fn()
-    const r = await checkTrade(site(), { pictures })
+    const r = await checkTrade(site(), { pictures, from: 'call' })
     expect(h.ask).toHaveBeenCalledTimes(1)
     expect(h.funded).toEqual([{ max: 2, build: true }])
     expect(h.ask.mock.calls[0][1]).toMatch(/Kind of business: Sweet shop/)
@@ -114,7 +122,7 @@ describe('the check and its one repair', () => {
     expect(c.words.story_title).toBeUndefined()
     expect(c.services.map((s: any) => s.title)).toEqual(['Kaju katli', 'Festival boxes'])
     expect(c.services.every((s: any) => s.image)).toBe(true)
-    expect(c.pictures.map((p: any) => p.image)).toEqual(['https://s/sweets.jpg', 'https://own/shop.jpg'])
+    expect(c.pictures.map((p: any) => p.image)).toEqual(['https://s/sweets.jpg', 'https://own/shop.jpg', 'https://s/chosen.jpg'])
     expect(pictures).toHaveBeenCalledTimes(1)
   })
 

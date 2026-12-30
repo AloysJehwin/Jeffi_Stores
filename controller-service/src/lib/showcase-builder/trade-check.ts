@@ -4,6 +4,7 @@ import { askJson, orNull, StudioAiDownError, StudioBudgetError } from '@/lib/sit
 import { cleanContent } from '@/lib/showcase/clean'
 import { getShowcaseById, updateShowcase, type ShowcaseSiteRow } from '@/lib/showcase/store'
 import type { ShowcaseBusiness, ShowcaseContent, ShowcaseFaq, ShowcaseService } from '@/lib/showcase/types'
+import { jobTalk, publicText } from '@/lib/showcase/public-text'
 import { cleanWords, WORDS, type WordKey } from '@/lib/showcase/words'
 import type { TradeKind } from '@/lib/site/themes/showcase'
 import { BUILD_STEP_INR, siteFunded } from './budget'
@@ -18,9 +19,6 @@ import { businessKind } from './design'
 // pictures fitting the kind (free).
 
 const errText = (err: unknown) => ((err as Error)?.message || 'unknown error').slice(0, 300)
-
-/** Words about the job, the call or the preview, which must never reach the customers' page. */
-export const JOB_TALK = /\b(preview|approved|the owner|owner (wants|asked|said|would like)|asked (for|us|to|that)|to be added|websites?|web ?site|this site|the site|on the call|the call|customer wants|client wants|photos? (to be )?added)\b/i
 
 const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').replace(/\b(\w+?)s\b/g, '$1').trim()
 
@@ -38,15 +36,16 @@ export function dodgingFaq(f: ShowcaseFaq, b: ShowcaseBusiness): boolean {
   return (!!b.hours && /\b(open|opening|hours|timings?|what time|closed)\b/.test(q)) || (!!b.address && /\b(where|located|location|address|find you|directions)\b/.test(q)) || (!!(b.phone || b.whatsapp || b.email) && /\b(contact|reach|call|phone|get in touch|whatsapp|email)\b/.test(q))
 }
 
-const withoutJobTalk = (text: string) =>
-  text
-    .split(/(?<=[.!?।])\s+/)
-    .filter(s => !JOB_TALK.test(s))
-    .join(' ')
-    .trim()
+const sentences = (text: string) => text.split(/(?<=[.!?।])\s+/)
 
-/** The rule repairs: what changes, and one line each for the log. */
-export function ruleRepairs(site: Pick<ShowcaseSiteRow, 'business' | 'content'>, kind: TradeKind): { business: ShowcaseBusiness; content: ShowcaseContent; fixed: string[] } {
+/** Where the site's texts came from: a call (its About written from the call) or the portal (the owner typed it). */
+export type CheckFrom = 'call' | 'portal'
+
+/**
+ * The rule repairs: what changes, and one line each for the log. Only what we wrote: words the owner did not type, and
+ * the About only when the call wrote it. Talk about the job is the call's rule (public-text.ts jobTalk).
+ */
+export function ruleRepairs(site: Pick<ShowcaseSiteRow, 'business' | 'content'>, kind: TradeKind, from: CheckFrom = 'portal'): { business: ShowcaseBusiness; content: ShowcaseContent; fixed: string[] } {
   const b = site.business
   const c = site.content
   const fixed: string[] = []
@@ -54,12 +53,12 @@ export function ruleRepairs(site: Pick<ShowcaseSiteRow, 'business' | 'content'>,
   const words = cleanWords(c.words)
   for (const w of WORDS) {
     const v = words[w.key]
-    if (v && !typed.has(w.key) && JOB_TALK.test(v)) {
+    if (v && !typed.has(w.key) && sentences(v).some(jobTalk)) {
       delete words[w.key]
       fixed.push(`word ${w.key} spoke of the job`)
     }
   }
-  const about = b.about && JOB_TALK.test(b.about) ? withoutJobTalk(b.about) : b.about
+  const about = from === 'call' && b.about ? publicText(b.about) : b.about
   if (about !== b.about) fixed.push('the story spoke of the job')
   const services = c.services.filter(s => !fillerService(s, b, kind))
   if (services.length < c.services.length) fixed.push(`${c.services.length - services.length} service(s) only named the kind`)
@@ -142,11 +141,11 @@ export interface TradeCheckReport {
 }
 
 /** The check and its one repair, saved on the site; never throws. `pictures` searches the places of dropped pictures again. */
-export async function checkTrade(site: ShowcaseSiteRow, o: { pictures?: (site: ShowcaseSiteRow) => unknown } = {}): Promise<TradeCheckReport> {
+export async function checkTrade(site: ShowcaseSiteRow, o: { pictures?: (site: ShowcaseSiteRow) => unknown; from?: CheckFrom } = {}): Promise<TradeCheckReport> {
   const report: TradeCheckReport = { fixed: [], checked: false, dropped: 0 }
   try {
     const kind = businessKind(site)
-    const ruled = ruleRepairs(site, kind)
+    const ruled = ruleRepairs(site, kind, o.from)
     report.fixed.push(...ruled.fixed)
     let next: ShowcaseSiteRow = { ...site, business: ruled.business, content: ruled.content }
     const verdict = await siteFunded(site, () => askVerdict(next, kind), BUILD_STEP_INR.check, { build: true }).catch(err => (console.warn('[showcase] trade check not run:', errText(err)), null))
@@ -156,8 +155,8 @@ export async function checkTrade(site: ShowcaseSiteRow, o: { pictures?: (site: S
       const words = cleanWords(next.content.words)
       for (const k of verdict.words) if (!typed.has(k)) delete words[k]
       const services = next.content.services.filter((s, i) => !(s.ai && verdict.services.includes(i)))
-      // Only pictures the page found for them go; their own stay whatever the check says.
-      const pictures = (next.content.pictures ?? []).filter((p, i) => !(verdict.pictures.includes(i) && (p.sketch || p.ai || p.credit)))
+      // Only pictures the build found for them go; their own and those they chose stay whatever the check says.
+      const pictures = (next.content.pictures ?? []).filter((p, i) => !(verdict.pictures.includes(i) && p.sketch))
       report.dropped = (next.content.pictures ?? []).length - pictures.length
       if (verdict.words.length) report.fixed.push(`${verdict.words.length} word(s) did not fit the kind`)
       if (services.length < next.content.services.length) report.fixed.push(`${next.content.services.length - services.length} service(s) did not fit the kind`)

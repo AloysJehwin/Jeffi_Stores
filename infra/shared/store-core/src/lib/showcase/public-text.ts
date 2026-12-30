@@ -16,7 +16,9 @@ const NOTE = [
 // Also what a call or the AI says of the job: what the owner asked for, the call itself.
 const JOB = [
   ...NOTE,
-  new RegExp(String.raw`\bthe (owner|caller|client)\b[^.!?।]{0,40}\b(asked (for|us|to)|requested|agreed|chose|said)\b`, 'i'),
+  new RegExp(String.raw`\bthe (owner|caller|client)\b[^.!?।]{0,40}\b(approved|asked (for|us|to)|requested|agreed|chose|said)\b`, 'i'),
+  /\byour (preview|draft|demo|new website|website|site|page) (is|are) (ready|live|done)\b/i,
+  /\b(photos?|pictures?|images?|changes?) you (asked|wanted|requested)\b/i,
   new RegExp(String.raw`^\W*(the )?(owner|customer|client|caller) wants? (more |some |new )?${SUBJECT}\b`, 'i'),
   new RegExp(String.raw`\b(asked|requested)\b[^.!?।]{0,30}\b${SUBJECT}\b[^.!?।]{0,20}\b(on|for|in) the ${SITE}\b`, 'i'),
   new RegExp(String.raw`\b(asked|requested)\b[^.!?।]{0,20}\b(a|the) (website|web ?site|preview)\b`, 'i'),
