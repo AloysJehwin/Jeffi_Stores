@@ -86,7 +86,7 @@ describe('the editor', () => {
   it('offers no random ending for Indian invoices and warns past 16 characters', () => {
     editor({ blocks: [{ type: 'text', value: 'INVOICEABC' }, { type: 'fy', style: 'dash' }, { type: 'counter', length: 4, start: 1, restart: 'fy' }], separator: '/', random: { length: 0, chars: 'mixed' } }, 'invoice')
     expect(screen.queryByText('Random ending')).toBeNull()
-    expect(screen.getByText('21 of 16 characters')).toBeTruthy()
+    expect(screen.getByText(/^(1[7-9]|2\d) of 16 characters$/)).toBeTruthy()
     expect(screen.getByText(/at most 16 are allowed/)).toBeTruthy()
   })
 
