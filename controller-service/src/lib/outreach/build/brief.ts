@@ -252,12 +252,14 @@ function businessFrom(current: ShowcaseBusiness, b: StoredBrief, category?: stri
   const copy = sketchCopy(b, { category, city, english, tagline: guess('tagline') })
   const left: readonly string[] = b.leaveOut ?? []
   const stale = !!current.profession && clashes(current.profession, b.whatTheyDo)
-  const about = copy.about || (b.whatTheyDo ? guess('about') : '')
+  // Written from the call: never a remark about the job (the owner's own typing is saved as typed).
+  const about = publicText(copy.about || (b.whatTheyDo ? guess('about') : ''))
+  const tagline = publicText(copy.tagline)
   return cleanBusiness({
     ...current,
     ...(b.said?.businessName ? { name: b.said.businessName } : {}),
     ...(b.said?.city ? { city: b.said.city } : {}),
-    ...(copy.tagline ? { tagline: copy.tagline } : current.tagline && !speaks(current.tagline, english) ? { tagline: '' } : {}),
+    ...(tagline ? { tagline } : current.tagline && !speaks(current.tagline, english) ? { tagline: '' } : {}),
     ...(b.whatTheyDo || about ? { about } : {}),
     ...(copy.profession && (category !== undefined || !current.profession || stale) ? { profession: copy.profession } : stale ? { profession: '' } : {}),
     ...(!english && guess('kind') ? { profession: guess('kind') } : {}),
