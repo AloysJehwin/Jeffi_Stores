@@ -21,7 +21,7 @@ export const PO_SHIPPABLE = ['sent', 'partial'] as const
 
 export const PO_SHIPMENT_LIMITS = {
   carrier: 80, tracking: 64, url: 500, vehicle: 20, driver: 80, phone: 20, note: 500, location: 120,
-  parcels: 9999, weightKg: 100_000, docBytes: 5 * 1024 * 1024, docsPerShipment: 10,
+  parcels: 9999, weightKg: 100_000, docBytes: 5 * 1024 * 1024, docsPerShipment: 10, perOrder: 30,
 } as const
 
 export const isPoShipmentStatus = (v: unknown): v is PoShipmentStatus => typeof v === 'string' && (PO_SHIPMENT_STATUSES as readonly string[]).includes(v)

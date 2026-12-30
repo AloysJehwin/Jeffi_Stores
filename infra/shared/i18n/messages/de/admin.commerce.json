@@ -4982,6 +4982,7 @@
         "fileTooBig": "Eine Datei darf höchstens 5 MB groß sein.",
         "fileType": "Nur PDF und Fotos (JPEG, PNG, WebP).",
         "tooManyFiles": "Das sind mehr Unterlagen, als eine Sendung fassen kann.",
+        "tooManyShipments": "Diese Bestellung hat die Grenze von 30 Sendungen erreicht.",
         "uploadFailed": "Die Sendung ist gespeichert, aber eine Unterlage konnte nicht abgelegt werden. Bitte fügen Sie sie erneut hinzu.",
         "saveFailed": "Speichern fehlgeschlagen. Bitte erneut versuchen."
       }

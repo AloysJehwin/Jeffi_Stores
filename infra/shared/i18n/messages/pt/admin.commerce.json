@@ -4982,6 +4982,7 @@
         "fileTooBig": "Um arquivo pode ter até 5 MB.",
         "fileType": "Somente PDF e fotos (JPEG, PNG, WebP).",
         "tooManyFiles": "São mais documentos do que uma remessa comporta.",
+        "tooManyShipments": "Este pedido já atingiu o limite de 30 remessas.",
         "uploadFailed": "A remessa foi salva, mas um documento não pôde ser guardado. Adicione-o novamente.",
         "saveFailed": "Não foi possível salvar. Tente novamente."
       }

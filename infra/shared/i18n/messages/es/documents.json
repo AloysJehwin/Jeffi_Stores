@@ -489,6 +489,7 @@
       "fileTooBig": "Un archivo puede tener hasta 5 MB.",
       "fileType": "Solo PDF y fotos (JPEG, PNG, WebP).",
       "tooManyFiles": "Son más documentos de los que admite un envío.",
+      "tooManyShipments": "Este pedido ya llegó al límite de 30 envíos.",
       "uploadFailed": "El envío está guardado, pero no se pudo conservar un documento. Añádalo de nuevo."
     },
     "notice": {

@@ -4982,6 +4982,7 @@
         "fileTooBig": "A file can be up to 5 MB.",
         "fileType": "Only PDF and photos (JPEG, PNG, WebP).",
         "tooManyFiles": "That is more papers than a shipment can hold.",
+        "tooManyShipments": "This order has reached its limit of 30 shipments.",
         "uploadFailed": "The shipment is saved, but a paper could not be kept. Please add it again.",
         "saveFailed": "Could not save. Please try again."
       }
