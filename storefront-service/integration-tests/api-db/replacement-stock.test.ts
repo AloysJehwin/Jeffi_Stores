@@ -3,8 +3,8 @@
 // DB-backed (jeffi_test): a replacement order takes its stock when it is created, like any other order, and moving it
 // to processing doesn't ask for that stock again. It goes to the address the first order was placed with.
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest'
-import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeAdminSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { makeAdminSession, apiRequest, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 const flags = vi.hoisted(() => ({ inventoryValidationEnabled: true }))
 vi.mock('@/lib/catalog/site-controls', async orig => {

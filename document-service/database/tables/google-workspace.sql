@@ -1,4 +1,4 @@
--- document-service: tables. Load order comes from scripts/db-files.mjs.
+-- document-service: tables. Load order comes from infra/scripts/db-files.mjs.
 
 --
 -- Google Workspace: which of our files, folders, text fields and list exports have a copy in the

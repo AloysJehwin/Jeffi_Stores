@@ -2,6 +2,7 @@ import { INDIA_REGION, ltrText } from '@jeffi/i18n'
 import { ENGLISH_TEXT, type DocText } from '../../lib/doc-text'
 import { accountWord, addressLine, chargesGst, columnDay, numberLocale, pageDay, pageMoney, quantityFormat, type DocumentRegion } from '../../lib/doc-region'
 import { poInterState, poLineName, poLineUnits, poTotals } from '../../lib/po-paper'
+import PoShipments, { type ShippingState } from './PoShipments'
 
 interface Props {
   po: any
@@ -12,9 +13,11 @@ interface Props {
   text?: DocText
   /** The store's: India's when none is given, as on the PDFs. */
   region?: DocumentRegion
+  /** The supplier's shipments and their form; none on a page without them (tests, older callers). */
+  shipping?: ShippingState
 }
 
-export default function PurchaseOrderView({ po, items, settings, token, grns, text = ENGLISH_TEXT, region = INDIA_REGION }: Props) {
+export default function PurchaseOrderView({ po, items, settings, token, grns, text = ENGLISH_TEXT, region = INDIA_REGION, shipping }: Props) {
   // Order, expected and receipt dates are DATE columns: their own day, the same in every zone.
   const fmtDate = (d: any) => {
     const day = columnDay(d)
@@ -191,6 +194,14 @@ export default function PurchaseOrderView({ po, items, settings, token, grns, te
               </div>
             </div>
           </div>
+
+          {shipping && (
+            <PoShipments
+              po={po} items={items} token={token} text={text} india={india} state={shipping} fmtDay={fmtDate}
+              fmtTime={at => { const o = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: region.timeZone } as const; return text.date(at, () => new Intl.DateTimeFormat('en-GB', o).format(new Date(at)), o) }}
+              quantity={n => fmt(n, n % 1 === 0 ? 0 : 3)}
+            />
+          )}
 
           {/* Receipt History */}
           {grns.length > 0 && (

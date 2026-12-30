@@ -16,7 +16,7 @@ S = "secret"
 
 
 def test_token_matches_the_service_auth_package_format() -> None:
-    # packages/service-auth: base64url(payload) '.' base64url(hmac_sha256(secret, payload)), no padding.
+    # infra/shared/service-auth: base64url(payload) '.' base64url(hmac_sha256(secret, payload)), no padding.
     tok = sign_service_token({"service": "voice", "tenantId": "t"}, S, ttl_s=60, now=1000)
     p, s = tok.split(".")
     payload = base64.urlsafe_b64decode(p + "=" * (-len(p) % 4))

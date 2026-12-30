@@ -1,4 +1,4 @@
--- storefront-service: foreign-keys. Load order comes from scripts/db-files.mjs.
+-- storefront-service: foreign-keys. Load order comes from infra/scripts/db-files.mjs.
 
 -- FK: return_request_items cross-references return_requests and order_items (same file)
 ALTER TABLE ONLY public.return_request_items

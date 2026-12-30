@@ -3,11 +3,11 @@ import { managedDbHost } from './flagship-db'
 
 // Who may log in to the flagship database, and how: the services' login from anywhere in the cluster; the
 // owner/migrator and the admin only through kubectl port-forward (the release scripts land on the pod's loopback),
-// or as the 4-hourly pg_dump (deploy/k8s/overlays/azure/postgres.yaml, '0 */4 * * *' UTC) within its hour. Anything
+// or as the 4-hourly pg_dump (infra/deploy/k8s/overlays/azure/postgres.yaml, '0 */4 * * *' UTC) within its hour. Anything
 // else, and any login role or superuser beyond these, is reported (connection logging has the full history).
-// On the managed server (deploy/azure/postgres) every client arrives from the core's address (pods, and the tailnet
+// On the managed server (infra/deploy/azure/postgres) every client arrives from the core's address (pods, and the tailnet
 // route it masquerades), so no address marks a release: the scripts name themselves (application_name, set by
-// deploy/k8s/db/lib.sh), and Microsoft's own roles log in, azuresu its only superuser.
+// infra/deploy/k8s/db/lib.sh), and Microsoft's own roles log in, azuresu its only superuser.
 
 export const APP_ROLE = 'jeffi_app'
 const PORT_FORWARD_ROLES = new Set(['app_user', 'jeffiadmin'])

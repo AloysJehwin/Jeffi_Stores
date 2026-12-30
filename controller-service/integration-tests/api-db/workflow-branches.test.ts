@@ -5,7 +5,7 @@
 // (no branch rows, no `_branched` marker) resuming as it always did. Mirrors workflow-nodes-e2e's harness; nothing is sent.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import crypto from 'crypto'
-import { API_DB_ENABLED, requireTestDb } from '../../../packages/store-core/integration-tests/db/harness'
+import { API_DB_ENABLED, requireTestDb } from '../../../infra/shared/store-core/integration-tests/db/harness'
 
 const PROGRAM = 'showcase-offer'
 const position = { x: 0, y: 0 }

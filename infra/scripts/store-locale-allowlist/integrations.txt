@@ -1,0 +1,5 @@
+# Store-locale allowlist, integrations: files that still hold rupee or India-time literals.
+# Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
+# <path> <money|time|money time>  # reason (infra/scripts/lib/store-locale.mjs)
+
+infra/shared/store-core/src/lib/traffic/showcase-report.ts time  # Showcase pages are an India-only product: their visits and leads count on India's clock

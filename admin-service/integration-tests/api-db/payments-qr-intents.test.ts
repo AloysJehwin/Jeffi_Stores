@@ -5,8 +5,8 @@
 // Covered: the dry run creates nothing, the webhook finalises once (paid order + payment row), duplicate webhook,
 // poll, cancel (and a payment after it), expiry, and a finalise that fails after payment.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
-import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeAdminSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { makeAdminSession, apiRequest, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 const rzp = vi.hoisted(() => ({
   n: 0,

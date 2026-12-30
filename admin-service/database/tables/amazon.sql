@@ -1,4 +1,4 @@
--- admin-service: tables. Load order comes from scripts/db-files.mjs.
+-- admin-service: tables. Load order comes from infra/scripts/db-files.mjs.
 
 -- Amazon SP-API integration schema.
 -- Mirrors the Google Merchant trio in database/logs.sql (merchant_sync_log,

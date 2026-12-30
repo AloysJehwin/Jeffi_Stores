@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
-import { readerLocale } from '../../../packages/store-core/tests/helpers/next-intl'
+import { readerLocale } from '../../../infra/shared/store-core/tests/helpers/next-intl'
 import { CONSENT_COOKIE } from '@/lib/analytics/google-tag'
 import { saveConsent } from '@/lib/client/consent'
 

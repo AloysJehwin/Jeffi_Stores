@@ -2,10 +2,10 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { routeFor } from '@/lib/service-routing'
-import { matchIngress } from '../../../../packages/store-core/tests/helpers/traefik-match'
-import { platformIngressRoutes, renderPlatformRoutes, ROUTES_PATH } from '../../../../deploy/k8s/gen-routes'
+import { matchIngress } from '../../../../infra/shared/store-core/tests/helpers/traefik-match'
+import { platformIngressRoutes, renderPlatformRoutes, ROUTES_PATH } from '../../../../infra/deploy/k8s/gen-routes'
 
-const K8S_DIR = join(__dirname, '../../../../deploy/k8s')
+const K8S_DIR = join(__dirname, '../../../../infra/deploy/k8s')
 const PLATFORM_DIR = join(K8S_DIR, 'platform')
 
 const PATHS = [

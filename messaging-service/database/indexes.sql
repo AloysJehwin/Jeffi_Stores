@@ -1,4 +1,4 @@
--- messaging-service: indexes. Load order comes from scripts/db-files.mjs.
+-- messaging-service: indexes. Load order comes from infra/scripts/db-files.mjs.
 
 -- Messaging templates library (per-tenant). See database/messaging.sql.
 CREATE INDEX IF NOT EXISTS idx_family_tenant_cat ON public.template_family (tenant_id, category);

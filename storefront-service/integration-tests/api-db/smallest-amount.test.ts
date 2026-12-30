@@ -2,12 +2,12 @@
 //
 // DB-backed API test (jeffi_test tier): search engines, Google and Meta are told the price of the smallest amount that can be bought.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
-import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { apiRequest, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 // The pages' cache() is React's for the server only.
 vi.mock('react', async original => ({ ...(await original<typeof import('react')>()), cache: <T>(fn: T) => fn }))
-vi.mock('next-intl/server', async () => (await import('../../../packages/store-core/tests/helpers/next-intl')).server)
+vi.mock('next-intl/server', async () => (await import('../../../infra/shared/store-core/tests/helpers/next-intl')).server)
 vi.mock('next/headers', () => ({ headers: async () => new Headers({ host: 'shop.test' }), cookies: async () => ({ get: () => undefined, getAll: () => [], has: () => false }) }))
 vi.mock('@/lib/catalog/site-controls', async original => {
   const real = await original<typeof import('@/lib/catalog/site-controls')>()

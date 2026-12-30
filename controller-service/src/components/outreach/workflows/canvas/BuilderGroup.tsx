@@ -29,7 +29,7 @@ const STATUS_TONE: Record<BuilderStatus, 'red' | 'amber' | 'blue' | 'green' | 'm
 const ICON_BTN = 'nodrag flex h-6 w-6 shrink-0 items-center justify-center rounded text-foreground-muted hover:bg-surface-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500'
 
 /**
- * A builder on the canvas (docs/plans/WORKFLOW_BUILDER_NODES.md): a tinted frame with a header bar around its nodes, which
+ * A builder on the canvas (infra/docs/plans/WORKFLOW_BUILDER_NODES.md): a tinted frame with a header bar around its nodes, which
  * stay separate cards with their own edges. Only the header takes the pointer (the node sets pointer-events none): dragging
  * it moves them, the body lets clicks through. Collapsed, it is one card with the node count and the overall status.
  */

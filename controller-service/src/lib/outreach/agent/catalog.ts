@@ -9,7 +9,7 @@ import { JOB_TOOLS } from './tools/jobs'
 import { STORE_TOOLS } from './tools/store'
 import { OWNER_TOOLS } from './tools/owner'
 
-// The tool catalog (docs/plans/OUTREACH_AGENT_SKILLS.md §1): every capability the agent can use, in catalog order.
+// The tool catalog (infra/docs/plans/OUTREACH_AGENT_SKILLS.md §1): every capability the agent can use, in catalog order.
 
 // Insertion order is the catalog order the validator, the UI and the LLM see.
 const ORDERED: ToolDef<any>[] = [

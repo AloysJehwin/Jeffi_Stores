@@ -4,7 +4,7 @@ import { outreachGuard, firstIssue, serverError } from '@controller/lib/outreach
 import { outreachPool } from '@controller/lib/outreach/db'
 import { getContact } from '@controller/lib/outreach/contacts'
 import { saidBrief } from '@controller/lib/outreach/lead-facts'
-import { greeting, shopperGreeting, type KnownBrief } from '@controller/lib/outreach/prompt'
+import { greeting, opensWithOffer, shopperGreeting, type KnownBrief } from '@controller/lib/outreach/prompt'
 import { allowedTools, llmSchemas } from '@controller/lib/outreach/agent/catalog'
 import { isUp, siteOf } from '@controller/lib/outreach/agent/site-state'
 import { personaNameFor, renderSystemPrompt, skillLanguage, STORE_NAME } from '@controller/lib/outreach/agent/skill/render'
@@ -111,7 +111,7 @@ export async function POST(req: NextRequest) {
     const tools = llmSchemas(allowedTools(body.channel, skill.meta.tools[body.channel]), body.channel)
     return NextResponse.json({
       systemPrompt: renderSystemPrompt(skill, full),
-      greeting: body.channel !== 'voice' ? null : shopper ? shopperGreeting({ language, personaName, store: STORE_NAME, name: full.owner, continuing: full.continuing, now: full.now }) : greeting({ language, personaName, business: full.business, owner: full.owner, continuing: full.continuing }),
+      greeting: body.channel !== 'voice' ? null : shopper ? shopperGreeting({ language, personaName, store: STORE_NAME, name: full.owner, continuing: full.continuing, now: full.now }) : greeting({ language, personaName, business: full.business, owner: full.owner, continuing: full.continuing, opening: opensWithOffer(skill.meta.opening, skill.meta.name, skill.meta.audience), sent: full.previewSent === true }),
       tools,
       language,
       validation,

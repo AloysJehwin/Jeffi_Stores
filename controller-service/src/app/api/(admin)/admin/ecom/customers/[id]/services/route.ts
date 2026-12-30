@@ -26,7 +26,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!tenant) return NextResponse.json({ error: await controllerApi('tenantNotFound') }, { status: 404 })
   if (tenant.kind === 'flagship') return NextResponse.json({ error: await controllerApi('jeffiStoresIsNotProvisionedOrManaged') }, { status: 409 })
   const { service, decision, note, force } = parsed.data
-  // Approving needs the service's KYB complete (docs/KYB.md); `force` approves one verified another way.
+  // Approving needs the service's KYB complete (infra/docs/KYB.md); `force` approves one verified another way.
   if (decision === 'approved' && !force) {
     const gate = await kybGate(tenant, await tenantOwnerId(id), [service])
     if (!gate.ok) return NextResponse.json({ error: gate.message, missing: gate.missing, canForce: true }, { status: 409 })

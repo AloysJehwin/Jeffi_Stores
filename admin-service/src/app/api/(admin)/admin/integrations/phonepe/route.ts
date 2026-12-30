@@ -13,7 +13,7 @@ import { invalidateUpiModeCache } from '@/lib/payments/upi/creds'
 
 export const dynamic = 'force-dynamic'
 
-// A merchant's PhonePe Business credentials for UPI (docs/PAYMENTS_UPI.md): a store's, or the platform's
+// A merchant's PhonePe Business credentials for UPI (infra/docs/PAYMENTS_UPI.md): a store's, or the platform's
 // (saved under the platform tenant id; env PHONEPE_* is the fallback). Like the Razorpay keys they decide
 // whose account customers' money reaches, so only the owner changes them, and only after PhonePe accepts
 // them. Saving switches that merchant's UPI to PhonePe at once; removing switches it back to its UPI ID.

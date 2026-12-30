@@ -21,8 +21,8 @@ export const runtime = 'nodejs'
 // SES receiving for reply.<domain>: the rule stores each mail in S3 and announces it over SNS. The
 // reply+<store>.<token> address picks the store and the question; the mail joins the customer's
 // support chat and the reply engine reads it. upi+<store>.<token> is a merchant's forwarded bank
-// credit alert (docs/PAYMENTS_UPI.md), handled in that store's context. help@ / help+<token>@ is a store owner writing
-// to the platform team: it goes to the controller's owner inbox (docs/CONTROLLER_SUPPORT.md), never a store's chat.
+// credit alert (infra/docs/PAYMENTS_UPI.md), handled in that store's context. help@ / help+<token>@ is a store owner writing
+// to the platform team: it goes to the controller's owner inbox (infra/docs/CONTROLLER_SUPPORT.md), never a store's chat.
 // Bounce and complaint notices of the sending domain arrive here too and stop campaigns (lib/ecom-campaigns/stop.ts).
 
 interface SesReceived {

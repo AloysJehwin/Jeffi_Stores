@@ -1,13 +1,13 @@
 'use client'
 
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { DEFAULT_CURRENCY, formatNumber } from '@jeffi/i18n'
 import { separateBilling } from '@jeffi/gst/src/order-address'
 import { AlertTriangle, Check, Download, FileCheck, FilePen, FilePlus, Plus, QrCode, Rocket, Save } from 'lucide-react'
 import { INVOICE_ALIASES, INVOICE_FIELDS, INVOICE_SEARCH } from '@jeffi/list-filters/fields'
-import { TabAction, TabActionsPortal, PageHeader, PAYMENT_STATUS, StatusBadge, badgeCls, Dialog, DraftLockBadge, DraftLockBanner, EmptyState, Field, Fields, LockedFieldset, FormFooter, FormButton, fieldInputCls, ListFilters, SortTh, fetchJson, useFilterQuery, useInfiniteList, useListSort, type SortCol, type StatusMap } from '@/components/admin/kit'
+import { TabAction, TabActionsPortal, PageHeader, PAYMENT_STATUS, StatusBadge, badgeCls, Dialog, DraftLockBanner, Field, Fields, LockedFieldset, FormFooter, FormButton, fieldInputCls, ListFilters, fetchJson, useFilterQuery, useInfiniteList, useListSort, type StatusMap } from '@/components/admin/kit'
 import { useDraftLock } from '@/hooks/useDraftLock'
 import { lockHeaders } from '@/lib/client/draft-lock-client'
 import { ap } from '@/lib/shared/admin-path'
@@ -21,10 +21,9 @@ import { addressCountryCode, addressFormat, postcodeLabel } from '@/lib/shared/a
 import { moneyText } from '@/lib/orders/store-money'
 import { indianMobileDigits, toE164 } from '@/lib/shared/phone'
 import { useConfirm } from '@/contexts/ConfirmContext'
-import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { istToday } from '@/lib/overview/period'
-import RowActions, { type RowAction } from '@/components/admin/RowActions'
-import HoverCard from '@/components/ui/HoverCard'
+import { type RowAction } from '@/components/admin/RowActions'
+import { INVOICE_DRAFT_EVENT, type InvoiceDraftAction } from './_components/InvoiceDraftActions'
 import Popover from '@/components/ui/Popover'
 import { gstRateValue } from '@/lib/catalog/gst-rates'
 import { savedLinePrice } from '@/lib/documents/saved-line'
@@ -53,31 +52,8 @@ import DatePicker from '@/components/ui/DatePicker'
 import Toggle from '@/components/ui/Toggle'
 import QrPaymentDialog, { createQrIntent, type QrIntent, type QrResult } from '@/components/admin/payments/QrPaymentDialog'
 import InvoicesTable from './_components/InvoicesTable'
-import { MobileSort } from '@/components/admin/kit/list-sort'
-import { LoadingForm, LoadingTable } from '@/components/admin/kit/skeleton'
-import { Pager, usePagedRows } from '@/components/admin/kit/pager'
+import { LoadingForm } from '@/components/admin/kit/skeleton'
 import Ltr from '@/components/ui/Ltr'
-
-// Sort column labels are catalog keys, translated at render.
-// i18n-keys: admin.commerce.invoices.cols.*
-const DRAFT_SORT_COLS: SortCol[] = [
-  { key: 'order_number', label: 'orderNo' },
-  { key: 'customer', label: 'customer' },
-  { key: 'phone', label: 'phone' },
-  { key: 'amount', label: 'amount', type: 'number' },
-  { key: 'stock', label: 'stock', type: 'number' },
-  { key: 'created', label: 'created', type: 'date' },
-]
-
-const DRAFT_SORT_VALUE: Record<string, (d: any) => string | number> = {
-  order_number: d => String(d.order_number ?? ''),
-  customer: d => String(d.customer_name ?? '').toLowerCase(),
-  phone: d => String(d.customer_phone ?? ''),
-  amount: d => Number(d.total_amount) || 0,
-  // Lines short or out of stock: the worst drafts lead when sorted high-first.
-  stock: d => Number(d.short_items ?? 0) + Number(d.out_of_stock_items ?? 0),
-  created: d => String(d.created_at ?? ''),
-}
 
 export interface Invoice {
   id: string
@@ -152,7 +128,7 @@ export const SOURCE_STATUS: StatusMap = {
 export const PAYMENT_COLORS: Record<string, string> = Object.fromEntries(Object.entries(PAYMENT_STATUS).map(([k, v]) => [k, badgeCls(v.tone)]))
 export const SOURCE_COLORS: Record<string, string> = Object.fromEntries(Object.entries(SOURCE_STATUS).map(([k, v]) => [k, badgeCls(v.tone)]))
 
-// section 'drafts' (the Drafts tab) shows only the draft invoices awaiting finalization; 'list' the invoices.
+// section 'drafts' (the Drafts tab, under its one list) shows nothing of its own: it finalises or publishes a draft a row asks for.
 // storeStateCode: the store's GST state code (Indian stores), so a buyer in another state is shown IGST.
 export default function InvoicesClient({ canWrite = false, section = 'list', storeStateCode = '' }: { canWrite?: boolean; section?: 'list' | 'drafts'; storeStateCode?: string }) {
   const t = useTranslations('admin.commerce')
@@ -186,7 +162,6 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
   // i18n-keys: admin.commerce.invoices.source.*
   const sourceText = (source: string) => t(`invoices.source.${SOURCE_KEY[source] ?? 'offline'}`)
   // i18n-keys: admin.commerce.invoices.cols.*
-  const draftCols = DRAFT_SORT_COLS.map(c => ({ ...c, label: t(`invoices.cols.${c.label}`) }))
   const { showToast } = useToast()
   const confirm = useConfirm()
   const searchParams = useSearchParams()
@@ -259,8 +234,6 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
   // Filters live in the URL (from / to is the invoice date, shared with the Overview period).
   const filters = useFilterQuery(INVOICE_FIELDS, { aliases: INVOICE_ALIASES })
   const { sort, dir } = useListSort()
-  // The drafts strip loads every draft, so its headers sort in memory (?drafts.sort).
-  const draftSort = useListSort('drafts')
 
   const [customerName, setCustomerName] = useState('')
   const [customerPhone, setCustomerPhone] = useState('')
@@ -329,8 +302,6 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
   const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const autoSaveInFlight = useRef(false)
   const [editLoading, setEditLoading] = useState(() => searchParams.get('view') === 'edit' && !!searchParams.get('edit'))
-  const [drafts, setDrafts] = useState<any[]>([])
-  const [draftsLoading, setDraftsLoading] = useState(false)
   const [finalizingId, setFinalizingId] = useState<string | null>(null)
   const [publishingId, setPublishingId] = useState<string | null>(null)
   const [editIsDraft, setEditIsDraft] = useState(false)
@@ -356,7 +327,6 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
     if (!ok || !(await lock.discard())) return
     resetForm()
     navigateView('list')
-    fetchDrafts()
   }
 
   // Batch picker for perishable line items
@@ -403,36 +373,19 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
   })
   const fetchInvoices = list.reload
 
-  // Quiet (after a change here or a live refresh): no skeleton, the drafts shown stay until the new list lands.
-  const fetchDrafts = useCallback(async (quiet = true) => {
-    if (!quiet) setDraftsLoading(true)
-    try {
-      const res = await fetch('/api/admin/invoices/drafts', { credentials: 'include' })
-      if (res.ok) setDrafts((await res.json()).drafts || [])
-    } catch {
-      /* the drafts shown stay */
-    } finally {
-      if (!quiet) setDraftsLoading(false)
-    }
-  }, [])
-
-  const sortedDrafts = (() => {
-    const col = DRAFT_SORT_COLS.find(c => c.key === draftSort.sort)
-    if (!col) return drafts
-    const val = DRAFT_SORT_VALUE[col.key]
-    const sign = draftSort.dir === 'asc' ? 1 : -1
-    return [...drafts].sort((a, b) => {
-      const x = val(a)
-      const y = val(b)
-      return (x < y ? -1 : x > y ? 1 : 0) * sign
-    })
-  })()
-  const pagedDrafts = usePagedRows(sortedDrafts, 10, `${draftSort.sort}|${draftSort.dir}`)
-
+  // The Drafts tab's rows (InvoiceDraftRowExtra) ask for Finalise / Publish amendment here, where the stock pickers live.
+  const draftDone = useRef<(() => void) | null>(null)
   useEffect(() => {
-    if (section === 'drafts') fetchDrafts(false)
-  }, [fetchDrafts, section])
-  useLiveRefresh(() => void fetchDrafts(), section === 'drafts')
+    if (section !== 'drafts') return
+    const on = (e: Event) => {
+      const d = (e as CustomEvent<InvoiceDraftAction>).detail
+      if (finalizingId || publishingId) return
+      draftDone.current = d.done
+      void (d.action === 'amendment' ? publishAmendmentDraft(d.id) : finalizeDraft(d.id))
+    }
+    window.addEventListener(INVOICE_DRAFT_EVENT, on)
+    return () => window.removeEventListener(INVOICE_DRAFT_EVENT, on)
+  })
 
   // Autosave draft every 30s when editing an existing draft
   useEffect(() => {
@@ -508,7 +461,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
         return
       }
       showToast(t('invoices.toast.publishedAs', { number: data.invoiceNumber || '' }), 'success')
-      fetchDrafts()
+      draftDone.current?.()
       fetchInvoices()
     } catch {
       showToast(t('invoices.toast.publishFailed'), 'error')
@@ -539,7 +492,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
       if (data.emailed === false)
         showToast(t('invoices.toast.finalizedNotEmailed', { number: data.invoiceNumber || '', reason: String(data.emailError || '') }), 'warning')
       else showToast(t('invoices.toast.finalized', { number: data.invoiceNumber || '' }), 'success')
-      fetchDrafts()
+      draftDone.current?.()
       fetchInvoices()
       if (data.invoiceUrl) window.open(data.invoiceUrl, '_blank')
     } catch {
@@ -1075,7 +1028,6 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
       resetForm()
       navigateView('list')
       fetchInvoices()
-      fetchDrafts()
     } catch (err: any) {
       setFormError(err.message || tc('status.failed'))
     } finally {
@@ -1095,7 +1047,6 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
     resetForm()
     navigateView('list')
     fetchInvoices()
-    fetchDrafts()
     if (r.resultUrl) window.open(r.resultUrl, '_blank')
   }
 
@@ -1168,7 +1119,6 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
       resetForm()
       navigateView('list')
       fetchInvoices()
-      fetchDrafts()
     } catch (err: any) {
       setFormError(err.message || tc('status.failed'))
     } finally {
@@ -1330,7 +1280,6 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
         const msg = insufficientMessage(t('invoices.toast.cannotFinalize'), saveData.insufficientItems)
         setFormError(msg)
         showToast(msg, 'error')
-        fetchDrafts()
         return
       }
 
@@ -1387,7 +1336,6 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
       resetForm()
       navigateView('list')
       fetchInvoices()
-      fetchDrafts()
       if (finalData.invoiceUrl) window.open(finalData.invoiceUrl, '_blank')
     } catch (err: any) {
       setFormError(err.message || tc('status.failed'))
@@ -2021,120 +1969,6 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
           </div>
         )}
 
-        {section === 'drafts' && !draftsLoading && drafts.length === 0 && (
-          <EmptyState title={t('invoices.drafts.emptyTitle')} body={t('invoices.drafts.emptyBody')} />
-        )}
-        {section === 'drafts' && (draftsLoading || drafts.length > 0) && (
-          <section className="overflow-hidden rounded-xl border border-amber-500/40 bg-amber-500/5">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/30 px-4 py-3">
-              <div className="flex items-center gap-2">
-                <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                <span className="text-sm font-semibold text-foreground">{t('invoices.drafts.title')}</span>
-                {drafts.length > 0 && <span className={badgeCls('amber')}>{drafts.length}</span>}
-              </div>
-              <p className="text-xs text-foreground-muted">{t('invoices.drafts.subtitle')}</p>
-            </div>
-
-            {draftsLoading ? (
-              <LoadingTable bare rows={4} columns={[...draftCols.map(c => c.label), t('invoices.cols.actions')]} numeric={draftCols.filter(c => c.key === 'amount').map(c => c.label)} />
-            ) : (
-              <>
-                <div className="hidden overflow-x-auto md:block">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b border-amber-500/30 text-xs text-foreground-muted">
-                        {draftCols.map(c => (
-                          <SortTh key={c.key} col={c} ns="drafts" align={c.key === 'amount' ? 'right' : 'left'} className="px-4 py-2.5 font-medium" />
-                        ))}
-                        <th className="px-4 py-2.5 text-end font-medium">{t('invoices.cols.actions')}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {pagedDrafts.shown.map(draft => (
-                        <tr key={draft.id} className="border-b border-amber-500/20 last:border-0 hover:bg-amber-500/5">
-                          <td className="px-4 py-3 font-mono text-xs font-medium">
-                            <a href={ap(`/admin/orders/${draft.id}/view`)} className="text-foreground hover:text-accent-500 hover:underline">
-                              {draft.order_number}
-                            </a>
-                            <span className={`ms-2 ${badgeCls(draft.order_number?.startsWith('AMD-') ? 'blue' : 'amber')}`}>{draft.order_number?.startsWith('AMD-') ? t('invoices.badges.amendmentDraft') : t('invoices.badges.draft')}</span>
-                            {draft.lock && <span className="ms-2"><DraftLockBadge lock={draft.lock} mine={draft.lock.mine} /></span>}
-                          </td>
-                          <td className="px-4 py-3 text-foreground">{draft.customer_name}</td>
-                          <td className="px-4 py-3 text-xs text-foreground-secondary">{draft.customer_phone ? (india ? `+91 ${draft.customer_phone}` : draft.customer_phone) : '—'}</td>
-                          <td className="px-4 py-3 text-end font-semibold tabular-nums text-foreground">{cur(draft.total_amount)}</td>
-                          <td className="whitespace-nowrap px-4 py-3">
-                            <DraftStockPill draft={draft} />
-                          </td>
-                          <td className="whitespace-nowrap px-4 py-3 text-xs text-foreground-secondary">{fmtDate(draft.created_at)}</td>
-                          <td className="px-4 py-3">
-                            <div className="flex items-center justify-end gap-3 whitespace-nowrap">
-                              {draft.order_number?.startsWith('AMD-') ? (
-                                canWrite && (
-                                  <button onClick={() => publishAmendmentDraft(draft.id)} disabled={publishingId === draft.id} className="text-xs font-semibold text-accent-500 hover:underline disabled:opacity-50">
-                                    {publishingId === draft.id ? t('invoices.form.publishing') : t('invoices.form.publishAmendment')}
-                                  </button>
-                                )
-                              ) : canWrite ? (
-                                <button onClick={() => finalizeDraft(draft.id)} disabled={finalizingId === draft.id} className="text-xs font-semibold text-amber-700 hover:underline disabled:opacity-50 dark:text-amber-400">
-                                  {finalizingId === draft.id ? t('invoices.form.finalizing') : t('invoices.drafts.finalize')}
-                                </button>
-                              ) : null}
-                              <RowActions size="sm" actions={draftIconActions(draft)} />
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                <MobileSort cols={draftCols} ns="drafts" className="px-4 pt-3" />
-                <div className="divide-y divide-amber-500/20 md:hidden">
-                  {pagedDrafts.shown.map(draft => (
-                    <div key={draft.id} className="space-y-2 p-4">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex min-w-0 flex-1 flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
-                          <div className="flex min-w-0 flex-wrap items-center gap-2">
-                            <a href={ap(`/admin/orders/${draft.id}/view`)} className="font-mono text-xs font-medium text-foreground hover:text-accent-500 hover:underline max-md:relative max-md:hit-44">
-                              {draft.order_number}
-                            </a>
-                            <span className={badgeCls(draft.order_number?.startsWith('AMD-') ? 'blue' : 'amber')}>{draft.order_number?.startsWith('AMD-') ? t('invoices.badges.amendmentDraft') : t('invoices.badges.draft')}</span>
-                            <DraftLockBadge lock={draft.lock} mine={draft.lock?.mine} />
-                          </div>
-                          <span className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-foreground">{cur(draft.total_amount)}</span>
-                        </div>
-                        <RowActions size="sm" className="-mt-1 shrink-0" actions={draftIconActions(draft)} />
-                      </div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="min-w-0 break-words text-sm text-foreground">{draft.customer_name}</span>
-                        <span className="shrink-0 text-xs text-foreground-secondary">{fmtDate(draft.created_at)}</span>
-                      </div>
-                      {draft.customer_phone && <p className="text-xs text-foreground-secondary">{india && '+91 '}{draft.customer_phone}</p>}
-                      <div className="pt-1">
-                        <DraftStockPill draft={draft} />
-                      </div>
-                      {canWrite && (
-                        <div className="flex gap-4">
-                          {draft.order_number?.startsWith('AMD-') ? (
-                            <button onClick={() => publishAmendmentDraft(draft.id)} disabled={publishingId === draft.id} className="inline-flex h-11 items-center text-xs font-semibold text-accent-500 disabled:opacity-50">
-                              {publishingId === draft.id ? t('invoices.form.publishing') : t('invoices.form.publishAmendment')}
-                            </button>
-                          ) : (
-                            <button onClick={() => finalizeDraft(draft.id)} disabled={finalizingId === draft.id} className="inline-flex h-11 items-center text-xs font-semibold text-amber-700 disabled:opacity-50 dark:text-amber-400">
-                              {finalizingId === draft.id ? t('invoices.form.finalizing') : t('invoices.drafts.finalize')}
-                            </button>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-                <Pager control={pagedDrafts.pager} noun={t('invoices.draftsNoun')} className="px-4 pb-3" />
-              </>
-            )}
-          </section>
-        )}
-
         {section === 'list' && (
           <InvoicesTable
             list={list}
@@ -2233,102 +2067,5 @@ function InvoiceDetailModal({ inv, onClose }: { inv: Invoice | null; onClose: ()
         </div>
       )}
     </Dialog>
-  )
-}
-
-// Inline stock-availability pill for the Draft Invoices table.
-// Backend returns total_items / short_items / out_of_stock_items / stock_lines per draft.
-// Hovering shows a per-item breakdown popup.
-function DraftStockPill({ draft }: { draft: any }) {
-  const t = useTranslations('admin.commerce')
-  const total = Number(draft?.total_items ?? 0)
-  const short = Number(draft?.short_items ?? 0)
-  const oos = Number(draft?.out_of_stock_items ?? 0)
-  const lines: Array<{
-    product_name: string
-    variant_name?: string
-    buy_unit?: string
-    raw_qty: number
-    req_qty: number
-    avail_qty: number
-    ok: boolean
-  }> = Array.isArray(draft?.stock_lines) ? draft.stock_lines : []
-
-  const pill = (() => {
-    if (total === 0) return <span className="text-xs text-foreground-muted">—</span>
-    if (short === 0)
-      return (
-        <span className={`${badgeCls('green')} inline-flex items-center gap-1`}>
-          <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
-          {t('invoices.stockPill.allInStock', { total })}
-        </span>
-      )
-    if (oos > 0)
-      return (
-        <span className={`${badgeCls('red')} inline-flex items-center gap-1`}>
-          <span className="w-1.5 h-1.5 rounded-full bg-red-500" />
-          {t('invoices.stockPill.outOfStock', { count: oos, total })}
-        </span>
-      )
-    return (
-      <span className={`${badgeCls('amber')} inline-flex items-center gap-1`}>
-        <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-        {t('invoices.stockPill.short', { count: short, total })}
-      </span>
-    )
-  })()
-
-  if (total === 0 || lines.length === 0) return pill
-
-  const breakdown = (
-    <>
-      <span className="block text-xs font-semibold text-foreground mb-1.5">{t('invoices.stockPill.breakdown')}</span>
-      {lines.map((l, i) => {
-        const name = l.variant_name ? `${l.product_name} — ${l.variant_name}` : l.product_name
-        const avail = Number(l.avail_qty)
-        const req = Number(l.req_qty)
-        const raw = Number(l.raw_qty)
-        const isBulkUnit = l.buy_unit && l.buy_unit !== 'pc' && l.buy_unit !== 'pcs' && req !== raw
-        const statusColor =
-          avail <= 0
-            ? 'text-red-600 dark:text-red-400'
-            : avail < req
-              ? 'text-amber-600 dark:text-amber-400'
-              : 'text-green-600 dark:text-green-400'
-        return (
-          <span
-            key={i}
-            className="flex items-start justify-between gap-2 py-1 border-t border-border-default first:border-0"
-          >
-            <span className="text-xs text-foreground leading-snug truncate max-w-[150px]" title={name}>
-              {name}
-            </span>
-            <span className={`text-xs font-medium whitespace-nowrap shrink-0 ${statusColor}`}>
-              {isBulkUnit ? t('invoices.stockPill.bulk', { raw, unit: l.buy_unit as string, count: req }) : t('invoices.stockPill.pcs', { count: req })}
-              {' · '}{t('invoices.stockPill.stock', { count: avail })}
-            </span>
-          </span>
-        )
-      })}
-    </>
-  )
-
-  // Hover uses the portalled card (the table wrapper clips absolute popups); keyboard focus keeps the inline one.
-  return (
-    <span className="group relative inline-flex">
-      <HoverCard
-        width="288px"
-        delay={0}
-        trigger={<span className="inline-flex" tabIndex={0}>{pill}</span>}
-      >
-        <span className="block p-2">{breakdown}</span>
-      </HoverCard>
-      <span
-        className="pointer-events-none hidden group-has-[:focus-visible]:block absolute top-full start-0 md:left-1/2 md:-translate-x-1/2 mt-2 z-50
-        w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-border-default bg-surface shadow-lg p-2"
-      >
-        {breakdown}
-      </span>
-    </span>
   )
 }

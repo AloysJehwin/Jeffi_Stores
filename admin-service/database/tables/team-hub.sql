@@ -1,4 +1,4 @@
--- admin-service: tables. Load order comes from scripts/db-files.mjs.
+-- admin-service: tables. Load order comes from infra/scripts/db-files.mjs.
 -- Team hub (/admin/team-hub): staff chat, meetings and each member's Google connection. Members are admins.
 
 --

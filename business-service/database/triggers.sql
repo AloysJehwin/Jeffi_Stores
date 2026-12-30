@@ -1,4 +1,4 @@
--- business-service: triggers. Load order comes from scripts/db-files.mjs.
+-- business-service: triggers. Load order comes from infra/scripts/db-files.mjs.
 
 --
 -- Name: business_rfqs trg_audit_business_rfqs; Type: TRIGGER; Schema: public; Owner: -

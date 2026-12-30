@@ -3,7 +3,7 @@ import { getTranslations } from '../../i18n'
 import { fmtDate } from '../../lib/format'
 import { absUrl } from '../../lib/links'
 import { currentRegion } from '../../stores/regionStore'
-import { unitSymbol } from '../../../../../packages/api-contracts/src/unit-symbol'
+import { unitSymbol } from '../../../../../infra/shared/api-contracts/src/unit-symbol'
 
 // Constants and formatters the order detail sections share.
 

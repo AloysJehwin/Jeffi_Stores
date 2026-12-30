@@ -5,7 +5,7 @@ import { UPGRADES_APPS } from './apps'
 import { UPGRADES_CORE } from './core'
 import { UPGRADES_MESSAGING } from './messaging'
 
-// Old node types → the n8n-style service nodes (docs/plans/WORKFLOW_N8N_NODES.md). A draft is upgraded when the editor loads it
+// Old node types → the n8n-style service nodes (infra/docs/plans/WORKFLOW_N8N_NODES.md). A draft is upgraded when the editor loads it
 // and when it is published; a saved version (and a parked run on it) keeps its old types, whose executors stay as aliases.
 // Pure and browser-safe.
 

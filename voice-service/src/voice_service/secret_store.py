@@ -1,4 +1,4 @@
-"""Boot secrets, as the Node services read them (packages/store-core/src/lib/secrets/index.mjs).
+"""Boot secrets, as the Node services read them (infra/shared/store-core/src/lib/secrets/index.mjs).
 
 SECRETS_BACKEND picks the store: `aws` (default, Secrets Manager through the default credential chain) or
 `keyvault` (Azure Key Vault over REST, AZURE_KEY_VAULT_URL or _NAME). Ids are Secrets Manager names; Key Vault keeps

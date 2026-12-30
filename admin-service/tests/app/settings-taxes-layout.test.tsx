@@ -9,7 +9,7 @@ import Layout from '@admin/app/(admin)/admin/settings/taxes/layout'
 import { SURFACES } from '@/lib/i18n/surfaces'
 import { nestNamespace, pickNamespaces, type Messages } from '@jeffi/i18n'
 
-const file = path.resolve(__dirname, '../../../packages/i18n/messages/en/admin.commerce.json')
+const file = path.resolve(__dirname, '../../../infra/shared/i18n/messages/en/admin.commerce.json')
 const english = nestNamespace('admin.commerce', JSON.parse(fs.readFileSync(file, 'utf8')))
 const node = (tree: Messages, key: string) => key.split('.').reduce<unknown>((n, k) => (n && typeof n === 'object' ? (n as Messages)[k] : undefined), tree)
 

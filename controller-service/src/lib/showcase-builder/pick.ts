@@ -3,11 +3,11 @@ import { createHash } from 'crypto'
 import type { ShowcaseSiteRow } from '@/lib/showcase/store'
 import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
 import type { Trade } from '@/lib/showcase/words'
-import { designFits, showcaseDesigns, type Need } from '@/lib/site/themes/showcase'
+import { designFits, lookFit, showcaseDesigns, type Need, type TradeKind } from '@/lib/site/themes/showcase'
 import { LOOK_PALETTES } from '@/lib/site/themes/showcase/palettes'
 import { controlPlanePool } from '@/lib/tenant-registry/shared'
 import { categoryName, kindPalette } from '@controller/lib/outreach/build/sketch-copy'
-import { recipeOf, siteTrade, chooseDesign, whatItHas, type DesignResult } from './design'
+import { businessKind, recipeOf, siteTrade, chooseDesign, whatItHas, type DesignResult } from './design'
 import { KIND_PALETTES, PALETTE_WORDS, STYLE_WORDS } from './look-words'
 import { startShowcaseStudio } from './studio'
 
@@ -22,13 +22,19 @@ export interface DesignPick {
 
 const tie = (seed: string, id: string) => parseInt(createHash('sha256').update(`${seed}:${id}`).digest('hex').slice(0, 8), 16)
 
-export function pickDesign(o: { trade: Trade; has: readonly Need[]; wish?: string | null; kind?: string | null; avoid?: DesignPick[]; seed: string }): DesignPick {
+export function pickDesign(o: { trade: Trade; business?: TradeKind | null; has: readonly Need[]; wish?: string | null; kind?: string | null; avoid?: DesignPick[]; seed: string }): DesignPick {
   const wish = o.wish ?? ''
   const look = STYLE_WORDS.find(([, re]) => re.test(wish))?.[0]
   const avoided = new Set((o.avoid ?? []).map(a => `${a.design}|${a.colours}`))
+  const biz = o.business
   let best: { pick: DesignPick; score: number; tie: number } | null = null
   for (const d of showcaseDesigns()) {
-    const ds = (look && d.look === look ? 64 : 0) + (d.trades.includes(o.trade) ? 16 : 0) + (designFits(d, o.has) ? 8 : 0) + (d.trades[0] === o.trade ? 4 : 0)
+    // Only the looks that fit the kind of business, unless they named another.
+    const fit = biz ? lookFit(biz, d.look) : 0
+    if (biz && !fit && d.look !== look) continue
+    // A design made for some kinds (a sweet counter) only for them.
+    if (d.kinds?.length && !(biz && d.kinds.includes(biz.id))) continue
+    const ds = (look && d.look === look ? 200 : 0) + fit * 20 + (biz && d.kinds?.includes(biz.id) ? 10 : 0) + (d.trades.includes(o.trade) ? 6 : 0) + (designFits(d, o.has) ? 8 : 0) + (d.trades[0] === o.trade ? 2 : 0)
     for (const p of LOOK_PALETTES[d.look]) {
       const ps = (PALETTE_WORDS[p.id]?.test(wish) ? 32 : 0) + (o.kind && KIND_PALETTES[d.look]?.[o.kind] === p.id ? 2 : 0)
       const score = ds + ps - (avoided.has(`${d.id}|${p.id}`) ? 1000 : 0)
@@ -43,6 +49,9 @@ export function pickDesign(o: { trade: Trade; has: readonly Need[]; wish?: strin
  * The kind of business (a palette id, sketch-copy.ts) the site's own facts name: its trade, else its services. A call
  * puts what it heard on the site first (build.ts), so the call and the portal pick from the same facts.
  */
+// Pictures come by default (default-pictures.ts): a design that wants them is not passed over for lack of them.
+const COMING: Need[] = ['photo', 'photos3']
+
 export const siteKind = (site: Pick<ShowcaseSiteRow, 'business' | 'content'>): string | null =>
   kindPalette(categoryName(site.business.profession)) ?? kindPalette((site.content.services ?? []).map(s => s.title).join(', '))
 
@@ -71,6 +80,7 @@ export async function firstDesign(site: ShowcaseSiteRow, o: { wish?: string | nu
   if (!o.replace && (recipeOf(session) || session.pages?.[SHOWCASE_PAGE_KEY])) return { ok: true, site, session }
   const trade = siteTrade(site)
   const avoid = await recentPicks(site.id, trade, site.business.city).catch(err => (console.warn('[showcase design] recent picks not read:', (err as Error).message), []))
-  const pick = pickDesign({ trade, has: whatItHas(site), wish: o.wish, kind: siteKind(site), avoid, seed: site.id })
+  const has = [...new Set([...whatItHas(site), ...COMING])]
+  const pick = pickDesign({ trade, business: businessKind(site), has, wish: o.wish, kind: siteKind(site), avoid, seed: site.id })
   return chooseDesign(site, pick.design, { colours: pick.colours })
 }

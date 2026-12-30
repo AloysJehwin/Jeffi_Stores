@@ -4,8 +4,8 @@
 // GET: in-memory taxonomy search, gated only on an authenticated admin. POST: gated on categories:write;
 // uses a categories:write-only admin (canUseAi=false) so the match is keyword-only, no AI gateway call.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { API_DB_ENABLED, requireTestDb, FIXTURES } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeAdminSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, FIXTURES } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { makeAdminSession, apiRequest, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 describe.skipIf(!API_DB_ENABLED)('admin categories google-taxonomy API (real DB)', () => {
   let GET: (req: any) => Promise<Response>

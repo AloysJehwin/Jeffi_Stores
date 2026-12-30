@@ -19,7 +19,7 @@ vi.mock('@admin/app/api/(admin)/admin/controls/jobs', () => ({
 }))
 vi.mock('@admin/app/api/(admin)/admin/controls/image-op', () => ({ readImageForm: vi.fn(), stageImage: vi.fn() }))
 
-import core from '../../../../../packages/i18n/messages/en/admin.core.json'
+import core from '../../../../../infra/shared/i18n/messages/en/admin.core.json'
 import { GET, POST } from '@admin/app/api/(admin)/admin/controls/route'
 import { ControlsBusyError, jobBusy, runTick, startJob } from '@admin/app/api/(admin)/admin/controls/jobs'
 import { readImageForm, stageImage } from '@admin/app/api/(admin)/admin/controls/image-op'

@@ -2,6 +2,7 @@ import { z } from 'zod'
 import * as build from '../../build'
 import { missingOf } from '../../build/brief'
 import { heldBrief } from '../../build/facts'
+import { sendPublishLinks } from '../../build/publish-links'
 import { dashboardLink } from '../../dashboard-link'
 import { outreachPool } from '../../db'
 import { nameOf } from '../../lead-facts'
@@ -9,7 +10,7 @@ import { LINES } from '../../prompt'
 import { sendOutreachTemplate, sendOutreachText } from '../../whatsapp'
 import { isShopperTemplate, SHOPPER_SMS_TEMPLATES, SHOPPER_TEMPLATES } from '../store/template-slugs'
 import { deniesBeingAi, sendQuota } from '../guards'
-import { isPublished, isUp, siteLinkSent, siteLive, siteOf } from '../site-state'
+import { isPublished, isUp, publishLinkSent, siteLinkSent, siteLive, siteOf } from '../site-state'
 import type { ToolDef, ToolResult } from '../types'
 import { advance, ALL, jobFacts, lastMessages, linkFor, liveUrlOf, refusal, str } from './common'
 
@@ -21,7 +22,7 @@ const sendLinkArgs = z.object({ kind: z.enum(['preview', 'live', 'claim']), rese
 export const sendLink: ToolDef<typeof sendLinkArgs> = {
   name: 'sendLink',
   description:
-    'Send them a link on WhatsApp: the preview of their draft, the live site, or the link to claim it. The address is added by the system; you never see it. Needs their WhatsApp consent. The preview link is sent once per site: asked again it says alreadySent (pass resend true only when they say they cannot find it).',
+    'Send them a link on WhatsApp: the preview of their draft, the live site, or the link to claim it. The address is added by the system; you never see it. Needs their WhatsApp consent. The preview and live links are sent once per site: asked again it says alreadySent (pass resend true only when they say they cannot find it).',
   channels: ALL,
   effect: 'send',
   args: sendLinkArgs,
@@ -41,7 +42,7 @@ export const sendLink: ToolDef<typeof sendLinkArgs> = {
     if (q) return refusal(q, ctx, L.failedSoft)
     const site = await siteOf(contact)
     const live = isUp(contact, site)
-    let template: 'preview_ready' | 'site_live' | 'claim'
+    let template: 'preview_ready' | 'claim'
     let url: string | null
     if (a.kind === 'preview') {
       if (!contact.showcase_site_id) return refusal('no_draft', ctx)
@@ -55,8 +56,15 @@ export const sendLink: ToolDef<typeof sendLinkArgs> = {
       url = (await build.startDraft(contact.id, { businessName: contact.business_name, language })).previewUrl
     } else if (a.kind === 'live') {
       if (!live) return refusal('not_published', ctx)
-      template = 'site_live'
-      url = liveUrlOf(site)
+      // A workflow step after a publish sends it only when the publish's own message did not go.
+      if (!a.resend && (await publishLinkSent(ctx, 'site_live'))) return { ok: true, data: { sent: false, alreadySent: true, kind: 'live' }, detail: { alreadySent: true } }
+      const liveUrl = liveUrlOf(site)
+      if (!liveUrl) return refusal('no_site', ctx)
+      // The claim link was held when the live one failed: it follows a minute after this one, as after a publish.
+      const claimUrl = contact.status === 'claimed' || (await publishLinkSent(ctx, 'claim')) ? null : await dashboardLink(contact)
+      const r = await sendPublishLinks(contact.id, { liveUrl, claimUrl }, { language, actor, callId: call?.id ?? null })
+      if (!r.sent) return { ...refusal(r.failed[0]?.reason ?? 'failed', ctx, L.failedSoft), detail: { whatsapp: r.failed[0]?.reason ?? 'failed' } }
+      return { ok: true, data: { sent: true, kind: 'live' }, detail: { claimFollows: !!claimUrl } }
     } else {
       if (!live) return refusal('not_published', ctx)
       if (contact.status === 'claimed') return refusal('already_claimed', ctx)

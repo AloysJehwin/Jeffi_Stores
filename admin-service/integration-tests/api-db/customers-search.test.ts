@@ -3,8 +3,8 @@
 // DB-backed API test (jeffi_test tier) — admin customers search. Scope gate + real users read:
 // q<2 → empty, a 2+ char match against a seeded non-guest user returns that row.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeAdminSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { makeAdminSession, apiRequest, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 describe.skipIf(!API_DB_ENABLED)('admin customers/search API (real DB)', () => {
   let GET: (req: any) => Promise<Response>

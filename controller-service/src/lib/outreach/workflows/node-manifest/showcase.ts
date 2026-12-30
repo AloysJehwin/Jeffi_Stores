@@ -272,7 +272,7 @@ export const SHOWCASE_NODES: Record<string, NodeSpec> = needContact({
     ],
     waits: true,
   },
-  // The build as steps (docs/plans/WORKFLOW_BUILDER_NODES.md §7), grouped by the "Showcase site" builder. Each reads the contact
+  // The build as steps (infra/docs/plans/WORKFLOW_BUILDER_NODES.md §7), grouped by the "Showcase site" builder. Each reads the contact
   // (and the previous step's output) and saves its result on it, so one can run again alone.
   'showcase.facts': {
     label: 'Business facts',

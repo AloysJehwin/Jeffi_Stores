@@ -6,7 +6,7 @@ import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { hasFilters, normalizeQuery, type FilterQuery } from '@jeffi/list-filters'
 import { listKey } from '@/lib/admin/list-key'
 import { isListUrl, tabHref } from '@/lib/admin/filter-url'
-import { ChevronRight, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { TabAction } from '@/components/admin/channels/ui'
 import { headers } from 'next/headers'
 import { ap } from '@/lib/shared/admin-path'
@@ -22,9 +22,7 @@ import { STAFF_CATEGORY_ROW } from '@/lib/i18n/content/staff-lists'
 import CategoriesClient from './CategoriesClient'
 import BrochureButton from '@/components/admin/BrochureButton'
 import MisassignedProductsBanner from '@/components/admin/MisassignedProductsBanner'
-import DraftRowActions from '@/components/admin/DraftRowActions'
-import { DraftLockBadge, Kpi, ListBusy, ListFilters, PageBody, PageHeader, TabActionsHost, TabLinks } from '@/components/admin/kit'
-import { draftLockChips } from '@/lib/admin/draft-locks'
+import { Kpi, ListBusy, ListFilters, PageBody, PageHeader, TabActionsHost, TabLinks } from '@/components/admin/kit'
 import GroupOverview from './_components/GroupOverview'
 import { TabMemory } from '../products/_components/catalog-overview'
 import PageDrafts, { DraftsTabLabel } from '@/components/admin/drafts/PageDrafts'
@@ -69,99 +67,6 @@ async function CategoriesStats({ q }: { q: FilterQuery }) {
         <MisassignedProductsBanner products={misassignedRows} categories={allCategories} />
       )}
     </div>
-  )
-}
-
-// Publish / discard rows for the Drafts tab.
-async function CategoryPendingDrafts() {
-  const host = await getHost()
-  const h = await headers()
-  const role = h.get('x-user-role') || ''
-  const scopes: string[] = JSON.parse(h.get('x-user-scopes') || '[]')
-  const canWrite = hasScope(role, scopes, 'categories:write')
-  const [pendingDrafts, createDrafts] = await Promise.all([
-    queryMany<{ id: string; category_id: string; name: string; title: string | null; author: string | null; updated_at: string }>(
-      `SELECT cd.id, cd.category_id, c.name, cd.title, cd.updated_at,
-              COALESCE(NULLIF(TRIM(CONCAT_WS(' ', u.first_name, u.last_name)), ''), u.email) AS author
-       FROM category_drafts cd
-       JOIN categories c ON c.id = cd.category_id
-       LEFT JOIN admins ad ON ad.id = cd.author_admin_id LEFT JOIN users u ON u.id = ad.user_id
-       ORDER BY cd.updated_at DESC
-       LIMIT 200`
-    ),
-    queryMany<{ id: string; name: string; created_at: string }>(
-      `SELECT id, name, created_at FROM categories WHERE is_draft = true ORDER BY created_at DESC LIMIT 200`
-    ),
-  ])
-  const pendingDraftsCount = pendingDrafts.length + createDrafts.length
-  if (!pendingDraftsCount) return null
-  const locks = await draftLockChips('category', [...createDrafts.map(d => d.id), ...pendingDrafts.map(d => d.id)])
-  const t = await getTranslations('admin.commerce')
-
-  return (
-        <details open className="group rounded-xl border border-amber-500/40 bg-amber-500/5">
-          <summary className="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 px-4 h-11">
-            <span className="flex items-center gap-2 text-sm font-semibold text-amber-700 dark:text-amber-400">
-              <ChevronRight aria-hidden className="w-4 h-4 shrink-0 transition-transform group-open:rotate-90" />
-              {t('categories.drafts.ready', { count: pendingDraftsCount })}
-            </span>
-            <span className="text-xs text-foreground-muted">{t('categories.drafts.notPublished')}</span>
-          </summary>
-          <div className="border-t border-amber-500/30 overflow-hidden">
-            <div className="divide-y divide-amber-500/20">
-              {/* Create-drafts: brand-new categories not yet on the live list. Publish activates them. */}
-              {createDrafts.map(d =>
-                canWrite ? (
-                  <DraftRowActions
-                    key={`new-${d.id}`}
-                    entityId={d.id}
-                    name={d.name}
-                    subtitle={t('categories.drafts.newSubtitle')}
-                    updatedAt={d.created_at}
-                    editHref={ap(`/admin/categories/${d.id}/edit`, host)}
-                    publishPath={`/api/admin/categories/${d.id}`}
-                    publishMethod="PATCH"
-                    publishBody={{ is_draft: false, is_active: true }}
-                    publishConfirm={t('categories.drafts.publishConfirm', { name: d.name })}
-                    discardPath={`/api/categories/${d.id}`}
-                    discardConfirm={t('categories.drafts.discardConfirm', { name: d.name })}
-                    writeScope="categories:write"
-                    entityLabel={t('categories.drafts.entity')}
-                    lock={locks[d.id]}
-                  />
-                ) : (
-                  <div key={`new-${d.id}`} className="px-4 py-2.5 flex items-center gap-2">
-                    <p className="min-w-0 text-sm font-medium text-foreground truncate" title={d.name}>{d.name}</p>
-                    <span className="text-xs text-foreground-muted">{t('categories.drafts.new')}</span>
-                    <DraftLockBadge lock={locks[d.id]} mine={locks[d.id]?.mine} />
-                  </div>
-                )
-              )}
-              {pendingDrafts.map(d =>
-                canWrite ? (
-                  <DraftRowActions
-                    key={d.id}
-                    entityId={d.category_id}
-                    name={d.title ? `${d.name} · ${d.title}` : d.name}
-                    subtitle={d.author ? t('categories.drafts.draftBy', { author: d.author }) : null}
-                    updatedAt={d.updated_at}
-                    editHref={ap(`/admin/categories/${d.category_id}/edit?draft=${d.id}`, host)}
-                    publishPath={`/api/admin/categories/${d.category_id}/publish?draft=${d.id}`}
-                    discardPath={`/api/admin/categories/${d.category_id}/draft?draft=${d.id}`}
-                    writeScope="categories:write"
-                    entityLabel={t('categories.drafts.entity')}
-                    lock={locks[d.id]}
-                  />
-                ) : (
-                  <div key={d.id} className="px-4 py-2.5 flex items-center gap-2">
-                    <p className="min-w-0 text-sm font-medium text-foreground truncate" title={d.title ? `${d.name} · ${d.title}` : d.name}>{d.title ? `${d.name} · ${d.title}` : d.name}</p>
-                    <DraftLockBadge lock={locks[d.id]} mine={locks[d.id]?.mine} />
-                  </div>
-                )
-              )}
-            </div>
-          </div>
-        </details>
   )
 }
 
@@ -224,11 +129,7 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
           <GroupOverview dim="category" />
         </Suspense>
       ) : tab === 'drafts' ? (
-        <PageDrafts type="category">
-          <Suspense fallback={null}>
-            <CategoryPendingDrafts />
-          </Suspense>
-        </PageDrafts>
+        <PageDrafts type="category" />
       ) : (
         <>
           <Suspense key={JSON.stringify(q)} fallback={<LoadingKpis labels={[t('categories.stats.total'), t('categories.stats.main'), t('categories.labels.subcategories')]} />}>

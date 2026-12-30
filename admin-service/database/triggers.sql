@@ -1,4 +1,4 @@
--- admin-service: triggers. Load order comes from scripts/db-files.mjs.
+-- admin-service: triggers. Load order comes from infra/scripts/db-files.mjs.
 
 -- Generated from live RDS jeffi_stores on 2026-06-30
 -- Schema-only dump, no owner, no acl

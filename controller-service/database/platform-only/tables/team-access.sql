@@ -1,5 +1,5 @@
 -- Role-driven team access (controller-service/src/lib/team-access/provisioning) and the members' activity in the
--- systems it gives access to. docs/plans/TEAM_ACCESS_PROVISIONING_PLAN.md.
+-- systems it gives access to. infra/docs/plans/TEAM_ACCESS_PROVISIONING_PLAN.md.
 
 -- Per system (github, azure, aws, and certificate for the rotation sweep): off (nothing), dry_run (plan shown, nothing
 -- changes), live (the plan runs). No row = dry_run.

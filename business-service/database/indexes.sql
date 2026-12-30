@@ -1,4 +1,4 @@
--- business-service: indexes. Load order comes from scripts/db-files.mjs.
+-- business-service: indexes. Load order comes from infra/scripts/db-files.mjs.
 
 --
 -- Name: idx_business_rfq_items_rfq_id; Type: INDEX; Schema: public; Owner: -

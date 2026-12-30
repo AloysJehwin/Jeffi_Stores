@@ -1,4 +1,4 @@
--- admin-service: tables. Load order comes from scripts/db-files.mjs.
+-- admin-service: tables. Load order comes from infra/scripts/db-files.mjs.
 
 --
 -- Amazon Ads (Sponsored Products) console (lib/amazon-ads): the connected profile mirrored per store.

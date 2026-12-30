@@ -1,4 +1,4 @@
-// What each service needs verified before Jeffi switches it on (docs/KYB.md), and where a business stands against
+// What each service needs verified before Jeffi switches it on (infra/docs/KYB.md), and where a business stands against
 // that. Pure: the console, the owner and admin routes, and the service approval gates all evaluate the same rules.
 import { checkCin, checkGstin, checkLlpin, checkPan, checkUdyam, formatLlpin, formatUdyam, isEntityType, type EntityType, type IdCheck } from './ids'
 import type { DocAnalysis } from './extract'

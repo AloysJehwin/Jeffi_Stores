@@ -1,11 +1,11 @@
 {
-  "extends": "../tsconfig.services.json",
+  "extends": "../infra/tsconfig.services.json",
   "include": [
     "src/**/*.ts",
     "src/**/*.tsx",
-    "../packages/*/src/**/*.ts"
+    "../infra/shared/*/src/**/*.ts"
   ],
-  "exclude": ["../packages/store-core"],
+  "exclude": ["../infra/shared/store-core"],
   "compilerOptions": {
     "jsx": "react-jsx"
   }

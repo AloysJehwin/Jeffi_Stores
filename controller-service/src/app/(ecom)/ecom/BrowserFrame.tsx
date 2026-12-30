@@ -13,7 +13,7 @@ export function BrowserFrame({
   alt: string
   caption: string
   className?: string
-  /** The work pages take the smaller one (docs/ECOM_PORTAL_SHAPES.md). */
+  /** The work pages take the smaller one (infra/docs/ECOM_PORTAL_SHAPES.md). */
   corner?: string
   children?: ReactNode
 }) {

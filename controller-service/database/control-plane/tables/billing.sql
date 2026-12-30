@@ -1,6 +1,6 @@
 --
 -- Recurring charges on one Razorpay subscription per workspace (controller-service/src/lib/billing,
--- docs/plans/SUBSCRIPTION_BILLING_PLAN.md). A subscription's amount is the sum of its open lines; a change of
+-- infra/docs/plans/SUBSCRIPTION_BILLING_PLAN.md). A subscription's amount is the sum of its open lines; a change of
 -- amount creates a replacement subscription (UPI and eMandate subscriptions reject updates). Entitlements stay on
 -- tenants.ad_free_until / messaging_addon_until and showcase_sites.paid_until, written only by the billing handler.
 --

@@ -1,4 +1,4 @@
--- admin-service: tables. Load order comes from scripts/db-files.mjs.
+-- admin-service: tables. Load order comes from infra/scripts/db-files.mjs.
 
 --
 -- Myntra Ads and AJIO Ads (lib/marketplace-ads): report imports keyed by channel (myntra, ajio).

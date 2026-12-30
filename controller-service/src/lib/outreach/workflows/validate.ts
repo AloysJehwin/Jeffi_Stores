@@ -101,7 +101,7 @@ function checkField(node: WorkflowNode, f: FieldSpec, errors: GraphIssue[], opts
   }
 }
 
-/** Retry, time limit, turned off and pinned output (docs/plans/WORKFLOWS_UPGRADE.md). */
+/** Retry, time limit, turned off and pinned output (infra/docs/plans/WORKFLOWS_UPGRADE.md). */
 function checkExtras(n: WorkflowNode, errors: GraphIssue[], warnings: GraphIssue[]) {
   const spec = nodeSpec(n.type)
   if (!spec) return

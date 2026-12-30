@@ -7,8 +7,8 @@
 // calls the assistant, language background translation) are not driven; see the SKIP note at the bottom.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import crypto from 'crypto'
-import { API_DB_ENABLED, requireTestDb, FIXTURES } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeCustomerSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, FIXTURES } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { makeCustomerSession, apiRequest, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 describe.skipIf(!API_DB_ENABLED)('support API (real DB)', () => {
   let db: typeof import('@/lib/shared/db')

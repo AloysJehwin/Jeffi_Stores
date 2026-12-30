@@ -1,5 +1,5 @@
 // "Find businesses": Indian business listings from the Google Places API (New) for Outreach lists. Client-safe: no DB,
-// no env. docs/plans/OUTREACH_AGENTS.md (Lead sources) has the policy.
+// no env. infra/docs/plans/OUTREACH_AGENTS.md (Lead sources) has the policy.
 
 /** Text Search (New) returns at most 60 places over three pages of 20. */
 export const PLACES_MAX_RESULTS = 60

@@ -147,7 +147,7 @@ export async function POST(request: NextRequest) {
 
   // 2. Link owner → tenant.
   if (!upgrade) await linkOwnerTenant(owner.id, result.tenantId)
-  // Messaging/Documents picked with the store wait for approval like any other request (docs/KYB.md); with no row
+  // Messaging/Documents picked with the store wait for approval like any other request (infra/docs/KYB.md); with no row
   // they counted as approved and worked while the KYC was still pending.
   if (!upgrade && d.extraServices.length) await requestServiceApproval(result.tenantId, d.extraServices)
   // The five region columns: India's defaults when no region came, so an Indian store is set as before.

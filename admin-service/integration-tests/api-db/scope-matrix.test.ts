@@ -9,8 +9,8 @@
 // The role ceiling: a Manager holding every scope it may tick gets 403 on each Owner endpoint, Staff on each
 // Manager endpoint.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { API_DB_ENABLED, requireTestDb, FIXTURES } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeAdminSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, FIXTURES } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { makeAdminSession, apiRequest, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 import { ADMIN_SCOPES, TENANT_SCOPE_KEYS, getScopeForPath, hasScope, minRoleFor } from '@/lib/auth/scopes'
 
 type Handler = (req: any, ctx?: any) => Promise<Response>

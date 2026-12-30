@@ -3,7 +3,7 @@ import { injectToolResult } from '../voice-client'
 import { appendCallLog } from '../workflows/call-log'
 import { appendTurns } from '../workflows/nodes/memory'
 
-// Background tools (docs/plans/WORKFLOW_ASYNC_TOOLS_AND_CALL_EVENTS.md): the tools route answers "started" at once and the
+// Background tools (infra/docs/plans/WORKFLOW_ASYNC_TOOLS_AND_CALL_EVENTS.md): the tools route answers "started" at once and the
 // tool runs here, in this pod. Its result is logged on the call, kept in the contact's "call" memory and, while the call is
 // live, spoken in through voice-service. A pod restart loses a tool still running (the log shows "started" only).
 

@@ -1,4 +1,4 @@
--- document-service: tables. Load order comes from scripts/db-files.mjs.
+-- document-service: tables. Load order comes from infra/scripts/db-files.mjs.
 
 -- Generated from live RDS jeffi_stores on 2026-06-30
 -- Schema-only dump, no owner, no acl

@@ -10,8 +10,11 @@ import {
   designFits,
   designPage,
   designSections,
+  FULL_PAGE,
   isSectionKind,
   KEPT_KINDS,
+  kindOfBusiness,
+  lookFit,
   needsOf,
   showcaseDesign,
   showcaseDesigns,
@@ -25,6 +28,7 @@ import {
   type SectionVersion,
   type ShowcaseDesign,
   type ShowcaseDesignState,
+  type TradeKind,
 } from '@/lib/site/themes/showcase'
 import { LOOK_PALETTES, lookPalette, lookTokens } from '@/lib/site/themes/showcase/palettes'
 import { buildRunning, updateStudioSession, type StudioSession } from '@controller/lib/site-studio/sessions'
@@ -127,6 +131,10 @@ export const whatItHas = (site: Pick<ShowcaseSiteRow, 'business' | 'content'>): 
 
 export const siteTrade = (site: Pick<ShowcaseSiteRow, 'business' | 'content'>): Trade => tradeOf(site.business.profession, site.content.services)
 
+/** The kind of business (trades.ts) the site's own facts name: its profession, services and name, else its trade's nearest. */
+export const businessKind = (site: Pick<ShowcaseSiteRow, 'business' | 'content'>): TradeKind =>
+  kindOfBusiness({ category: site.business.profession, services: (site.content.services ?? []).map(s => s.title), name: site.business.name }, siteTrade(site))
+
 const abroad = (site: Pick<ShowcaseSiteRow, 'country'>) => !!site.country && site.country !== 'IN'
 
 // Kinds in the owner's order: the header first, the footer last, a kind they never placed before the footer.
@@ -194,7 +202,7 @@ export async function drawDesign(site: ShowcaseSiteRow, recipe: DesignRecipe): P
   const design = showcaseDesign(recipe.id)
   if (!design) return null
   const has = whatItHas(site)
-  const page = await designPage(design.id, { has, use: recipe.use, hide: recipe.hide, india: !abroad(site) })
+  const page = await designPage(design.id, { has, use: recipe.use, hide: recipe.hide, fill: FULL_PAGE, india: !abroad(site) })
   if (!page) return null
   const direction = designDirection(design, recipe.colours, { ...recipe, trade: siteTrade(site), has: needs(has) })
   const order = byOrder(page.order, id => versionOf(page.blocks[id])?.kind, recipe.order)
@@ -330,7 +338,7 @@ function sectionRows(design: ShowcaseDesign, recipe: DesignRecipe, page: PageDoc
     if (v && !shown.has(v.kind)) shown.set(v.kind, { block: id, v })
   }
   const hidden = new Set(recipe.hide ?? [])
-  const rows = designSections(design, { has, use: recipe.use })
+  const rows = designSections(design, { has, use: recipe.use, fill: FULL_PAGE })
     .filter(v => shown.has(v.kind) || hidden.has(v.kind))
     .map(v => {
       const s = shown.get(v.kind)
@@ -341,8 +349,9 @@ function sectionRows(design: ShowcaseDesign, recipe: DesignRecipe, page: PageDoc
 }
 
 /** The designs to offer: the worn one first, then those made for the trade whose needs the business meets. */
-export function designChoices(trade: Trade, has: Need[], wornId?: string | null) {
-  const score = (d: ShowcaseDesign) => (d.id === wornId ? 100 : 0) + (d.trades.includes(trade) ? 4 : 0) + (designFits(d, has) ? 2 : 0)
+export function designChoices(trade: Trade, has: Need[], wornId?: string | null, kind?: TradeKind | null) {
+  // The looks that fit the kind of business first, then the trade's designs.
+  const score = (d: ShowcaseDesign) => (d.id === wornId ? 100 : 0) + (kind ? lookFit(kind, d.look) * 8 + (d.kinds?.includes(kind.id) ? 4 : 0) : 0) + (d.trades.includes(trade) ? 4 : 0) + (designFits(d, has) ? 2 : 0)
   return showcaseDesigns()
     .map((d, i) => ({ d, i, s: score(d) }))
     .sort((a, b) => b.s - a.s || a.i - b.i)
@@ -366,7 +375,7 @@ export function designState(site: ShowcaseSiteRow, session: StudioSession, aiLef
     written: WORD_KEYS.filter(k => !!own[k]),
     designs: [
       ...paid.map((o): DesignChoice => ({ id: o.id, name: 'Your own design', look: design?.look ?? 'glass', fits: true, own: { at: paid.length > 1 ? o.at : null } })),
-      ...designChoices(trade, has, recipe?.id),
+      ...designChoices(trade, has, recipe?.id, businessKind(site)),
     ],
     colours: design ? LOOK_PALETTES[design.look].map(p => ({ id: p.id, name: p.name, primary: p.primary, accent: p.accent })) : [],
     preview: { session: session.id, page: SHOWCASE_PAGE_KEY },

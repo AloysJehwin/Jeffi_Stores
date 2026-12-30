@@ -1,4 +1,4 @@
--- admin-service: indexes. Load order comes from scripts/db-files.mjs.
+-- admin-service: indexes. Load order comes from infra/scripts/db-files.mjs.
 
 --
 -- Name: idx_aapt_name_active; Type: INDEX; Schema: public; Owner: -
@@ -1905,7 +1905,7 @@ CREATE INDEX IF NOT EXISTS idx_gallery_videos_tenant_source ON public.gallery_vi
 CREATE UNIQUE INDEX IF NOT EXISTS uq_gallery_videos_bucket_key ON public.gallery_videos USING btree (s3_bucket, s3_key);
 
 
--- Several drafts per entity (docs/plans/MULTI_DRAFT_PLAN.md): the old key is a plain index.
+-- Several drafts per entity (infra/docs/plans/MULTI_DRAFT_PLAN.md): the old key is a plain index.
 CREATE INDEX IF NOT EXISTS idx_brand_drafts_brand ON public.brand_drafts USING btree (brand_id);
 CREATE INDEX IF NOT EXISTS idx_category_drafts_category ON public.category_drafts USING btree (category_id);
 CREATE INDEX IF NOT EXISTS idx_product_drafts_product ON public.product_drafts USING btree (product_id);

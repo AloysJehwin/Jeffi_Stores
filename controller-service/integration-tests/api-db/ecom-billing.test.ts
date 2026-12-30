@@ -8,8 +8,8 @@
 // (no network), invoices, emails and provisioning are stubbed; every SQL statement runs against jeffi_test.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import crypto from 'crypto'
-import { API_DB_ENABLED, requireTestDb } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeOwnerSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { makeOwnerSession, apiRequest, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 let ownerSidCookie: string | undefined
 vi.mock('next/headers', () => ({

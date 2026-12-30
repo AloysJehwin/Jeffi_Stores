@@ -17,7 +17,7 @@ describe('checkout leaves saved-for-later items alone', () => {
     for (const path of [
       'storefront-service/src/app/api/(public)/orders/create/route.ts',
       'storefront-service/src/app/api/(public)/razorpay/verify/route.ts',
-      'packages/store-core/src/lib/payments/capture.ts',
+      'infra/shared/store-core/src/lib/payments/capture.ts',
     ]) {
       const deletes = src(path).match(/DELETE FROM cart_items WHERE user_id = \$1[^'`]*/g) ?? []
       expect(deletes.length).toBeGreaterThan(0)

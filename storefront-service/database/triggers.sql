@@ -1,4 +1,4 @@
--- storefront-service: triggers. Load order comes from scripts/db-files.mjs.
+-- storefront-service: triggers. Load order comes from infra/scripts/db-files.mjs.
 
 --
 -- Name: product_views increment_product_views_trigger; Type: TRIGGER; Schema: public; Owner: -

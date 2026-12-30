@@ -1,7 +1,7 @@
 --
 -- Site Builder: block-built pages (the header, footer and announcement bar are site-wide pages), the theme, drafts,
 -- published history, assets and saved templates. One document per (audience, surface, page): nothing set on one layout changes
--- another. See docs/SITE_BUILDER_PLAN.md.
+-- another. See infra/docs/SITE_BUILDER_PLAN.md.
 --
 
 --
@@ -102,7 +102,7 @@ CREATE TABLE public.site_assets (
 --
 -- Name: site_templates; Type: TABLE; Schema: public; Owner: -
 -- Templates an owner saved ("save as my template"): one page or a whole site pack. Built-in templates ship as JSON in
--- packages/site-blocks/templates.
+-- infra/shared/site-blocks/templates.
 --
 
 CREATE TABLE public.site_templates (

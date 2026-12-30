@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import { getTranslations } from 'next-intl/server'
-import core from '../../../../packages/i18n/messages/en/admin.core.json'
+import core from '../../../../infra/shared/i18n/messages/en/admin.core.json'
 import { taxonomyOp } from '@admin/app/(admin)/admin/controls/_components/taxonomy-operations'
 import { taxonomyOptionLabel, taxonomyValueWords } from '@admin/app/(admin)/admin/controls/_components/taxonomy-words'
 

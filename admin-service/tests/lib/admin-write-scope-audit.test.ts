@@ -354,10 +354,10 @@ function adminOnlyRoutesWithoutWriteScope(): string[] {
 // A Next server action's id is global to the app, so a page's scope gate never covers it: every exported
 // action starts with requireActionScope('<area>:write'). logout only ends the caller's own session; saveLocaleAction
 // only stores the caller's own language (customers call it too, and they hold no scopes).
-const ACTION_FILE_GLOBS = ['admin-service/src/app/\\(admin\\)/admin/**/*.ts', 'packages/store-core/src/**/*.ts']
+const ACTION_FILE_GLOBS = ['admin-service/src/app/\\(admin\\)/admin/**/*.ts', 'infra/shared/store-core/src/**/*.ts']
 const ACTION_NOT_GATED = new Set([
-  'packages/store-core/src/app-shell/admin/logout-action.ts',
-  'packages/store-core/src/lib/i18n/set-locale-action.ts',
+  'infra/shared/store-core/src/app-shell/admin/logout-action.ts',
+  'infra/shared/store-core/src/lib/i18n/set-locale-action.ts',
   // Home's numbers again, read only: home:read, and each card checks its own scope.
   'admin-service/src/app/(admin)/admin/home/actions.ts',
 ])
@@ -392,7 +392,7 @@ describe('an admin action is never reachable with read-only access', () => {
     const read = (f: string) => fs.readFileSync(path.join(process.cwd(), f), 'utf8')
     const infra = read('controller-service/src/lib/infrastructure/access.ts')
     expect(infra).toMatch(/requireController\(request, scopeFor\('infrastructure', need === 'write' \? 'POST' : 'GET'\)\)/)
-    const roles = read('packages/store-core/src/lib/controller-auth/roles.ts')
+    const roles = read('infra/shared/store-core/src/lib/controller-auth/roles.ts')
     expect(roles).toMatch(/export function scopeFor[\s\S]*isReadMethod\(method\) \? 'read' : 'write'/)
     const support = read('controller-service/src/lib/owner-support/access.ts')
     expect(support).toMatch(/requireController\(request, SUPPORT_SCOPES\[action\]\)/)
@@ -417,7 +417,7 @@ describe('an admin action is never reachable with read-only access', () => {
   })
 
   it("maps the shared channel gate's write needs to the channel's :write scopes", () => {
-    const gate = fs.readFileSync(path.join(process.cwd(), 'packages/store-core/src/lib/marketplace/channel-gate.ts'), 'utf8')
+    const gate = fs.readFileSync(path.join(process.cwd(), 'infra/shared/store-core/src/lib/marketplace/channel-gate.ts'), 'utf8')
     expect(gate).toMatch(/const scope = channelScopes\(spec\.id\)\[need\]\n.*requireAdminScope\(request, scope\)/)
     const s = channelScopes('any_channel')
     expect([s.write, s.orders].filter(x => !x.endsWith(':write'))).toEqual([])

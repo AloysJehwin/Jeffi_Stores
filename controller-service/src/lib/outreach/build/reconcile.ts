@@ -1,5 +1,6 @@
 import { askJson } from '@/lib/site/studio/ai'
 import { cleanFacts } from '@/lib/site/studio/facts'
+import { publicText } from '@/lib/showcase/public-text'
 import { cleanStarter, makesClaim } from '@/lib/showcase/starter'
 import type { ShowcaseSiteRow } from '@/lib/showcase/store'
 import { siteFunded } from '@controller/lib/showcase-builder/budget'
@@ -18,7 +19,7 @@ import { isRunning, readBuild, withContact, writeExtra } from './state'
 // as said on the call, so the contact, the brief, the site and the messages agree; one it cannot prove is only logged.
 // What the call did not collect (who it is for, the feel, a tagline, an about, what each offering is) it infers, kept
 // apart as inferred (extra.inferred, for this brief only) and never a fact: nothing with a number, price, rating, review,
-// year, phone, address or boast survives. docs/plans/SHOWCASE_INPUT_PARITY.md. The years the owner says the business
+// year, phone, address or boast survives. infra/docs/plans/SHOWCASE_INPUT_PARITY.md. The years the owner says the business
 // has run, proven by their own words, stand over the start form's (extra.saidFacts, as said on the call).
 
 const BUDGET_INR = 5
@@ -149,16 +150,17 @@ export function readCheck(raw: unknown, owner: string): BriefCheck {
     .filter(x => x.said || x.recorded)
     .slice(0, 6)
   const offerings = cleanStarter({ services: Array.isArray(o.offerings) ? o.offerings : [] }).services.map(s => ({ title: s.title, ...(s.description && plain(s.description, 200) ? { description: s.description } : {}) }))
-  const standout = (Array.isArray(o.standout) ? o.standout : []).map(x => plain(x, 160)).filter(Boolean).slice(0, 3)
+  const standout = (Array.isArray(o.standout) ? o.standout : []).map(x => publicText(plain(x, 160))).filter(Boolean).slice(0, 3)
   const inferred: InferredBrief = {}
   if (kind && kindQuote && backs(kind, kindQuote)) inferred.profession = kind
   const label = plain(o.kind_label, 60)
   if (label) inferred.kind = label
   for (const [k, max] of [['audience', 200], ['mood', 120], ['tagline', 90]] as const) {
-    const v = plain(o[k], max)
+    const v = publicText(plain(o[k], max))
     if (v) inferred[k] = v
   }
-  const about = plainSentences(o.about, 400)
+  // About the business only: a line about the call, the preview or what the owner asked for is dropped.
+  const about = publicText(plainSentences(o.about, 400))
   if (about) inferred.about = about
   if (offerings.length) inferred.offerings = offerings.slice(0, 6)
   if (standout.length) inferred.standout = standout
@@ -182,7 +184,7 @@ const SYSTEM = `You check what a sales call collected about an Indian local busi
  "about": two plain sentences about the business, from what the owner said,
  "offerings": [{"title": something they sell or do, 1-4 words, "description": one plain sentence}],
  "standout": [up to 3 short phrases on what could make them stand out, from the owner's words]}
-Never invent facts. audience, mood, tagline, about, offerings and standout carry no numbers, prices, discounts, ratings, reviews, years, dates, timings, phone numbers, addresses, guarantees, awards or claims like "best" or "trusted". Offerings only as the owner named them or their words clearly imply, at most 6. Quotes are copied word for word from Owner lines, never from Agent lines. Write in English.`
+Every text is about the business itself, for its visitors: never about this call, the website, a preview or what the owner approved or asked for. Never invent facts. audience, mood, tagline, about, offerings and standout carry no numbers, prices, discounts, ratings, reviews, years, dates, timings, phone numbers, addresses, guarantees, awards or claims like "best" or "trusted". Offerings only as the owner named them or their words clearly imply, at most 6. Quotes are copied word for word from Owner lines, never from Agent lines. Write in English.`
 
 
 /** The records (the listing's notes unless a person has since named another business or trade) and the conversation. */
@@ -226,7 +228,7 @@ export async function reconcileBrief(contactId: string, site: ShowcaseSiteRow): 
     const known = readInferred(c0.extra, brief0)
     if (known.brief) return known
     const words = await ownerWords(contactId)
-    const raw = await siteFunded(site, () => askJson(SYSTEM, checkInput(c0, brief0, words), { maxTokens: 1200, temperature: 0.2, modelHint: 'copy' }), BUDGET_INR)
+    const raw = await siteFunded(site, () => askJson(SYSTEM, checkInput(c0, brief0, words), { maxTokens: 1200, temperature: 0.2, modelHint: 'copy' }), BUDGET_INR, { build: true })
     const check = readCheck(raw ?? {}, words.owner)
     return await withContact(contactId, async (c, tx) => {
       const plan = correctionPlan(c, readBrief(c.extra), check)

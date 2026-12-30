@@ -8,7 +8,7 @@ import { callOutcomes } from './node-manifest/voice'
 import { withDefaults } from './graph'
 import { edgeKind, type EdgeKind, type WorkflowGraph, type WorkflowNode } from './types'
 
-// The AI Agent, tools and speech engines attached to a call node (docs/plans/WORKFLOW_BUILDER_NODES.md, WORKFLOW_N8N_NODES.md). Light:
+// The AI Agent, tools and speech engines attached to a call node (infra/docs/plans/WORKFLOW_BUILDER_NODES.md, WORKFLOW_N8N_NODES.md). Light:
 // validate.ts imports this, so nothing here reaches the tool handlers or the store at load time.
 
 /** The sub-nodes of `kind` attached to `parentId`, in graph order. */

@@ -2,7 +2,7 @@ import type { CallSession } from '../../session'
 import type { TranscriptTurn } from '../../turns'
 import type { PlaceCallInput } from '../../voice-client'
 
-// The fake voice-service's script and record (docs/workflows/CALL_AGENT_ARCHITECTURE.md §9).
+// The fake voice-service's script and record (infra/docs/workflows/CALL_AGENT_ARCHITECTURE.md §9).
 
 export interface SimToolCall {
   tool: string

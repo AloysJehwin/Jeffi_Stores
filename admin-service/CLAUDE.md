@@ -2,7 +2,7 @@
 
 Store admin panel (Next.js): products, orders, invoices, GST, CRM and campaigns.
 
-House rules: `docs/CODE_STYLE.md` at the repository root; `npm run check:conventions` before committing.
+House rules: `infra/docs/CODE_STYLE.md` at the repository root; `npm run check:conventions` before committing.
 
 - Every admin route and server action here checks the caller; changes need a `:write` scope.
 

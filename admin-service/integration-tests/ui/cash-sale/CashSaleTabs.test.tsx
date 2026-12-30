@@ -16,7 +16,6 @@ vi.mock('@/components/admin/channels/ui', () => ({
 vi.mock('@/components/admin/drafts/PageDrafts', () => ({ default: ({ children }: any) => <>{children}</>, DraftsTabLabel: ({ label }: any) => <>{label}</> }))
 vi.mock('@/components/admin/line-items/DocumentAddonsManager', () => ({ default: () => <p>addons</p> }))
 vi.mock('@admin/app/(admin)/admin/cash-sale/_components/CashSaleOverview', () => ({ default: () => <p>overview</p> }))
-vi.mock('@admin/app/(admin)/admin/cash-sale/_components/HeldBills', () => ({ default: () => <p>held</p> }))
 vi.mock('@admin/app/(admin)/admin/cash-sale/CashSaleClient', () => ({
   default: ({ onViewChange }: any) => (
     <div>

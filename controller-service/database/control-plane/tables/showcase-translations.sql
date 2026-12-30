@@ -1,5 +1,5 @@
 --
--- The Multilingual add-on's translated pages (showcase-service, packages/store-core lib/showcase/multilingual*.ts):
+-- The Multilingual add-on's translated pages (showcase-service, infra/shared/store-core lib/showcase/multilingual*.ts):
 -- one row per site and language holding the site's translatable texts for the content hash they were made from, and
 -- the AI spend per site and month that caps how often they are made. Written by the showcase through the AI gateway.
 --

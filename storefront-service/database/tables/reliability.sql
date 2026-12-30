@@ -1,4 +1,4 @@
--- storefront-service: webhook inbox and transactional outbox (docs/plans/infra/ASYNC_RELIABILITY.md).
+-- storefront-service: webhook inbox and transactional outbox (infra/docs/plans/infra/ASYNC_RELIABILITY.md).
 -- Tenant set: store webhooks and order transactions write them in the store's own database.
 
 CREATE TABLE public.webhook_inbox (

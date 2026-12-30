@@ -1,6 +1,6 @@
 import { INDEXNOW_KEY } from '@controller/lib/ecom/seo'
 
-// The key file IndexNow checks before it takes our addresses (scripts/indexnow.mjs sends them).
+// The key file IndexNow checks before it takes our addresses (infra/scripts/indexnow.mjs sends them).
 export const dynamic = 'force-static'
 
 export function GET() {

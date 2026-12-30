@@ -33,7 +33,7 @@ Thumbs.db
 
 # Misc
 supabase/
-scripts/
+infra/scripts/
 check-images.js
 s3-bucket-policy*.json
 
@@ -44,7 +44,11 @@ graphify-out/
 coverage/
 **/tests/
 **/integration-tests/
-ai-platform/
+ai-gateway-service/
+ocr-service/
+translate-service/
+picture-service/
+infra/deploy/ai-platform/
 document-service/.documents/
 **/.env.local
 **/.env.local.overrides

@@ -3,7 +3,7 @@ import type { TranscriptTurn } from '../../turns'
 import { dialProblems, sessionProblems } from './contract'
 import type { CallScript, ScriptSource, SimCall, SimToolRun, SimTurn } from './types'
 
-// A fake voice-service for tests and local runs (docs/workflows/CALL_AGENT_ARCHITECTURE.md §9). It takes the dial request the
+// A fake voice-service for tests and local runs (infra/docs/workflows/CALL_AGENT_ARCHITECTURE.md §9). It takes the dial request the
 // call node builds, then plays the call the way voice-service would: it fetches the real session, speaks the greeting, walks a
 // script of caller lines, runs the scripted model's tool calls through the real tools route (waiting ones awaited, background
 // ones acknowledged at once and reported later through inject), posts the call events and ends the call. Nothing is a stub on

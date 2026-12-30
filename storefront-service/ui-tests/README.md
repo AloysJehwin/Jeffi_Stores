@@ -2,11 +2,11 @@
 
 Real Chromium (Playwright) against a running app backed by the seeded `jeffi_test` DB.
 Layout: `<app>-service/ui-tests/<component>/*.spec.ts` (e.g. `storefront-service/ui-tests/home/home.spec.ts`).
-Separate from the responsive sweep (`tests/responsive/`).
+Separate from the responsive sweep (`infra/tests/responsive/`).
 
 ## Run locally
 
-1. `bash scripts/setup-test-db.sh` (idempotent; never touches `jeffi_production_ready`).
+1. `bash infra/scripts/setup-test-db.sh` (idempotent; never touches `jeffi_production_ready`).
 2. Build + start the app under test (storefront on :3010), pointed at jeffi_test:
    ```
    DATABASE_URL=postgresql://$USER@localhost:5432/jeffi_test npm run build:storefront
@@ -16,7 +16,7 @@ Separate from the responsive sweep (`tests/responsive/`).
 3. Run all UI tests, or just one component:
    ```
    npm run test:ui
-   npx playwright test --config playwright.ui.config.ts storefront-service/ui-tests/home
+   npx playwright test --config infra/playwright.ui.config.ts storefront-service/ui-tests/home
    ```
    Override the target with `UI_BASE_URL`.
 
@@ -29,7 +29,7 @@ start storefront on :3010, `npm run test:ui`. Serialized (workers: 1). In the me
 
 `storefront-service/ui-tests/site-editor` (the canvas bridge on a draft preview) and
 `admin-service/ui-tests/site-editor` (the editor in the Site Builder) skip unless `SITE_EDITOR_E2E=1`: they switch
-`site_editor_enabled` on and write drafts through `tests/site-editor/seed.ts`, which refuses any DB but a test one.
+`site_editor_enabled` on and write drafts through `infra/tests/site-editor/seed.ts`, which refuses any DB but a test one.
 The admin spec needs the admin and the storefront on one origin, so run both behind the dev router and point
 `UI_BASE_URL` at it (`http://localhost:3000`), then `npm run test:ui:editor`. CI runs them in the advisory
 `site-editor-e2e` job.

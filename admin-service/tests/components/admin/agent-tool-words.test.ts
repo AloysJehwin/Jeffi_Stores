@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, it, expect } from 'vitest'
-import words from '../../../../packages/i18n/messages/en/admin.customers.json'
+import words from '../../../../infra/shared/i18n/messages/en/admin.customers.json'
 
 // The page looks its tools' words up by name, which the i18n check cannot follow.
 describe('assistant tools on /admin/agent', () => {

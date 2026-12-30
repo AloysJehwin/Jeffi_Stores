@@ -51,7 +51,7 @@ vi.mock('@/components/auth/SocialSignInButtons', () => ({
 
 // One text stands in the reader's language, to tell it from English typed into the page.
 vi.mock('next-intl', async () => {
-  const { client } = await import('../../../packages/store-core/tests/helpers/next-intl')
+  const { client } = await import('../../../infra/shared/store-core/tests/helpers/next-intl')
   const useTranslations = (ns?: string) => {
     const t: any = client.useTranslations(ns)
     return Object.assign((key: string, ...rest: any[]) => (key === 'oauthEmail.placeholder' ? 'ihre@email.com' : t(key, ...rest)), t)

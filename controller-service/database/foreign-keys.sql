@@ -1,4 +1,4 @@
--- controller-service: foreign-keys. Load order comes from scripts/db-files.mjs.
+-- controller-service: foreign-keys. Load order comes from infra/scripts/db-files.mjs.
 
 --
 -- Name: admin_agent_actions admin_agent_actions_admin_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -

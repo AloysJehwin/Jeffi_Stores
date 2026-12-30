@@ -2,20 +2,19 @@
 * @AloysJehwin
 
 # Database schema
-/database/ @AloysJehwin
 /*/database/ @AloysJehwin
-/scripts/db-files.mjs @AloysJehwin
+/infra/scripts/db-files.mjs @AloysJehwin
 
 # Next app API routes and shared code
 /controller-service/src/app/api/ @AloysJehwin
-/packages/store-core/src/ @AloysJehwin
+/infra/shared/store-core/src/ @AloysJehwin
 
 # Services and shared packages
 /messaging-service/ @AloysJehwin
 /document-service/ @AloysJehwin
 /public-api-service/ @AloysJehwin
-/packages/ @AloysJehwin
+/infra/shared/ @AloysJehwin
 
 # Deploy scripts, manifests and workflows
-/deploy/ @AloysJehwin
+/infra/deploy/ @AloysJehwin
 /.github/ @AloysJehwin

@@ -4,7 +4,7 @@ import path from 'node:path'
 import glob from 'fast-glob'
 
 // Every address the admin links to is a page it has. In a link ${…} stands for any text; in a page's path [x] does.
-const SOURCES = ['admin-service/src/**/*.{ts,tsx}', 'packages/store-core/src/components/admin/**/*.tsx', 'packages/store-core/src/lib/admin/**/*.ts']
+const SOURCES = ['admin-service/src/**/*.{ts,tsx}', 'infra/shared/store-core/src/components/admin/**/*.tsx', 'infra/shared/store-core/src/lib/admin/**/*.ts']
 const PAGES = glob
   .sync('admin-service/src/app/\\(admin\\)/admin/**/page.tsx')
   .map(f => path.dirname(f).split('/').slice(5).filter(s => !s.startsWith('(')))

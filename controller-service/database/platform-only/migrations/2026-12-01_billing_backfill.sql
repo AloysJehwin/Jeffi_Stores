@@ -1,4 +1,4 @@
--- Recurring charges move onto one Razorpay subscription per workspace (docs/plans/SUBSCRIPTION_BILLING_PLAN.md).
+-- Recurring charges move onto one Razorpay subscription per workspace (infra/docs/plans/SUBSCRIPTION_BILLING_PLAN.md).
 -- Cutover: no recurring wallet debit after this (the renew crons are gone). Existing store subscriptions become
 -- billing subscriptions (and route through razorpay_subscription_index), wallet-paid add-ons and Showcase sites get
 -- legacy_wallet lines that keep working until GREATEST(paid_until + 7d, cutover + 14d), and sites still in their old

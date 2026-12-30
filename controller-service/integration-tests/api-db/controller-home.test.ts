@@ -5,7 +5,7 @@
 // are exact; point-in-time numbers (status counts, attention, infra, MRR) are asserted as a diff from a baseline.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { Pool } from 'pg'
-import { API_DB_ENABLED, requireTestDb } from '../../../packages/store-core/integration-tests/db/harness'
+import { API_DB_ENABLED, requireTestDb } from '../../../infra/shared/store-core/integration-tests/db/harness'
 import {
   loadStores,
   loadRevenue,

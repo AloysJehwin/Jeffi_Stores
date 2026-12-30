@@ -10,7 +10,7 @@ import { getTranslations } from '../../i18n'
 import { currentRegion } from '../../stores/regionStore'
 import { useTokens } from '../../theme'
 import PackNote from '../product/PackNote'
-import type { SoldPack } from '../../../../../packages/api-contracts/src/sold-as'
+import type { SoldPack } from '../../../../../infra/shared/api-contracts/src/sold-as'
 
 // Mirror of controller-service components/visitor/PdpCompareSection.tsx (scrollable table at the mobile breakpoint).
 

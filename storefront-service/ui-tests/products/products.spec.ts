@@ -1,7 +1,7 @@
 // Browser UI test: storefront catalog/products listing. Runs against a running storefront (UI_BASE_URL,
-// default :3010) on seeded jeffi_test. Run: npx playwright test --config playwright.ui.config.ts storefront-service/ui-tests/products
+// default :3010) on seeded jeffi_test. Run: npx playwright test --config infra/playwright.ui.config.ts storefront-service/ui-tests/products
 import { test, expect } from '@playwright/test'
-import { expectPageVisible, watchPageErrors } from '../../../tests/ui-kit/visible'
+import { expectPageVisible, watchPageErrors } from '../../../infra/tests/ui-kit/visible'
 
 test.describe('storefront products listing (UI)', () => {
   test('products page renders and returns a non-error status', async ({ page }) => {

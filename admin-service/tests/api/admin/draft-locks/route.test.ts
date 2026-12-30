@@ -84,6 +84,21 @@ describe('GET /api/admin/draft-locks', () => {
     expect((await (await GET(req())).json()).items[0]).toMatchObject({ isMine: true, canEdit: true, canClaim: false, canDiscard: true })
   })
 
+  it('reads the every scope and says how each row is published', async () => {
+    vi.mocked(listDrafts).mockResolvedValue({
+      rows: [row({ ref: 'ent-1' }), row({ resourceId: 'p2', ref: 'ent-2', lock: { ownerId: 'a2', ownerCanEdit: true } }), row({ resourceType: 'brand', resourceId: 'b1', ref: 'b1' })],
+      total: 3,
+    } as any)
+    const j = await (await GET(req('?scope=every'))).json()
+    expect(vi.mocked(listDrafts).mock.calls[0][1]).toMatchObject({ scope: 'every' })
+    expect(j.items[0]).toMatchObject({ publish: { path: '/api/admin/products/ent-1/publish?draft=p1', method: 'POST' }, canPublish: true })
+    // Held by someone else: the target is known, publishing is not allowed.
+    expect(j.items[1]).toMatchObject({ canPublish: false })
+    expect(j.items[2].publish).toMatchObject({ path: '/api/admin/brands/b1', method: 'PATCH' })
+    vi.mocked(hasScope).mockImplementation(((_r: string, _s: string[], scope: string) => scope.endsWith(':read')) as any)
+    expect((await (await GET(req('?scope=every'))).json()).items[0].canPublish).toBe(false)
+  })
+
   it('carries each drafts requests, defaulting to none', async () => {
     vi.mocked(listDrafts).mockResolvedValue({ rows: [row(), row({ resourceId: 'p2' })], total: 2 } as any)
     const requests = { incoming: [{ id: 'r1' }], mine: null }

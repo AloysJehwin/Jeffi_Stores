@@ -311,7 +311,7 @@ export async function applyMigrationFiles(pool: Pool, files = readMigrationFiles
  *
  * The desired-state fan-out (runMigrationFanout) only re-applies the topic schema; migration
  * files that carry data fixes or one-off DDL never reached tenants — the deploy applied them to
- * the flagship alone. This mirrors deploy/run-migrations.sh per tenant: each tenant DB has its
+ * the flagship alone. This mirrors infra/deploy/run-migrations.sh per tenant: each tenant DB has its
  * own schema_migrations ledger, and only files absent from it are applied, so re-runs are
  * naturally idempotent and a failure on one tenant is isolated (recorded, not fatal to the rest).
  *

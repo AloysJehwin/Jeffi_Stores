@@ -1,15 +1,15 @@
 {
-  "extends": "../tsconfig.json",
+  "extends": "../infra/tsconfig.json",
   "compilerOptions": {
     "paths": {
-      "@/*": ["../packages/store-core/src/*"],
+      "@/*": ["../infra/shared/store-core/src/*"],
       "@storefront/*": ["./src/*"]
     }
   },
   "include": [
     "**/*.ts",
     "**/*.tsx",
-    "../packages/store-core/src/types/**/*.d.ts",
+    "../infra/shared/store-core/src/types/**/*.d.ts",
     ".next/types/**/*.ts",
     "next-env.d.ts"
   ],

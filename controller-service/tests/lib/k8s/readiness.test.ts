@@ -73,9 +73,9 @@ describe('compute tiers', () => {
 })
 
 describe("the cron runner's list and its stand-in CronJobs", () => {
-  it('match the CRON_JOBS registry (run: npx tsx deploy/k8s/gen-cronjobs.ts)', async () => {
+  it('match the CRON_JOBS registry (run: npx tsx infra/deploy/k8s/gen-cronjobs.ts)', async () => {
     const { readFileSync } = await import('node:fs')
-    const { renderCronJobs, renderRunnerJobs, CRONJOBS_PATH, RUNNER_JOBS_PATH } = await import('../../../../deploy/k8s/gen-cronjobs')
+    const { renderCronJobs, renderRunnerJobs, CRONJOBS_PATH, RUNNER_JOBS_PATH } = await import('../../../../infra/deploy/k8s/gen-cronjobs')
     const rendered = renderCronJobs()
     expect(readFileSync(CRONJOBS_PATH, 'utf8')).toBe(rendered)
     expect(readFileSync(RUNNER_JOBS_PATH, 'utf8')).toBe(renderRunnerJobs())
@@ -86,15 +86,15 @@ describe("the cron runner's list and its stand-in CronJobs", () => {
     for (const job of CRON_JOBS) {
       const expected =
         job.tenantScope !== null
-          ? `deploy/k8s-cron.mjs ${job.id} POST /api/cron/fanout`
-          : `deploy/k8s-cron.mjs ${job.id} ${job.method} ${job.path}`
+          ? `infra/deploy/k8s-cron.mjs ${job.id} POST /api/cron/fanout`
+          : `infra/deploy/k8s-cron.mjs ${job.id} ${job.method} ${job.path}`
       expect(rendered).toContain(expected)
     }
   })
 
   it('a run is over before its next one, and before the runner is made to go', async () => {
     const { readFileSync } = await import('node:fs')
-    const { runnerJobs, RUNNER_JOBS_PATH } = await import('../../../../deploy/k8s/gen-cronjobs')
+    const { runnerJobs, RUNNER_JOBS_PATH } = await import('../../../../infra/deploy/k8s/gen-cronjobs')
     const jobs = runnerJobs()
     expect(jobs.map(j => j.id)).toEqual(CRON_JOBS.map(j => j.id))
     expect(jobs.filter(j => j.limitS >= j.everyS)).toEqual([])
@@ -106,7 +106,7 @@ describe("the cron runner's list and its stand-in CronJobs", () => {
 describe('the alert rules in Coroot', () => {
   it('can fire, and come with every release', async () => {
     const { readFileSync } = await import('node:fs')
-    const { RUNNER_JOBS_PATH } = await import('../../../../deploy/k8s/gen-cronjobs')
+    const { RUNNER_JOBS_PATH } = await import('../../../../infra/deploy/k8s/gen-cronjobs')
     const text = (f: string) => readFileSync(RUNNER_JOBS_PATH.replace('cron-jobs.json', f), 'utf8')
     const rules = text('k8s/platform/51-monitoring.yaml').split('alertingRules:')[1]
     expect(rules).not.toContain('$') // Coroot reads it as an environment variable

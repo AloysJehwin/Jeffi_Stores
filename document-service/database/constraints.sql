@@ -1,4 +1,4 @@
--- document-service: constraints. Load order comes from scripts/db-files.mjs.
+-- document-service: constraints. Load order comes from infra/scripts/db-files.mjs.
 
 --
 -- Name: cash_sale_items cash_sale_items_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -275,3 +275,23 @@ ALTER TABLE ONLY public.documents ADD CONSTRAINT documents_view_token_key UNIQUE
 ALTER TABLE ONLY public.documents ADD CONSTRAINT documents_type_check CHECK (((type)::text = ANY ((ARRAY['invoice'::character varying, 'quotation'::character varying, 'receipt'::character varying, 'packing_slip'::character varying, 'label'::character varying, 'purchase_order'::character varying])::text[])));
 ALTER TABLE ONLY public.document_sequences ADD CONSTRAINT document_sequences_pkey PRIMARY KEY (tenant_id, type, financial_year);
 ALTER TABLE ONLY public.document_settings ADD CONSTRAINT document_settings_pkey PRIMARY KEY (tenant_id);
+
+--
+-- po_shipments, po_shipment_items, po_shipment_documents, po_shipment_events
+--
+ALTER TABLE ONLY public.po_shipments ADD CONSTRAINT po_shipments_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.po_shipments ADD CONSTRAINT po_shipments_po_seq_key UNIQUE (po_id, seq);
+ALTER TABLE ONLY public.po_shipments ADD CONSTRAINT po_shipments_mode_check CHECK ((mode = ANY (ARRAY['courier'::text, 'transporter'::text, 'own_vehicle'::text])));
+ALTER TABLE ONLY public.po_shipments ADD CONSTRAINT po_shipments_status_check CHECK ((status = ANY (ARRAY['created'::text, 'picked_up'::text, 'in_transit'::text, 'out_for_delivery'::text, 'delivery_attempted'::text, 'delivered'::text, 'rto_initiated'::text, 'rto_in_transit'::text, 'rto_out_for_return'::text, 'rto_delivered'::text])));
+ALTER TABLE ONLY public.po_shipments ADD CONSTRAINT po_shipments_created_by_check CHECK ((created_by = ANY (ARRAY['supplier'::text, 'staff'::text])));
+ALTER TABLE ONLY public.po_shipments ADD CONSTRAINT po_shipments_parcels_check CHECK (((parcels IS NULL) OR (parcels > 0)));
+ALTER TABLE ONLY public.po_shipments ADD CONSTRAINT po_shipments_weight_check CHECK (((weight_kg IS NULL) OR (weight_kg > (0)::numeric)));
+ALTER TABLE ONLY public.po_shipment_items ADD CONSTRAINT po_shipment_items_pkey PRIMARY KEY (shipment_id, po_item_id);
+ALTER TABLE ONLY public.po_shipment_items ADD CONSTRAINT po_shipment_items_quantity_check CHECK ((quantity > (0)::numeric));
+ALTER TABLE ONLY public.po_shipment_documents ADD CONSTRAINT po_shipment_documents_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.po_shipment_documents ADD CONSTRAINT po_shipment_documents_kind_check CHECK ((kind = ANY (ARRAY['invoice'::text, 'lr'::text, 'ewaybill'::text, 'other'::text])));
+ALTER TABLE ONLY public.po_shipment_documents ADD CONSTRAINT po_shipment_documents_uploaded_by_check CHECK ((uploaded_by = ANY (ARRAY['supplier'::text, 'staff'::text])));
+ALTER TABLE ONLY public.po_shipment_events ADD CONSTRAINT po_shipment_events_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.po_shipment_events ADD CONSTRAINT po_shipment_events_kind_check CHECK ((kind = ANY (ARRAY['created'::text, 'edited'::text, 'status'::text, 'received'::text, 'cancelled'::text, 'late'::text])));
+ALTER TABLE ONLY public.po_shipment_events ADD CONSTRAINT po_shipment_events_source_check CHECK ((source = ANY (ARRAY['supplier'::text, 'staff'::text, 'aggregator'::text, 'system'::text])));
+ALTER TABLE ONLY public.po_shipment_events ADD CONSTRAINT po_shipment_events_status_check CHECK (((status IS NULL) OR (status = ANY (ARRAY['created'::text, 'picked_up'::text, 'in_transit'::text, 'out_for_delivery'::text, 'delivery_attempted'::text, 'delivered'::text, 'rto_initiated'::text, 'rto_in_transit'::text, 'rto_out_for_return'::text, 'rto_delivered'::text]))));

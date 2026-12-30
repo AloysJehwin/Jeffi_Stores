@@ -51,7 +51,7 @@
     },
     {
       "id": "GHSA-r9w7-75q6-r884",
-      "project": "ai-platform",
+      "project": "ai-gateway-service",
       "package": "cron-parser",
       "reason": "Only bullmq 5 pulls cron-parser, pinned at 4.9.0 up to the latest 5.x (5.81.6), and only its repeat/job-scheduler code parses cron; the gateway's queue.ts uses Queue.add, Worker, QueueEvents and Job.fromId, never repeat or upsertJobScheduler. cron-parser 5 drops parseExpression, which bullmq 5 calls, and the fix needs bullmq 6, a breaking major (backend API, repeat removed). Drop this when the gateway moves to bullmq 6.",
       "review_by": "2027-01-06"

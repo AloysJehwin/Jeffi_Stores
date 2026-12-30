@@ -3,10 +3,10 @@
 // DB-backed API test (jeffi_test tier): what the shop's cards, lists, search, wishlist and the app are told a product costs.
 // Sold only in packs it is one pack's price with the pack; with options, the cheapest that can be bought.
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest'
-import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeCustomerSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { makeCustomerSession, apiRequest, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
-vi.mock('next-intl/server', async () => (await import('../../../packages/store-core/tests/helpers/next-intl')).server)
+vi.mock('next-intl/server', async () => (await import('../../../infra/shared/store-core/tests/helpers/next-intl')).server)
 vi.mock('@/lib/shared/storefront-ai', () => ({ storefrontAiAllowed: async () => false }))
 vi.mock('@/lib/catalog/site-controls', async original => {
   const real = await original<typeof import('@/lib/catalog/site-controls')>()

@@ -1,0 +1,49 @@
+# India-only code: runs only for Indian stores, so rupees and Indian time are right here. Every line needs a reason.
+# No sweep edits this file.
+# <path> <money|time|money time>  # reason (infra/scripts/lib/store-locale.mjs)
+
+admin-service/src/app/(admin)/admin/amazon/_components/AmazonMerchantPanel.tsx time  # India-only: Amazon.in
+controller-service/src/app/(ecom)/ecom/apps/_demos/GstDemo.tsx money  # India-only: GST
+controller-service/src/app/(ecom)/ecom/tools/_lib/gst.ts money  # India-only: GST
+controller-service/src/lib/costs/razorpay.ts money  # India-only: Razorpay
+infra/shared/store-core/src/components/payments/PaymentSections.tsx money  # India-only: UPI collects rupees
+infra/shared/store-core/src/components/payments/UpiCheckoutClient.tsx money  # India-only: UPI collects rupees
+infra/shared/store-core/src/components/payments/UpiManualDialog.tsx money  # India-only: UPI collects rupees
+infra/shared/store-core/src/lib/amazon-ads/client.ts money  # India-only: Amazon.in
+infra/shared/store-core/src/lib/amazon/finances.ts money  # India-only: Amazon.in
+infra/shared/store-core/src/lib/amazon/orders.ts money  # India-only: Amazon.in
+infra/shared/store-core/src/lib/amazon/pricing-api.ts money  # India-only: Amazon.in
+infra/shared/store-core/src/lib/amazon/reports.ts money time  # India-only: Amazon.in
+infra/shared/store-core/src/lib/channel-standard/amazon.ts money  # India-only: Amazon.in
+infra/shared/store-core/src/lib/enquiries/ist.ts time  # India-only: IndiaMART, TradeIndia and JustDial
+infra/shared/store-core/src/lib/filters/entities/amazon-listings.ts time  # India-only: Amazon.in
+infra/shared/store-core/src/lib/filters/fields/amazon-listings.ts money  # India-only: Amazon.in
+infra/shared/store-core/src/lib/marketplace-ads/columns.ts money  # India-only: Amazon.in and Flipkart ads reports
+infra/shared/store-core/src/lib/marketplace-ads/import.ts money  # India-only: Amazon.in and Flipkart ads reports
+infra/shared/store-core/src/lib/marketplace/ajio-reports.ts time  # India-only: AJIO
+infra/shared/store-core/src/lib/marketplace/alerts.ts money  # India-only: Indian marketplaces (Amazon.in, Flipkart, Myntra, AJIO)
+infra/shared/store-core/src/lib/marketplace/amazon.ts money  # India-only: Amazon.in
+infra/shared/store-core/src/lib/marketplace/flipkart-shapes.ts time  # India-only: Flipkart
+infra/shared/store-core/src/lib/marketplace/flipkart.ts money  # India-only: Flipkart
+infra/shared/store-core/src/lib/marketplace/mapping.ts money  # India-only: Indian marketplaces (Amazon.in, Flipkart, Myntra, AJIO)
+infra/shared/store-core/src/lib/marketplace/mock.ts money  # India-only: Indian marketplaces (Amazon.in, Flipkart, Myntra, AJIO)
+infra/shared/store-core/src/lib/marketplace/myntra-poll.ts money  # India-only: Myntra
+infra/shared/store-core/src/lib/marketplace/myntra-push.ts money time  # India-only: Myntra
+infra/shared/store-core/src/lib/marketplace/sheet.ts money  # India-only: Indian marketplaces (Amazon.in, Flipkart, Myntra, AJIO)
+infra/shared/store-core/src/lib/marketplace/upsert.ts money  # India-only: Indian marketplaces (Amazon.in, Flipkart, Myntra, AJIO)
+infra/shared/store-core/src/lib/payments/razorpay-events/disputes.ts money  # India-only: Razorpay
+infra/shared/store-core/src/lib/payments/razorpay-events/payments.ts money  # India-only: Razorpay
+infra/shared/store-core/src/lib/payments/razorpay-route.ts money  # India-only: Razorpay
+infra/shared/store-core/src/lib/payments/rzp-route-report.ts time  # India-only: Razorpay
+infra/shared/store-core/src/lib/payments/rzp-settlement-report.ts time  # India-only: Razorpay
+infra/shared/store-core/src/lib/payments/rzp-settlements.ts time  # India-only: Razorpay
+infra/shared/store-core/src/lib/payments/rzp-sweep.ts money  # India-only: Razorpay
+infra/shared/store-core/src/lib/payments/upi/alert-parse.ts money  # India-only: UPI
+infra/shared/store-core/src/lib/payments/upi/handlers.ts money  # India-only: UPI
+infra/shared/store-core/src/lib/payments/upi/pay-uri.ts money  # India-only: UPI
+infra/shared/store-core/src/lib/payments/upi/service.ts money  # India-only: UPI
+infra/shared/store-core/src/lib/shipping/einvoice.ts money time  # India-only: GST e-invoice
+infra/shared/store-core/src/lib/shipping/ewaybill.ts money time  # India-only: e-way bill
+storefront-service/src/app/(marketing)/legal/SubscriptionsTerms.tsx money  # India-only: the UPI AutoPay cycle cap is in rupees
+storefront-service/src/app/api/(public)/razorpay/create-order/route.ts money  # India-only: Razorpay
+storefront-service/src/app/api/(public)/razorpay/verify/route.ts money  # India-only: Razorpay

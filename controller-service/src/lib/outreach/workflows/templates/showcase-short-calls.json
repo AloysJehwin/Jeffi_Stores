@@ -468,7 +468,7 @@
             "city": "{{lead.city}}",
             "address": "{{lead.address}}",
             "hours": "{{lead.hours}}",
-            "highlights": "{{= $input.customers_like ? $input.customers_like : $lead.highlights }}",
+            "highlights": "{{= $input.customers_like ? $input.customers_like : ($lead.highlights ? $lead.highlights : $join($filter([$input.services], function($s) { $type($s) = \"string\" }), \"\\n\")) }}",
             "options": {
               "writeCopy": false,
               "findPictures": false,
@@ -878,6 +878,28 @@
           "position": {
             "x": 6720,
             "y": -120
+          }
+        },
+        {
+          "id": "live_link",
+          "type": "showcase",
+          "label": "Send the live link",
+          "config": {
+            "resource": "site",
+            "operation": "send_link",
+            "link": "live"
+          },
+          "position": {
+            "x": 6704,
+            "y": -480
+          },
+          "settings": {
+            "retry": {
+              "maxAttempts": 3,
+              "delaySeconds": 120,
+              "backoff": "exponential"
+            },
+            "onError": "errorOutput"
           }
         },
         {
@@ -1760,10 +1782,10 @@
           "to": "result"
         },
         {
-          "id": "result.published>won",
+          "id": "result.published>live_link",
           "from": "result",
           "fromPort": "published",
-          "to": "won"
+          "to": "live_link"
         },
         {
           "id": "result.happy>warm",
@@ -1944,6 +1966,18 @@
           "from": "lost",
           "fromPort": "error",
           "to": "settle"
+        },
+        {
+          "id": "live_link.out>won",
+          "from": "live_link",
+          "fromPort": "out",
+          "to": "won"
+        },
+        {
+          "id": "live_link.error>won",
+          "from": "live_link",
+          "fromPort": "error",
+          "to": "won"
         }
       ],
       "groups": [

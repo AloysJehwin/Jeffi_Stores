@@ -1,6 +1,6 @@
 import { useTranslations } from 'use-intl'
-import { packNote, type SoldPack } from '../../../../../packages/api-contracts/src/sold-as'
-import { unitSymbol } from '../../../../../packages/api-contracts/src/unit-symbol'
+import { packNote, type SoldPack } from '../../../../../infra/shared/api-contracts/src/sold-as'
+import { unitSymbol } from '../../../../../infra/shared/api-contracts/src/unit-symbol'
 import { Text } from '../../ui'
 import { num } from '../../lib/format'
 

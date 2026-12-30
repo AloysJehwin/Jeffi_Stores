@@ -1,4 +1,4 @@
--- messaging-service: platform-only foreign-keys (flagship DB only, never a store tenant's). Load order comes from scripts/db-files.mjs.
+-- messaging-service: platform-only foreign-keys (flagship DB only, never a store tenant's). Load order comes from infra/scripts/db-files.mjs.
 
 ALTER TABLE ONLY public.platform_template ADD CONSTRAINT platform_template_family_fkey FOREIGN KEY (family_id) REFERENCES public.platform_template_family(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.platform_template_variant ADD CONSTRAINT platform_template_variant_template_fkey FOREIGN KEY (template_id) REFERENCES public.platform_template(id) ON DELETE CASCADE;

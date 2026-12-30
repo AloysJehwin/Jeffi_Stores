@@ -1,4 +1,4 @@
--- messaging-service: tables. Load order comes from scripts/db-files.mjs.
+-- messaging-service: tables. Load order comes from infra/scripts/db-files.mjs.
 
 -- Messaging templates library (per-tenant).
 -- Three-level identity: template_family (logical) → template (per channel) → template_variant (per locale) → template_version (snapshot history).

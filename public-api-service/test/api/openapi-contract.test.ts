@@ -5,7 +5,7 @@ import type { ApiKeyRow } from '../../src/keys'
 import { API_SCOPES } from '@jeffi/api-contracts'
 import { buildOpenApi } from '../../src/openapi'
 // @ts-expect-error plain .mjs, no types
-import { extractRoutes } from '../../../scripts/check-service-routes.mjs'
+import { extractRoutes } from '../../../infra/scripts/check-service-routes.mjs'
 import { readFileSync } from 'node:fs'
 
 process.env.SERVICE_AUTH_SECRET = 'test-secret'

@@ -1,6 +1,6 @@
 // @vitest-environment node
 //
-// The owner portal's shapes (docs/ECOM_PORTAL_SHAPES.md): corners from one short list, and in the dashboard and the
+// The owner portal's shapes (infra/docs/ECOM_PORTAL_SHAPES.md): corners from one short list, and in the dashboard and the
 // wizard no floating decoration and no small-capital labels. A hit names the file and line.
 import fs from 'node:fs'
 import path from 'node:path'

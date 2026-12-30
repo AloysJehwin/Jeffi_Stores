@@ -2,7 +2,7 @@ import { normalizePhone } from '../../phone'
 import { LANGUAGES } from '../../types'
 import type { InputSpec } from '../types'
 
-// Validates and coerces the raw values of a job against the agent's declared inputs (docs/plans/OUTREACH_AGENTS.md §2).
+// Validates and coerces the raw values of a job against the agent's declared inputs (infra/docs/plans/OUTREACH_AGENTS.md §2).
 // Values arrive as JSON, CSV cells or form fields, so everything is accepted as text and normalised.
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/

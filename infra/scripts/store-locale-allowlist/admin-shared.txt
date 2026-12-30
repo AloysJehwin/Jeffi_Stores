@@ -1,0 +1,20 @@
+# Store-locale allowlist, admin shared: files that still hold rupee or India-time literals.
+# Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
+# <path> <money|time|money time>  # reason (infra/scripts/lib/store-locale.mjs)
+
+infra/shared/store-core/src/components/admin/BrochureModal.tsx money  # India's brochure keeps "Rs."; abroad the store's sign
+infra/shared/store-core/src/components/admin/WalletBadge.tsx money  # platform: the store's Jeffi wallet is kept in rupees
+infra/shared/store-core/src/components/admin/agent/AgentChatPanel.tsx money  # platform: AI usage is charged in rupees
+infra/shared/store-core/src/components/admin/label-preview.tsx money  # Indian labels keep "Rs."; abroad the store's sign
+infra/shared/store-core/src/components/admin/messaging-templates/ScenarioFillDialog.tsx money  # platform: AI usage is charged in rupees
+infra/shared/store-core/src/components/admin/providers/model.ts money  # platform: AI usage is charged in rupees
+infra/shared/store-core/src/components/admin/purchasing/shared.tsx money  # helper names kept for the inventory and purchase-order pages; both take a currency, India by default
+infra/shared/store-core/src/components/admin/site-controls/OpsEmailCard.tsx time  # India's hours read "IST"; abroad the card names the store's own time zone
+infra/shared/store-core/src/components/admin/translations/run.ts money  # platform: AI usage is charged in rupees
+infra/shared/store-core/src/lib/export/render/pdf.ts money  # India-only: "Rs." for ₹ when the PDF font is missing, as Indian PDFs always printed
+infra/shared/store-core/src/lib/filters/entities/coupons.ts time  # India's header names IST; lib/export/region renames it abroad
+infra/shared/store-core/src/lib/filters/entities/customers.ts time  # India's header names IST; lib/export/region renames it abroad
+infra/shared/store-core/src/lib/filters/entities/products.ts time  # India's header names IST; lib/export/region renames it abroad
+infra/shared/store-core/src/lib/filters/entities/subscriptions.ts time  # India's header names IST; lib/export/region renames it abroad
+infra/shared/store-core/src/lib/filters/fields/customers.ts money  # India-only: a rupee-sized choice; lib/filters/region drops it abroad
+infra/shared/store-core/src/lib/filters/fields/wallet.ts money  # platform: the store's Jeffi wallet is kept in rupees

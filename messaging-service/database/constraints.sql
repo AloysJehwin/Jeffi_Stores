@@ -1,4 +1,4 @@
--- messaging-service: constraints. Load order comes from scripts/db-files.mjs.
+-- messaging-service: constraints. Load order comes from infra/scripts/db-files.mjs.
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- Messaging templates library (per-tenant). See database/messaging.sql.

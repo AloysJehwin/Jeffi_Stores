@@ -4,8 +4,8 @@
 // ranks states; a German one, whose addresses name no state, ranks towns (never one "Unknown" row). Rolled back.
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach, afterAll } from 'vitest'
 import type { PoolClient } from 'pg'
-import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { apiRequest, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 const tx = vi.hoisted(() => ({ client: null as PoolClient | null, last: Promise.resolve() as Promise<unknown> }))
 vi.mock('@/lib/shared/db', async importOriginal => {

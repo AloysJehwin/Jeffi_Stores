@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 // The document service's copy of the stock correction, on a client answering by the shape of its statements. The booking
-// itself runs on a database for both copies: packages/store-core/integration-tests/api-db/stock-correction.test.ts.
+// itself runs on a database for both copies: infra/shared/store-core/integration-tests/api-db/stock-correction.test.ts.
 
 const flags = vi.hoisted(() => ({ inventoryValidationEnabled: true }))
 vi.mock('@/lib/catalog/site-controls', () => ({ getFeatureFlags: vi.fn(async () => ({ ...flags })) }))

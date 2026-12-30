@@ -3,7 +3,7 @@ import { LANGUAGES } from '../../types'
 import { AGENT_MODELS, SPEECH_ENGINES, SYNC_ONLY_TOOLS } from '../node-manifest/attach'
 import type { PlaceCallInput } from '../../voice-client'
 
-// What voice-service requires of the two things the controller hands it (docs/workflows/CALL_AGENT_ARCHITECTURE.md §4):
+// What voice-service requires of the two things the controller hands it (infra/docs/workflows/CALL_AGENT_ARCHITECTURE.md §4):
 // the dial request and the session. The fake voice-service checks every call against these, so a setting voice-service
 // would ignore or refuse shows up as a problem line in tests instead of on a live call.
 

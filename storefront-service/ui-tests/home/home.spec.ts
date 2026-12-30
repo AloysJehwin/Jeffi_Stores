@@ -1,8 +1,8 @@
 // Browser UI test for the storefront home component. Runs against a running storefront (UI_BASE_URL,
 // default :3010) backed by seeded jeffi_test. Run just this component:
-//   npx playwright test --config playwright.ui.config.ts storefront-service/ui-tests/home
+//   npx playwright test --config infra/playwright.ui.config.ts storefront-service/ui-tests/home
 import { test, expect } from '@playwright/test'
-import { expectPageVisible, watchPageErrors } from '../../../tests/ui-kit/visible'
+import { expectPageVisible, watchPageErrors } from '../../../infra/tests/ui-kit/visible'
 
 test.describe('storefront home (UI)', () => {
   test('home renders a 200 with the page shell and a title', async ({ page }) => {

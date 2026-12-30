@@ -3,8 +3,8 @@
 // DB-backed API test (jeffi_test tier) — coupons/overview (GET, coupons:read via requireAdminScope).
 // Runs the real aggregate SQL over coupon_usage/orders against jeffi_test.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { API_DB_ENABLED, requireTestDb, FIXTURES } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeAdminSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, FIXTURES } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { makeAdminSession, apiRequest, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 describe.skipIf(!API_DB_ENABLED)('admin coupons overview API — scope gate + real aggregates (real DB)', () => {
   let GET: (req: any) => Promise<Response>

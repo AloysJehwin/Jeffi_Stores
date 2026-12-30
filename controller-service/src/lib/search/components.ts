@@ -11,7 +11,7 @@ import { buildControllerSearchIndex } from './registry'
 import { CONTROLLER_PAGE_TABS } from './page-tabs'
 
 // The component level of the controller's search and of the ecom console's links: generated anchors
-// (scripts/component-anchors.mjs) on the pages the visitor can open. Served on demand by the anchors routes.
+// (infra/scripts/component-anchors.mjs) on the pages the visitor can open. Served on demand by the anchors routes.
 
 const ROWS = ANCHORS as { controller: AnchorRow[]; ecom: AnchorRow[] }
 

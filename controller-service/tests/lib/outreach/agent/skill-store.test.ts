@@ -107,8 +107,23 @@ describe('listSkills and getSkillDetail', () => {
     expect(d!.skill.slug).toBe('demo')
     expect(d!.versions).toHaveLength(1)
     expect(d!.lists).toEqual([{ id: 'l1', name: 'Madurai', pinned_version_id: null }])
+    expect(d!.builtinNewer).toBeNull()
     sql([[/FROM outreach_skills s/, []]])
     expect(await getSkillDetail(SKILL_ID)).toBeNull()
+  })
+
+  it('says when the built-in text is newer than an uploaded current version, and replaces nothing', async () => {
+    const old = BUILTIN_SKILLS.find(b => b.slug === 'showcase-offer')!.content.replace(/^script_version: .*$/m, 'script_version: showcase-offer/2026-11-30.2')
+    sql([
+      [/FROM outreach_skills s/, [summaryRow({ slug: 'showcase-offer' })]],
+      [/FROM outreach_skill_versions WHERE skill_id/, [versionRow(old, { source: 'upload' })]],
+      [/FROM outreach_lists WHERE skill_id/, []],
+    ])
+    const d = await getSkillDetail(SKILL_ID)
+    expect(d!.builtinNewer).toMatchObject({ builtin: SCRIPT_VERSION, current: 'showcase-offer/2026-11-30.2' })
+    expect(d!.builtinNewer!.content).toContain('opening: offer')
+    expect(d!.versions[0].content).toBe(old)
+    expect(h.query.mock.calls.every(c => !/^\s*(UPDATE|INSERT)/i.test(String(c[0])))).toBe(true)
   })
 
   it('getVersion', async () => {

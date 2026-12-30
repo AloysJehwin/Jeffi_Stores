@@ -1,7 +1,7 @@
 // Browser UI test for the admin login page (anonymous). Needs the admin app at UI_BASE_URL (default :3011).
-//   UI_APP=admin npx playwright test -c playwright.ui.config.ts admin-service/ui-tests/login
+//   UI_APP=admin npx playwright test -c infra/playwright.ui.config.ts admin-service/ui-tests/login
 import { test, expect } from '@playwright/test'
-import { expectPageVisible, watchPageErrors } from '../../../tests/ui-kit/visible'
+import { expectPageVisible, watchPageErrors } from '../../../infra/tests/ui-kit/visible'
 
 // The admin panel lives only on its own host, served at the root (admin.localhost here, admin.<root> in production).
 const LOCAL = process.env.UI_BASE_URL || 'http://localhost:3011'

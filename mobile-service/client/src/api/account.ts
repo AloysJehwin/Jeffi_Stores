@@ -2,7 +2,7 @@ import { api, appFetch, appHeaders, authHeaders, BASE_URL, errorText, readableBo
 import type { User } from '../types'
 import { getMe } from './auth'
 import type { CardProduct } from '../types/home'
-import type { SoldPack } from '../../../../packages/api-contracts/src/sold-as'
+import type { SoldPack } from '../../../../infra/shared/api-contracts/src/sold-as'
 
 // The account pages' routes, same paths and payloads the storefront calls.
 

@@ -1,6 +1,6 @@
 import { logStockMovement } from './inventory'
 
-// The parts of packages/store-core/src/lib/orders/order-stock.ts a stock correction needs (lib/stock-correction.ts):
+// The parts of infra/shared/store-core/src/lib/orders/order-stock.ts a stock correction needs (lib/stock-correction.ts):
 // putting back what an order's sale took of a batch- or serial-tracked grain. Kept in step with that file.
 
 export interface RestoreSkip {

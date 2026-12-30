@@ -1,4 +1,4 @@
--- showcase-service: platform-only constraints (flagship DB only, never a store tenant's). Load order comes from scripts/db-files.mjs.
+-- showcase-service: platform-only constraints (flagship DB only, never a store tenant's). Load order comes from infra/scripts/db-files.mjs.
 
 ALTER TABLE ONLY public.showcase_sites ADD CONSTRAINT showcase_sites_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.showcase_sites ADD CONSTRAINT showcase_sites_slug_key UNIQUE (slug);

@@ -1,5 +1,5 @@
--- admin-service: tables. Load order comes from scripts/db-files.mjs.
--- The store's WhatsApp business inbox (docs/WHATSAPP_INBOX.md): internal notes, what the AI read from each
+-- admin-service: tables. Load order comes from infra/scripts/db-files.mjs.
+-- The store's WhatsApp business inbox (infra/docs/WHATSAPP_INBOX.md): internal notes, what the AI read from each
 -- customer message, and names from the WhatsApp Business app's contacts. Chats and messages themselves are
 -- support_sessions / support_messages (support.sql).
 

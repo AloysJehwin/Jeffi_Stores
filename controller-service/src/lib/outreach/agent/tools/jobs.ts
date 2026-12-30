@@ -7,7 +7,7 @@ import type { InputSpec, ToolContext, ToolDef, ToolResult } from '../types'
 import { ALL, setCall, str } from './common'
 import { askTheTeam, wantsCall } from './team'
 
-// Task-agent core tools (docs/plans/OUTREACH_AGENTS.md §4): read the job, and close it with an outcome.
+// Task-agent core tools (infra/docs/plans/OUTREACH_AGENTS.md §4): read the job, and close it with an outcome.
 
 /** The job's agent version, for its declared inputs and outcomes (loaded late: the skill store and jobs import the catalog, which imports this file). */
 async function metaOf(job: NonNullable<ToolContext['job']>) {

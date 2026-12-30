@@ -33,17 +33,17 @@ export const LANGUAGE_NAMES: Record<OutreachLanguage, { english: string; native:
 /**
  * How each language is really spoken on the phone: the formal words to leave out and a line in the everyday mix. English
  * words are in English letters: Sarvam's voice asks for each language in its own script. No line opens with "oh, super!":
- * the agent copies what it reads here.
+ * the agent copies what it reads here, so no line asks "how are you?": that waits for an answer the call does not need.
  */
 export const SPOKEN: Partial<Record<OutreachLanguage, { formal: string; say: string[] }>> = {
-  hi: { formal: 'नमस्कार, धन्यवाद, क्षमा कीजिए', say: ['Hello, कैसे हैं आप?', 'कोई बात नहीं, आराम से देख लीजिए.', 'तो website English में ही रखें, या हिंदी में?'] },
-  ta: { formal: 'வணக்கம், நன்றி, மன்னிக்கவும், தேர்ந்தெடுக்கலாம்', say: ['Hello, எப்படி இருக்கீங்க?', 'பரவால்லங்க, மெதுவா பாத்துட்டு சொல்லுங்க.', 'அப்போ website English-லயே இருக்கட்டுமா, இல்ல தமிழ்லயா?'] },
-  te: { formal: 'నమస్కారం, ధన్యవాదాలు, క్షమించండి', say: ['Hello, ఎలా ఉన్నారు?', 'పర్లేదండి, నిదానంగా చూసి చెప్పండి.', 'మరి website English లోనే ఉంచమంటారా, లేక తెలుగులోనా?'] },
-  kn: { formal: 'ನಮಸ್ಕಾರ, ಧನ್ಯವಾದ, ಕ್ಷಮಿಸಿ', say: ['Hello, ಹೇಗಿದ್ದೀರಾ?', 'ಪರ್ವಾಗಿಲ್ಲ, ನಿಧಾನವಾಗಿ ನೋಡಿ ಹೇಳಿ.', 'ಹಾಗಾದ್ರೆ website English ನಲ್ಲೇ ಇರ್ಲಾ, ಇಲ್ಲ ಕನ್ನಡದಲ್ಲಾ?'] },
-  ml: { formal: 'നമസ്കാരം, നന്ദി, ക്ഷമിക്കണം', say: ['Hello, സുഖമാണോ?', 'കുഴപ്പമില്ല, സമയമെടുത്ത് നോക്കിയിട്ട് പറഞ്ഞാ മതി.', 'എന്നാ website English-ൽ തന്നെ മതിയോ, അതോ മലയാളത്തിലോ?'] },
-  mr: { formal: 'नमस्कार, धन्यवाद, क्षमस्व', say: ['Hello, कसे आहात?', 'हरकत नाही, सावकाश बघून सांगा.', 'मग website English मध्येच ठेवू, की मराठीत?'] },
-  bn: { formal: 'নমস্কার, ধন্যবাদ, দুঃখিত', say: ['Hello, কেমন আছেন?', 'কোনো অসুবিধা নেই, ধীরেসুস্থে দেখে বলুন।', 'তাহলে website English-এই থাকুক, নাকি বাংলায়?'] },
-  gu: { formal: 'નમસ્કાર, આભાર, માફ કરશો', say: ['Hello, કેમ છો?', 'કંઈ વાંધો નહીં, શાંતિથી જોઈને કહેજો.', 'તો website English માં જ રાખીએ, કે ગુજરાતીમાં?'] },
+  hi: { formal: 'नमस्कार, धन्यवाद, क्षमा कीजिए', say: ['Hello, उम्मीद है सब बढ़िया चल रहा है.', 'कोई बात नहीं, आराम से देख लीजिए.', 'तो website English में ही रखें, या हिंदी में?'] },
+  ta: { formal: 'வணக்கம், நன்றி, மன்னிக்கவும், தேர்ந்தெடுக்கலாம்', say: ['Hello, நல்லா இருப்பீங்கன்னு நினைக்கிறேன்.', 'பரவால்லங்க, மெதுவா பாத்துட்டு சொல்லுங்க.', 'அப்போ website English-லயே இருக்கட்டுமா, இல்ல தமிழ்லயா?'] },
+  te: { formal: 'నమస్కారం, ధన్యవాదాలు, క్షమించండి', say: ['Hello, బాగున్నారని అనుకుంటున్నా.', 'పర్లేదండి, నిదానంగా చూసి చెప్పండి.', 'మరి website English లోనే ఉంచమంటారా, లేక తెలుగులోనా?'] },
+  kn: { formal: 'ನಮಸ್ಕಾರ, ಧನ್ಯವಾದ, ಕ್ಷಮಿಸಿ', say: ['Hello, ಚೆನ್ನಾಗಿದೀರಾ ಅಂದ್ಕೋತೀನಿ.', 'ಪರ್ವಾಗಿಲ್ಲ, ನಿಧಾನವಾಗಿ ನೋಡಿ ಹೇಳಿ.', 'ಹಾಗಾದ್ರೆ website English ನಲ್ಲೇ ಇರ್ಲಾ, ಇಲ್ಲ ಕನ್ನಡದಲ್ಲಾ?'] },
+  ml: { formal: 'നമസ്കാരം, നന്ദി, ക്ഷമിക്കണം', say: ['Hello, സുഖമാണെന്ന് വിചാരിക്കുന്നു.', 'കുഴപ്പമില്ല, സമയമെടുത്ത് നോക്കിയിട്ട് പറഞ്ഞാ മതി.', 'എന്നാ website English-ൽ തന്നെ മതിയോ, അതോ മലയാളത്തിലോ?'] },
+  mr: { formal: 'नमस्कार, धन्यवाद, क्षमस्व', say: ['Hello, सगळं मजेत असेल अशी आशा आहे.', 'हरकत नाही, सावकाश बघून सांगा.', 'मग website English मध्येच ठेवू, की मराठीत?'] },
+  bn: { formal: 'নমস্কার, ধন্যবাদ, দুঃখিত', say: ['Hello, আশা করি ভালো আছেন।', 'কোনো অসুবিধা নেই, ধীরেসুস্থে দেখে বলুন।', 'তাহলে website English-এই থাকুক, নাকি বাংলায়?'] },
+  gu: { formal: 'નમસ્કાર, આભાર, માફ કરશો', say: ['Hello, આશા છે તમે મજામાં હશો.', 'કંઈ વાંધો નહીં, શાંતિથી જોઈને કહેજો.', 'તો website English માં જ રાખીએ, કે ગુજરાતીમાં?'] },
 }
 
 // A human name per language; the default Bulbul speakers are female voices, and the lines below use feminine forms.
@@ -235,6 +235,10 @@ export const knownLines = (k: KnownBrief): string[] => {
   if (k.style) out.push(`- Style: ${k.style}`)
   return out
 }
+
+/** The showcase-offer call opens with the offer in one breath even when an uploaded copy of its text lost `opening: offer`. */
+export const opensWithOffer = (opening: string | undefined, name: string | undefined, kind: string | null | undefined): boolean =>
+  opening === 'offer' || (name === 'showcase-offer' && kind !== 'owner')
 
 /**
  * The first line of a call. `opening`: the skill opens with the offer in one breath (front matter `opening: offer`), its

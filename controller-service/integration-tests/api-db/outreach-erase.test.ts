@@ -3,8 +3,8 @@
 // DB-backed (jeffi_test): erasing a contact on real tables. Only the storage is made up.
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest'
 import crypto from 'crypto'
-import { API_DB_ENABLED, requireTestDb } from '../../../packages/store-core/integration-tests/db/harness'
-import { endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 const h = vi.hoisted(() => ({ del: vi.fn(async (_key: string) => {}) }))
 vi.mock('@/lib/vault/storage', async original => ({ ...(await original<typeof import('@/lib/vault/storage')>()), getStorageDriver: () => ({ delete: h.del }) }))

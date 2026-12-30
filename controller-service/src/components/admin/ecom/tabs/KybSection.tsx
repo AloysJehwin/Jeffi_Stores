@@ -32,7 +32,7 @@ import { dateIn, known, type Translate } from './tabs-text'
 // i18n-keys: controller.console.tenantTabs.kyc.purposes.*
 // i18n-keys: controller.console.tenantTabs.kyc.volumes.*
 
-// The KYC tab's Business verification: where each service stands against docs/KYB.md, the business's answers, and
+// The KYC tab's Business verification: where each service stands against infra/docs/KYB.md, the business's answers, and
 // its KYB documents with their automatic checks.
 
 const SERVICES: KybService[] = ['store', 'messaging', 'documents']

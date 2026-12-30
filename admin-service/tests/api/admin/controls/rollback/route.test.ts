@@ -18,7 +18,7 @@ vi.mock('@admin/app/api/(admin)/admin/controls/jobs', () => ({
   rollbackCheck: vi.fn(),
 }))
 
-import core from '../../../../../../packages/i18n/messages/en/admin.core.json'
+import core from '../../../../../../infra/shared/i18n/messages/en/admin.core.json'
 import { GET, POST } from '@admin/app/api/(admin)/admin/controls/rollback/route'
 import { ControlsBusyError, JobStartError, rollbackCheck, runTick, startRollback } from '@admin/app/api/(admin)/admin/controls/jobs'
 import { authenticateAdmin } from '@/lib/auth/jwt'

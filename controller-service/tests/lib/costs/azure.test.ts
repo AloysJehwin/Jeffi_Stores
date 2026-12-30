@@ -45,7 +45,7 @@ describe('Azure cost status', () => {
     expect(azureFetcher.status().missing).toEqual(['COSTS_AZURE_SUBSCRIPTION_ID'])
     vi.stubEnv('TEAM_AZURE_SUBSCRIPTION_ID', SUB)
     expect(azureFetcher.status()).toMatchObject({ configured: true, missing: [] })
-    expect(azureFetcher.status().setup.join(' ')).toContain('deploy/azure/costs.sh --apply')
+    expect(azureFetcher.status().setup.join(' ')).toContain('infra/deploy/azure/costs.sh --apply')
   })
 
   it('says where the credential comes from', () => {

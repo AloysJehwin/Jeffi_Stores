@@ -57,7 +57,7 @@ describe('Google Cloud cost status', () => {
     const s = gcpFetcher.status()
     expect(s.configured).toBe(false)
     expect(s.missing).toEqual(['COSTS_GCP_BILLING_TABLE', 'COSTS_GCP_WIF_AUDIENCE', 'COSTS_GCP_SERVICE_ACCOUNT'])
-    expect(s.setup.join(' ')).toContain('deploy/gcp/costs.sh')
+    expect(s.setup.join(' ')).toContain('infra/deploy/gcp/costs.sh')
   })
   it('is configured with a token file', () => {
     configure()

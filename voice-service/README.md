@@ -33,7 +33,7 @@ what the agent says is hard-coded here, apart from a filler ("one moment") and t
 
 **Language.** The controller picks one per call (the contact's, else the workflow's, else English) and sends it as
 `session.language`: STT and TTS run in it (`ta` is sent as `ta-IN`) and the prompt asks for it. The filler and apology
-come from `packages/i18n/messages/<locale>/voice.json`, shared with the controller, English where a line is missing
+come from `infra/shared/i18n/messages/<locale>/voice.json`, shared with the controller, English where a line is missing
 (`phrases.py`; the Dockerfile copies the catalogs in).
 
 ## Contract with the controller
@@ -48,7 +48,7 @@ come from `packages/i18n/messages/<locale>/voice.json`, shared with the controll
 | voice → controller | `POST .../calls/{callId}/events {type, at, data}` | below. |
 | k8s → voice | `GET /healthz`, `GET /readyz` | liveness (always 200, with `ready` and `draining`); readiness: 503 until the call path and the Silero VAD and Smart Turn models are preloaded at startup, so the first call after a deploy doesn't greet late, and again while draining. |
 
-Auth both ways is the repo's service token (`packages/service-auth`, HMAC with `SERVICE_AUTH_SECRET`); outbound
+Auth both ways is the repo's service token (`infra/shared/service-auth`, HMAC with `SERVICE_AUTH_SECRET`); outbound
 tokens carry `{service: "voice", tenantId: <platform>, internal: true, callId}`.
 
 **Events.** `ringing` (the provider took the call), `answered` (the call doesn't wait for it to arrive, the events after
@@ -181,7 +181,7 @@ A call runs one of two engines, picked at call start from the session's `voiceEn
 - **Pipeline** (absent, or `kind: "pipeline"`): STT → user turn → Claude → TTS, as above.
 - **Gemini Live** (`kind: "gemini_live"`, optional `provider` (default `google`), `model` (`VOICE_LIVE_MODEL`), `voice`
   (`VOICE_LIVE_VOICE`)): one speech-to-speech model reached only through the AI gateway's `/v1/ws/live` socket
-  (`gateway_live.py`, docs/plans/AI_GATEWAY_REALTIME.md §2), never the provider directly. Caller audio goes up at
+  (`gateway_live.py`, infra/docs/plans/AI_GATEWAY_REALTIME.md §2), never the provider directly. Caller audio goes up at
   16 kHz, the model's 24 kHz comes down resampled to 8 kHz; Live's server VAD (`VOICE_LIVE_*`) drives turn-taking.
   `gemini-4-live` begins its real answer 0.7 to 0.8 s after they stop (a made-up Tamil call, 2026-12-27). A quiet tool runs
   beside the talk (`NON_BLOCKING`): the model reads the result in silence, or is asked for its words when the reply had none.
@@ -336,10 +336,10 @@ default (`speech.py`). The voice names the model: `nila_ta_customer` (name, lang
 4. **Secret.** `kubectl -n jeffi create secret generic voice-service --from-literal=SERVICE_AUTH_SECRET=<the shared
    secret> --from-literal=VOICE_WS_KEY=<random>` plus the provider credentials (`EXOTEL_API_KEY`, `EXOTEL_API_TOKEN`,
    `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `SARVAM_API_KEY`, `AZURE_SPEECH_KEY`, optionally `ANTHROPIC_API_KEY`).
-5. **DNS.** An A record `voice.jeffistores.in` → the cluster IP, as `deploy/k8s/bootstrap/doc-hosts-dns.sh` does for the
+5. **DNS.** An A record `voice.jeffistores.in` → the cluster IP, as `infra/deploy/k8s/bootstrap/doc-hosts-dns.sh` does for the
    document hosts. Keep it off any CDN: the media WebSockets must reach Traefik directly. Keep `voice` reserved as a
    store slug.
-6. **Turn it on.** Set `replicas` in `deploy/k8s/platform/48-voice-service.yaml` (1, or more by the scaling rule
+6. **Turn it on.** Set `replicas` in `infra/deploy/k8s/platform/48-voice-service.yaml` (1, or more by the scaling rule
    below) and release. Until then the
    Deployment is applied at 0 replicas (a `kubectl scale` would be undone by the next release).
 
@@ -353,13 +353,13 @@ controller's voice-config (`anthropicIdentity`: the platform's `ai_provider_iden
 missing (`anthropic.identity.*`, `anthropic.identityTokenFile`, or `anthropic.identity-or-apiKey`).
 
 The platform k3s's service-account tokens are not trusted by the existing federation rules, so the pod has a
-`wif-minter` sidecar (`deploy/k8s/platform/48-voice-service.yaml`) that signs its own token: issuer
+`wif-minter` sidecar (`infra/deploy/k8s/platform/48-voice-service.yaml`) that signs its own token: issuer
 `https://wif-voice.jeffistores.in`, subject `jeffi-voice-service`, audience `https://api.anthropic.com`. It renews
 `/wif/token` every 30 minutes (1 h lifetime), and the app reads it through `ANTHROPIC_IDENTITY_TOKEN_FILE`.
 
 Founder steps:
 
-1. **Keypair, off the repo.** `JEFFI_WIF_DIR=$HOME/.jeffi/wif-voice node ai-platform/scripts/local-wif-token.mjs jwk`
+1. **Keypair, off the repo.** `JEFFI_WIF_DIR=$HOME/.jeffi/wif-voice node ai-gateway-service/scripts/local-wif-token.mjs jwk`
    creates `~/.jeffi/wif-voice/local-issuer.pem` and prints the public JWK (kid `jeffi-local-1`; the sidecar signs with
    that kid). Keep the PEM private.
 2. **Issuer.** Anthropic Console, then Settings, Workload identity federation: add an issuer with URL
@@ -374,7 +374,7 @@ Founder steps:
    `ANTHROPIC_SERVICE_ACCOUNT_ID` and `ANTHROPIC_WORKSPACE_ID`. Env wins over the controller's ids; do not edit the
    platform row, the gateway uses it. Set `ANTHROPIC_ORGANIZATION_ID` there too (and on the controller, for the
    admin readiness check).
-5. **Secret.** `JEFFI_CLOUD=azure bash deploy/k8s/bootstrap/voice-secret.sh --wif-key ~/.jeffi/wif-voice/local-issuer.pem --rule <fdrl_…>`
+5. **Secret.** `JEFFI_CLOUD=azure bash infra/deploy/k8s/bootstrap/voice-secret.sh --wif-key ~/.jeffi/wif-voice/local-issuer.pem --rule <fdrl_…>`
    builds it from `jeffi/production` (SERVICE_AUTH_SECRET, the provider keys, ANTHROPIC_ORGANIZATION_ID) and keeps its
    `VOICE_WS_KEY`; `--switch-url` then points the controller's `VOICE_SERVICE_URL` at the in-cluster service.
 6. Set `replicas: 1` and release. The sidecar log line `wif token renewed` confirms the key is mounted.
@@ -392,7 +392,7 @@ A real test call (your own phone only):
 
 1. Every key lives in the local secret, `jeffi/local` (`npm run dev` writes it to the repo's `.env.local`), including
    `VOICE_SERVICE_URL=http://localhost:8091` for the controller. Add a missing one with
-   `scripts/set-secret.sh KEY --only local`.
+   `infra/scripts/set-secret.sh KEY --only local`.
 2. In Controller → Settings → Providers, pick the Twilio test line, its *from* number and your phone as a test number.
 3. Start: `voice-service/.venv/bin/python voice-service/scripts/local_dev.py` (the `voice` entry in
    `.claude/launch.json`). It reads the keys from `.env.local`, opens a tunnel (a cloudflared quick tunnel, else ngrok;
@@ -406,7 +406,7 @@ cannot reply.
 
 Gemini Live without a phone call: `tests/test_live.py` runs the client and the call bridge against a fake gateway
 socket in-process (no network, no keys). To try the gateway itself, run it with `AI_LIVE_UPSTREAM_URL` pointed at its
-fake Live server (`ai-platform/gateway/test/fake-live.ts`) and connect to
+fake Live server (`ai-gateway-service/gateway/test/fake-live.ts`) and connect to
 `ws://localhost:8080/v1/ws/live?provider=google&model=gemini-live-1` with `Authorization: Bearer dev`. A real Live call
 (`AI_GATEWAY_URL` / `AI_GATEWAY_TOKEN` in `.env.local`, a workflow call node set to Gemini Live) is the founder's to run.
 
@@ -461,9 +461,9 @@ Exotel's Mumbai cluster) to save round trips.
 ## Deploy and CI
 
 - Image: `voice-service/Dockerfile` (python:3.12 slim, arm64), built from the repo root by
-  `deploy/k8s/bootstrap/build-push-ecr.sh voice <tag>`, in CI's `build` (PR, not pushed) and `images` (release) jobs,
+  `infra/deploy/k8s/bootstrap/build-push-ecr.sh voice <tag>`, in CI's `build` (PR, not pushed) and `images` (release) jobs,
   and in `release.sh`.
-- k8s: `deploy/k8s/platform/48-voice-service.yaml` (Deployment at 0 replicas, sized by the scaling rule; Service; IngressRoute for
+- k8s: `infra/deploy/k8s/platform/48-voice-service.yaml` (Deployment at 0 replicas, sized by the scaling rule; Service; IngressRoute for
   `voice.jeffistores.in`), in the platform kustomization; the rollout pins its image to the release tag.
 - CI: the `voice` job runs `python -m pytest voice-service` when `voice-service/` changes (and on every release);
   `pip-audit` checks `requirements.txt` in the Security job.

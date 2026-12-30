@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic'
 
 // voice-service → controller: the Outreach call config, non-secret only (lib/providers/voice-config.ts).
 // Credentials never travel here: voice-service reads its own copy of the platform secrets from its env.
-// Auth: a service token (packages/service-auth, SERVICE_AUTH_SECRET) whose `service` claim is "voice".
+// Auth: a service token (infra/shared/service-auth, SERVICE_AUTH_SECRET) whose `service` claim is "voice".
 
 const VOICE_SERVICES = new Set(['voice', 'voice-service'])
 const NO_STORE = { 'Cache-Control': 'no-store' }

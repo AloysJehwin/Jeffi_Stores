@@ -176,7 +176,7 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         telephony_provider=provider,
         public_base_url=e.get("PUBLIC_BASE_URL", "").rstrip("/"),
         controller_url=e.get("CONTROLLER_URL", "").rstrip("/"),
-        # The repo's shared service-to-service secret (packages/service-auth); SERVICE_TOKEN_SECRET is an alias.
+        # The repo's shared service-to-service secret (infra/shared/service-auth); SERVICE_TOKEN_SECRET is an alias.
         service_secret=e.get("SERVICE_AUTH_SECRET") or e.get("SERVICE_TOKEN_SECRET", ""),
         max_concurrent_calls=max(1, _int(e, "MAX_CONCURRENT_CALLS", 2)),
         test_numbers=parse_numbers(e.get("TEST_NUMBERS", "")),

@@ -5,8 +5,8 @@
 // Only route: cart/free-delivery (GET). Public, no auth; reads site_settings via getDeliverySettings().
 // Seeds site_settings keys, invalidates the 30s module cache, asserts real body from the DB read.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { API_DB_ENABLED, requireTestDb } from '../../../packages/store-core/integration-tests/db/harness'
-import { endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 const KEYS = [
   'delivery_charges_enabled',

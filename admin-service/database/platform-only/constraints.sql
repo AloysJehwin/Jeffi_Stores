@@ -1,4 +1,4 @@
--- admin-service: platform-only constraints (flagship DB only, never a store tenant's). Load order comes from scripts/db-files.mjs.
+-- admin-service: platform-only constraints (flagship DB only, never a store tenant's). Load order comes from infra/scripts/db-files.mjs.
 
 ALTER TABLE ONLY public.ai_prompt_presets
     ADD CONSTRAINT ai_prompt_presets_pkey PRIMARY KEY (id);

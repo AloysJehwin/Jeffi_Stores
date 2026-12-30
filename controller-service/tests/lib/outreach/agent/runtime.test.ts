@@ -273,14 +273,16 @@ describe('buildVoiceSession', () => {
     expect(s.tools.map(t => t.name)).toContain('getSiteStatus')
     // A skill without the offer opening keeps the plain greeting and the longer call.
     expect(s.greeting).toBe(LINES.en.greeting('Priya', { business: 'Ravi Silks', owner: 'Ravi' }))
-    expect(s.systemPrompt).toContain('Find out two or three of these at most on this call')
+    expect(s.systemPrompt).toContain('- Asked on WhatsApp after the call, never on it:')
+    expect(s.systemPrompt).not.toContain('Find out two or three of these at most on this call')
   })
 
   it('the default skill runs a short call: one thing asked at most, never the site language, the short sample', async () => {
     h.loadCallContext.mockResolvedValue({ call: callRowFor({ language: 'en' }), contact: contactRow({ language: 'en', showcase_site_id: null }) })
     const p = (await buildVoiceSession(CALL, NOW))!.systemPrompt
     expect(p).toContain('THE CALL (a short one')
-    expect(p).toContain('Ask about one of these at most on this call')
+    expect(p).toContain('- Everything the website needs is known: ask for nothing on this call.')
+    expect(p).not.toMatch(/at most confirm|check the address once/)
     expect(p).not.toContain('Find out two or three of these at most')
     expect(p).toContain('- Website language: English, always. Never ask about it.')
     expect(p).toContain('Sending it now, to this number.')
@@ -358,6 +360,37 @@ describe('buildVoiceSession', () => {
     const slots = callSlots(null, listed as any)
     expect(slots.onFile).toEqual({ whatTheyDo: 'Sarees', city: 'Chennai', address: '12 Car Street, Chennai', hours: '9 am to 9 pm' })
     expect(slots.missing).toEqual(['audience', 'highlights', 'contact', 'style'])
+  })
+
+  // A Google place gives the name, trade, address, pin, hours and what they sell: the call asks none of it and confirms none of it.
+  const PLACE = { address: '12 Car Street, Chennai', source: 'google_maps', extra: { hours: '9 am to 9 pm', google_maps_url: 'https://maps.example.com/place/1', services: ['Silk sarees', 'Cotton sarees'] } }
+  const QUESTIONS = /Not known yet and needed for the website: ([^\n]*)/
+
+  it('place given: no question about the name, kind, address, location or hours, and nothing read back', async () => {
+    h.loadCallContext.mockResolvedValue({ call: callRowFor({ language: 'en' }), contact: contactRow({ language: 'en', showcase_site_id: null, ...PLACE }) })
+    const s = (await buildVoiceSession(CALL, NOW))!
+    const p = s.systemPrompt
+    expect(s.greeting).toBe(LINES.en.opening('Priya', { business: 'Ravi Silks', owner: 'Ravi', sent: false }))
+    for (const line of ['- What they do: Sarees', '- What they sell: Silk sarees, Cotton sarees', '- Address: 12 Car Street, Chennai', '- Hours: 9 am to 9 pm']) expect(p).toContain(line)
+    expect(p).toContain('never read them back to confirm')
+    expect(p).toContain('- Everything the website needs is known: ask for nothing on this call.')
+    expect(p).not.toMatch(QUESTIONS)
+    expect(p).toContain('- Contact number for the website: the number you called, from their public listing. It is given: never ask about it.')
+    expect(p).toContain('- Asked on WhatsApp after the call, never on it: who their customers are; a look or style they like.')
+    for (const k of ['opening hours', 'address or area', 'two or three highlights']) expect(p.match(/Asked on WhatsApp after the call[^\n]*/)![0]).not.toContain(k)
+    const slots = callSlots(null, contactRow({ ...PLACE }) as any)
+    expect(slots.missing).toEqual(['audience', 'contact', 'style'])
+    const mapped = callSlots(null, contactRow({ address: null, source: 'google_maps', extra: { google_maps_url: 'https://maps.example.com/place/1' } }) as any)
+    expect(mapped.missing).not.toContain('address')
+    expect(mapped.onFile.location).toContain('Google Maps pin')
+  })
+
+  it('place missing: asks exactly the name and what they do, one at a time, and leaves the rest for WhatsApp', async () => {
+    h.loadCallContext.mockResolvedValue({ call: callRowFor({ language: 'en' }), contact: contactRow({ language: 'en', showcase_site_id: null, business_name: null, owner_name: null, category: null, city: null, address: null, extra: {} }) })
+    const p = (await buildVoiceSession(CALL, NOW))!.systemPrompt
+    expect(p.match(QUESTIONS)![1]).toBe('the name of their business; what they do. Ask for these one at a time, as someone curious about their business, and nothing else.')
+    expect(p).toContain('- Asked on WhatsApp after the call, never on it: who their customers are; two or three highlights (products or services); opening hours; address or area; a look or style they like.')
+    expect(p).not.toContain('- On file, from their listing')
   })
 
   it('falls back to English and no test numbers; null for an unknown call', async () => {
@@ -613,7 +646,7 @@ describe('runAgentTurn: follow_up', () => {
   })
 })
 
-// The live case (contact 67c26ef7, docs/plans/SHOWCASE_INPUT_PARITY.md §1): the lead row is Sri Ganesh Sweets with its
+// The live case (contact 67c26ef7, infra/docs/plans/SHOWCASE_INPUT_PARITY.md §1): the lead row is Sri Ganesh Sweets with its
 // Google listing; a workflow call about "Apple Store" quoted that listing's 4.6 stars from 312 reviews.
 describe('a call about another business than the lead row', () => {
   const job = (facts: Record<string, unknown>) => ({ id: 'j1', context: { facts } }) as any

@@ -10,7 +10,7 @@ function refused(request: NextRequest): NextResponse | null {
   return verifyCronRequest(request) ? null : NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 }
 
-/** When each job last ran, for the cron runner (deploy/cron-runner.mjs). */
+/** When each job last ran, for the cron runner (infra/deploy/cron-runner.mjs). */
 export async function GET(request: NextRequest) {
   return refused(request) ?? NextResponse.json({ runs: await lastCronRuns() })
 }

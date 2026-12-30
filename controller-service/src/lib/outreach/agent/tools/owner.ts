@@ -6,7 +6,7 @@ import { sendQuota } from '../guards'
 import type { ToolContext, ToolDef, ToolResult } from '../types'
 import { ALL, refusal, s, str } from './common'
 
-// Tools for the platform's store-owner agents (docs/plans/PLATFORM_AGENTS.md). Each runs only for an owner contact
+// Tools for the platform's store-owner agents (infra/docs/plans/PLATFORM_AGENTS.md). Each runs only for an owner contact
 // (kind 'owner', with its store and owner), reads through the control-plane helpers in lib/outreach/owners/state.ts and
 // hands the model small, safe facts: no keys, no phone numbers, no full addresses.
 

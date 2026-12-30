@@ -1,4 +1,4 @@
--- document-service: foreign-keys. Load order comes from scripts/db-files.mjs.
+-- document-service: foreign-keys. Load order comes from infra/scripts/db-files.mjs.
 
 --
 -- Name: cash_sale_items cash_sale_items_sale_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -289,3 +289,12 @@ ALTER TABLE ONLY public.drive_google_folders
     ADD CONSTRAINT drive_google_folders_synced_under_fkey FOREIGN KEY (synced_under) REFERENCES public.drive_folders(id) ON DELETE CASCADE;
 ALTER TABLE shelf_stock_transactions DROP CONSTRAINT IF EXISTS shelf_stock_transactions_location_id_fkey;
 ALTER TABLE shelf_stock_transactions ADD CONSTRAINT shelf_stock_transactions_location_id_fkey FOREIGN KEY (location_id) REFERENCES shelf_locations(id) ON DELETE SET NULL;
+
+-- A purchase order's shipments from its supplier.
+ALTER TABLE ONLY public.po_shipments ADD CONSTRAINT po_shipments_po_id_fkey FOREIGN KEY (po_id) REFERENCES public.purchase_orders(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.po_shipments ADD CONSTRAINT po_shipments_grn_id_fkey FOREIGN KEY (grn_id) REFERENCES public.grns(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.po_shipment_items ADD CONSTRAINT po_shipment_items_shipment_id_fkey FOREIGN KEY (shipment_id) REFERENCES public.po_shipments(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.po_shipment_items ADD CONSTRAINT po_shipment_items_po_item_id_fkey FOREIGN KEY (po_item_id) REFERENCES public.purchase_order_items(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.po_shipment_documents ADD CONSTRAINT po_shipment_documents_shipment_id_fkey FOREIGN KEY (shipment_id) REFERENCES public.po_shipments(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.po_shipment_events ADD CONSTRAINT po_shipment_events_shipment_id_fkey FOREIGN KEY (shipment_id) REFERENCES public.po_shipments(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.grns ADD CONSTRAINT grns_shipment_id_fkey FOREIGN KEY (shipment_id) REFERENCES public.po_shipments(id) ON DELETE SET NULL;

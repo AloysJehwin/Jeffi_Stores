@@ -1,4 +1,4 @@
--- admin-service: tables. Load order comes from scripts/db-files.mjs.
+-- admin-service: tables. Load order comes from infra/scripts/db-files.mjs.
 
 -- Generated from live RDS jeffi_stores on 2026-06-30
 -- Schema-only dump, no owner, no acl
@@ -53,7 +53,7 @@ CREATE TABLE public.admin_audit_log (
 --
 -- Name: entity_revisions; Type: TABLE; Schema: public; Owner: -
 -- One row per change to a draftable entity (publish, or a direct write). changes = { path: { from, to } };
--- the merge names who changed a field since a draft started (docs/plans/MULTI_DRAFT_PLAN.md).
+-- the merge names who changed a field since a draft started (infra/docs/plans/MULTI_DRAFT_PLAN.md).
 --
 
 CREATE TABLE public.entity_revisions (

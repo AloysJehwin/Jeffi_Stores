@@ -1,4 +1,4 @@
-"""The repo's service-to-service token (packages/service-auth/src/index.ts), in Python.
+"""The repo's service-to-service token (infra/shared/service-auth/src/index.ts), in Python.
 
 token = base64url(payload) + '.' + base64url(hmac_sha256(secret, payload)), payload = JSON claims with `exp` (unix s).
 """

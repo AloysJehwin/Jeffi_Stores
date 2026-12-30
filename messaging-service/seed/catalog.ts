@@ -605,8 +605,8 @@ export const CATALOG: TemplateSeed[] = [
 
   // ────────────── SMS — short, DLT-friendly ──────────────
   // Start with the brand, say "Rs." (a ₹ forces UCS-2: 70 characters a segment, double the cost), keep to GSM-7 characters,
-  // single {{var}} placeholders, no free text, links only on jeffistores.in hosts. scripts/dlt-template-sheet.mjs turns these into DLT bodies.
-  // A body with a DLT template id is the Airtel-approved text word for word (docs/DLT_SMS_TEMPLATES.md); change it only with a new registration.
+  // single {{var}} placeholders, no free text, links only on jeffistores.in hosts. infra/scripts/dlt-template-sheet.mjs turns these into DLT bodies.
+  // A body with a DLT template id is the Airtel-approved text word for word (infra/docs/DLT_SMS_TEMPLATES.md); change it only with a new registration.
   sms('order/confirmed', 'Order confirmed', 'transactional',
     '{{store_name}}: Order #{{order_number}} confirmed. Rs. {{total}}. Track {{short_url}}'),
   sms('order/shipped', 'Order shipped', 'transactional',
@@ -855,7 +855,7 @@ export const CATALOG: TemplateSeed[] = [
   wa('owner/winback', 'Workflow: win back an inactive store', 'marketing',
     "Hi {{1}}, {{2}} has not had an order for a while. If something is holding you back, reply here and we will help you sort it out.\n— from {{brand_name}} team", 'MARKETING',
     { '1': 'Asha', '2': 'Asha Handlooms', '3': 'Jeffi Stores' }, ['platform-only']),
-  // Imported from campaigns / mailer — regenerate with scripts/import-campaign-templates.ts --generate.
+  // Imported from campaigns / mailer — regenerate with infra/scripts/import-campaign-templates.ts --generate.
   ...(campaignCatalog as TemplateSeed[]),
 ]
 

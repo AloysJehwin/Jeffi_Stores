@@ -1,0 +1,21 @@
+# Store-locale allowlist, ecom site: files that still hold rupee or India-time literals.
+# Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
+# <path> <money|time|money time>  # reason (infra/scripts/lib/store-locale.mjs)
+
+controller-service/src/app/(ecom)/ecom/_demo/AdminSurface.tsx money  # sample Indian store
+controller-service/src/app/(ecom)/ecom/_demo/AdminViews.tsx money  # sample Indian store
+controller-service/src/app/(ecom)/ecom/_demo/StorefrontSurface.tsx money  # sample Indian store
+controller-service/src/app/(ecom)/ecom/_ui/service-previews.tsx money time  # sample Indian invoice
+controller-service/src/app/(ecom)/ecom/apps/_demos/GoogleAdsDemo.tsx money  # sample Indian store
+controller-service/src/app/(ecom)/ecom/apps/_demos/MailerDemo.tsx time  # sample Indian store
+controller-service/src/app/(ecom)/ecom/apps/_demos/kit.tsx money time  # sample Indian store
+controller-service/src/app/(ecom)/ecom/dashboard/billing/AdFreeCard.tsx money time  # Jeffi's own billing, always in rupees and on Indian time
+controller-service/src/app/(ecom)/ecom/dashboard/billing/BillingClient.tsx money time  # Jeffi's own billing, always in rupees and on Indian time
+controller-service/src/app/(ecom)/ecom/dashboard/billing/Invoices.tsx time  # Jeffi's own billing, dated on Indian time
+controller-service/src/app/(ecom)/ecom/dashboard/billing/MessagingAddonCard.tsx money time  # Jeffi's own billing, always in rupees and on Indian time
+controller-service/src/app/(ecom)/ecom/dashboard/billing/subscribe/page.tsx money time  # Jeffi's own billing, always in rupees and on Indian time
+controller-service/src/app/(ecom)/ecom/onboard/OnboardWizard.tsx time  # a returning owner's old backup: when Jeffi took it and how long Jeffi keeps it, on Indian time
+controller-service/src/app/(ecom)/ecom/tools/_lib/invoice.ts money  # India-only GST invoice tool
+controller-service/src/app/(ecom)/ecom/tools/_lib/money.ts money  # the free tools work in rupees; their pages stay as they are
+controller-service/src/lib/ecom/cost.ts time  # Jeffi's billing day runs on India time
+controller-service/src/lib/ecom/seo.ts money  # stays as it is: the server always sends India's page

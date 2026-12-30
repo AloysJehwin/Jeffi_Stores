@@ -3,7 +3,7 @@ import type { SendMessageRequest } from '@jeffi/api-contracts'
 import { db } from '../db.js'
 import type { SendJob } from './deliver.js'
 
-// message_dispatch: one send per (tenant, dedupe key), and the retry queue (docs/plans/infra/ASYNC_RELIABILITY.md).
+// message_dispatch: one send per (tenant, dedupe key), and the retry queue (infra/docs/plans/infra/ASYNC_RELIABILITY.md).
 // provider_called_at is stamped just before the provider call: a holder that died after it is never re-sent.
 
 export const retryEnabled = () => process.env.MESSAGING_SEND_RETRY === '1'

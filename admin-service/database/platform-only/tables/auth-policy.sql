@@ -1,4 +1,4 @@
--- admin-service: platform-only tables (flagship DB only). Load order comes from scripts/db-files.mjs.
+-- admin-service: platform-only tables (flagship DB only). Load order comes from infra/scripts/db-files.mjs.
 
 --
 -- Name: admin_auth_policy; Type: TABLE; Schema: public; Owner: -

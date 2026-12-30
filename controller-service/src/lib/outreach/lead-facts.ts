@@ -7,7 +7,7 @@ import { LISTING_FACTS, PLACE_FACTS } from './prompt'
 
 // Which value of a lead fact wins: staff, then what the person said (a call or WhatsApp, the later of the two), then an
 // input (list import, run inputs, node parameters). A lower source only fills an empty fact. Who set each one is kept in
-// outreach_contacts.extra.provenance; a fact with no record is an input. docs/plans/WORKFLOW_GENERIC_INPUTS.md.
+// outreach_contacts.extra.provenance; a fact with no record is an input. infra/docs/plans/WORKFLOW_GENERIC_INPUTS.md.
 
 export type FactSource = 'input' | 'call' | 'chat' | 'staff'
 const RANK: Record<FactSource, number> = { input: 0, call: 1, chat: 1, staff: 2 }

@@ -185,9 +185,9 @@ export const githubConnector: Connector = {
       setup: [
         'Create a GitHub App "jeffi-team-access" owned by the organisation, with only the Members (read and write) organisation permission and no webhook, and install it on the organisation.',
         'Create the teams as a hierarchy: contributors (triage) > developers (write) > maintainers (maintain; never grantable here). Child teams inherit their parent’s access.',
-        'Generate a private key; store it with scripts/team-access-secret.sh TEAM_GITHUB_PRIVATE_KEY --file <key.pem>, plus TEAM_GITHUB_APP_ID and TEAM_GITHUB_ORG; optionally TEAM_GITHUB_TEAMS.',
+        'Generate a private key; store it with infra/scripts/team-access-secret.sh TEAM_GITHUB_PRIVATE_KEY --file <key.pem>, plus TEAM_GITHUB_APP_ID and TEAM_GITHUB_ORG; optionally TEAM_GITHUB_TEAMS.',
         'Root repo: create a second GitHub App "jeffi-repo-access" owned by the repo owner, with only the Administration (read and write) and Metadata (read) repository permissions and no webhook, and install it on that one repository.',
-        'Store its key with scripts/team-access-secret.sh TEAM_GITHUB_REPO_PRIVATE_KEY --file <key.pem>, plus TEAM_GITHUB_REPO_APP_ID and TEAM_GITHUB_ROOT_REPO (owner/name).',
+        'Store its key with infra/scripts/team-access-secret.sh TEAM_GITHUB_REPO_PRIVATE_KEY --file <key.pem>, plus TEAM_GITHUB_REPO_APP_ID and TEAM_GITHUB_ROOT_REPO (owner/name).',
       ],
     }
   },

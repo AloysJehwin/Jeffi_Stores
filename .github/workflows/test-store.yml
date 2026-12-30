@@ -1,6 +1,6 @@
 name: Test store
 
-# The Razer lane: a whole Enterprise store with made-up data on the Razer box (deploy/test-store), in the stages of the
+# The Razer lane: a whole Enterprise store with made-up data on the Razer box (infra/deploy/test-store), in the stages of the
 # AWS and Azure lanes:
 #   Build · Razer ─→ DB · Razer · platform, store ─→ Release · Razer · <service> ─→ Smoke · Razer
 # A push to feat/feature-release runs it here, so a change is tried before it is merged. A release of main runs it
@@ -10,7 +10,7 @@ name: Test store
 on:
   push:
     branches: [feat/feature-release]
-    paths-ignore: ['docs/**', '**/*.md', '**/graphify-out/**']
+    paths-ignore: ['infra/docs/**', '**/*.md', '**/graphify-out/**']
   workflow_dispatch:
     inputs:
       commit:

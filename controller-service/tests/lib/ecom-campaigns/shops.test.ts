@@ -12,7 +12,7 @@ vi.mock('@/lib/setup-guide/status', () => ({ buildContext: async () => ({}), RES
 
 import { readShops } from '@controller/lib/ecom-campaigns/scenarios/shops'
 import { SCENARIO_KEYS, SCENARIOS } from '@controller/lib/ecom-campaigns/scenarios/catalog'
-import texts from '../../../../packages/i18n/messages/en/controller.marketing.json'
+import texts from '../../../../infra/shared/i18n/messages/en/controller.marketing.json'
 
 const says = (status: string) => async () => ({ status })
 // Answers are kept for a few minutes, so every case has its own shop.

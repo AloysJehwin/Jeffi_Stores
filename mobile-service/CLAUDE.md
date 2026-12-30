@@ -2,7 +2,7 @@
 
 Mobile backend API and, in `client/`, the Expo shopping app.
 
-House rules: `docs/CODE_STYLE.md` at the repository root; `npm run check:conventions` before committing.
+House rules: `infra/docs/CODE_STYLE.md` at the repository root; `npm run check:conventions` before committing.
 
 - Every route is referenced by one of this service's tests (`npm run check:service-routes`).
 

@@ -1,7 +1,7 @@
 import { controlPlanePool, currentTenant, queryOne, PLATFORM_TENANT_ID } from '@jeffi/tenancy'
 import { getTranslator } from '@jeffi/i18n/load'
 
-// The "Made with Jeffi Commerce" line in an invoice's footer. Mirrors packages/store-core/src/lib/branding:
+// The "Made with Jeffi Commerce" line in an invoice's footer. Mirrors infra/shared/store-core/src/lib/branding:
 // powered-by.ts for the link (its ?ref and UTM shape is shared with the Traffic report and the referral programme,
 // keep the two in step) and powered-by-server.ts for which stores show it (plan, then the Site controls switch).
 

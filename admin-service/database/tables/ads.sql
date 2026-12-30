@@ -1,4 +1,4 @@
--- admin-service: tables. Load order comes from scripts/db-files.mjs.
+-- admin-service: tables. Load order comes from infra/scripts/db-files.mjs.
 
 -- Google Ads reporting schema (read-only mirror of the connected Ads account, filled by
 -- lib/google-ads/sync.ts). Ids are Google's int64 ids; money is micros of the account currency.

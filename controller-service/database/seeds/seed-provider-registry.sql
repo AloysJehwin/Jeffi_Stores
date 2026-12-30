@@ -1,5 +1,5 @@
 --
--- The providers coded in the platform, as provider_registry rows (docs/PROVIDER_REGISTRY.md). Priorities reproduce
+-- The providers coded in the platform, as provider_registry rows (infra/docs/PROVIDER_REGISTRY.md). Priorities reproduce
 -- today's default orders: text anthropic, razer, azure; image razer, google, replicate, azure; video google,
 -- replicate, azure; speech sarvam, azure; stock pexels, pixabay; embeddings razer; couriers delhivery, shiprocket;
 -- platform SMS twilio, aws and WhatsApp twilio, aws, meta (the store's Site Controls choice still goes first).

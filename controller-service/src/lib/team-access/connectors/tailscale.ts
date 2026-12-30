@@ -81,7 +81,7 @@ export const tailscaleConnector: Connector = {
       setup: [
         'In the tailnet policy, own tag:dev by autogroup:owner (tagOwners) and add a grant letting autogroup:member reach tag:dev only; remove any allow-all rule first so members reach nothing else.',
         'Create an API access token (Settings → Keys) for at most 90 days; Tailscale only accepts invites from a user-owned key.',
-        'Put TEAM_TAILSCALE_API_KEY, TEAM_TAILSCALE_TAILNET and TEAM_TAILSCALE_API_KEY_EXPIRES (YYYY-MM-DD) in the controller secrets with scripts/team-access-secret.sh; optionally TEAM_TAILSCALE_TAGS.',
+        'Put TEAM_TAILSCALE_API_KEY, TEAM_TAILSCALE_TAILNET and TEAM_TAILSCALE_API_KEY_EXPIRES (YYYY-MM-DD) in the controller secrets with infra/scripts/team-access-secret.sh; optionally TEAM_TAILSCALE_TAGS.',
       ],
     }
   },

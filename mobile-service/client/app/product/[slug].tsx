@@ -51,7 +51,7 @@ import { useBusiness } from '../../src/components/account/hooks'
 import { resolveReturnPolicy } from '../../src/lib/return-policy'
 import { minReturnDays } from '../../src/lib/europe'
 import { useStoreRegion } from '../../src/stores/regionStore'
-import { asSold } from '../../../../packages/api-contracts/src/sold-as'
+import { asSold } from '../../../../infra/shared/api-contracts/src/sold-as'
 import { ownerRibbon } from '../../src/lib/ribbon'
 import type { KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller'
 

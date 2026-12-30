@@ -4,8 +4,8 @@
 // place in the campaign. What only a shop's own database knows is mocked (shops.ts); nothing is sent.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import crypto from 'crypto'
-import { API_DB_ENABLED, requireTestDb } from '../../../packages/store-core/integration-tests/db/harness'
-import { endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 import type { ScenarioKey } from '@controller/lib/ecom-campaigns/scenarios/catalog'
 import type { ShopState } from '@controller/lib/ecom-campaigns/scenarios/shops'
 

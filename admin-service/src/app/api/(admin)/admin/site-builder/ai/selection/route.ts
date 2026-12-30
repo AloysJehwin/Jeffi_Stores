@@ -22,7 +22,7 @@ const Body = z.object({
   draftId: z.string().uuid().nullish(),
 })
 
-// POST: the visual editor's "Change with AI" on a selection (docs/plans/SITE_EDITOR_PLAN.md phase 4), while the
+// POST: the visual editor's "Change with AI" on a selection (infra/docs/plans/SITE_EDITOR_PLAN.md phase 4), while the
 // editor is on. The section's tree is printed and the selected ids named (lib/site/studio/selection.ts); billed to the
 // store's AI wallet like any Site Builder AI. Returns the new tree and the ids it changed; the editor applies it as one
 // undoable change and saves it, compiled again (nothing is saved here).

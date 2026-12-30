@@ -6,7 +6,7 @@ import { OWN_PRODUCTS_MAX, previewPath, type PreviewProduct, type PreviewState }
 import { PreviewError, makePreview, previewFor, type PreviewFault } from './store'
 
 // A preview for whoever talks with a shop: a workflow step or a call agent's tool hands over words as they were typed or
-// said, and gets plain values back. Sending the link is theirs: only after a yes, docs/STORE_PREVIEWS.md.
+// said, and gets plain values back. Sending the link is theirs: only after a yes, infra/docs/STORE_PREVIEWS.md.
 
 export interface ShopWords {
   name: string

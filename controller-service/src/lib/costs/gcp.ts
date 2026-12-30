@@ -3,7 +3,7 @@ import { env, missingEnv, type CostCategory, type CostFetcher, type CostRow, typ
 
 // Google Cloud bill via the Cloud Billing export to BigQuery (standard usage cost), by service and day. No keys: the
 // controller pod's projected token is exchanged at STS (workload identity federation), then impersonates a service account
-// that may only run BigQuery jobs and read the export dataset (deploy/gcp/costs.sh).
+// that may only run BigQuery jobs and read the export dataset (infra/deploy/gcp/costs.sh).
 
 const SETTINGS = ['COSTS_GCP_BILLING_TABLE', 'COSTS_GCP_WIF_AUDIENCE', 'COSTS_GCP_SERVICE_ACCOUNT']
 const tokenFile = () => env('COSTS_GCP_TOKEN_FILE') || env('AWS_WEB_IDENTITY_TOKEN_FILE')
@@ -111,8 +111,8 @@ export const gcpFetcher: CostFetcher = {
       ],
       setup: [
         'In the Google Cloud console, turn on Billing > Billing export > BigQuery export (standard usage cost) for the billing account that pays for Gemini.',
-        'Run `bash deploy/gcp/costs.sh --apply` (workload identity pool, read-only service account).',
-        'Store the printed settings with `scripts/team-access-secret.sh COSTS_GCP_...=...` (COSTS_GCP_BILLING_TABLE, COSTS_GCP_WIF_AUDIENCE, COSTS_GCP_SERVICE_ACCOUNT).',
+        'Run `bash infra/deploy/gcp/costs.sh --apply` (workload identity pool, read-only service account).',
+        'Store the printed settings with `infra/scripts/team-access-secret.sh COSTS_GCP_...=...` (COSTS_GCP_BILLING_TABLE, COSTS_GCP_WIF_AUDIENCE, COSTS_GCP_SERVICE_ACCOUNT).',
       ],
     }
   },

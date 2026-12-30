@@ -16,7 +16,7 @@ import { money } from '../../src/components/cart/lines'
 import { useCartStore } from '../../src/stores/cartStore'
 import { useTokens } from '../../src/theme'
 
-// The UPI step (docs/plans/UPI_UPG_V2.md §2, §5, §8) for a checkout draft (from Order Review) or an unpaid
+// The UPI step (infra/docs/plans/UPI_UPG_V2.md §2, §5, §8) for a checkout draft (from Order Review) or an unpaid
 // order (pay-now). PhonePe mode opens the redirect page in the system browser and polls the intent; UPG mode
 // is the native session screen (queue, pay window, UPI app buttons, check, UTR fallback), driven by the
 // server's status. The intent is persisted so a killed app resumes it on relaunch (?intentId=).

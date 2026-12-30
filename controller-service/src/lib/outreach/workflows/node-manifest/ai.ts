@@ -264,7 +264,7 @@ export const AI_NODES: Record<string, NodeSpec> = {
     fields: [{ key: 'text', label: 'Text', kind: 'text', required: true, default: '{{nodes.last_reply.text}}', help: 'The message to check, usually the customer’s last reply.' }],
   },
 
-  // The n8n-style nodes (docs/plans/WORKFLOW_N8N_NODES.md §3, §4). The retired types above keep their executors and are upgraded to these.
+  // The n8n-style nodes (infra/docs/plans/WORKFLOW_N8N_NODES.md §3, §4). The retired types above keep their executors and are upgraded to these.
   ai_agent: {
     label: 'AI Agent',
     category: 'ai',

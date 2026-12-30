@@ -6,8 +6,8 @@
 //   PATCH  /api/categories/reorder        (categories:write scope gate; 400 empty; 200 real update)
 // Real sessions + real SQL side-effects asserted against jeffi_test. Opt-in via API_DB=1.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeAdminSession, apiRequest, cleanupRows, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { makeAdminSession, apiRequest, cleanupRows, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 describe.skipIf(!API_DB_ENABLED)('categories (public) API (real DB)', () => {
   let listGET: (req: any) => Promise<Response>

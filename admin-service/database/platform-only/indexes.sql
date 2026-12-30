@@ -1,4 +1,4 @@
--- admin-service: platform-only indexes (flagship DB only, never a store tenant's). Load order comes from scripts/db-files.mjs.
+-- admin-service: platform-only indexes (flagship DB only, never a store tenant's). Load order comes from infra/scripts/db-files.mjs.
 
 CREATE INDEX IF NOT EXISTS idx_ai_prompt_presets_tenant_kind_feature_order ON public.ai_prompt_presets USING btree (tenant_id, kind, feature, display_order);
 CREATE INDEX IF NOT EXISTS idx_ai_prompt_presets_kind_feature ON public.ai_prompt_presets USING btree (kind, feature);

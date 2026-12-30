@@ -1,6 +1,6 @@
 import type { AgentLimits } from './types'
 
-// Hard limits of the outreach agent (docs/plans/OUTREACH_AGENT_SKILLS.md §4). A skill may only lower them.
+// Hard limits of the outreach agent (infra/docs/plans/OUTREACH_AGENT_SKILLS.md §4). A skill may only lower them.
 
 export const HARD_LIMITS: AgentLimits = {
   maxCallAttempts: 3,

@@ -1,4 +1,4 @@
-// Store-owner agents (docs/plans/PLATFORM_AGENTS.md): Jeffi Stores talking to its own customers about their store,
+// Store-owner agents (infra/docs/plans/PLATFORM_AGENTS.md): Jeffi Stores talking to its own customers about their store,
 // on the platform's own number. Same format and rules as library.ts: Markdown only, no backticks, tools from the
 // catalog on channels they run on. They declare no inputs (the contact is the owner, the store comes from the contact's
 // tenant) and the workflow node says why the run started. Prices and plans come from getPlanOptions only.

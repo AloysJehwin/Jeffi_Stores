@@ -11,7 +11,7 @@ import { deleteRuns } from './workflows/run-rows'
 // preview links, its studio session, its analytics events, its billing line ended) and the files only it used (call
 // recordings, the site's uploaded pictures, what they sent on WhatsApp and the copies made of it). The ecom owner account
 // stays, and so does the number's suppression entry, so we never call someone who asked us not to. Refused while a call is
-// live, or when the site is paid up or has a custom domain.
+// live, or when the site is paid up (unless the number is one of the program's test numbers) or has a custom domain.
 
 export class EraseRefusedError extends Error {
   constructor(message: string) {
@@ -33,6 +33,8 @@ export interface EraseResult {
 // What hangs on a contact and a site. Named here, not left to the foreign keys: a release adds none, so live may lack them.
 const OF_CONTACT = ['outreach_agent_tasks', 'outreach_agent_runs', 'outreach_jobs', 'outreach_messages', 'outreach_events', 'outreach_calls']
 const OF_SITE = ['showcase_leads', 'showcase_preview_tokens', 'showcase_site_revisions', 'showcase_translations', 'showcase_events', 'showcase_sessions', 'site_studio_sessions']
+
+const testNumber = async (phone: string): Promise<boolean> => (await import('./workflows/test-numbers')).isTestRecipient(phone)
 
 async function dropRows(db: Queryable, tables: string[], column: 'contact_id' | 'site_id', id: string): Promise<void> {
   for (const t of tables) await db.query(`DELETE FROM ${t} WHERE ${column} = $1`, [id])
@@ -73,7 +75,8 @@ export async function eraseContact(contactId: string, actor: string): Promise<Er
     const shared = siteId && (await client.query(`SELECT 1 FROM outreach_contacts WHERE showcase_site_id = $1 AND id <> $2 LIMIT 1`, [siteId, contactId])).rowCount
     const s = siteId && !shared ? (await client.query(`SELECT id, paid_until, content, page, theme, business FROM showcase_sites WHERE id = $1 FOR UPDATE`, [siteId])).rows[0] : null
     if (s) {
-      if (s.paid_until && new Date(s.paid_until).getTime() > Date.now())
+      // A paid site stays until the customer cancels it; one of our test numbers (Executions › test numbers) takes its paid test site with it.
+      if (s.paid_until && new Date(s.paid_until).getTime() > Date.now() && !(await testNumber(c.phone)))
         await refuse(`The site is paid up to ${new Date(s.paid_until).toISOString().slice(0, 10)}. Cancel it in the customer's ecom account first.`)
       const domain = await client.query(`SELECT domain FROM tenant_custom_domains WHERE showcase_site_id = $1 LIMIT 1`, [s.id])
       if (domain.rowCount) await refuse(`The site is on the custom domain ${domain.rows[0].domain}. Remove the domain in ecom first.`)

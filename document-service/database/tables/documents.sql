@@ -1,4 +1,4 @@
--- document-service: tables. Load order comes from scripts/db-files.mjs.
+-- document-service: tables. Load order comes from infra/scripts/db-files.mjs.
 
 -- Public Documents API (document-service): rendered documents, numbering sequences and per-workspace design settings.
 -- Applied by the schema pipeline. LOCAL ONLY (never RDS).
