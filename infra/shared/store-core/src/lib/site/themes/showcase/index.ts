@@ -15,6 +15,7 @@ import { KEPT_KINDS, SECTION_KINDS, type Fact, type Need, type SectionKind, type
 export * from './types'
 export * from './state'
 export { needsOf } from './needs'
+export * from './trades'
 
 const VERSIONS = new Map<string, SectionVersion>(SHOWCASE_VERSION_FILES.flatMap(f => f.versions).map(v => [v.id, v]))
 
@@ -45,17 +46,28 @@ export interface DesignPageOptions {
   use?: Partial<Record<SectionKind, string>>
   /** Kinds to leave out; the header, the opening and the contact section stay. */
   hide?: SectionKind[]
+  /** Kinds to add, in the look's richest version the business can fill, where the design has none (FULL_PAGE). */
+  fill?: readonly SectionKind[]
   /** False for a business abroad: the sections in the words used there. */
   india?: boolean
 }
+
+/**
+ * The kinds a finished page shows whatever design it wears: what they sell or do, why them, about, their own pictures,
+ * reviews, questions and where to find them. Each draws only with something true to say: reviews and pictures only
+ * with their own (the parts hide), the story with a story, the visit with an address.
+ */
+export const FULL_PAGE: readonly SectionKind[] = ['services', 'why', 'story', 'work', 'reviews', 'questions', 'visit']
 
 /**
  * The versions of a design's page, in order: the owner's choices, a version the business cannot fill swapped for one of
  * its kind that it can (one showing no more facts first), kinds the design lacks that the owner chose, and each fact
  * shown once (a later section that would repeat one swaps for a version that does not, else is left out).
  */
+const PICTURED = /<BusinessPicture\b/
+
 export function designSections(design: ShowcaseDesign, opts: Omit<DesignPageOptions, 'india'>): SectionVersion[] {
-  const { has, use = {}, hide = [] } = opts
+  const { has, use = {}, hide = [], fill = [] } = opts
   const order = (k: SectionKind) => SECTION_KINDS.indexOf(k)
   const kept = (k: SectionKind) => KEPT_KINDS.includes(k)
   const swap = (v: SectionVersion) => {
@@ -77,6 +89,19 @@ export function designSections(design: ShowcaseDesign, opts: Omit<DesignPageOpti
     const at = out.findIndex(o => o.kind !== 'header' && o.kind !== 'opening' && order(o.kind) > order(kind))
     out.splice(at < 0 ? out.length : at, 0, v)
   }
+  for (const kind of fill) {
+    if (out.some(o => o.kind === kind) || hide.includes(kind)) continue
+    const v = versionsFor(design.look, kind, has)[0]
+    if (!v) continue
+    const at = out.findIndex(o => o.kind !== 'header' && o.kind !== 'opening' && order(o.kind) > order(kind))
+    out.splice(at < 0 ? out.length : at, 0, v)
+  }
+  // A full page opens on a picture when it has one (a type-only opening gives way to the look's pictured one).
+  const o = out.findIndex(v => v.kind === 'opening')
+  if (fill.length && has.includes('photo') && o >= 0 && !use.opening && !PICTURED.test(out[o].source)) {
+    const p = versionsFor(design.look, 'opening', has).find(v => PICTURED.test(v.source))
+    if (p) out[o] = p
+  }
   const shown = new Set<Fact>()
   const page: SectionVersion[] = []
   for (const v of out) {
@@ -86,7 +111,18 @@ export function designSections(design: ShowcaseDesign, opts: Omit<DesignPageOpti
     for (const f of s.facts) shown.add(f)
     page.push(s)
   }
-  return withOneMap(withGallerySkip(page))
+  return withOneMap(withGallerySkip(fill.length ? withKnownFacts(page, has) : page))
+}
+
+// The hours and the address show somewhere when known: else the contact section takes a version that shows them.
+function withKnownFacts(page: SectionVersion[], has: readonly Need[]): SectionVersion[] {
+  const want: Fact[] = [...(has.includes('hours') ? (['hours'] as const) : []), ...(has.includes('map') ? (['address'] as const) : [])]
+  const missing = want.filter(f => !page.some(v => v.facts.includes(f)))
+  const at = page.findIndex(v => v.kind === 'contact')
+  if (!missing.length || at < 0) return page
+  const others = new Set(page.filter((_, i) => i !== at).flatMap(v => v.facts))
+  const swap = versionsFor(page[at].look, 'contact', has).find(v => missing.every(f => v.facts.includes(f)) && !v.facts.some(f => others.has(f)))
+  return swap ? page.map((v, i) => (i === at ? swap : v)) : page
 }
 
 // The opening shows the page's first pictures (<BusinessPicture>, index 0 unless given), so the gallery leaves that

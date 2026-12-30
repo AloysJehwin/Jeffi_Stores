@@ -1,5 +1,6 @@
 import { tradeOf, wordsView, type Trade, type WordKey } from '@/lib/showcase/words'
 import type { ShowcaseBusiness } from '@/lib/showcase/types'
+import { kindOfBusiness } from '@/lib/site/themes/showcase'
 
 // The owner's own words win: their tagline is the headline (or the lead when too long for one), their About the story
 // and their profession the line above the headline, unless a page word is stored over it.
@@ -11,7 +12,9 @@ export function ownWordKeys(b: ShowcaseBusiness, trade?: Trade | null, fields: r
   const t = trade ?? tradeOf(b.profession)
   const without: ShowcaseBusiness = { ...b }
   for (const f of fields) delete without[f]
-  const theirs = wordsView({}, b, t)
-  const plain = wordsView({}, without, t)
+  // The same kind of business on both sides: only the owner's own texts differ.
+  const kind = kindOfBusiness({ category: b.profession, name: b.name }, t)
+  const theirs = wordsView({}, b, t, kind)
+  const plain = wordsView({}, without, t, kind)
   return (['eyebrow', 'headline', 'lead', 'story_text'] as const).filter(k => theirs[k] !== plain[k])
 }

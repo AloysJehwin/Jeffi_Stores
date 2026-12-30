@@ -55,6 +55,8 @@ export interface ShowcaseDesign {
   trades: Trade[]
   /** What it needs to look as meant: a business without it is offered other designs first. */
   needs: Need[]
+  /** Kinds of business it was made for (trades.ts), offered to them first. */
+  kinds?: string[]
 }
 
 /** A look's versions as the generator writes them (versions/<look>.json). */

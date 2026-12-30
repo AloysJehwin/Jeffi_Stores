@@ -1,6 +1,7 @@
 import type { SectionKind } from '../site/themes/showcase/types'
 import type { ShowcaseBusiness, ShowcaseContent, ShowcaseService } from './types'
 import { businessView } from './views'
+import { kindInWords, kindOfBusiness, type TradeKind } from '../site/themes/showcase/trades'
 
 // A Showcase page's words as data. A ready-made design's sections hold no text of their own: every heading, sentence
 // and button they show that is not a fact of the business (its name, contacts, hours, services, reviews) is a word
@@ -106,6 +107,9 @@ const TRADE_WORDS: [Trade, RegExp][] = [
 export function tradeOf(category: string | null | undefined, services?: Pick<ShowcaseService, 'title'>[] | null): Trade {
   for (const text of [category ?? '', (services ?? []).map(s => s?.title ?? '').join(' ')]) {
     if (!text.trim()) continue
+    // The kinds (themes/showcase/trades.ts) first: "Candy store" is food, not a shop.
+    const kind = kindInWords(text)
+    if (kind) return kind.trade
     const hit = TRADE_WORDS.find(([, re]) => re.test(text))
     if (hit) return hit[0]
   }
@@ -331,9 +335,11 @@ export function reachOf(b: ShowcaseBusiness): keyof typeof CTA {
  * Every word of the page: its own where written, else the business's tagline (headline, or the lead when it is too
  * long for one), profession (eyebrow) and story (about), else the trade's neutral words. One text never says twice.
  */
-export function wordsView(words: ShowcaseWords | null | undefined, b: ShowcaseBusiness, trade?: Trade | null): WordsView {
+/** `kind` fixes the kind of business whose neutral words are shown; read from the business when not given. */
+export function wordsView(words: ShowcaseWords | null | undefined, b: ShowcaseBusiness, trade?: Trade | null, kind?: TradeKind | null): WordsView {
   const own = cleanWords(words)
-  const neutral = neutralWords(trade ?? own.trade ?? tradeOf(b.profession), reachOf(b))
+  const t = trade ?? own.trade ?? tradeOf(b.profession)
+  const neutral = { ...neutralWords(t, reachOf(b)), ...(kind ?? kindOfBusiness({ category: b.profession, name: b.name }, t)).say }
   const fits = (v: string | undefined, max: number) => {
     const s = (v ?? '').replace(/\s+/g, ' ').trim()
     return s.length <= max ? s : ''
