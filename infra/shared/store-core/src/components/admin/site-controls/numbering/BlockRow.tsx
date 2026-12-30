@@ -10,7 +10,7 @@ import { SegmentedControl } from '@/components/admin/kit/segmented'
 import { factValues } from './samples'
 
 const iconBtn =
-  'inline-flex h-8 w-8 items-center justify-center rounded-md border border-border-default text-foreground-muted hover:bg-surface-muted disabled:opacity-40'
+  'inline-flex h-control w-control items-center justify-center rounded-md border border-border-default text-foreground-muted hover:bg-surface-muted disabled:opacity-40'
 
 const upper = (v: string, max: number) => v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, max)
 

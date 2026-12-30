@@ -118,7 +118,7 @@ export function NumberExplainButton({ number }: { number: string }) {
         onClick={() => setOpen(true)}
         aria-label={t('siteControls.numbers.explainButton')}
         title={t('siteControls.numbers.explainButton')}
-        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md align-middle text-foreground-muted hover:bg-surface-muted"
+        className="inline-flex h-control w-control shrink-0 items-center justify-center rounded-md align-middle text-foreground-muted hover:bg-surface-muted"
       >
         <Info className="h-4 w-4" />
       </button>

@@ -10,6 +10,7 @@ vi.mock('@/components/admin/site-controls/controls', () => ({
 
 import NumbersPanel from '@/components/admin/site-controls/numbering/NumbersPanel'
 import NumberEditor from '@/components/admin/site-controls/numbering/NumberEditor'
+import BlockRow from '@/components/admin/site-controls/numbering/BlockRow'
 import { NumberExplainButton, NumberExplainer } from '@/components/admin/site-controls/numbering/NumberExplain'
 
 const zone = { timeZone: 'Asia/Kolkata', fyStartMonth: 4 }
@@ -66,7 +67,7 @@ describe('the editor', () => {
     // The example and the three samples.
     expect(screen.getAllByText(/^ORD-\d{6}-[0-9A-HJKMNP-TV-Z]{4}$/)).toHaveLength(4)
     expect(screen.getByText('Cash on delivery')).toBeTruthy()
-    expect(screen.getByText('1,048,576 possible endings.', { exact: false })).toBeTruthy()
+    expect(screen.getByText(/1,?0,?48,?576 possible endings\./)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(onSave).toHaveBeenCalledWith({ blocks: [{ type: 'text', value: 'ORD' }, { type: 'date', style: 'yymmdd' }], separator: '-', random: { length: 4, chars: 'mixed' } })
   })
@@ -96,6 +97,20 @@ describe('the editor', () => {
     cleanup()
     editor(presetsFor('order')[0].format, 'order', { canWrite: false, custom: true })
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
+  })
+})
+
+describe('a part', () => {
+  it('sets the letters of a fact in capitals and turns off its first move up', () => {
+    const onChange = vi.fn()
+    render(
+      <ol>
+        <BlockRow block={{ type: 'fact', fact: 'payment' }} index={0} count={2} kind="order" zone={zone} onChange={onChange} onMove={vi.fn()} onRemove={vi.fn()} />
+      </ol>
+    )
+    expect((screen.getByRole('button', { name: 'Move up' }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.change(screen.getByLabelText('Cash on delivery'), { target: { value: 'cd' } })
+    expect(onChange).toHaveBeenCalledWith({ type: 'fact', fact: 'payment', letters: expect.objectContaining({ cod: 'CD' }) })
   })
 })
 

@@ -5309,7 +5309,7 @@
       "randomChars": "Characters",
       "charsMixed": "Letters and digits",
       "charsDigits": "Digits only",
-      "combinations": "{count, number} possible endings.",
+      "combinations": "{count} possible endings.",
       "randomLast": "The random ending always comes last.",
       "example": "Example",
       "length": "{used} of {max} characters",

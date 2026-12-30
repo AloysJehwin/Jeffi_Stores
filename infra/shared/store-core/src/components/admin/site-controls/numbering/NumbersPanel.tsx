@@ -102,7 +102,7 @@ export default function NumbersPanel({ canWrite }: { canWrite: boolean }) {
                   onClick={() => setEditing(kind)}
                   aria-label={t('siteControls.numbers.edit', { kind: t(`siteControls.numbers.kinds.${kind}`) })}
                   title={t('siteControls.numbers.edit', { kind: t(`siteControls.numbers.kinds.${kind}`) })}
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border-default text-foreground-muted hover:bg-surface-muted"
+                  className="inline-flex h-control w-control shrink-0 items-center justify-center rounded-md border border-border-default text-foreground-muted hover:bg-surface-muted"
                 >
                   <Pencil className="h-4 w-4" />
                 </button>

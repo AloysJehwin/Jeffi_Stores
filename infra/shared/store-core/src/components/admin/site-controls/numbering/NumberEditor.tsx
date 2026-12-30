@@ -23,6 +23,7 @@ import { SegmentedControl } from '@/components/admin/kit/segmented'
 import Ltr from '@/components/ui/Ltr'
 import BlockRow from './BlockRow'
 import { SAMPLES, addable, blankBlock, example } from './samples'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 interface Props {
   kind: NumberKind
@@ -39,6 +40,7 @@ interface Props {
 /** The parts of one kind's number, with a live example, the reasons it can't be saved, and the save buttons. */
 export default function NumberEditor({ kind, start, zone, isIndia, custom, canWrite, saving, onSave, onBackToBefore }: Props) {
   const t = useTranslations('admin.core')
+  const fmt = useStoreFormatters()
   const [f, setF] = useState<NumberFormat>(start)
   const rule = kindRule(kind, isIndia)
   const problems = useMemo(() => checkFormat(kind, f, { isIndia, zone }), [kind, f, isIndia, zone])
@@ -120,7 +122,7 @@ export default function NumberEditor({ kind, start, zone, isIndia, custom, canWr
                   options={[{ value: 'mixed', label: t('siteControls.numbers.charsMixed') }, { value: 'digits', label: t('siteControls.numbers.charsDigits') }]}
                   onChange={v => setF({ ...f, random: { ...f.random, chars: v as 'mixed' | 'digits' } })} />
                 <p className="mt-1.5 text-xs text-foreground-muted">
-                  {t('siteControls.numbers.combinations', { count: combinations(f.random) })} {t('siteControls.numbers.randomLast')}
+                  {t('siteControls.numbers.combinations', { count: fmt.number(combinations(f.random)) })} {t('siteControls.numbers.randomLast')}
                 </p>
               </div>
             )}
