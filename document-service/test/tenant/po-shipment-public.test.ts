@@ -253,4 +253,17 @@ describe('PoShipments outside India', () => {
     expect(html).toContain('Every line of this order is on its way.')
     expect(html).not.toContain('id="ship-form"')
   })
+
+  const unescape = (h: string) => h.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&')
+  it('shows a failed paper or call-off even when the form is gone, and errors of the whole post above the form', async () => {
+    const text = await docText('en')
+    const view = (state: Record<string, unknown>, items = [{ po_item_id: L1, quantity: '10' }]) => unescape(renderToStaticMarkup(PoShipments({
+      po: { status: 'sent' }, items: poData().items, token: TOKEN, text, india: false,
+      state: { shipments: [shipment({ items })] as any, today: '2026-12-20', ...state },
+      fmtDay: (d: string) => d, fmtTime: (t: string) => t, quantity: (n: number) => String(n),
+    }) as any))
+    const all = text.t('shipments.errors.uploadFailed')
+    expect(view({ saved: 'added', errors: { documents: 'uploadFailed' } })).toContain(all)
+    expect(view({ errors: { form: 'alreadyReceived' } }, [{ po_item_id: L1, quantity: '4' }])).toContain(text.t('shipments.errors.alreadyReceived'))
+  })
 })

@@ -48,6 +48,10 @@ export default function PoShipments({ po, items, token, text, india, state, fmtD
   const lines: FormLine[] = items.map(it => ({ id: it.id, name: poLineName(it), unit: unitOf(it).unit, left: left.get(it.id) ?? 0, ordered: ordered.find(o => o.id === it.id)!.quantity }))
   const anyLeft = lines.some(l => l.left > 0)
   const values = state.values ?? (editing ? formFrom(editing as any) : {})
+  // What the form can't show: errors of the whole post, and every error once the form is gone (nothing left to send).
+  const formShown = open && (!!editing || anyLeft)
+  const errors = state.errors ?? {}
+  const outside = Object.entries(errors).filter(([k]) => k === 'form' || !formShown).map(([, v]) => v)
 
   return (
     <section id="shipments" className="space-y-3" aria-labelledby="shipments-title">
@@ -57,6 +61,12 @@ export default function PoShipments({ po, items, token, text, india, state, fmtD
       </div>
       {/* i18n-keys: documents.shipments.saved.* */}
       {state.saved && <p className="rounded-md bg-green-50 p-3 text-sm text-green-800" role="status">{t(`saved.${state.saved}`)}</p>}
+      {/* i18n-keys: documents.shipments.errors.* */}
+      {outside.length > 0 && (
+        <div className="rounded-md bg-red-50 p-3 text-sm text-red-800" role="alert">
+          {[...new Set(outside)].map(k => <p key={k}>{t(`errors.${k}`)}</p>)}
+        </div>
+      )}
       {state.shipments.length > 0 && (
         <PoShipmentList token={token} text={text} shipments={state.shipments} lineName={lineName} fmtDay={fmtDay} fmtTime={fmtTime} quantity={quantity} open={open} today={state.today} />
       )}
