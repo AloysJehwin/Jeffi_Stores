@@ -74,6 +74,7 @@ import { MARKET_STATUS } from '@/components/admin/marketplace/status'
 import MarketplaceFulfilmentCard from '@admin/app/(admin)/admin/orders/[id]/_components/MarketplaceFulfilmentCard'
 import ExportPapers from '@admin/app/(admin)/admin/orders/[id]/_components/ExportPapers'
 import OrderWarehouseCard from '@admin/app/(admin)/admin/orders/[id]/_components/OrderWarehouseCard'
+import OrderProfitCard from '@admin/app/(admin)/admin/orders/[id]/_components/OrderProfitCard'
 import PackingProofCard from '@admin/app/(admin)/admin/orders/[id]/_components/PackingProofCard'
 import { ManualTrackingActions, ManualTrackingUpdates } from '@admin/app/(admin)/admin/orders/[id]/_components/ManualTracking'
 import { MANUAL_SHIPPABLE, hasManualTracking, listTrackingUpdates } from '@/lib/shipping/manual-tracking'
@@ -186,6 +187,7 @@ export default async function OrderDetailsPage({
   const canMail = hasScope(role, scopes, 'mailer:write')
   const canPackingSlips = hasScope(role, scopes, 'packing_slips:read')
   const canRemitCod = hasScope(role, scopes, 'financial:write')
+  const canSeeProfit = hasScope(role, scopes, 'orders:read') && hasScope(role, scopes, 'financial:read')
   const { inventoryValidationEnabled: inventoryFlag, razorpayEnabled } = await getFeatureFlags()
   const inventoryValidationEnabled = inventoryFlag && hasScope(role, scopes, 'inventory:read')
 
@@ -1017,6 +1019,7 @@ export default async function OrderDetailsPage({
   const aside = (
     <>
           <OrderStatusHistory orderId={order.id} placedAt={new Date(order.created_at).toISOString()} version={changeVersion} />
+          {canSeeProfit && <OrderProfitCard orderId={order.id} version={changeVersion} />}
           <div data-tour="orderDetail.customer"><Card title={t('orders.columns.customer')}>
               <Fields cols={1}>
                 <Field label={t('orders.view.name')} value={<span className="font-medium">{customerName}</span>} />

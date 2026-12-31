@@ -29,6 +29,8 @@ The platform is built in [AloysJehwin/Jeffi_Stores](https://github.com/AloysJehw
 | [public-api-service](https://github.com/Jeffi-ERP/public-api-service) | Public REST API (`/v1`) for stores and integrations. |
 | [mobile-service](https://github.com/Jeffi-ERP/mobile-service) | Mobile backend API and the Expo (React Native) shopping app. |
 | [ai-platform](https://github.com/Jeffi-ERP/ai-platform) | AI gateway and SDK: chat, embeddings, vision and OCR with caching and a durable queue. |
+| [ocr-service](https://github.com/Jeffi-ERP/ocr-service) | Document reader: text from pictures and PDFs with PaddleOCR on the CPU, as a small HTTP service (Python). |
+| [translate-service](https://github.com/Jeffi-ERP/translate-service) | Machine translation between English and the 22 scheduled Indian languages with IndicTrans2 on the CPU (Python). |
 | [store-core](https://github.com/Jeffi-ERP/store-core) | Shared core of the Next.js apps: UI components, domain logic, database access, auth and middleware. |
 | [packages](https://github.com/Jeffi-ERP/packages) | Shared TypeScript packages: tenancy, service auth, pricing, GST, wallet, push, bulk jobs, the CLI and more. |
 

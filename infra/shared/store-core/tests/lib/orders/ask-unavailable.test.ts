@@ -17,7 +17,7 @@ vi.mock('@/lib/shared/whatsapp', () => wa)
 
 import { askAboutUnavailableItem } from '@/lib/orders/ask-unavailable'
 import { queryOne } from '@/lib/shared/db'
-import { sendAuditedMail } from '@/lib/email/shared'
+import { mailShell, sendAuditedMail } from '@/lib/email/shared'
 import { askAboutOrder } from '@/lib/replies/ask'
 import { whatsappTemplateApproved } from '@/lib/messaging/library'
 import { sendItemUnavailableWhatsApp } from '@/lib/shared/whatsapp'
@@ -101,6 +101,17 @@ describe('askAboutUnavailableItem', () => {
       orderNumber: 'ORD-1',
       item: 'Widget (Red) × 2',
     })
+  })
+
+  it('names the pieces of an item sold in packs in both messages', async () => {
+    vi.mocked(whatsappTemplateApproved).mockResolvedValue(true)
+    vi.mocked(queryOne).mockResolvedValueOnce(row({ quantity: '4.000', sell_unit: 'pack', sell_unit_factor: '20' }))
+    vi.mocked(askAboutOrder).mockImplementation(async (_s: any, _o: any, send: any) => send())
+    vi.mocked(sendAuditedMail).mockResolvedValue(undefined as any)
+
+    await askAboutUnavailableItem('o1', 'i1')
+    expect(vi.mocked(mailShell).mock.lastCall![0].content).toContain('Widget (Red) (4 packs × 20 pieces = 80 pieces)')
+    expect(vi.mocked(sendItemUnavailableWhatsApp).mock.lastCall![0]).toMatchObject({ item: 'Widget (Red) × 4 packs (80 pieces)' })
   })
 
   it('502 when every channel fails', async () => {

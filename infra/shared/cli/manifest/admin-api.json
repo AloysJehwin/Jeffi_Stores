@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "7c9e0e562457d2088c2e11db0374ff1e2e743e43091dfcbb8790c43f4a11c7db",
+ "manifestHash": "40105f397615489bb8f3ec95c031a97f5f63916363cb9a9bd2f57e029e173911",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -39698,6 +39698,34 @@
    "bodyContentType": "application/json",
    "summary": "Hand-set payment status (receivables \"mark paid\", the admin agent).",
    "command": "orders payment-status"
+  },
+  {
+   "id": "admin GET /api/admin/orders/{id}/profit",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/orders/{id}/profit",
+   "gatewayPath": "/v1/admin/orders/{id}/profit",
+   "file": "admin-service/src/app/api/(admin)/admin/orders/[id]/profit/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "inventory:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "inventory:read",
+    "products:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "What the order earned. Suppliers and receipts only for who may open the suppliers' pages.",
+   "command": "orders profit"
   },
   {
    "id": "admin POST /api/admin/orders/{id}/refunds/{refundId}/retry",

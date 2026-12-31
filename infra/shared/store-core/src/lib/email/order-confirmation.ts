@@ -19,6 +19,7 @@ import { forRecipient } from '@/lib/messaging/content'
 import { LINE_NAME } from '@/lib/i18n/content/entities/messaging'
 import { poweredByEmailLine } from '@/lib/branding/powered-by-server'
 import { loadOrderAddons, type OrderAddonRow } from '@/lib/catalog/product-addons'
+import { linesWithPacks, packOf, packWords } from '@/lib/orders/pack-text'
 import { moneyText } from '@/lib/orders/store-money'
 import { storeGstin } from '@/lib/catalog/brand'
 import type { PublicManualMethod } from '@/lib/payments/manual-methods/catalog'
@@ -61,6 +62,8 @@ function charges(order: any, t: (k: string) => string): Row[] {
 
 type Row = [label: string, amount: number]
 
+const packNote = (text: string | null) => (text ? `<br><span style="font-size: 12px; color: #666;">${text}</span>` : '')
+
 /** The tax a store abroad charged on the order: rows that come on top of the prices, else what the total holds. */
 async function ownTax(order: any, m: Mail): Promise<{ onTop: Row[]; held: Row[] }> {
   const lines = (order.tax_lines ?? []) as { name: string; rate: number; amount: number }[]
@@ -76,7 +79,8 @@ function addonName(a: OrderAddonRow, t: (k: string, v?: any) => string): string 
   return `+ ${a.name}${cover}`
 }
 
-export async function sendOrderConfirmationEmail(email: string, order: any, orderItems: any[]) {
+export async function sendOrderConfirmationEmail(email: string, order: any, given: any[]) {
+  const orderItems = await linesWithPacks(order?.id, given)
   const contactLine = await storeContactLine().then(c => (c ? `<p>${c}</p>` : ''))
   const orderPage = order?.id ? await orderUrlById(String(order.id)) : null
   const from = await customerMailFromAsync()
@@ -89,6 +93,7 @@ export async function sendOrderConfirmationEmail(email: string, order: any, orde
   const tax = await ownTax(order, m)
   const lines = await forRecipient(orderItems, m.locale, LINE_NAME)
   const addons = await addonsFor(order)
+  const packs = await packWords(m.locale, f.number)
   const orderLink = orderPage ? await m.url(orderPage) : null
   const money = (n: unknown) => f.money(Number(n || 0))
   const small = ([label, n]: Row) => `<p style="margin: 3px 0; font-size: 14px;">${label}: ${n < 0 ? `− ${money(-n)}` : money(n)}</p>`
@@ -147,7 +152,7 @@ export async function sendOrderConfirmationEmail(email: string, order: any, orde
             .map(
               item => `
             <tr>
-              <td>${item.product_name}</td>
+              <td>${item.product_name}${packNote(packs.sum(packOf(item)))}</td>
               <td>${item.buy_mode === 'weight' || item.buy_mode === 'length' ? `${Number(item.quantity).toFixed(3)} ${item.buy_unit ?? ''}` : Math.round(Number(item.quantity))}</td>
               <td>${money(item.total_price)}</td>
             </tr>
@@ -216,7 +221,7 @@ export async function sendOrderConfirmationEmail(email: string, order: any, orde
   }
 }
 
-export async function sendNewOrderNotification(order: any, orderItems: any[], _user: any) {
+export async function sendNewOrderNotification(order: any, given: any[], _user: any) {
   const adminEmail = await getAdminNotificationEmails()
 
   createAdminNotification({
@@ -233,6 +238,7 @@ export async function sendNewOrderNotification(order: any, orderItems: any[], _u
     scope: 'orders:read',
   }).catch(() => {})
 
+  const orderItems = await linesWithPacks(order?.id, given)
   const from = adminMailFrom()
   const brand = await currentBrandNameAsync()
   const adminBase = await currentAdminBaseUrlAsync()
@@ -253,6 +259,7 @@ export async function sendNewOrderNotification(order: any, orderItems: any[], _u
       const { t, f } = m
       const lines = await forRecipient(orderItems, m.locale, LINE_NAME)
       const addons = await addonsFor(order)
+      const packs = await packWords(m.locale, f.number)
       const inr = (n: unknown) => f.money(Number(n || 0))
       const tax = await ownTax(order, m)
       const statusText = t.has(`newOrder.statusBadge.${status}`) ? t(`newOrder.statusBadge.${status}`) : status.replace(/_/g, ' ').toUpperCase()
@@ -304,7 +311,7 @@ export async function sendNewOrderNotification(order: any, orderItems: any[], _u
               <td style="word-break: break-word; overflow-wrap: anywhere;">
                 <strong>${item.product_name}</strong>
                 ${item.product_sku ? `<br><span style="font-size: 12px; color: #888;">SKU: ${item.product_sku}</span>` : ''}
-                <br><span style="font-size: 12px; color: #888;">${qtyText(item)} × ${inr(item.unit_price)}</span>
+                <br><span style="font-size: 12px; color: #888;">${packs.amount(packOf(item)) ?? qtyText(item)} × ${inr(item.unit_price)}</span>${packNote(packs.sum(packOf(item)))}
               </td>
               <td style="text-align: right; white-space: nowrap;">${inr(item.total_price)}</td>
             </tr>

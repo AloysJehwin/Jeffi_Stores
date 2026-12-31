@@ -10,6 +10,7 @@
 //   node infra/oss/configure.mjs public      make every org repo public (irreversible in practice: forks and clones stay)
 //   node infra/oss/configure.mjs pause|resume  turn the rulesets off and on (only to push managed files before the export app exists)
 //   node infra/oss/configure.mjs show        print what is configured
+//   … --only a,b                             just these org repos (a new service: infra/oss/README.md, Day to day)
 //
 // App IDs come from repos.json "apps" (fill them in after creating the GitHub Apps; see infra/oss/README.md).
 import { execFileSync } from 'node:child_process'
@@ -21,7 +22,12 @@ const here = path.dirname(fileURLToPath(import.meta.url))
 const manifest = JSON.parse(fs.readFileSync(path.join(here, 'repos.json'), 'utf8'))
 const org = manifest.org
 const ACTIONS_APP_ID = 15368 // GitHub Actions: required checks must come from it
-const repos = [...manifest.repos, { name: '.github', description: 'Community health files and the profile of the Jeffi ERP org.', topics: ['jeffi-erp', 'community'], community: true }]
+const all = [...manifest.repos, { name: '.github', description: 'Community health files and the profile of the Jeffi ERP org.', topics: ['jeffi-erp', 'community'], community: true }]
+const at = process.argv.indexOf('--only')
+const only = at < 0 ? all.map(r => r.name) : (process.argv[at + 1] ?? '').split(',')
+const unknown = only.filter(n => !all.some(r => r.name === n))
+if (unknown.length) throw new Error(`--only: not in repos.json: ${unknown.join(', ') || 'no name given'}`)
+const repos = all.filter(r => only.includes(r.name))
 
 function gh(args, body) {
   try {
@@ -174,6 +180,6 @@ if (step === 'create') {
     log(r.name, `${got.visibility}; rulesets: ${rs.error ? 'n/a' : rs.map(x => x.name).join(', ') || 'none'}; environments: ${env.error ? 'n/a' : env.environments.map(e => e.name).join(', ') || 'none'}`)
   }
 } else {
-  console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 14).join('\n'))
+  console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 15).join('\n'))
   process.exit(step ? 1 : 0)
 }
