@@ -90,7 +90,7 @@ describe.skipIf(!API_DB_ENABLED)('an invoice keeps the rows of its lines (real D
   const hanging = async (orderId: string) => {
     const at = {} as Record<Hanging, string[]>
     for (const t of HANGING)
-      at[t] = (await rowsOf(`SELECT h.order_item_id AS id FROM ${t} h JOIN order_items i ON i.id = h.order_item_id WHERE i.order_id = $1`, [orderId])).map(r => r.id)
+      at[t] = (await rowsOf(`SELECT h.order_item_id AS id FROM ${t} h JOIN order_items i ON i.id = h.order_item_id WHERE i.order_id = $1 ORDER BY 1`, [orderId])).map(r => r.id)
     return at
   }
   const linesOf = (orderId: string) =>
