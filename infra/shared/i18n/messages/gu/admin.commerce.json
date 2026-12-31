@@ -3964,7 +3964,6 @@
       "title": "નફો",
       "expected": "અપેક્ષિત નફો",
       "margin": "માર્જિન",
-      "soldFor": "વેચાણ",
       "soldForNoTax": "વેચાણ, કર વિના",
       "cost": "માલની કિંમત",
       "source": {
@@ -3999,7 +3998,13 @@
       "refundedAll": "બધા પૈસા રિફંડ થયા.",
       "replacement": "મફતમાં ફરી મોકલ્યું, તેથી ફક્ત ખર્ચ ગણાય છે.",
       "showDetails": "વિગતો બતાવો",
-      "hideDetails": "વિગતો છુપાવો",
+      "perProduct": "દરેક પ્રોડક્ટનો નફો",
+      "charged": "ઓર્ડરમાં ભાવ",
+      "discount": "ડિસ્કાઉન્ટ",
+      "taxInPrice": "ભાવમાં સામેલ કર",
+      "total": "કુલ",
+      "goods": "પ્રોડક્ટ્સ, કર વિના",
+      "wholeOrder": "આખો ઓર્ડર",
       "loadFailed": "નફો લોડ થઈ શક્યો નહીં."
     },
     "bankProof": {

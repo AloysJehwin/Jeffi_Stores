@@ -26,6 +26,19 @@ describe('orderProfit: where the cost comes from', () => {
     expect(p).toMatchObject({ state: 'earned', basis: 'price', estimate: false, costedLines: 1, lineCount: 1 })
   })
 
+  it('tells the way from the price on the order to what is left without tax', () => {
+    const steps = (p: ReturnType<typeof run>) => p.lines.map(l => [l.charged, l.discount, l.tax, l.sales])
+    expect(steps(run({}))).toEqual([[1180, 0, 180, 1000]])
+    expect(steps(run({ order: order({ discount_amount: '118', total_amount: '1062', tax_amount: '162' }) }))).toEqual([[1180, 118, 162, 900]])
+    // Tax on top of the price was never in it.
+    expect(steps(run({ order: order({ prices_include_tax: false }), lines: [line({ total_price: '1000' })] }))).toEqual([[1000, 0, 0, 1000]])
+  })
+
+  it('a supplier priced from a catalogue says its list price and discount', () => {
+    const p = run({ lines: [line({ buying_price: null })], suppliers: [supplier({ unit_cost: '60', list_price: '100', discount_pct: '40' }), supplier({ supplier_id: 's2', supplier_name: 'Nut Works' })] })
+    expect(p.lines[0].suppliers.map(s => [s.name, s.listPrice, s.discountPct])).toEqual([['Nut Works', null, null], ['Bolt House', 100, 40]])
+  })
+
   it("a supplier's price for the very sub-option sold comes before a buying price taken from the product above", () => {
     const suppliers = [supplier({ unit_cost: '40' }), supplier({ supplier_id: 's2', supplier_name: 'Nut Works', unit_cost: '54.5', own: true })]
     const own = run({ lines: [line({ own_price: false })], suppliers })

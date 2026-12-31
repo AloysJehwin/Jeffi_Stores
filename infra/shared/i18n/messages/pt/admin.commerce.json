@@ -4150,7 +4150,6 @@
       "title": "Lucro",
       "expected": "Lucro esperado",
       "margin": "Margem",
-      "soldFor": "Vendido por",
       "soldForNoTax": "Vendido por, sem impostos",
       "cost": "Custo da mercadoria",
       "source": {
@@ -4185,7 +4184,13 @@
       "refundedAll": "Todo o dinheiro foi reembolsado.",
       "replacement": "Enviado de novo de graça, só o custo conta.",
       "showDetails": "Mostrar detalhes",
-      "hideDetails": "Ocultar detalhes",
+      "perProduct": "Lucro por produto",
+      "charged": "Preço no pedido",
+      "discount": "Desconto",
+      "taxInPrice": "Impostos incluídos no preço",
+      "total": "Total",
+      "goods": "Produtos, sem impostos",
+      "wholeOrder": "O pedido inteiro",
       "loadFailed": "Não foi possível carregar o lucro."
     },
     "bankProof": {

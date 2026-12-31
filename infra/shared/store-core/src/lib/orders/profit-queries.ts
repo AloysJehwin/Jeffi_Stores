@@ -97,7 +97,7 @@ const LEDGER = `
 // Each supplier once per line: its price for the option before the one for the whole product, a typed price before none.
 const SUPPLIERS = `
   SELECT DISTINCT ON (oi.id, ps.supplier_id) oi.id AS line_id, ps.supplier_id, su.name AS supplier_name,
-         ${supplierCostSql('ps')} AS unit_cost, ps.currency, ps.gst_inclusive, ps.is_preferred,
+         ${supplierCostSql('ps')} AS unit_cost, ps.list_price, ps.discount_pct, ps.currency, ps.gst_inclusive, ps.is_preferred,
          CASE WHEN oi.sub_variant_id IS NOT NULL THEN ps.sub_variant_id IS NOT NULL
               WHEN oi.variant_id IS NOT NULL THEN ps.variant_id IS NOT NULL ELSE true END AS own
     FROM order_items oi
