@@ -1,173 +1,24 @@
 [
- {
-  "name": "r30-products",
-  "path": "/products?tab=drafts",
-  "do": [
-   {
-    "wait": 3500
-   },
-   {
-    "shot": "list"
-   },
-   {
-    "tap": "Publish"
-   },
-   {
-    "wait": 800
-   },
-   {
-    "shot": "publish-question"
-   },
-   {
-    "tap": "Publish"
-   },
-   {
-    "wait": 2000
-   },
-   {
-    "shot": "refused"
-   },
-   {
-    "key": "Escape"
-   },
-   {
-    "wait": 500
-   },
-   {
-    "tap": "css=input[aria-label=\"Select row\"] >> nth=0"
-   },
-   {
-    "wait": 300
-   },
-   {
-    "tap": "css=input[aria-label=\"Select row\"] >> nth=1"
-   },
-   {
-    "wait": 600
-   },
-   {
-    "shot": "ticked"
-   }
-  ]
- },
- {
-  "name": "r30-brands",
-  "path": "/brands?tab=drafts",
-  "do": [
-   {
-    "wait": 3000
-   },
-   {
-    "shot": "list"
-   }
-  ]
- },
- {
-  "name": "r30-coupons",
-  "path": "/coupons?tab=drafts",
-  "do": [
-   {
-    "wait": 3000
-   },
-   {
-    "shot": "list"
-   }
-  ]
- },
- {
-  "name": "r30-suppliers",
-  "path": "/suppliers?tab=drafts",
-  "do": [
-   {
-    "wait": 3000
-   },
-   {
-    "shot": "list"
-   }
-  ]
- },
- {
-  "name": "r30-homepage",
-  "path": "/settings/homepage?view=drafts",
-  "do": [
-   {
-    "wait": 3000
-   },
-   {
-    "shot": "list"
-   }
-  ]
- },
- {
-  "name": "r30-campaigns",
-  "path": "/campaigns?tab=drafts",
-  "do": [
-   {
-    "wait": 3000
-   },
-   {
-    "shot": "list"
-   }
-  ]
- },
- {
-  "name": "r30-purchase-orders",
-  "path": "/purchase-orders?tab=drafts",
-  "do": [
-   {
-    "wait": 3000
-   },
-   {
-    "shot": "list"
-   }
-  ]
- },
- {
-  "name": "r30-held-bills",
-  "path": "/cash-sale?tab=drafts",
-  "do": [
-   {
-    "wait": 3000
-   },
-   {
-    "shot": "list"
-   }
-  ]
- },
- {
-  "name": "r30-invoices",
-  "path": "/invoices?tab=drafts",
-  "do": [
-   {
-    "wait": 3000
-   },
-   {
-    "shot": "list"
-   }
-  ]
- },
- {
-  "name": "r30-quotations",
-  "path": "/quotations?tab=drafts",
-  "do": [
-   {
-    "wait": 3000
-   },
-   {
-    "shot": "list"
-   }
-  ]
- },
- {
-  "name": "r30-my-drafts",
-  "path": "/drafts",
-  "do": [
-   {
-    "wait": 3000
-   },
-   {
-    "shot": "list"
-   }
-  ]
- }
+  {"name": "r30-products", "path": "/products?tab=drafts", "do": [{"wait": 3500}, {"shot": "list"}, {"tap": "Publish"}, {"wait": 800}, {"shot": "publish-question"}, {"tap": "Publish"}, {"wait": 2000}, {"shot": "refused"}, {"key": "Escape"}, {"wait": 500}, {"tap": "css=input[aria-label=\"Select row\"] >> nth=0"}, {"wait": 300}, {"tap": "css=input[aria-label=\"Select row\"] >> nth=1"}, {"wait": 600}, {"shot": "ticked"}]},
+  {"name": "r30-brands", "path": "/brands?tab=drafts", "do": [{"wait": 3000}, {"shot": "list"}]},
+  {"name": "r30-coupons", "path": "/coupons?tab=drafts", "do": [{"wait": 3000}, {"shot": "list"}]},
+  {"name": "r30-suppliers", "path": "/suppliers?tab=drafts", "do": [{"wait": 3000}, {"shot": "list"}]},
+  {"name": "r30-homepage", "path": "/settings/homepage?view=drafts", "do": [{"wait": 3000}, {"shot": "list"}]},
+  {"name": "r30-campaigns", "path": "/campaigns?tab=drafts", "do": [{"wait": 3000}, {"shot": "list"}]},
+  {"name": "r30-purchase-orders", "path": "/purchase-orders?tab=drafts", "do": [{"wait": 3000}, {"shot": "list"}]},
+  {"name": "r30-held-bills", "path": "/cash-sale?tab=drafts", "do": [{"wait": 3000}, {"shot": "list"}]},
+  {"name": "r30-invoices", "path": "/invoices?tab=drafts", "do": [{"wait": 3000}, {"shot": "list"}]},
+  {"name": "r30-quotations", "path": "/quotations?tab=drafts", "do": [{"wait": 3000}, {"shot": "list"}]},
+  {"name": "r30-my-drafts", "path": "/drafts", "do": [{"wait": 3000}, {"shot": "list"}]},
+  {"name": "r30-products-1280", "path": "/products?tab=drafts", "do": [{"wait": 3500}, {"shot": "list"}, {"tap": "Publish"}, {"wait": 800}, {"shot": "publish-question"}, {"tap": "Publish"}, {"wait": 2000}, {"shot": "refused"}, {"key": "Escape"}, {"wait": 500}, {"tap": "css=input[aria-label=\"Select row\"] >> nth=0"}, {"wait": 300}, {"tap": "css=input[aria-label=\"Select row\"] >> nth=1"}, {"wait": 600}, {"shot": "ticked"}]},
+  {"name": "r30-brands-1280", "path": "/brands?tab=drafts", "do": [{"wait": 3000}, {"shot": "list"}]},
+  {"name": "r30-coupons-1280", "path": "/coupons?tab=drafts", "do": [{"wait": 3000}, {"shot": "list"}]},
+  {"name": "r30-suppliers-1280", "path": "/suppliers?tab=drafts", "do": [{"wait": 3000}, {"shot": "list"}]},
+  {"name": "r30-homepage-1280", "path": "/settings/homepage?view=drafts", "do": [{"wait": 3000}, {"shot": "list"}]},
+  {"name": "r30-campaigns-1280", "path": "/campaigns?tab=drafts", "do": [{"wait": 3000}, {"shot": "list"}]},
+  {"name": "r30-purchase-orders-1280", "path": "/purchase-orders?tab=drafts", "do": [{"wait": 3000}, {"shot": "list"}]},
+  {"name": "r30-held-bills-1280", "path": "/cash-sale?tab=drafts", "do": [{"wait": 3000}, {"shot": "list"}]},
+  {"name": "r30-invoices-1280", "path": "/invoices?tab=drafts", "do": [{"wait": 3000}, {"shot": "list"}]},
+  {"name": "r30-quotations-1280", "path": "/quotations?tab=drafts", "do": [{"wait": 3000}, {"shot": "list"}]},
+  {"name": "r30-my-drafts-1280", "path": "/drafts", "do": [{"wait": 3000}, {"shot": "list"}]}
 ]
