@@ -1,5 +1,6 @@
--- Subscriptions, bought digital titles and paid services on an order line: links live never got. HELD, nothing loads this folder: with them on live, deleting an order line (every edit of an invoice does), a customer or a product starts to delete what was paid for.
--- Move it one folder up once the founder agrees. Safe to run twice.
+-- Subscriptions, bought digital titles and paid services on an order line: links live never got. HELD, nothing loads this folder:
+-- an edit of an invoice deletes all its lines and writes them anew, and with these links the buyer's titles and services go
+-- along. Move it one folder up once the edit keeps the lines it does not change. Safe to run twice.
 SET lock_timeout = '3s';
 DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'order_item_addons_order_id_fkey' AND conrelid = 'public.order_item_addons'::regclass) THEN ALTER TABLE public.order_item_addons ADD CONSTRAINT order_item_addons_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE NOT VALID; END IF; END $$;
 DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'order_item_addons_order_item_id_fkey' AND conrelid = 'public.order_item_addons'::regclass) THEN ALTER TABLE public.order_item_addons ADD CONSTRAINT order_item_addons_order_item_id_fkey FOREIGN KEY (order_item_id) REFERENCES public.order_items(id) ON DELETE CASCADE NOT VALID; END IF; END $$;

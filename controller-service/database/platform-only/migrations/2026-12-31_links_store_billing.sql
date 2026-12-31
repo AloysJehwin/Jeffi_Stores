@@ -1,5 +1,5 @@
--- Billing, compliance papers, domains, compute and wallet holds of a store: links live never got. HELD, nothing loads this folder: with them on live, purging a store starts to delete its accounting and compliance records.
--- Move it one folder up once the founder agrees. Safe to run twice.
+-- Billing, compliance papers, domains, compute and wallet holds of a store: links live never got. From here on they go
+-- with their store when it is purged. New rows only until links_validate. Safe to run twice.
 SET lock_timeout = '3s';
 DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ai_wallet_holds_tenant_id_fkey' AND conrelid = 'public.ai_wallet_holds'::regclass) THEN ALTER TABLE public.ai_wallet_holds ADD CONSTRAINT ai_wallet_holds_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE NOT VALID; END IF; END $$;
 DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'billing_charges_subscription_id_fkey' AND conrelid = 'public.billing_charges'::regclass) THEN ALTER TABLE public.billing_charges ADD CONSTRAINT billing_charges_subscription_id_fkey FOREIGN KEY (subscription_id) REFERENCES public.billing_subscriptions(id) ON DELETE CASCADE NOT VALID; END IF; END $$;

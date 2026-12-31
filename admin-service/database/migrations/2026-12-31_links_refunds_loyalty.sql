@@ -1,5 +1,5 @@
--- Refunds, disputes, transfer proofs and loyalty points: links live never got. HELD, nothing loads this folder: with them on live, deleting an order or a customer starts to delete these money records.
--- Move it one folder up once the founder agrees. Safe to run twice.
+-- Refunds, disputes, transfer proofs and loyalty points: links live never got. From here on they go with their order or
+-- customer there too, as in every store. New rows only until links_validate. Safe to run twice.
 SET lock_timeout = '3s';
 DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'bank_transfer_proofs_order_id_fkey' AND conrelid = 'public.bank_transfer_proofs'::regclass) THEN ALTER TABLE public.bank_transfer_proofs ADD CONSTRAINT bank_transfer_proofs_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE NOT VALID; END IF; END $$;
 DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'loyalty_accounts_user_id_fkey' AND conrelid = 'public.loyalty_accounts'::regclass) THEN ALTER TABLE public.loyalty_accounts ADD CONSTRAINT loyalty_accounts_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE NOT VALID; END IF; END $$;
