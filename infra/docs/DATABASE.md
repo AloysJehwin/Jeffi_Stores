@@ -46,7 +46,8 @@ A file in a root `database/` folder is never loaded; the conventions check (`[db
 ## Does a database match the files
 
 A release adds what is missing and leaves alone what exists: a changed column, key or index needs a migration too, and a
-foreign key, function or trigger needs `infra/deploy/k8s/db/manual.sql` or a migration. What was forgotten is named, one
+foreign key or trigger needs `infra/deploy/k8s/db/manual.sql` or a migration, a changed function a line in
+`infra/deploy/k8s/db/functions.mjs`. What was forgotten is named, one
 line per difference, grouped by service:
 
 ```
@@ -58,3 +59,8 @@ It reads catalogs only, so a restored `pg_dump --schema-only` will do; `read <ur
 `--links` prints the missing foreign keys as migration statements. The empty database gets our files and must be of the same
 major version. Every release ends with this comparison (`16-structure.sh`, warnings only), and so does `upgrade-check.sh` on
 a pull request: a line there is a change in the files that no step brings to a database that exists.
+
+A foreign key for a table with rows comes in two releases: `NOT VALID` first (new rows only, a short lock), then `VALIDATE`,
+which reads the old rows. The `2026-12-31_links_*` migrations bring the main database the ones it never got. Those in a
+`migrations/held/` folder are not loaded: they start to delete records about money or paid things together with their parent,
+or are the later check. Moving one up a folder puts it in the next release.
