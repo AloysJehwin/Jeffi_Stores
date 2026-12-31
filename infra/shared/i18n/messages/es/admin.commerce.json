@@ -4145,6 +4145,48 @@
         "noTaxRate": "No se cobra impuesto: ninguna de tus tarifas coincide con esta dirección."
       }
     },
+    "profit": {
+      "title": "Ganancia",
+      "expected": "Ganancia esperada",
+      "margin": "Margen",
+      "soldFor": "Vendido por",
+      "soldForNoTax": "Vendido por, sin impuestos",
+      "cost": "Coste de la mercancía",
+      "source": {
+        "receipt": "Coste según los lotes y números de serie vendidos",
+        "price": "Coste según el precio de compra",
+        "supplier": "Estimación: el coste es el precio de un proveedor",
+        "partEstimate": "Estimación en parte: una parte del coste es el precio de un proveedor",
+        "mixed": "Coste según los lotes y números de serie vendidos y el precio de compra"
+      },
+      "counted": "{known} de {total} artículos tienen precio de compra. El resto no se cuenta.",
+      "noBuyingPrice": "Aún sin precio de compra",
+      "addPrice": "Añadirlo",
+      "noPrice": "Aún sin precio",
+      "boughtFrom": "Comprado a",
+      "buyingPrice": "Precio de compra",
+      "fromReceipt": "Precio de la recepción de mercancía",
+      "estimate": "Estimación",
+      "estimateAt": "Estimación al precio de {name}",
+      "receipt": "Recepción {number}",
+      "batch": "Lote {number}",
+      "serials": "Números de serie: {list}",
+      "canBuyFrom": "Se puede comprar a",
+      "otherCurrency": "otra moneda, no se compara",
+      "delivery": "Envío cobrado",
+      "refunded": "Reembolsado",
+      "costBack": "Coste de la mercancía de vuelta en stock",
+      "courierBill": "Factura del transportista",
+      "afterCourier": "Queda después de la factura del transportista",
+      "notCounted": "Las comisiones de pago y de marketplace no se cuentan.",
+      "cancelled": "El pedido se canceló, no se ganó nada.",
+      "returned": "La mercancía volvió, no se ganó nada.",
+      "refundedAll": "Se reembolsó todo el dinero.",
+      "replacement": "Enviado de nuevo gratis, solo cuenta el coste.",
+      "showDetails": "Mostrar detalles",
+      "hideDetails": "Ocultar detalles",
+      "loadFailed": "No se pudo cargar la ganancia."
+    },
     "bankProof": {
       "title": "Transferencia bancaria",
       "waiting": "Esperando a que el cliente envíe el comprobante de la transferencia."

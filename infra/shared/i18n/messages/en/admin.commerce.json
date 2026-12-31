@@ -4145,6 +4145,48 @@
         "noTaxRate": "No tax charged: none of your rates matches this address."
       }
     },
+    "profit": {
+      "title": "Profit",
+      "expected": "Expected profit",
+      "margin": "Margin",
+      "soldFor": "Sold for",
+      "soldForNoTax": "Sold for, without tax",
+      "cost": "Cost of goods",
+      "source": {
+        "receipt": "Cost from the batches and serial numbers sold",
+        "price": "Cost from the buying price",
+        "supplier": "Estimate: the cost is a supplier's price",
+        "partEstimate": "Partly an estimate: some of the cost is a supplier's price",
+        "mixed": "Cost from the batches and serial numbers sold, and from the buying price"
+      },
+      "counted": "{known} of {total} items have a buying price. The rest is not counted.",
+      "noBuyingPrice": "No buying price yet",
+      "addPrice": "Add it",
+      "noPrice": "No price yet",
+      "boughtFrom": "Bought from",
+      "buyingPrice": "Buying price",
+      "fromReceipt": "Price on the goods receipt",
+      "estimate": "Estimate",
+      "estimateAt": "Estimate at the price of {name}",
+      "receipt": "Receipt {number}",
+      "batch": "Batch {number}",
+      "serials": "Serial numbers: {list}",
+      "canBuyFrom": "Can be bought from",
+      "otherCurrency": "other currency, not compared",
+      "delivery": "Delivery charged",
+      "refunded": "Refunded",
+      "costBack": "Cost of goods back in stock",
+      "courierBill": "Courier's bill",
+      "afterCourier": "Left after the courier's bill",
+      "notCounted": "Payment and marketplace fees are not counted.",
+      "cancelled": "The order was cancelled, so nothing was earned.",
+      "returned": "The goods came back, so nothing was earned.",
+      "refundedAll": "All the money was refunded.",
+      "replacement": "Sent again for free, so only the cost counts.",
+      "showDetails": "Show details",
+      "hideDetails": "Hide details",
+      "loadFailed": "Couldn't load the profit."
+    },
     "bankProof": {
       "title": "Bank transfer",
       "waiting": "Waiting for the customer to send proof of the transfer."

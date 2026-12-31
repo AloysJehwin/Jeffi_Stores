@@ -4145,6 +4145,48 @@
         "noTaxRate": "Aucune taxe appliquée : aucun de vos taux ne correspond à cette adresse."
       }
     },
+    "profit": {
+      "title": "Bénéfice",
+      "expected": "Bénéfice attendu",
+      "margin": "Marge",
+      "soldFor": "Vendu pour",
+      "soldForNoTax": "Vendu pour, hors taxe",
+      "cost": "Coût des marchandises",
+      "source": {
+        "receipt": "Coût d'après les lots et numéros de série vendus",
+        "price": "Coût d'après le prix d'achat",
+        "supplier": "Estimation : le coût est le prix d'un fournisseur",
+        "partEstimate": "Estimation en partie : une part du coût est le prix d'un fournisseur",
+        "mixed": "Coût d'après les lots et numéros de série vendus, et d'après le prix d'achat"
+      },
+      "counted": "{known} articles sur {total} ont un prix d'achat. Le reste n'est pas compté.",
+      "noBuyingPrice": "Pas encore de prix d'achat",
+      "addPrice": "L'ajouter",
+      "noPrice": "Pas encore de prix",
+      "boughtFrom": "Acheté chez",
+      "buyingPrice": "Prix d'achat",
+      "fromReceipt": "Prix de la réception de marchandises",
+      "estimate": "Estimation",
+      "estimateAt": "Estimation au prix de {name}",
+      "receipt": "Réception {number}",
+      "batch": "Lot {number}",
+      "serials": "Numéros de série : {list}",
+      "canBuyFrom": "Peut être acheté chez",
+      "otherCurrency": "autre devise, non comparé",
+      "delivery": "Livraison facturée",
+      "refunded": "Remboursé",
+      "costBack": "Coût des marchandises revenues en stock",
+      "courierBill": "Facture du transporteur",
+      "afterCourier": "Reste après la facture du transporteur",
+      "notCounted": "Les frais de paiement et de marketplace ne sont pas comptés.",
+      "cancelled": "La commande a été annulée, rien n'a été gagné.",
+      "returned": "Les marchandises sont revenues, rien n'a été gagné.",
+      "refundedAll": "Tout l'argent a été remboursé.",
+      "replacement": "Renvoyé gratuitement, seul le coût compte.",
+      "showDetails": "Afficher les détails",
+      "hideDetails": "Masquer les détails",
+      "loadFailed": "Impossible de charger le bénéfice."
+    },
     "bankProof": {
       "title": "Virement bancaire",
       "waiting": "En attente de la preuve de virement du client."

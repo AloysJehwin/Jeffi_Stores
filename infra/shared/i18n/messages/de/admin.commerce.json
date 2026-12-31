@@ -4145,6 +4145,48 @@
         "noTaxRate": "Keine Steuer berechnet: Keiner Ihrer Steuersätze passt zu dieser Adresse."
       }
     },
+    "profit": {
+      "title": "Gewinn",
+      "expected": "Erwarteter Gewinn",
+      "margin": "Marge",
+      "soldFor": "Verkauft für",
+      "soldForNoTax": "Verkauft für, ohne Steuer",
+      "cost": "Warenkosten",
+      "source": {
+        "receipt": "Kosten aus den verkauften Chargen und Seriennummern",
+        "price": "Kosten aus dem Einkaufspreis",
+        "supplier": "Schätzung: Als Kosten zählt der Preis eines Lieferanten",
+        "partEstimate": "Teilweise geschätzt: Für einen Teil zählt der Preis eines Lieferanten",
+        "mixed": "Kosten aus den verkauften Chargen und Seriennummern und aus dem Einkaufspreis"
+      },
+      "counted": "{known} von {total} Artikeln haben einen Einkaufspreis. Der Rest ist nicht mitgezählt.",
+      "noBuyingPrice": "Noch kein Einkaufspreis",
+      "addPrice": "Eintragen",
+      "noPrice": "Noch kein Preis",
+      "boughtFrom": "Gekauft bei",
+      "buyingPrice": "Einkaufspreis",
+      "fromReceipt": "Preis aus dem Wareneingang",
+      "estimate": "Schätzung",
+      "estimateAt": "Schätzung zum Preis von {name}",
+      "receipt": "Wareneingang {number}",
+      "batch": "Charge {number}",
+      "serials": "Seriennummern: {list}",
+      "canBuyFrom": "Erhältlich bei",
+      "otherCurrency": "andere Währung, nicht verglichen",
+      "delivery": "Berechnete Lieferung",
+      "refunded": "Erstattet",
+      "costBack": "Warenkosten zurück im Lager",
+      "courierBill": "Rechnung des Paketdienstes",
+      "afterCourier": "Übrig nach der Rechnung des Paketdienstes",
+      "notCounted": "Zahlungs- und Marktplatzgebühren sind nicht mitgezählt.",
+      "cancelled": "Die Bestellung wurde storniert, es wurde nichts verdient.",
+      "returned": "Die Ware kam zurück, es wurde nichts verdient.",
+      "refundedAll": "Das ganze Geld wurde erstattet.",
+      "replacement": "Kostenlos erneut verschickt, daher zählen nur die Kosten.",
+      "showDetails": "Details anzeigen",
+      "hideDetails": "Details ausblenden",
+      "loadFailed": "Der Gewinn konnte nicht geladen werden."
+    },
     "bankProof": {
       "title": "Überweisung",
       "waiting": "Warten auf den Überweisungsnachweis des Kunden."

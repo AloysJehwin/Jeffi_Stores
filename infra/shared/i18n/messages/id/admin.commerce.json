@@ -4145,6 +4145,48 @@
         "noTaxRate": "Tidak ada pajak yang dikenakan: tidak ada tarif Anda yang sesuai dengan alamat ini."
       }
     },
+    "profit": {
+      "title": "Laba",
+      "expected": "Perkiraan laba",
+      "margin": "Margin",
+      "soldFor": "Terjual seharga",
+      "soldForNoTax": "Terjual seharga, tanpa pajak",
+      "cost": "Biaya barang",
+      "source": {
+        "receipt": "Biaya dari batch dan nomor seri yang terjual",
+        "price": "Biaya dari harga beli",
+        "supplier": "Perkiraan: biayanya adalah harga pemasok",
+        "partEstimate": "Sebagian perkiraan: sebagian biaya adalah harga pemasok",
+        "mixed": "Biaya dari batch dan nomor seri yang terjual, dan dari harga beli"
+      },
+      "counted": "{known} dari {total} barang punya harga beli. Sisanya tidak dihitung.",
+      "noBuyingPrice": "Belum ada harga beli",
+      "addPrice": "Tambahkan",
+      "noPrice": "Belum ada harga",
+      "boughtFrom": "Dibeli dari",
+      "buyingPrice": "Harga beli",
+      "fromReceipt": "Harga di penerimaan barang",
+      "estimate": "Perkiraan",
+      "estimateAt": "Perkiraan dengan harga {name}",
+      "receipt": "Penerimaan {number}",
+      "batch": "Batch {number}",
+      "serials": "Nomor seri: {list}",
+      "canBuyFrom": "Bisa dibeli dari",
+      "otherCurrency": "mata uang lain, tidak dibandingkan",
+      "delivery": "Ongkir yang ditagih",
+      "refunded": "Dana dikembalikan",
+      "costBack": "Biaya barang yang kembali ke stok",
+      "courierBill": "Tagihan kurir",
+      "afterCourier": "Sisa setelah tagihan kurir",
+      "notCounted": "Biaya pembayaran dan marketplace tidak dihitung.",
+      "cancelled": "Pesanan dibatalkan, jadi tidak ada laba.",
+      "returned": "Barang kembali, jadi tidak ada laba.",
+      "refundedAll": "Semua uang sudah dikembalikan.",
+      "replacement": "Dikirim ulang gratis, jadi hanya biayanya yang dihitung.",
+      "showDetails": "Tampilkan detail",
+      "hideDetails": "Sembunyikan detail",
+      "loadFailed": "Laba tidak bisa dimuat."
+    },
     "bankProof": {
       "title": "Transfer bank",
       "waiting": "Menunggu pelanggan mengirimkan bukti transfer."
