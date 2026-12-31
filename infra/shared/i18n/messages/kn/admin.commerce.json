@@ -135,6 +135,7 @@
       "costPrice": "ಖರೀದಿ ಬೆಲೆ (₹)",
       "costPricePlaceholder": "ನಿಮ್ಮ ಖರೀದಿ / ಲ್ಯಾಂಡೆಡ್ ವೆಚ್ಚ",
       "costPriceHint": "P&L ಒಟ್ಟು ಲಾಭಾಂಶಕ್ಕೆ ಬಳಕೆ — ಗ್ರಾಹಕರಿಗೆ ತೋರಿಸುವುದಿಲ್ಲ",
+      "costPriceFollows": "ಖಾಲಿ ಬಿಟ್ಟರೆ ಸಪ್ಲೈಯರ್‌ನ GST ಇಲ್ಲದ ಖರೀದಿ ಬೆಲೆಯನ್ನು ಬಳಸಲಾಗುತ್ತದೆ.",
       "gstRate": "GST ದರ *",
       "extraDeliveryDays": "ಹೆಚ್ಚುವರಿ ಡೆಲಿವರಿ ದಿನಗಳು",
       "extraDeliveryDaysHint": "ಪ್ರತಿ ಡೆಲಿವರಿ ಅಂದಾಜಿನಲ್ಲಿ ವಲಯ TAT ಮೇಲೆ ಸೇರಿಸಲಾಗುತ್ತದೆ",
@@ -4091,7 +4092,19 @@
     "leadDays": "ಲೀಡ್ ದಿನಗಳು",
     "notes": "ಟಿಪ್ಪಣಿಗಳು",
     "addSupplier": "ಸರಬರಾಜುದಾರರನ್ನು ಸೇರಿಸಿ",
-    "defaultNote": "ಉತ್ಪನ್ನ ಮಟ್ಟದಲ್ಲಿ — ಎಲ್ಲಾ ವೇರಿಯಂಟ್‌ಗಳಿಗೂ ಅನ್ವಯಿಸುತ್ತದೆ. ಕಡಿಮೆ ಬೆಲೆಯನ್ನು ಹೈಲೈಟ್ ಮಾಡಲಾಗುತ್ತದೆ; ★ ನಿಮ್ಮ ಆದ್ಯತೆಯ ಸರಬರಾಜುದಾರರನ್ನು ಸೂಚಿಸುತ್ತದೆ."
+    "defaultNote": "ಉತ್ಪನ್ನ ಮಟ್ಟದಲ್ಲಿ — ಎಲ್ಲಾ ವೇರಿಯಂಟ್‌ಗಳಿಗೂ ಅನ್ವಯಿಸುತ್ತದೆ. ಕಡಿಮೆ ಬೆಲೆಯನ್ನು ಹೈಲೈಟ್ ಮಾಡಲಾಗುತ್ತದೆ; ★ ನಿಮ್ಮ ಆದ್ಯತೆಯ ಸರಬರಾಜುದಾರರನ್ನು ಸೂಚಿಸುತ್ತದೆ.",
+    "listPrice": "ಪಟ್ಟಿ ಬೆಲೆ",
+    "listPriceExGst": "ಪಟ್ಟಿ ಬೆಲೆ (GST ಇಲ್ಲದೆ)",
+    "discount": "ರಿಯಾಯಿತಿ (%)",
+    "discountRange": "0 ರಿಂದ 100 ರ ನಡುವೆ",
+    "buyPriceExGst": "ಖರೀದಿ ಬೆಲೆ (GST ಇಲ್ಲದೆ)",
+    "buyPriceInclGst": "ಖರೀದಿ ಬೆಲೆ (GST ಸೇರಿ)",
+    "workedOut": "ಪಟ್ಟಿ ಬೆಲೆಯಿಂದ ಲೆಕ್ಕ ಹಾಕಲಾಗಿದೆ",
+    "withGst": "{rate}% GST ಜೊತೆ",
+    "withoutGst": "GST ಇಲ್ಲದೆ",
+    "profitAtPrice": "ನಿಮ್ಮ ಮಾರಾಟ ಬೆಲೆಯಲ್ಲಿ ಲಾಭ",
+    "moq": "ಕನಿಷ್ಠ ಆರ್ಡರ್ (MOQ)",
+    "listLess": "ಪಟ್ಟಿ ಬೆಲೆ {price}, {discount}% ರಿಯಾಯಿತಿ"
   },
   "stockMovements": {
     "title": "ಸ್ಟಾಕ್ ಚಲನೆಗಳು",
@@ -4430,7 +4443,7 @@
         "file": "ಬೆಲೆ ಪಟ್ಟಿ ಫೈಲ್",
         "choose": "CSV ಆಯ್ಕೆಮಾಡಿ",
         "template": "ಈಗಿನ ಪಟ್ಟಿಯನ್ನು ಟೆಂಪ್ಲೇಟ್ ಆಗಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
-        "columns": "ಕಾಲಮ್‌ಗಳು: sku, supplier_sku, unit_cost, gst_inclusive, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. ಪ್ರತಿ ಸಾಲಿಗೆ sku ಅಥವಾ supplier_sku ಬೇಕು; ಹೊಸ ಸಾಲುಗಳಿಗೆ unit_cost ಕೂಡ ಬೇಕು.",
+        "columns": "ಕಾಲಮ್‌ಗಳು: sku, supplier_sku, list_price, discount_pct, unit_cost, gst_inclusive, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. ಪ್ರತಿ ಸಾಲಿಗೆ sku ಅಥವಾ supplier_sku ಬೇಕು; ಹೊಸ ಸಾಲುಗಳಿಗೆ unit_cost / list_price ಕೂಡ ಬೇಕು.",
         "reading": "ಫೈಲ್ ಓದಲಾಗುತ್ತಿದೆ...",
         "apply": "{count, plural, =0 {ಇಂಪೋರ್ಟ್ ಮಾಡಲು ಏನೂ ಇಲ್ಲ} one {{count} ಬದಲಾವಣೆಯನ್ನು ಇಂಪೋರ್ಟ್ ಮಾಡಿ} other {{count} ಬದಲಾವಣೆಗಳನ್ನು ಇಂಪೋರ್ಟ್ ಮಾಡಿ}}",
         "done": "ಬೆಲೆ ಪಟ್ಟಿ ಇಂಪೋರ್ಟ್ ಆಗಿದೆ: {added} ಸೇರಿಸಲಾಗಿದೆ, {updated} ಅಪ್‌ಡೇಟ್ ಆಗಿದೆ",
@@ -4459,10 +4472,10 @@
           "noMatch": "ಈ ಸರಬರಾಜುದಾರರ ಕೋಡ್ ಅಥವಾ SKU ಇರುವ ಯಾವುದೇ ಉತ್ಪನ್ನವಿಲ್ಲ",
           "ambiguous": "ಈ SKU ಒಂದಕ್ಕಿಂತ ಹೆಚ್ಚು ಉತ್ಪನ್ನಗಳಿಗೆ ಹೊಂದುತ್ತದೆ",
           "duplicate": "ಇದೇ ಉತ್ಪನ್ನ ಹಿಂದಿನ ಒಂದು ಸಾಲಿನಲ್ಲಿದೆ",
-          "noCost": "ಹೊಸ ಉತ್ಪನ್ನಕ್ಕೆ unit_cost ಬೇಕು"
+          "noCost": "ಹೊಸ ಉತ್ಪನ್ನಕ್ಕೆ unit_cost / list_price ಬೇಕು"
         },
         "abroad": {
-          "columns": "ಕಾಲಮ್‌ಗಳು: sku, supplier_sku, unit_cost, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. ಪ್ರತಿ ಸಾಲಿಗೆ sku ಅಥವಾ supplier_sku ಬೇಕು; ಹೊಸ ಸಾಲುಗಳಿಗೆ unit_cost ಕೂಡ ಬೇಕು."
+          "columns": "ಕಾಲಮ್‌ಗಳು: sku, supplier_sku, list_price, discount_pct, unit_cost, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. ಪ್ರತಿ ಸಾಲಿಗೆ sku ಅಥವಾ supplier_sku ಬೇಕು; ಹೊಸ ಸಾಲುಗಳಿಗೆ unit_cost / list_price ಕೂಡ ಬೇಕು."
         }
       }
     },

@@ -315,6 +315,7 @@
       "costPrice": "Cost Price (₹)",
       "costPricePlaceholder": "Your purchase / landed cost",
       "costPriceHint": "Used for P&L gross margin — not shown to customers",
+      "costPriceFollows": "Leave it empty to use your supplier's buying price without GST.",
       "gstRate": "GST Rate *",
       "extraDeliveryDays": "Extra Delivery Days",
       "extraDeliveryDaysHint": "Added on top of zone TAT for every delivery estimate",
@@ -4269,7 +4270,7 @@
     "empty": "No suppliers linked yet. Add the suppliers this product is sourced from and the price each quotes.",
     "selectSupplier": "Select supplier",
     "added": "{name} (added)",
-    "buyPrice": "Buy price",
+    "buyPrice": "Buying price",
     "preferred": "Preferred supplier",
     "setPreferred": "Set as preferred",
     "bestPrice": "Best price",
@@ -4277,7 +4278,19 @@
     "leadDays": "Lead days",
     "notes": "Notes",
     "addSupplier": "Add supplier",
-    "defaultNote": "Product-level — inherited by all variants. The lowest price is highlighted; ★ marks your preferred supplier."
+    "defaultNote": "Product-level — inherited by all variants. The lowest price is highlighted; ★ marks your preferred supplier.",
+    "listPrice": "List price",
+    "listPriceExGst": "List price (without GST)",
+    "discount": "Discount (%)",
+    "discountRange": "Between 0 and 100",
+    "buyPriceExGst": "Buying price (without GST)",
+    "buyPriceInclGst": "Buying price (with GST)",
+    "workedOut": "Worked out from the list price",
+    "withGst": "With {rate}% GST",
+    "withoutGst": "Without GST",
+    "profitAtPrice": "Profit at your selling price",
+    "moq": "Smallest order (MOQ)",
+    "listLess": "List price {price}, {discount}% off"
   },
   "stockMovements": {
     "title": "Stock Movements",
@@ -4616,7 +4629,7 @@
         "file": "Price list file",
         "choose": "Choose CSV",
         "template": "Download the current list as a template",
-        "columns": "Columns: sku, supplier_sku, unit_cost, gst_inclusive, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. Each line needs sku or supplier_sku; new lines also need unit_cost.",
+        "columns": "Columns: sku, supplier_sku, list_price, discount_pct, unit_cost, gst_inclusive, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. Each line needs sku or supplier_sku; new lines also need unit_cost / list_price.",
         "reading": "Reading the file...",
         "apply": "{count, plural, =0 {Nothing to import} one {Import {count} change} other {Import {count} changes}}",
         "done": "Price list imported: {added} added, {updated} updated",
@@ -4645,10 +4658,10 @@
           "noMatch": "No product has this supplier code or SKU",
           "ambiguous": "This SKU matches more than one product",
           "duplicate": "The same product is on an earlier line",
-          "noCost": "A new product needs unit_cost"
+          "noCost": "A new product needs unit_cost / list_price"
         },
         "abroad": {
-          "columns": "Columns: sku, supplier_sku, unit_cost, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. Each line needs sku or supplier_sku; new lines also need unit_cost."
+          "columns": "Columns: sku, supplier_sku, list_price, discount_pct, unit_cost, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. Each line needs sku or supplier_sku; new lines also need unit_cost / list_price."
         }
       }
     },

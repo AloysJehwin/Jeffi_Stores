@@ -67,6 +67,13 @@ describe('POST /api/admin/suppliers/[id]/catalogue/import', () => {
     expect(withTransaction).not.toHaveBeenCalled()
   })
 
+  it('takes a list price and a discount in place of the buying price', async () => {
+    const csv = ['sku,supplier_sku,list_price,discount', ',AC-9,200,45', 'SAW-2,,100,40%'].join('\n')
+    const body = await (await post({ csv })).json()
+    expect(body.counts).toEqual({ new: 1, update: 1, same: 0, error: 0 })
+    expect(body.planned.map((p: { unit_cost: number }) => p.unit_cost)).toEqual([110, 60])
+  })
+
   it('applies the plan in one transaction', async () => {
     const client = {
       query: vi.fn(async (sql: string, _params?: unknown[]) => ({ rows: sql.includes('INSERT INTO') ? [{ id: 'ps-new' }] : rowsFor(sql) })),
@@ -77,7 +84,7 @@ describe('POST /api/admin/suppliers/[id]/catalogue/import', () => {
     const inserts = client.query.mock.calls.filter(c => String(c[0]).includes('INSERT INTO product_suppliers'))
     expect(inserts).toHaveLength(2)
     // The new link says where it came from; a new price keeps what its link said.
-    expect(inserts.filter(c => (c[1] as unknown[]).at(-1) === 'price_list')).toHaveLength(1)
+    expect(inserts.filter(c => (c[1] as unknown[]).includes('price_list'))).toHaveLength(1)
   })
 
   it('returns 500 when the database fails', async () => {

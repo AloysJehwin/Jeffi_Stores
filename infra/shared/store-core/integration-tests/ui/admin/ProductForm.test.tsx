@@ -195,6 +195,19 @@ describe('ProductForm', () => {
     expect(editSave).not.toHaveBeenCalled()
   })
 
+  it("a supplier's list price, discount and GST mark go out with the save as they came", async () => {
+    const action = vi.fn().mockResolvedValue({ error: 'not now' })
+    const from = (supplier_id: string, o: object) => ({ supplier_id, variant_id: null, sub_variant_id: null, currency: 'INR', ...o })
+    const product_suppliers = [from('s1', { unit_cost: '60.00', list_price: '100.0000', discount_pct: '40.0000', is_preferred: true }), from('s2', { unit_cost: '118.00', gst_inclusive: true })]
+    render(<ProductForm {...base} hasInventory action={action} productId="p1" product={{ name: 'Hex bolt', sku: 'HB-1', base_price: 118, gst_percentage: '18', product_suppliers }} />)
+    fireEvent.click(screen.getByRole('button', { name: /Draft/i }))
+    await waitFor(() => expect(action).toHaveBeenCalled())
+    expect(JSON.parse(String(action.mock.calls[0][0].get('product_suppliers_json')))).toEqual([
+      expect.objectContaining({ supplier_id: 's1', unit_cost: '60.00', list_price: '100', discount_pct: '40', gst_inclusive: false }),
+      expect.objectContaining({ supplier_id: 's2', unit_cost: '118.00', list_price: null, discount_pct: null, gst_inclusive: true }),
+    ])
+  })
+
   it('what is typed under Channels goes out with the save, an empty tab posts nothing', async () => {
     const action = vi.fn().mockResolvedValue({ error: 'not now' })
     render(<ProductForm {...base} action={action} />)

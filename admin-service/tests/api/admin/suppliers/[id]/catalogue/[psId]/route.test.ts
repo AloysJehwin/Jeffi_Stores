@@ -18,7 +18,7 @@ const req = (method: string, body?: unknown) =>
   new NextRequest('http://localhost/x', { method, body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body) })
 
 const link = {
-  id: PS, product_id: PROD, variant_id: null, sub_variant_id: SUB, supplier_id: SUP, unit_cost: '40', gst_inclusive: false,
+  id: PS, product_id: PROD, variant_id: null, sub_variant_id: SUB, supplier_id: SUP, unit_cost: '40', list_price: null, discount_pct: null, gst_inclusive: false,
   purchase_unit: 'box', purchase_unit_factor: '12', moq: '1', lead_time_days: 3, is_preferred: true, notes: null, supplier_sku: 'AC-1',
 }
 const client = { query: vi.fn() }
@@ -82,12 +82,21 @@ describe('PATCH /api/admin/suppliers/[id]/catalogue/[psId]', () => {
     expect((insert[1] as unknown[]).slice(0, 2)).toEqual([PS, 42])
   })
 
+  it('works a new price out from a list price and its discount', async () => {
+    vi.mocked(queryOne).mockResolvedValue(link)
+    expect(await (await PATCH(req('PATCH', { list_price: '100', discount_pct: '40' }), params())).json()).toMatchObject({ newRow: true })
+    const insert = client.query.mock.calls.find(c => String(c[0]).includes('INSERT INTO product_suppliers'))![1] as unknown[]
+    expect(insert[1]).toBe(60)
+    expect(insert.slice(-2)).toEqual([100, 40])
+    expect((await PATCH(req('PATCH', { list_price: 100, discount_pct: 120 }), params())).status).toBe(400)
+  })
+
   it('edits other fields in place', async () => {
     vi.mocked(queryOne).mockResolvedValue(link)
     const res = await PATCH(req('PATCH', { supplier_sku: 'AC-2', moq: '' }), params())
     expect(await res.json()).toEqual({ success: true, id: PS, newRow: false })
     expect(client.query).toHaveBeenCalledTimes(1)
-    expect(client.query.mock.calls[0][1]).toEqual([PS, false, null, 3, true, null, 'box', '12', 'AC-2'])
+    expect(client.query.mock.calls[0][1]).toEqual([PS, false, null, 3, true, null, 'box', '12', 'AC-2', null, null])
   })
 
   it('returns 500 when the transaction fails', async () => {

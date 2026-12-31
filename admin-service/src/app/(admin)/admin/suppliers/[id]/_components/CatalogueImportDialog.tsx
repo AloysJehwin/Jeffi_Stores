@@ -20,6 +20,8 @@ const TONE: Record<PlannedLine['status'], Tone> = { new: 'green', update: 'blue'
 // i18n-keys: admin.commerce.suppliers.catalogue.fields.*
 const FIELD: Record<string, string> = {
   unit_cost: 'suppliers.catalogue.fields.unitCost',
+  list_price: 'productSuppliers.listPrice',
+  discount_pct: 'productSuppliers.discount',
   gst_inclusive: 'suppliers.catalogue.fields.gst',
   purchase_unit: 'suppliers.catalogue.fields.purchaseUnit',
   purchase_unit_factor: 'suppliers.catalogue.fields.factor',

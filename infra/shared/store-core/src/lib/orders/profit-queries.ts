@@ -3,6 +3,7 @@ import { queryMany, queryOne } from '@/lib/shared/db'
 import { FREE_REPLACEMENT, SENT_BACK, SOLD, refundedBackOf } from '@/lib/finance/money-back'
 import { LINE_BUSINESS_PCT } from '@/lib/orders/discount-share'
 import { CORRECTION } from '@/lib/orders/stock-note'
+import { supplierCostSql } from '@jeffi/api-contracts/src/list-price'
 import { orderItemPiecesSql, orderItemUnitSql } from '@/lib/orders/unit-conversion'
 import { shippingChargeFactor } from '@/lib/payments/wallet'
 import { billingTenantId } from '@/lib/tenancy/tenant-context'
@@ -26,7 +27,9 @@ const LINES = `
          order_items.quantity, ${orderItemUnitSql('order_items')} AS unit, ${orderItemPiecesSql('order_items')} AS pieces,
          order_items.total_price, order_items.taxable_amount, order_items.tax_amount, ${LINE_BUSINESS_PCT} AS business_pct,
          extra.total AS addons_total, extra.taxable AS addons_taxable, extra.tax AS addons_tax,
-         COALESCE(NULLIF(pv.cost_price, 0), p.cost_price) AS buying_price, COALESCE(p.gst_percentage, 0) AS gst_percentage
+         COALESCE(NULLIF(pv.cost_price, 0), p.cost_price) AS buying_price,
+         CASE WHEN order_items.sub_variant_id IS NOT NULL THEN false
+              WHEN order_items.variant_id IS NOT NULL THEN COALESCE(pv.cost_price, 0) > 0 ELSE true END AS own_price, COALESCE(p.gst_percentage, 0) AS gst_percentage
     FROM order_items
     LEFT JOIN products p ON p.id = order_items.product_id
     LEFT JOIN product_variants pv ON pv.id = order_items.variant_id
@@ -94,7 +97,9 @@ const LEDGER = `
 // Each supplier once per line: its price for the option before the one for the whole product, a typed price before none.
 const SUPPLIERS = `
   SELECT DISTINCT ON (oi.id, ps.supplier_id) oi.id AS line_id, ps.supplier_id, su.name AS supplier_name,
-         ps.unit_cost, ps.currency, ps.gst_inclusive, ps.is_preferred
+         ${supplierCostSql('ps')} AS unit_cost, ps.currency, ps.gst_inclusive, ps.is_preferred,
+         CASE WHEN oi.sub_variant_id IS NOT NULL THEN ps.sub_variant_id IS NOT NULL
+              WHEN oi.variant_id IS NOT NULL THEN ps.variant_id IS NOT NULL ELSE true END AS own
     FROM order_items oi
     JOIN product_suppliers ps ON ps.product_id = oi.product_id AND ps.is_active AND ps.removed_at IS NULL
      AND (ps.sub_variant_id = oi.sub_variant_id OR (ps.sub_variant_id IS NULL AND (ps.variant_id IS NULL OR ps.variant_id = oi.variant_id)))

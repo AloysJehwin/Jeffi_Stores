@@ -27,7 +27,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
            ps.id, ps.supplier_id, s.name AS supplier_name, s.gstin,
            ps.variant_id, ps.sub_variant_id,
            pv.variant_name, psv.sub_variant_name,
-           ps.unit_cost, ps.currency, ps.gst_inclusive, ps.moq,
+           ps.unit_cost, ps.list_price, ps.discount_pct, ps.currency, ps.gst_inclusive, ps.moq,
            ps.lead_time_days, ps.is_preferred, ps.effective_date, ps.notes,
            ps.supplier_sku, ps.purchase_unit, ps.purchase_unit_factor
          FROM product_suppliers ps

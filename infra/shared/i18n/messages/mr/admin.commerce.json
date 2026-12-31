@@ -135,6 +135,7 @@
       "costPrice": "खरेदी किंमत (₹)",
       "costPricePlaceholder": "तुमचा खरेदी / लँडेड खर्च",
       "costPriceHint": "P&L ग्रॉस मार्जिनसाठी वापरली जाते — ग्राहकांना दिसत नाही",
+      "costPriceFollows": "रिकामे ठेवल्यास सप्लायरची GST शिवाय खरेदी किंमत घेतली जाईल.",
       "gstRate": "GST दर *",
       "extraDeliveryDays": "डिलिव्हरीचे जादा दिवस",
       "extraDeliveryDaysHint": "प्रत्येक डिलिव्हरी अंदाजात झोन TAT च्या वर जोडले जातात",
@@ -4091,7 +4092,19 @@
     "leadDays": "लीड (दिवस)",
     "notes": "नोंदी",
     "addSupplier": "पुरवठादार जोडा",
-    "defaultNote": "उत्पादन पातळीवर — सर्व व्हेरियंटना लागू. सर्वात कमी किंमत हायलाइट होते; ★ तुमचा पसंतीचा पुरवठादार दाखवते."
+    "defaultNote": "उत्पादन पातळीवर — सर्व व्हेरियंटना लागू. सर्वात कमी किंमत हायलाइट होते; ★ तुमचा पसंतीचा पुरवठादार दाखवते.",
+    "listPrice": "लिस्ट किंमत",
+    "listPriceExGst": "लिस्ट किंमत (GST शिवाय)",
+    "discount": "सूट (%)",
+    "discountRange": "0 ते 100 दरम्यान",
+    "buyPriceExGst": "खरेदी किंमत (GST शिवाय)",
+    "buyPriceInclGst": "खरेदी किंमत (GST सह)",
+    "workedOut": "लिस्ट किंमतीवरून काढलेली",
+    "withGst": "{rate}% GST सह",
+    "withoutGst": "GST शिवाय",
+    "profitAtPrice": "तुमच्या विक्री किंमतीवर नफा",
+    "moq": "किमान ऑर्डर (MOQ)",
+    "listLess": "लिस्ट किंमत {price}, {discount}% सूट"
   },
   "stockMovements": {
     "title": "स्टॉकच्या हालचाली",
@@ -4430,7 +4443,7 @@
         "file": "किंमत यादीची फाइल",
         "choose": "CSV निवडा",
         "template": "सध्याची यादी टेम्पलेट म्हणून डाउनलोड करा",
-        "columns": "स्तंभ: sku, supplier_sku, unit_cost, gst_inclusive, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. प्रत्येक ओळीत sku किंवा supplier_sku आवश्यक आहे; नवीन ओळींमध्ये unit_cost सुद्धा आवश्यक आहे.",
+        "columns": "स्तंभ: sku, supplier_sku, list_price, discount_pct, unit_cost, gst_inclusive, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. प्रत्येक ओळीत sku किंवा supplier_sku आवश्यक आहे; नवीन ओळींमध्ये unit_cost / list_price सुद्धा आवश्यक आहे.",
         "reading": "फाइल वाचत आहोत...",
         "apply": "{count, plural, =0 {इम्पोर्ट करण्यासारखे काही नाही} one {{count} बदल इम्पोर्ट करा} other {{count} बदल इम्पोर्ट करा}}",
         "done": "किंमत यादी इम्पोर्ट झाली: {added} जोडल्या, {updated} अपडेट झाल्या",
@@ -4459,10 +4472,10 @@
           "noMatch": "कोणत्याही उत्पादनाचा हा पुरवठादार कोड किंवा SKU नाही",
           "ambiguous": "हा SKU एकापेक्षा जास्त उत्पादनांशी जुळतो",
           "duplicate": "हेच उत्पादन आधीच्या एका ओळीत आहे",
-          "noCost": "नवीन उत्पादनासाठी unit_cost आवश्यक आहे"
+          "noCost": "नवीन उत्पादनासाठी unit_cost / list_price आवश्यक आहे"
         },
         "abroad": {
-          "columns": "स्तंभ: sku, supplier_sku, unit_cost, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. प्रत्येक ओळीत sku किंवा supplier_sku आवश्यक आहे; नवीन ओळींमध्ये unit_cost सुद्धा आवश्यक आहे."
+          "columns": "स्तंभ: sku, supplier_sku, list_price, discount_pct, unit_cost, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. प्रत्येक ओळीत sku किंवा supplier_sku आवश्यक आहे; नवीन ओळींमध्ये unit_cost / list_price सुद्धा आवश्यक आहे."
         }
       }
     },

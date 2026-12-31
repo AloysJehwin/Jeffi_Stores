@@ -52,6 +52,8 @@ export interface ProfitLineRow {
   addons_taxable?: Num
   addons_tax?: Num
   buying_price: Num
+  /** False: the buying price is the product's or the option's above, not this option's or sub-option's own. */
+  own_price?: boolean
   gst_percentage: Num
 }
 
@@ -91,6 +93,8 @@ export interface SupplierRow {
   currency: string | null
   gst_inclusive: boolean | null
   is_preferred: boolean
+  /** Its price is for the very option or sub-option sold. */
+  own?: boolean
 }
 
 export interface ProfitInput {
@@ -272,11 +276,14 @@ export function orderProfit({ order, lines: rows, traces, ledger, suppliers }: P
       .map(s => ({ row: s, other: code(s.currency, store) !== currency, unit: perPiece(exGstCost(s.unit_cost, s.gst_inclusive, l.gst_percentage)) }))
       .sort((a, b) => Number(a.other) - Number(b.other) || (a.unit ?? Infinity) - (b.unit ?? Infinity) || a.row.supplier_name.localeCompare(b.row.supplier_name))
     const usable = options.filter(s => s.unit && !s.other)
-    const likely = usable.find(s => s.row.is_preferred) ?? usable[0]
+    const lead = (of: typeof usable) => of.find(s => s.row.is_preferred) ?? of[0]
+    // A supplier's price for this very option says more than a buying price taken from the product above it.
+    const ownSupplier = l.own_price === false ? lead(usable.filter(s => s.row.own)) : undefined
+    const likely = ownSupplier ?? lead(usable)
     // A buying price is in the store's currency of today.
     const price = store === currency ? perPiece(l.buying_price) : null
     const priced = (by: (typeof usable)[number] | undefined): Pick<CostPart, 'unitCost' | 'from' | 'supplier'> =>
-      price
+      price && !ownSupplier
         ? { unitCost: price, from: 'price', supplier: null }
         : by
           ? { unitCost: by.unit, from: 'supplier', supplier: { id: by.row.supplier_id, name: by.row.supplier_name } }

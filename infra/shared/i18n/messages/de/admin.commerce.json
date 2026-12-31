@@ -315,6 +315,7 @@
       "costPrice": "Einkaufspreis (₹)",
       "costPricePlaceholder": "Ihr Einkaufspreis bzw. Einstandspreis",
       "costPriceHint": "Wird für die Bruttomarge in der GuV verwendet – für Kunden nicht sichtbar",
+      "costPriceFollows": "Leer lassen, um den Einkaufspreis Ihres Lieferanten ohne GST zu übernehmen.",
       "gstRate": "GST-Satz *",
       "extraDeliveryDays": "Zusätzliche Liefertage",
       "extraDeliveryDaysHint": "Wird bei jeder Lieferzeitschätzung zur Bearbeitungszeit der Zone addiert",
@@ -4277,7 +4278,19 @@
     "leadDays": "Lieferzeit (Tage)",
     "notes": "Notizen",
     "addSupplier": "Lieferant hinzufügen",
-    "defaultNote": "Auf Produktebene – wird von allen Varianten übernommen. Der niedrigste Preis ist hervorgehoben; ★ kennzeichnet Ihren bevorzugten Lieferanten."
+    "defaultNote": "Auf Produktebene – wird von allen Varianten übernommen. Der niedrigste Preis ist hervorgehoben; ★ kennzeichnet Ihren bevorzugten Lieferanten.",
+    "listPrice": "Listenpreis",
+    "listPriceExGst": "Listenpreis (ohne GST)",
+    "discount": "Rabatt (%)",
+    "discountRange": "Zwischen 0 und 100",
+    "buyPriceExGst": "Einkaufspreis (ohne GST)",
+    "buyPriceInclGst": "Einkaufspreis (mit GST)",
+    "workedOut": "Aus dem Listenpreis berechnet",
+    "withGst": "Mit {rate} % GST",
+    "withoutGst": "Ohne GST",
+    "profitAtPrice": "Gewinn bei Ihrem Verkaufspreis",
+    "moq": "Mindestbestellmenge (MOQ)",
+    "listLess": "Listenpreis {price}, {discount} % Rabatt"
   },
   "stockMovements": {
     "title": "Bestandsbewegungen",
@@ -4616,7 +4629,7 @@
         "file": "Preislistendatei",
         "choose": "CSV auswählen",
         "template": "Aktuelle Liste als Vorlage herunterladen",
-        "columns": "Spalten: sku, supplier_sku, unit_cost, gst_inclusive, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. Jede Zeile benötigt sku oder supplier_sku; neue Zeilen benötigen außerdem unit_cost.",
+        "columns": "Spalten: sku, supplier_sku, list_price, discount_pct, unit_cost, gst_inclusive, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. Jede Zeile benötigt sku oder supplier_sku; neue Zeilen benötigen außerdem unit_cost / list_price.",
         "reading": "Datei wird gelesen...",
         "apply": "{count, plural, =0 {Nichts zu importieren} one {{count} Änderung importieren} other {{count} Änderungen importieren}}",
         "done": "Preisliste importiert: {added} hinzugefügt, {updated} aktualisiert",
@@ -4645,10 +4658,10 @@
           "noMatch": "Kein Produkt hat diese Lieferantennummer oder SKU",
           "ambiguous": "Diese SKU passt zu mehr als einem Produkt",
           "duplicate": "Dasselbe Produkt steht bereits in einer früheren Zeile",
-          "noCost": "Ein neues Produkt benötigt unit_cost"
+          "noCost": "Ein neues Produkt benötigt unit_cost / list_price"
         },
         "abroad": {
-          "columns": "Spalten: sku, supplier_sku, unit_cost, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. Jede Zeile benötigt sku oder supplier_sku; neue Zeilen benötigen außerdem unit_cost."
+          "columns": "Spalten: sku, supplier_sku, list_price, discount_pct, unit_cost, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. Jede Zeile benötigt sku oder supplier_sku; neue Zeilen benötigen außerdem unit_cost / list_price."
         }
       }
     },

@@ -42712,5 +42712,18 @@
   "controller.ecom.studio.site.leavePaidMessage": "claude (session translation)",
   "controller.ecom.studio.site.leavePaid": "claude (session translation)",
   "controller.ecom.studio.themes.failed": "claude (session translation)",
-  "controller.api.designUnused": "claude (session translation)"
+  "controller.api.designUnused": "claude (session translation)",
+  "admin.commerce.productSuppliers.listPrice": "claude (session translation)",
+  "admin.commerce.productSuppliers.listPriceExGst": "claude (session translation)",
+  "admin.commerce.productSuppliers.discount": "claude (session translation)",
+  "admin.commerce.productSuppliers.discountRange": "claude (session translation)",
+  "admin.commerce.productSuppliers.buyPriceExGst": "claude (session translation)",
+  "admin.commerce.productSuppliers.buyPriceInclGst": "claude (session translation)",
+  "admin.commerce.productSuppliers.workedOut": "claude (session translation)",
+  "admin.commerce.productSuppliers.withGst": "claude (session translation)",
+  "admin.commerce.productSuppliers.withoutGst": "claude (session translation)",
+  "admin.commerce.productSuppliers.profitAtPrice": "claude (session translation)",
+  "admin.commerce.productSuppliers.moq": "claude (session translation)",
+  "admin.commerce.productSuppliers.listLess": "claude (session translation)",
+  "admin.commerce.productForm.pricing.costPriceFollows": "claude (session translation)"
 }

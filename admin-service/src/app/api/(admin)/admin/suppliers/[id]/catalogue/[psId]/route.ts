@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { queryMany, queryOne, withTransaction } from '@/lib/shared/db'
 import { adminApi } from '@/lib/i18n/api-text'
-import { LINK_COLUMNS, linkPatch, removeLink, saveLink, type LinkRow } from '@/lib/purchasing/supplier-catalogue'
+import { LINK_COLUMNS, linkPatch, pricedPatch, removeLink, saveLink, type LinkRow } from '@/lib/purchasing/supplier-catalogue'
 
 export const dynamic = 'force-dynamic'
 
@@ -27,7 +27,7 @@ export async function GET(request: NextRequest, { params }: Params) {
     const leaf = [link.product_id, link.variant_id, link.sub_variant_id, link.supplier_id]
     const [prices, purchases] = await Promise.all([
       queryMany<Record<string, unknown>>(
-        `SELECT id, unit_cost, gst_inclusive, effective_date::text AS effective_date, is_active, notes, purchase_unit,
+        `SELECT id, unit_cost, list_price, discount_pct, gst_inclusive, effective_date::text AS effective_date, is_active, notes, purchase_unit,
                 purchase_unit_factor, supplier_sku
          FROM product_suppliers
          WHERE product_id = $1 AND variant_id IS NOT DISTINCT FROM $2::uuid AND sub_variant_id IS NOT DISTINCT FROM $3::uuid
@@ -65,7 +65,9 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   try {
     const cur = await live(id, psId)
     if (!cur) return NextResponse.json({ error: await adminApi('supplierLinkNotFound') }, { status: 404 })
-    const result = await withTransaction(client => saveLink(client, cur, patch))
+    const priced = pricedPatch(cur, patch)
+    if (!priced) return NextResponse.json({ error: await adminApi('unitCostMustBeANonNegative') }, { status: 400 })
+    const result = await withTransaction(client => saveLink(client, cur, priced))
     return NextResponse.json({ success: true, ...result })
   } catch (err) {
     console.error('[supplier catalogue edit]', err)

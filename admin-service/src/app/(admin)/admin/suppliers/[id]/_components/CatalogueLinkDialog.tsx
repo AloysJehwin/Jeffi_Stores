@@ -5,7 +5,8 @@ import { useTranslations } from 'next-intl'
 import AdminTypeahead from '@/components/admin/AdminTypeahead'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { Dialog } from '@/components/admin/kit/dialog'
-import { FormButton, FormField, FormGrid, MoneyInput, NumberInput, TextArea, TextInput } from '@/components/admin/kit/form'
+import SupplierPriceFields from '@/components/admin/purchasing/SupplierPriceFields'
+import { FormButton, FormField, FormGrid, NumberInput, TextArea, TextInput } from '@/components/admin/kit/form'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
@@ -24,6 +25,9 @@ export type CatalogueLink = {
   sku: string | null
   supplier_sku: string | null
   unit_cost: string | number
+  list_price?: string | number | null
+  discount_pct?: string | number | null
+  gst?: string | number | null
   gst_inclusive: boolean
   purchase_unit: string | null
   purchase_unit_factor: string | number | null
@@ -35,13 +39,15 @@ export type CatalogueLink = {
   effective_date: string | null
 }
 
-type Leaf = { product_id: string; variant_id: string; sub_variant_id: string }
+type Leaf = { product_id: string; variant_id: string; sub_variant_id: string; gst?: string }
 const str = (v: unknown) => (v == null ? '' : String(v))
 
 function initial(link: CatalogueLink | null) {
   return {
     supplier_sku: str(link?.supplier_sku),
     unit_cost: link ? String(Number(link.unit_cost)) : '',
+    list_price: link?.list_price == null ? '' : String(Number(link.list_price)),
+    discount_pct: link?.discount_pct == null ? '' : String(Number(link.discount_pct)),
     gst_inclusive: link?.gst_inclusive === true,
     purchase_unit: str(link?.purchase_unit),
     purchase_unit_factor: link?.purchase_unit_factor ? String(Number(link.purchase_unit_factor)) : '1',
@@ -89,6 +95,7 @@ export default function CatalogueLinkDialog({
 
   const cost = parseFloat(f.unit_cost)
   const factor = parseFloat(f.purchase_unit_factor)
+  const listed = Number(f.list_price) > 0
   const ready = (link || leaf) && Number.isFinite(cost) && cost >= 0 && factor > 0
 
   async function save() {
@@ -98,6 +105,8 @@ export default function CatalogueLinkDialog({
       ...(leaf ? { product_id: leaf.product_id, variant_id: leaf.variant_id || null, sub_variant_id: leaf.sub_variant_id || null } : {}),
       supplier_sku: f.supplier_sku,
       unit_cost: f.unit_cost,
+      list_price: f.list_price,
+      discount_pct: listed ? f.discount_pct || '0' : '',
       gst_inclusive: f.gst_inclusive,
       purchase_unit: f.purchase_unit,
       purchase_unit_factor: f.purchase_unit_factor,
@@ -155,8 +164,8 @@ export default function CatalogueLinkDialog({
                 setLeaf(null)
               }}
               onSelect={s => {
-                const { product_id, variant_id, sub_variant_id } = readPoSuggestion(s.id)
-                setLeaf({ product_id, variant_id, sub_variant_id })
+                const { product_id, variant_id, sub_variant_id, tax_rate } = readPoSuggestion(s.id)
+                setLeaf({ product_id, variant_id, sub_variant_id, gst: tax_rate })
                 setSearch(s.label)
               }}
               placeholder={t('suppliers.catalogue.productPlaceholder')}
@@ -166,11 +175,15 @@ export default function CatalogueLinkDialog({
         <FormField label={t('suppliers.catalogue.fields.supplierSku')} hint={t('suppliers.catalogue.supplierSkuHint')}>
           <TextInput value={f.supplier_sku} maxLength={100} onChange={e => set({ supplier_sku: e.target.value })} />
         </FormField>
-        <FormField label={t('suppliers.catalogue.fields.unitCost')} hint={t('suppliers.catalogue.unitCostHint')} required>
-          <MoneyInput value={f.unit_cost} min={0} step="0.01" onChange={e => set({ unit_cost: e.target.value })} />
-        </FormField>
-        {/* A purchase order abroad carries no tax. */}
-        {india && (
+        <SupplierPriceFields
+          value={f}
+          onChange={set}
+          gstRate={link?.gst != null ? Number(link.gst) : leaf?.gst ? Number(leaf.gst) : null}
+          costHint={t('suppliers.catalogue.unitCostHint')}
+          required
+        />
+        {/* A purchase order abroad carries no tax, and a list price never does. */}
+        {india && !listed && (
         <FormField label={t('suppliers.catalogue.fields.gst')}>
           <SegmentedControl
             ariaLabel={t('suppliers.catalogue.fields.gst')}

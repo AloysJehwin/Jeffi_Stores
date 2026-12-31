@@ -4,6 +4,8 @@ import { toAmount } from '@/lib/catalog/product-validation'
 import { normalizeSubscriptionPrice, normalizeSubscriptionPrices } from '@/lib/subscriptions/sellable'
 import { normalizeCycleCount } from '@/lib/subscriptions/intervals'
 import { cleanStandardAttributes } from '@/lib/channel-standard/attributes'
+import { supplierPrice } from '@jeffi/api-contracts/src/list-price'
+import { costFollowsSupplier } from '@/lib/purchasing/supplier-cost'
 import { isAxisKind } from '@/lib/channel-standard/axes'
 
 type Exec = { query: (sql: string, params?: any[]) => Promise<{ rows: any[] }> }
@@ -169,28 +171,31 @@ export async function insertNewProductSuppliers(
     const preferred = leafRows.find(s => s.is_preferred)
     let cached: string | null = null
     for (const [supplierId, s] of bySupplier) {
-      const unitCost = Number(s.unit_cost)
-      if (!known.has(supplierId) || !Number.isFinite(unitCost) || unitCost < 0) continue
+      const price = supplierPrice(s)
+      if (!known.has(supplierId) || !price) continue
       const isPreferred = !!preferred && supplierOf(preferred) === supplierId
       await db.query(
         `INSERT INTO product_suppliers
-           (product_id, variant_id, supplier_id, unit_cost, currency, gst_inclusive, moq, lead_time_days, is_preferred, notes)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+           (product_id, variant_id, supplier_id, unit_cost, currency, gst_inclusive, moq, lead_time_days, is_preferred, notes, list_price, discount_pct)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
         [
           productId,
           variantId,
           supplierId,
-          unitCost,
+          price.unit_cost,
           s.currency ? String(s.currency).slice(0, 3) : opts.currency,
-          !!s.gst_inclusive,
+          price.gst_inclusive,
           s.moq != null && Number.isFinite(Number(s.moq)) ? Number(s.moq) : null,
           s.lead_time_days != null && Number.isInteger(Number(s.lead_time_days)) ? Number(s.lead_time_days) : null,
           isPreferred,
           s.notes ? String(s.notes).slice(0, 500) : null,
+          price.list_price,
+          price.discount_pct,
         ]
       )
       if (isPreferred) cached = supplierId
     }
+    await costFollowsSupplier(db, { product_id: productId, variant_id: variantId, sub_variant_id: null }, null)
     if (variantId && cached)
       await db.query('UPDATE product_variants SET supplier_id = $2::uuid WHERE id = $1', [variantId, cached])
   }
