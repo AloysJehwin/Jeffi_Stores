@@ -1,0 +1,8 @@
+[
+  {"name": "d31-profit", "path": "/orders/00000000-0000-4000-9000-000000001200/view", "do": [{"wait": 4500}, {"shot": "page"}, {"tap": "Show details"}, {"wait": 900}, {"shot": "details"}]},
+  {"name": "d31-product-window", "path": "/orders/00000000-0000-4000-9000-000000001200/view", "do": [{"wait": 3500}, {"tap": "Test Socket Head Cap Screw M3, Grade 12.9, Black Oxide Finish - M3 × 5mm"}, {"wait": 2500}, {"shot": "window"}]},
+  {"name": "d31-number", "path": "/orders/00000000-0000-4000-9000-000000001200/view", "do": [{"wait": 3500}, {"tap": "More actions"}, {"wait": 400}, {"tap": "What this number says"}, {"wait": 1200}, {"shot": "says"}]},
+  {"name": "d31-profit-1280", "path": "/orders/00000000-0000-4000-9000-000000001200/view", "do": [{"wait": 4500}, {"shot": "page"}, {"tap": "Show details"}, {"wait": 900}, {"shot": "details"}]},
+  {"name": "d31-product-window-1280", "path": "/orders/00000000-0000-4000-9000-000000001200/view", "do": [{"wait": 3500}, {"tap": "Test Socket Head Cap Screw M3, Grade 12.9, Black Oxide Finish - M3 × 5mm"}, {"wait": 2500}, {"shot": "window"}]},
+  {"name": "d31-number-1280", "path": "/orders/00000000-0000-4000-9000-000000001200/view", "do": [{"wait": 3500}, {"tap": "What this number says"}, {"wait": 1200}, {"shot": "says"}]}
+]

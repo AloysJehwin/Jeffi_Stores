@@ -41,7 +41,7 @@ jobs:
       NEXT_PUBLIC_APP_URL: http://localhost:${{ matrix.port }}
       SKIP_DB_CHECK: true
       IN_PROCESS_CRON: 'false'
-      WALKS: controller-r30,admin-r30,admin-r30-po,admin-r30-numbers,documents-r30
+      WALKS: controller-r30,admin-r30,admin-r30-po,admin-r30-numbers,admin-dec31,documents-r30
       COMPUTE_SPEC_ENABLED: 'true'
       CONTROLLER_OWNER_EMAILS: apitest-admin@jeffi.test
       WORKFLOW_SECRET_TEST_SHOP_KEY: made-up
