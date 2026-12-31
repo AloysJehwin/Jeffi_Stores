@@ -426,25 +426,26 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                   {t('shared.productPreview.variantsHeading', { count: variants.length })}
                 </p>
                 <div className="rounded-lg border border-border-default overflow-x-auto">
-                  <table className="w-full text-sm divide-y divide-border-default sm:table-fixed">
+                  {/* Every column as wide as its own content; name and SKU wrap where the window is narrow, nothing is cut. */}
+                  <table className="w-full text-sm divide-y divide-border-default">
                     <thead className="bg-surface-secondary">
                       <tr>
-                        <th className="px-3 py-2 text-start text-xs text-foreground-muted font-medium sm:w-[26%]">{t('shared.productPreview.name')}</th>
+                        <th className="px-3 py-2 text-start whitespace-nowrap text-xs text-foreground-muted font-medium">{t('shared.productPreview.name')}</th>
                         {/* i18n-ignore */}
-                        <th className="px-3 py-2 text-start text-xs text-foreground-muted font-medium sm:w-[16%]">SKU</th>
-                        <th className="px-3 py-2 text-end text-xs text-foreground-muted font-medium sm:w-[18%]">{t('shared.productPreview.price')}</th>
-                        <th className="px-3 py-2 text-end text-xs text-foreground-muted font-medium sm:w-[12%]">
+                        <th className="px-3 py-2 text-start whitespace-nowrap text-xs text-foreground-muted font-medium">SKU</th>
+                        <th className="px-3 py-2 text-end whitespace-nowrap text-xs text-foreground-muted font-medium">{t('shared.productPreview.price')}</th>
+                        <th className="px-3 py-2 text-end whitespace-nowrap text-xs text-foreground-muted font-medium">
                           {t('shared.productPreview.inventory')}
                         </th>
-                        <th className="hidden sm:table-cell px-3 py-2 text-start text-xs text-foreground-muted font-medium sm:w-[16%]">
+                        <th className="hidden sm:table-cell px-3 py-2 text-start text-xs text-foreground-muted font-medium">
                           {t('shared.productPreview.listed')}
                         </th>
-                        <th className="hidden sm:table-cell px-3 py-2 text-start text-xs text-foreground-muted font-medium sm:w-[12%]">
+                        <th className="hidden sm:table-cell px-3 py-2 text-start text-xs text-foreground-muted font-medium">
                           {t('shared.productPreview.status')}
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-border-default">
+                    <tbody className="divide-y divide-border-default align-baseline">
                       {variants.map((v: any) => {
                         const subs: any[] = v.sub_variants || []
                         const hasSubs = subs.length > 0
@@ -463,7 +464,7 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                         return (
                           <React.Fragment key={v.id}>
                             <tr className="hover:bg-surface-secondary">
-                              <td className="px-3 py-2 truncate font-medium text-foreground" title={v.variant_name}>
+                              <td className="px-3 py-2 break-words font-medium text-foreground" title={v.variant_name}>
                                 {v.variant_name}
                                 {hasSubs && (
                                   <span className="ms-1.5 text-[10px] font-normal text-foreground-muted">
@@ -472,9 +473,9 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                                 )}
                                 <InUnit>{unitName(oneSet)}</InUnit>
                               </td>
-                              <td className="px-3 py-2 truncate text-foreground-muted" title={v.sku}>
+                              <td className="px-3 py-2 text-foreground-muted">
                                 <span className="flex min-w-0 items-center gap-1">
-                                  <span className="truncate">{v.sku || '—'}</span>
+                                  <span className="min-w-0 break-words">{v.sku || '—'}</span>
                                   {v.sku && <CopySku sku={v.sku} />}
                                 </span>
                               </td>
@@ -502,15 +503,15 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                                   className="bg-surface-secondary/30 hover:bg-surface-secondary/50 text-xs"
                                 >
                                   <td
-                                    className="px-3 py-1.5 ps-6 truncate text-foreground-secondary"
+                                    className="px-3 py-1.5 ps-6 break-words text-foreground-secondary"
                                     title={sv.sub_variant_name}
                                   >
                                     ↳ {sv.sub_variant_name}
                                     <InUnit>{!oneSet && unitName(subUnits(sv.id))}</InUnit>
                                   </td>
-                                  <td className="px-3 py-1.5 truncate text-foreground-muted" title={sv.sku}>
+                                  <td className="px-3 py-1.5 text-foreground-muted">
                                     <span className="flex min-w-0 items-center gap-1">
-                                      <span className="truncate">{sv.sku || '—'}</span>
+                                      <span className="min-w-0 break-words">{sv.sku || '—'}</span>
                                       {sv.sku && <CopySku sku={sv.sku} />}
                                     </span>
                                   </td>

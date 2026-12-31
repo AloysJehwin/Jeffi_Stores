@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { PO_SHIPMENT_MODES, PO_SHIPMENT_STATUSES, type PoShipmentMode } from '@jeffi/api-contracts'
+import { Banner } from '@/components/admin/kit/core'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { FormButton, FormField, NumberInput, TextArea, TextInput } from '@/components/admin/kit/form'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
@@ -88,9 +89,9 @@ export function ShipmentDialog({ open, onClose, onSaved, poId, editing, lines, i
       }
     >
       <div className="space-y-4">
-        {errors.form && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700" role="alert">{ts(`errors.${errors.form}`)}</p>}
+        {errors.form && <div role="alert"><Banner ok={false}>{ts(`errors.${errors.form}`)}</Banner></div>}
         <fieldset className="space-y-2">
-          <legend className="mb-1 text-sm font-medium text-foreground">{ts('form.lines')}</legend>
+          <legend className="mb-1.5 text-xs font-medium text-foreground-secondary">{ts('form.lines')}</legend>
           {lines.map(l => (
             <div key={l.id} className="flex items-center gap-3 rounded-lg border border-border-default px-3 py-2">
               <div className="min-w-0 flex-1">
@@ -103,7 +104,7 @@ export function ShipmentDialog({ open, onClose, onSaved, poId, editing, lines, i
               />
             </div>
           ))}
-          {err('lines') && <p className="text-sm text-red-600" role="alert">{err('lines')}</p>}
+          {err('lines') && <p className="text-xs text-red-600 dark:text-red-400" role="alert">{err('lines')}</p>}
         </fieldset>
         <FormField label={ts('field.mode')} error={err('mode')}>
           {/* i18n-keys: admin.commerce.purchaseOrders.shipments.mode.* */}
@@ -177,9 +178,11 @@ export function StatusDialog({ open, onClose, onSaved, poId, shipment }: {
       }
     >
       <div className="space-y-4">
-        {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700" role="alert">{ts(`errors.${error}`)}</p>}
+        {error && <div role="alert"><Banner ok={false}>{ts(`errors.${error}`)}</Banner></div>}
         {/* i18n-keys: admin.commerce.purchaseOrders.shipments.status.* */}
-        <AdminSelect label={ts('statusForm.status')} value={status} onChange={setStatus} options={PO_SHIPMENT_STATUSES.map(s => ({ value: s, label: ts(`status.${s}`) }))} />
+        <FormField label={ts('statusForm.status')} htmlFor="pss-status">
+          <AdminSelect id="pss-status" value={status} onChange={setStatus} options={PO_SHIPMENT_STATUSES.map(s => ({ value: s, label: ts(`status.${s}`) }))} />
+        </FormField>
         <FormField label={ts('statusForm.location')} htmlFor="pss-location">
           <TextInput id="pss-location" value={location} onChange={e => setLocation(e.target.value)} />
         </FormField>

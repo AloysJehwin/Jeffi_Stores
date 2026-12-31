@@ -274,6 +274,17 @@ describe('Contact detail and call panel', () => {
     expect(calls.some(c => c.init?.method === 'DELETE' && c.url === '/api/admin/ecom/outreach/contacts/c1')).toBe(true)
   })
 
+  it('asks once more for a site another account paid for, with the day in words', async () => {
+    routes = {
+      'GET /api/admin/ecom/outreach/contacts/c1': () => ({ contact: contact(), calls: [], messages: [], events: [] }),
+      'DELETE /api/admin/ecom/outreach/contacts/c1': () => ({ error: 'Confirm once more', needsConfirm: true, paidUntil: '2027-01-26' }),
+    }
+    render(<ContactDetailClient contactId="c1" />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete data' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete data' }))
+    expect(await screen.findByText(/paid up to 26 Jan 2027\./)).toBeTruthy()
+  })
+
   it('reports a call that fails to load', async () => {
     routes = { 'GET /api/admin/ecom/outreach/calls/zz': () => ({ error: 'Call not found' }) }
     render(<CallPanelClient callId="zz" defaultOpen />)

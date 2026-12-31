@@ -5315,14 +5315,13 @@
         "unknown": "{fact}: জানা নেই",
         "fact": "{fact}: {value}",
         "year": "বছর {value}",
-        "month": "মাস {value}",
         "day": "দিন {value}",
         "week": "সপ্তাহ {value}",
         "fy": "{value} থেকে শুরু অর্থবর্ষ",
         "date": "তারিখ {value}",
         "time": "সময় {value}",
         "madeAt": "তৈরি: {value}",
-        "replacementOf": "{value}-এর রিপ্লেসমেন্ট"
+        "replacementOf": "যে অর্ডারের রিপ্লেসমেন্ট এটি"
       }
     },
     "signIn": {

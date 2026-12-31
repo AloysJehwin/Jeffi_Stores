@@ -7,10 +7,8 @@ import { DATE_STYLES, RESTARTS, blockText, factLetters, zonedParts, type Block, 
 import AdminSelect from '@/components/admin/AdminSelect'
 import { FormField, NumberInput, TextInput } from '@/components/admin/kit/form'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
+import IconButton from '@/components/ui/IconButton'
 import { factValues } from './samples'
-
-const iconBtn =
-  'inline-flex h-control w-control items-center justify-center rounded-md border border-border-default text-foreground-muted hover:bg-surface-muted disabled:opacity-40'
 
 const upper = (v: string, max: number) => v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, max)
 
@@ -38,17 +36,13 @@ export default function BlockRow({ block, index, count, kind, zone, disabled, on
   return (
     <li className="rounded-lg border border-border-default bg-surface p-3" aria-label={name}>
       <div className="flex items-center gap-2">
-        <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{name}</span>
-        <code dir="ltr" className="rounded bg-surface-muted px-1.5 py-0.5 font-mono text-xs text-foreground">{shown(block)}</code>
-        <button type="button" className={iconBtn} onClick={() => onMove(-1)} disabled={disabled || index === 0} aria-label={t('siteControls.numbers.moveUp')} title={t('siteControls.numbers.moveUp')}>
-          <ChevronUp className="h-4 w-4" />
-        </button>
-        <button type="button" className={iconBtn} onClick={() => onMove(1)} disabled={disabled || index === count - 1} aria-label={t('siteControls.numbers.moveDown')} title={t('siteControls.numbers.moveDown')}>
-          <ChevronDown className="h-4 w-4" />
-        </button>
-        <button type="button" className={iconBtn} onClick={onRemove} disabled={disabled} aria-label={t('siteControls.numbers.remove')} title={t('siteControls.numbers.remove')}>
-          <X className="h-4 w-4" />
-        </button>
+        <span className="min-w-0 flex-1 break-words text-sm font-medium text-foreground">{name}</span>
+        <code dir="ltr" className="shrink-0 rounded bg-surface-secondary px-1.5 py-0.5 font-mono text-xs text-foreground">{shown(block)}</code>
+        <div className="flex shrink-0 items-center gap-1">
+          <IconButton icon={ChevronUp} label={t('siteControls.numbers.moveUp')} onClick={() => onMove(-1)} disabled={disabled || index === 0} />
+          <IconButton icon={ChevronDown} label={t('siteControls.numbers.moveDown')} onClick={() => onMove(1)} disabled={disabled || index === count - 1} />
+          <IconButton icon={X} label={t('siteControls.numbers.remove')} onClick={onRemove} disabled={disabled} />
+        </div>
       </div>
       <Settings block={block} kind={kind} id={id} disabled={disabled} shown={shown} onChange={onChange} />
     </li>
@@ -64,7 +58,7 @@ function Settings({ block, kind, id, disabled, shown, onChange }: {
   onChange: (b: Block) => void
 }) {
   const t = useTranslations('admin.core')
-  const wrap = (children: React.ReactNode) => <div className="mt-3 grid gap-3 sm:grid-cols-2">{children}</div>
+  const wrap = (children: React.ReactNode) => <div className="mt-3 grid gap-4 sm:grid-cols-2">{children}</div>
   switch (block.type) {
     case 'text':
       return wrap(
@@ -86,7 +80,7 @@ function Settings({ block, kind, id, disabled, shown, onChange }: {
       )
     case 'date':
       return wrap(
-        <AdminSelect label={t('siteControls.numbers.block.date')} disabled={disabled} value={block.style}
+        <AdminSelect ariaLabel={t('siteControls.numbers.block.date')} disabled={disabled} value={block.style}
           options={DATE_STYLES.map(s => ({ value: s, label: shown({ type: 'date', style: s }) }))}
           onChange={v => onChange({ ...block, style: v as typeof block.style })} />
       )
@@ -113,9 +107,11 @@ function Settings({ block, kind, id, disabled, shown, onChange }: {
             <NumberInput id={`${id}-start`} min={1} value={block.start} disabled={disabled}
               onChange={e => onChange({ ...block, start: Math.max(1, Math.min(999999999, Math.floor(Number(e.target.value) || 1))) })} />
           </FormField>
-          <AdminSelect label={t('siteControls.numbers.restart')} disabled={disabled} value={block.restart}
-            options={RESTARTS.map(r => ({ value: r, label: t(`siteControls.numbers.restarts.${r}`) }))}
-            onChange={v => onChange({ ...block, restart: v as typeof block.restart })} />
+          <FormField label={t('siteControls.numbers.restart')} htmlFor={`${id}-restart`}>
+            <AdminSelect id={`${id}-restart`} disabled={disabled} value={block.restart}
+              options={RESTARTS.map(r => ({ value: r, label: t(`siteControls.numbers.restarts.${r}`) }))}
+              onChange={v => onChange({ ...block, restart: v as typeof block.restart })} />
+          </FormField>
         </>
       )
     case 'fact': {
