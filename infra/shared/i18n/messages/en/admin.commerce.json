@@ -4283,7 +4283,7 @@
     "leadDays": "Lead days",
     "notes": "Notes",
     "addSupplier": "Add supplier",
-    "defaultNote": "Product-level — inherited by all variants. The lowest price is highlighted; ★ marks your preferred supplier.",
+    "defaultNote": "The lowest price is highlighted; ★ marks your preferred supplier.",
     "listPrice": "List price",
     "listPriceExGst": "List price (without GST)",
     "discount": "Discount (%)",

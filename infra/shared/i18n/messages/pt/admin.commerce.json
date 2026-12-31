@@ -4283,7 +4283,7 @@
     "leadDays": "Prazo de entrega (dias)",
     "notes": "Observações",
     "addSupplier": "Adicionar fornecedor",
-    "defaultNote": "Nível do produto — herdado por todas as variantes. O menor preço fica destacado; ★ indica seu fornecedor preferencial.",
+    "defaultNote": "O menor preço fica destacado; ★ indica seu fornecedor preferencial.",
     "listPrice": "Preço de tabela",
     "listPriceExGst": "Preço de tabela (sem GST)",
     "discount": "Desconto (%)",

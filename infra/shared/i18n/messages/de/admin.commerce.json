@@ -4283,7 +4283,7 @@
     "leadDays": "Lieferzeit (Tage)",
     "notes": "Notizen",
     "addSupplier": "Lieferant hinzufügen",
-    "defaultNote": "Auf Produktebene – wird von allen Varianten übernommen. Der niedrigste Preis ist hervorgehoben; ★ kennzeichnet Ihren bevorzugten Lieferanten.",
+    "defaultNote": "Der niedrigste Preis ist hervorgehoben; ★ kennzeichnet Ihren bevorzugten Lieferanten.",
     "listPrice": "Listenpreis",
     "listPriceExGst": "Listenpreis (ohne GST)",
     "discount": "Rabatt (%)",

@@ -137,7 +137,8 @@ export default function ProductSupplierList({ suppliers, value, onChange, note, 
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
-                <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] items-start gap-3">
+                {/* Two or three to a line by the width there is, never more: a longer label then stays on one line. */}
+                <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(max(11.5rem,calc(33.333%_-_0.75rem)),1fr))] items-start gap-3">
                   <SupplierPriceFields value={row} onChange={next => update(i, next)} gstRate={gstRate} sellingPrice={Number(sellingPrice) || null} costHint={t('suppliers.catalogue.unitCostHint')} />
                   <FormField label={t('productSuppliers.moq')} htmlFor={`${id}-${i}-moq`}>
                     <NumberInput id={`${id}-${i}-moq`} step="0.01" min="0" value={row.moq || ''} onChange={e => update(i, { moq: e.target.value })} />
