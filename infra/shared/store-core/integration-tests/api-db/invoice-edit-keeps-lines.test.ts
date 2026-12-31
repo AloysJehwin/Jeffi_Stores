@@ -156,8 +156,9 @@ describe.skipIf(!API_DB_ENABLED)('an invoice keeps the rows of its lines (real D
     expect(before.vault_entitlements).toHaveLength(2)
     const [course, drill, screws] = inv.lines
     const res = await edit(inv.id, [sent({ ...course, price: 472 }), sent({ ...drill, qty: 3 }), sent({ ...screws, qty: 1 })].map(typed))
-    expect(res).toMatchObject({ status: 200, savedItemIds: inv.lines.map(l => ({ product_id: l.product_id, variant_id: null, order_item_id: l.id })) })
+    expect(res.status).toBe(200)
     expect(await hanging(inv.id)).toEqual(before)
+    expect(res.savedItemIds).toEqual(inv.lines.map(l => ({ product_id: l.product_id, variant_id: null, order_item_id: l.id })))
     expect(await linesOf(inv.id)).toEqual([
       { id: course.id, name: 'Course', qty: 1, price: 472, is_digital: true },
       { id: drill.id, name: 'Drill', qty: 3, price: 1180, is_digital: false },
