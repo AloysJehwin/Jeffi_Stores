@@ -154,17 +154,17 @@ function Product({ line, show, canEdit }: { line: ProfitLine; show: Show; canEdi
       <table className="w-full tabular-nums">
         <thead>
           <tr className="text-foreground-muted">
-            <td />
-            {!single && <th scope="col" className="ps-3 pb-1 text-end font-normal">{per}</th>}
-            <th scope="col" className="ps-3 pb-1 text-end font-normal">{t('orders.profit.total')}</th>
+            <td className="p-0" />
+            {!single && <th scope="col" className="w-20 whitespace-nowrap pb-1 pe-0 ps-3 text-end font-normal sm:w-36">{per}</th>}
+            <th scope="col" className="w-24 pb-1 pe-0 ps-3 text-end font-normal sm:w-36">{t('orders.profit.total')}</th>
           </tr>
         </thead>
         <tbody>
           {rows.map(r => (
             <tr key={r.label} className={`border-t border-border-default ${r.strong ? 'font-semibold' : ''} ${r.loss ? LOSS : 'text-foreground'}`}>
-              <th scope="row" className={`py-1.5 text-start align-baseline ${r.strong ? 'font-semibold text-foreground' : 'font-normal text-foreground-secondary'}`}>{r.label}</th>
-              {!single && <td className="whitespace-nowrap py-1.5 ps-3 text-end align-baseline"><Ltr>{show.share(r.total / line.pieces)}</Ltr></td>}
-              <td className="whitespace-nowrap py-1.5 ps-3 text-end align-baseline"><Ltr>{show.money(r.total)}</Ltr></td>
+              <th scope="row" className={`px-0 py-1.5 text-start align-baseline ${r.strong ? 'font-semibold text-foreground' : 'font-normal text-foreground-secondary'}`}>{r.label}</th>
+              {!single && <td className="whitespace-nowrap py-1.5 pe-0 ps-3 text-end align-baseline"><Ltr>{show.share(r.total / line.pieces)}</Ltr></td>}
+              <td className="whitespace-nowrap py-1.5 pe-0 ps-3 text-end align-baseline"><Ltr>{show.money(r.total)}</Ltr></td>
             </tr>
           ))}
         </tbody>
