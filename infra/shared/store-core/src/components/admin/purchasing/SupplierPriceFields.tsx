@@ -34,6 +34,7 @@ export default function SupplierPriceFields({ value, onChange, gstRate, sellingP
   gstRate?: number | null
   /** What a piece sells for, without tax. */
   sellingPrice?: number | null
+  /** What one unit of the prices is. */
   costHint?: ReactNode
   required?: boolean
 }) {
@@ -51,7 +52,7 @@ export default function SupplierPriceFields({ value, onChange, gstRate, sellingP
 
   return (
     <>
-      <FormField label={india ? t('productSuppliers.listPriceExGst') : t('productSuppliers.listPrice')} htmlFor={`${id}-list`}>
+      <FormField label={india ? t('productSuppliers.listPriceExGst') : t('productSuppliers.listPrice')} htmlFor={`${id}-list`} hint={costHint}>
         <MoneyInput id={`${id}-list`} min="0" step="any" value={value.list_price ?? ''} onChange={e => onChange(withListPrice(value, { list_price: e.target.value }))} />
       </FormField>
       <FormField label={t('productSuppliers.discount')} htmlFor={`${id}-off`} error={badDiscount ? t('productSuppliers.discountRange') : undefined}>
