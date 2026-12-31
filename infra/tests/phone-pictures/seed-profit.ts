@@ -32,8 +32,8 @@ export default async function seedProfit({ add, id, ago, day, r2 }: Helpers) {
     id: id(1210 + k), product_id: id(SCREWS), sku: `TEST-SHCS-M3-129-BLACK-${String(mm).padStart(3, '0')}`, variant_name: `M3 × ${mm}mm`, price: r2(14.21 - k * 0.79), cost_price: 0, inventory_quantity: k % 3 ? 400 : 0, is_active: true,
   })))
   await add('product_suppliers', [
-    { id: id(1221), product_id: id(SCREWS), supplier_id: id(51), unit_cost: 120, currency: 'INR', gst_inclusive: false, purchase_unit: 'pack', purchase_unit_factor: 20, is_preferred: true, is_active: true, source: 'manual' },
-    { id: id(1222), product_id: id(SCREWS), supplier_id: id(52), unit_cost: 640, currency: 'INR', gst_inclusive: false, purchase_unit: 'box', purchase_unit_factor: 100, is_preferred: false, is_active: true, source: 'price_list' },
+    { id: id(1221), product_id: id(SCREWS), supplier_id: id(51), unit_cost: 6, currency: 'INR', gst_inclusive: false, purchase_unit: 'pack', purchase_unit_factor: 20, is_preferred: true, is_active: true, source: 'manual' },
+    { id: id(1222), product_id: id(SCREWS), supplier_id: id(52), unit_cost: 6.4, currency: 'INR', gst_inclusive: false, purchase_unit: 'box', purchase_unit_factor: 100, is_preferred: false, is_active: true, source: 'price_list' },
     { id: id(1223), product_id: id(SCREWS), supplier_id: id(53), unit_cost: 9.5, currency: 'INR', gst_inclusive: false, is_preferred: false, is_active: true, source: 'manual' },
   ])
 
@@ -43,7 +43,7 @@ export default async function seedProfit({ add, id, ago, day, r2 }: Helpers) {
   await add('product_suppliers', [
     listed(1224, 52, { product_id: id(GRINDER) }, 3200, 40, { is_preferred: true, moq: 5, lead_time_days: 4 }),
     { id: id(1225), product_id: id(GRINDER), supplier_id: id(53), unit_cost: 2010, currency: 'INR', gst_inclusive: false, is_active: true, source: 'manual' },
-    listed(1226, 51, { product_id: id(SCREWS), variant_id: id(1211) }, 10.5, 42.5, { is_preferred: true }),
+    listed(1226, 51, { product_id: id(SCREWS), variant_id: id(1210) }, 10.5, 42.5, { is_preferred: true }),
     listed(1227, 53, { product_id: id(HOSE), sub_variant_id: id(HOSE_20_RED) }, 480, 35),
   ])
 

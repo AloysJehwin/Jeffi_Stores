@@ -58,13 +58,17 @@ for (const app of apps) {
   await context.route(/\/api\/admin\/tours(\?|$)/, r => (r.request().method() === 'GET' ? r.fulfill({ json: { progress: {}, autoStart: false } }) : r.continue()))
   const walks = (process.env.WALKS || app).split(',').filter(n => n === app || n.startsWith(`${app}-r`)).flatMap(n => JSON.parse(fs.readFileSync(path.join(here, 'walks', `${n}.json`), 'utf8'))).map(w => walksOf(JSON.stringify([w]))[0])
   // Names starting with "guest": nobody is signed in.
+  // Names with "-desk-": a computer's browser, for the forms a phone is sent away from.
+  const desk = await browser.newContext({ viewport: { width: 1280, height: 812 }, deviceScaleFactor: 2, hasTouch: true, userAgent: UA.replace('Linux; Android 14; Pixel 8', 'Macintosh; Intel Mac OS X 10_15_7').replace('Mobile ', ''), locale: 'en-IN', timezoneId: 'Asia/Kolkata', storageState: app === 'documents' ? undefined : `infra/tests/ui-output/${app.replace('-abroad', '')}-state.json` })
+  await desk.route(/\/api\/admin\/tours(\?|$)/, r => (r.request().method() === 'GET' ? r.fulfill({ json: { progress: {}, autoStart: false } }) : r.continue()))
   const guest = await browser.newContext({ viewport: { width: W, height: 812 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, userAgent: UA, locale: 'en-IN', timezoneId: 'Asia/Kolkata' })
   // The shop's cookie question is answered; it would cover half of every page.
-  for (const c of [context, guest]) await c.addCookies([{ name: 'jeffi_consent', value: 'v1.0.0', url: HOSTS[app] }])
+  for (const c of [context, guest, desk]) await c.addCookies([{ name: 'jeffi_consent', value: 'v1.0.0', url: HOSTS[app] }])
   // Two at a time; the portal's walks share one draft, so one by one.
-  await Promise.all((app === 'portal' ? [1] : [1, 2]).map(async () => { for (let w; (w = walks.shift()); ) all.push(...(await shoot(w.name.startsWith('guest') ? guest : context, app, w))) }))
+  await Promise.all((app === 'portal' ? [1] : [1, 2]).map(async () => { for (let w; (w = walks.shift()); ) all.push(...(await shoot(w.name.startsWith('guest') ? guest : w.name.includes('-desk-') ? desk : context, app, w))) }))
   await context.close()
   await guest.close()
+  await desk.close()
 }
 await browser.close()
 const bad = all.filter(r => r.error).length
