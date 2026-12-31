@@ -107,6 +107,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
             action: l.action,
             from: `${l.old.name} × ${l.old.quantity}${l.old.unit ? ` ${l.old.unit}` : ''}`,
             to: l.new ? `${l.new.productName} × ${l.new.quantity}${l.new.unit ? ` ${l.new.unit}` : ''}` : null,
+            packs: [l.old, l.new],
           })),
           netDiff: preview.netDiff,
           settlementType: preview.settlementType,

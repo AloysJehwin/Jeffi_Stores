@@ -353,6 +353,27 @@ describe('email.ts', () => {
       expect(html).toContain('kg')
     })
 
+    it('says how many pieces the packs of a line hold, to the staff and to the customer', async () => {
+      const kept = [
+        { id: 'l1', product_name: 'Cap screw M3 × 5mm', quantity: '4.000', unit_price: 284.2, total_price: 1136.8, buy_mode: 'unit', sell_unit: 'pack', sell_unit_factor: '20.000000' },
+        { id: 'l2', product_name: 'Drill bit', quantity: '1.000', unit_price: 500, total_price: 500, buy_mode: 'unit', sell_unit: 'box', sell_unit_factor: '1000' },
+        { id: 'l3', product_name: 'Hammer', quantity: '3.000', unit_price: 400, total_price: 1200, buy_mode: 'unit', sell_unit: null, sell_unit_factor: null },
+      ]
+      mockQueryMany.mockImplementation(async (sql: string) => (/FROM order_items oi/.test(sql) ? kept : []) as any)
+      // The checkout hands over lines without their unit: the kept ones say it.
+      const given = kept.map(({ product_name, quantity, unit_price, total_price, buy_mode }) => ({ product_name, quantity, unit_price, total_price, buy_mode }))
+      await sendNewOrderNotification(mockOrder, given, {})
+      await sendOrderConfirmationEmail('buyer@example.com', mockOrder, given)
+      const [staff, buyer] = mockSendAuditedMail.mock.calls.map(([o]) => o.html as string)
+      expect(staff).toContain('4 packs × ₹284.20')
+      expect(staff).toContain('3 × ₹400.00')
+      for (const html of [staff, buyer]) {
+        expect(html).toContain('4 packs × 20 pieces = 80 pieces')
+        expect(html).toContain('1 box = 1,000 pieces')
+        expect(html.match(/ pieces<\/span>/g)).toHaveLength(2)
+      }
+    })
+
     it('returns success result', async () => {
       const result = await sendNewOrderNotification(mockOrder, mockOrderItems, {})
       expect(result).toEqual({ success: true, messageId: 'msg-ok' })

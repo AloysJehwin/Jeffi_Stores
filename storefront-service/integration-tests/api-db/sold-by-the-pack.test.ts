@@ -521,6 +521,15 @@ describe.skipIf(!API_DB_ENABLED)('a product sold by the pack (real DB)', () => {
       return [Number(line.quantity), Number(line.unit_price), line.buy_unit, line.sold_unit, baseQty]
     }
     expect(await delivered('pay_box', 23600)).toEqual([1, 236, 'box', 'box', 10])
+    // The order mails read the pack off the kept lines, also off one that names only its unit.
+    const { linesWithPacks, packOf } = await import('@/lib/orders/pack-text')
+    const mailed = async () => {
+      const { id } = (await db.queryOne<any>('SELECT id FROM orders WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1', [USER]))!
+      return (await linesWithPacks(id, [])).map(l => [Number(packOf(l).quantity), packOf(l).unit, Number(packOf(l).factor)])
+    }
+    expect(await mailed()).toEqual([[1, 'box', 10]])
+    await db.query(`UPDATE order_items SET sold_unit = NULL, sold_unit_factor = NULL WHERE order_id = (SELECT id FROM orders WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1)`, [USER])
+    expect(await mailed()).toEqual([[1, 'box', 10]])
     await db.query('UPDATE subscriptions SET buy_unit = NULL, unit_factor = NULL, unit_price_paise = 2360, quantity = 2 WHERE id = $1', [begun.id])
     expect(await delivered('pay_piece', 4720)).toEqual([2, 23.6, null, null, 2])
   })
