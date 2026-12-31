@@ -18,6 +18,7 @@ import {
 import { customerBaseUrlForOrder, orderUrlById, orderUrlByNumber } from '@/lib/shared/customer-links'
 import { mailFor, sendStaffMail } from './recipient'
 import { moneyText } from '@/lib/orders/store-money'
+import { packWords, type PackLine } from '@/lib/orders/pack-text'
 import { getTranslator } from '@jeffi/i18n/load'
 import { unitSymbol } from '@jeffi/api-contracts/src/unit-symbol'
 
@@ -375,7 +376,8 @@ export async function sendOrderAdjustmentEmail(params: {
   customerName: string
   orderNumber: string
   orderId: string
-  changes: Array<{ action: 'switch' | 'remove' | 'quantity'; from: string; to: string | null }>
+  /** `packs`: the lines before and after, for the pieces they hold. */
+  changes: Array<{ action: 'switch' | 'remove' | 'quantity'; from: string; to: string | null; packs?: [PackLine, PackLine | null] }>
   netDiff: number
   settlementType: 'refund' | 'collect' | 'cod_adjust' | 'none'
   newTotal: number
@@ -402,11 +404,16 @@ export async function sendOrderAdjustmentEmail(params: {
           : params.unpaid && params.oldTotal != null && params.oldTotal !== params.newTotal
             ? t.markup('orderAdjustment.unpaidPays', { amount: f.money(params.newTotal), before: f.money(params.oldTotal), strong })
             : t('orderAdjustment.noChange')
+  const packs = await packWords(m.locale, f.number)
+  const held = (line?: PackLine | null) => {
+    const pieces = line && packs.pieces(line)
+    return pieces ? ` (${pieces})` : ''
+  }
   const rows = params.changes
     .map(c =>
       c.action === 'remove'
-        ? `<p style="margin:0 0 8px;"><span style="color:#ef4444;">${t('orderAdjustment.removed')}</span> ${c.from}</p>`
-        : `<p style="margin:0 0 8px;"><span style="color:#6b7280;">${c.action === 'quantity' ? t('orderAdjustment.quantity') : t('orderAdjustment.replace')}</span> ${c.from} &#8594; <strong>${c.to}</strong></p>`
+        ? `<p style="margin:0 0 8px;"><span style="color:#ef4444;">${t('orderAdjustment.removed')}</span> ${c.from}${held(c.packs?.[0])}</p>`
+        : `<p style="margin:0 0 8px;"><span style="color:#6b7280;">${c.action === 'quantity' ? t('orderAdjustment.quantity') : t('orderAdjustment.replace')}</span> ${c.from}${held(c.packs?.[0])} &#8594; <strong>${c.to}${held(c.packs?.[1])}</strong></p>`
     )
     .join('')
   const html = mailShell({
