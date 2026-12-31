@@ -10,7 +10,11 @@ vi.mock('server-only', () => ({}))
 vi.mock('@/lib/shared/db', () => ({ queryMany: vi.fn(async () => []), queryOne: vi.fn(async () => null), query: vi.fn(), withTransaction: vi.fn() }))
 vi.mock('@/lib/site/code/compile', () => ({ CodeSectionInvalid: class extends Error {}, recompileCodeSections: async (d: unknown) => d }))
 vi.mock('@/lib/site/blocks', () => ({ siteRegistry: {} }))
-vi.mock('@jeffi/site-blocks', async orig => ({ ...(await orig<object>()), validateDoc: (doc: unknown) => ({ ok: true, issues: [], doc }) }))
+// The registry is left out; what the check does to the document itself (normalizeDoc) is the real one.
+vi.mock('@jeffi/site-blocks', async orig => {
+  const real = await orig<typeof import('@jeffi/site-blocks')>()
+  return { ...real, validateDoc: (doc: Parameters<typeof real.normalizeDoc>[0]) => ({ ok: true, issues: [], doc: real.normalizeDoc(doc) }) }
+})
 vi.mock('@/lib/showcase/store', () => ({
   getShowcaseById: async () => h.site,
   publishShowcase: vi.fn(),
