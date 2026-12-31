@@ -61,6 +61,7 @@ major version. Every release ends with this comparison (`16-structure.sh`, warni
 a pull request: a line there is a change in the files that no step brings to a database that exists.
 
 A foreign key for a table with rows comes in two releases: `NOT VALID` first (new rows only, a short lock), then `VALIDATE`,
-which reads the old rows. The `2026-12-31_links_*` migrations bring the main database the ones it never got. Those in a
-`migrations/held/` folder are not loaded: they start to delete records about money or paid things together with their parent,
-or are the later check. Moving one up a folder puts it in the next release.
+which reads the old rows. The `2026-12-31_links_*` migrations bring the main database the ones it never got. A
+`migrations/held/` folder is not loaded; moving a file one folder up puts it in the next release. Waiting there:
+`links_orphans` and then `links_validate` for the release after the links, and `links_held_paid_things` until an edit of an
+invoice keeps its order lines.
