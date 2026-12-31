@@ -9,5 +9,7 @@
   {"name": "d31-list-supplier", "path": "/suppliers/00000000-0000-4000-9000-000000000052", "do": [{"wait": 4000}, {"tap": "css=[role=tab]:has-text(\"roducts\")"}, {"wait": 900}, {"type": "Grinder", "into": "css=input[placeholder=\"Search product, SKU or supplier code\"]"}, {"wait": 900}, {"shot": "catalogue"}, {"tap": "Edit"}, {"wait": 900}, {"shot": "edit"}]},
   {"name": "d31-list-supplier-desk-1280", "path": "/suppliers/00000000-0000-4000-9000-000000000052", "do": [{"wait": 4000}, {"tap": "css=[role=tab]:has-text(\"roducts\")"}, {"wait": 900}, {"type": "Grinder", "into": "css=input[placeholder=\"Search product, SKU or supplier code\"]"}, {"wait": 900}, {"shot": "catalogue"}, {"tap": "css=table button[aria-label=\"Edit\"]"}, {"wait": 900}, {"shot": "edit"}]},
   {"name": "d31-list-view", "path": "/products/00000000-0000-4000-9000-000000001201/view", "do": [{"wait": 4500}, {"tap": "Supplier Details"}, {"wait": 2500}, {"shot": "suppliers"}]},
-  {"name": "d31-list-view-1280", "path": "/products/00000000-0000-4000-9000-000000001201/view", "do": [{"wait": 4500}, {"tap": "Supplier Details"}, {"wait": 2500}, {"shot": "suppliers"}]}
+  {"name": "d31-list-view-1280", "path": "/products/00000000-0000-4000-9000-000000001201/view", "do": [{"wait": 4500}, {"tap": "Supplier Details"}, {"wait": 2500}, {"shot": "suppliers"}]},
+  {"name": "d31-number", "path": "/orders/00000000-0000-4000-9000-000000001200/view", "do": [{"wait": 3500}, {"tap": "More actions"}, {"wait": 400}, {"tap": "What this number says"}, {"wait": 1200}, {"shot": "says"}]},
+  {"name": "d31-number-1280", "path": "/orders/00000000-0000-4000-9000-000000001200/view", "do": [{"wait": 3500}, {"tap": "What this number says"}, {"wait": 1200}, {"shot": "says"}]}
 ]

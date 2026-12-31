@@ -68,7 +68,7 @@ export default async function seedProfit({ add, id, ago, day, r2 }: Helpers) {
   const net = r2(total / 1.18)
   const place = JSON.stringify({ full_name: 'Test Runner', address_line1: '4 Test Street', city: 'Bengaluru', state: 'Karnataka', country: 'India', postal_code: '560038' })
   await add('orders', [{
-    id: id(1200), order_number: 'ORD-TEST-PROFIT-1', user_id: id(33), customer_email: 'test-customer-two@example.com', customer_name: 'Test Customer Two', customer_phone: '9876500003', payment_mode: 'online', subtotal: total,
+    id: id(1200), order_number: 'ORD-1798300000000-7KQ2MA', user_id: id(33), customer_email: 'test-customer-two@example.com', customer_name: 'Test Customer Two', customer_phone: '9876500003', payment_mode: 'online', subtotal: total,
     tax_amount: r2(total - net), shipping_amount: 0, total_amount: total, taxable_amount: net, cgst_amount: r2((total - net) / 2), sgst_amount: r2((total - net) / 2), is_igst: false, shipping_address_snapshot: place, billing_address_snapshot: place,
     status: 'delivered', payment_status: 'paid', delivered_at: ago(1), created_at: ago(4),
   }])
