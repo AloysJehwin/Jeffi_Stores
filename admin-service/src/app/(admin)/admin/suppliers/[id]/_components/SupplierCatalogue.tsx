@@ -105,9 +105,13 @@ export default function SupplierCatalogue({
       render: r => (
         <div>
           {Number(r.unit_cost) > 0 ? money(r.unit_cost) : <span className="text-foreground-muted">{t('suppliers.products.noPrice')}</span>}
+          {Number(r.list_price) > 0 && (
+            <div className="text-xs text-foreground-muted">
+              {t('productSuppliers.listLess', { price: fmt.money(Number(r.list_price), { fractionDigits: 2 }), discount: fmt.number(Number(r.discount_pct) || 0) })}
+            </div>
+          )}
           <div className="text-xs text-foreground-muted">
             {[
-              Number(r.list_price) > 0 && t('productSuppliers.listLess', { price: fmt.money(Number(r.list_price), { fractionDigits: 2 }), discount: fmt.number(Number(r.discount_pct) || 0) }),
               india && (r.gst_inclusive ? t('suppliers.catalogue.inclGst') : t('suppliers.catalogue.exGst')),
               r.purchase_unit && t('suppliers.catalogue.pack', { unit: r.purchase_unit, qty: num(r.purchase_unit_factor) }),
             ].filter(Boolean).join(' · ')}

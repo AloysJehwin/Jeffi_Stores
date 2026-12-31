@@ -11,6 +11,9 @@ export interface CardCol<T> {
 /** On phones a table in a card that runs to its edges (Card `flush`) keeps the title's inset. */
 export const flushInset = 'max-md:[[data-flush]_&]:px-4'
 
+/** The search and filters above such a table keep the title's inset on every screen. */
+export const flushToolbarInset = `${flushInset} md:[[data-flush]_&]:px-5`
+
 /** One table row as a phone card: the title column on top, the rest as labelled pairs, untitled cells (actions) last. */
 export function StackedCard<T>({
   r,
