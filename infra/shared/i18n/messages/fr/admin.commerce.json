@@ -4283,7 +4283,7 @@
     "leadDays": "Délai (jours)",
     "notes": "Remarques",
     "addSupplier": "Ajouter un fournisseur",
-    "defaultNote": "Au niveau du produit — hérité par toutes les variantes. Le prix le plus bas est mis en évidence ; ★ indique votre fournisseur préféré.",
+    "defaultNote": "Le prix le plus bas est mis en évidence ; ★ indique votre fournisseur préféré.",
     "listPrice": "Prix catalogue",
     "listPriceExGst": "Prix catalogue (hors GST)",
     "discount": "Remise (%)",

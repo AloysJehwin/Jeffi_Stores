@@ -4283,7 +4283,7 @@
     "leadDays": "Waktu tunggu (hari)",
     "notes": "Catatan",
     "addSupplier": "Tambah pemasok",
-    "defaultNote": "Tingkat produk — berlaku untuk semua varian. Harga terendah disorot; ★ menandai pemasok utama Anda.",
+    "defaultNote": "Harga terendah disorot; ★ menandai pemasok utama Anda.",
     "listPrice": "Harga daftar",
     "listPriceExGst": "Harga daftar (tanpa GST)",
     "discount": "Diskon (%)",
