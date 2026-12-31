@@ -55,6 +55,17 @@ test('a CHECK that differs in casts only is the same; a key that is a unique ind
       'unique index i: is CREATE UNIQUE INDEX i ON public.t USING btree (a), our files say CREATE UNIQUE INDEX i ON public.t USING btree (a) WHERE b'])
 })
 
+test("an index's WHERE may be written with other casts, not say something else", () => {
+  const index = (name, where) => rule('index', 't', name, `CREATE INDEX ${name} ON public.t USING btree (a) WHERE ${where}`)
+  const ours = "((s)::text = ANY ((ARRAY['a'::character varying, 'b'::character varying])::text[]))"
+  assert.deepEqual(
+    texts([table('t'), index('cast', ours), index('value', ours), index('order', '((a OR b) AND c)')],
+      [table('t'), index('cast', "((s)::text = ANY (ARRAY[('a'::character varying)::text, ('b'::character varying)::text]))"),
+        index('value', "((s)::text = ANY (ARRAY[('a'::character varying)::text, ('c'::character varying)::text]))"), index('order', '(a OR (b AND c))')])
+      .map(t => t.split(':')[0]),
+    ['index value', 'index order'])
+})
+
 test('a function differs by its words, not its spacing; a trigger by being switched off', () => {
   const trigger = valid => rule('trigger', 't', 'g', 'CREATE TRIGGER g BEFORE UPDATE ON public.t FOR EACH ROW EXECUTE FUNCTION f()', valid)
   assert.deepEqual(

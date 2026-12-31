@@ -30,6 +30,10 @@ const squash = s => s.replace(/\s+/g, ' ').trim()
 const uncast = s => s?.replace(/::(text|character varying)(\[\])?/g, '')
 const plainCheck = s => squash(uncast(s).replace(/[()]/g, '')).toLowerCase()
 const unnamed = s => s.replace(/^(CREATE (?:UNIQUE )?INDEX )\S+ ON /, '$1ON ')
+// A dump and restore writes an index's WHERE anew, with other casts; only brackets around a single value go, AND and OR keep theirs.
+const unwrap = s => { const t = s.replace(/(?<!\w)\((\w+|'[^']*'|ARRAY\[[^\]]*\])\)/g, '$1'); return t === s ? s : unwrap(t) }
+const plainWhere = s => { const at = s.indexOf(' WHERE '); return at === -1 ? s : s.slice(0, at) + unwrap(uncast(s.slice(at))) }
+const plain = s => plainWhere(unnamed(squash(s)))
 
 /** Table or function name → { owner, folder }: the service whose files declare it, and where its migrations go. */
 export function ownersOf(sources) {
@@ -46,7 +50,7 @@ export function ownersOf(sources) {
 export const parse = text => text.split('\n').filter(l => l.startsWith('{')).map(l => JSON.parse(l))
 
 const shape = o => (typeof o.def === 'string' ? o.def : o.def?.sql ?? '')
-const same = (a, b) => (a.kind === 'check' ? plainCheck(shape(a)) === plainCheck(shape(b)) : unnamed(squash(shape(a))) === unnamed(squash(shape(b))))
+const same = (a, b) => (a.kind === 'check' ? plainCheck(shape(a)) === plainCheck(shape(b)) : plain(shape(a)) === plain(shape(b)))
 const group = o => (o.kind === 'unique index' ? 'key' : o.kind) // a key can stand there as a unique index of the same name
 const id = o => `${group(o)}|${o.table}|${o.name}`
 
