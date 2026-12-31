@@ -113,21 +113,21 @@ export function DraftStockPill({ draft }: { draft: any }) {
     if (total === 0) return <span className="text-xs text-foreground-muted">—</span>
     if (short === 0)
       return (
-        <span className={`${badgeCls('green')} inline-flex items-center gap-1`}>
-          <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
+        <span className={`${badgeCls('green')} inline-flex items-center gap-1 tabular-nums`}>
+          <span className="w-1.5 h-1.5 shrink-0 rounded-full bg-green-500" />
           {t('invoices.stockPill.allInStock', { total })}
         </span>
       )
     if (oos > 0)
       return (
-        <span className={`${badgeCls('red')} inline-flex items-center gap-1`}>
-          <span className="w-1.5 h-1.5 rounded-full bg-red-500" />
+        <span className={`${badgeCls('red')} inline-flex items-center gap-1 tabular-nums`}>
+          <span className="w-1.5 h-1.5 shrink-0 rounded-full bg-red-500" />
           {t('invoices.stockPill.outOfStock', { count: oos, total })}
         </span>
       )
     return (
-      <span className={`${badgeCls('amber')} inline-flex items-center gap-1`}>
-        <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+      <span className={`${badgeCls('amber')} inline-flex items-center gap-1 tabular-nums`}>
+        <span className="w-1.5 h-1.5 shrink-0 rounded-full bg-amber-500" />
         {t('invoices.stockPill.short', { count: short, total })}
       </span>
     )

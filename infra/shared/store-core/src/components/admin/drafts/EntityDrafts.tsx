@@ -18,7 +18,7 @@ export function NewDraftForm({ start, back }: { start: (fd: FormData) => Promise
     <form action={start} className="flex items-center gap-2">
       <input type="hidden" name="_back" value={back} />
       <input type="hidden" name="_new" value="1" />
-      <input name="_title" maxLength={120} aria-label={t('drafts.entity.namePlaceholder')} placeholder={t('drafts.entity.namePlaceholder')} className="control-sm w-40 min-w-0 rounded-md border border-border-secondary bg-surface px-2 text-xs" />
+      <input name="_title" maxLength={120} aria-label={t('drafts.entity.namePlaceholder')} placeholder={t('drafts.entity.namePlaceholder')} className="control-sm w-40 min-w-0 border border-border-secondary bg-surface px-2 text-xs" />
       <button type="submit" className={btn}>
         {t('drafts.entity.newDraft')}
       </button>

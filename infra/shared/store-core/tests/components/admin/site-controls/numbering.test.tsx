@@ -30,7 +30,7 @@ afterEach(() => {
 function editor(start: NumberFormat, kind: Parameters<typeof NumberEditor>[0]['kind'] = 'order', extra: Partial<Parameters<typeof NumberEditor>[0]> = {}) {
   const onSave = vi.fn()
   const onBackToBefore = vi.fn()
-  render(<NumberEditor kind={kind} start={start} zone={zone} isIndia custom={false} canWrite saving={false} onSave={onSave} onBackToBefore={onBackToBefore} {...extra} />)
+  render(<NumberEditor kind={kind} start={start} zone={zone} isIndia custom={false} canWrite saving={false} onClose={vi.fn()} onSave={onSave} onBackToBefore={onBackToBefore} {...extra} />)
   return { onSave, onBackToBefore }
 }
 
@@ -59,6 +59,14 @@ describe('Numbers tab', () => {
 })
 
 describe('the editor', () => {
+  it('is a window named after its kind, with Save in its footer', () => {
+    editor(presetsFor('order')[0].format)
+    const dialog = screen.getByRole('dialog', { name: 'Orders: how new numbers are made' })
+    expect(within(dialog).getByRole('button', { name: 'Save' }).closest('.dialog-footer')).toBeTruthy()
+    // Labels name their fields, in the kit's one label style.
+    for (const name of ['Start from', 'Add a part', 'Starts again']) expect(screen.getByText(name, { selector: 'label' }).className).toContain('text-xs')
+  })
+
   it('prints a live example and samples, and refuses a short ending without the full date with a one-tap fix', () => {
     const { onSave } = editor({ blocks: [{ type: 'text', value: 'ORD' }], separator: '-', random: { length: 4, chars: 'mixed' } })
     expect(screen.getByText(/needs the full date/)).toBeTruthy()
@@ -130,6 +138,39 @@ describe('what a number says', () => {
     expect(screen.getByText('Random part')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Open' }).getAttribute('href')).toBe('/admin/orders/o1/view')
     expect(fetchMock.mock.calls[0][0]).toBe('/api/admin/numbering/explain?n=ORD-C-K7Q2M')
+  })
+
+  it('puts each part at the start and what it says at the end, with the time in the store’s zone and words', async () => {
+    const parts = [{ type: 'text', text: 'ORD' }, { type: 'madeAt', text: '1798653075866', value: '2026-12-30T17:51:15.866Z' }, { type: 'random', text: 'X232LK' }]
+    fetchMock.mockResolvedValue(ok({ explanations: [{ kind: 'order', source: 'legacy', parts }], found: [{ kind: 'order', href: '/admin/orders/o1/view' }], names: {} }))
+    render(<NumberExplainButton number="ORD-1798653075866-X232LK" />)
+    fireEvent.click(screen.getByRole('button', { name: 'What this number says' }))
+    const made = await screen.findByText(/^Made at 30 Dec 2026, 11:21\s?pm$/i)
+    expect(screen.queryByText(/2026-12-30T/)).toBeNull()
+    const says = made.closest('dd')!
+    expect(says.className).toContain('text-end')
+    expect(says.previousElementSibling!.textContent).toBe('1798653075866')
+    expect(screen.getAllByRole('term').map(e => e.textContent)).toEqual(['ORD', '1798653075866', 'X232LK'])
+    expect(screen.getByText('Earlier numbering')).toBeTruthy()
+    // "Open" is a button-like link of its own, and leaves the window.
+    fireEvent.click(screen.getByRole('link', { name: 'Open' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('writes dates, times and months of a number as the store does', async () => {
+    const parts = [
+      { type: 'date', text: '261230', value: '2026-12-30' },
+      { type: 'date', text: '2612', value: '2026-12' },
+      { type: 'time', text: '1751', value: '17:51' },
+      { type: 'month', text: 'DEC', value: 12 },
+      { type: 'replacementOf', text: 'ORD-1767000000000-7KQ2MA', value: 'ORD-1767000000000-7KQ2MA' },
+    ]
+    fetchMock.mockResolvedValue(ok({ explanations: [{ kind: 'order', source: 'current', parts }], found: [], names: {} }))
+    render(<NumberExplainer />)
+    fireEvent.change(screen.getByLabelText('Type or paste a number'), { target: { value: 'X' } })
+    await screen.findByText('Date 30 Dec 2026')
+    const says = screen.getAllByRole('definition').map(e => e.textContent!.replace(/\s/g, ' '))
+    expect(says).toEqual(['Date 30 Dec 2026', 'Date Dec 2026', expect.stringMatching(/^Time 5:51 pm$/i), 'Month: December', 'The order it replaces'])
   })
 
   it('opens the same explanation from a detail page', async () => {

@@ -5364,14 +5364,13 @@
         "unknown": "{fact}: غير معروف",
         "fact": "{fact}: {value}",
         "year": "السنة {value}",
-        "month": "الشهر {value}",
         "day": "اليوم {value}",
         "week": "الأسبوع {value}",
         "fy": "السنة المالية التي تبدأ في {value}",
         "date": "التاريخ {value}",
         "time": "الوقت {value}",
         "madeAt": "أُنشئ: {value}",
-        "replacementOf": "بديل عن {value}"
+        "replacementOf": "الطلب الذي يحل محله"
       }
     },
     "signIn": {

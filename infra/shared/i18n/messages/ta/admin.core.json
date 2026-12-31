@@ -5315,14 +5315,13 @@
         "unknown": "{fact}: தெரியவில்லை",
         "fact": "{fact}: {value}",
         "year": "ஆண்டு {value}",
-        "month": "மாதம் {value}",
         "day": "நாள் {value}",
         "week": "வாரம் {value}",
         "fy": "{value} இல் தொடங்கும் நிதியாண்டு",
         "date": "தேதி {value}",
         "time": "நேரம் {value}",
         "madeAt": "உருவாக்கியது: {value}",
-        "replacementOf": "{value} க்கான மாற்று"
+        "replacementOf": "இது மாற்றும் ஆர்டர்"
       }
     },
     "signIn": {
