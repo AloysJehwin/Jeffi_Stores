@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { duplicateLine, parsePrefillLines, reorderLine } from '@/lib/purchasing/prefill'
+import { supplierCostSql } from '@jeffi/api-contracts/src/list-price'
 import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 
 export const dynamic = 'force-dynamic'
@@ -74,7 +75,7 @@ export async function GET(request: NextRequest) {
       if (!leaf) continue
       const ps = supplierId
         ? await queryOne<Record<string, unknown>>(
-            `SELECT unit_cost, gst_inclusive, purchase_unit, purchase_unit_factor, supplier_sku FROM product_suppliers
+            `SELECT ${supplierCostSql('ps')} AS unit_cost, gst_inclusive, purchase_unit, purchase_unit_factor, supplier_sku FROM product_suppliers ps
              WHERE product_id = $1 AND supplier_id = $4 AND is_active = TRUE
                AND variant_id IS NOT DISTINCT FROM (CASE WHEN $3::uuid IS NULL THEN $2::uuid END)
                AND sub_variant_id IS NOT DISTINCT FROM $3::uuid

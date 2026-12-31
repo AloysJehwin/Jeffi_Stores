@@ -315,6 +315,7 @@
       "costPrice": "Prix de revient (₹)",
       "costPricePlaceholder": "Votre coût d'achat / coût de revient rendu",
       "costPriceHint": "Utilisé pour la marge brute du compte de résultat — non visible par les clients",
+      "costPriceFollows": "Laissez vide pour reprendre le prix d'achat de votre fournisseur hors GST.",
       "gstRate": "Taux de GST *",
       "extraDeliveryDays": "Jours de livraison supplémentaires",
       "extraDeliveryDaysHint": "Ajoutés au délai de traitement de la zone pour chaque estimation de livraison",
@@ -4145,6 +4146,53 @@
         "noTaxRate": "Aucune taxe appliquée : aucun de vos taux ne correspond à cette adresse."
       }
     },
+    "profit": {
+      "title": "Bénéfice",
+      "expected": "Bénéfice attendu",
+      "margin": "Marge",
+      "soldForNoTax": "Vendu pour, hors taxe",
+      "cost": "Coût des marchandises",
+      "source": {
+        "receipt": "Coût d'après les lots et numéros de série vendus",
+        "price": "Coût d'après le prix d'achat",
+        "supplier": "Estimation : le coût est le prix d'un fournisseur",
+        "partEstimate": "Estimation en partie : une part du coût est le prix d'un fournisseur",
+        "mixed": "Coût d'après les lots et numéros de série vendus, et d'après le prix d'achat"
+      },
+      "counted": "{known} articles sur {total} ont un prix d'achat. Le reste n'est pas compté.",
+      "noBuyingPrice": "Pas encore de prix d'achat",
+      "addPrice": "L'ajouter",
+      "noPrice": "Pas encore de prix",
+      "boughtFrom": "Acheté chez",
+      "buyingPrice": "Prix d'achat",
+      "fromReceipt": "Prix de la réception de marchandises",
+      "estimate": "Estimation",
+      "estimateAt": "Estimation au prix de {name}",
+      "receipt": "Réception {number}",
+      "batch": "Lot {number}",
+      "serials": "Numéros de série : {list}",
+      "canBuyFrom": "Peut être acheté chez",
+      "otherCurrency": "autre devise, non comparé",
+      "delivery": "Livraison facturée",
+      "refunded": "Remboursé",
+      "costBack": "Coût des marchandises revenues en stock",
+      "courierBill": "Facture du transporteur",
+      "afterCourier": "Reste après la facture du transporteur",
+      "notCounted": "Les frais de paiement et de marketplace ne sont pas comptés.",
+      "cancelled": "La commande a été annulée, rien n'a été gagné.",
+      "returned": "Les marchandises sont revenues, rien n'a été gagné.",
+      "refundedAll": "Tout l'argent a été remboursé.",
+      "replacement": "Renvoyé gratuitement, seul le coût compte.",
+      "showDetails": "Afficher les détails",
+      "perProduct": "Bénéfice par produit",
+      "charged": "Prix sur la commande",
+      "discount": "Remise",
+      "taxInPrice": "Taxe comprise dans le prix",
+      "total": "Total",
+      "goods": "Produits, hors taxe",
+      "wholeOrder": "Toute la commande",
+      "loadFailed": "Impossible de charger le bénéfice."
+    },
     "bankProof": {
       "title": "Virement bancaire",
       "waiting": "En attente de la preuve de virement du client."
@@ -4235,7 +4283,19 @@
     "leadDays": "Délai (jours)",
     "notes": "Remarques",
     "addSupplier": "Ajouter un fournisseur",
-    "defaultNote": "Au niveau du produit — hérité par toutes les variantes. Le prix le plus bas est mis en évidence ; ★ indique votre fournisseur préféré."
+    "defaultNote": "Le prix le plus bas est mis en évidence ; ★ indique votre fournisseur préféré.",
+    "listPrice": "Prix catalogue",
+    "listPriceExGst": "Prix catalogue (hors GST)",
+    "discount": "Remise (%)",
+    "discountRange": "Entre 0 et 100",
+    "buyPriceExGst": "Prix d'achat (hors GST)",
+    "buyPriceInclGst": "Prix d'achat (GST incluse)",
+    "workedOut": "Calculé à partir du prix catalogue",
+    "withGst": "Avec {rate} % de GST",
+    "withoutGst": "Hors GST",
+    "profitAtPrice": "Bénéfice à votre prix de vente",
+    "moq": "Commande minimale (MOQ)",
+    "listLess": "Prix catalogue {price}, remise de {discount} %"
   },
   "stockMovements": {
     "title": "Mouvements de stock",
@@ -4574,7 +4634,7 @@
         "file": "Fichier de la liste de prix",
         "choose": "Choisir un fichier CSV",
         "template": "Télécharger la liste actuelle comme modèle",
-        "columns": "Colonnes : sku, supplier_sku, unit_cost, gst_inclusive, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. Chaque ligne doit contenir sku ou supplier_sku ; les nouvelles lignes doivent également contenir unit_cost.",
+        "columns": "Colonnes : sku, supplier_sku, list_price, discount_pct, unit_cost, gst_inclusive, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. Chaque ligne doit contenir sku ou supplier_sku ; les nouvelles lignes doivent également contenir unit_cost / list_price.",
         "reading": "Lecture du fichier...",
         "apply": "{count, plural, =0 {Rien à importer} one {Importer {count} modification} many {Importer {count} modifications} other {Importer {count} modifications}}",
         "done": "Liste de prix importée : {added} ajout(s), {updated} mise(s) à jour",
@@ -4603,10 +4663,10 @@
           "noMatch": "Aucun produit ne correspond à ce code fournisseur ou à ce SKU",
           "ambiguous": "Ce SKU correspond à plusieurs produits",
           "duplicate": "Le même produit figure sur une ligne précédente",
-          "noCost": "Un nouveau produit nécessite unit_cost"
+          "noCost": "Un nouveau produit nécessite unit_cost / list_price"
         },
         "abroad": {
-          "columns": "Colonnes : sku, supplier_sku, unit_cost, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. Chaque ligne doit contenir sku ou supplier_sku ; les nouvelles lignes doivent également contenir unit_cost."
+          "columns": "Colonnes : sku, supplier_sku, list_price, discount_pct, unit_cost, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. Chaque ligne doit contenir sku ou supplier_sku ; les nouvelles lignes doivent également contenir unit_cost / list_price."
         }
       }
     },

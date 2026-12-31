@@ -81,11 +81,13 @@ link AS (
 ),
 listed AS (
   SELECT l.id, l.product_id, l.variant_id, l.sub_variant_id, l.unit_cost, l.currency::text AS currency, l.gst_inclusive, l.moq,
-         l.lead_time_days, l.is_preferred, l.purchase_unit, l.purchase_unit_factor, l.effective_date, l.notes, l.supplier_sku
+         l.lead_time_days, l.is_preferred, l.purchase_unit, l.purchase_unit_factor, l.effective_date, l.notes, l.supplier_sku,
+         l.list_price, l.discount_pct
   FROM link l
   UNION ALL
   SELECT NULL::uuid, b.product_id, b.variant_id, b.sub_variant_id, b.unit_cost, b.currency, FALSE, NULL::numeric,
-         NULL::integer, FALSE, b.purchase_unit, b.purchase_unit_factor, b.order_date, NULL::text, b.supplier_sku
+         NULL::integer, FALSE, b.purchase_unit, b.purchase_unit_factor, b.order_date, NULL::text, b.supplier_sku,
+         NULL::numeric, NULL::numeric
   FROM bought b
   JOIN products p ON p.id = b.product_id
   LEFT JOIN product_sub_variants sv ON sv.id = b.sub_variant_id
@@ -322,10 +324,11 @@ ended AS (
 added AS (
   INSERT INTO product_suppliers
     (product_id, variant_id, sub_variant_id, supplier_id, unit_cost, currency, gst_inclusive, moq, lead_time_days, notes,
-     purchase_unit, purchase_unit_factor, supplier_sku, effective_date, source)
+     purchase_unit, purchase_unit_factor, supplier_sku, effective_date, source, list_price, discount_pct)
   SELECT f.product_id, f.variant_id, f.sub_variant_id, $1::uuid, COALESCE(h.unit_cost, 0), COALESCE(h.currency, public.store_currency()),
          COALESCE(h.gst_inclusive, FALSE), h.moq, h.lead_time_days, CASE WHEN h.notes NOT LIKE '${ORDER_NOTE}%' THEN h.notes END,
-         h.purchase_unit, COALESCE(h.purchase_unit_factor, 1), h.supplier_sku, COALESCE(h.effective_date, CURRENT_DATE), 'manual'
+         h.purchase_unit, COALESCE(h.purchase_unit_factor, 1), h.supplier_sku, COALESCE(h.effective_date, CURRENT_DATE), 'manual',
+         h.list_price, h.discount_pct
   FROM fresh f
   LEFT JOIN LATERAL (
     SELECT * FROM product_suppliers ps WHERE ps.supplier_id = $1 AND ${sameLeafSql('ps', 'f')}

@@ -232,6 +232,23 @@ describe('GET a shipment paper', () => {
 })
 
 describe('PoShipments outside India', () => {
+  it('puts every value of a shipment at the end of its line, the note and the times too', async () => {
+    const text = await docText('en')
+    const html = renderToStaticMarkup(PoShipments({
+        po: { status: 'partial' }, items: poData().items, token: TOKEN, text, india: true,
+        state: { shipments: [shipment({ note: 'Three cartons' })] as any, today: '2026-12-20' },
+        fmtDay: (d: string) => `day ${d}`, fmtTime: (t: string) => `time ${t}`, quantity: (n: number) => String(n),
+      }) as any)
+    const rows = [...html.matchAll(/<div class="([^"]*)"><dt class="[^"]*">([^<]*)<\/dt><dd class="([^"]*)">/g)]
+    expect(rows.length).toBeGreaterThan(3)
+    for (const [, row, , value] of rows) {
+      expect(row).toContain('justify-between')
+      expect(value).toContain('text-end')
+    }
+    expect(html).toMatch(/>Note<\/p><p class="[^"]*">Three cartons</)
+    expect(html).toMatch(/<span class="shrink-0 whitespace-nowrap[^"]*">time 2026-12-20T10:00:00Z<\/span>/)
+  })
+
   it('asks for no e-way bill and marks a shipment past its day as late', async () => {
     const text = await docText('en')
     const html = renderToStaticMarkup(PoShipments({

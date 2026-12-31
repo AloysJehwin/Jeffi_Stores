@@ -165,14 +165,14 @@ export default function SkillDetail({ id, existingSlugs, onBack, onChanged }: { 
         {skill.description && <p className="text-sm text-foreground-muted">{skill.description}</p>}
         {skill.status === 'draft' && !archived && <p className="mt-1 text-xs text-foreground-muted">{t('outreach.detail.draftNote')}</p>}
         {d.builtinNewer && !archived && (
-          <p className="mt-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-700">
-            {t('outreach.detail.builtinNewer', { builtin: d.builtinNewer.builtin ?? '', current: d.builtinNewer.current ?? '' })}
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/40 bg-amber-500/5 px-4 py-3 text-sm text-foreground">
+            <p className="min-w-0 flex-1 basis-60 break-words">{t('outreach.detail.builtinNewer', { builtin: d.builtinNewer.builtin ?? '', current: d.builtinNewer.current ?? '' })}</p>
             {canWrite && (
-              <button type="button" className="ms-2 font-medium underline" onClick={() => { setDraft(d.builtinNewer!.content); setAdding(true); setTab('overview') }}>
+              <button type="button" className={btnGhost} onClick={() => { setDraft(d.builtinNewer!.content); setAdding(true); setTab('overview') }}>
                 {t('outreach.detail.takeBuiltin')}
               </button>
             )}
-          </p>
+          </div>
         )}
       </Card>
       <ConfirmDialog

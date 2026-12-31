@@ -73,8 +73,8 @@ export function mergeCatalog(
 }
 
 /** `admin.orders` content as { admin: { orders: content } }. */
-export function nestNamespace(namespace: string, content: Messages): Messages {
-  return namespace.split('.').reduceRight<Messages>((inner, part) => ({ [part]: inner }), content)
+export function nestNamespace(namespace: string, content: Messages | string): Messages {
+  return namespace.split('.').reduceRight<Messages | string>((inner, part) => ({ [part]: inner }), content) as Messages
 }
 
 export function mergeTrees(base: Messages, over: Messages): Messages {
@@ -86,10 +86,10 @@ export function mergeTrees(base: Messages, over: Messages): Messages {
   return out
 }
 
-/** Only the named namespaces of a loaded tree, in the same shape. */
+/** Only the named parts of a loaded tree (a catalog, a group in it, or one text), in the same shape. */
 export function pickNamespaces(messages: Messages, namespaces: readonly string[]): Messages {
   return [...new Set(namespaces)].reduce<Messages>((out, namespace) => {
     const content = namespace.split('.').reduce<Messages | string | undefined>((node, part) => (isTree(node) ? node[part] : undefined), messages)
-    return isTree(content) ? mergeTrees(out, nestNamespace(namespace, content)) : out
+    return content === undefined ? out : mergeTrees(out, nestNamespace(namespace, content))
   }, {})
 }

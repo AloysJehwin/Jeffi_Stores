@@ -577,17 +577,17 @@ describe('GET /api/admin/suggest', () => {
     const item = data.items[0]
     expect(item.label).toBe('Wrench')
     expect(item.sublabel).toBe('WR-1')
-    expect(readPoSuggestion(item.id)).toEqual({ product_id: 'p2', variant_id: '', sub_variant_id: '', tax_rate: '12', hsn_code: '', mrp: 0, sell_unit_dimension: '', sell_unit_label: '' })
+    expect(readPoSuggestion(item.id)).toEqual({ product_id: 'p2', variant_id: '', sub_variant_id: '', tax_rate: '12', hsn_code: '', mrp: 0, sell_unit_dimension: '', sell_price: null, sell_unit_label: '' })
   })
 
   it('po_line_items: a sub-option comes with its own id beside the option it belongs to', async () => {
     mockAuth.mockResolvedValue(admin as any)
     mockQueryMany.mockResolvedValue([
-      { product_id: 'p2', variant_id: 'v2', sub_variant_id: 's2', name: 'Notebook', variant_name: 'Red', sub_variant_name: 'Ruled', sku: 'NB-RED-R', base_price: 80, mrp: 100, gst_percentage: 18, hsn_code: '4820', sell_unit_label: 'Box | 10', sell_unit_dimension: 'count' },
+      { product_id: 'p2', variant_id: 'v2', sub_variant_id: 's2', name: 'Notebook', variant_name: 'Red', sub_variant_name: 'Ruled', sku: 'NB-RED-R', base_price: 80, mrp: 100, gst_percentage: 18, hsn_code: '4820', sell_unit_label: 'Box | 10', sell_unit_dimension: 'count', sell_price: '67.80' },
     ])
     const [item] = (await (await GET(makeGet({ q: 'notebook', type: 'po_line_items' }))).json()).items
     expect(item.label).toBe('Notebook — Red — Ruled')
-    expect(readPoSuggestion(item.id)).toEqual({ product_id: 'p2', variant_id: 'v2', sub_variant_id: 's2', tax_rate: '18', hsn_code: '4820', mrp: 100, sell_unit_dimension: 'count', sell_unit_label: 'Box | 10' })
+    expect(readPoSuggestion(item.id)).toEqual({ product_id: 'p2', variant_id: 'v2', sub_variant_id: 's2', tax_rate: '18', hsn_code: '4820', mrp: 100, sell_unit_dimension: 'count', sell_price: 67.8, sell_unit_label: 'Box | 10' })
     expect(String(mockQueryMany.mock.calls[0][0])).toContain('pv.id AS variant_id, ps.id AS sub_variant_id')
   })
 

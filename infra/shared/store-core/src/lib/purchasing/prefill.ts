@@ -187,13 +187,14 @@ export const poSuggestionId = (r: {
   mrp: number | string | null
   sell_unit_dimension?: string | null
   sell_unit_label?: string | null
+  sell_price?: number | string | null
 }) =>
-  [r.product_id, r.variant_id, r.sub_variant_id, r.gst_percentage, r.hsn_code, r.mrp, r.sell_unit_dimension, r.sell_unit_label]
+  [r.product_id, r.variant_id, r.sub_variant_id, r.gst_percentage, r.hsn_code, r.mrp, r.sell_unit_dimension, r.sell_price, r.sell_unit_label]
     .map(str)
     .join('|')
 
 export function readPoSuggestion(id: string) {
-  const [product_id, variant_id = '', sub_variant_id = '', gst = '', hsn_code = '', mrp = '', sell_unit_dimension = '', ...label] = id.split('|')
+  const [product_id, variant_id = '', sub_variant_id = '', gst = '', hsn_code = '', mrp = '', sell_unit_dimension = '', sell_price = '', ...label] = id.split('|')
   return {
     product_id,
     variant_id,
@@ -202,6 +203,7 @@ export function readPoSuggestion(id: string) {
     hsn_code,
     mrp: num(mrp),
     sell_unit_dimension,
+    sell_price: num(sell_price) || null,
     sell_unit_label: label.join('|'),
   }
 }

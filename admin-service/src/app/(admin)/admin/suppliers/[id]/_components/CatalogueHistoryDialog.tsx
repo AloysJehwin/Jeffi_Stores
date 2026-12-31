@@ -12,7 +12,7 @@ import { DataTable, type DataCol } from '@/components/admin/kit/data-table'
 import { ap } from '@/lib/shared/admin-path'
 import type { CatalogueLink } from './CatalogueLinkDialog'
 
-type Price = { id: string; unit_cost: string; gst_inclusive: boolean; effective_date: string | null; is_active: boolean; notes: string | null; purchase_unit: string | null; purchase_unit_factor: string | null }
+type Price = { id: string; unit_cost: string; list_price: string | null; discount_pct: string | null; gst_inclusive: boolean; effective_date: string | null; is_active: boolean; notes: string | null; purchase_unit: string | null; purchase_unit_factor: string | null }
 type Purchase = { po_id: string; po_number: string; order_date: string | null; status: string; quantity: string; unit_cost: string; purchase_unit: string | null; purchase_unit_factor: string | null }
 
 /** A catalogue line's prices over time with this supplier, and its last purchase orders from them. */
@@ -54,6 +54,7 @@ export default function CatalogueHistoryDialog({ supplierId, link, onClose }: { 
         <span className="tabular-nums">
           {price(p.unit_cost)}
           {india && <span className="ms-1 text-xs text-foreground-muted">{p.gst_inclusive ? t('suppliers.catalogue.inclGst') : t('suppliers.catalogue.exGst')}</span>}
+          {Number(p.list_price) > 0 && <span className="block text-xs text-foreground-muted">{t('productSuppliers.listLess', { price: price(p.list_price!), discount: fmt.number(Number(p.discount_pct) || 0) })}</span>}
         </span>
       ),
     },

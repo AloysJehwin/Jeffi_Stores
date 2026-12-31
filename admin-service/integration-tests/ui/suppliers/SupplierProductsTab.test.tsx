@@ -13,6 +13,7 @@ vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), use
 const confirm = vi.fn()
 vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => confirm }))
 
+import CatalogueLinkDialog, { type CatalogueLink } from '@admin/app/(admin)/admin/suppliers/[id]/_components/CatalogueLinkDialog'
 import SupplierProductsTab from '@admin/app/(admin)/admin/suppliers/[id]/_components/SupplierProductsTab'
 
 const API = '/api/admin/suppliers/s1/products'
@@ -61,6 +62,29 @@ beforeEach(() => {
   confirm.mockResolvedValue(true)
   fetchMock.mockImplementation(async (url: string, init?: any) => route(url, init))
   vi.stubGlobal('fetch', fetchMock)
+})
+
+describe('the price window of one product', () => {
+  const link = (over: Partial<CatalogueLink> = {}): CatalogueLink => ({
+    id: 'c1', product_id: 'p1', product_name: 'Grinder', variant_id: null, variant_name: null, sub_variant_id: null, sub_variant_name: null, sku: 'G-1', supplier_sku: null,
+    unit_cost: 1920, list_price: 3200, discount_pct: 40, gst: 18, sell_price: 2500, gst_inclusive: false, purchase_unit: null, purchase_unit_factor: 1, moq: null,
+    lead_time_days: null, is_preferred: true, notes: null, stock: 4, effective_date: null, ...over,
+  })
+  const open = (l: CatalogueLink) => render(asAdmin(<CatalogueLinkDialog supplierId="s1" link={l} open onClose={() => {}} onSaved={() => {}} />))
+
+  it('says what the product earns at its selling price, and follows the discount', () => {
+    open(link())
+    const earns = () => screen.getByText('Profit at your selling price').closest('div')!.textContent
+    expect(earns()).toMatch(/580\.00.*23\.2%/)
+    fireEvent.change(screen.getByLabelText(/Discount/), { target: { value: '50' } })
+    expect(earns()).toMatch(/900\.00.*36%/)
+  })
+
+  it('leaves that line out while the product has no selling price', () => {
+    open(link({ sell_price: null }))
+    expect(screen.getByText('With 18% GST')).toBeInTheDocument()
+    expect(screen.queryByText('Profit at your selling price')).not.toBeInTheDocument()
+  })
 })
 
 describe("the supplier's products, many at once", () => {

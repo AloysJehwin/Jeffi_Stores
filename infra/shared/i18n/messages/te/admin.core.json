@@ -5315,14 +5315,13 @@
         "unknown": "{fact}: తెలియదు",
         "fact": "{fact}: {value}",
         "year": "సంవత్సరం {value}",
-        "month": "నెల {value}",
         "day": "రోజు {value}",
         "week": "వారం {value}",
         "fy": "{value} నుంచి ప్రారంభమయ్యే ఆర్థిక సంవత్సరం",
         "date": "తేదీ {value}",
         "time": "సమయం {value}",
         "madeAt": "సృష్టించినది: {value}",
-        "replacementOf": "{value} కు రీప్లేస్‌మెంట్"
+        "replacementOf": "ఇది రీప్లేస్ చేసే ఆర్డర్"
       }
     },
     "signIn": {

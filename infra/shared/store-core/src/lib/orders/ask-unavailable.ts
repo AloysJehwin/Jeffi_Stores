@@ -7,6 +7,8 @@ import { askAboutOrder } from '@/lib/replies/ask'
 import { whatsappTemplateApproved } from '@/lib/messaging/library'
 import { sendItemUnavailableWhatsApp } from '@/lib/shared/whatsapp'
 import { mailFor } from '@/lib/email/recipient'
+import { packOf, packWords } from './pack-text'
+import { orderItemFactorSql, orderItemUnitSql } from './unit-conversion'
 
 // One item in an order can't be supplied: ask the customer what they'd like, by email and (once Meta has
 // approved the template) WhatsApp. Their reply (refund it, an alternative, wait, cancel) is read against
@@ -22,7 +24,7 @@ export async function askAboutUnavailableItem(
     `SELECT o.id, o.order_number, o.status, o.user_id, COALESCE(NULLIF(u.email, ''), o.customer_email) AS email,
             COALESCE(NULLIF(u.phone, ''), o.customer_phone) AS phone,
             COALESCE(NULLIF(trim(concat_ws(' ', u.first_name, u.last_name)), ''), o.customer_name) AS name,
-            oi.product_name, oi.variant_name, oi.quantity
+            oi.product_name, oi.variant_name, oi.quantity, ${orderItemUnitSql('oi')} AS sell_unit, ${orderItemFactorSql('oi')} AS sell_unit_factor
        FROM orders o JOIN order_items oi ON oi.order_id = o.id AND oi.id = $2 LEFT JOIN users u ON u.id = o.user_id
       WHERE o.id = $1`,
     [orderId, itemId]
@@ -37,8 +39,10 @@ export async function askAboutUnavailableItem(
   const item = v && !String(o.product_name || '').toLowerCase().includes(v.toLowerCase()) ? `${o.product_name} (${v})` : String(o.product_name || '')
   const [brand, from, link] = await Promise.all([currentBrandNameAsync(), customerMailFromAsync(), orderUrlById(orderId)])
   // The customer's email, in their language.
+  const theirs = () => mailFor('email.askUnavailable', { kind: 'customer', userId: o.user_id, email: o.email })
   const write = async () => {
-    const m = await mailFor('email.askUnavailable', { kind: 'customer', userId: o.user_id, email: o.email })
+    const m = await theirs()
+    const packs = (await packWords(m.locale, m.f.number)).sum(packOf(o))
     const strong = (c: string) => `<strong>${c}</strong>`
     const url = link ? await m.url(link) : ''
     const html = mailShell({
@@ -48,7 +52,7 @@ export async function askAboutUnavailableItem(
       title: m.t('title'),
       content: `
       <p>${o.name ? m.t('greeting', { name: escapeHtml(o.name) }) : m.t('greetingNoName')}</p>
-      <p>${m.t.markup('outOfStock', { item: escapeHtml(item), quantity: Number(o.quantity), number: escapeHtml(o.order_number), strong })}</p>
+      <p>${m.t.markup('outOfStock', { item: escapeHtml(packs ? `${item} (${packs})` : item), quantity: Number(o.quantity), number: escapeHtml(o.order_number), strong })}</p>
       <p>${m.t('question')}</p>
       <ul>
         <li>${m.t.markup('optionRefund', { strong })}</li>
@@ -79,7 +83,10 @@ export async function askAboutUnavailableItem(
     sends.push([
       'whatsapp',
       async () => {
-        if (!(await sendItemUnavailableWhatsApp({ phone: o.phone, orderNumber: o.order_number, item: `${item} × ${Number(o.quantity)}` })))
+        const m = await theirs()
+        const words = await packWords(m.locale, m.f.number)
+        const quantity = words.amount(packOf(o)) ? `${words.amount(packOf(o))} (${words.pieces(packOf(o))})` : Number(o.quantity)
+        if (!(await sendItemUnavailableWhatsApp({ phone: o.phone, orderNumber: o.order_number, item: `${item} × ${quantity}` })))
           throw new Error('WhatsApp not sent')
       },
     ])

@@ -135,6 +135,7 @@
       "costPrice": "కొనుగోలు ధర (₹)",
       "costPricePlaceholder": "మీ కొనుగోలు / ల్యాండెడ్ ఖర్చు",
       "costPriceHint": "P&L గ్రాస్ మార్జిన్ కోసం వాడతారు — కస్టమర్లకు కనిపించదు",
+      "costPriceFollows": "ఖాళీగా వదిలితే సప్లయర్ GST లేని కొనుగోలు ధర తీసుకోబడుతుంది.",
       "gstRate": "GST రేటు *",
       "extraDeliveryDays": "అదనపు డెలివరీ రోజులు",
       "extraDeliveryDaysHint": "ప్రతి డెలివరీ అంచనాలో జోన్ TATకి అదనంగా కలుపుతారు",
@@ -3959,6 +3960,53 @@
         "noTaxRate": "పన్ను వసూలు చేయలేదు: మీ రేట్లలో ఏదీ ఈ చిరునామాకు వర్తించదు."
       }
     },
+    "profit": {
+      "title": "లాభం",
+      "expected": "ఆశించిన లాభం",
+      "margin": "మార్జిన్",
+      "soldForNoTax": "అమ్మిన మొత్తం, పన్ను లేకుండా",
+      "cost": "సరుకు ఖర్చు",
+      "source": {
+        "receipt": "అమ్మిన బ్యాచ్‌లు, సీరియల్ నంబర్ల నుండి ఖర్చు",
+        "price": "కొనుగోలు ధర నుండి ఖర్చు",
+        "supplier": "అంచనా: ఖర్చుగా ఒక సరఫరాదారు ధర తీసుకున్నాం",
+        "partEstimate": "కొంత అంచనా: ఆ భాగానికి సరఫరాదారు ధర తీసుకున్నాం",
+        "mixed": "అమ్మిన బ్యాచ్‌లు, సీరియల్ నంబర్లు, కొనుగోలు ధర నుండి ఖర్చు"
+      },
+      "counted": "{total} ఐటెమ్‌లలో {known} ఐటెమ్‌లకు కొనుగోలు ధర ఉంది. మిగతావి లెక్కలో లేవు.",
+      "noBuyingPrice": "ఇంకా కొనుగోలు ధర లేదు",
+      "addPrice": "జోడించండి",
+      "noPrice": "ఇంకా ధర లేదు",
+      "boughtFrom": "ఇక్కడ కొన్నారు",
+      "buyingPrice": "కొనుగోలు ధర",
+      "fromReceipt": "సరుకు రసీదులోని ధర",
+      "estimate": "అంచనా",
+      "estimateAt": "{name} ధరతో అంచనా",
+      "receipt": "సరుకు రసీదు {number}",
+      "batch": "బ్యాచ్ {number}",
+      "serials": "సీరియల్ నంబర్లు: {list}",
+      "canBuyFrom": "ఇక్కడ కొనవచ్చు",
+      "otherCurrency": "వేరే కరెన్సీ, పోల్చలేదు",
+      "delivery": "తీసుకున్న డెలివరీ ఛార్జీ",
+      "refunded": "రీఫండ్ చేసినది",
+      "costBack": "స్టాక్‌లోకి తిరిగి వచ్చిన సరుకు ఖర్చు",
+      "courierBill": "కొరియర్ బిల్లు",
+      "afterCourier": "కొరియర్ బిల్లు తర్వాత మిగిలేది",
+      "notCounted": "చెల్లింపు, మార్కెట్‌ప్లేస్ ఫీజులు లెక్కలో లేవు.",
+      "cancelled": "ఆర్డర్ రద్దయింది, కాబట్టి లాభం లేదు.",
+      "returned": "సరుకు తిరిగి వచ్చింది, కాబట్టి లాభం లేదు.",
+      "refundedAll": "మొత్తం డబ్బు రీఫండ్ చేశారు.",
+      "replacement": "ఉచితంగా మళ్లీ పంపారు, కాబట్టి ఖర్చు మాత్రమే లెక్కలోకి వస్తుంది.",
+      "showDetails": "వివరాలు చూపండి",
+      "perProduct": "ప్రతి ఉత్పత్తి లాభం",
+      "charged": "ఆర్డర్‌లోని ధర",
+      "discount": "తగ్గింపు",
+      "taxInPrice": "ధరలోని పన్ను",
+      "total": "మొత్తం",
+      "goods": "ఉత్పత్తులు, పన్ను లేకుండా",
+      "wholeOrder": "మొత్తం ఆర్డర్",
+      "loadFailed": "లాభాన్ని లోడ్ చేయలేకపోయాం."
+    },
     "bankProof": {
       "title": "బ్యాంక్ బదిలీ",
       "waiting": "కస్టమర్ బదిలీ రుజువు పంపే వరకు వేచి ఉన్నాం."
@@ -4049,7 +4097,19 @@
     "leadDays": "లీడ్ రోజులు",
     "notes": "గమనికలు",
     "addSupplier": "సరఫరాదారుని జోడించండి",
-    "defaultNote": "ప్రోడక్ట్ స్థాయిలో — అన్ని వేరియంట్‌లకు వర్తిస్తుంది. తక్కువ ధర హైలైట్ అవుతుంది; ★ మీ ప్రాధాన్య సరఫరాదారుని చూపుతుంది."
+    "defaultNote": "తక్కువ ధర హైలైట్ అవుతుంది; ★ మీ ప్రాధాన్య సరఫరాదారుని చూపుతుంది.",
+    "listPrice": "లిస్ట్ ధర",
+    "listPriceExGst": "లిస్ట్ ధర (GST లేకుండా)",
+    "discount": "తగ్గింపు (%)",
+    "discountRange": "0 నుండి 100 మధ్య",
+    "buyPriceExGst": "కొనుగోలు ధర (GST లేకుండా)",
+    "buyPriceInclGst": "కొనుగోలు ధర (GSTతో)",
+    "workedOut": "లిస్ట్ ధర నుండి లెక్కించబడింది",
+    "withGst": "{rate}% GSTతో",
+    "withoutGst": "GST లేకుండా",
+    "profitAtPrice": "మీ అమ్మకపు ధర వద్ద లాభం",
+    "moq": "కనీస ఆర్డర్ (MOQ)",
+    "listLess": "లిస్ట్ ధర {price}, {discount}% తగ్గింపు"
   },
   "stockMovements": {
     "title": "స్టాక్ కదలికలు",
@@ -4388,7 +4448,7 @@
         "file": "ధరల జాబితా ఫైల్",
         "choose": "CSV ఎంచుకోండి",
         "template": "ప్రస్తుత జాబితాను టెంప్లేట్‌గా డౌన్‌లోడ్ చేయండి",
-        "columns": "కాలమ్‌లు: sku, supplier_sku, unit_cost, gst_inclusive, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. ప్రతి లైన్‌కు sku లేదా supplier_sku కావాలి; కొత్త లైన్లకు unit_cost కూడా కావాలి.",
+        "columns": "కాలమ్‌లు: sku, supplier_sku, list_price, discount_pct, unit_cost, gst_inclusive, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. ప్రతి లైన్‌కు sku లేదా supplier_sku కావాలి; కొత్త లైన్లకు unit_cost / list_price కూడా కావాలి.",
         "reading": "ఫైల్ చదువుతున్నాం...",
         "apply": "{count, plural, =0 {ఇంపోర్ట్ చేయడానికి ఏమీ లేదు} one {{count} మార్పును ఇంపోర్ట్ చేయండి} other {{count} మార్పులను ఇంపోర్ట్ చేయండి}}",
         "done": "ధరల జాబితా ఇంపోర్ట్ అయింది: {added} జోడించాం, {updated} అప్‌డేట్ చేశాం",
@@ -4417,10 +4477,10 @@
           "noMatch": "ఈ సరఫరాదారు కోడ్ లేదా SKU ఉన్న ప్రోడక్ట్ ఏదీ లేదు",
           "ambiguous": "ఈ SKU ఒకటి కంటే ఎక్కువ ప్రోడక్ట్‌లకు సరిపోతుంది",
           "duplicate": "ఇదే ప్రోడక్ట్ ముందటి లైన్‌లో ఉంది",
-          "noCost": "కొత్త ప్రోడక్ట్‌కు unit_cost కావాలి"
+          "noCost": "కొత్త ప్రోడక్ట్‌కు unit_cost / list_price కావాలి"
         },
         "abroad": {
-          "columns": "కాలమ్‌లు: sku, supplier_sku, unit_cost, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. ప్రతి లైన్‌కు sku లేదా supplier_sku కావాలి; కొత్త లైన్లకు unit_cost కూడా కావాలి."
+          "columns": "కాలమ్‌లు: sku, supplier_sku, list_price, discount_pct, unit_cost, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. ప్రతి లైన్‌కు sku లేదా supplier_sku కావాలి; కొత్త లైన్లకు unit_cost / list_price కూడా కావాలి."
         }
       }
     },

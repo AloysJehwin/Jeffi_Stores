@@ -5315,14 +5315,13 @@
         "unknown": "{fact}: ತಿಳಿದಿಲ್ಲ",
         "fact": "{fact}: {value}",
         "year": "ವರ್ಷ {value}",
-        "month": "ತಿಂಗಳು {value}",
         "day": "ದಿನ {value}",
         "week": "ವಾರ {value}",
         "fy": "{value} ರಿಂದ ಆರಂಭವಾಗುವ ಹಣಕಾಸು ವರ್ಷ",
         "date": "ದಿನಾಂಕ {value}",
         "time": "ಸಮಯ {value}",
         "madeAt": "ರಚಿಸಿದ್ದು: {value}",
-        "replacementOf": "{value} ರ ಬದಲಿ"
+        "replacementOf": "ಇದು ಬದಲಿಸುವ ಆರ್ಡರ್"
       }
     },
     "signIn": {

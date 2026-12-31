@@ -315,6 +315,7 @@
       "costPrice": "Harga Pokok (₹)",
       "costPricePlaceholder": "Biaya pembelian / biaya hingga tiba Anda",
       "costPriceHint": "Digunakan untuk margin kotor laba rugi — tidak ditampilkan kepada pelanggan",
+      "costPriceFollows": "Kosongkan untuk memakai harga beli pemasok tanpa GST.",
       "gstRate": "Tarif GST *",
       "extraDeliveryDays": "Hari Pengantaran Tambahan",
       "extraDeliveryDaysHint": "Ditambahkan di atas TAT zona untuk setiap estimasi pengantaran",
@@ -4145,6 +4146,53 @@
         "noTaxRate": "Tidak ada pajak yang dikenakan: tidak ada tarif Anda yang sesuai dengan alamat ini."
       }
     },
+    "profit": {
+      "title": "Laba",
+      "expected": "Perkiraan laba",
+      "margin": "Margin",
+      "soldForNoTax": "Terjual seharga, tanpa pajak",
+      "cost": "Biaya barang",
+      "source": {
+        "receipt": "Biaya dari batch dan nomor seri yang terjual",
+        "price": "Biaya dari harga beli",
+        "supplier": "Perkiraan: biayanya adalah harga pemasok",
+        "partEstimate": "Sebagian perkiraan: sebagian biaya adalah harga pemasok",
+        "mixed": "Biaya dari batch dan nomor seri yang terjual, dan dari harga beli"
+      },
+      "counted": "{known} dari {total} barang punya harga beli. Sisanya tidak dihitung.",
+      "noBuyingPrice": "Belum ada harga beli",
+      "addPrice": "Tambahkan",
+      "noPrice": "Belum ada harga",
+      "boughtFrom": "Dibeli dari",
+      "buyingPrice": "Harga beli",
+      "fromReceipt": "Harga di penerimaan barang",
+      "estimate": "Perkiraan",
+      "estimateAt": "Perkiraan dengan harga {name}",
+      "receipt": "Penerimaan {number}",
+      "batch": "Batch {number}",
+      "serials": "Nomor seri: {list}",
+      "canBuyFrom": "Bisa dibeli dari",
+      "otherCurrency": "mata uang lain, tidak dibandingkan",
+      "delivery": "Ongkir yang ditagih",
+      "refunded": "Dana dikembalikan",
+      "costBack": "Biaya barang yang kembali ke stok",
+      "courierBill": "Tagihan kurir",
+      "afterCourier": "Sisa setelah tagihan kurir",
+      "notCounted": "Biaya pembayaran dan marketplace tidak dihitung.",
+      "cancelled": "Pesanan dibatalkan, jadi tidak ada laba.",
+      "returned": "Barang kembali, jadi tidak ada laba.",
+      "refundedAll": "Semua uang sudah dikembalikan.",
+      "replacement": "Dikirim ulang gratis, jadi hanya biayanya yang dihitung.",
+      "showDetails": "Tampilkan detail",
+      "perProduct": "Laba per produk",
+      "charged": "Harga di pesanan",
+      "discount": "Diskon",
+      "taxInPrice": "Pajak dalam harga",
+      "total": "Total",
+      "goods": "Produk, tanpa pajak",
+      "wholeOrder": "Seluruh pesanan",
+      "loadFailed": "Laba tidak bisa dimuat."
+    },
     "bankProof": {
       "title": "Transfer bank",
       "waiting": "Menunggu pelanggan mengirimkan bukti transfer."
@@ -4235,7 +4283,19 @@
     "leadDays": "Waktu tunggu (hari)",
     "notes": "Catatan",
     "addSupplier": "Tambah pemasok",
-    "defaultNote": "Tingkat produk — berlaku untuk semua varian. Harga terendah disorot; ★ menandai pemasok utama Anda."
+    "defaultNote": "Harga terendah disorot; ★ menandai pemasok utama Anda.",
+    "listPrice": "Harga daftar",
+    "listPriceExGst": "Harga daftar (tanpa GST)",
+    "discount": "Diskon (%)",
+    "discountRange": "Antara 0 dan 100",
+    "buyPriceExGst": "Harga beli (tanpa GST)",
+    "buyPriceInclGst": "Harga beli (dengan GST)",
+    "workedOut": "Dihitung dari harga daftar",
+    "withGst": "Dengan GST {rate}%",
+    "withoutGst": "Tanpa GST",
+    "profitAtPrice": "Laba pada harga jual Anda",
+    "moq": "Pesanan minimum (MOQ)",
+    "listLess": "Harga daftar {price}, diskon {discount}%"
   },
   "stockMovements": {
     "title": "Pergerakan Stok",
@@ -4574,7 +4634,7 @@
         "file": "File daftar harga",
         "choose": "Pilih CSV",
         "template": "Unduh daftar saat ini sebagai templat",
-        "columns": "Kolom: sku, supplier_sku, unit_cost, gst_inclusive, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. Setiap baris memerlukan sku atau supplier_sku; baris baru juga memerlukan unit_cost.",
+        "columns": "Kolom: sku, supplier_sku, list_price, discount_pct, unit_cost, gst_inclusive, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. Setiap baris memerlukan sku atau supplier_sku; baris baru juga memerlukan unit_cost / list_price.",
         "reading": "Membaca file...",
         "apply": "{count, plural, =0 {Tidak ada yang perlu diimpor} other {Impor {count} perubahan}}",
         "done": "Daftar harga berhasil diimpor: {added} ditambahkan, {updated} diperbarui",
@@ -4603,10 +4663,10 @@
           "noMatch": "Tidak ada produk dengan kode pemasok atau SKU ini",
           "ambiguous": "SKU ini cocok dengan lebih dari satu produk",
           "duplicate": "Produk yang sama sudah ada di baris sebelumnya",
-          "noCost": "Produk baru memerlukan unit_cost"
+          "noCost": "Produk baru memerlukan unit_cost / list_price"
         },
         "abroad": {
-          "columns": "Kolom: sku, supplier_sku, unit_cost, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. Setiap baris memerlukan sku atau supplier_sku; baris baru juga memerlukan unit_cost."
+          "columns": "Kolom: sku, supplier_sku, list_price, discount_pct, unit_cost, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. Setiap baris memerlukan sku atau supplier_sku; baris baru juga memerlukan unit_cost / list_price."
         }
       }
     },

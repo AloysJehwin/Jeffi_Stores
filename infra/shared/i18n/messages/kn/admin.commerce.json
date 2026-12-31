@@ -135,6 +135,7 @@
       "costPrice": "ಖರೀದಿ ಬೆಲೆ (₹)",
       "costPricePlaceholder": "ನಿಮ್ಮ ಖರೀದಿ / ಲ್ಯಾಂಡೆಡ್ ವೆಚ್ಚ",
       "costPriceHint": "P&L ಒಟ್ಟು ಲಾಭಾಂಶಕ್ಕೆ ಬಳಕೆ — ಗ್ರಾಹಕರಿಗೆ ತೋರಿಸುವುದಿಲ್ಲ",
+      "costPriceFollows": "ಖಾಲಿ ಬಿಟ್ಟರೆ ಸಪ್ಲೈಯರ್‌ನ GST ಇಲ್ಲದ ಖರೀದಿ ಬೆಲೆಯನ್ನು ಬಳಸಲಾಗುತ್ತದೆ.",
       "gstRate": "GST ದರ *",
       "extraDeliveryDays": "ಹೆಚ್ಚುವರಿ ಡೆಲಿವರಿ ದಿನಗಳು",
       "extraDeliveryDaysHint": "ಪ್ರತಿ ಡೆಲಿವರಿ ಅಂದಾಜಿನಲ್ಲಿ ವಲಯ TAT ಮೇಲೆ ಸೇರಿಸಲಾಗುತ್ತದೆ",
@@ -3959,6 +3960,53 @@
         "noTaxRate": "ಯಾವುದೇ ತೆರಿಗೆ ವಿಧಿಸಿಲ್ಲ: ನಿಮ್ಮ ಯಾವ ದರವೂ ಈ ವಿಳಾಸಕ್ಕೆ ಅನ್ವಯಿಸುವುದಿಲ್ಲ."
       }
     },
+    "profit": {
+      "title": "ಲಾಭ",
+      "expected": "ನಿರೀಕ್ಷಿತ ಲಾಭ",
+      "margin": "ಮಾರ್ಜಿನ್",
+      "soldForNoTax": "ಮಾರಾಟದ ಮೊತ್ತ, ತೆರಿಗೆ ಇಲ್ಲದೆ",
+      "cost": "ಸರಕಿನ ವೆಚ್ಚ",
+      "source": {
+        "receipt": "ಮಾರಿದ ಬ್ಯಾಚ್ ಮತ್ತು ಸೀರಿಯಲ್ ಸಂಖ್ಯೆಗಳಿಂದ ವೆಚ್ಚ",
+        "price": "ಖರೀದಿ ಬೆಲೆಯಿಂದ ವೆಚ್ಚ",
+        "supplier": "ಅಂದಾಜು: ವೆಚ್ಚಕ್ಕೆ ಒಬ್ಬ ಸರಬರಾಜುದಾರರ ಬೆಲೆ ತೆಗೆದುಕೊಳ್ಳಲಾಗಿದೆ",
+        "partEstimate": "ಸ್ವಲ್ಪ ಭಾಗ ಅಂದಾಜು: ಅದಕ್ಕೆ ಸರಬರಾಜುದಾರರ ಬೆಲೆ ತೆಗೆದುಕೊಳ್ಳಲಾಗಿದೆ",
+        "mixed": "ಮಾರಿದ ಬ್ಯಾಚ್, ಸೀರಿಯಲ್ ಸಂಖ್ಯೆಗಳು ಮತ್ತು ಖರೀದಿ ಬೆಲೆಯಿಂದ ವೆಚ್ಚ"
+      },
+      "counted": "{total} ಐಟಂಗಳಲ್ಲಿ {known} ಐಟಂಗಳಿಗೆ ಖರೀದಿ ಬೆಲೆ ಇದೆ. ಉಳಿದವು ಲೆಕ್ಕದಲ್ಲಿಲ್ಲ.",
+      "noBuyingPrice": "ಇನ್ನೂ ಖರೀದಿ ಬೆಲೆ ಇಲ್ಲ",
+      "addPrice": "ಸೇರಿಸಿ",
+      "noPrice": "ಇನ್ನೂ ಬೆಲೆ ಇಲ್ಲ",
+      "boughtFrom": "ಇವರಿಂದ ಖರೀದಿಸಿದ್ದು",
+      "buyingPrice": "ಖರೀದಿ ಬೆಲೆ",
+      "fromReceipt": "ಸರಕು ರಸೀದಿಯ ಬೆಲೆ",
+      "estimate": "ಅಂದಾಜು",
+      "estimateAt": "{name} ಬೆಲೆಯಲ್ಲಿ ಅಂದಾಜು",
+      "receipt": "ಸರಕು ರಸೀದಿ {number}",
+      "batch": "ಬ್ಯಾಚ್ {number}",
+      "serials": "ಸೀರಿಯಲ್ ಸಂಖ್ಯೆಗಳು: {list}",
+      "canBuyFrom": "ಇವರಿಂದ ಖರೀದಿಸಬಹುದು",
+      "otherCurrency": "ಬೇರೆ ಕರೆನ್ಸಿ, ಹೋಲಿಸಿಲ್ಲ",
+      "delivery": "ಪಡೆದ ಡೆಲಿವರಿ ಶುಲ್ಕ",
+      "refunded": "ಮರುಪಾವತಿ ಮಾಡಿದ್ದು",
+      "costBack": "ಸ್ಟಾಕ್‌ಗೆ ಮರಳಿದ ಸರಕಿನ ವೆಚ್ಚ",
+      "courierBill": "ಕೊರಿಯರ್ ಬಿಲ್",
+      "afterCourier": "ಕೊರಿಯರ್ ಬಿಲ್ ನಂತರ ಉಳಿದದ್ದು",
+      "notCounted": "ಪಾವತಿ ಮತ್ತು ಮಾರ್ಕೆಟ್‌ಪ್ಲೇಸ್ ಶುಲ್ಕ ಲೆಕ್ಕದಲ್ಲಿಲ್ಲ.",
+      "cancelled": "ಆರ್ಡರ್ ರದ್ದಾಗಿದೆ, ಹಾಗಾಗಿ ಲಾಭ ಇಲ್ಲ.",
+      "returned": "ಸರಕು ಮರಳಿ ಬಂದಿದೆ, ಹಾಗಾಗಿ ಲಾಭ ಇಲ್ಲ.",
+      "refundedAll": "ಎಲ್ಲಾ ಹಣ ಮರುಪಾವತಿಯಾಗಿದೆ.",
+      "replacement": "ಉಚಿತವಾಗಿ ಮತ್ತೆ ಕಳುಹಿಸಲಾಗಿದೆ, ಹಾಗಾಗಿ ವೆಚ್ಚ ಮಾತ್ರ ಲೆಕ್ಕಕ್ಕೆ ಬರುತ್ತದೆ.",
+      "showDetails": "ವಿವರಗಳನ್ನು ತೋರಿಸಿ",
+      "perProduct": "ಪ್ರತಿ ಉತ್ಪನ್ನದ ಲಾಭ",
+      "charged": "ಆರ್ಡರ್‌ನಲ್ಲಿನ ಬೆಲೆ",
+      "discount": "ರಿಯಾಯಿತಿ",
+      "taxInPrice": "ಬೆಲೆಯಲ್ಲಿರುವ ತೆರಿಗೆ",
+      "total": "ಒಟ್ಟು",
+      "goods": "ಉತ್ಪನ್ನಗಳು, ತೆರಿಗೆ ಇಲ್ಲದೆ",
+      "wholeOrder": "ಇಡೀ ಆರ್ಡರ್",
+      "loadFailed": "ಲಾಭವನ್ನು ಲೋಡ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ."
+    },
     "bankProof": {
       "title": "ಬ್ಯಾಂಕ್ ವರ್ಗಾವಣೆ",
       "waiting": "ಗ್ರಾಹಕರು ವರ್ಗಾವಣೆಯ ಪುರಾವೆ ಕಳುಹಿಸುವುದನ್ನು ಕಾಯಲಾಗುತ್ತಿದೆ."
@@ -4049,7 +4097,19 @@
     "leadDays": "ಲೀಡ್ ದಿನಗಳು",
     "notes": "ಟಿಪ್ಪಣಿಗಳು",
     "addSupplier": "ಸರಬರಾಜುದಾರರನ್ನು ಸೇರಿಸಿ",
-    "defaultNote": "ಉತ್ಪನ್ನ ಮಟ್ಟದಲ್ಲಿ — ಎಲ್ಲಾ ವೇರಿಯಂಟ್‌ಗಳಿಗೂ ಅನ್ವಯಿಸುತ್ತದೆ. ಕಡಿಮೆ ಬೆಲೆಯನ್ನು ಹೈಲೈಟ್ ಮಾಡಲಾಗುತ್ತದೆ; ★ ನಿಮ್ಮ ಆದ್ಯತೆಯ ಸರಬರಾಜುದಾರರನ್ನು ಸೂಚಿಸುತ್ತದೆ."
+    "defaultNote": "ಕಡಿಮೆ ಬೆಲೆಯನ್ನು ಹೈಲೈಟ್ ಮಾಡಲಾಗುತ್ತದೆ; ★ ನಿಮ್ಮ ಆದ್ಯತೆಯ ಸರಬರಾಜುದಾರರನ್ನು ಸೂಚಿಸುತ್ತದೆ.",
+    "listPrice": "ಪಟ್ಟಿ ಬೆಲೆ",
+    "listPriceExGst": "ಪಟ್ಟಿ ಬೆಲೆ (GST ಇಲ್ಲದೆ)",
+    "discount": "ರಿಯಾಯಿತಿ (%)",
+    "discountRange": "0 ರಿಂದ 100 ರ ನಡುವೆ",
+    "buyPriceExGst": "ಖರೀದಿ ಬೆಲೆ (GST ಇಲ್ಲದೆ)",
+    "buyPriceInclGst": "ಖರೀದಿ ಬೆಲೆ (GST ಸೇರಿ)",
+    "workedOut": "ಪಟ್ಟಿ ಬೆಲೆಯಿಂದ ಲೆಕ್ಕ ಹಾಕಲಾಗಿದೆ",
+    "withGst": "{rate}% GST ಜೊತೆ",
+    "withoutGst": "GST ಇಲ್ಲದೆ",
+    "profitAtPrice": "ನಿಮ್ಮ ಮಾರಾಟ ಬೆಲೆಯಲ್ಲಿ ಲಾಭ",
+    "moq": "ಕನಿಷ್ಠ ಆರ್ಡರ್ (MOQ)",
+    "listLess": "ಪಟ್ಟಿ ಬೆಲೆ {price}, {discount}% ರಿಯಾಯಿತಿ"
   },
   "stockMovements": {
     "title": "ಸ್ಟಾಕ್ ಚಲನೆಗಳು",
@@ -4388,7 +4448,7 @@
         "file": "ಬೆಲೆ ಪಟ್ಟಿ ಫೈಲ್",
         "choose": "CSV ಆಯ್ಕೆಮಾಡಿ",
         "template": "ಈಗಿನ ಪಟ್ಟಿಯನ್ನು ಟೆಂಪ್ಲೇಟ್ ಆಗಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
-        "columns": "ಕಾಲಮ್‌ಗಳು: sku, supplier_sku, unit_cost, gst_inclusive, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. ಪ್ರತಿ ಸಾಲಿಗೆ sku ಅಥವಾ supplier_sku ಬೇಕು; ಹೊಸ ಸಾಲುಗಳಿಗೆ unit_cost ಕೂಡ ಬೇಕು.",
+        "columns": "ಕಾಲಮ್‌ಗಳು: sku, supplier_sku, list_price, discount_pct, unit_cost, gst_inclusive, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. ಪ್ರತಿ ಸಾಲಿಗೆ sku ಅಥವಾ supplier_sku ಬೇಕು; ಹೊಸ ಸಾಲುಗಳಿಗೆ unit_cost / list_price ಕೂಡ ಬೇಕು.",
         "reading": "ಫೈಲ್ ಓದಲಾಗುತ್ತಿದೆ...",
         "apply": "{count, plural, =0 {ಇಂಪೋರ್ಟ್ ಮಾಡಲು ಏನೂ ಇಲ್ಲ} one {{count} ಬದಲಾವಣೆಯನ್ನು ಇಂಪೋರ್ಟ್ ಮಾಡಿ} other {{count} ಬದಲಾವಣೆಗಳನ್ನು ಇಂಪೋರ್ಟ್ ಮಾಡಿ}}",
         "done": "ಬೆಲೆ ಪಟ್ಟಿ ಇಂಪೋರ್ಟ್ ಆಗಿದೆ: {added} ಸೇರಿಸಲಾಗಿದೆ, {updated} ಅಪ್‌ಡೇಟ್ ಆಗಿದೆ",
@@ -4417,10 +4477,10 @@
           "noMatch": "ಈ ಸರಬರಾಜುದಾರರ ಕೋಡ್ ಅಥವಾ SKU ಇರುವ ಯಾವುದೇ ಉತ್ಪನ್ನವಿಲ್ಲ",
           "ambiguous": "ಈ SKU ಒಂದಕ್ಕಿಂತ ಹೆಚ್ಚು ಉತ್ಪನ್ನಗಳಿಗೆ ಹೊಂದುತ್ತದೆ",
           "duplicate": "ಇದೇ ಉತ್ಪನ್ನ ಹಿಂದಿನ ಒಂದು ಸಾಲಿನಲ್ಲಿದೆ",
-          "noCost": "ಹೊಸ ಉತ್ಪನ್ನಕ್ಕೆ unit_cost ಬೇಕು"
+          "noCost": "ಹೊಸ ಉತ್ಪನ್ನಕ್ಕೆ unit_cost / list_price ಬೇಕು"
         },
         "abroad": {
-          "columns": "ಕಾಲಮ್‌ಗಳು: sku, supplier_sku, unit_cost, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. ಪ್ರತಿ ಸಾಲಿಗೆ sku ಅಥವಾ supplier_sku ಬೇಕು; ಹೊಸ ಸಾಲುಗಳಿಗೆ unit_cost ಕೂಡ ಬೇಕು."
+          "columns": "ಕಾಲಮ್‌ಗಳು: sku, supplier_sku, list_price, discount_pct, unit_cost, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. ಪ್ರತಿ ಸಾಲಿಗೆ sku ಅಥವಾ supplier_sku ಬೇಕು; ಹೊಸ ಸಾಲುಗಳಿಗೆ unit_cost / list_price ಕೂಡ ಬೇಕು."
         }
       }
     },

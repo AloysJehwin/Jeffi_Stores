@@ -153,7 +153,7 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
         open={otherPaid !== null}
         variant="danger"
         title={tx('outreach.contact.deleteTitle')}
-        message={tx('outreach.contact.deleteOtherAccount', { until: otherPaid ?? '' })}
+        message={tx('outreach.contact.deleteOtherAccount', { until: otherPaid ? text.day(otherPaid) : '' })}
         confirmLabel={tx('outreach.contact.deleteAnyway')}
         onClose={yes => {
           setOtherPaid(null)

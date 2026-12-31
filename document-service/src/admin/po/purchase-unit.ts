@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryOne } from '@jeffi/tenancy'
-import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts'
+import { supplierCostSql, unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts'
 
 
 // Returns PO-line defaults for a (product/leaf, supplier):
@@ -44,8 +44,8 @@ export async function GET(request: NextRequest) {
     if (supplierId) {
       // A PO line carries the parent variant of a sub-variant; a supplier link is held at the leaf alone.
       const row = await queryOne<any>(
-        `SELECT purchase_unit, purchase_unit_factor, unit_cost, gst_inclusive, supplier_sku, moq, lead_time_days
-         FROM product_suppliers
+        `SELECT purchase_unit, purchase_unit_factor, ${supplierCostSql('ps')} AS unit_cost, gst_inclusive, supplier_sku, moq, lead_time_days
+         FROM product_suppliers ps
          WHERE product_id = $1
            AND variant_id IS NOT DISTINCT FROM (CASE WHEN $3::uuid IS NULL THEN $2::uuid END)
            AND sub_variant_id IS NOT DISTINCT FROM $3::uuid

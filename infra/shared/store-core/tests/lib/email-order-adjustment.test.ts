@@ -46,6 +46,14 @@ describe('order change email', () => {
     expect(html).not.toMatch(/refund/i)
   })
 
+  it('says how many pieces the packs before and after hold', async () => {
+    const pack = { unit: 'box', factor: 20 }
+    await sendOrderAdjustmentEmail({ ...MAIL, changes: [{ action: 'quantity', from: 'Bolt × 4 box', to: 'Bolt × 6 box', packs: [{ ...pack, quantity: 4 }, { ...pack, quantity: 6 }] }] })
+    const html = sent().html as string
+    expect(html).toContain('Bolt × 4 box (80 pieces)')
+    expect(html).toContain('<strong>Bolt × 6 box (120 pieces)</strong>')
+  })
+
   it('keeps "no change" for an order already paid whose difference is waived', async () => {
     await sendOrderAdjustmentEmail({ ...MAIL, oldTotal: 944, unpaid: false })
     expect(sent().html).toContain('There is no change to what you pay.')

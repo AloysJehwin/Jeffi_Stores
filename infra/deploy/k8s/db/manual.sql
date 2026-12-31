@@ -426,6 +426,13 @@ DO $$ BEGIN
   END IF;
 END $$;
 
+-- Specifications are an object or NULL (function from functions.mjs, added after the main database had its triggers).
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'normalize_products_specifications' AND tgrelid = 'public.products'::regclass) THEN
+    CREATE TRIGGER normalize_products_specifications BEFORE INSERT OR UPDATE OF specifications ON public.products FOR EACH ROW WHEN (((new.specifications IS NOT NULL) AND (jsonb_typeof(new.specifications) <> 'object'::text))) EXECUTE FUNCTION public.normalize_product_specifications();
+  END IF;
+END $$;
+
 -- Purchase order shipments (round of 30 Dec 2026).
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'po_shipments_po_id_fkey' AND conrelid = 'public.po_shipments'::regclass) THEN

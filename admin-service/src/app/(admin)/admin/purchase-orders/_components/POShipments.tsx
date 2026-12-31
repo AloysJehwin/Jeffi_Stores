@@ -1,10 +1,11 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Ban, ExternalLink, Paperclip, PackageCheck, Pencil, Plus, Truck } from 'lucide-react'
 import { fillTrackingUrl, isPoShipmentLate, PO_SHIPPABLE } from '@jeffi/api-contracts'
-import { ActionCorner } from '@/components/admin/kit/core'
+import { ActionCorner, Badge } from '@/components/admin/kit/core'
+import { Fact, Facts } from '@/components/admin/kit/facts'
 import { Card } from '@/components/admin/kit/layout'
 import { StatusBadge, SHIPMENT_STATUS, type StatusMap } from '@/components/admin/kit/status'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
@@ -109,14 +110,6 @@ export default function POShipments({ poId, lines, india, onReceive }: {
     void load()
   }
 
-  const row = (label: string, value: ReactNode) =>
-    value == null || value === '' ? null : (
-      <div className="flex min-w-0 flex-wrap gap-x-2 text-sm">
-        <dt className="text-foreground-muted">{label}</dt>
-        <dd className="min-w-0 max-w-full text-foreground [overflow-wrap:anywhere]">{value}</dd>
-      </div>
-    )
-
   return (
     <Card
       title={ts('title')}
@@ -130,19 +123,21 @@ export default function POShipments({ poId, lines, india, onReceive }: {
           const live = !s.received_at && !s.cancelled_at
           return (
             <div key={s.id} className="rounded-xl border border-border-default">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-default bg-surface-secondary px-3 py-2">
-                <div className="flex min-w-0 flex-wrap items-center gap-2">
-                  <span className="text-sm font-semibold text-foreground">{ts('seq', { seq: s.seq })}</span>
-                  {s.cancelled_at ? <StatusBadge status="x" label={ts('state.cancelled')} map={{ x: { label: '', tone: 'muted' } }} />
-                    : s.received_at ? <StatusBadge status="x" label={ts('state.received')} map={{ x: { label: '', tone: 'green' } }} />
-                    : <StatusBadge status={s.status} map={map} />}
-                  {late && <StatusBadge status="x" label={ts('state.late')} map={{ x: { label: '', tone: 'red' } }} />}
-                  {s.needs_attention && live && <StatusBadge status="x" label={ts('state.attention')} map={{ x: { label: '', tone: 'amber' } }} />}
-                  <span className="text-xs text-foreground-muted">{ts(`by.${s.created_by}`)}</span>
+              <div className="flex items-start justify-between gap-3 rounded-t-xl border-b border-border-default bg-surface-secondary px-3 py-2 sm:px-4">
+                <div className="min-w-0 flex-1 self-center">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="text-sm font-semibold text-foreground">{ts('seq', { seq: s.seq })}</span>
+                    {s.cancelled_at ? <Badge>{ts('state.cancelled')}</Badge>
+                      : s.received_at ? <Badge tone="green">{ts('state.received')}</Badge>
+                      : <StatusBadge status={s.status} map={map} />}
+                    {late && <Badge tone="red">{ts('state.late')}</Badge>}
+                    {s.needs_attention && live && <Badge tone="amber">{ts('state.attention')}</Badge>}
+                  </div>
+                  <p className="text-xs text-foreground-muted">{ts(`by.${s.created_by}`)}</p>
                 </div>
                 {canWrite && live && (
                   <ActionCorner
-                    className="ms-auto flex items-center gap-1"
+                    className="flex shrink-0 items-center gap-1"
                     primary={open && <IconButton icon={PackageCheck} label={ts('receive')} variant="accent" onClick={() => onReceive({ id: s.id, seq: s.seq, items: s.items.map(i => ({ po_item_id: i.po_item_id, quantity: Number(i.quantity) })) })} />}
                   >
                     <IconButton icon={Truck} label={ts('updateStatus')} onClick={() => setStatusFor(s)} />
@@ -152,50 +147,56 @@ export default function POShipments({ poId, lines, india, onReceive }: {
                   </ActionCorner>
                 )}
               </div>
-              <div className="grid grid-cols-1 gap-3 p-3 md:grid-cols-2">
-                <dl className="min-w-0 space-y-1">
+              <div className="grid grid-cols-1 gap-x-8 gap-y-4 p-3 sm:p-4 md:grid-cols-2">
+                <Facts>
                   {/* i18n-keys: admin.commerce.purchaseOrders.shipments.mode.* */}
-                  {row(ts('field.mode'), ts(`mode.${s.mode}`))}
-                  {row(ts('field.carrier_name'), s.carrier_name)}
-                  {row(ts('field.tracking_number'), s.tracking_number && (link
+                  <Fact label={ts('field.mode')} value={ts(`mode.${s.mode}`)} />
+                  <Fact label={ts('field.carrier_name')} value={s.carrier_name} />
+                  <Fact label={ts('field.tracking_number')} value={s.tracking_number && (link
                     ? <a href={link} target="_blank" rel="noopener noreferrer nofollow" className="text-accent-500 underline"><Ltr>{s.tracking_number}</Ltr><ExternalLink className="ms-1 inline h-3 w-3" aria-hidden /></a>
-                    : <Ltr>{s.tracking_number}</Ltr>))}
-                  {row(ts('field.vehicle_number'), s.vehicle_number && <Ltr>{s.vehicle_number}</Ltr>)}
-                  {row(ts('field.driver_name'), s.driver_name)}
-                  {india && row(ts('field.eway_bill_no'), s.eway_bill_no && <Ltr>{s.eway_bill_no}</Ltr>)}
-                  {row(ts('field.dispatched_on'), s.dispatched_on && fmt.date(s.dispatched_on))}
-                  {row(ts('field.expected_on'), s.expected_on && fmt.date(s.expected_on))}
-                  {row(ts('field.parcels'), s.parcels != null ? fmt.number(s.parcels) : null)}
-                  {row(ts('field.weight_kg'), s.weight_kg != null ? fmt.number(Number(s.weight_kg)) : null)}
-                  {row(ts('field.note'), s.note)}
-                </dl>
-                <div className="min-w-0 space-y-3">
-                  <ul className="space-y-1">
+                    : <Ltr>{s.tracking_number}</Ltr>)} />
+                  <Fact label={ts('field.vehicle_number')} value={s.vehicle_number && <Ltr>{s.vehicle_number}</Ltr>} />
+                  <Fact label={ts('field.driver_name')} value={s.driver_name} />
+                  {india && <Fact label={ts('field.eway_bill_no')} value={s.eway_bill_no && <Ltr>{s.eway_bill_no}</Ltr>} />}
+                  <Fact label={ts('field.dispatched_on')} value={s.dispatched_on && fmt.date(s.dispatched_on)} />
+                  <Fact label={ts('field.expected_on')} value={s.expected_on && fmt.date(s.expected_on)} />
+                  <Fact label={ts('field.parcels')} value={s.parcels != null && fmt.number(s.parcels)} />
+                  <Fact label={ts('field.weight_kg')} value={s.weight_kg != null && fmt.number(Number(s.weight_kg))} />
+                  <Fact block label={ts('field.note')} value={s.note} />
+                </Facts>
+                <div className="min-w-0 space-y-4">
+                  <Facts>
                     {s.items.map(i => (
-                      <li key={i.po_item_id} className="flex justify-between gap-2 text-sm">
-                        <span className="min-w-0 break-words text-foreground">{info(i.po_item_id).name}</span>
-                        <span className="shrink-0 tabular-nums text-foreground-secondary">{fmt.number(Number(i.quantity))} {info(i.po_item_id).unit}</span>
-                      </li>
+                      <Fact
+                        key={i.po_item_id}
+                        label={<span className="text-foreground">{info(i.po_item_id).name}</span>}
+                        value={<>{fmt.number(Number(i.quantity))} <span className="text-xs text-foreground-muted">{info(i.po_item_id).unit}</span></>}
+                      />
                     ))}
-                  </ul>
+                  </Facts>
                   {s.documents.length > 0 && (
                     <div className="flex flex-wrap gap-2">
                       {/* i18n-keys: admin.commerce.purchaseOrders.shipments.doc.* */}
                       {s.documents.map(d => (
-                        <a key={d.id} href={`/api/admin/inventory/po/${poId}/shipments/${s.id}/documents/${d.id}`} target="_blank" rel="noopener" className="inline-flex h-control max-w-full items-center gap-1 rounded-lg border border-border-default px-2 text-xs text-foreground-secondary">
-                          <Paperclip className="h-3 w-3 shrink-0" aria-hidden /><span className="truncate">{ts(`doc.${d.kind}`)} · {d.file_name}</span>
+                        <a key={d.id} href={`/api/admin/inventory/po/${poId}/shipments/${s.id}/documents/${d.id}`} target="_blank" rel="noopener" className="inline-flex h-control max-w-full items-center gap-1.5 rounded-lg border border-border-default px-2.5 text-xs text-foreground-secondary hover:bg-surface-secondary">
+                          <Paperclip className="h-3.5 w-3.5 shrink-0" aria-hidden /><span className="truncate">{ts(`doc.${d.kind}`)} · {d.file_name}</span>
                         </a>
                       ))}
                     </div>
                   )}
                   {s.events.length > 0 && (
-                    <ol className="space-y-1 border-s border-border-default ps-3">
+                    <ol className="space-y-1.5 border-s border-border-default ps-3">
                       {/* i18n-keys: admin.commerce.purchaseOrders.shipments.event.* */}
                       {s.events.slice(0, 6).map(e => (
                         <li key={e.id} className="text-xs text-foreground-secondary">
-                          <span className="text-foreground">{e.kind === 'status' && e.status ? ts(`status.${e.status}`) : ts(`event.${e.kind}`)}</span>
-                          {e.location && <> · {e.location}</>} · {fmt.dateTime(e.happened_at)}
-                          {e.note && e.kind !== 'edited' && <span className="block text-foreground-muted">{e.note}</span>}
+                          <div className="flex items-baseline justify-between gap-3">
+                            <span className="min-w-0 break-words">
+                              <span className="text-foreground">{e.kind === 'status' && e.status ? ts(`status.${e.status}`) : ts(`event.${e.kind}`)}</span>
+                              {e.location && <> · {e.location}</>}
+                            </span>
+                            <time dateTime={e.happened_at} className="shrink-0 whitespace-nowrap tabular-nums text-foreground-muted">{fmt.dateTime(e.happened_at)}</time>
+                          </div>
+                          {e.note && e.kind !== 'edited' && <p className="break-words text-foreground-muted">{e.note}</p>}
                         </li>
                       ))}
                     </ol>

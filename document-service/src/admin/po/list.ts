@@ -11,6 +11,7 @@ import { announceLock, assertHolder, closeLock, draftLockResponse, epochFrom, lo
 import { getStoreRegion } from '../../lib/store-region'
 import { mailSentPurchaseOrder } from '../../lib/po-mail'
 import { zonedToday } from '@jeffi/i18n'
+import { keptListPriceSql } from '@jeffi/api-contracts'
 import { entryNumber, supplierSerial } from '../../lib/numbering'
 
 
@@ -176,6 +177,8 @@ async function syncSupplierPriceFromPO(
   const existing = cur.rows[0]
   const note = `Auto-synced from PO ${poNumber}`
   const pUnit = purchaseUnit || null
+  // The supplier's list price stays; the discount becomes the one this price gives.
+  const kept = keptListPriceSql('ps', '$2::numeric')
   const pFactor = Number.isFinite(purchaseUnitFactor) && purchaseUnitFactor > 0 ? purchaseUnitFactor : 1
 
   if (!existing) {
@@ -187,7 +190,7 @@ async function syncSupplierPriceFromPO(
     )
   } else if (Number(existing.unit_cost) !== cost) {
     // Price changed → deactivate old, insert a new dated row (preserve history). The preferred flag,
-    // MOQ, lead time, supplier code and hand-written notes carry over to the new row.
+    // MOQ, lead time, supplier code, list price and hand-written notes carry over to the new row.
     const prev = await client.query<{ was_preferred: boolean }>(
       `UPDATE product_suppliers ps SET is_active = false, is_preferred = false, updated_at = NOW()
        FROM (SELECT id, is_preferred FROM product_suppliers WHERE id = $1) old
@@ -197,11 +200,11 @@ async function syncSupplierPriceFromPO(
     await client.query(
       `INSERT INTO product_suppliers
          (product_id, variant_id, sub_variant_id, supplier_id, unit_cost, currency, gst_inclusive, is_preferred, notes,
-          purchase_unit, purchase_unit_factor, moq, lead_time_days, supplier_sku)
+          purchase_unit, purchase_unit_factor, moq, lead_time_days, supplier_sku, list_price, discount_pct)
        SELECT product_id, variant_id, sub_variant_id, supplier_id, $2, (SELECT public.store_currency()), false, $3,
               CASE WHEN notes IS NULL OR notes LIKE 'Auto-synced from PO %' THEN $4 ELSE notes END,
-              $5, $6, moq, lead_time_days, COALESCE($7, supplier_sku)
-       FROM product_suppliers WHERE id = $1`,
+              $5, $6, moq, lead_time_days, COALESCE($7, supplier_sku), ${kept.list_price}, ${kept.discount_pct}
+       FROM product_suppliers ps WHERE id = $1`,
       [existing.id, cost, prev.rows[0]?.was_preferred === true, note, pUnit, pFactor, supplierSku]
     )
   } else {
