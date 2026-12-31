@@ -8,7 +8,7 @@ import { EmptyState, ErrorState, TableSkeleton, type EmptyStateProps } from './s
 import { InfiniteFooter, useReveal, useServerPages, type InfiniteControl, type LoadPage } from './infinite'
 import { Pager, usePagedRows, EMBEDDED_PAGE_SIZE, type PagerControl } from './pager'
 import { SortArrow, SortBar, useListSort, type SortType } from './list-sort'
-import { StackedCard, flushInset } from './stacked-card'
+import { StackedCard, flushInset, flushToolbarInset } from './stacked-card'
 import { ChosenCard, ColumnCard, TickCard, type CardHead } from './column-card'
 import { useExportRows } from '@/components/admin/export/export-rows'
 import { ListBusy } from './list-busy'
@@ -341,7 +341,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
         {toolbar}
       </DataToolbar>
     ) : (
-      <div className={`flex flex-wrap items-center gap-2 ${bare ? flushInset : ''}`}>
+      <div className={`flex flex-wrap items-center gap-2 ${bare ? flushToolbarInset : ''}`}>
         {search && (
           <div className="relative min-w-[200px] flex-1">
             <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
