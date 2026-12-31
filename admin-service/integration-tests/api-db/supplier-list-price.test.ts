@@ -125,9 +125,11 @@ describe.skipIf(!API_DB_ENABLED)("a supplier's list price (real DB)", () => {
     ))!.id
     const price = { list_price: 40, discount_pct: 25 }
     for (const leaf of [{ product_id: plain }, { product_id: id, variant_id: thin }, { product_id: id, variant_id: thick, sub_variant_id: sub }]) expect((await add(leaf, price)).status).toBeLessThan(300)
-    const { CATALOGUE_SQL, catalogueRow } = await import('@/lib/purchasing/supplier-catalogue')
-    const rows = (await db.queryMany<Record<string, unknown>>(CATALOGUE_SQL, [supplier, `%${tag}%`, null])).map(catalogueRow)
-    const sells = Object.fromEntries([plain, thin, sub].map((leaf, i) => [['product', 'option', 'sub-option'][i], rows.find(r => (r.sub_variant_id ?? r.variant_id ?? r.product_id) === leaf)?.sell_price]))
+    // As the supplier's page loads its price list.
+    const { GET } = await import('@admin/app/api/(admin)/admin/suppliers/[id]/route')
+    const res = await GET(await apiRequest('GET', `http://localhost/api/admin/suppliers/${supplier}`, { sid }), params())
+    const { linkedProducts: rows } = (await res.json()) as { linkedProducts: any[] }
+    const sells = Object.fromEntries([plain, thin, sub].map((leaf, i) => [['product', 'option', 'sub-option'][i], Number(rows.find(r => (r.sub_variant_id ?? r.variant_id ?? r.product_id) === leaf)?.sell_price)]))
     expect(sells).toEqual({ product: 100, option: 50, 'sub-option': 300 })
     // The product search of the window for a new line says the same.
     const { suggestPoLineItems } = await import('@/lib/admin/suggest-queries')
