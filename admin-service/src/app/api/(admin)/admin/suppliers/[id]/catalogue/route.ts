@@ -3,7 +3,7 @@ import { requireAdminScope } from '@/lib/auth/jwt'
 import { queryMany, queryOne, withTransaction } from '@/lib/shared/db'
 import { adminApi } from '@/lib/i18n/api-text'
 import { localizeForStaff, STAFF_PRODUCT_LINE } from '@/lib/i18n/content/staff'
-import { CATALOGUE_DAYS, CATALOGUE_SQL, DEFAULT_LINK, addLink, catalogueRow, linkPatch, liveLink } from '@/lib/purchasing/supplier-catalogue'
+import { CATALOGUE_DAYS, CATALOGUE_SQL, DEFAULT_LINK, addLink, catalogueRow, linkPatch, liveLink, pricedPatch } from '@/lib/purchasing/supplier-catalogue'
 import { catalogueCsv } from '@/lib/purchasing/catalogue-csv'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 
@@ -55,7 +55,8 @@ export async function POST(request: NextRequest, { params }: Params) {
     return NextResponse.json({ error: await adminApi('productNotFound') }, { status: 400 })
   const { patch, error } = linkPatch(body)
   if (error) return NextResponse.json({ error: await adminApi('supplierPriceFieldInvalid', { field: error }) }, { status: 400 })
-  if (patch.unit_cost == null) return NextResponse.json({ error: await adminApi('unitCostMustBeANonNegative') }, { status: 400 })
+  const priced = pricedPatch(null, patch)
+  if (priced?.unit_cost == null) return NextResponse.json({ error: await adminApi('unitCostMustBeANonNegative') }, { status: 400 })
 
   try {
     if (!UUID.test(id) || !(await queryOne(`SELECT id FROM suppliers WHERE id = $1`, [id])))
@@ -77,7 +78,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     const result = await withTransaction(async client => {
       const cur = await liveLink(client, id, leaf)
       if (cur) return { exists: cur.id }
-      return { id: await addLink(client, id, leaf, { ...DEFAULT_LINK, ...patch, unit_cost: patch.unit_cost! }) }
+      return { id: await addLink(client, id, leaf, { ...DEFAULT_LINK, ...priced, unit_cost: priced.unit_cost! }) }
     })
     if ('exists' in result)
       return NextResponse.json({ error: await adminApi('supplierLinkExists'), id: result.exists }, { status: 409 })

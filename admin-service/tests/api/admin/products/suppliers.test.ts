@@ -266,10 +266,7 @@ describe('PATCH /api/admin/products/[id]/suppliers/[psId]', () => {
 
   it('price change inserts new dated row', async () => {
     mockQueryOne.mockResolvedValueOnce(existing)
-    const clientQuery = vi
-      .fn()
-      .mockResolvedValueOnce({ rows: [] }) // deactivate old
-      .mockResolvedValueOnce({ rows: [{ id: 'ps-new' }] }) // insert
+    const clientQuery = vi.fn(async (sql: string) => ({ rows: sql.includes('INSERT INTO') ? [{ id: 'ps-new' }] : [] }))
     mockWithTransaction.mockImplementationOnce(async (fn: any) => fn({ query: clientQuery }))
     const res = await PATCH(req('PATCH', { unit_cost: 99 }), { params: editParams })
     const data = await res.json()
@@ -284,8 +281,9 @@ describe('PATCH /api/admin/products/[id]/suppliers/[psId]', () => {
     mockWithTransaction.mockImplementationOnce(async (fn: any) => fn({ query: clientQuery }))
     const res = await PATCH(req('PATCH', { is_preferred: true, moq: 7 }), { params: editParams })
     expect(res.status).toBe(200)
-    // first client.query is the clear-preferred update
-    expect(clientQuery.mock.calls[0][0]).toMatch(/is_preferred = false/)
+    const [clear, update] = clientQuery.mock.calls.map(c => String(c[0])).filter(sql => sql.startsWith('UPDATE product_suppliers'))
+    expect(clear).toMatch(/is_preferred = false/)
+    expect(update).toMatch(/moq = /)
   })
 
   it('handles moq null / lead_time invalid branches', async () => {

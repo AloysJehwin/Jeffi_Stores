@@ -1,7 +1,7 @@
 // A catalogue CSV for one supplier, line by line: matched to a leaf by the supplier's code, then by our SKU,
 // it becomes a new link, an edit of the live one, or nothing. The preview and the import run the same plan.
 import type { PoolClient } from 'pg'
-import { addLink, changedFields, DEFAULT_LINK, onListSql, saveLink, type Leaf, type LinkFields, type LinkRow } from './supplier-catalogue'
+import { addLink, changedFields, DEFAULT_LINK, onListSql, pricedPatch, saveLink, type Leaf, type LinkFields, type LinkRow } from './supplier-catalogue'
 import type { ImportLine } from './catalogue-csv'
 
 export type ImportStatus = 'new' | 'update' | 'same' | 'error'
@@ -27,7 +27,7 @@ export type Rows = (sql: string, params: unknown[]) => Promise<Record<string, an
 
 const CURRENT_SQL = `
 SELECT DISTINCT ON (ps.product_id, ps.variant_id, ps.sub_variant_id)
-       ps.id, ps.product_id, ps.variant_id, ps.sub_variant_id, ps.supplier_id, ps.unit_cost, ps.gst_inclusive,
+       ps.id, ps.product_id, ps.variant_id, ps.sub_variant_id, ps.supplier_id, ps.unit_cost, ps.list_price, ps.discount_pct, ps.gst_inclusive,
        ps.purchase_unit, ps.purchase_unit_factor, ps.moq, ps.lead_time_days, ps.is_preferred, ps.notes, ps.supplier_sku,
        p.name AS product_name, NULLIF(CONCAT_WS(' / ', pv.variant_name, sv.sub_variant_name), '') AS leaf_name
 FROM product_suppliers ps
@@ -95,12 +95,14 @@ export async function planImport(rows: Rows, supplierId: string, lines: ImportLi
       continue
     }
     seen.add(leafKey(leaf))
-    if (link) {
-      const changes = changedFields(link, l.patch)
+    const patch = pricedPatch(link ?? null, l.patch)
+    if (patch?.unit_cost != null) out.unit_cost = patch.unit_cost
+    if (link && patch) {
+      const changes = changedFields(link, patch)
       Object.assign(out, { status: changes.length ? 'update' : 'same', changes, old_unit_cost: Number(link.unit_cost) })
       if (changes.length)
-        actions.push({ kind: 'update', link, patch: Object.fromEntries(changes.map(k => [k, l.patch[k]])) as Partial<LinkFields> })
-    } else if (l.patch.unit_cost == null) {
+        actions.push({ kind: 'update', link, patch: Object.fromEntries(changes.map(k => [k, patch[k]])) as Partial<LinkFields> })
+    } else if (patch?.unit_cost == null) {
       out.error = 'noCost'
     } else {
       out.status = 'new'
@@ -108,7 +110,7 @@ export async function planImport(rows: Rows, supplierId: string, lines: ImportLi
       actions.push({
         kind: 'new',
         leaf: { product_id, variant_id, sub_variant_id },
-        fields: { ...DEFAULT_LINK, ...l.patch, unit_cost: l.patch.unit_cost },
+        fields: { ...DEFAULT_LINK, ...patch, unit_cost: patch.unit_cost },
       })
     }
   }

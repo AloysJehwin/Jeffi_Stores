@@ -134,6 +134,9 @@ function toSupplierRow(s: any, storeCurrency: string): SupplierRow {
   return {
     supplier_id: s.supplier_id || '',
     unit_cost: paiseString(s.unit_cost, storeCurrency),
+    gst_inclusive: !!s.gst_inclusive,
+    list_price: s.list_price != null && s.list_price !== '' ? String(Number(s.list_price)) : '',
+    discount_pct: s.discount_pct != null && s.discount_pct !== '' ? String(Number(s.discount_pct)) : '',
     is_preferred: !!s.is_preferred,
     moq: s.moq != null ? String(s.moq) : '',
     lead_time_days: s.lead_time_days != null ? String(s.lead_time_days) : '',
@@ -698,15 +701,7 @@ export default function ProductForm({
     Array.isArray(product?.product_suppliers)
       ? product.product_suppliers
           .filter((s: any) => !s.variant_id && !s.sub_variant_id && !s.variant_sku && !s.sub_variant_sku)
-          .map((s: any) => ({
-            supplier_id: s.supplier_id || '',
-            unit_cost: paiseString(s.unit_cost, storeCurrency),
-            is_preferred: !!s.is_preferred,
-            moq: s.moq != null ? String(s.moq) : '',
-            lead_time_days: s.lead_time_days != null ? String(s.lead_time_days) : '',
-            notes: s.notes || '',
-            currency: s.currency || storeCurrency,
-          }))
+          .map((s: any) => toSupplierRow(s, storeCurrency))
       : []
   )
   useEffect(() => {
@@ -1896,6 +1891,9 @@ export default function ProductForm({
     const clean = (s: SupplierRow) => ({
       supplier_id: s.supplier_id,
       unit_cost: s.unit_cost,
+      gst_inclusive: !!s.gst_inclusive,
+      list_price: s.list_price || null,
+      discount_pct: s.list_price ? s.discount_pct || '0' : null,
       is_preferred: !!s.is_preferred,
       moq: s.moq || null,
       lead_time_days: s.lead_time_days || null,
@@ -3372,6 +3370,8 @@ export default function ProductForm({
             suppliers={suppliers}
             value={popupVariant.product_suppliers || []}
             onChange={rows => updateVariantSuppliers(popupIndex, rows)}
+            gstRate={isIndia ? gstRate : null}
+            sellingPrice={popupVariant.price_ex_gst}
           />
         </div>
       )}
@@ -3855,6 +3855,8 @@ export default function ProductForm({
                               updateSubVariantSuppliers(variantPopupId, sv.id, rows)
                             }
                             note={t('productForm.subVariantList.supplierNote')}
+                            gstRate={isIndia ? gstRate : null}
+                            sellingPrice={sv.price_ex_gst ?? popupVariant.price_ex_gst}
                           />
                         </div>
                       )}
@@ -4428,12 +4430,13 @@ export default function ProductForm({
                   />
                   <p className="text-xs text-foreground-muted mt-1">
                     {t('productForm.pricing.costPriceHint')}
+                    {hasInventory && !hasVariants && <> {t('productForm.pricing.costPriceFollows')}</>}
                   </p>
                 </div>
 
                 {hasInventory && !hasVariants && (
                   <div>
-                    <ProductSupplierList suppliers={suppliers} value={productSuppliers} onChange={setProductSuppliers} />
+                    <ProductSupplierList suppliers={suppliers} value={productSuppliers} onChange={setProductSuppliers} gstRate={isIndia ? gstRate : null} sellingPrice={salePrice} />
                   </div>
                 )}
 

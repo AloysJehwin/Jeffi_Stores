@@ -97,7 +97,9 @@ function LeafSuppliers({ label, rows, best, lowest, last }: { label: string; row
                     {isBest && <span className="ms-2 text-[10px] font-semibold uppercase tracking-wide text-accent-500">{t('products.view.suppliers.best')}</span>}
                     {row.supplier_sku && <div className="text-xs text-foreground-muted">{t('products.view.suppliers.supplierCode', { code: row.supplier_sku })}</div>}
                   </td>
-                  <td data-label={t('products.view.suppliers.buyPrice')} className="py-1.5 pe-3 text-end font-semibold text-foreground">{Number(row.unit_cost) > 0 ? m.money(Number(row.unit_cost)) : <span className="font-normal text-foreground-muted">{t('suppliers.products.noPrice')}</span>}</td>
+                  <td data-label={t('products.view.suppliers.buyPrice')} className="py-1.5 pe-3 text-end font-semibold text-foreground">{Number(row.unit_cost) > 0 ? m.money(Number(row.unit_cost)) : <span className="font-normal text-foreground-muted">{t('suppliers.products.noPrice')}</span>}
+                    {Number(row.list_price) > 0 && <div className="text-xs font-normal text-foreground-muted">{t('productSuppliers.listLess', { price: m.money(Number(row.list_price)), discount: m.number(Number(row.discount_pct) || 0) })}</div>}
+                  </td>
                   <td data-label={t('products.view.suppliers.preferred')} className="py-1.5 pe-3 text-center">{row.is_preferred ? '★' : '—'}</td>
                   <td data-label="MOQ" className="py-1.5 pe-3 text-end text-foreground-muted">{row.moq ?? '—'}</td>
                   <td data-label={t('products.view.suppliers.leadDays')} className="py-1.5 text-end text-foreground-muted">{row.lead_time_days ?? '—'}</td>

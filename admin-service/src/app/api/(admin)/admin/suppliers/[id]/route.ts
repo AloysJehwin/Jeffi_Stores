@@ -66,8 +66,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
                 ps.id, ps.product_id, p.name AS product_name,
                 ps.variant_id, pv.variant_name,
                 ps.sub_variant_id, psv.sub_variant_name,
-                ps.unit_cost, ps.currency, ps.is_preferred, ps.moq,
-                ps.lead_time_days, ps.effective_date, ps.supplier_sku, ps.gst_inclusive,
+                ps.unit_cost, ps.list_price, ps.discount_pct, ps.currency, ps.is_preferred, ps.moq,
+                ps.lead_time_days, ps.effective_date, ps.supplier_sku, ps.gst_inclusive, p.gst_percentage AS gst,
                 ps.purchase_unit, ps.purchase_unit_factor, ps.notes,
                 COALESCE(psv.sku, pv.sku, p.sku) AS sku,
                 CASE WHEN ps.sub_variant_id IS NOT NULL THEN psv.inventory_quantity

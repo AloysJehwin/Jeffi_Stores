@@ -129,6 +129,23 @@ describe.skipIf(!API_DB_ENABLED)('order profit (real DB)', () => {
     expect(parts[1].receipt).toMatchObject({ number: `GRN-${tag}-2`, poNumber: `PO-${tag}-2` })
   })
 
+  it("a sub-option costs what its supplier's list price less the discount comes to, to a hundredth of a paisa", async () => {
+    const p = await product('Hose', { cost: 90 })
+    const variant = await insert(`INSERT INTO product_variants (product_id, sku, variant_name, price, is_active, cost_price) VALUES ($1, $2, '20 m', 118, true, 80)`, [p, `H20-${tag}`])
+    const red = await insert(`INSERT INTO product_sub_variants (product_id, variant_id, sku, sub_variant_name, price, is_active) VALUES ($1, $2, $3, 'Red', 118, true)`, [p, variant, `H20R-${tag}`])
+    await db.query(
+      `INSERT INTO product_suppliers (product_id, sub_variant_id, supplier_id, unit_cost, list_price, discount_pct, currency) VALUES ($1, $2, $3, 0.27, 0.4725, 42.5, public.store_currency())`,
+      [p, red, nut]
+    )
+    const id = await order([{ product: p, quantity: 100, total: 118 }])
+    const of = async (v: string | null, s: string | null) => {
+      await db.query('UPDATE order_items SET variant_id = $2, sub_variant_id = $3 WHERE order_id = $1', [id, v, s])
+      return (await get(id)).body.profit.lines[0]
+    }
+    expect(await of(variant, red)).toMatchObject({ cost: 27.17, parts: [{ from: 'supplier', supplier: { id: nut } }] })
+    expect(await of(variant, null)).toMatchObject({ cost: 8000, parts: [{ from: 'price' }] })
+  })
+
   it('a line out of two batches, one of them sold out and gone, still finds both receipts', async () => {
     const p = await product('Milk', { perishable: true })
     await receipt(bolt, p, 6, 10, `LOT-A-${tag}`)

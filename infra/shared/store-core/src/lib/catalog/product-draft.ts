@@ -19,6 +19,8 @@ import type { Resolution } from '@/lib/admin/draft-merge'
 import { currentRevision, recordRevision } from '@/lib/admin/entity-revisions'
 import { notifyDraftSiblings } from '@/lib/admin/draft-branches'
 import { cleanStandardAttributes } from '@/lib/channel-standard/attributes'
+import { supplierPrice } from '@jeffi/api-contracts/src/list-price'
+import { costFollowsSupplier, supplierCost } from '@/lib/purchasing/supplier-cost'
 import { isAxisKind } from '@/lib/channel-standard/axes'
 import { extraFieldsSetSql, normalizeExtraFields } from './product-extra-fields'
 import { applyProductFaqsTx, applyProductMediaTx, syncLegacyImagesToMedia } from './product-media'
@@ -1362,6 +1364,8 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
                  AND o.sub_variant_id IS NOT DISTINCT FROM product_suppliers.sub_variant_id
                  AND o.created_at <= $${n}::timestamptz AND (o.is_active OR o.updated_at > $${n}::timestamptz)))`
       for (const { variantId, subVariantId, rows } of leaves.values()) {
+        const leaf = { product_id: productId, variant_id: variantId, sub_variant_id: subVariantId }
+        const costBefore = await supplierCost(client, leaf)
         const keepSupplierIds = rows.map((s: any) => String(s.supplier_id || '').trim()).filter(Boolean)
         // Deactivate rows for this leaf whose supplier is no longer in the draft set.
         await client.query(
@@ -1378,10 +1382,10 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
         for (const s of rows) {
           const supplierId = String(s.supplier_id || '').trim()
           if (!supplierId) continue
-          const unitCost = Number(s.unit_cost)
-          if (!Number.isFinite(unitCost) || unitCost < 0) continue
+          const price = supplierPrice(s)
+          if (!price) continue
+          const { unit_cost: unitCost, gst_inclusive: gstInclusive } = price
           const currency = s.currency ? String(s.currency).slice(0, 3) : 'INR'
-          const gstInclusive = !!s.gst_inclusive
           const moq = s.moq != null && Number.isFinite(Number(s.moq)) ? Number(s.moq) : null
           const leadTime =
             s.lead_time_days != null && Number.isInteger(Number(s.lead_time_days)) ? Number(s.lead_time_days) : null
@@ -1401,13 +1405,14 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
           if (!existing) {
             await client.query(
               `INSERT INTO product_suppliers
-                 (product_id, variant_id, sub_variant_id, supplier_id, unit_cost, currency, gst_inclusive, moq, lead_time_days, is_preferred, notes)
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, false, $10)`,
-              [productId, variantId, subVariantId, supplierId, unitCost, currency, gstInclusive, moq, leadTime, notes]
+                 (product_id, variant_id, sub_variant_id, supplier_id, unit_cost, currency, gst_inclusive, moq, lead_time_days, is_preferred, notes,
+                  list_price, discount_pct)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, false, $10, $11, $12)`,
+              [productId, variantId, subVariantId, supplierId, unitCost, currency, gstInclusive, moq, leadTime, notes, price.list_price, price.discount_pct]
             )
           } else if (Number(existing.unit_cost) !== unitCost) {
-            // Price changed → new dated row, deactivate old (preserve history). The purchase unit and the
-            // supplier's code, kept on the supplier's catalogue, carry over.
+            // Price changed → new dated row, deactivate old (preserve history). The purchase unit, the supplier's
+            // code and how the link came about, kept on the supplier's catalogue, carry over.
             await client.query(
               `UPDATE product_suppliers SET is_active = false, is_preferred = false, updated_at = NOW() WHERE id = $1`,
               [existing.id]
@@ -1415,18 +1420,18 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
             await client.query(
               `INSERT INTO product_suppliers
                  (product_id, variant_id, sub_variant_id, supplier_id, unit_cost, currency, gst_inclusive, moq, lead_time_days, is_preferred, notes,
-                  purchase_unit, purchase_unit_factor, supplier_sku)
-               SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, false, $10, purchase_unit, purchase_unit_factor, supplier_sku
+                  purchase_unit, purchase_unit_factor, supplier_sku, source, list_price, discount_pct)
+               SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, false, $10, purchase_unit, purchase_unit_factor, supplier_sku, source, $12, $13
                FROM product_suppliers WHERE id = $11`,
-              [productId, variantId, subVariantId, supplierId, unitCost, currency, gstInclusive, moq, leadTime, notes, existing.id]
+              [productId, variantId, subVariantId, supplierId, unitCost, currency, gstInclusive, moq, leadTime, notes, existing.id, price.list_price, price.discount_pct]
             )
           } else {
             await client.query(
               `UPDATE product_suppliers
                  SET currency = $1, gst_inclusive = $2, moq = $3, lead_time_days = $4, notes = $5,
-                     is_preferred = false, updated_at = NOW()
+                     is_preferred = false, list_price = $7, discount_pct = $8, updated_at = NOW()
                WHERE id = $6`,
-              [currency, gstInclusive, moq, leadTime, notes, existing.id]
+              [currency, gstInclusive, moq, leadTime, notes, existing.id, price.list_price, price.discount_pct]
             )
           }
         }
@@ -1455,6 +1460,7 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
             [productId, variantId, subVariantId, String(preferredSupplierId)]
           )
         }
+        await costFollowsSupplier(client, leaf, costBefore)
 
         // Denormalize the leaf's preferred supplier to its cache column.
         // products.supplier_id (product leaf) is already handled by the main

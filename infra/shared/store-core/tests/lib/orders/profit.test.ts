@@ -26,6 +26,16 @@ describe('orderProfit: where the cost comes from', () => {
     expect(p).toMatchObject({ state: 'earned', basis: 'price', estimate: false, costedLines: 1, lineCount: 1 })
   })
 
+  it("a supplier's price for the very sub-option sold comes before a buying price taken from the product above", () => {
+    const suppliers = [supplier({ unit_cost: '40' }), supplier({ supplier_id: 's2', supplier_name: 'Nut Works', unit_cost: '54.5', own: true })]
+    const own = run({ lines: [line({ own_price: false })], suppliers })
+    expect(own.lines[0]).toMatchObject({ cost: 545 })
+    expect(own.lines[0].parts[0]).toMatchObject({ from: 'supplier', supplier: { name: 'Nut Works' } })
+    // Its own buying price wins, and one from above stays where no supplier names the sub-option.
+    expect(run({ lines: [line({ own_price: true })], suppliers }).lines[0].cost).toBe(600)
+    expect(run({ lines: [line({ own_price: false })], suppliers: [supplier({ unit_cost: '40', own: false })] }).lines[0].cost).toBe(600)
+  })
+
   it('a batch costs what its own receipt says, whatever the buying price is now', () => {
     const p = run({ traces: [trace()] })
     expect(p.totals).toMatchObject({ cost: 500, profit: 500 })

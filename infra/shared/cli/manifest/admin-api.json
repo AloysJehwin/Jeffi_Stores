@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "40105f397615489bb8f3ec95c031a97f5f63916363cb9a9bd2f57e029e173911",
+ "manifestHash": "19f0002f80836d0da2b051e1ed7e4a2ae6162a917b6628103681bb1c0b91065d",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -46644,11 +46644,50 @@
    "body": {
     "type": "object",
     "properties": {
+     "unit_cost": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "gst_inclusive": {
+      "type": "boolean"
+     },
+     "list_price": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "discount_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "supplier_id": {
       "type": "string"
-     },
-     "unit_cost": {
-      "type": "number"
      },
      "variant_id": {
       "type": "string"
@@ -46661,9 +46700,6 @@
      },
      "currency": {
       "type": "string"
-     },
-     "gst_inclusive": {
-      "type": "boolean"
      },
      "moq": {
       "type": "number"
@@ -46716,16 +46752,53 @@
     "type": "object",
     "properties": {
      "unit_cost": {
-      "type": "number"
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "gst_inclusive": {
+      "type": "boolean",
+      "description": "any JSON value"
+     },
+     "list_price": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "discount_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "is_preferred": {
       "type": "boolean"
      },
      "currency": {
       "type": "string"
-     },
-     "gst_inclusive": {
-      "type": "boolean"
      },
      "moq": {
       "type": "number"

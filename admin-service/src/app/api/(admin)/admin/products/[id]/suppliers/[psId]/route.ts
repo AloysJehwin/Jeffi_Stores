@@ -3,6 +3,8 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, withTransaction } from '@/lib/shared/db'
 import { adminApi } from '@/lib/i18n/api-text'
+import { editedPrice } from '@jeffi/api-contracts/src/list-price'
+import { costFollowsSupplier, supplierCost } from '@/lib/purchasing/supplier-cost'
 
 export const dynamic = 'force-dynamic'
 
@@ -30,13 +32,15 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   )
   if (!existing) return NextResponse.json({ error: await adminApi('supplierLinkNotFound') }, { status: 404 })
 
-  const newCost = body.unit_cost != null ? Number(body.unit_cost) : Number(existing.unit_cost)
-  if (!Number.isFinite(newCost) || newCost < 0) {
+  const price = editedPrice(existing, {
+    unit_cost: body.unit_cost ?? undefined, gst_inclusive: body.gst_inclusive ?? undefined, list_price: body.list_price, discount_pct: body.discount_pct,
+  })
+  if (!price) {
     return NextResponse.json({ error: await adminApi('unitCostMustBeANonNegative') }, { status: 400 })
   }
   const isPreferred = body.is_preferred != null ? !!body.is_preferred : existing.is_preferred
   const currency = body.currency != null ? String(body.currency).slice(0, 3) : existing.currency
-  const gstInclusive = body.gst_inclusive != null ? !!body.gst_inclusive : existing.gst_inclusive
+  const { unit_cost: newCost, gst_inclusive: gstInclusive } = price
   const moq = body.moq !== undefined ? (Number.isFinite(Number(body.moq)) ? Number(body.moq) : null) : existing.moq
   const leadTime =
     body.lead_time_days !== undefined
@@ -51,6 +55,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
   try {
     const result = await withTransaction(async client => {
+      const costMoves = priceChanged || isPreferred !== existing.is_preferred
+      const costBefore = costMoves ? await supplierCost(client, existing) : null
       if (isPreferred) {
         // Clear preferred on other rows AT THE SAME LEAF as this row.
         await client.query(
@@ -71,21 +77,23 @@ export async function PATCH(request: NextRequest, { params }: Params) {
         const res = await client.query(
           `INSERT INTO product_suppliers
              (product_id, variant_id, sub_variant_id, supplier_id, unit_cost, currency, gst_inclusive, moq, lead_time_days, is_preferred, notes,
-              purchase_unit, purchase_unit_factor, supplier_sku)
-           SELECT product_id, variant_id, sub_variant_id, supplier_id, $2, $3, $4, $5, $6, $7, $8, purchase_unit, purchase_unit_factor, $9
+              purchase_unit, purchase_unit_factor, supplier_sku, source, list_price, discount_pct)
+           SELECT product_id, variant_id, sub_variant_id, supplier_id, $2, $3, $4, $5, $6, $7, $8, purchase_unit, purchase_unit_factor, $9, source, $10, $11
            FROM product_suppliers WHERE id = $1
            RETURNING id`,
-          [psId, newCost, currency, gstInclusive, moq, leadTime, isPreferred, notes, supplierSku]
+          [psId, newCost, currency, gstInclusive, moq, leadTime, isPreferred, notes, supplierSku, price.list_price, price.discount_pct]
         )
+        await costFollowsSupplier(client, existing, costBefore)
         return { id: res.rows[0].id, newRow: true }
       }
       await client.query(
         `UPDATE product_suppliers
            SET currency = $1, gst_inclusive = $2, moq = $3, lead_time_days = $4,
-               is_preferred = $5, notes = $6, supplier_sku = $8, updated_at = NOW()
+               is_preferred = $5, notes = $6, supplier_sku = $8, list_price = $9, discount_pct = $10, updated_at = NOW()
          WHERE id = $7`,
-        [currency, gstInclusive, moq, leadTime, isPreferred, notes, psId, supplierSku]
+        [currency, gstInclusive, moq, leadTime, isPreferred, notes, psId, supplierSku, price.list_price, price.discount_pct]
       )
+      if (costMoves) await costFollowsSupplier(client, existing, costBefore)
       return { id: psId, newRow: false }
     })
     return NextResponse.json({ success: true, ...result })

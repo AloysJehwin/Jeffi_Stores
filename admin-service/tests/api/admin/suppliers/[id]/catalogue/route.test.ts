@@ -79,8 +79,15 @@ describe('GET /api/admin/suppliers/[id]/catalogue', () => {
     expect(res.headers.get('Content-Type')).toContain('text/csv')
     expect(res.headers.get('Content-Disposition')).toContain('acme-tools-catalogue.csv')
     const lines = (await res.text()).split('\r\n')
-    expect(lines[0]).toBe('sku,supplier_sku,product,variant,unit_cost,gst_inclusive,purchase_unit,purchase_unit_factor,moq,lead_time_days,preferred,notes')
-    expect(lines[1]).toBe('DR-1,AC-9,"Drill, 18V",,100.00,no,box,10,2,7,yes,')
+    expect(lines[0]).toBe('sku,supplier_sku,product,variant,list_price,discount_pct,unit_cost,gst_inclusive,purchase_unit,purchase_unit_factor,moq,lead_time_days,preferred,notes')
+    expect(lines[1]).toBe('DR-1,AC-9,"Drill, 18V",,,,100.00,no,box,10,2,7,yes,')
+  })
+
+  it('has the list price and its discount in the file', async () => {
+    vi.mocked(queryOne).mockResolvedValue({ name: 'Acme' })
+    vi.mocked(queryMany).mockResolvedValue([{ ...row, unit_cost: '60', list_price: '100.0000', discount_pct: '40.0000' }])
+    const lines = (await (await get('?format=csv')).text()).split('\r\n')
+    expect(lines[1]).toBe('DR-1,AC-9,"Drill, 18V",,100,40,60.00,no,box,10,2,7,yes,')
   })
 
   it('leaves the GST column out abroad', async () => {
@@ -88,8 +95,8 @@ describe('GET /api/admin/suppliers/[id]/catalogue', () => {
     vi.mocked(queryOne).mockResolvedValue({ name: 'Acme' })
     vi.mocked(queryMany).mockResolvedValue([row])
     const lines = (await (await get('?format=csv')).text()).split('\r\n')
-    expect(lines[0]).toBe('sku,supplier_sku,product,variant,unit_cost,purchase_unit,purchase_unit_factor,moq,lead_time_days,preferred,notes')
-    expect(lines[1]).toBe('DR-1,AC-9,"Drill, 18V",,100.00,box,10,2,7,yes,')
+    expect(lines[0]).toBe('sku,supplier_sku,product,variant,list_price,discount_pct,unit_cost,purchase_unit,purchase_unit_factor,moq,lead_time_days,preferred,notes')
+    expect(lines[1]).toBe('DR-1,AC-9,"Drill, 18V",,,,100.00,box,10,2,7,yes,')
   })
 
   it('returns 500 when the query fails', async () => {
@@ -145,7 +152,7 @@ describe('POST /api/admin/suppliers/[id]/catalogue', () => {
     const sqls = client.query.mock.calls.map(c => String(c[0]))
     const insert = client.query.mock.calls.find(c => String(c[0]).includes('INSERT INTO product_suppliers'))!
     expect((insert[1] as unknown[]).slice(0, 5)).toEqual([PROD, null, SUB, SUP, 1200.5])
-    expect((insert[1] as unknown[]).slice(-3)).toEqual(['AC-1', 'INR', 'manual'])
+    expect((insert[1] as unknown[]).slice(-5)).toEqual(['AC-1', 'INR', 'manual', null, null])
     expect(sqls.some(s => s.includes('SET is_preferred = false'))).toBe(true)
     expect(sqls.some(s => s.includes('UPDATE product_sub_variants SET supplier_id'))).toBe(true)
     // A row an order wrote after the product was taken off makes way for the new link.
@@ -160,6 +167,6 @@ describe('POST /api/admin/suppliers/[id]/catalogue', () => {
     vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(client))
     await post({ product_id: PROD, variant_id: VAR, sub_variant_id: SUB, unit_cost: '12.50' })
     const insert = client.query.mock.calls.find(c => String(c[0]).includes('INSERT INTO product_suppliers'))!
-    expect((insert[1] as unknown[]).slice(-2)).toEqual(['EUR', 'manual'])
+    expect((insert[1] as unknown[]).slice(-4, -2)).toEqual(['EUR', 'manual'])
   })
 })

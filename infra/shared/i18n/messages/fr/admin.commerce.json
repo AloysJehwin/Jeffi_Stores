@@ -315,6 +315,7 @@
       "costPrice": "Prix de revient (₹)",
       "costPricePlaceholder": "Votre coût d'achat / coût de revient rendu",
       "costPriceHint": "Utilisé pour la marge brute du compte de résultat — non visible par les clients",
+      "costPriceFollows": "Laissez vide pour reprendre le prix d'achat de votre fournisseur hors GST.",
       "gstRate": "Taux de GST *",
       "extraDeliveryDays": "Jours de livraison supplémentaires",
       "extraDeliveryDaysHint": "Ajoutés au délai de traitement de la zone pour chaque estimation de livraison",
@@ -4277,7 +4278,19 @@
     "leadDays": "Délai (jours)",
     "notes": "Remarques",
     "addSupplier": "Ajouter un fournisseur",
-    "defaultNote": "Au niveau du produit — hérité par toutes les variantes. Le prix le plus bas est mis en évidence ; ★ indique votre fournisseur préféré."
+    "defaultNote": "Au niveau du produit — hérité par toutes les variantes. Le prix le plus bas est mis en évidence ; ★ indique votre fournisseur préféré.",
+    "listPrice": "Prix catalogue",
+    "listPriceExGst": "Prix catalogue (hors GST)",
+    "discount": "Remise (%)",
+    "discountRange": "Entre 0 et 100",
+    "buyPriceExGst": "Prix d'achat (hors GST)",
+    "buyPriceInclGst": "Prix d'achat (GST incluse)",
+    "workedOut": "Calculé à partir du prix catalogue",
+    "withGst": "Avec {rate} % de GST",
+    "withoutGst": "Hors GST",
+    "profitAtPrice": "Bénéfice à votre prix de vente",
+    "moq": "Commande minimale (MOQ)",
+    "listLess": "Prix catalogue {price}, remise de {discount} %"
   },
   "stockMovements": {
     "title": "Mouvements de stock",
@@ -4616,7 +4629,7 @@
         "file": "Fichier de la liste de prix",
         "choose": "Choisir un fichier CSV",
         "template": "Télécharger la liste actuelle comme modèle",
-        "columns": "Colonnes : sku, supplier_sku, unit_cost, gst_inclusive, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. Chaque ligne doit contenir sku ou supplier_sku ; les nouvelles lignes doivent également contenir unit_cost.",
+        "columns": "Colonnes : sku, supplier_sku, list_price, discount_pct, unit_cost, gst_inclusive, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. Chaque ligne doit contenir sku ou supplier_sku ; les nouvelles lignes doivent également contenir unit_cost / list_price.",
         "reading": "Lecture du fichier...",
         "apply": "{count, plural, =0 {Rien à importer} one {Importer {count} modification} many {Importer {count} modifications} other {Importer {count} modifications}}",
         "done": "Liste de prix importée : {added} ajout(s), {updated} mise(s) à jour",
@@ -4645,10 +4658,10 @@
           "noMatch": "Aucun produit ne correspond à ce code fournisseur ou à ce SKU",
           "ambiguous": "Ce SKU correspond à plusieurs produits",
           "duplicate": "Le même produit figure sur une ligne précédente",
-          "noCost": "Un nouveau produit nécessite unit_cost"
+          "noCost": "Un nouveau produit nécessite unit_cost / list_price"
         },
         "abroad": {
-          "columns": "Colonnes : sku, supplier_sku, unit_cost, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. Chaque ligne doit contenir sku ou supplier_sku ; les nouvelles lignes doivent également contenir unit_cost."
+          "columns": "Colonnes : sku, supplier_sku, list_price, discount_pct, unit_cost, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. Chaque ligne doit contenir sku ou supplier_sku ; les nouvelles lignes doivent également contenir unit_cost / list_price."
         }
       }
     },

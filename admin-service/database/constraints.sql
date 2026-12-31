@@ -1653,6 +1653,14 @@ ALTER TABLE public.product_suppliers
 
 
 --
+-- Name: product_suppliers product_suppliers_list_price_check; Type: CHECK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE public.product_suppliers
+    ADD CONSTRAINT product_suppliers_list_price_check CHECK (list_price IS NULL OR (list_price > 0 AND discount_pct >= 0 AND discount_pct <= 100));
+
+
+--
 -- Name: product_suppliers product_suppliers_one_leaf; Type: CHECK CONSTRAINT; Schema: public; Owner: -
 --
 -- Supplier attaches at exactly one leaf: at most one of variant_id / sub_variant_id set.

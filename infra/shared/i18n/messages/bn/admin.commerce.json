@@ -135,6 +135,7 @@
       "costPrice": "কেনা দাম (₹)",
       "costPricePlaceholder": "আপনার কেনা / ল্যান্ডেড খরচ",
       "costPriceHint": "P&L গ্রস মার্জিনে ব্যবহার হয় — ক্রেতাদের দেখানো হয় না",
+      "costPriceFollows": "খালি রাখলে সাপ্লায়ারের GST ছাড়া কেনার দাম নেওয়া হবে।",
       "gstRate": "GST হার *",
       "extraDeliveryDays": "ডেলিভারির বাড়তি দিন",
       "extraDeliveryDaysHint": "প্রতিটি ডেলিভারি আন্দাজে জোন TAT-এর ওপরে যোগ হয়",
@@ -4091,7 +4092,19 @@
     "leadDays": "লিড (দিন)",
     "notes": "নোট",
     "addSupplier": "সাপ্লায়ার যোগ করুন",
-    "defaultNote": "প্রোডাক্ট স্তরে — সব ভ্যারিয়েন্টে প্রযোজ্য। সবচেয়ে কম দাম হাইলাইট হয়; ★ আপনার পছন্দের সাপ্লায়ার বোঝায়।"
+    "defaultNote": "প্রোডাক্ট স্তরে — সব ভ্যারিয়েন্টে প্রযোজ্য। সবচেয়ে কম দাম হাইলাইট হয়; ★ আপনার পছন্দের সাপ্লায়ার বোঝায়।",
+    "listPrice": "তালিকা মূল্য",
+    "listPriceExGst": "তালিকা মূল্য (GST ছাড়া)",
+    "discount": "ছাড় (%)",
+    "discountRange": "0 থেকে 100-এর মধ্যে",
+    "buyPriceExGst": "কেনার দাম (GST ছাড়া)",
+    "buyPriceInclGst": "কেনার দাম (GST সহ)",
+    "workedOut": "তালিকা মূল্য থেকে হিসাব করা",
+    "withGst": "{rate}% GST সহ",
+    "withoutGst": "GST ছাড়া",
+    "profitAtPrice": "আপনার বিক্রয় মূল্যে লাভ",
+    "moq": "সর্বনিম্ন অর্ডার (MOQ)",
+    "listLess": "তালিকা মূল্য {price}, {discount}% ছাড়"
   },
   "stockMovements": {
     "title": "স্টকের ওঠানামা",
@@ -4430,7 +4443,7 @@
         "file": "দামের তালিকার ফাইল",
         "choose": "CSV বেছে নিন",
         "template": "বর্তমান তালিকা টেমপ্লেট হিসেবে ডাউনলোড করুন",
-        "columns": "কলাম: sku, supplier_sku, unit_cost, gst_inclusive, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes। প্রতিটি লাইনে sku বা supplier_sku লাগবে; নতুন লাইনে unit_cost-ও লাগবে।",
+        "columns": "কলাম: sku, supplier_sku, list_price, discount_pct, unit_cost, gst_inclusive, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes। প্রতিটি লাইনে sku বা supplier_sku লাগবে; নতুন লাইনে unit_cost / list_price-ও লাগবে।",
         "reading": "ফাইল পড়া হচ্ছে...",
         "apply": "{count, plural, =0 {ইমপোর্ট করার কিছু নেই} one {{count}টি পরিবর্তন ইমপোর্ট করুন} other {{count}টি পরিবর্তন ইমপোর্ট করুন}}",
         "done": "দামের তালিকা ইমপোর্ট হয়েছে: {added}টি যোগ হয়েছে, {updated}টি আপডেট হয়েছে",
@@ -4459,10 +4472,10 @@
           "noMatch": "এই সাপ্লায়ার কোড বা SKU-র কোনো প্রোডাক্ট নেই",
           "ambiguous": "এই SKU একাধিক প্রোডাক্টের সঙ্গে মেলে",
           "duplicate": "একই প্রোডাক্ট আগের একটি লাইনে আছে",
-          "noCost": "নতুন প্রোডাক্টের জন্য unit_cost লাগবে"
+          "noCost": "নতুন প্রোডাক্টের জন্য unit_cost / list_price লাগবে"
         },
         "abroad": {
-          "columns": "কলাম: sku, supplier_sku, unit_cost, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes। প্রতিটি লাইনে sku বা supplier_sku লাগবে; নতুন লাইনে unit_cost-ও লাগবে।"
+          "columns": "কলাম: sku, supplier_sku, list_price, discount_pct, unit_cost, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes। প্রতিটি লাইনে sku বা supplier_sku লাগবে; নতুন লাইনে unit_cost / list_price-ও লাগবে।"
         }
       }
     },

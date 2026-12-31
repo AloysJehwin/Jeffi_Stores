@@ -5,7 +5,9 @@ import { DEFAULT_CURRENCY } from '@jeffi/i18n'
 import { INDIA_REGION } from '@/lib/region/store-region'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
+import { editedPrice, supplierCostSql } from '@jeffi/api-contracts/src/list-price'
 import { num, reorderAdvice } from './reorder'
+import { costFollowsSupplier, supplierCost } from './supplier-cost'
 
 export const CATALOGUE_DAYS = 30
 const OPEN = `('draft', 'sent', 'partial')`
@@ -52,7 +54,7 @@ inbound AS (
 export const CATALOGUE_FIELDS = `c.id, c.product_id, c.variant_id, c.sub_variant_id, COALESCE(c.variant_id, sv.variant_id) AS line_variant_id,
        p.name AS product_name, pv.variant_name, sv.sub_variant_name,
        COALESCE(sv.sku, pv.sku, p.sku) AS sku, c.supplier_sku,
-       c.unit_cost, c.currency, c.gst_inclusive, c.moq, c.lead_time_days, c.is_preferred,
+       ${supplierCostSql('c')} AS unit_cost, c.list_price, c.discount_pct, c.currency, c.gst_inclusive, c.moq, c.lead_time_days, c.is_preferred,
        c.purchase_unit, c.purchase_unit_factor, c.effective_date::text AS effective_date, c.notes,
        COALESCE(p.gst_percentage, 0) AS gst, p.hsn_code, COALESCE(sv.mrp, pv.mrp, p.mrp, 0) AS mrp,
        COALESCE(su.display_label, su.unit) AS sell_unit_label, su.dimension AS sell_unit_dimension,
@@ -101,6 +103,9 @@ export type CatalogueRow = {
   sku: string | null
   supplier_sku: string | null
   unit_cost: number
+  /** The supplier's catalogue price without tax and its discount on it; null when only the buying price is known. */
+  list_price: number | null
+  discount_pct: number | null
   currency: string
   gst_inclusive: boolean
   moq: number | null
@@ -149,6 +154,8 @@ export function catalogueRow(r: Record<string, unknown>): CatalogueRow {
     sku: str(r.sku),
     supplier_sku: str(r.supplier_sku),
     unit_cost: num(r.unit_cost),
+    list_price: optNum(r.list_price),
+    discount_pct: optNum(r.discount_pct),
     currency: String(r.currency || DEFAULT_CURRENCY),
     gst_inclusive: r.gst_inclusive === true,
     moq: optNum(r.moq),
@@ -180,6 +187,8 @@ export interface Leaf {
 
 export interface LinkFields {
   unit_cost: number
+  list_price: number | null
+  discount_pct: number | null
   gst_inclusive: boolean
   purchase_unit: string | null
   purchase_unit_factor: number
@@ -195,10 +204,12 @@ export interface LinkRow extends Leaf, LinkFields {
   supplier_id: string
 }
 
-export const LINK_COLUMNS = `id, product_id, variant_id, sub_variant_id, supplier_id, unit_cost, gst_inclusive, purchase_unit,
+export const LINK_COLUMNS = `id, product_id, variant_id, sub_variant_id, supplier_id, unit_cost, list_price, discount_pct, gst_inclusive, purchase_unit,
   purchase_unit_factor, moq, lead_time_days, is_preferred, notes, supplier_sku`
 
 export const DEFAULT_LINK: Omit<LinkFields, 'unit_cost'> = {
+  list_price: null,
+  discount_pct: null,
   gst_inclusive: false,
   purchase_unit: null,
   purchase_unit_factor: 1,
@@ -218,18 +229,20 @@ const text = (v: unknown, max: number) => {
 export function linkPatch(body: Record<string, unknown>): { patch: Partial<LinkFields>; error?: string } {
   const patch: Partial<LinkFields> = {}
   const has = (k: string) => body[k] !== undefined
-  const number = (k: 'unit_cost' | 'purchase_unit_factor' | 'moq' | 'lead_time_days', nullable: boolean) => {
+  const number = (k: 'unit_cost' | 'list_price' | 'discount_pct' | 'purchase_unit_factor' | 'moq' | 'lead_time_days', nullable: boolean) => {
     const v = body[k]
     if (v === null || v === '') return nullable ? null : undefined
-    const n = Number(typeof v === 'string' ? v.replace(/[₹,\s]/g, '') : v)
+    const n = Number(typeof v === 'string' ? v.replace(k === 'discount_pct' ? /[%\s]/g : /[₹,\s]/g, '') : v)
     if (!Number.isFinite(n) || n < 0) return undefined
+    if (k === 'list_price') return n > 0 ? Math.round(n * 10000) / 10000 : null
+    if (k === 'discount_pct') return n <= 100 ? n : undefined
     if (k === 'purchase_unit_factor' && n <= 0) return undefined
     if (k === 'lead_time_days' && !Number.isInteger(n)) return undefined
     return k === 'unit_cost' ? Math.round(n * 100) / 100 : n
   }
-  for (const k of ['unit_cost', 'purchase_unit_factor', 'moq', 'lead_time_days'] as const) {
+  for (const k of ['unit_cost', 'list_price', 'discount_pct', 'purchase_unit_factor', 'moq', 'lead_time_days'] as const) {
     if (!has(k)) continue
-    const n = number(k, k === 'moq' || k === 'lead_time_days')
+    const n = number(k, k !== 'unit_cost' && k !== 'purchase_unit_factor')
     if (n === undefined) return { patch, error: k }
     Object.assign(patch, { [k]: n })
   }
@@ -239,6 +252,13 @@ export function linkPatch(body: Record<string, unknown>): { patch: Partial<LinkF
   if (has('notes')) patch.notes = text(body.notes, 500)
   if (has('supplier_sku')) patch.supplier_sku = text(body.supplier_sku, 100)
   return { patch }
+}
+
+/** A patch whose price fields agree: the buying price worked out from the list price (editedPrice). Null: not a price. */
+export function pricedPatch(cur: LinkRow | null, patch: Partial<LinkFields>): Partial<LinkFields> | null {
+  if (patch.unit_cost === undefined && patch.list_price === undefined && patch.discount_pct === undefined && !patch.gst_inclusive) return patch
+  const price = editedPrice(cur ?? { unit_cost: null }, patch)
+  return price && { ...patch, ...price }
 }
 
 /** The supplier's live link at a leaf, if it is on the list. */
@@ -283,6 +303,7 @@ export type LinkSource = 'manual' | 'price_list'
 
 /** A new link at a leaf this supplier has none of on its list. */
 export async function addLink(client: PoolClient, supplierId: string, leaf: Leaf, f: LinkFields, source: LinkSource = 'manual'): Promise<string> {
+  const costBefore = await supplierCost(client, leaf)
   if (f.is_preferred) await clearPreferred(client, leaf, NIL)
   // One taken off the list may be live again through a purchase order: the new link takes its place.
   await client.query(
@@ -296,19 +317,21 @@ export async function addLink(client: PoolClient, supplierId: string, leaf: Leaf
   const r = await client.query(
     `INSERT INTO product_suppliers
        (product_id, variant_id, sub_variant_id, supplier_id, unit_cost, currency, gst_inclusive, moq, lead_time_days,
-        is_preferred, notes, purchase_unit, purchase_unit_factor, supplier_sku, source)
-     VALUES ($1, $2, $3, $4, $5, $14, $6, $7, $8, $9, $10, $11, $12, $13, $15)
+        is_preferred, notes, purchase_unit, purchase_unit_factor, supplier_sku, source, list_price, discount_pct)
+     VALUES ($1, $2, $3, $4, $5, $14, $6, $7, $8, $9, $10, $11, $12, $13, $15, $16, $17)
      RETURNING id`,
     [
       leaf.product_id, leaf.variant_id, leaf.sub_variant_id, supplierId, f.unit_cost, f.gst_inclusive, f.moq,
       f.lead_time_days, f.is_preferred, f.notes, f.purchase_unit, f.purchase_unit_factor, f.supplier_sku, currency, source,
+      f.list_price, f.discount_pct,
     ]
   )
+  await costFollowsSupplier(client, leaf, costBefore)
   if (f.is_preferred) await cacheLeafSupplier(client, leaf, supplierId, true)
   return r.rows[0].id
 }
 
-const NUMERIC = new Set<keyof LinkFields>(['unit_cost', 'purchase_unit_factor', 'moq', 'lead_time_days'])
+const NUMERIC = new Set<keyof LinkFields>(['unit_cost', 'list_price', 'discount_pct', 'purchase_unit_factor', 'moq', 'lead_time_days'])
 const FLAGS = new Set<keyof LinkFields>(['gst_inclusive', 'is_preferred'])
 const norm = (k: keyof LinkFields, v: unknown) => (FLAGS.has(k) ? v === true : v == null ? null : NUMERIC.has(k) ? Number(v) : v)
 
@@ -317,25 +340,27 @@ export function changedFields(cur: LinkRow, patch: Partial<LinkFields>): (keyof 
   return (Object.keys(patch) as (keyof LinkFields)[]).filter(k => norm(k, cur[k]) !== norm(k, patch[k]))
 }
 
-/** Edits a live link. A new price is a new dated row (the price history); the rest is changed in place. */
+/** Edits a live link; `patch` comes from pricedPatch. A new price is a new dated row (the price history); the rest is changed in place. */
 export async function saveLink(client: PoolClient, cur: LinkRow, patch: Partial<LinkFields>): Promise<{ id: string; newRow: boolean }> {
   const next: LinkFields = { ...DEFAULT_LINK, ...cur, ...patch, unit_cost: patch.unit_cost ?? Number(cur.unit_cost) }
   const preferredChanged = patch.is_preferred !== undefined && patch.is_preferred !== cur.is_preferred
   if (next.is_preferred && preferredChanged) await clearPreferred(client, cur, cur.id)
   const priceChanged = patch.unit_cost !== undefined && Number(cur.unit_cost) !== patch.unit_cost
+  const costMoves = priceChanged || preferredChanged
+  const costBefore = costMoves ? await supplierCost(client, cur) : null
   let id = cur.id
   if (priceChanged) {
     await client.query(`UPDATE product_suppliers SET is_active = false, is_preferred = false, updated_at = NOW() WHERE id = $1`, [cur.id])
     const r = await client.query(
       `INSERT INTO product_suppliers
          (product_id, variant_id, sub_variant_id, supplier_id, unit_cost, currency, gst_inclusive, moq, lead_time_days,
-          is_preferred, notes, purchase_unit, purchase_unit_factor, supplier_sku, source)
-       SELECT product_id, variant_id, sub_variant_id, supplier_id, $2, currency, $3, $4, $5, $6, $7, $8, $9, $10, source
+          is_preferred, notes, purchase_unit, purchase_unit_factor, supplier_sku, source, list_price, discount_pct)
+       SELECT product_id, variant_id, sub_variant_id, supplier_id, $2, currency, $3, $4, $5, $6, $7, $8, $9, $10, source, $11, $12
        FROM product_suppliers WHERE id = $1
        RETURNING id`,
       [
         cur.id, next.unit_cost, next.gst_inclusive, next.moq, next.lead_time_days, next.is_preferred, next.notes,
-        next.purchase_unit, next.purchase_unit_factor, next.supplier_sku,
+        next.purchase_unit, next.purchase_unit_factor, next.supplier_sku, next.list_price, next.discount_pct,
       ]
     )
     id = r.rows[0].id
@@ -343,15 +368,16 @@ export async function saveLink(client: PoolClient, cur: LinkRow, patch: Partial<
     await client.query(
       `UPDATE product_suppliers
          SET gst_inclusive = $2, moq = $3, lead_time_days = $4, is_preferred = $5, notes = $6,
-             purchase_unit = $7, purchase_unit_factor = $8, supplier_sku = $9, updated_at = NOW()
+             purchase_unit = $7, purchase_unit_factor = $8, supplier_sku = $9, list_price = $10, discount_pct = $11, updated_at = NOW()
        WHERE id = $1`,
       [
         cur.id, next.gst_inclusive, next.moq, next.lead_time_days, next.is_preferred, next.notes, next.purchase_unit,
-        next.purchase_unit_factor, next.supplier_sku,
+        next.purchase_unit_factor, next.supplier_sku, next.list_price, next.discount_pct,
       ]
     )
   }
   if (preferredChanged) await cacheLeafSupplier(client, cur, cur.supplier_id, next.is_preferred)
+  if (costMoves) await costFollowsSupplier(client, cur, costBefore)
   return { id, newRow: priceChanged }
 }
 

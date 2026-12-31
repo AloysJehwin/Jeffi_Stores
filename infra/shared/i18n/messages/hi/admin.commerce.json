@@ -135,6 +135,7 @@
       "costPrice": "लागत कीमत (₹)",
       "costPricePlaceholder": "आपकी खरीद / लैंडेड लागत",
       "costPriceHint": "P&L ग्रॉस मार्जिन के लिए — ग्राहकों को नहीं दिखती",
+      "costPriceFollows": "खाली छोड़ें तो सप्लायर की GST के बिना खरीद कीमत ली जाएगी।",
       "gstRate": "GST दर *",
       "extraDeliveryDays": "डिलीवरी के अतिरिक्त दिन",
       "extraDeliveryDaysHint": "हर डिलीवरी अनुमान में ज़ोन TAT के ऊपर जोड़े जाते हैं",
@@ -4091,7 +4092,19 @@
     "leadDays": "लीड (दिन)",
     "notes": "नोट्स",
     "addSupplier": "सप्लायर जोड़ें",
-    "defaultNote": "प्रोडक्ट स्तर पर — सभी वेरिएंट पर लागू। सबसे कम कीमत हाइलाइट होती है; ★ आपका पसंदीदा सप्लायर दिखाता है।"
+    "defaultNote": "प्रोडक्ट स्तर पर — सभी वेरिएंट पर लागू। सबसे कम कीमत हाइलाइट होती है; ★ आपका पसंदीदा सप्लायर दिखाता है।",
+    "listPrice": "लिस्ट प्राइस",
+    "listPriceExGst": "लिस्ट प्राइस (GST के बिना)",
+    "discount": "छूट (%)",
+    "discountRange": "0 से 100 के बीच",
+    "buyPriceExGst": "खरीद कीमत (GST के बिना)",
+    "buyPriceInclGst": "खरीद कीमत (GST सहित)",
+    "workedOut": "लिस्ट प्राइस से निकाली गई",
+    "withGst": "{rate}% GST के साथ",
+    "withoutGst": "GST के बिना",
+    "profitAtPrice": "आपकी बिक्री कीमत पर मुनाफ़ा",
+    "moq": "कम से कम ऑर्डर (MOQ)",
+    "listLess": "लिस्ट प्राइस {price}, {discount}% छूट"
   },
   "stockMovements": {
     "title": "स्टॉक की आवाजाही",
@@ -4430,7 +4443,7 @@
         "file": "कीमत सूची की फ़ाइल",
         "choose": "CSV चुनें",
         "template": "मौजूदा सूची को टेम्पलेट के रूप में डाउनलोड करें",
-        "columns": "कॉलम: sku, supplier_sku, unit_cost, gst_inclusive, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. हर लाइन में sku या supplier_sku ज़रूरी है; नई लाइनों में unit_cost भी ज़रूरी है।",
+        "columns": "कॉलम: sku, supplier_sku, list_price, discount_pct, unit_cost, gst_inclusive, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. हर लाइन में sku या supplier_sku ज़रूरी है; नई लाइनों में unit_cost / list_price भी ज़रूरी है।",
         "reading": "फ़ाइल पढ़ी जा रही है...",
         "apply": "{count, plural, =0 {इम्पोर्ट करने के लिए कुछ नहीं} one {{count} बदलाव इम्पोर्ट करें} other {{count} बदलाव इम्पोर्ट करें}}",
         "done": "कीमत सूची इम्पोर्ट हो गई: {added} जोड़े गए, {updated} अपडेट हुए",
@@ -4459,10 +4472,10 @@
           "noMatch": "किसी प्रोडक्ट का यह सप्लायर कोड या SKU नहीं है",
           "ambiguous": "यह SKU एक से ज़्यादा प्रोडक्ट से मेल खाता है",
           "duplicate": "यही प्रोडक्ट पहले की एक लाइन में है",
-          "noCost": "नए प्रोडक्ट के लिए unit_cost ज़रूरी है"
+          "noCost": "नए प्रोडक्ट के लिए unit_cost / list_price ज़रूरी है"
         },
         "abroad": {
-          "columns": "कॉलम: sku, supplier_sku, unit_cost, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. हर लाइन में sku या supplier_sku ज़रूरी है; नई लाइनों में unit_cost भी ज़रूरी है।"
+          "columns": "कॉलम: sku, supplier_sku, list_price, discount_pct, unit_cost, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. हर लाइन में sku या supplier_sku ज़रूरी है; नई लाइनों में unit_cost / list_price भी ज़रूरी है।"
         }
       }
     },

@@ -125,7 +125,8 @@ export async function getProduct(id: string) {
              ps.id, ps.supplier_id, s.name AS supplier_name,
              ps.variant_id, ps.sub_variant_id,
              ps.unit_cost, ps.currency, ps.gst_inclusive, ps.moq,
-             ps.lead_time_days, ps.is_preferred, ps.effective_date, ps.notes
+             ps.lead_time_days, ps.is_preferred, ps.effective_date, ps.notes,
+             ps.list_price, ps.discount_pct
            FROM product_suppliers ps
            JOIN suppliers s ON s.id = ps.supplier_id
            WHERE ps.product_id = p.id AND ps.is_active = true
