@@ -61,7 +61,6 @@ export const CATALOGUE_FIELDS = `c.id, c.product_id, c.variant_id, c.sub_variant
        ${supplierCostSql('c')} AS unit_cost, c.list_price, c.discount_pct, c.currency, c.gst_inclusive, c.moq, c.lead_time_days, c.is_preferred,
        c.purchase_unit, c.purchase_unit_factor, c.effective_date::text AS effective_date, c.notes,
        COALESCE(p.gst_percentage, 0) AS gst, p.hsn_code, COALESCE(sv.mrp, pv.mrp, p.mrp, 0) AS mrp,
-       COALESCE(${sellPriceSql('sv')}, ${sellPriceSql('pv')}, ${sellPriceSql('p', 'base_price')}) AS sell_price,
        COALESCE(su.display_label, su.unit) AS sell_unit_label, su.dimension AS sell_unit_dimension,
        CASE WHEN c.sub_variant_id IS NOT NULL THEN COALESCE(sv.inventory_quantity, 0)
             WHEN c.variant_id IS NOT NULL THEN COALESCE(pv.inventory_quantity, 0)
@@ -123,8 +122,6 @@ export type CatalogueRow = {
   gst: number
   hsn_code: string | null
   mrp: number
-  /** What it sells for, per piece and without tax; null: no price yet. */
-  sell_price: number | null
   sell_unit_label: string | null
   sell_unit_dimension: string | null
   stock: number
@@ -175,7 +172,6 @@ export function catalogueRow(r: Record<string, unknown>): CatalogueRow {
     gst: num(r.gst),
     hsn_code: str(r.hsn_code),
     mrp: num(r.mrp),
-    sell_price: optNum(r.sell_price),
     sell_unit_label: str(r.sell_unit_label),
     sell_unit_dimension: str(r.sell_unit_dimension),
     stock,
