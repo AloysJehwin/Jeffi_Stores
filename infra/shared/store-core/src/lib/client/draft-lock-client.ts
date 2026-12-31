@@ -148,6 +148,14 @@ export async function assertDraftResponse(res: Response, fallback = 'Save failed
 export function timeAgo(iso: string | null | undefined): string {
   if (!iso) return ''
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000)
+  // Locks are fetched in the browser, so the page's language is there to read.
+  const lang = typeof document === 'undefined' ? '' : document.documentElement.lang
+  if (lang && !/^en\b/i.test(lang)) {
+    const words = new Intl.RelativeTimeFormat(`${lang}-u-nu-latn`, { numeric: 'auto', style: 'short' })
+    if (s < 60) return words.format(0, 'second')
+    if (s < 3600) return words.format(-Math.floor(s / 60), 'minute')
+    return s < 86400 ? words.format(-Math.floor(s / 3600), 'hour') : words.format(-Math.floor(s / 86400), 'day')
+  }
   if (s < 60) return 'just now'
   if (s < 3600) return `${Math.floor(s / 60)}m ago`
   if (s < 86400) return `${Math.floor(s / 3600)}h ago`
