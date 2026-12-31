@@ -3,11 +3,16 @@
 import { useEffect, useId, useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Info } from 'lucide-react'
+import { ArrowUpRight, Hash } from 'lucide-react'
 import type { ExplainedPart, Explanation, NumberKind } from '@jeffi/api-contracts'
+import type { Formatters } from '@jeffi/i18n'
+import { Badge } from '@/components/admin/kit/core'
+import { Fact, Facts } from '@/components/admin/kit/facts'
 import { FormField, TextInput } from '@/components/admin/kit/form'
 import { Dialog } from '@/components/admin/kit/dialog'
 import Ltr from '@/components/ui/Ltr'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { ap } from '@/lib/shared/admin-path'
 
 interface Answer {
   explanations: Explanation[]
@@ -37,51 +42,67 @@ function useAnswer(n: string, enabled = true) {
 // i18n-keys: admin.core.siteControls.numbers.values.*
 const VALUES = ['online', 'app', 'counter', 'business', 'whatsapp', 'email', 'prepaid', 'cod', 'credit', 'retail', 'guest']
 
-function partText(t: ReturnType<typeof useTranslations>, p: ExplainedPart, names: Answer['names']): string {
+/** What a part says, dates and times as the store writes them. A printed date or time is the store's own already: only `madeAt` is a moment. */
+function partText(t: ReturnType<typeof useTranslations>, fmt: Formatters, p: ExplainedPart, names: Answer['names']): string {
   const k = 'siteControls.numbers.part'
+  const labelled = (fact: string, value: string) => t(`${k}.fact`, { fact, value })
   switch (p.type) {
     case 'text': return t(`${k}.text`)
     case 'random': return t(`${k}.random`)
+    case 'replacementOf': return t(`${k}.replacementOf`)
     case 'counter': return t(`${k}.counter`, { value: p.value })
+    case 'madeAt': return t(`${k}.madeAt`, { value: fmt.dateTime(p.value) })
+    case 'date': {
+      const monthOnly = p.value.length === 7
+      return t(`${k}.date`, { value: (monthOnly ? fmt.date(`${p.value}-01`, { month: 'short', year: 'numeric' }) : fmt.date(p.value)) || p.value })
+    }
+    case 'time': {
+      const seconds = p.value.length > 5
+      const shown = fmt.date(`2000-01-01T${p.value}Z`, { hour: 'numeric', minute: '2-digit', ...(seconds ? { second: '2-digit' } : {}), timeZone: 'UTC' })
+      return t(`${k}.time`, { value: shown || p.value })
+    }
+    case 'month':
+      return labelled(t('siteControls.numbers.block.month'), fmt.date(`2000-${String(p.value).padStart(2, '0')}-01`, { month: 'long' }) || String(p.value))
     case 'fact': {
       const fact = t(`siteControls.numbers.facts.${p.fact}`)
       if (p.value == null) return t(`${k}.unknown`, { fact })
       const named = p.fact === 'supplier' ? names.supplier : p.fact === 'warehouse' ? names.warehouse : undefined
       const value = named ?? (typeof p.value === 'string' && VALUES.includes(p.value) ? t(`siteControls.numbers.values.${p.value}`) : String(p.value))
-      return t(`${k}.fact`, { fact, value })
+      return labelled(fact, value)
     }
     default: return t(`${k}.${p.type}`, { value: String(p.value) })
   }
 }
 
-/** The parts of a number, one per line, and a link to the entry when the admin may open it. */
-export function Explained({ answer }: { answer: Answer | null }) {
+/** What a number says: its kind and format with a link to the entry when the admin may open it, then one line per part, the part at the start and what it says at the end. */
+export function Explained({ answer, onOpen }: { answer: Answer | null; onOpen?: () => void }) {
   const t = useTranslations('admin.core')
+  const fmt = useStoreFormatters()
   if (!answer) return null
   if (!answer.explanations.length) return <p className="text-sm text-foreground-muted">{t('siteControls.numbers.explainNone')}</p>
   return (
-    <div className="space-y-3">
+    <div className="space-y-5">
       {answer.explanations.slice(0, 3).map((e, i) => {
         const link = answer.found.find(f => f.kind === e.kind)?.href
         return (
-          <div key={i}>
-            <p className="text-xs text-foreground-muted">
-              {t(`siteControls.numbers.kinds.${e.kind}`)} · {t(`siteControls.numbers.source.${e.source}`)}
+          <div key={i} className="space-y-3">
+            <div className="flex min-h-control items-center justify-between gap-3">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <span className="text-sm font-medium text-foreground">{t(`siteControls.numbers.kinds.${e.kind}`)}</span>
+                <Badge tone={e.source === 'current' ? 'blue' : 'muted'}>{t(`siteControls.numbers.source.${e.source}`)}</Badge>
+              </div>
               {link && (
-                <>
-                  {' · '}
-                  <Link href={link} className="text-brand-600 hover:underline">{t('siteControls.numbers.open')}</Link>
-                </>
+                <Link href={ap(link)} onClick={onOpen} className="control-sm shrink-0 border border-border-default bg-surface-elevated font-medium text-foreground hover:bg-surface-secondary">
+                  {t('siteControls.numbers.open')}
+                  <ArrowUpRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden />
+                </Link>
               )}
-            </p>
-            <ul className="mt-1 space-y-0.5 text-sm">
+            </div>
+            <Facts>
               {e.parts.map((p, k) => (
-                <li key={k} className="flex gap-2">
-                  <Ltr className="min-w-[4.5rem] font-mono text-foreground">{p.text}</Ltr>
-                  <span className="text-foreground-muted">{partText(t, p, answer.names)}</span>
-                </li>
+                <Fact key={k} label={<Ltr className="break-all font-mono text-foreground">{p.text}</Ltr>} value={partText(t, fmt, p, answer.names)} />
               ))}
-            </ul>
+            </Facts>
           </div>
         )
       })}
@@ -118,12 +139,12 @@ export function NumberExplainButton({ number }: { number: string }) {
         onClick={() => setOpen(true)}
         aria-label={t('siteControls.numbers.explainButton')}
         title={t('siteControls.numbers.explainButton')}
-        className="inline-flex h-control w-control shrink-0 items-center justify-center rounded-md align-middle text-foreground-muted hover:bg-surface-muted"
+        className="control-md control-icon shrink-0 border border-border-default bg-surface-elevated text-foreground-muted hover:bg-surface-secondary hover:text-foreground"
       >
-        <Info className="h-4 w-4" />
+        <Hash className="h-4 w-4" aria-hidden />
       </button>
-      <Dialog open={open} onClose={() => setOpen(false)} size="sm" title={<Ltr>{number}</Ltr>} description={t('siteControls.numbers.explainTitle')}>
-        {answer ? <Explained answer={answer} /> : <p className="text-sm text-foreground-muted">{t('siteControls.numbers.reading')}</p>}
+      <Dialog open={open} onClose={() => setOpen(false)} title={<Ltr>{number}</Ltr>} description={t('siteControls.numbers.explainTitle')}>
+        {answer ? <Explained answer={answer} onOpen={() => setOpen(false)} /> : <p className="text-sm text-foreground-muted">{t('siteControls.numbers.reading')}</p>}
       </Dialog>
     </>
   )

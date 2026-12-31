@@ -1,7 +1,7 @@
 'use client'
 
 import type React from 'react'
-
+import { useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Plus } from 'lucide-react'
@@ -25,6 +25,8 @@ export default function PurchaseOrdersClient() {
   const t = useTranslations('admin.commerce')
   const sp = useSearchParams()
   const { push: tabPush, pending: tabPending } = useListNav()
+  // One order (or its receipt) is open: no list period, so no line kept for it on phones.
+  const [oneOpen, setOneOpen] = useState(false)
   const po = sp.get('po') || undefined
   // A ?po= deep link (or a filtered link) opens the list even without ?tab.
   const listy = !!po || LIST_KEYS.some(k => sp.get(k))
@@ -42,7 +44,7 @@ export default function PurchaseOrdersClient() {
   ]
 
   return (
-    <TabActionsHost keepLine={tab === 'orders'}>
+    <TabActionsHost keepLine={tab === 'orders' && !oneOpen}>
       <div className="space-y-5 max-md:space-y-4">
         <div data-tour="purchaseOrders.tabs">
         <Tabs
@@ -69,7 +71,7 @@ export default function PurchaseOrdersClient() {
         ) : tab === 'drafts' ? (
           <PageDrafts type="po_new,purchase_order,po_receive" />
         ) : (
-          <PurchaseOrdersTab key={po} initialPO={po} />
+          <PurchaseOrdersTab key={po} initialPO={po} onOneOpen={setOneOpen} />
         )}
         </ListBusy>
       </div>

@@ -9,7 +9,8 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useDraftLock } from '@/hooks/useDraftLock'
 import { useDraftCounts, useDraftsList, type DraftListItem, type DraftsScope } from '@/hooks/useDraftsList'
-import { NO_REQUESTS, timeAgo } from '@/lib/client/draft-lock-client'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { NO_REQUESTS } from '@/lib/client/draft-lock-client'
 import { DataTable, DraftLockBadge, HandoverDialog, IncomingRequests, RequestControls, TakeoverDialog, Tabs, useActionToast, useListSort, type DataCol } from '@/components/admin/kit'
 import { isToFinalise } from '@/lib/admin/draft-publish'
 import { ChangesNote, NotReadyNote, PublishButton, useDraftBulkActions } from './DraftPublish'
@@ -219,7 +220,7 @@ export default function PageDrafts({ type, actions, rowExtra, rowNote }: { type:
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <FileClock className="h-4 w-4 shrink-0 text-accent-500" />
-          <span className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('drafts.table.whoIsEditing')}</span>
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('drafts.table.whoIsEditing')}</h2>
         </div>
         {actions}
       </div>
@@ -232,6 +233,8 @@ export default function PageDrafts({ type, actions, rowExtra, rowNote }: { type:
 /** Lock table of one scope. `type` '' = every type the admin can read; `showType` adds the Type column. */
 export function DraftsTable({ type, scope, onChanged, showType, rowExtra, rowNote }: { type: string; scope: DraftsScope; onChanged: () => void; showType?: boolean; rowExtra?: DraftRowExtra; rowNote?: DraftRowNote }) {
   const t = useTranslations('admin.core')
+  const fmt = useStoreFormatters()
+  const ago = (at: string | null | undefined) => (at ? fmt.relativeTime(at) : '—')
   const { sort, dir } = useListSort(SORT_NS)
   const list = useDraftsList(scope, type, sort, dir)
   const refresh = () => {
@@ -252,13 +255,15 @@ export function DraftsTable({ type, scope, onChanged, showType, rowExtra, rowNot
     </div>
   )
   const actions = (r: DraftListItem) => (
-    <div className="flex flex-col items-end gap-1">
+    // The least width keeps two buttons side by side, else they stack one per line beside a long name.
+    <div className="flex flex-col items-end gap-1 md:min-w-[12rem]">
       <RowLockActions r={r} onChanged={refresh} extra={rowExtra} />
       <NotReadyNote r={r} />
     </div>
   )
   const cols: DataCol<DraftListItem>[] = [
-    { key: 'entity', label: t('drafts.table.colDraft'), sortParam: 'label', render: entity },
+    // Wraps: on one line a long name pushed the holder and the row's own buttons out of view.
+    { key: 'entity', label: t('drafts.table.colDraft'), sortParam: 'label', wrap: true, render: entity },
     ...((showType ?? type.includes(','))
       ? [{ key: 'type', label: t('drafts.table.colType'), hideBelow: 'md' as const, render: (r: DraftListItem) => <span className="text-foreground-secondary">{r.typeLabel}</span> }]
       : []),
@@ -269,14 +274,14 @@ export function DraftsTable({ type, scope, onChanged, showType, rowExtra, rowNot
       hideBelow: 'lg',
       sortParam: 'started',
       sortType: 'date',
-      render: r => <span className="whitespace-nowrap text-foreground-secondary">{r.lock?.startedAt ? timeAgo(r.lock.startedAt) : '—'}</span>,
+      render: r => <span className="whitespace-nowrap text-foreground-secondary">{ago(r.lock?.startedAt)}</span>,
     },
     {
       key: 'active',
       label: t('drafts.table.colLastActive'),
       sortParam: 'active',
       sortType: 'date',
-      render: r => <span className="whitespace-nowrap text-foreground-secondary">{timeAgo(r.lock?.lastActiveAt ?? r.updatedAt) || '—'}</span>,
+      render: r => <span className="whitespace-nowrap text-foreground-secondary">{ago(r.lock?.lastActiveAt ?? r.updatedAt)}</span>,
     },
     { key: 'viewers', label: t('drafts.table.colViewers'), num: true, hideBelow: 'md', sortParam: 'viewers', render: r => <span className="text-foreground-secondary">{r.viewers || '—'}</span> },
     { key: 'actions', label: '', render: actions },
@@ -302,7 +307,7 @@ export function DraftsTable({ type, scope, onChanged, showType, rowExtra, rowNot
               {entity(r)}
               <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                 <Owner r={r} />
-                <span className="text-[11px] text-foreground-muted">{t('drafts.table.activeAgo', { ago: timeAgo(r.lock?.lastActiveAt ?? r.updatedAt) || '—' })}</span>
+                <span className="text-[11px] text-foreground-muted">{t('drafts.table.activeAgo', { ago: ago(r.lock?.lastActiveAt ?? r.updatedAt) })}</span>
               </div>
             </div>
             {actions(r)}

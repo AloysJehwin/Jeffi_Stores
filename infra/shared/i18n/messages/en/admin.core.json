@@ -5364,14 +5364,13 @@
         "unknown": "{fact}: not known",
         "fact": "{fact}: {value}",
         "year": "Year {value}",
-        "month": "Month {value}",
         "day": "Day {value}",
         "week": "Week {value}",
         "fy": "Financial year starting {value}",
         "date": "Date {value}",
         "time": "Time {value}",
         "madeAt": "Made at {value}",
-        "replacementOf": "Replacement of {value}"
+        "replacementOf": "The order it replaces"
       }
     },
     "signIn": {

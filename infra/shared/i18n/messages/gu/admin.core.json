@@ -5315,14 +5315,13 @@
         "unknown": "{fact}: જાણીતું નથી",
         "fact": "{fact}: {value}",
         "year": "વર્ષ {value}",
-        "month": "મહિનો {value}",
         "day": "દિવસ {value}",
         "week": "અઠવાડિયું {value}",
         "fy": "{value}થી શરૂ થતું નાણાકીય વર્ષ",
         "date": "તારીખ {value}",
         "time": "સમય {value}",
         "madeAt": "બનાવ્યું: {value}",
-        "replacementOf": "{value}નું રિપ્લેસમેન્ટ"
+        "replacementOf": "જે ઑર્ડરનું આ રિપ્લેસમેન્ટ છે"
       }
     },
     "signIn": {

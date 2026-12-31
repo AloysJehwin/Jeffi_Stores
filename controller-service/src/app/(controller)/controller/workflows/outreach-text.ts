@@ -28,6 +28,8 @@ export function useOutreachText() {
     return {
       /** Like the kit's when(), in the reader's language. */
       when: (value: string | null | undefined) => (value ? f.date(value, { dateStyle: 'medium', timeStyle: 'short' }) : '-'),
+      /** A calendar day (YYYY-MM-DD). */
+      day: (value: string) => f.date(value) || value,
       status: label('status', STATUS_LABEL),
       channel: label('channel', CHANNEL_LABEL),
       flow: label('flow', FLOW_LABEL),

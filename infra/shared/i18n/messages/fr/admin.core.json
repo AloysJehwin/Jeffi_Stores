@@ -5364,14 +5364,13 @@
         "unknown": "{fact} : inconnu",
         "fact": "{fact} : {value}",
         "year": "Année {value}",
-        "month": "Mois {value}",
         "day": "Jour {value}",
         "week": "Semaine {value}",
         "fy": "Exercice commençant en {value}",
         "date": "Date {value}",
         "time": "Heure {value}",
         "madeAt": "Créé : {value}",
-        "replacementOf": "Remplacement de {value}"
+        "replacementOf": "La commande remplacée"
       }
     },
     "signIn": {

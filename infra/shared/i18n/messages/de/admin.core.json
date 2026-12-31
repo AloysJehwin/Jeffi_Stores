@@ -5364,14 +5364,13 @@
         "unknown": "{fact}: unbekannt",
         "fact": "{fact}: {value}",
         "year": "Jahr {value}",
-        "month": "Monat {value}",
         "day": "Tag {value}",
         "week": "Woche {value}",
         "fy": "Geschäftsjahr ab {value}",
         "date": "Datum {value}",
         "time": "Uhrzeit {value}",
         "madeAt": "Erstellt: {value}",
-        "replacementOf": "Ersatz für {value}"
+        "replacementOf": "Die ersetzte Bestellung"
       }
     },
     "signIn": {
