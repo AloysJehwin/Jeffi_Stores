@@ -135,6 +135,7 @@
       "costPrice": "लागत कीमत (₹)",
       "costPricePlaceholder": "आपकी खरीद / लैंडेड लागत",
       "costPriceHint": "P&L ग्रॉस मार्जिन के लिए — ग्राहकों को नहीं दिखती",
+      "costPriceFollows": "खाली छोड़ें तो सप्लायर की GST के बिना खरीद कीमत ली जाएगी।",
       "gstRate": "GST दर *",
       "extraDeliveryDays": "डिलीवरी के अतिरिक्त दिन",
       "extraDeliveryDaysHint": "हर डिलीवरी अनुमान में ज़ोन TAT के ऊपर जोड़े जाते हैं",
@@ -3959,6 +3960,53 @@
         "noTaxRate": "कोई टैक्स नहीं लिया गया: आपकी कोई दर इस पते से मेल नहीं खाती।"
       }
     },
+    "profit": {
+      "title": "मुनाफ़ा",
+      "expected": "अनुमानित मुनाफ़ा",
+      "margin": "मार्जिन",
+      "soldForNoTax": "बिक्री, बिना टैक्स",
+      "cost": "माल की लागत",
+      "source": {
+        "receipt": "लागत बेचे गए बैच और सीरियल नंबर से",
+        "price": "लागत खरीद कीमत से",
+        "supplier": "अनुमान: लागत एक सप्लायर की कीमत है",
+        "partEstimate": "कुछ हिस्सा अनुमान है: लागत का एक हिस्सा सप्लायर की कीमत है",
+        "mixed": "लागत बेचे गए बैच, सीरियल नंबर और खरीद कीमत से"
+      },
+      "counted": "{total} में से {known} आइटम की खरीद कीमत है। बाकी नहीं गिने गए।",
+      "noBuyingPrice": "अभी खरीद कीमत नहीं है",
+      "addPrice": "जोड़ें",
+      "noPrice": "अभी कीमत नहीं है",
+      "boughtFrom": "यहाँ से खरीदा",
+      "buyingPrice": "खरीद कीमत",
+      "fromReceipt": "माल प्राप्ति की कीमत",
+      "estimate": "अनुमान",
+      "estimateAt": "{name} की कीमत पर अनुमान",
+      "receipt": "माल प्राप्ति {number}",
+      "batch": "बैच {number}",
+      "serials": "सीरियल नंबर: {list}",
+      "canBuyFrom": "यहाँ से खरीद सकते हैं",
+      "otherCurrency": "दूसरी मुद्रा, तुलना नहीं की गई",
+      "delivery": "लिया गया डिलीवरी शुल्क",
+      "refunded": "रिफ़ंड किया गया",
+      "costBack": "स्टॉक में लौटे माल की लागत",
+      "courierBill": "कूरियर का बिल",
+      "afterCourier": "कूरियर के बिल के बाद बचा",
+      "notCounted": "पेमेंट और मार्केटप्लेस शुल्क नहीं गिने गए।",
+      "cancelled": "ऑर्डर रद्द हुआ, इसलिए कोई मुनाफ़ा नहीं हुआ।",
+      "returned": "माल वापस आ गया, इसलिए कोई मुनाफ़ा नहीं हुआ।",
+      "refundedAll": "पूरा पैसा रिफ़ंड हो गया।",
+      "replacement": "मुफ़्त में दोबारा भेजा गया, इसलिए सिर्फ़ लागत गिनी जाती है।",
+      "showDetails": "विवरण दिखाएँ",
+      "perProduct": "हर प्रोडक्ट का मुनाफ़ा",
+      "charged": "ऑर्डर में कीमत",
+      "discount": "छूट",
+      "taxInPrice": "कीमत में शामिल टैक्स",
+      "total": "कुल",
+      "goods": "प्रोडक्ट, बिना टैक्स",
+      "wholeOrder": "पूरा ऑर्डर",
+      "loadFailed": "मुनाफ़ा लोड नहीं हो सका।"
+    },
     "bankProof": {
       "title": "बैंक ट्रांसफ़र",
       "waiting": "ग्राहक से ट्रांसफ़र के प्रमाण का इंतज़ार है।"
@@ -4049,7 +4097,19 @@
     "leadDays": "लीड (दिन)",
     "notes": "नोट्स",
     "addSupplier": "सप्लायर जोड़ें",
-    "defaultNote": "प्रोडक्ट स्तर पर — सभी वेरिएंट पर लागू। सबसे कम कीमत हाइलाइट होती है; ★ आपका पसंदीदा सप्लायर दिखाता है।"
+    "defaultNote": "सबसे कम कीमत हाइलाइट होती है; ★ आपका पसंदीदा सप्लायर दिखाता है।",
+    "listPrice": "लिस्ट प्राइस",
+    "listPriceExGst": "लिस्ट प्राइस (GST के बिना)",
+    "discount": "छूट (%)",
+    "discountRange": "0 से 100 के बीच",
+    "buyPriceExGst": "खरीद कीमत (GST के बिना)",
+    "buyPriceInclGst": "खरीद कीमत (GST सहित)",
+    "workedOut": "लिस्ट प्राइस से निकाली गई",
+    "withGst": "{rate}% GST के साथ",
+    "withoutGst": "GST के बिना",
+    "profitAtPrice": "आपकी बिक्री कीमत पर मुनाफ़ा",
+    "moq": "कम से कम ऑर्डर (MOQ)",
+    "listLess": "लिस्ट प्राइस {price}, {discount}% छूट"
   },
   "stockMovements": {
     "title": "स्टॉक की आवाजाही",
@@ -4388,7 +4448,7 @@
         "file": "कीमत सूची की फ़ाइल",
         "choose": "CSV चुनें",
         "template": "मौजूदा सूची को टेम्पलेट के रूप में डाउनलोड करें",
-        "columns": "कॉलम: sku, supplier_sku, unit_cost, gst_inclusive, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. हर लाइन में sku या supplier_sku ज़रूरी है; नई लाइनों में unit_cost भी ज़रूरी है।",
+        "columns": "कॉलम: sku, supplier_sku, list_price, discount_pct, unit_cost, gst_inclusive, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. हर लाइन में sku या supplier_sku ज़रूरी है; नई लाइनों में unit_cost / list_price भी ज़रूरी है।",
         "reading": "फ़ाइल पढ़ी जा रही है...",
         "apply": "{count, plural, =0 {इम्पोर्ट करने के लिए कुछ नहीं} one {{count} बदलाव इम्पोर्ट करें} other {{count} बदलाव इम्पोर्ट करें}}",
         "done": "कीमत सूची इम्पोर्ट हो गई: {added} जोड़े गए, {updated} अपडेट हुए",
@@ -4417,10 +4477,10 @@
           "noMatch": "किसी प्रोडक्ट का यह सप्लायर कोड या SKU नहीं है",
           "ambiguous": "यह SKU एक से ज़्यादा प्रोडक्ट से मेल खाता है",
           "duplicate": "यही प्रोडक्ट पहले की एक लाइन में है",
-          "noCost": "नए प्रोडक्ट के लिए unit_cost ज़रूरी है"
+          "noCost": "नए प्रोडक्ट के लिए unit_cost / list_price ज़रूरी है"
         },
         "abroad": {
-          "columns": "कॉलम: sku, supplier_sku, unit_cost, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. हर लाइन में sku या supplier_sku ज़रूरी है; नई लाइनों में unit_cost भी ज़रूरी है।"
+          "columns": "कॉलम: sku, supplier_sku, list_price, discount_pct, unit_cost, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. हर लाइन में sku या supplier_sku ज़रूरी है; नई लाइनों में unit_cost / list_price भी ज़रूरी है।"
         }
       }
     },

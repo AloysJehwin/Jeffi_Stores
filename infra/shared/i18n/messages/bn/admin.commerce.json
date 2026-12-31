@@ -135,6 +135,7 @@
       "costPrice": "কেনা দাম (₹)",
       "costPricePlaceholder": "আপনার কেনা / ল্যান্ডেড খরচ",
       "costPriceHint": "P&L গ্রস মার্জিনে ব্যবহার হয় — ক্রেতাদের দেখানো হয় না",
+      "costPriceFollows": "খালি রাখলে সাপ্লায়ারের GST ছাড়া কেনার দাম নেওয়া হবে।",
       "gstRate": "GST হার *",
       "extraDeliveryDays": "ডেলিভারির বাড়তি দিন",
       "extraDeliveryDaysHint": "প্রতিটি ডেলিভারি আন্দাজে জোন TAT-এর ওপরে যোগ হয়",
@@ -3959,6 +3960,53 @@
         "noTaxRate": "কোনো ট্যাক্স নেওয়া হয়নি: আপনার কোনো হার এই ঠিকানার সঙ্গে মেলে না।"
       }
     },
+    "profit": {
+      "title": "লাভ",
+      "expected": "প্রত্যাশিত লাভ",
+      "margin": "মার্জিন",
+      "soldForNoTax": "বিক্রি, কর ছাড়া",
+      "cost": "পণ্যের খরচ",
+      "source": {
+        "receipt": "বিক্রি হওয়া ব্যাচ ও সিরিয়াল নম্বর থেকে খরচ",
+        "price": "কেনা দাম থেকে খরচ",
+        "supplier": "আনুমানিক: খরচ হিসেবে একজন সাপ্লায়ারের দাম ধরা হয়েছে",
+        "partEstimate": "কিছুটা আনুমানিক: খরচের একটি অংশে সাপ্লায়ারের দাম ধরা হয়েছে",
+        "mixed": "বিক্রি হওয়া ব্যাচ, সিরিয়াল নম্বর ও কেনা দাম থেকে খরচ"
+      },
+      "counted": "{total}টির মধ্যে {known}টি আইটেমের কেনা দাম আছে। বাকিগুলো ধরা হয়নি।",
+      "noBuyingPrice": "এখনও কেনা দাম নেই",
+      "addPrice": "যোগ করুন",
+      "noPrice": "এখনও দাম নেই",
+      "boughtFrom": "যার কাছ থেকে কেনা",
+      "buyingPrice": "কেনা দাম",
+      "fromReceipt": "মাল গ্রহণ রসিদের দাম",
+      "estimate": "আনুমানিক",
+      "estimateAt": "{name}-এর দামে আনুমানিক",
+      "receipt": "মাল গ্রহণ রসিদ {number}",
+      "batch": "ব্যাচ {number}",
+      "serials": "সিরিয়াল নম্বর: {list}",
+      "canBuyFrom": "যাদের কাছ থেকে কেনা যায়",
+      "otherCurrency": "অন্য মুদ্রা, তুলনা করা হয়নি",
+      "delivery": "নেওয়া ডেলিভারি চার্জ",
+      "refunded": "রিফান্ড করা হয়েছে",
+      "costBack": "স্টকে ফেরত আসা পণ্যের খরচ",
+      "courierBill": "কুরিয়ারের বিল",
+      "afterCourier": "কুরিয়ারের বিলের পরে থাকে",
+      "notCounted": "পেমেন্ট ও মার্কেটপ্লেস ফি ধরা হয়নি।",
+      "cancelled": "অর্ডার বাতিল হয়েছে, তাই কোনো লাভ হয়নি।",
+      "returned": "পণ্য ফেরত এসেছে, তাই কোনো লাভ হয়নি।",
+      "refundedAll": "সব টাকা রিফান্ড করা হয়েছে।",
+      "replacement": "বিনামূল্যে আবার পাঠানো হয়েছে, তাই শুধু খরচ ধরা হয়।",
+      "showDetails": "বিস্তারিত দেখুন",
+      "perProduct": "প্রতিটি পণ্যের লাভ",
+      "charged": "অর্ডারে দাম",
+      "discount": "ছাড়",
+      "taxInPrice": "দামের মধ্যে কর",
+      "total": "মোট",
+      "goods": "পণ্য, কর ছাড়া",
+      "wholeOrder": "পুরো অর্ডার",
+      "loadFailed": "লাভ লোড করা যায়নি।"
+    },
     "bankProof": {
       "title": "ব্যাঙ্ক ট্রান্সফার",
       "waiting": "ক্রেতার ট্রান্সফারের প্রমাণের অপেক্ষা চলছে।"
@@ -4049,7 +4097,19 @@
     "leadDays": "লিড (দিন)",
     "notes": "নোট",
     "addSupplier": "সাপ্লায়ার যোগ করুন",
-    "defaultNote": "প্রোডাক্ট স্তরে — সব ভ্যারিয়েন্টে প্রযোজ্য। সবচেয়ে কম দাম হাইলাইট হয়; ★ আপনার পছন্দের সাপ্লায়ার বোঝায়।"
+    "defaultNote": "সবচেয়ে কম দাম হাইলাইট হয়; ★ আপনার পছন্দের সাপ্লায়ার বোঝায়।",
+    "listPrice": "তালিকা মূল্য",
+    "listPriceExGst": "তালিকা মূল্য (GST ছাড়া)",
+    "discount": "ছাড় (%)",
+    "discountRange": "0 থেকে 100-এর মধ্যে",
+    "buyPriceExGst": "কেনার দাম (GST ছাড়া)",
+    "buyPriceInclGst": "কেনার দাম (GST সহ)",
+    "workedOut": "তালিকা মূল্য থেকে হিসাব করা",
+    "withGst": "{rate}% GST সহ",
+    "withoutGst": "GST ছাড়া",
+    "profitAtPrice": "আপনার বিক্রয় মূল্যে লাভ",
+    "moq": "সর্বনিম্ন অর্ডার (MOQ)",
+    "listLess": "তালিকা মূল্য {price}, {discount}% ছাড়"
   },
   "stockMovements": {
     "title": "স্টকের ওঠানামা",
@@ -4388,7 +4448,7 @@
         "file": "দামের তালিকার ফাইল",
         "choose": "CSV বেছে নিন",
         "template": "বর্তমান তালিকা টেমপ্লেট হিসেবে ডাউনলোড করুন",
-        "columns": "কলাম: sku, supplier_sku, unit_cost, gst_inclusive, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes। প্রতিটি লাইনে sku বা supplier_sku লাগবে; নতুন লাইনে unit_cost-ও লাগবে।",
+        "columns": "কলাম: sku, supplier_sku, list_price, discount_pct, unit_cost, gst_inclusive, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes। প্রতিটি লাইনে sku বা supplier_sku লাগবে; নতুন লাইনে unit_cost / list_price-ও লাগবে।",
         "reading": "ফাইল পড়া হচ্ছে...",
         "apply": "{count, plural, =0 {ইমপোর্ট করার কিছু নেই} one {{count}টি পরিবর্তন ইমপোর্ট করুন} other {{count}টি পরিবর্তন ইমপোর্ট করুন}}",
         "done": "দামের তালিকা ইমপোর্ট হয়েছে: {added}টি যোগ হয়েছে, {updated}টি আপডেট হয়েছে",
@@ -4417,10 +4477,10 @@
           "noMatch": "এই সাপ্লায়ার কোড বা SKU-র কোনো প্রোডাক্ট নেই",
           "ambiguous": "এই SKU একাধিক প্রোডাক্টের সঙ্গে মেলে",
           "duplicate": "একই প্রোডাক্ট আগের একটি লাইনে আছে",
-          "noCost": "নতুন প্রোডাক্টের জন্য unit_cost লাগবে"
+          "noCost": "নতুন প্রোডাক্টের জন্য unit_cost / list_price লাগবে"
         },
         "abroad": {
-          "columns": "কলাম: sku, supplier_sku, unit_cost, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes। প্রতিটি লাইনে sku বা supplier_sku লাগবে; নতুন লাইনে unit_cost-ও লাগবে।"
+          "columns": "কলাম: sku, supplier_sku, list_price, discount_pct, unit_cost, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes। প্রতিটি লাইনে sku বা supplier_sku লাগবে; নতুন লাইনে unit_cost / list_price-ও লাগবে।"
         }
       }
     },

@@ -4,7 +4,7 @@ import { neutralise } from '@/lib/export/format'
 import { linkPatch, type CatalogueRow, type LinkFields } from './supplier-catalogue'
 
 export const CSV_COLUMNS = [
-  'sku', 'supplier_sku', 'product', 'variant', 'unit_cost', 'gst_inclusive', 'purchase_unit', 'purchase_unit_factor',
+  'sku', 'supplier_sku', 'product', 'variant', 'list_price', 'discount_pct', 'unit_cost', 'gst_inclusive', 'purchase_unit', 'purchase_unit_factor',
   'moq', 'lead_time_days', 'preferred', 'notes',
 ] as const
 export const MAX_IMPORT_ROWS = 2000
@@ -22,7 +22,7 @@ export function catalogueCsv(rows: CatalogueRow[], india = true): string {
     const leaf = [r.variant_name, r.sub_variant_name].filter(Boolean).join(' / ')
     out.push(
       [
-        r.sku, r.supplier_sku, r.product_name, leaf, r.unit_cost.toFixed(2), ...(india ? [yesNo(r.gst_inclusive)] : []), r.purchase_unit,
+        r.sku, r.supplier_sku, r.product_name, leaf, r.list_price, r.discount_pct, r.unit_cost.toFixed(2), ...(india ? [yesNo(r.gst_inclusive)] : []), r.purchase_unit,
         r.purchase_unit_factor, r.moq, r.lead_time_days, yesNo(r.is_preferred), r.notes,
       ].map(cell).join(',')
     )
@@ -67,7 +67,7 @@ export function parseCsv(text: string): string[][] {
 }
 
 type Field =
-  | 'sku' | 'supplier_sku' | 'unit_cost' | 'gst_inclusive' | 'purchase_unit' | 'purchase_unit_factor' | 'moq'
+  | 'sku' | 'supplier_sku' | 'list_price' | 'discount_pct' | 'unit_cost' | 'gst_inclusive' | 'purchase_unit' | 'purchase_unit_factor' | 'moq'
   | 'lead_time_days' | 'is_preferred' | 'notes'
 
 // Our own export's headers, and the names suppliers' price lists tend to use.
@@ -75,6 +75,8 @@ const HEADERS: Record<string, Field> = {
   sku: 'sku', our_sku: 'sku', item_sku: 'sku',
   supplier_sku: 'supplier_sku', supplier_code: 'supplier_sku', vendor_code: 'supplier_sku', vendor_sku: 'supplier_sku',
   part_number: 'supplier_sku', item_code: 'supplier_sku',
+  list_price: 'list_price', catalogue_price: 'list_price', catalog_price: 'list_price', list_rate: 'list_price',
+  discount_pct: 'discount_pct', discount: 'discount_pct', 'discount_%': 'discount_pct', disc: 'discount_pct', 'disc_%': 'discount_pct',
   unit_cost: 'unit_cost', cost: 'unit_cost', price: 'unit_cost', buy_price: 'unit_cost', rate: 'unit_cost',
   gst_inclusive: 'gst_inclusive', incl_gst: 'gst_inclusive',
   purchase_unit: 'purchase_unit', purchase_unit_factor: 'purchase_unit_factor', pack_size: 'purchase_unit_factor',

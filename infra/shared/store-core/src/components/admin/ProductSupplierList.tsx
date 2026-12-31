@@ -1,16 +1,17 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useId, useMemo } from 'react'
 import { useTranslations } from 'next-intl'
 import { DEFAULT_CURRENCY } from '@jeffi/i18n'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
-import { signOf } from '@/components/admin/kit/format'
 import AdminSelect from '@/components/admin/AdminSelect'
+import { FormField, NumberInput, TextInput } from '@/components/admin/kit/form'
+import SupplierPriceFields, { type SupplierPriceInput } from '@/components/admin/purchasing/SupplierPriceFields'
+import { exGstCost } from '@/lib/purchasing/prefill'
 import { Trash2, Plus, Star } from 'lucide-react'
 
-export interface SupplierRow {
+export interface SupplierRow extends SupplierPriceInput {
   supplier_id: string
-  unit_cost: string
   is_preferred: boolean
   moq?: string
   lead_time_days?: string
@@ -23,12 +24,17 @@ interface Props {
   value: SupplierRow[]
   onChange: (rows: SupplierRow[]) => void
   note?: string
+  /** The product's GST rate, and what a piece of this product or option sells for without tax. */
+  gstRate?: number | null
+  sellingPrice?: string | number | null
 }
 
 export function emptySupplierRow(currency: string = DEFAULT_CURRENCY): SupplierRow {
   return {
     supplier_id: '',
     unit_cost: '',
+    list_price: '',
+    discount_pct: '',
     is_preferred: false,
     moq: '',
     lead_time_days: '',
@@ -37,9 +43,10 @@ export function emptySupplierRow(currency: string = DEFAULT_CURRENCY): SupplierR
   }
 }
 
-export default function ProductSupplierList({ suppliers, value, onChange, note }: Props) {
+export default function ProductSupplierList({ suppliers, value, onChange, note, gstRate, sellingPrice }: Props) {
   const t = useTranslations('admin.commerce')
   const currency = useStoreConfig().region?.currency ?? DEFAULT_CURRENCY
+  const id = useId()
   const rows = value
 
   // Index of the cheapest row with a valid price → highlighted as "best price".
@@ -47,14 +54,15 @@ export default function ProductSupplierList({ suppliers, value, onChange, note }
     let idx = -1
     let min = Infinity
     rows.forEach((r, i) => {
-      const c = parseFloat(r.unit_cost)
+      const c = exGstCost(parseFloat(r.unit_cost), r.gst_inclusive, gstRate)
+      if (r.unit_cost === '') return
       if (Number.isFinite(c) && c >= 0 && c < min) {
         min = c
         idx = i
       }
     })
     return idx
-  }, [rows])
+  }, [rows, gstRate])
 
   const update = (i: number, patch: Partial<SupplierRow>) => {
     const next = rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r))
@@ -86,10 +94,10 @@ export default function ProductSupplierList({ suppliers, value, onChange, note }
             return (
               <div
                 key={i}
-                className={`rounded-lg border p-2 ${isBest ? 'border-accent-400 bg-accent-50 dark:bg-accent-900/20' : 'border-border-secondary bg-surface'}`}
+                className={`rounded-lg border p-3 ${isBest ? 'border-accent-400 bg-accent-50 dark:bg-accent-900/20' : 'border-border-secondary bg-surface'}`}
               >
-                <div className="flex items-center gap-2 flex-wrap">
-                  <div className="flex-1 min-w-[160px]">
+                <div className="flex items-center gap-2">
+                  <div className="min-w-0 flex-1">
                     <AdminSelect
                       sm
                       value={row.supplier_id}
@@ -105,20 +113,11 @@ export default function ProductSupplierList({ suppliers, value, onChange, note }
                       ]}
                     />
                   </div>
-                  <div className="w-28">
-                    <div className="relative">
-                      <span className="absolute start-2 top-1/2 -translate-y-1/2 text-xs text-foreground-muted">{signOf(currency)}</span>
-                      <input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        value={row.unit_cost}
-                        onChange={e => update(i, { unit_cost: e.target.value })}
-                        placeholder={t('productSuppliers.buyPrice')}
-                        className="w-full ps-5 pe-2 h-control-sm text-sm rounded border border-border-secondary bg-surface text-foreground focus:ring-2 focus:ring-accent-500 focus:border-transparent"
-                      />
-                    </div>
-                  </div>
+                  {isBest && (
+                    <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-accent-700 dark:text-accent-300">
+                      {t('productSuppliers.bestPrice')}
+                    </span>
+                  )}
                   <button
                     type="button"
                     onClick={() => setPreferred(i)}
@@ -128,11 +127,6 @@ export default function ProductSupplierList({ suppliers, value, onChange, note }
                   >
                     <Star className="w-4 h-4" fill={row.is_preferred ? 'currentColor' : 'none'} />
                   </button>
-                  {isBest && (
-                    <span className="text-[10px] font-semibold uppercase tracking-wide text-accent-700 dark:text-accent-300">
-                      {t('productSuppliers.bestPrice')}
-                    </span>
-                  )}
                   <button
                     type="button"
                     onClick={() => remove(i)}
@@ -143,33 +137,18 @@ export default function ProductSupplierList({ suppliers, value, onChange, note }
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
-                <div className="flex flex-wrap items-center gap-2 mt-1.5 ps-0.5">
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={row.moq || ''}
-                    onChange={e => update(i, { moq: e.target.value })}
-                    // i18n-ignore
-                    placeholder="MOQ"
-                    className="w-24 px-2 py-1 max-md:h-control text-xs rounded border border-border-secondary bg-surface text-foreground"
-                  />
-                  <input
-                    type="number"
-                    step="1"
-                    min="0"
-                    value={row.lead_time_days || ''}
-                    onChange={e => update(i, { lead_time_days: e.target.value })}
-                    placeholder={t('productSuppliers.leadDays')}
-                    className="w-24 px-2 py-1 max-md:h-control text-xs rounded border border-border-secondary bg-surface text-foreground"
-                  />
-                  <input
-                    type="text"
-                    value={row.notes || ''}
-                    onChange={e => update(i, { notes: e.target.value })}
-                    placeholder={t('productSuppliers.notes')}
-                    className="flex-1 min-w-[100px] px-2 py-1 max-md:h-control text-xs rounded border border-border-secondary bg-surface text-foreground"
-                  />
+                {/* Two or three to a line by the width there is, never more: a longer label then stays on one line. */}
+                <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(max(11.5rem,calc(33.333%_-_0.75rem)),1fr))] items-start gap-3">
+                  <SupplierPriceFields value={row} onChange={next => update(i, next)} gstRate={gstRate} sellingPrice={Number(sellingPrice) || null} costHint={t('suppliers.catalogue.unitCostHint')} />
+                  <FormField label={t('productSuppliers.moq')} htmlFor={`${id}-${i}-moq`}>
+                    <NumberInput id={`${id}-${i}-moq`} step="0.01" min="0" value={row.moq || ''} onChange={e => update(i, { moq: e.target.value })} />
+                  </FormField>
+                  <FormField label={t('productSuppliers.leadDays')} htmlFor={`${id}-${i}-lead`}>
+                    <NumberInput id={`${id}-${i}-lead`} step="1" min="0" value={row.lead_time_days || ''} onChange={e => update(i, { lead_time_days: e.target.value })} />
+                  </FormField>
+                  <FormField label={t('productSuppliers.notes')} htmlFor={`${id}-${i}-notes`}>
+                    <TextInput id={`${id}-${i}-notes`} value={row.notes || ''} onChange={e => update(i, { notes: e.target.value })} />
+                  </FormField>
                 </div>
               </div>
             )

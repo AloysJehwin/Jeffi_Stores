@@ -27,6 +27,7 @@ describe('message trees', () => {
     const tree = mergeTrees(nestNamespace('admin.orders', { title: 'Orders' }), nestNamespace('admin', { name: 'Admin' }))
     expect(tree).toEqual({ admin: { orders: { title: 'Orders' }, name: 'Admin' } })
     expect(pickNamespaces(tree, ['admin.orders', 'nope'])).toEqual({ admin: { orders: { title: 'Orders' } } })
+    expect(pickNamespaces(tree, ['admin.orders.title', 'admin.orders.nope'])).toEqual({ admin: { orders: { title: 'Orders' } } })
   })
 
   it('warns once per message', () => {

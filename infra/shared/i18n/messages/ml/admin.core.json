@@ -5315,14 +5315,13 @@
         "unknown": "{fact}: അറിയില്ല",
         "fact": "{fact}: {value}",
         "year": "വർഷം {value}",
-        "month": "മാസം {value}",
         "day": "ദിവസം {value}",
         "week": "ആഴ്ച {value}",
         "fy": "{value}-ൽ തുടങ്ങുന്ന സാമ്പത്തിക വർഷം",
         "date": "തീയതി {value}",
         "time": "സമയം {value}",
         "madeAt": "ഉണ്ടാക്കിയത്: {value}",
-        "replacementOf": "{value}-ന് പകരമുള്ളത്"
+        "replacementOf": "ഇത് പകരമാകുന്ന ഓർഡർ"
       }
     },
     "signIn": {

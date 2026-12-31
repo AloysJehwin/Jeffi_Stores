@@ -3,6 +3,8 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryMany, queryOne, withTransaction } from '@/lib/shared/db'
 import { adminApi } from '@/lib/i18n/api-text'
+import { supplierPrice } from '@jeffi/api-contracts/src/list-price'
+import { costFollowsSupplier, supplierCost } from '@/lib/purchasing/supplier-cost'
 
 export const dynamic = 'force-dynamic'
 
@@ -36,7 +38,7 @@ export async function GET(request: NextRequest, { params }: Params) {
     `SELECT DISTINCT ON (ps.variant_id, ps.sub_variant_id, ps.supplier_id)
        ps.id, ps.supplier_id, s.name AS supplier_name,
        ps.variant_id, ps.sub_variant_id,
-       ps.unit_cost, ps.currency, ps.gst_inclusive, ps.moq,
+       ps.unit_cost, ps.list_price, ps.discount_pct, ps.currency, ps.gst_inclusive, ps.moq,
        ps.lead_time_days, ps.is_preferred, ps.effective_date, ps.notes,
        ps.supplier_sku, ps.purchase_unit, ps.purchase_unit_factor
      FROM product_suppliers ps
@@ -73,7 +75,8 @@ export async function POST(request: NextRequest, { params }: Params) {
   if (!body) return NextResponse.json({ error: await adminApi('invalidJson') }, { status: 400 })
 
   const supplierId = String(body.supplier_id || '').trim()
-  const unitCost = Number(body.unit_cost)
+  // The buying price, or a list price and the supplier's discount it is worked out from.
+  const price = supplierPrice(body)
   const variantId = body.variant_id ? String(body.variant_id) : null
   const subVariantId = body.sub_variant_id ? String(body.sub_variant_id) : null
   if (!supplierId) return NextResponse.json({ error: 'supplier_id is required' }, { status: 400 })
@@ -83,7 +86,7 @@ export async function POST(request: NextRequest, { params }: Params) {
       { status: 400 }
     )
   }
-  if (!Number.isFinite(unitCost) || unitCost < 0) {
+  if (!price) {
     return NextResponse.json({ error: await adminApi('unitCostMustBeANonNegative') }, { status: 400 })
   }
   if (!(await ensureProduct(id))) {
@@ -92,15 +95,16 @@ export async function POST(request: NextRequest, { params }: Params) {
 
   const isPreferred = !!body.is_preferred
   const currency = body.currency ? String(body.currency).slice(0, 3) : null
-  const gstInclusive = !!body.gst_inclusive
   const moq = body.moq != null && Number.isFinite(Number(body.moq)) ? Number(body.moq) : null
   const leadTime =
     body.lead_time_days != null && Number.isInteger(Number(body.lead_time_days)) ? Number(body.lead_time_days) : null
   const notes = body.notes ? String(body.notes).slice(0, 500) : null
   const supplierSku = body.supplier_sku ? String(body.supplier_sku).trim().slice(0, 100) || null : null
 
+  const leaf = { product_id: id, variant_id: variantId, sub_variant_id: subVariantId }
   try {
     const inserted = await withTransaction(async client => {
+      const costBefore = await supplierCost(client, leaf)
       if (isPreferred) {
         await client.query(
           `UPDATE product_suppliers SET is_preferred = false, updated_at = NOW()
@@ -112,11 +116,12 @@ export async function POST(request: NextRequest, { params }: Params) {
       }
       const res = await client.query(
         `INSERT INTO product_suppliers
-           (product_id, variant_id, sub_variant_id, supplier_id, unit_cost, currency, gst_inclusive, moq, lead_time_days, is_preferred, notes, supplier_sku)
-         VALUES ($1, $2, $3, $4, $5, COALESCE($6, public.store_currency()), $7, $8, $9, $10, $11, $12)
+           (product_id, variant_id, sub_variant_id, supplier_id, unit_cost, currency, gst_inclusive, moq, lead_time_days, is_preferred, notes, supplier_sku, list_price, discount_pct)
+         VALUES ($1, $2, $3, $4, $5, COALESCE($6, public.store_currency()), $7, $8, $9, $10, $11, $12, $13, $14)
          RETURNING id`,
-        [id, variantId, subVariantId, supplierId, unitCost, currency, gstInclusive, moq, leadTime, isPreferred, notes, supplierSku]
+        [id, variantId, subVariantId, supplierId, price.unit_cost, currency, price.gst_inclusive, moq, leadTime, isPreferred, notes, supplierSku, price.list_price, price.discount_pct]
       )
+      await costFollowsSupplier(client, leaf, costBefore)
       return res.rows[0]
     })
     return NextResponse.json({ success: true, id: inserted.id })

@@ -14,8 +14,8 @@ import {
   type NumberZone,
 } from '@jeffi/api-contracts'
 import { Badge } from '@/components/admin/kit/core'
-import { Dialog } from '@/components/admin/kit/dialog'
 import { SectionCard } from '@/components/admin/site-controls/controls'
+import IconButton from '@/components/ui/IconButton'
 import Ltr from '@/components/ui/Ltr'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useToast } from '@/contexts/ToastContext'
@@ -90,24 +90,16 @@ export default function NumbersPanel() {
             const custom = !!activeFormat(data.settings, kind)
             const widened = data.widened[kind]
             return (
-              <li key={kind} className="flex items-center gap-3 py-2.5">
+              <li key={kind} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-medium text-foreground">{t(`siteControls.numbers.kinds.${kind}`)}</span>
                     <Badge tone={custom ? 'blue' : 'muted'}>{custom ? t('siteControls.numbers.ownFormat') : t('siteControls.numbers.asBefore')}</Badge>
                   </div>
-                  <Ltr className="mt-0.5 block truncate font-mono text-xs text-foreground-muted">{todayOf(kind)}</Ltr>
+                  <p className="mt-0.5 break-all font-mono text-xs text-foreground-muted"><Ltr>{todayOf(kind)}</Ltr></p>
                   {widened && <p className="mt-0.5 text-xs text-amber-700 dark:text-amber-300">{t('siteControls.numbers.widened')}</p>}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setEditing(kind)}
-                  aria-label={t('siteControls.numbers.edit', { kind: t(`siteControls.numbers.kinds.${kind}`) })}
-                  title={t('siteControls.numbers.edit', { kind: t(`siteControls.numbers.kinds.${kind}`) })}
-                  className="inline-flex h-control w-control shrink-0 items-center justify-center rounded-md border border-border-default text-foreground-muted hover:bg-surface-muted"
-                >
-                  <Pencil className="h-4 w-4" />
-                </button>
+                <IconButton icon={Pencil} label={t('siteControls.numbers.edit', { kind: t(`siteControls.numbers.kinds.${kind}`) })} onClick={() => setEditing(kind)} className="shrink-0" />
               </li>
             )
           })}
@@ -118,27 +110,21 @@ export default function NumbersPanel() {
         <NumberExplainer />
       </SectionCard>
 
-      <Dialog
-        open={!!editing}
-        onClose={() => setEditing(null)}
-        size="lg"
-        title={editing ? t('siteControls.numbers.editTitle', { kind: t(`siteControls.numbers.kinds.${editing}`) }) : ''}
-      >
-        {editing && (
-          <NumberEditor
-            key={editing}
-            kind={editing}
-            start={startOf(editing)}
-            zone={data.zone}
-            isIndia={data.isIndia}
-            custom={!!activeFormat(data.settings, editing)}
-            canWrite={canWrite}
-            saving={saving}
-            onSave={f => save(editing, f)}
-            onBackToBefore={() => save(editing, null)}
-          />
-        )}
-      </Dialog>
+      {editing && (
+        <NumberEditor
+          key={editing}
+          kind={editing}
+          start={startOf(editing)}
+          zone={data.zone}
+          isIndia={data.isIndia}
+          custom={!!activeFormat(data.settings, editing)}
+          canWrite={canWrite}
+          saving={saving}
+          onClose={() => setEditing(null)}
+          onSave={f => save(editing, f)}
+          onBackToBefore={() => save(editing, null)}
+        />
+      )}
     </div>
   )
 }

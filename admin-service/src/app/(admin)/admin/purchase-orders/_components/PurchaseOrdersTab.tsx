@@ -191,7 +191,7 @@ function ExpectedDateEditor({
   )
 }
 
-export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string }) {
+export default function PurchaseOrdersTab({ initialPO, onOneOpen }: { initialPO?: string; onOneOpen?: (open: boolean) => void }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   // order_date and expected_date are DATE columns: India's zone keeps their day in any store.
@@ -218,6 +218,8 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
   const poTax = india || (!!viewPO && (parseFloat(viewPO.po.tax_amount || '0') > 0 || viewPO.items.some(it => parseFloat(it.tax_rate || '0') > 0)))
   type ShipmentRef = { id: string; seq: number; items: Array<{ po_item_id: string; quantity: number }> }
   const [receiveMode, setReceiveMode] = useState<{ po: any; shipment?: ShipmentRef } | null>(null)
+  const oneOpen = !!(viewPO || receiveMode)
+  useEffect(() => onOneOpen?.(oneOpen), [oneOpen, onOneOpen])
   // One receipt per PO belongs to the admin receiving it; others watch read-only.
   const receiveLock = useDraftLock({ resourceType: 'po_receive', resourceId: receiveMode?.po?.id ?? null })
   // Receive edit-session id — opened on modal open, closed on submit (save) or
@@ -870,7 +872,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
         />
         <DraftLockBanner lock={receiveLock} scope="inventory:write" />
         {draftRestored && (
-          <div className="flex items-center gap-3 px-4 py-2.5 rounded-lg border border-amber-500/40 bg-amber-500/5">
+          <div className="flex items-center gap-3 px-4 py-2.5 rounded-xl border border-amber-500/40 bg-amber-500/5">
             <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
             <p className="text-sm text-foreground flex-1">
               {t('purchaseOrders.receive.restored')}
@@ -966,7 +968,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                               type="number"
                               min="0"
                               step="0.001"
-                              className="w-16 md:w-24 field-compact border border-border-default bg-surface text-foreground text-end focus:outline-none focus:ring-2 focus:ring-secondary-500 focus:border-transparent"
+                              className="w-20 md:w-24 field-compact border border-border-default bg-surface text-foreground text-end focus:outline-none focus:ring-2 focus:ring-secondary-500 focus:border-transparent"
                               value={it.receive_qty}
                               onChange={e =>
                                 setReceiveItems(items =>
@@ -987,7 +989,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                             type="number"
                             min="0"
                             step="0.01"
-                            className="w-20 md:w-28 field-compact border border-border-default bg-surface text-foreground text-end focus:outline-none focus:ring-2 focus:ring-secondary-500 focus:border-transparent"
+                            className="w-28 field-compact border border-border-default bg-surface text-foreground text-end focus:outline-none focus:ring-2 focus:ring-secondary-500 focus:border-transparent"
                             value={it.receive_cost}
                             onChange={e =>
                               setReceiveItems(items =>
@@ -1134,7 +1136,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                                       )}
                                       <button
                                         type="button"
-                                        className="text-xs px-2 h-control-sm whitespace-nowrap rounded border border-border-default bg-surface-elevated hover:bg-surface-hover text-foreground-secondary"
+                                        className="text-xs px-2 h-control-sm whitespace-nowrap rounded border border-border-default bg-surface-elevated hover:bg-surface-secondary text-foreground-secondary"
                                         onClick={() =>
                                           setReceiveItems(items =>
                                             items.map((r, i) => {
@@ -1170,7 +1172,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                                         <button
                                           type="button"
                                           title={t('purchaseOrders.receive.autoGenerate')}
-                                          className="shrink-0 text-xs px-1.5 rounded border border-border-default bg-surface-elevated hover:bg-surface-hover text-foreground-secondary"
+                                          className="shrink-0 text-xs px-1.5 rounded border border-border-default bg-surface-elevated hover:bg-surface-secondary text-foreground-secondary"
                                           onClick={() => updateSerial(n, autoSerial())}
                                         >
                                           {t('purchaseOrders.receive.auto')}

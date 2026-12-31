@@ -285,6 +285,42 @@
       }
     },
     {
+      "name": "ocr-service",
+      "path": "ocr-service",
+      "description": "Document reader: text from pictures and PDFs with PaddleOCR on the CPU, as a small HTTP service (Python).",
+      "topics": ["jeffi-erp", "ocr", "paddleocr", "python"],
+      "checks": {
+        "pr": [
+          { "name": "Conventions", "run": "node infra/scripts/check-conventions.mjs --repo ocr-service" },
+          { "name": "Unit tests", "run": "V=$(mktemp -d) && python3 -m venv $V && $V/bin/pip install -q -c ocr-service/requirements.txt fastapi httpx pillow pytest && $V/bin/python -m pytest -p no:cacheprovider ocr-service/tests" }
+        ],
+        "prebuild": [
+          { "name": "Syntax", "run": "PYTHONPYCACHEPREFIX=$(mktemp -d) python3 -m py_compile ocr-service/ocr_service.py" }
+        ],
+        "build": [
+          { "name": "Unit tests", "run": "V=$(mktemp -d) && python3 -m venv $V && $V/bin/pip install -q -c ocr-service/requirements.txt fastapi httpx pillow pytest && $V/bin/python -m pytest -p no:cacheprovider ocr-service/tests" }
+        ]
+      }
+    },
+    {
+      "name": "translate-service",
+      "path": "translate-service",
+      "description": "Machine translation between English and the 22 scheduled Indian languages with IndicTrans2 on the CPU (Python).",
+      "topics": ["jeffi-erp", "machine-translation", "indictrans2", "indian-languages", "python"],
+      "checks": {
+        "pr": [
+          { "name": "Conventions", "run": "node infra/scripts/check-conventions.mjs --repo translate-service" },
+          { "name": "Syntax", "run": "PYTHONPYCACHEPREFIX=$(mktemp -d) python3 -m py_compile translate-service/translate_service.py" }
+        ],
+        "prebuild": [
+          { "name": "Syntax", "run": "PYTHONPYCACHEPREFIX=$(mktemp -d) python3 -m py_compile translate-service/translate_service.py" }
+        ],
+        "build": [
+          { "name": "Syntax", "run": "PYTHONPYCACHEPREFIX=$(mktemp -d) python3 -m py_compile translate-service/translate_service.py" }
+        ]
+      }
+    },
+    {
       "name": "store-core",
       "path": "infra/shared/store-core",
       "description": "Shared core of the Next.js apps: UI components, domain logic, database access, auth and middleware.",

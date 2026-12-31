@@ -315,6 +315,7 @@
       "costPrice": "سعر التكلفة (₹)",
       "costPricePlaceholder": "تكلفة الشراء / التكلفة الواصلة",
       "costPriceHint": "يُستخدم لحساب هامش الربح الإجمالي في الأرباح والخسائر، ولا يظهر للعملاء",
+      "costPriceFollows": "اتركه فارغًا لاستخدام سعر الشراء من المورّد بدون GST.",
       "gstRate": "نسبة GST *",
       "extraDeliveryDays": "أيام توصيل إضافية",
       "extraDeliveryDaysHint": "تُضاف إلى مدة التنفيذ الخاصة بالمنطقة في كل تقدير لموعد التوصيل",
@@ -4145,6 +4146,53 @@
         "noTaxRate": "لم تُفرض ضريبة: لا يطابق أي من معدلاتك هذا العنوان."
       }
     },
+    "profit": {
+      "title": "الربح",
+      "expected": "الربح المتوقع",
+      "margin": "هامش الربح",
+      "soldForNoTax": "بيع بمبلغ، بدون ضريبة",
+      "cost": "تكلفة البضاعة",
+      "source": {
+        "receipt": "التكلفة من التشغيلات والأرقام التسلسلية المباعة",
+        "price": "التكلفة من سعر الشراء",
+        "supplier": "تقدير: التكلفة هي سعر أحد المورّدين",
+        "partEstimate": "تقدير جزئي: جزء من التكلفة هو سعر أحد المورّدين",
+        "mixed": "التكلفة من التشغيلات والأرقام التسلسلية المباعة ومن سعر الشراء"
+      },
+      "counted": "منتجات لها سعر شراء: {known} من {total}. الباقي غير محسوب.",
+      "noBuyingPrice": "لا يوجد سعر شراء بعد",
+      "addPrice": "أضفه",
+      "noPrice": "لا يوجد سعر بعد",
+      "boughtFrom": "تم الشراء من",
+      "buyingPrice": "سعر الشراء",
+      "fromReceipt": "السعر في استلام البضائع",
+      "estimate": "تقدير",
+      "estimateAt": "تقدير بسعر {name}",
+      "receipt": "استلام {number}",
+      "batch": "التشغيلة {number}",
+      "serials": "الأرقام التسلسلية: {list}",
+      "canBuyFrom": "يمكن شراؤه من",
+      "otherCurrency": "عملة أخرى، بدون مقارنة",
+      "delivery": "رسوم التوصيل المحصّلة",
+      "refunded": "المبلغ المسترد",
+      "costBack": "تكلفة البضاعة العائدة إلى المخزون",
+      "courierBill": "فاتورة شركة الشحن",
+      "afterCourier": "المتبقي بعد فاتورة شركة الشحن",
+      "notCounted": "رسوم الدفع والأسواق الإلكترونية غير محسوبة.",
+      "cancelled": "أُلغي الطلب، فلم يتحقق أي ربح.",
+      "returned": "عادت البضاعة، فلم يتحقق أي ربح.",
+      "refundedAll": "تم استرداد المبلغ بالكامل.",
+      "replacement": "أُرسل مرة أخرى مجانًا، فتُحسب التكلفة فقط.",
+      "showDetails": "عرض التفاصيل",
+      "perProduct": "الربح لكل منتج",
+      "charged": "السعر في الطلب",
+      "discount": "الخصم",
+      "taxInPrice": "الضريبة ضمن السعر",
+      "total": "الإجمالي",
+      "goods": "المنتجات، بدون ضريبة",
+      "wholeOrder": "الطلب كاملًا",
+      "loadFailed": "تعذّر تحميل الربح."
+    },
     "bankProof": {
       "title": "تحويل بنكي",
       "waiting": "بانتظار أن يرسل العميل إثبات التحويل."
@@ -4235,7 +4283,19 @@
     "leadDays": "أيام التوريد",
     "notes": "ملاحظات",
     "addSupplier": "إضافة مورّد",
-    "defaultNote": "على مستوى المنتج — تَرِثه جميع الخيارات. يُميَّز أقل سعر، وتشير ★ إلى المورّد المفضّل لديك."
+    "defaultNote": "يُميَّز أقل سعر، وتشير ★ إلى المورّد المفضّل لديك.",
+    "listPrice": "سعر القائمة",
+    "listPriceExGst": "سعر القائمة (بدون GST)",
+    "discount": "الخصم (%)",
+    "discountRange": "بين 0 و100",
+    "buyPriceExGst": "سعر الشراء (بدون GST)",
+    "buyPriceInclGst": "سعر الشراء (شامل GST)",
+    "workedOut": "محسوب من سعر القائمة",
+    "withGst": "مع GST بنسبة {rate}%",
+    "withoutGst": "بدون GST",
+    "profitAtPrice": "الربح بسعر البيع لديك",
+    "moq": "أقل طلب (MOQ)",
+    "listLess": "سعر القائمة {price}، خصم {discount}%"
   },
   "stockMovements": {
     "title": "حركات المخزون",
@@ -4574,7 +4634,7 @@
         "file": "ملف قائمة الأسعار",
         "choose": "اختر ملف CSV",
         "template": "نزّل القائمة الحالية كقالب",
-        "columns": "الأعمدة: sku، supplier_sku، unit_cost، gst_inclusive، purchase_unit، purchase_unit_factor، moq، lead_time_days، preferred، notes. يحتاج كل سطر إلى sku أو supplier_sku، وتحتاج الأسطر الجديدة أيضًا إلى unit_cost.",
+        "columns": "الأعمدة: sku، supplier_sku، list_price، discount_pct، unit_cost، gst_inclusive، purchase_unit، purchase_unit_factor، moq، lead_time_days، preferred، notes. يحتاج كل سطر إلى sku أو supplier_sku، وتحتاج الأسطر الجديدة أيضًا إلى unit_cost / list_price.",
         "reading": "جارٍ قراءة الملف...",
         "apply": "{count, plural, =0 {لا يوجد ما يمكن استيراده} zero {لا يوجد ما يمكن استيراده} one {استيراد تغيير واحد} two {استيراد تغييرين} few {استيراد {count} تغييرات} many {استيراد {count} تغييرًا} other {استيراد {count} تغيير}}",
         "done": "تم استيراد قائمة الأسعار: {added} مُضاف، {updated} مُحدَّث",
@@ -4603,10 +4663,10 @@
           "noMatch": "لا يوجد منتج بهذا الرمز لدى المورّد أو بهذا الـ SKU",
           "ambiguous": "يطابق رمز SKU هذا أكثر من منتج واحد",
           "duplicate": "المنتج نفسه موجود في سطر سابق",
-          "noCost": "يحتاج المنتج الجديد إلى unit_cost"
+          "noCost": "يحتاج المنتج الجديد إلى unit_cost / list_price"
         },
         "abroad": {
-          "columns": "الأعمدة: sku، supplier_sku، unit_cost، purchase_unit، purchase_unit_factor، moq، lead_time_days، preferred، notes. يحتاج كل سطر إلى sku أو supplier_sku، وتحتاج الأسطر الجديدة أيضًا إلى unit_cost."
+          "columns": "الأعمدة: sku، supplier_sku، list_price، discount_pct، unit_cost، purchase_unit، purchase_unit_factor، moq، lead_time_days، preferred، notes. يحتاج كل سطر إلى sku أو supplier_sku، وتحتاج الأسطر الجديدة أيضًا إلى unit_cost / list_price."
         }
       }
     },

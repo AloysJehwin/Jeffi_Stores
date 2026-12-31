@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "7c9e0e562457d2088c2e11db0374ff1e2e743e43091dfcbb8790c43f4a11c7db",
+ "manifestHash": "19f0002f80836d0da2b051e1ed7e4a2ae6162a917b6628103681bb1c0b91065d",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -39700,6 +39700,34 @@
    "command": "orders payment-status"
   },
   {
+   "id": "admin GET /api/admin/orders/{id}/profit",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/orders/{id}/profit",
+   "gatewayPath": "/v1/admin/orders/{id}/profit",
+   "file": "admin-service/src/app/api/(admin)/admin/orders/[id]/profit/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "inventory:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "inventory:read",
+    "products:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "What the order earned. Suppliers and receipts only for who may open the suppliers' pages.",
+   "command": "orders profit"
+  },
+  {
    "id": "admin POST /api/admin/orders/{id}/refunds/{refundId}/retry",
    "host": "admin",
    "method": "POST",
@@ -46616,11 +46644,50 @@
    "body": {
     "type": "object",
     "properties": {
+     "unit_cost": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "gst_inclusive": {
+      "type": "boolean"
+     },
+     "list_price": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "discount_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "supplier_id": {
       "type": "string"
-     },
-     "unit_cost": {
-      "type": "number"
      },
      "variant_id": {
       "type": "string"
@@ -46633,9 +46700,6 @@
      },
      "currency": {
       "type": "string"
-     },
-     "gst_inclusive": {
-      "type": "boolean"
      },
      "moq": {
       "type": "number"
@@ -46688,16 +46752,53 @@
     "type": "object",
     "properties": {
      "unit_cost": {
-      "type": "number"
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "gst_inclusive": {
+      "type": "boolean",
+      "description": "any JSON value"
+     },
+     "list_price": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "discount_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "is_preferred": {
       "type": "boolean"
      },
      "currency": {
       "type": "string"
-     },
-     "gst_inclusive": {
-      "type": "boolean"
      },
      "moq": {
       "type": "number"

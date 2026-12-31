@@ -5364,14 +5364,13 @@
         "unknown": "{fact}: desconhecido",
         "fact": "{fact}: {value}",
         "year": "Ano {value}",
-        "month": "Mês {value}",
         "day": "Dia {value}",
         "week": "Semana {value}",
         "fy": "Ano fiscal iniciado em {value}",
         "date": "Data {value}",
         "time": "Hora {value}",
         "madeAt": "Criado: {value}",
-        "replacementOf": "Substituição de {value}"
+        "replacementOf": "O pedido que ele substitui"
       }
     },
     "signIn": {

@@ -91,7 +91,7 @@ export interface NewLine {
 export interface PreviewLine {
   orderItemId: string
   action: AdjAction
-  old: { name: string; unit: string | null; quantity: number; unitPrice: number; total: number; paid: number }
+  old: { name: string; unit: string | null; factor: number; quantity: number; unitPrice: number; total: number; paid: number }
   new: (NewLine & { paid: number }) | null
   diff: number
 }
@@ -305,7 +305,7 @@ export async function previewAdjustment(
     return {
       orderItemId: l.orderItemId,
       action: l.action,
-      old: { name: it.product_name, unit: it.sold_unit, quantity: Number(it.quantity), unitPrice: money(soldUnitPrice(it)), total: oldTotalLine, paid: oldPaid },
+      old: { name: it.product_name, unit: it.sold_unit, factor: Number(it.sold_unit_factor) || 1, quantity: Number(it.quantity), unitPrice: money(soldUnitPrice(it)), total: oldTotalLine, paid: oldPaid },
       new: n ? { ...n, paid: newPaid } : null,
       diff: money(newPaid - oldPaid),
     }

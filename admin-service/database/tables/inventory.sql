@@ -46,6 +46,9 @@ CREATE TABLE public.product_suppliers (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     supplier_sku character varying(100),
+    -- The supplier's catalogue price of one piece without tax and its discount on it; unit_cost is worked out from them.
+    list_price numeric(14,4),
+    discount_pct numeric(7,4),
     -- Who put the product on the supplier's list: 'manual' or 'price_list'; NULL = a purchase order, or not recorded.
     source character varying(20),
     -- Taken off the supplier's list by a person: later purchase orders alone don't bring it back.

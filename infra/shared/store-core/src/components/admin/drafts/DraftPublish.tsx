@@ -56,7 +56,7 @@ export function NotReadyNote({ r }: { r: DraftListItem }) {
   const holder = r.publish && r.lock?.ownerId && r.lock.ownerCanEdit && !r.isMine ? (r.lock.ownerName ?? t('drafts.table.anotherAdmin')) : null
   if (!finish && !holder) return null
   return (
-    <p className="text-[11px] text-foreground-muted">
+    <p className="whitespace-normal text-end text-[11px] text-foreground-muted md:max-w-[16rem]">
       {/* i18n-keys: admin.core.drafts.oneList.finish.* */}
       {finish ? t(`drafts.oneList.finish.${finish}`) : t('drafts.oneList.heldReason', { name: holder! })}
     </p>

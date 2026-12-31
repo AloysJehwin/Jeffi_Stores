@@ -5364,14 +5364,13 @@
         "unknown": "{fact}: tidak diketahui",
         "fact": "{fact}: {value}",
         "year": "Tahun {value}",
-        "month": "Bulan {value}",
         "day": "Hari {value}",
         "week": "Minggu {value}",
         "fy": "Tahun buku mulai {value}",
         "date": "Tanggal {value}",
         "time": "Waktu {value}",
         "madeAt": "Dibuat: {value}",
-        "replacementOf": "Pengganti {value}"
+        "replacementOf": "Pesanan yang digantikan"
       }
     },
     "signIn": {

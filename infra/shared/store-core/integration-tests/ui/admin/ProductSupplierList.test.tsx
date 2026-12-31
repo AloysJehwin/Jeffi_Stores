@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 
@@ -10,6 +11,8 @@ vi.mock('@/components/admin/AdminSelect', () => ({
 }))
 
 import ProductSupplierList, { emptySupplierRow } from '@/components/admin/ProductSupplierList'
+import SupplierPriceFields from '@/components/admin/purchasing/SupplierPriceFields'
+import { StorePreviewConfig } from '@/contexts/StoreConfigContext'
 
 const suppliers = [{ id: 's1', name: 'Acme' }, { id: 's2', name: 'Bolt Co' }]
 const row = (o: Record<string, any> = {}) => ({ ...emptySupplierRow(), ...o })
@@ -37,7 +40,7 @@ describe('ProductSupplierList', () => {
       />
     )
     expect(screen.getAllByText('Best price')).toHaveLength(1)
-    const costs = screen.getAllByPlaceholderText('Buy price')
+    const costs = screen.getAllByLabelText('Buying price (without GST)')
     expect(costs[1].closest('.rounded-lg')?.className).toMatch(/border-accent-400/)
     expect(costs[0].closest('.rounded-lg')?.className).not.toMatch(/border-accent-400/)
   })
@@ -54,14 +57,61 @@ describe('ProductSupplierList', () => {
     render(<ProductSupplierList suppliers={suppliers} value={[row()]} onChange={onChange} />)
     fireEvent.change(screen.getByLabelText('supplier'), { target: { value: 's2' } })
     expect(onChange).toHaveBeenLastCalledWith([expect.objectContaining({ supplier_id: 's2' })])
-    fireEvent.change(screen.getByPlaceholderText('Buy price'), { target: { value: '55' } })
+    fireEvent.change(screen.getByLabelText('Buying price (without GST)'), { target: { value: '55' } })
     expect(onChange).toHaveBeenLastCalledWith([expect.objectContaining({ unit_cost: '55' })])
-    fireEvent.change(screen.getByPlaceholderText('MOQ'), { target: { value: '10' } })
+    fireEvent.change(screen.getByLabelText('Smallest order (MOQ)'), { target: { value: '10' } })
     expect(onChange).toHaveBeenLastCalledWith([expect.objectContaining({ moq: '10' })])
-    fireEvent.change(screen.getByPlaceholderText('Lead days'), { target: { value: '4' } })
+    fireEvent.change(screen.getByLabelText('Lead days'), { target: { value: '4' } })
     expect(onChange).toHaveBeenLastCalledWith([expect.objectContaining({ lead_time_days: '4' })])
-    fireEvent.change(screen.getByPlaceholderText('Notes'), { target: { value: 'net 30' } })
+    fireEvent.change(screen.getByLabelText('Notes'), { target: { value: 'net 30' } })
     expect(onChange).toHaveBeenLastCalledWith([expect.objectContaining({ notes: 'net 30' })])
+  })
+
+  it('works the buying price out from the list price and the discount, with GST and the profit beside it', () => {
+    const Form = () => {
+      const [rows, setRows] = useState([row({ supplier_id: 's1' })])
+      return <ProductSupplierList suppliers={suppliers} value={rows} onChange={setRows} gstRate={18} sellingPrice="80" />
+    }
+    render(<Form />)
+    fireEvent.change(screen.getByLabelText('List price (without GST)'), { target: { value: '100' } })
+    const buy = screen.getByLabelText<HTMLInputElement>('Buying price (without GST)')
+    expect(buy).toHaveValue(100)
+    fireEvent.change(screen.getByLabelText('Discount (%)'), { target: { value: '40' } })
+    expect(buy).toHaveValue(60)
+    expect(buy).toHaveAttribute('readonly')
+    expect(screen.getByText('With 18% GST').closest('div')).toHaveTextContent('₹70.80')
+    expect(screen.getByText('Profit at your selling price').closest('div')).toHaveTextContent('₹20.00 (25%)')
+    // Without a list price the last buying price stays and can be typed over.
+    fireEvent.change(screen.getByLabelText('List price (without GST)'), { target: { value: '' } })
+    expect(buy).toHaveValue(60)
+    expect(buy).not.toHaveAttribute('readonly')
+    fireEvent.change(buy, { target: { value: '90' } })
+    expect(screen.getByText('Profit at your selling price').closest('div')).toHaveTextContent('-₹10.00')
+  })
+
+  it('has no tax in it for a store abroad', () => {
+    render(
+      <StorePreviewConfig region={{ country: 'DE', isIndia: false, currency: 'EUR' } as never}>
+        <SupplierPriceFields value={{ unit_cost: '60', list_price: '100', discount_pct: '40' }} onChange={() => {}} gstRate={null} sellingPrice={80} />
+      </StorePreviewConfig>
+    )
+    expect(screen.getByLabelText('List price')).toHaveValue(100)
+    expect(screen.getByLabelText('Buying price')).toHaveValue(60)
+    expect(screen.getByText('Profit at your selling price').closest('div')).toHaveTextContent('€20.00 (25%)')
+    expect(document.body).not.toHaveTextContent('GST')
+  })
+
+  it('compares a price with GST in it without its tax', () => {
+    render(
+      <ProductSupplierList
+        suppliers={suppliers}
+        value={[row({ supplier_id: 's1', unit_cost: '110' }), row({ supplier_id: 's2', unit_cost: '118', gst_inclusive: true })]}
+        onChange={() => {}}
+        gstRate={18}
+      />
+    )
+    expect(screen.getByLabelText('Buying price (with GST)').closest('.rounded-lg')).toHaveTextContent('Best price')
+    expect(screen.getByText('Without GST').closest('div')).toHaveTextContent('₹100.00')
   })
 
   it('sets exactly one preferred supplier', () => {

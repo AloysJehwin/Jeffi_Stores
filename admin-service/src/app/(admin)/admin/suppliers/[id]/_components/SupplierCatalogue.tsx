@@ -105,6 +105,11 @@ export default function SupplierCatalogue({
       render: r => (
         <div>
           {Number(r.unit_cost) > 0 ? money(r.unit_cost) : <span className="text-foreground-muted">{t('suppliers.products.noPrice')}</span>}
+          {Number(r.list_price) > 0 && (
+            <div className="text-xs text-foreground-muted">
+              {t('productSuppliers.listLess', { price: fmt.money(Number(r.list_price), { fractionDigits: 2 }), discount: fmt.number(Number(r.discount_pct) || 0) })}
+            </div>
+          )}
           <div className="text-xs text-foreground-muted">
             {[
               india && (r.gst_inclusive ? t('suppliers.catalogue.inclGst') : t('suppliers.catalogue.exGst')),

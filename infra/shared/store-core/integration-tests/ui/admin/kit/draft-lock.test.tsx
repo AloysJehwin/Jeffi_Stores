@@ -8,6 +8,7 @@ vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => canWrite })
 import {
   ViewerAvatars, DraftLockBadge, ViewDraftLink, LockedFieldset, HandoverDialog, TakeoverDialog, DraftLockBanner,
 } from '@/components/admin/kit/draft-lock'
+import { timeAgo } from '@/lib/client/draft-lock-client'
 
 const now = new Date().toISOString()
 const request = (o: any = {}) => ({
@@ -239,5 +240,17 @@ describe('TakeoverDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(onClose).toHaveBeenCalled()
     expect(lock.takeover).not.toHaveBeenCalled()
+  })
+})
+
+describe('timeAgo', () => {
+  it("is in the page's language", () => {
+    const ago = (minutes: number) => timeAgo(new Date(Date.now() - minutes * 60_000).toISOString())
+    expect([0, 5, 180, 2880].map(ago)).toEqual(['just now', '5m ago', '3h ago', '2d ago'])
+    document.documentElement.lang = 'de'
+    expect([0, 5, 180, 4320].map(ago)).toEqual(['jetzt', 'vor 5 Min.', 'vor 3 Std.', 'vor 3 Tagen'])
+    document.documentElement.lang = 'bn'
+    expect(ago(5)).toContain('5')
+    document.documentElement.lang = ''
   })
 })

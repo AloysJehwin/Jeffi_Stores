@@ -5315,14 +5315,13 @@
         "unknown": "{fact}: माहीत नाही",
         "fact": "{fact}: {value}",
         "year": "वर्ष {value}",
-        "month": "महिना {value}",
         "day": "दिवस {value}",
         "week": "आठवडा {value}",
         "fy": "{value} पासून सुरू होणारे आर्थिक वर्ष",
         "date": "तारीख {value}",
         "time": "वेळ {value}",
         "madeAt": "तयार केले: {value}",
-        "replacementOf": "{value} चे रिप्लेसमेंट"
+        "replacementOf": "ज्या ऑर्डरचे हे रिप्लेसमेंट आहे"
       }
     },
     "signIn": {

@@ -1,6 +1,7 @@
 import { DEFAULT_LOCALE, currencyDigits, currencySymbol, numberTagFor } from '@jeffi/i18n'
 import { productLabel } from '@/lib/catalog/product-label'
 import { poSuggestionId } from '@/lib/purchasing/prefill'
+import { sellPriceSql } from '@/lib/purchasing/supplier-catalogue'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { queryMany } from '@/lib/shared/db'
 import {
@@ -196,13 +197,14 @@ export async function suggestPoLineItems(q: string, o: SuggestOpts = DEFAULT_OPT
     hsn_code: string | null
     sell_unit_label: string | null
     sell_unit_dimension: string | null
+    sell_price: number | null
   }>(
-    `SELECT product_id, variant_id, sub_variant_id, name, variant_name, sub_variant_name, sku, base_price, mrp, gst_percentage, hsn_code, sell_unit_label, sell_unit_dimension FROM (
+    `SELECT product_id, variant_id, sub_variant_id, name, variant_name, sub_variant_name, sku, base_price, mrp, gst_percentage, hsn_code, sell_unit_label, sell_unit_dimension, sell_price FROM (
        SELECT p.id AS product_id, NULL::uuid AS variant_id, NULL::uuid AS sub_variant_id, p.name, NULL AS variant_name, NULL AS sub_variant_name,
               p.sku, p.base_price, p.mrp, COALESCE(p.gst_percentage,0)::numeric AS gst_percentage, p.hsn_code,
               p.search_vector,
               COALESCE(pu.display_label, pu.unit) AS sell_unit_label,
-              pu.dimension AS sell_unit_dimension
+              pu.dimension AS sell_unit_dimension, COALESCE(${sellPriceSql('p', 'base_price')}) AS sell_price
        FROM products p
        ${sellUnitJoin('NULL', 'NULL')}
        WHERE p.has_variants = false AND ${ls.product}
@@ -213,7 +215,7 @@ export async function suggestPoLineItems(q: string, o: SuggestOpts = DEFAULT_OPT
               COALESCE(p.gst_percentage,0)::numeric AS gst_percentage, p.hsn_code,
               p.search_vector,
               COALESCE(pu.display_label, pu.unit) AS sell_unit_label,
-              pu.dimension AS sell_unit_dimension
+              pu.dimension AS sell_unit_dimension, COALESCE(${sellPriceSql('pv')}, ${sellPriceSql('p', 'base_price')}) AS sell_price
        FROM product_variants pv
        JOIN products p ON p.id = pv.product_id
        ${sellUnitJoin('pv.id', 'NULL')}
@@ -227,7 +229,7 @@ export async function suggestPoLineItems(q: string, o: SuggestOpts = DEFAULT_OPT
               COALESCE(p.gst_percentage,0)::numeric AS gst_percentage, p.hsn_code,
               p.search_vector,
               COALESCE(pu.display_label, pu.unit) AS sell_unit_label,
-              pu.dimension AS sell_unit_dimension
+              pu.dimension AS sell_unit_dimension, COALESCE(${sellPriceSql('ps')}, ${sellPriceSql('pv')}, ${sellPriceSql('p', 'base_price')}) AS sell_price
        FROM product_sub_variants ps
        JOIN product_variants pv ON pv.id = ps.variant_id
        JOIN products p ON p.id = pv.product_id

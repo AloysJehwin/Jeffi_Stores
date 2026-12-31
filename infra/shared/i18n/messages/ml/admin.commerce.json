@@ -135,6 +135,7 @@
       "costPrice": "വാങ്ങൽ വില (₹)",
       "costPricePlaceholder": "നിങ്ങളുടെ വാങ്ങൽ / ലാൻഡഡ് ചെലവ്",
       "costPriceHint": "P&L മൊത്ത ലാഭത്തിന് ഉപയോഗിക്കുന്നു — ഉപഭോക്താക്കളെ കാണിക്കില്ല",
+      "costPriceFollows": "ഒഴിച്ചിട്ടാൽ സപ്ലയറുടെ GST ഇല്ലാത്ത വാങ്ങൽ വില എടുക്കും.",
       "gstRate": "GST നിരക്ക് *",
       "extraDeliveryDays": "അധിക ഡെലിവറി ദിവസങ്ങൾ",
       "extraDeliveryDaysHint": "ഓരോ ഡെലിവറി കണക്കിലും സോൺ TAT-നൊപ്പം ചേർക്കും",
@@ -3959,6 +3960,53 @@
         "noTaxRate": "നികുതി ഈടാക്കിയിട്ടില്ല: നിങ്ങളുടെ നിരക്കുകളൊന്നും ഈ വിലാസത്തിന് ബാധകമല്ല."
       }
     },
+    "profit": {
+      "title": "ലാഭം",
+      "expected": "പ്രതീക്ഷിക്കുന്ന ലാഭം",
+      "margin": "മാർജിൻ",
+      "soldForNoTax": "വിറ്റ തുക, നികുതി ഇല്ലാതെ",
+      "cost": "സാധനങ്ങളുടെ ചെലവ്",
+      "source": {
+        "receipt": "വിറ്റ ബാച്ചുകളിൽ നിന്നും സീരിയൽ നമ്പറുകളിൽ നിന്നുമുള്ള ചെലവ്",
+        "price": "വാങ്ങൽ വിലയിൽ നിന്നുള്ള ചെലവ്",
+        "supplier": "ഏകദേശം: ഒരു സപ്ലയറുടെ വിലയാണ് ചെലവായി എടുത്തത്",
+        "partEstimate": "കുറച്ച് ഭാഗം ഏകദേശം: അതിന് സപ്ലയറുടെ വിലയാണ് എടുത്തത്",
+        "mixed": "വിറ്റ ബാച്ചുകൾ, സീരിയൽ നമ്പറുകൾ, വാങ്ങൽ വില എന്നിവയിൽ നിന്നുള്ള ചെലവ്"
+      },
+      "counted": "{total} ഇനങ്ങളിൽ {known} എണ്ണത്തിന് വാങ്ങൽ വിലയുണ്ട്. ബാക്കിയുള്ളവ കണക്കാക്കിയിട്ടില്ല.",
+      "noBuyingPrice": "ഇതുവരെ വാങ്ങൽ വിലയില്ല",
+      "addPrice": "ചേർക്കുക",
+      "noPrice": "ഇതുവരെ വിലയില്ല",
+      "boughtFrom": "വാങ്ങിയത്",
+      "buyingPrice": "വാങ്ങൽ വില",
+      "fromReceipt": "ചരക്ക് രസീതിലെ വില",
+      "estimate": "ഏകദേശം",
+      "estimateAt": "{name} നൽകുന്ന വിലയിൽ ഏകദേശം",
+      "receipt": "ചരക്ക് രസീത് {number}",
+      "batch": "ബാച്ച് {number}",
+      "serials": "സീരിയൽ നമ്പറുകൾ: {list}",
+      "canBuyFrom": "ഇവരിൽ നിന്ന് വാങ്ങാം",
+      "otherCurrency": "മറ്റൊരു കറൻസി, താരതമ്യം ചെയ്തിട്ടില്ല",
+      "delivery": "ഈടാക്കിയ ഡെലിവറി ചാർജ്",
+      "refunded": "റീഫണ്ട് ചെയ്തത്",
+      "costBack": "സ്റ്റോക്കിലേക്ക് തിരിച്ചെത്തിയ സാധനങ്ങളുടെ ചെലവ്",
+      "courierBill": "കൊറിയർ ബിൽ",
+      "afterCourier": "കൊറിയർ ബില്ലിന് ശേഷം ബാക്കി",
+      "notCounted": "പേയ്‌മെന്റ്, മാർക്കറ്റ്‌പ്ലേസ് ഫീസുകൾ കണക്കാക്കിയിട്ടില്ല.",
+      "cancelled": "ഓർഡർ റദ്ദാക്കി, അതിനാൽ ലാഭമില്ല.",
+      "returned": "സാധനങ്ങൾ തിരിച്ചുവന്നു, അതിനാൽ ലാഭമില്ല.",
+      "refundedAll": "മുഴുവൻ പണവും റീഫണ്ട് ചെയ്തു.",
+      "replacement": "സൗജന്യമായി വീണ്ടും അയച്ചു, അതിനാൽ ചെലവ് മാത്രമേ കണക്കാക്കൂ.",
+      "showDetails": "വിശദാംശങ്ങൾ കാണിക്കുക",
+      "perProduct": "ഓരോ ഉൽപ്പന്നത്തിന്റെയും ലാഭം",
+      "charged": "ഓർഡറിലെ വില",
+      "discount": "കിഴിവ്",
+      "taxInPrice": "വിലയിലെ നികുതി",
+      "total": "ആകെ",
+      "goods": "ഉൽപ്പന്നങ്ങൾ, നികുതി ഇല്ലാതെ",
+      "wholeOrder": "മുഴുവൻ ഓർഡർ",
+      "loadFailed": "ലാഭം ലോഡ് ചെയ്യാനായില്ല."
+    },
     "bankProof": {
       "title": "ബാങ്ക് ട്രാൻസ്ഫർ",
       "waiting": "ഉപഭോക്താവ് ട്രാൻസ്ഫർ തെളിവ് അയയ്ക്കാൻ കാത്തിരിക്കുന്നു."
@@ -4049,7 +4097,19 @@
     "leadDays": "ലീഡ് ദിവസം",
     "notes": "കുറിപ്പുകൾ",
     "addSupplier": "സപ്ലയറെ ചേർക്കുക",
-    "defaultNote": "ഉൽപ്പന്ന തലത്തിൽ — എല്ലാ വേരിയന്റുകൾക്കും ബാധകം. ഏറ്റവും കുറഞ്ഞ വില എടുത്തുകാണിക്കും; ★ നിങ്ങളുടെ മുൻഗണനാ സപ്ലയറെ സൂചിപ്പിക്കുന്നു."
+    "defaultNote": "ഏറ്റവും കുറഞ്ഞ വില എടുത്തുകാണിക്കും; ★ നിങ്ങളുടെ മുൻഗണനാ സപ്ലയറെ സൂചിപ്പിക്കുന്നു.",
+    "listPrice": "ലിസ്റ്റ് വില",
+    "listPriceExGst": "ലിസ്റ്റ് വില (GST ഇല്ലാതെ)",
+    "discount": "കിഴിവ് (%)",
+    "discountRange": "0-നും 100-നും ഇടയിൽ",
+    "buyPriceExGst": "വാങ്ങൽ വില (GST ഇല്ലാതെ)",
+    "buyPriceInclGst": "വാങ്ങൽ വില (GST ഉൾപ്പെടെ)",
+    "workedOut": "ലിസ്റ്റ് വിലയിൽ നിന്ന് കണക്കാക്കിയത്",
+    "withGst": "{rate}% GST ഉൾപ്പെടെ",
+    "withoutGst": "GST ഇല്ലാതെ",
+    "profitAtPrice": "നിങ്ങളുടെ വിൽപ്പന വിലയിലെ ലാഭം",
+    "moq": "ഏറ്റവും കുറഞ്ഞ ഓർഡർ (MOQ)",
+    "listLess": "ലിസ്റ്റ് വില {price}, {discount}% കിഴിവ്"
   },
   "stockMovements": {
     "title": "സ്റ്റോക്ക് നീക്കങ്ങൾ",
@@ -4388,7 +4448,7 @@
         "file": "വിലപ്പട്ടിക ഫയൽ",
         "choose": "CSV തിരഞ്ഞെടുക്കുക",
         "template": "നിലവിലെ പട്ടിക ടെംപ്ലേറ്റായി ഡൗൺലോഡ് ചെയ്യുക",
-        "columns": "കോളങ്ങൾ: sku, supplier_sku, unit_cost, gst_inclusive, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. ഓരോ വരിയിലും sku അല്ലെങ്കിൽ supplier_sku വേണം; പുതിയ വരികളിൽ unit_cost-ഉം വേണം.",
+        "columns": "കോളങ്ങൾ: sku, supplier_sku, list_price, discount_pct, unit_cost, gst_inclusive, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. ഓരോ വരിയിലും sku അല്ലെങ്കിൽ supplier_sku വേണം; പുതിയ വരികളിൽ unit_cost / list_price-ഉം വേണം.",
         "reading": "ഫയൽ വായിക്കുന്നു...",
         "apply": "{count, plural, =0 {ഇംപോർട്ട് ചെയ്യാൻ ഒന്നുമില്ല} one {{count} മാറ്റം ഇംപോർട്ട് ചെയ്യുക} other {{count} മാറ്റങ്ങൾ ഇംപോർട്ട് ചെയ്യുക}}",
         "done": "വിലപ്പട്ടിക ഇംപോർട്ട് ചെയ്തു: {added} ചേർത്തു, {updated} അപ്‌ഡേറ്റ് ചെയ്തു",
@@ -4417,10 +4477,10 @@
           "noMatch": "ഈ സപ്ലയർ കോഡോ SKU-വോ ഉള്ള ഉൽപ്പന്നമില്ല",
           "ambiguous": "ഈ SKU ഒന്നിലധികം ഉൽപ്പന്നങ്ങളുമായി യോജിക്കുന്നു",
           "duplicate": "ഇതേ ഉൽപ്പന്നം മുമ്പത്തെ ഒരു വരിയിലുണ്ട്",
-          "noCost": "പുതിയ ഉൽപ്പന്നത്തിന് unit_cost വേണം"
+          "noCost": "പുതിയ ഉൽപ്പന്നത്തിന് unit_cost / list_price വേണം"
         },
         "abroad": {
-          "columns": "കോളങ്ങൾ: sku, supplier_sku, unit_cost, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. ഓരോ വരിയിലും sku അല്ലെങ്കിൽ supplier_sku വേണം; പുതിയ വരികളിൽ unit_cost-ഉം വേണം."
+          "columns": "കോളങ്ങൾ: sku, supplier_sku, list_price, discount_pct, unit_cost, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. ഓരോ വരിയിലും sku അല്ലെങ്കിൽ supplier_sku വേണം; പുതിയ വരികളിൽ unit_cost / list_price-ഉം വേണം."
         }
       }
     },
