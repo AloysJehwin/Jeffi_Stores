@@ -112,6 +112,30 @@ describe.skipIf(!API_DB_ENABLED)("a supplier's list price (real DB)", () => {
     expect(await costOf(longId, 'product_variants')).toBeFalsy()
   })
 
+  it('says beside it what the product, the option and the sub-option sell for without GST', async () => {
+    const plain = await product('Rope')
+    const id = await product('Chain', { variants: true })
+    const variant = async (sku: string, price: number, ex: number | null, subs: boolean) =>
+      (await db.queryOne<{ id: string }>(`INSERT INTO product_variants (product_id, sku, variant_name, price, price_ex_gst, is_active, sub_variant_type_on) VALUES ($1, $2, $2, $3, $4, true, $5) RETURNING id`, [id, sku, price, ex, subs]))!.id
+    const thin = await variant(`${tag}-THIN`, 59, null, false)
+    const thick = await variant(`${tag}-THICK`, 236, 200, true)
+    const sub = (await db.queryOne<{ id: string }>(
+      `INSERT INTO product_sub_variants (product_id, variant_id, sku, sub_variant_name, price, price_ex_gst, is_active) VALUES ($1, $2, $3, 'Zinc', 354, 300, true) RETURNING id`,
+      [id, thick, `${tag}-THICK-Z`]
+    ))!.id
+    const price = { list_price: 40, discount_pct: 25 }
+    for (const leaf of [{ product_id: plain }, { product_id: id, variant_id: thin }, { product_id: id, variant_id: thick, sub_variant_id: sub }]) expect((await add(leaf, price)).status).toBeLessThan(300)
+    const { CATALOGUE_SQL, catalogueRow } = await import('@/lib/purchasing/supplier-catalogue')
+    const rows = (await db.queryMany<Record<string, unknown>>(CATALOGUE_SQL, [supplier, `%${tag}%`, null])).map(catalogueRow)
+    const sells = Object.fromEntries([plain, thin, sub].map((leaf, i) => [['product', 'option', 'sub-option'][i], rows.find(r => (r.sub_variant_id ?? r.variant_id ?? r.product_id) === leaf)?.sell_price]))
+    expect(sells).toEqual({ product: 100, option: 50, 'sub-option': 300 })
+    // The product search of the window for a new line says the same.
+    const { suggestPoLineItems } = await import('@/lib/admin/suggest-queries')
+    const { readPoSuggestion } = await import('@/lib/purchasing/prefill')
+    const found = (await suggestPoLineItems(`${tag}-TH`)).map(s => readPoSuggestion(s.id))
+    expect(found.map(f => [f.sub_variant_id || f.variant_id, f.sell_price]).sort()).toEqual([[thin, 50], [sub, 300]].sort())
+  })
+
   it('moves the cost price along with the discount until goods are received', async () => {
     const id = await product('Drill')
     const made = await add({ product_id: id }, { list_price: 100, discount_pct: 40, is_preferred: true })

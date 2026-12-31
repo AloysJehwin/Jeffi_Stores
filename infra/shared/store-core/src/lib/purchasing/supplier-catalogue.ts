@@ -50,6 +50,10 @@ inbound AS (
   GROUP BY 1, 2, 3
 )`
 
+/** One level's selling price without tax, for a COALESCE from the sub-option up; `col` holds the price as shoppers see it. */
+export const sellPriceSql = (alias: string, col = 'price') =>
+  `NULLIF(${alias}.price_ex_gst, 0), ROUND(NULLIF(${alias}.${col}, 0) / (1 + COALESCE(p.gst_percentage, 0) / 100.0), 2)`
+
 /** The columns catalogueRow() reads, and the joins they need. */
 export const CATALOGUE_FIELDS = `c.id, c.product_id, c.variant_id, c.sub_variant_id, COALESCE(c.variant_id, sv.variant_id) AS line_variant_id,
        p.name AS product_name, pv.variant_name, sv.sub_variant_name,
@@ -57,6 +61,7 @@ export const CATALOGUE_FIELDS = `c.id, c.product_id, c.variant_id, c.sub_variant
        ${supplierCostSql('c')} AS unit_cost, c.list_price, c.discount_pct, c.currency, c.gst_inclusive, c.moq, c.lead_time_days, c.is_preferred,
        c.purchase_unit, c.purchase_unit_factor, c.effective_date::text AS effective_date, c.notes,
        COALESCE(p.gst_percentage, 0) AS gst, p.hsn_code, COALESCE(sv.mrp, pv.mrp, p.mrp, 0) AS mrp,
+       COALESCE(${sellPriceSql('sv')}, ${sellPriceSql('pv')}, ${sellPriceSql('p', 'base_price')}) AS sell_price,
        COALESCE(su.display_label, su.unit) AS sell_unit_label, su.dimension AS sell_unit_dimension,
        CASE WHEN c.sub_variant_id IS NOT NULL THEN COALESCE(sv.inventory_quantity, 0)
             WHEN c.variant_id IS NOT NULL THEN COALESCE(pv.inventory_quantity, 0)
@@ -118,6 +123,8 @@ export type CatalogueRow = {
   gst: number
   hsn_code: string | null
   mrp: number
+  /** What it sells for, per piece and without tax; null: no price yet. */
+  sell_price: number | null
   sell_unit_label: string | null
   sell_unit_dimension: string | null
   stock: number
@@ -168,6 +175,7 @@ export function catalogueRow(r: Record<string, unknown>): CatalogueRow {
     gst: num(r.gst),
     hsn_code: str(r.hsn_code),
     mrp: num(r.mrp),
+    sell_price: optNum(r.sell_price),
     sell_unit_label: str(r.sell_unit_label),
     sell_unit_dimension: str(r.sell_unit_dimension),
     stock,

@@ -4150,7 +4150,6 @@
       "title": "Laba",
       "expected": "Perkiraan laba",
       "margin": "Margin",
-      "soldFor": "Terjual seharga",
       "soldForNoTax": "Terjual seharga, tanpa pajak",
       "cost": "Biaya barang",
       "source": {
@@ -4185,7 +4184,13 @@
       "refundedAll": "Semua uang sudah dikembalikan.",
       "replacement": "Dikirim ulang gratis, jadi hanya biayanya yang dihitung.",
       "showDetails": "Tampilkan detail",
-      "hideDetails": "Sembunyikan detail",
+      "perProduct": "Laba per produk",
+      "charged": "Harga di pesanan",
+      "discount": "Diskon",
+      "taxInPrice": "Pajak dalam harga",
+      "total": "Total",
+      "goods": "Produk, tanpa pajak",
+      "wholeOrder": "Seluruh pesanan",
       "loadFailed": "Laba tidak bisa dimuat."
     },
     "bankProof": {

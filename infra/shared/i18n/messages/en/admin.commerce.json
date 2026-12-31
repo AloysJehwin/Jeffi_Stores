@@ -4150,7 +4150,6 @@
       "title": "Profit",
       "expected": "Expected profit",
       "margin": "Margin",
-      "soldFor": "Sold for",
       "soldForNoTax": "Sold for, without tax",
       "cost": "Cost of goods",
       "source": {
@@ -4185,7 +4184,13 @@
       "refundedAll": "All the money was refunded.",
       "replacement": "Sent again for free, so only the cost counts.",
       "showDetails": "Show details",
-      "hideDetails": "Hide details",
+      "perProduct": "Profit per product",
+      "charged": "Price on the order",
+      "discount": "Discount",
+      "taxInPrice": "Tax in the price",
+      "total": "Total",
+      "goods": "Products, without tax",
+      "wholeOrder": "The whole order",
       "loadFailed": "Couldn't load the profit."
     },
     "bankProof": {

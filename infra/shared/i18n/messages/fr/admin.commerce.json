@@ -4150,7 +4150,6 @@
       "title": "Bénéfice",
       "expected": "Bénéfice attendu",
       "margin": "Marge",
-      "soldFor": "Vendu pour",
       "soldForNoTax": "Vendu pour, hors taxe",
       "cost": "Coût des marchandises",
       "source": {
@@ -4185,7 +4184,13 @@
       "refundedAll": "Tout l'argent a été remboursé.",
       "replacement": "Renvoyé gratuitement, seul le coût compte.",
       "showDetails": "Afficher les détails",
-      "hideDetails": "Masquer les détails",
+      "perProduct": "Bénéfice par produit",
+      "charged": "Prix sur la commande",
+      "discount": "Remise",
+      "taxInPrice": "Taxe comprise dans le prix",
+      "total": "Total",
+      "goods": "Produits, hors taxe",
+      "wholeOrder": "Toute la commande",
       "loadFailed": "Impossible de charger le bénéfice."
     },
     "bankProof": {

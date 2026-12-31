@@ -4150,7 +4150,6 @@
       "title": "Ganancia",
       "expected": "Ganancia esperada",
       "margin": "Margen",
-      "soldFor": "Vendido por",
       "soldForNoTax": "Vendido por, sin impuestos",
       "cost": "Coste de la mercancía",
       "source": {
@@ -4185,7 +4184,13 @@
       "refundedAll": "Se reembolsó todo el dinero.",
       "replacement": "Enviado de nuevo gratis, solo cuenta el coste.",
       "showDetails": "Mostrar detalles",
-      "hideDetails": "Ocultar detalles",
+      "perProduct": "Ganancia por producto",
+      "charged": "Precio en el pedido",
+      "discount": "Descuento",
+      "taxInPrice": "Impuestos incluidos en el precio",
+      "total": "Total",
+      "goods": "Productos, sin impuestos",
+      "wholeOrder": "Todo el pedido",
       "loadFailed": "No se pudo cargar la ganancia."
     },
     "bankProof": {

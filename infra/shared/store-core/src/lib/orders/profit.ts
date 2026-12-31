@@ -93,6 +93,8 @@ export interface SupplierRow {
   currency: string | null
   gst_inclusive: boolean | null
   is_preferred: boolean
+  list_price?: Num
+  discount_pct?: Num
   /** Its price is for the very option or sub-option sold. */
   own?: boolean
 }
@@ -125,6 +127,9 @@ export interface SupplierOption {
   currency: string
   /** Priced in another currency than the order, so nothing is worked out with it. */
   otherCurrency: boolean
+  /** Its catalogue price per piece and the discount on it, where that is how it is priced. */
+  listPrice: number | null
+  discountPct: number | null
   preferred: boolean
   best: boolean
   profit: number | null
@@ -138,6 +143,10 @@ export interface ProfitLine {
   quantity: number
   unit: string | null
   pieces: number
+  /** Its price on the order, what was taken off, and the tax inside the rest; what is left is `sales`. */
+  charged: number
+  discount: number
+  tax: number
   sales: number
   cost: number | null
   profit: number | null
@@ -205,9 +214,14 @@ function salesOf(o: ProfitOrder, lines: ProfitLineRow[], money: (n: number) => n
   const paid = Math.max(0, num(o.total_amount) - freight)
   const share = gross > paid + 1 ? paid / gross : 1
   const sales = charged.map(c => money(c.net * share))
+  const steps = lines.map((l, i) => {
+    const full = money(num(l.total_price) + num(l.addons_total))
+    const discount = money(full - charged[i].gross * share)
+    return { charged: full, discount, tax: onTop ? 0 : money(full - discount - sales[i]) }
+  })
   const goods = sales.reduce((s, n) => s + n, 0)
   const delivery = o.tax_on_delivery ? Math.min(freight, Math.max(0, num(o.total_amount) - num(o.tax_amount) - goods)) : freight
-  return { sales, delivery: money(num(o.total_amount) > 0 ? delivery : 0) }
+  return { sales, steps, delivery: money(num(o.total_amount) > 0 ? delivery : 0) }
 }
 
 /** Takes what an order change put back off the rows it was sold from. A batch sold out loses its id, so its lot tells. */
@@ -266,7 +280,7 @@ export function orderProfit({ order, lines: rows, traces, ledger, suppliers }: P
   const store = code(order.store_currency, currency)
   const money = (n: number) => roundStoreMoney(n, currency)
   const state = stateOf(order)
-  const { sales, delivery } = salesOf(order, rows, money)
+  const { sales, steps, delivery } = salesOf(order, rows, money)
   const traced = tracesByLine(rows, traces)
 
   const lines = rows.map((l, i): ProfitLine => {
@@ -316,6 +330,7 @@ export function orderProfit({ order, lines: rows, traces, ledger, suppliers }: P
       quantity: num(l.quantity),
       unit: l.unit,
       pieces,
+      ...steps[i],
       sales: sales[i],
       cost,
       profit: cost == null ? null : money(sales[i] - cost),
@@ -330,6 +345,8 @@ export function orderProfit({ order, lines: rows, traces, ledger, suppliers }: P
               unitCost: s.unit,
               currency: code(s.row.currency, store),
               otherCurrency: s.other,
+              listPrice: perPiece(s.row.list_price),
+              discountPct: perPiece(s.row.list_price) ? num(s.row.discount_pct) : null,
               preferred: s.row.is_preferred,
               best: s === best,
               profit: would == null ? null : money(sales[i] - would),

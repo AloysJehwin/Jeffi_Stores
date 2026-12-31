@@ -28,6 +28,7 @@ export type CatalogueLink = {
   list_price?: string | number | null
   discount_pct?: string | number | null
   gst?: string | number | null
+  sell_price?: string | number | null
   gst_inclusive: boolean
   purchase_unit: string | null
   purchase_unit_factor: string | number | null
@@ -39,7 +40,7 @@ export type CatalogueLink = {
   effective_date: string | null
 }
 
-type Leaf = { product_id: string; variant_id: string; sub_variant_id: string; gst?: string }
+type Leaf = { product_id: string; variant_id: string; sub_variant_id: string; gst?: string; sell_price?: number | null }
 const str = (v: unknown) => (v == null ? '' : String(v))
 
 function initial(link: CatalogueLink | null) {
@@ -164,8 +165,8 @@ export default function CatalogueLinkDialog({
                 setLeaf(null)
               }}
               onSelect={s => {
-                const { product_id, variant_id, sub_variant_id, tax_rate } = readPoSuggestion(s.id)
-                setLeaf({ product_id, variant_id, sub_variant_id, gst: tax_rate })
+                const { product_id, variant_id, sub_variant_id, tax_rate, sell_price } = readPoSuggestion(s.id)
+                setLeaf({ product_id, variant_id, sub_variant_id, gst: tax_rate, sell_price })
                 setSearch(s.label)
               }}
               placeholder={t('suppliers.catalogue.productPlaceholder')}
@@ -179,6 +180,7 @@ export default function CatalogueLinkDialog({
           value={f}
           onChange={set}
           gstRate={link?.gst != null ? Number(link.gst) : leaf?.gst ? Number(leaf.gst) : null}
+          sellingPrice={Number(link ? link.sell_price : leaf?.sell_price) || null}
           costHint={t('suppliers.catalogue.unitCostHint')}
           required
         />

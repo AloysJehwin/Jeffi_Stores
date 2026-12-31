@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import OrderProfitCard from '@admin/app/(admin)/admin/orders/[id]/_components/OrderProfitCard'
+import OrderProfitDialog from '@admin/app/(admin)/admin/orders/[id]/_components/OrderProfitDialog'
 import type { OrderProfit, ProfitLine } from '@/lib/orders/profit'
 
 const line = (l: Partial<ProfitLine> = {}): ProfitLine => ({
-  id: 'l1', name: 'Socket screw', productId: 'p1', quantity: 4, unit: 'pcs', pieces: 80, sales: 1000, cost: 500, profit: 500, margin: 0.5,
+  id: 'l1', name: 'Socket screw', productId: 'p1', quantity: 4, unit: 'packet', pieces: 80, charged: 1280, discount: 100, tax: 180, sales: 1000, cost: 500, profit: 500, margin: 0.5,
   parts: [{ pieces: 80, unitCost: 6.25, from: 'receipt', batch: 'LOT-A', serials: [], supplier: { id: 's1', name: 'Bolt House' }, receipt: { number: 'GRN-1', poId: 'po1', poNumber: 'PO-1' } }],
   suppliers: [], ...l,
 })
@@ -36,7 +37,33 @@ describe('OrderProfitCard', () => {
     expect(screen.queryByText('Bolt House')).not.toBeInTheDocument()
   })
 
-  it('opens to the lines, with the supplier and the receipt behind each cost', async () => {
+  it('opens a pop-up that works out each product, for one piece and for all of them', async () => {
+    await show(profit())
+    details()
+    const popup = within(screen.getByRole('dialog', { name: 'Profit per product' }))
+    expect(popup.getByText('4 packs (80 pieces)')).toBeInTheDocument()
+    const row = (name: string) => popup.getByRole('rowheader', { name }).closest('tr')!.textContent
+    expect(popup.getByRole('columnheader', { name: 'Per piece' })).toBeInTheDocument()
+    expect(row('Price on the order')).toMatch(/16\.00.*1,280\.00/)
+    expect(row('Discount')).toMatch(/-.*1\.25.*-.*100\.00/)
+    expect(row('Tax in the price')).toMatch(/-.*2\.25.*-.*180\.00/)
+    expect(row('Sold for, without tax')).toMatch(/12\.50.*1,000\.00/)
+    expect(row('Cost of goods')).toMatch(/-.*6\.25.*-.*500\.00/)
+    expect(row('Profit')).toMatch(/6\.25.*500\.00/)
+  })
+
+  it('a single piece has one column, a measured product its own unit, and a loss is red', () => {
+    const { rerender } = render(<OrderProfitDialog profit={profit({ lines: [line({ quantity: 1, unit: 'pcs', pieces: 1, discount: 0, tax: 0, profit: -20 })] })} canEditProducts open onClose={() => {}} />)
+    expect(screen.getByText('1 piece')).toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'Per piece' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('rowheader', { name: 'Price on the order' })).not.toBeInTheDocument()
+    expect(screen.getByRole('rowheader', { name: 'Profit' }).closest('tr')!.className).toContain('red')
+    rerender(<OrderProfitDialog profit={profit({ lines: [line({ quantity: 2.5, unit: 'kg', pieces: 2.5 })] })} canEditProducts open onClose={() => {}} />)
+    expect(screen.getByText('2.5 kg')).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Per kg' })).toBeInTheDocument()
+  })
+
+  it('names the supplier and the receipt behind each cost, and closes', async () => {
     await show(profit({ delivery: 50, courierBill: 30 }))
     details()
     expect(screen.getByRole('link', { name: 'Bolt House' })).toHaveAttribute('href', '/admin/suppliers/s1/view')
@@ -44,17 +71,18 @@ describe('OrderProfitCard', () => {
     expect(screen.getByText(/80 × .*6\.25/)).toBeInTheDocument()
     expect(screen.getByText('Delivery charged')).toBeInTheDocument()
     expect(screen.getByText("Left after the courier's bill")).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Hide details' }))
-    expect(screen.queryByText('Bolt House')).not.toBeInTheDocument()
+    expect(screen.getByText('The whole order')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.queryByText('Bolt House')).not.toBeInTheDocument())
   })
 
   it('lists who else sells it, the best and the preferred one marked', async () => {
     const part = { pieces: 80, unitCost: 5, from: 'supplier' as const, batch: null, serials: [], supplier: { id: 's1', name: 'Bolt House' }, receipt: null }
-    const option = { unitCost: 5, currency: 'INR', otherCurrency: false, preferred: false, best: false, profit: 600, margin: 0.6 }
+    const option = { unitCost: 5, currency: 'INR', otherCurrency: false, listPrice: null, discountPct: null, preferred: false, best: false, profit: 600, margin: 0.6 }
     await show(profit({
       state: 'expected', basis: 'supplier', estimate: true,
       lines: [line({ parts: [part], suppliers: [
-        { ...option, id: 's2', name: 'Nut Works', best: true }, { ...option, id: 's1', name: 'Bolt House', preferred: true },
+        { ...option, id: 's2', name: 'Nut Works', best: true, listPrice: 10, discountPct: 50 }, { ...option, id: 's1', name: 'Bolt House', preferred: true },
         { ...option, id: 's3', name: 'Far East', currency: 'USD', otherCurrency: true, profit: null, margin: null },
         { ...option, id: 's4', name: 'New One', unitCost: null, profit: null, margin: null },
       ] })],
@@ -64,6 +92,7 @@ describe('OrderProfitCard', () => {
     details()
     expect(screen.getByText('Estimate at the price of Bolt House')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Nut Works' }).closest('li')).toHaveTextContent('Best')
+    expect(screen.getByRole('link', { name: 'Nut Works' }).closest('li')).toHaveTextContent(/List price .*10\.00, 50% off/)
     expect(screen.getByRole('link', { name: 'Bolt House' }).closest('li')).toHaveTextContent('Preferred')
     expect(screen.getByRole('link', { name: 'Far East' }).closest('li')).toHaveTextContent('other currency, not compared')
     expect(screen.getByRole('link', { name: 'New One' }).closest('li')).toHaveTextContent('No price yet')
@@ -76,7 +105,7 @@ describe('OrderProfitCard', () => {
     expect(screen.getByText('No buying price yet')).toBeInTheDocument()
     expect(screen.queryByText('Margin')).not.toBeInTheDocument()
     details()
-    expect(screen.getByRole('link', { name: 'Add it' })).toHaveAttribute('href', '/admin/products/p1/edit')
+    expect(screen.getByRole('link', { name: 'Add it' })).toHaveAttribute('href', '/admin/products/p1/view')
   })
 
   it('keeps that link from who may not edit products', async () => {

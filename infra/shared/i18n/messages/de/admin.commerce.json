@@ -4150,7 +4150,6 @@
       "title": "Gewinn",
       "expected": "Erwarteter Gewinn",
       "margin": "Marge",
-      "soldFor": "Verkauft für",
       "soldForNoTax": "Verkauft für, ohne Steuer",
       "cost": "Warenkosten",
       "source": {
@@ -4185,7 +4184,13 @@
       "refundedAll": "Das ganze Geld wurde erstattet.",
       "replacement": "Kostenlos erneut verschickt, daher zählen nur die Kosten.",
       "showDetails": "Details anzeigen",
-      "hideDetails": "Details ausblenden",
+      "perProduct": "Gewinn je Produkt",
+      "charged": "Preis in der Bestellung",
+      "discount": "Rabatt",
+      "taxInPrice": "Steuer im Preis",
+      "total": "Gesamt",
+      "goods": "Produkte, ohne Steuer",
+      "wholeOrder": "Die ganze Bestellung",
       "loadFailed": "Der Gewinn konnte nicht geladen werden."
     },
     "bankProof": {
