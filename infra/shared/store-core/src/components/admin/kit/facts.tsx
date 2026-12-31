@@ -20,7 +20,7 @@ export function Fact({ label, value, block }: { label: ReactNode; value: ReactNo
     )
   return (
     <div className="flex items-baseline justify-between gap-4 py-2 first:pt-0 last:pb-0">
-      <dt className="min-w-0 max-w-[55%] shrink-0 break-words text-foreground-muted">{label}</dt>
+      <dt className="min-w-0 max-w-[45%] shrink-0 break-words sm:max-w-[55%] text-foreground-muted">{label}</dt>
       <dd className="min-w-0 flex-1 text-end tabular-nums text-foreground [overflow-wrap:anywhere]">{ownWay(value)}</dd>
     </div>
   )

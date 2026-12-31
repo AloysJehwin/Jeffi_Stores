@@ -107,7 +107,7 @@ function Supplier({ option, pieces, show }: { option: SupplierOption; pieces: nu
 function Line({ line, show, canEdit }: { line: ProfitLine; show: Show; canEdit: boolean }) {
   const t = useTranslations('admin.commerce')
   const open = line.pieces - line.parts.reduce((n, p) => n + (p.from === 'receipt' ? p.pieces : 0), 0)
-  const sold = `${show.count(line.quantity)}${line.unit ? ` ${unitSymbol(line.unit)}` : ''}`
+  const sold = `${show.count(line.quantity)} ${unitSymbol(line.unit || 'pcs')}`
   return (
     <li className="space-y-1.5 border-t border-border-default pt-3">
       <div>
