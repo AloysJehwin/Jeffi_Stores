@@ -513,11 +513,6 @@
       "adsWithPolicyIssues": "ನೀತಿ ಸಮಸ್ಯೆಯಿರುವ ಜಾಹೀರಾತುಗಳು",
       "lastSync": "ಕೊನೆಯ ಸಿಂಕ್"
     },
-    "drafts": {
-      "heading": "ಪ್ರಗತಿಯಲ್ಲಿರುವ ಕ್ಯಾಂಪೇನ್‌ಗಳು",
-      "untitled": "ಹೆಸರಿಲ್ಲದ ಕ್ಯಾಂಪೇನ್",
-      "discardMessage": "Google Ads ನಲ್ಲಿ ಏನನ್ನೂ ರಚಿಸಿಲ್ಲ."
-    },
     "manage": {
       "rejected": "Google Ads ಬದಲಾವಣೆಯನ್ನು ತಿರಸ್ಕರಿಸಿದೆ",
       "refreshLater": "{summary}. ಮುಂದಿನ ಸಿಂಕ್‌ನಲ್ಲಿ ಪಟ್ಟಿ ನವೀಕರಣವಾಗುತ್ತದೆ.",

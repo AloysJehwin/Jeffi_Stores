@@ -73,9 +73,8 @@ export const HOW_TO: Record<string, HowTo> = {
   'invoice-setup': {
     before: ['A short invoice prefix, for example ABC/', 'A scan of your seal or signature as a transparent PNG', 'The bank account customers should transfer to'],
     steps: [
-      'Open Settings → Site Controls → Store tab → Legal & Banking.',
-      'Set the Invoice number prefix before your first invoice. Keep it short: a GST invoice number can be at most 16 characters including the prefix.',
-      'Upload your seal or signature under Seal / signature URL. It prints at the foot of every invoice.',
+      'Open Settings → Site Controls → Numbers tab and open Invoices. Set the fixed text at the start before your first invoice. Keep it short: a GST invoice number can be at most 16 characters in all.',
+      'On the Store tab, under Legal & Banking, upload your seal or signature under Seal / signature URL. It prints at the foot of every invoice.',
       'On the Payments tab, under Bank transfer, fill in Account holder name, Bank name, Account number, IFSC code and Branch. They print on invoices and quotations for bank transfers.',
       'Open any order and preview its invoice to check the layout.',
     ],

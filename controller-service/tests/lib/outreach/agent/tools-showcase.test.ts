@@ -87,6 +87,20 @@ describe('requestChange', () => {
     h.requestChange.mockResolvedValueOnce({ ok: false, tell: true, summary: 'Ask for the hours.' })
     expect(await ask('Show the hours again')).toEqual({ ok: false, error: 'Ask for the hours.', detail: { summary: 'Ask for the hours.' } })
   })
+
+  it('passes only the order to the site; a remark about the call is kept for the team and never becomes a wish', async () => {
+    h.requestChange.mockReset()
+    h.query.mockResolvedValue({ rows: [], rowCount: 1 })
+    h.requestChange.mockResolvedValueOnce({ ok: true, changed: true, summary: 'Done.' })
+    await requestChange.run(ctx({ channel: 'voice' }), { instruction: 'The owner approved the preview and asked for more photos of the sweets to be added.' })
+    expect(h.requestChange).toHaveBeenCalledWith(expect.any(String), 'asked for more photos of the sweets to be added.', expect.anything())
+    const noted = h.query.mock.calls.find(c => JSON.stringify(c).includes('agent_note'))
+    expect(JSON.stringify(noted)).toContain('The owner approved the preview')
+    h.requestChange.mockClear()
+    const only = await requestChange.run(ctx({ channel: 'whatsapp' }), { instruction: 'They are happy with the preview.', note: 'Wants to go live tomorrow' })
+    expect(only).toMatchObject({ ok: true, data: { changed: false } })
+    expect(h.requestChange).not.toHaveBeenCalled()
+  })
 })
 
 // The preview links already sent to them, as the messages table has them.

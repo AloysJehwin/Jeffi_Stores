@@ -991,13 +991,9 @@
     "list": {
       "openRow": "{name} öffnen",
       "actions": "Aktionen",
-      "discardConfirm": "Alle nicht gespeicherten Änderungen für „{name}“ verwerfen? Dies kann nicht rückgängig gemacht werden.",
-      "published": "{name} veröffentlicht",
       "runTitle": "Kampagne jetzt ausführen?",
       "runConfirm": "„{name}“ sendet sofort E-Mails an alle berechtigten Kunden. Fortfahren?",
       "sentEmails": "{count, plural, one {{n} E-Mail gesendet.} other {{n} E-Mails gesendet.}}",
-      "pendingDrafts": "Offene Entwürfe ({count})",
-      "unpublishedEdits": "Unveröffentlichte Änderungen – zum Öffnen klicken",
       "searchPlaceholder": "Kampagnen suchen …",
       "statusFilter": {
         "all": "alle",
@@ -1076,17 +1072,6 @@
       "neverRun": "Nie"
     },
     "off": "Aus",
-    "drafts": {
-      "step": {
-        "describe": "Beschreibung",
-        "review_sql": "SQL-Prüfung",
-        "dry_run": "Testlauf",
-        "save": "Benennung"
-      },
-      "heading": "Szenarien in Bearbeitung",
-      "untitled": "Unbenanntes Szenario",
-      "discardMessage": "Das generierte SQL und der Testlauf gehen verloren."
-    },
     "insights": {
       "title": "Kampagnenversand",
       "unit": "Sendungen",
@@ -5191,14 +5176,6 @@
     "cols": {
       "title": "Titel",
       "link": "Link zum Teilen"
-    },
-    "drafts": {
-      "ready": "Bereit zur Veröffentlichung ({count})",
-      "notOnList": "Noch nicht in der Live-Liste veröffentlicht",
-      "newForm": "Neues Formular – noch nicht veröffentlicht",
-      "publishConfirm": "„{title}“ in der Liste der aktiven Formulare veröffentlichen?",
-      "discardConfirm": "Den Formularentwurf „{title}“ löschen? Dies kann nicht rückgängig gemacht werden.",
-      "by": "Entwurf von {author}"
     },
     "table": {
       "type": "Typ",

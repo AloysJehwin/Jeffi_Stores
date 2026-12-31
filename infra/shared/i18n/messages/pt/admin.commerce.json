@@ -1031,14 +1031,7 @@
       "status": "Status"
     },
     "drafts": {
-      "readyToPublish": "Prontos para publicar ({count})",
-      "notPublished": "Ainda não publicado na lista ativa",
-      "newSubtitle": "{sku} — novo produto, ainda não publicado",
-      "publishConfirm": "Publicar \"{name}\" na lista de produtos ativa?",
-      "discardConfirm": "Excluir o rascunho do produto \"{name}\"? Esta ação não pode ser desfeita.",
-      "entity": "produto",
-      "new": "novo",
-      "draftBy": "rascunho de {author}"
+      "entity": "produto"
     },
     "stockShort": {
       "out": "Esgotado",
@@ -1506,13 +1499,6 @@
       "replacementPolicy": "Política de troca"
     },
     "drafts": {
-      "ready": "Prontos para publicar ({count})",
-      "notPublished": "Ainda não publicado na lista ativa",
-      "new": "novo",
-      "newSubtitle": "Nova categoria — ainda não publicada",
-      "draftBy": "Rascunho de {author}",
-      "publishConfirm": "Publicar \"{name}\" na lista de categorias ativa?",
-      "discardConfirm": "Excluir o rascunho da categoria \"{name}\"? Esta ação não pode ser desfeita.",
       "entity": "categoria"
     },
     "view": {
@@ -1652,12 +1638,6 @@
       "total": "Total de marcas"
     },
     "drafts": {
-      "ready": "Prontos para publicar ({count})",
-      "notPublished": "Ainda não publicado na lista ativa",
-      "newSubtitle": "Nova marca — ainda não publicada",
-      "draftBy": "Rascunho de {author}",
-      "publishConfirm": "Publicar \"{name}\" na lista de marcas ativas?",
-      "discardConfirm": "Excluir o rascunho da marca \"{name}\"? Esta ação não pode ser desfeita.",
       "entity": "marca"
     },
     "table": {
@@ -2185,11 +2165,9 @@
       "price": "Preço"
     },
     "drafts": {
-      "emptyTitle": "Nenhuma fatura em rascunho.",
-      "emptyBody": "As faturas salvas como rascunho ficam aqui até serem finalizadas.",
       "title": "Faturas em rascunho",
-      "subtitle": "Faturas em rascunho aguardando finalização ou publicação de retificação",
-      "finalize": "Finalizar"
+      "finalize": "Finalizar",
+      "finalizeConfirm": "Finalizar a fatura de {number} no valor de {amount}? Ela é emitida na hora."
     },
     "list": {
       "emptyTitle": "Nenhuma fatura encontrada.",
@@ -2694,7 +2672,6 @@
     },
     "discard": {
       "title": "Descartar conta em espera",
-      "namedMessage": "Descartar \"{name}\"? Os itens não serão vendidos e nada muda no estoque.",
       "confirm": "Descartar",
       "keep": "Manter",
       "failed": "Não foi possível descartar a conta",
@@ -2702,16 +2679,7 @@
       "message": "Descartar esta conta em espera? Os itens não serão vendidos e nada muda no estoque."
     },
     "held": {
-      "fallbackName": "Conta em espera",
-      "emptyTitle": "Nenhuma conta em espera",
-      "emptyBody": "Use Colocar conta em espera em uma venda para deixá-la de lado e atender o próximo cliente.",
-      "items": "{count, plural, one {{count} item} many {{count} itens} other {{count} itens}}",
-      "heldBy": "em espera por {name}",
-      "someone": "alguém",
-      "beingRungUp": "sendo registrada por {name}",
-      "anotherCashier": "outro operador de caixa",
-      "resume": "Retomar",
-      "noun": "contas em espera"
+      "fallbackName": "Conta em espera"
     },
     "badge": "Venda à vista",
     "walkInCustomer": "Cliente de balcão",
@@ -4521,6 +4489,12 @@
       "purchased": "Comprados (de pedidos de compra)",
       "emptyPurchased": "Nenhuma compra registrada deste fornecedor"
     },
+    "shipments": {
+      "title": "A caminho dos fornecedores",
+      "onTheWay": "A caminho: {count}",
+      "late": "Atrasados: {count}",
+      "expected": "Previsto para {date}"
+    },
     "edit": {
       "notFound": "Fornecedor não encontrado",
       "loadFailed": "Falha ao carregar o fornecedor",
@@ -4713,14 +4687,6 @@
       "empty": "Nenhum pedido de compra neste período.",
       "weekly": "Pedidos de compra · semanal"
     },
-    "drafts": {
-      "heading": "Seus pedidos de compra em andamento",
-      "resumeHint": "Continue de onde você parou",
-      "noSupplier": "Nenhum fornecedor ainda",
-      "lines": "{count, plural, one {{count} linha} many {{count} linhas} other {{count} linhas}} · editado {when}",
-      "resume": "Retomar",
-      "noun": "rascunhos"
-    },
     "status": {
       "draft": "Rascunho",
       "sent": "Enviado",
@@ -4895,6 +4861,7 @@
       "slotsFull": "Todos os campos de número de série estão preenchidos",
       "lockedNotSaved": "Outra pessoa está recebendo este pedido de compra — seus dados não foram salvos",
       "saveFailed": "Não foi possível salvar o rascunho",
+      "earlierDraftKept": "Há um recebimento inacabado deste pedido. Conclua-o ou descarte-o antes de receber esta remessa.",
       "saved": "Rascunho salvo — retome este recebimento a qualquer momento na lista de pedidos de compra.",
       "nothingReceived": "Informe a quantidade recebida de pelo menos um item",
       "costRequired": "Custo unitário obrigatório para: {names} (0 se foi gratuito)",
@@ -4903,6 +4870,124 @@
       "failed": "Falha ao receber as mercadorias",
       "labelFailed": "Falha ao imprimir a etiqueta",
       "notEmailed": "Mercadorias recebidas. O aviso ao fornecedor não foi enviado: {reason}"
+    },
+    "shipments": {
+      "title": "Remessas",
+      "add": "Adicionar envio",
+      "empty": "Nada enviado ainda. Os envios que o fornecedor registra na página do pedido aparecem aqui.",
+      "none": "Sem envios.",
+      "seq": "Remessa {seq}",
+      "receive": "Receber este envio",
+      "updateStatus": "Atualizar status",
+      "addPaper": "Adicionar um documento",
+      "correct": "Corrigir",
+      "receivingAgainst": "do envio {seq}",
+      "callOff": {
+        "action": "Cancelar",
+        "title": "Cancelar o envio {seq}?",
+        "message": "As quantidades voltam a contar como não enviadas. Isso não pode ser desfeito.",
+        "confirm": "Sim, cancelar"
+      },
+      "state": {
+        "cancelled": "Cancelado",
+        "received": "Recebido",
+        "late": "Atrasado",
+        "attention": "Precisa de atenção"
+      },
+      "by": {
+        "supplier": "Do fornecedor",
+        "staff": "Registrado pela equipe"
+      },
+      "mode": {
+        "courier": "Courier",
+        "transporter": "Transportadora",
+        "own_vehicle": "Veículo próprio"
+      },
+      "field": {
+        "mode": "Forma de envio",
+        "carrier_name": "Courier ou transportadora",
+        "tracking_number": "Número de rastreio ou de LR",
+        "trackingHintIndia": "Número AWB, docket ou LR",
+        "tracking_url": "Link de rastreio",
+        "vehicle_number": "Placa do veículo",
+        "driver_name": "Motorista",
+        "driver_phone": "Telefone do motorista",
+        "eway_bill_no": "Número do e-way bill",
+        "dispatched_on": "Enviado em",
+        "expected_on": "Previsto para",
+        "parcels": "Número de volumes",
+        "weight_kg": "Peso (kg)",
+        "note": "Observação"
+      },
+      "doc": {
+        "invoice": "Fatura",
+        "lr": "Cópia do LR",
+        "ewaybill": "E-way bill",
+        "other": "Outro documento"
+      },
+      "status": {
+        "created": "Enviado",
+        "picked_up": "Coletado",
+        "in_transit": "Em trânsito",
+        "out_for_delivery": "Saiu para entrega",
+        "delivery_attempted": "Tentativa de entrega",
+        "delivered": "Entregue",
+        "rto_initiated": "Em devolução",
+        "rto_in_transit": "Em devolução",
+        "rto_out_for_return": "Em devolução",
+        "rto_delivered": "Devolvido"
+      },
+      "event": {
+        "created": "Remessa salva",
+        "edited": "Corrigida",
+        "received": "Mercadoria recebida",
+        "cancelled": "Cancelada",
+        "late": "Data prevista passou",
+        "status": "Atualização de status"
+      },
+      "form": {
+        "title": "Adicionar um envio",
+        "editTitle": "Corrigir remessa {seq}",
+        "cancel": "Cancelar",
+        "save": "Salvar",
+        "lines": "O que vai nesta remessa",
+        "left": "Falta enviar: {count} {unit}",
+        "qtyFor": "Quantidade de {name}"
+      },
+      "statusForm": {
+        "title": "Status do envio {seq}",
+        "save": "Salvar status",
+        "status": "Status",
+        "location": "Onde"
+      },
+      "errors": {
+        "invalid": "Verifique este campo.",
+        "tooLong": "Está longo demais.",
+        "badDate": "Escolha uma data válida.",
+        "badUrl": "Informe um link que comece com https://.",
+        "badPhone": "Informe um telefone válido.",
+        "badEwayBill": "Um número de e-way bill tem 12 dígitos.",
+        "badNumber": "Informe um número maior que zero.",
+        "pickMode": "Escolha a forma de envio.",
+        "carrierNeeded": "Informe o courier ou a transportadora.",
+        "vehicleNeeded": "Informe a placa do veículo.",
+        "expectedBeforeDispatch": "A data prevista não pode ser antes da data de envio.",
+        "pickLines": "Informe quanto sai agora de pelo menos uma linha.",
+        "unknownLine": "Esta linha não está no pedido.",
+        "tooMany": "É mais do que falta enviar de uma linha.",
+        "notFound": "Esta remessa não foi encontrada.",
+        "orderClosed": "Este pedido está encerrado.",
+        "alreadyReceived": "Esta remessa foi recebida e não pode ser alterada.",
+        "cancelled": "Esta remessa foi cancelada.",
+        "pickStatus": "Escolha um status.",
+        "emptyFile": "O arquivo está vazio.",
+        "fileTooBig": "Um arquivo pode ter até 5 MB.",
+        "fileType": "Somente PDF e fotos (JPEG, PNG, WebP).",
+        "tooManyFiles": "São mais documentos do que uma remessa comporta.",
+        "tooManyShipments": "Este pedido já atingiu o limite de 30 remessas.",
+        "uploadFailed": "A remessa foi salva, mas um documento não pôde ser guardado. Adicione-o novamente.",
+        "saveFailed": "Não foi possível salvar. Tente novamente."
+      }
     },
     "form": {
       "purchaseUnits": {

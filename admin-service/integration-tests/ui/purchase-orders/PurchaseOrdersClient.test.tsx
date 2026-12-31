@@ -8,9 +8,8 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push }), useSearchParams
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
 vi.mock('@admin/app/(admin)/admin/purchase-orders/_components/PurchaseOrdersOverview', () => ({ default: () => <div>overview-body</div> }))
 vi.mock('@admin/app/(admin)/admin/purchase-orders/_components/PurchaseOrdersTab', () => ({ default: ({ initialPO }: any) => <div>orders-body:{initialPO ?? 'none'}</div> }))
-vi.mock('@admin/app/(admin)/admin/purchase-orders/_components/PurchaseOrderDrafts', () => ({ default: () => <div>po-drafts</div> }))
 vi.mock('@/components/admin/drafts/PageDrafts', () => ({
-  default: ({ children }: any) => <div>drafts-wrap{children}</div>,
+  default: ({ type }: any) => <div>drafts:{type}</div>,
   DraftsTabLabel: () => <span>Drafts</span>,
 }))
 
@@ -33,10 +32,10 @@ describe('PurchaseOrdersClient', () => {
     expect(screen.getByText('orders-body:PO-17')).toBeInTheDocument()
   })
 
-  it('renders the drafts tab with the PO drafts list', () => {
+  it('renders the drafts tab as the one drafts list of every PO draft type', () => {
     sp = new URLSearchParams('tab=drafts')
     render(asAdmin(<PurchaseOrdersClient />))
-    expect(screen.getByText('po-drafts')).toBeInTheDocument()
+    expect(screen.getByText('drafts:po_new,purchase_order,po_receive')).toBeInTheDocument()
   })
 
   it('clicking a tab pushes its URL without scrolling', () => {

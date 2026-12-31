@@ -425,3 +425,47 @@ DO $$ BEGIN
     CREATE TRIGGER trg_audit_tax_rates AFTER INSERT OR DELETE OR UPDATE ON public.tax_rates FOR EACH ROW EXECUTE FUNCTION public.audit_row_change();
   END IF;
 END $$;
+
+-- Purchase order shipments (round of 30 Dec 2026).
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'po_shipments_po_id_fkey' AND conrelid = 'public.po_shipments'::regclass) THEN
+    ALTER TABLE ONLY public.po_shipments ADD CONSTRAINT po_shipments_po_id_fkey FOREIGN KEY (po_id) REFERENCES public.purchase_orders(id) ON DELETE CASCADE NOT VALID;
+  END IF;
+END $$;
+ALTER TABLE public.po_shipments VALIDATE CONSTRAINT po_shipments_po_id_fkey;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'po_shipments_grn_id_fkey' AND conrelid = 'public.po_shipments'::regclass) THEN
+    ALTER TABLE ONLY public.po_shipments ADD CONSTRAINT po_shipments_grn_id_fkey FOREIGN KEY (grn_id) REFERENCES public.grns(id) ON DELETE SET NULL NOT VALID;
+  END IF;
+END $$;
+ALTER TABLE public.po_shipments VALIDATE CONSTRAINT po_shipments_grn_id_fkey;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'po_shipment_items_shipment_id_fkey' AND conrelid = 'public.po_shipment_items'::regclass) THEN
+    ALTER TABLE ONLY public.po_shipment_items ADD CONSTRAINT po_shipment_items_shipment_id_fkey FOREIGN KEY (shipment_id) REFERENCES public.po_shipments(id) ON DELETE CASCADE NOT VALID;
+  END IF;
+END $$;
+ALTER TABLE public.po_shipment_items VALIDATE CONSTRAINT po_shipment_items_shipment_id_fkey;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'po_shipment_items_po_item_id_fkey' AND conrelid = 'public.po_shipment_items'::regclass) THEN
+    ALTER TABLE ONLY public.po_shipment_items ADD CONSTRAINT po_shipment_items_po_item_id_fkey FOREIGN KEY (po_item_id) REFERENCES public.purchase_order_items(id) ON DELETE CASCADE NOT VALID;
+  END IF;
+END $$;
+ALTER TABLE public.po_shipment_items VALIDATE CONSTRAINT po_shipment_items_po_item_id_fkey;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'po_shipment_documents_shipment_id_fkey' AND conrelid = 'public.po_shipment_documents'::regclass) THEN
+    ALTER TABLE ONLY public.po_shipment_documents ADD CONSTRAINT po_shipment_documents_shipment_id_fkey FOREIGN KEY (shipment_id) REFERENCES public.po_shipments(id) ON DELETE CASCADE NOT VALID;
+  END IF;
+END $$;
+ALTER TABLE public.po_shipment_documents VALIDATE CONSTRAINT po_shipment_documents_shipment_id_fkey;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'po_shipment_events_shipment_id_fkey' AND conrelid = 'public.po_shipment_events'::regclass) THEN
+    ALTER TABLE ONLY public.po_shipment_events ADD CONSTRAINT po_shipment_events_shipment_id_fkey FOREIGN KEY (shipment_id) REFERENCES public.po_shipments(id) ON DELETE CASCADE NOT VALID;
+  END IF;
+END $$;
+ALTER TABLE public.po_shipment_events VALIDATE CONSTRAINT po_shipment_events_shipment_id_fkey;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'grns_shipment_id_fkey' AND conrelid = 'public.grns'::regclass) THEN
+    ALTER TABLE ONLY public.grns ADD CONSTRAINT grns_shipment_id_fkey FOREIGN KEY (shipment_id) REFERENCES public.po_shipments(id) ON DELETE SET NULL NOT VALID;
+  END IF;
+END $$;
+ALTER TABLE public.grns VALIDATE CONSTRAINT grns_shipment_id_fkey;

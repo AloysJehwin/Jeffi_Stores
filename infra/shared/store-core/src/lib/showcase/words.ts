@@ -1,6 +1,8 @@
 import type { SectionKind } from '../site/themes/showcase/types'
 import type { ShowcaseBusiness, ShowcaseContent, ShowcaseService } from './types'
+import { publicNote } from './public-text'
 import { businessView } from './views'
+import { kindInWords, kindOfBusiness, type TradeKind } from '../site/themes/showcase/trades'
 
 // A Showcase page's words as data. A ready-made design's sections hold no text of their own: every heading, sentence
 // and button they show that is not a fact of the business (its name, contacts, hours, services, reviews) is a word
@@ -64,7 +66,15 @@ const SPEC = new Map<string, WordSpec>(WORDS.map(x => [x.key, x]))
 export const wordSpec = (key: string): WordSpec | null => SPEC.get(key) ?? null
 
 /** What content.words holds: the words written for this business (by its owner or the AI) and its trade. */
-export type ShowcaseWords = Partial<Record<WordKey, string>> & { trade?: Trade }
+export type ShowcaseWords = Partial<Record<WordKey, string>> & { trade?: Trade; reading?: typeof READING }
+
+// The mark of a page drawn by the current generator: its trade read from the kinds, the kind's neutral words, full
+// pages and menus numbered without gaps. A page without it was drawn before and keeps everything as it was: nothing a
+// visitor sees changes through a release alone (and nothing is translated again).
+export const READING = 2
+export const freshReading = (words: { reading?: unknown } | null | undefined) => words?.reading === READING
+/** A page drawn by the current generator carries the mark in its settings; the site's words take it when it goes on the site. */
+export const freshPage = (page: { settings?: Record<string, unknown> } | null | undefined) => page?.settings?.reading === READING
 /** Every word, always with a text. */
 export type WordsView = Record<WordKey, string>
 
@@ -84,6 +94,7 @@ export function cleanWords(raw: unknown): ShowcaseWords {
     if (s) out[x.key] = s
   }
   if (isTrade(o.trade)) out.trade = o.trade
+  if (o.reading === READING) out.reading = READING
   return out
 }
 
@@ -102,10 +113,16 @@ const TRADE_WORDS: [Trade, RegExp][] = [
   ['shop', /\b(shops?|stores?|boutiques?|showrooms?|mart|traders?|trading|textiles?|sarees?|jewell?ery|jewell?ers?|electronics|hardware|furniture|stationery|books?|gifts?|toys?|footwear|garments?|fashion|supermarkets?|kirana|provisions?|wholesale|retail|dealers?|distributors?|emporium|opticals?)\b/i],
 ]
 
-/** The trade a business is in, from its category or profession and its services; 'other' when nothing tells. */
-export function tradeOf(category: string | null | undefined, services?: Pick<ShowcaseService, 'title'>[] | null): Trade {
+/**
+ * The trade a business is in, from its category or profession and its services; 'other' when nothing tells. `fresh`
+ * for a page drawn now (READING): the kinds are read first. Without it the reading of the pages drawn before.
+ */
+export function tradeOf(category: string | null | undefined, services?: Pick<ShowcaseService, 'title'>[] | null, fresh = false): Trade {
   for (const text of [category ?? '', (services ?? []).map(s => s?.title ?? '').join(' ')]) {
     if (!text.trim()) continue
+    // The kinds (themes/showcase/trades.ts) first: "Candy store" is food, not a shop.
+    const kind = fresh ? kindInWords(text) : null
+    if (kind) return kind.trade
     const hit = TRADE_WORDS.find(([, re]) => re.test(text))
     if (hit) return hit[0]
   }
@@ -331,17 +348,28 @@ export function reachOf(b: ShowcaseBusiness): keyof typeof CTA {
  * Every word of the page: its own where written, else the business's tagline (headline, or the lead when it is too
  * long for one), profession (eyebrow) and story (about), else the trade's neutral words. One text never says twice.
  */
-export function wordsView(words: ShowcaseWords | null | undefined, b: ShowcaseBusiness, trade?: Trade | null): WordsView {
+/** `kind` fixes the kind of business whose neutral words are shown; read from the business when not given. */
+export function wordsView(words: ShowcaseWords | null | undefined, b: ShowcaseBusiness, trade?: Trade | null, kind?: TradeKind | null): WordsView {
   const own = cleanWords(words)
-  const neutral = neutralWords(trade ?? own.trade ?? tradeOf(b.profession), reachOf(b))
+  const fresh = freshReading(own)
+  for (const w of WORD_KEYS) {
+    const v = publicNote(own[w])
+    if (v) own[w] = v
+    else delete own[w]
+  }
+  const t = trade ?? own.trade ?? tradeOf(b.profession, null, fresh)
+  // A fresh page's kind's own words, while it is of the page's trade (one set for another trade wins).
+  const k = fresh ? (kind ?? kindOfBusiness({ category: b.profession, name: b.name }, t)) : null
+  const neutral = { ...neutralWords(t, reachOf(b)), ...(k && k.trade === t ? k.say : {}) }
   const fits = (v: string | undefined, max: number) => {
     const s = (v ?? '').replace(/\s+/g, ' ').trim()
     return s.length <= max ? s : ''
   }
-  const tagline = (b.tagline ?? '').replace(/\s+/g, ' ').trim()
+  // Drawn from what is saved: a sentence that can only be a note about the job is never shown.
+  const tagline = publicNote((b.tagline ?? '').replace(/\s+/g, ' ').trim())
   const headline = own.headline || fits(tagline, 60) || neutral.headline
   const lead = own.lead || (tagline && tagline !== headline ? fits(tagline, 160) : '') || neutral.lead
-  const story = own.story_text || opening(b.about ?? '', 420) || neutral.story_text
+  const story = own.story_text || opening(publicNote(b.about), 420) || neutral.story_text
   const out = { ...neutral, eyebrow: fits(b.profession, 40) || neutral.eyebrow, headline, lead, story_text: story }
   for (const k of WORD_KEYS) if (own[k]) out[k] = own[k]!
   return out
@@ -394,7 +422,7 @@ export interface WordsRecord extends WordsView {
 export function wordsRecord(view: { business: ShowcaseBusiness; content: ShowcaseContent }, labels: WordLabels): WordsRecord {
   const b = businessView(view.business)
   const words = view.content.words
-  const trade = words?.trade ?? tradeOf(view.business.profession, view.content.services)
+  const trade = words?.trade ?? tradeOf(view.business.profession, view.content.services, freshReading(words))
   const reach: ReachView = b.phoneUrl
     ? { href: b.phoneUrl, icon: 'phone', label: labels.call, target: '_self' }
     : b.whatsappUrl

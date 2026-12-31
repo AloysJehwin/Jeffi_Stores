@@ -1031,14 +1031,7 @@
       "status": "Statut"
     },
     "drafts": {
-      "readyToPublish": "Prêts à publier ({count})",
-      "notPublished": "Pas encore publié dans la liste en ligne",
-      "newSubtitle": "{sku} — nouveau produit, pas encore publié",
-      "publishConfirm": "Publier « {name} » dans la liste des produits en ligne ?",
-      "discardConfirm": "Supprimer le brouillon de produit « {name} » ? Cette action est irréversible.",
-      "entity": "produit",
-      "new": "nouveau",
-      "draftBy": "brouillon de {author}"
+      "entity": "produit"
     },
     "stockShort": {
       "out": "Rupture",
@@ -1506,13 +1499,6 @@
       "replacementPolicy": "Politique de remplacement"
     },
     "drafts": {
-      "ready": "Prêts à publier ({count})",
-      "notPublished": "Pas encore publié dans la liste en ligne",
-      "new": "nouveau",
-      "newSubtitle": "Nouvelle catégorie — pas encore publiée",
-      "draftBy": "Brouillon de {author}",
-      "publishConfirm": "Publier « {name} » dans la liste des catégories en ligne ?",
-      "discardConfirm": "Supprimer le brouillon de catégorie « {name} » ? Cette action est irréversible.",
       "entity": "catégorie"
     },
     "view": {
@@ -1652,12 +1638,6 @@
       "total": "Total des marques"
     },
     "drafts": {
-      "ready": "Prêts à publier ({count})",
-      "notPublished": "Pas encore publié dans la liste en ligne",
-      "newSubtitle": "Nouvelle marque — pas encore publiée",
-      "draftBy": "Brouillon de {author}",
-      "publishConfirm": "Publier « {name} » dans la liste des marques en ligne ?",
-      "discardConfirm": "Supprimer le brouillon de la marque « {name} » ? Cette action est irréversible.",
       "entity": "marque"
     },
     "table": {
@@ -2185,11 +2165,9 @@
       "price": "Prix"
     },
     "drafts": {
-      "emptyTitle": "Aucune facture en brouillon.",
-      "emptyBody": "Les factures enregistrées comme brouillons restent ici jusqu’à leur finalisation.",
       "title": "Factures en brouillon",
-      "subtitle": "Factures en brouillon en attente de finalisation ou de publication d’une modification",
-      "finalize": "Finaliser"
+      "finalize": "Finaliser",
+      "finalizeConfirm": "Finaliser la facture de {number} de {amount} ? Elle est émise aussitôt."
     },
     "list": {
       "emptyTitle": "Aucune facture trouvée.",
@@ -2694,7 +2672,6 @@
     },
     "discard": {
       "title": "Supprimer le ticket en attente",
-      "namedMessage": "Supprimer « {name} » ? Ses articles ne sont pas vendus et le stock reste inchangé.",
       "confirm": "Supprimer",
       "keep": "Conserver",
       "failed": "Impossible de supprimer le ticket",
@@ -2702,16 +2679,7 @@
       "message": "Supprimer cette note en attente ? Ses articles ne sont pas vendus et le stock reste inchangé."
     },
     "held": {
-      "fallbackName": "Ticket en attente",
-      "emptyTitle": "Aucun ticket en attente",
-      "emptyBody": "Utilisez Mettre en attente sur une vente pour la mettre de côté et servir le client suivant.",
-      "items": "{count, plural, one {{count} article} many {{count} articles} other {{count} articles}}",
-      "heldBy": "mis en attente par {name}",
-      "someone": "quelqu'un",
-      "beingRungUp": "en cours d'encaissement par {name}",
-      "anotherCashier": "un autre caissier",
-      "resume": "Reprendre",
-      "noun": "tickets en attente"
+      "fallbackName": "Ticket en attente"
     },
     "badge": "Vente au comptant",
     "walkInCustomer": "Client de passage",
@@ -4521,6 +4489,12 @@
       "purchased": "Achetés (via les bons de commande)",
       "emptyPurchased": "Aucun achat enregistré auprès de ce fournisseur"
     },
+    "shipments": {
+      "title": "En route depuis les fournisseurs",
+      "onTheWay": "En route : {count}",
+      "late": "En retard : {count}",
+      "expected": "Prévu le {date}"
+    },
     "edit": {
       "notFound": "Fournisseur introuvable",
       "loadFailed": "Impossible de charger le fournisseur",
@@ -4713,14 +4687,6 @@
       "empty": "Aucun bon de commande sur cette période.",
       "weekly": "Bons de commande · par semaine"
     },
-    "drafts": {
-      "heading": "Vos bons de commande en cours",
-      "resumeHint": "Reprenez là où vous vous étiez arrêté",
-      "noSupplier": "Aucun fournisseur pour le moment",
-      "lines": "{count, plural, one {{count} ligne} many {{count} lignes} other {{count} lignes}} · modifié {when}",
-      "resume": "Reprendre",
-      "noun": "brouillons"
-    },
     "status": {
       "draft": "Brouillon",
       "sent": "Envoyée",
@@ -4895,6 +4861,7 @@
       "slotsFull": "Tous les emplacements de numéros de série sont remplis",
       "lockedNotSaved": "Une autre personne est en train de réceptionner ce bon de commande — vos saisies n'ont pas été enregistrées",
       "saveFailed": "Impossible d'enregistrer le brouillon",
+      "earlierDraftKept": "Une réception inachevée de cette commande est ouverte. Terminez-la ou abandonnez-la avant de recevoir cet envoi.",
       "saved": "Brouillon enregistré — vous pouvez reprendre ce reçu à tout moment depuis la liste des bons de commande.",
       "nothingReceived": "Saisissez la quantité reçue pour au moins un article",
       "costRequired": "Coût unitaire requis pour : {names} (0 si c'était gratuit)",
@@ -4903,6 +4870,124 @@
       "failed": "Échec de la réception des marchandises",
       "labelFailed": "Échec de l'impression de l'étiquette",
       "notEmailed": "Marchandises reçues. L'avis au fournisseur n'a pas été envoyé : {reason}"
+    },
+    "shipments": {
+      "title": "Expéditions",
+      "add": "Ajouter un envoi",
+      "empty": "Rien n'a encore été envoyé. Les envois saisis par le fournisseur sur la page de la commande s'affichent ici.",
+      "none": "Aucun envoi.",
+      "seq": "Expédition {seq}",
+      "receive": "Réceptionner cet envoi",
+      "updateStatus": "Mettre à jour le statut",
+      "addPaper": "Ajouter un document",
+      "correct": "Corriger",
+      "receivingAgainst": "de l'envoi {seq}",
+      "callOff": {
+        "action": "Annuler",
+        "title": "Annuler l'envoi {seq} ?",
+        "message": "Ses quantités repassent en non envoyées. Cette action est irréversible.",
+        "confirm": "Oui, annuler"
+      },
+      "state": {
+        "cancelled": "Annulé",
+        "received": "Reçu",
+        "late": "En retard",
+        "attention": "À vérifier"
+      },
+      "by": {
+        "supplier": "Du fournisseur",
+        "staff": "Saisi par le personnel"
+      },
+      "mode": {
+        "courier": "Messagerie",
+        "transporter": "Transporteur",
+        "own_vehicle": "Véhicule propre"
+      },
+      "field": {
+        "mode": "Mode d'envoi",
+        "carrier_name": "Messagerie ou transporteur",
+        "tracking_number": "Numéro de suivi ou de LR",
+        "trackingHintIndia": "Numéro AWB, docket ou LR",
+        "tracking_url": "Lien de suivi",
+        "vehicle_number": "Immatriculation",
+        "driver_name": "Chauffeur",
+        "driver_phone": "Téléphone du chauffeur",
+        "eway_bill_no": "Numéro d'e-way bill",
+        "dispatched_on": "Expédié le",
+        "expected_on": "Attendu le",
+        "parcels": "Nombre de colis",
+        "weight_kg": "Poids (kg)",
+        "note": "Remarque"
+      },
+      "doc": {
+        "invoice": "Facture",
+        "lr": "Copie de LR",
+        "ewaybill": "E-way bill",
+        "other": "Autre document"
+      },
+      "status": {
+        "created": "Expédié",
+        "picked_up": "Enlevé",
+        "in_transit": "En transit",
+        "out_for_delivery": "En cours de livraison",
+        "delivery_attempted": "Tentative de livraison",
+        "delivered": "Livré",
+        "rto_initiated": "Retour en cours",
+        "rto_in_transit": "Retour en cours",
+        "rto_out_for_return": "Retour en cours",
+        "rto_delivered": "Retourné"
+      },
+      "event": {
+        "created": "Expédition enregistrée",
+        "edited": "Corrigée",
+        "received": "Marchandise reçue",
+        "cancelled": "Annulée",
+        "late": "Date prévue dépassée",
+        "status": "Mise à jour du statut"
+      },
+      "form": {
+        "title": "Ajouter un envoi",
+        "editTitle": "Corriger l'expédition {seq}",
+        "cancel": "Annuler",
+        "save": "Enregistrer",
+        "lines": "Contenu de cette expédition",
+        "left": "Reste à envoyer : {count} {unit}",
+        "qtyFor": "Quantité de {name}"
+      },
+      "statusForm": {
+        "title": "Statut de l'envoi {seq}",
+        "save": "Enregistrer le statut",
+        "status": "Statut",
+        "location": "Où"
+      },
+      "errors": {
+        "invalid": "Veuillez vérifier ce champ.",
+        "tooLong": "C'est trop long.",
+        "badDate": "Veuillez choisir une date valide.",
+        "badUrl": "Veuillez saisir un lien commençant par https://.",
+        "badPhone": "Veuillez saisir un numéro de téléphone valide.",
+        "badEwayBill": "Un numéro d'e-way bill compte 12 chiffres.",
+        "badNumber": "Veuillez saisir un nombre supérieur à zéro.",
+        "pickMode": "Veuillez choisir le mode d'envoi.",
+        "carrierNeeded": "Veuillez indiquer la messagerie ou le transporteur.",
+        "vehicleNeeded": "Veuillez saisir l'immatriculation.",
+        "expectedBeforeDispatch": "La date prévue ne peut pas précéder la date d'expédition.",
+        "pickLines": "Veuillez indiquer la quantité d'au moins une ligne envoyée maintenant.",
+        "unknownLine": "Cette ligne ne figure pas sur la commande.",
+        "tooMany": "C'est plus que ce qu'il reste à envoyer d'une ligne.",
+        "notFound": "Cette expédition est introuvable.",
+        "orderClosed": "Cette commande est clôturée.",
+        "alreadyReceived": "Cette expédition a été reçue et ne peut plus être modifiée.",
+        "cancelled": "Cette expédition a été annulée.",
+        "pickStatus": "Veuillez choisir un statut.",
+        "emptyFile": "Le fichier est vide.",
+        "fileTooBig": "Un fichier peut faire jusqu'à 5 Mo.",
+        "fileType": "Seulement des PDF et des photos (JPEG, PNG, WebP).",
+        "tooManyFiles": "C'est plus de documents qu'une expédition ne peut en contenir.",
+        "tooManyShipments": "Cette commande a atteint sa limite de 30 envois.",
+        "uploadFailed": "L'expédition est enregistrée, mais un document n'a pas pu être conservé. Veuillez l'ajouter à nouveau.",
+        "saveFailed": "Échec de l'enregistrement. Veuillez réessayer."
+      }
     },
     "form": {
       "purchaseUnits": {

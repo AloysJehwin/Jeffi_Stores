@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { act, render, screen, fireEvent, within } from '@testing-library/react'
+import { act, render, screen, fireEvent, within, waitFor } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
 import {
   Section, Empty, Kpi, KpiGrid, Badge, Banner, Tabs, TabLinks, TabAction, TabActionsHost, TabActionsPortal,
@@ -185,9 +185,42 @@ describe('Tabs / TabLinks / TabAction', () => {
     expect(renderToString(page(false))).toContain('7 days')
   })
 
-  it('from md up the tabs never shrink beside the actions, at most they are as wide as the page', () => {
-    render(<Tabs tabs={[{ id: 'a', label: 'A' }] as const} value="a" onChange={() => {}} actions={<span>act</span>} />)
-    expect(screen.getByRole('tablist').parentElement).toHaveClass('md:flex-[1_0_auto]', 'max-w-full', 'flex-1', 'max-md:basis-full')
+  it('a line without room for all tabs beside the whole period is tight, and only then', async () => {
+    let resized = () => {}
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(private cb: () => void) {}
+      observe(el: Element) {
+        if (el.className.includes('group/tabline')) resized = this.cb
+      }
+      disconnect() {}
+    })
+    vi.stubGlobal('requestAnimationFrame', (cb: () => void) => (cb(), 1))
+    let width = 1200
+    const wide = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => width)
+    const box = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      return { width: this.hasAttribute('data-tab-tools') ? 700 : 100 } as DOMRect
+    })
+    const page = (n: number) => <Tabs tabs={Array.from({ length: n }, (_, i) => ({ id: `t${i}`, label: `T${i}` }))} value="t0" onChange={() => {}} actions={<span>act</span>} />
+    const { rerender } = render(page(4))
+    const line = screen.getByRole('tablist').parentElement!.parentElement!
+    expect(line).not.toHaveAttribute('data-tight')
+    act(() => {
+      width = 1100
+      resized()
+    })
+    expect(line).toHaveAttribute('data-tight')
+    act(() => {
+      width = 1200
+      resized()
+    })
+    expect(line).not.toHaveAttribute('data-tight')
+    // More tabs, the same width.
+    rerender(page(10))
+    await waitFor(() => expect(line).toHaveAttribute('data-tight'))
+    expect(screen.getByRole('tablist').parentElement).toHaveClass('md:min-w-[25%]', 'max-w-full', 'max-md:basis-full')
+    expect(screen.getByRole('tablist')).toHaveClass('overflow-x-auto')
+    wide.mockRestore()
+    box.mockRestore()
   })
 
   it('a line that gets narrower shows the open tab again, without moving the page', () => {

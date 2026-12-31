@@ -1,10 +1,10 @@
 {
   "call": {
     "greeting": {
-      "owner": "Hello! {business}-ലെ {owner} അല്ലേ? ഞാൻ {name}, Jeffi Stores-ൽ നിന്നാ. പിന്നേ, ഈ call record ചെയ്യുന്നുണ്ട് കേട്ടോ. സുഖമല്ലേ?",
-      "business": "Hello! {business} അല്ലേ? ഞാൻ {name}, Jeffi Stores-ൽ നിന്നാ. പിന്നേ, ഈ call record ചെയ്യുന്നുണ്ട് കേട്ടോ. സുഖമല്ലേ?",
-      "name": "Hello! {owner} അല്ലേ? ഞാൻ {name}, Jeffi Stores-ൽ നിന്നാ. പിന്നേ, ഈ call record ചെയ്യുന്നുണ്ട് കേട്ടോ. സുഖമല്ലേ?",
-      "nobody": "Hello! ഞാൻ {name}, Jeffi Stores-ൽ നിന്നാ. പിന്നേ, ഈ call record ചെയ്യുന്നുണ്ട് കേട്ടോ. സുഖമല്ലേ?",
+      "owner": "Hello! {business}-ലെ {owner} അല്ലേ? ഞാൻ {name}, Jeffi Stores-ൽ നിന്നാ, സുഖമാണെന്ന് വിചാരിക്കുന്നു. പിന്നേ, ഈ call record ചെയ്യുന്നുണ്ട് കേട്ടോ.",
+      "business": "Hello! {business} അല്ലേ? ഞാൻ {name}, Jeffi Stores-ൽ നിന്നാ, സുഖമാണെന്ന് വിചാരിക്കുന്നു. പിന്നേ, ഈ call record ചെയ്യുന്നുണ്ട് കേട്ടോ.",
+      "name": "Hello! {owner} അല്ലേ? ഞാൻ {name}, Jeffi Stores-ൽ നിന്നാ, സുഖമാണെന്ന് വിചാരിക്കുന്നു. പിന്നേ, ഈ call record ചെയ്യുന്നുണ്ട് കേട്ടോ.",
+      "nobody": "Hello! ഞാൻ {name}, Jeffi Stores-ൽ നിന്നാ, സുഖമാണെന്ന് വിചാരിക്കുന്നു. പിന്നേ, ഈ call record ചെയ്യുന്നുണ്ട് കേട്ടോ.",
       "again": "Hello! Jeffi Stores-ലെ {name} ആണേ, ഒന്നൂടെ വിളിച്ചതാ. പിന്നേ, ഈ call record ചെയ്യുന്നുണ്ട് കേട്ടോ. ഇപ്പൊ ഒന്ന് സംസാരിക്കാൻ പറ്റുവോ?",
       "called": "Hello! Jeffi Stores-ലെ {name} ആണേ. പിന്നേ, ഈ call record ചെയ്യുന്നുണ്ട് കേട്ടോ. പറഞ്ഞോളൂ, എന്താ help വേണ്ടത്?"
     },

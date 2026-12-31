@@ -1,16 +1,18 @@
 import 'server-only'
+import { afterResponse } from '@/lib/shared/after-response'
 import { getShowcaseById, type ShowcaseSiteRow } from '@/lib/showcase/store'
 import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
 import type { ShowcaseDesignAction, ShowcaseDesignState } from '@/lib/site/themes/showcase'
 import type { StudioSession } from '@controller/lib/site-studio/sessions'
-import { inOrder } from '@controller/lib/outreach/build/site-queue'
+import { inOrder, redraw } from '@controller/lib/outreach/build/site-queue'
 import { left } from './budget'
 import { changeSite, type ChangeDone } from './change-site'
 import { AI_MIN_INR, designState, drawDesign, moveSection, recipeFor, recipeOf, setWord, showSection, chooseDesign, chooseSection, type DesignResult } from './design'
 import { firstDesign } from './pick'
 import { sessionShowcase } from './site'
 import { startShowcaseStudio } from './studio'
-import { openTexts, writeWords } from './write-words'
+import { checkTrade } from './trade-check'
+import { openTexts, writeWords, wordsWritten } from './write-words'
 
 // What the portal's design step asks (api/(ecom)/ecom/onboard/studio/showcase): one action on the owner's site, the
 // new design state back. All but `write` and `change` run at once and without AI; those two ask the site's budget.
@@ -36,8 +38,12 @@ const answer = async (r: DesignResult): Promise<DesignAnswer> => {
 
 export async function runDesignAction(site: ShowcaseSiteRow, a: ShowcaseDesignAction): Promise<DesignAnswer> {
   switch (a.action) {
-    case 'start':
-      return answer(await firstDesign(site))
+    case 'start': {
+      const r = await firstDesign(site)
+      // Pictures by default, as a call's site gets them: after the answer, the page drawn again as they land.
+      if (r.ok && !(r.site.content.pictures ?? []).length) await afterResponse(async () => (await import('@controller/lib/outreach/build/sketch-content')).sitePictures(r.site)?.done)
+      return answer(r)
+    }
     case 'design':
       return answer(await chooseDesign(site, a.design, { colours: a.colours }))
     case 'section':
@@ -72,7 +78,14 @@ async function aiAction(site: ShowcaseSiteRow, a: Extract<ShowcaseDesignAction, 
     return { ok: false, status: 409, error: 'Every text is written. Write them again? The texts you typed stay as they are.', code: 'all_written' }
   }
   if ((await left(site)) < AI_MIN_INR) return { ok: false, status: 402, error: 'The AI for this site is used up. Every text can still be changed by hand, for free.', code: 'budget' }
+  const first = !wordsWritten(site)
   const r = await writeWords(site, o)
+  // The first writing is the build's: checked once against the kind after the answer, as the call's (trade-check.ts).
+  if (r.ok && first)
+    await afterResponse(async () => {
+      const tc = await checkTrade(r.site, { pictures: s => import('@controller/lib/outreach/build/sketch-content').then(m => m.sitePictures(s)) })
+      if (tc.fixed.length) await redraw(site.id)
+    })
   return r.ok ? { ok: true, state: { ...(await designStateOf(r.site)), wrote: r.written } } : r
 }
 
@@ -83,6 +96,6 @@ export async function designPreviewSession(session: StudioSession, designId: str
   if (!site) return null
   // As it would be worn: hidden sections and order along, a design worn before in its own colours and versions.
   const recipe = recipeFor(recipeOf(session), designId, colours)
-  const drawn = recipe && (await drawDesign(site, recipe))
+  const drawn = recipe && (await drawDesign(site, recipe, true))
   return drawn ? { ...session, pages: { ...session.pages, [SHOWCASE_PAGE_KEY]: drawn.page }, theme: drawn.theme, direction: drawn.direction } : null
 }

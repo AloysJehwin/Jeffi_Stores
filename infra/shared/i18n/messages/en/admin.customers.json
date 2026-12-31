@@ -991,13 +991,9 @@
     "list": {
       "openRow": "Open {name}",
       "actions": "Actions",
-      "discardConfirm": "Discard all unsaved changes for \"{name}\"? This cannot be undone.",
-      "published": "{name} published",
       "runTitle": "Run campaign now?",
       "runConfirm": "\"{name}\" will send emails to all eligible customers right now. Continue?",
       "sentEmails": "{count, plural, one {Sent {n} email(s).} other {Sent {n} email(s).}}",
-      "pendingDrafts": "Pending Drafts ({count})",
-      "unpublishedEdits": "Unpublished edits — click to open",
       "searchPlaceholder": "Search campaigns...",
       "statusFilter": {
         "all": "all",
@@ -1076,17 +1072,6 @@
       "neverRun": "Never"
     },
     "off": "Off",
-    "drafts": {
-      "step": {
-        "describe": "describing",
-        "review_sql": "reviewing SQL",
-        "dry_run": "dry run",
-        "save": "naming"
-      },
-      "heading": "Scenarios in progress",
-      "untitled": "Untitled scenario",
-      "discardMessage": "The generated SQL and dry run are lost."
-    },
     "insights": {
       "title": "Campaign sends",
       "unit": "sends",
@@ -5191,14 +5176,6 @@
     "cols": {
       "title": "Title",
       "link": "Shareable Link"
-    },
-    "drafts": {
-      "ready": "Ready to publish ({count})",
-      "notOnList": "Not yet published to the live list",
-      "newForm": "New form — not yet published",
-      "publishConfirm": "Publish \"{title}\" to the live form list?",
-      "discardConfirm": "Delete the draft form \"{title}\"? This cannot be undone.",
-      "by": "Draft by {author}"
     },
     "table": {
       "type": "Type",

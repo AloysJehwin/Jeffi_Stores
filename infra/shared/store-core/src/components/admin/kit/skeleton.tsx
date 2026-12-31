@@ -111,7 +111,7 @@ export function LoadingTabs({ tabs, active = 0, period, tools }: { tabs: string[
   const strip = (
     <div
       className={`flex gap-0.5 overflow-hidden ${
-        period ? 'min-w-0 max-w-full flex-1 md:flex-[1_0_auto] max-md:basis-full max-md:border-b max-md:border-border-default' : 'border-b border-border-default'
+        period ? 'min-w-0 max-w-full flex-1 md:min-w-[25%] max-md:basis-full max-md:border-b max-md:border-border-default' : 'border-b border-border-default'
       }`}
     >
       {tabs.map((t, i) => (

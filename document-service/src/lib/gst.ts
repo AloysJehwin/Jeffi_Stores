@@ -100,13 +100,16 @@ export function generateInvoiceNumber(prefix: string, fy: string, seq: number): 
 }
 
 export async function getNextInvoiceSequence(client: any, financialYear: string): Promise<number> {
-  // Take max across both tables — guards against orphaned orders.invoice_number with no invoices row
+  // One invoice at a time until its transaction ends: two that read the same highest number would both take the next.
+  await client.query(`SELECT pg_advisory_xact_lock(hashtext('invoice_sequence'))`)
+  // Take max across both tables — guards against orphaned orders.invoice_number with no invoices row. Only numbers
+  // shaped prefix/FY/digits count there: the store's own format may hold other parts (Site Controls › Numbers).
   const result = await client.query(
     `SELECT GREATEST(
        COALESCE((SELECT MAX(sequence_number) FROM invoices WHERE financial_year = $1), 0),
        COALESCE((SELECT MAX(CAST(SPLIT_PART(invoice_number, '/', 3) AS INTEGER))
                  FROM orders
-                 WHERE invoice_number LIKE $2), 0)
+                 WHERE invoice_number LIKE $2 AND invoice_number ~ '^[^/]*/[^/]*/[0-9]{1,9}$'), 0)
      ) + 1 AS next_seq`,
     [financialYear, `%/${financialYear}/%`]
   )

@@ -1031,14 +1031,7 @@
       "status": "Status"
     },
     "drafts": {
-      "readyToPublish": "Ready to publish ({count})",
-      "notPublished": "Not yet published to the live list",
-      "newSubtitle": "{sku} — new product, not yet published",
-      "publishConfirm": "Publish \"{name}\" to the live product list?",
-      "discardConfirm": "Delete the draft product \"{name}\"? This cannot be undone.",
-      "entity": "product",
-      "new": "new",
-      "draftBy": "draft by {author}"
+      "entity": "product"
     },
     "stockShort": {
       "out": "Out",
@@ -1506,13 +1499,6 @@
       "replacementPolicy": "Replacement policy"
     },
     "drafts": {
-      "ready": "Ready to publish ({count})",
-      "notPublished": "Not yet published to the live list",
-      "new": "new",
-      "newSubtitle": "New category — not yet published",
-      "draftBy": "Draft by {author}",
-      "publishConfirm": "Publish \"{name}\" to the live category list?",
-      "discardConfirm": "Delete the draft category \"{name}\"? This cannot be undone.",
       "entity": "category"
     },
     "view": {
@@ -1652,12 +1638,6 @@
       "total": "Total brands"
     },
     "drafts": {
-      "ready": "Ready to publish ({count})",
-      "notPublished": "Not yet published to the live list",
-      "newSubtitle": "New brand — not yet published",
-      "draftBy": "Draft by {author}",
-      "publishConfirm": "Publish \"{name}\" to the live brand list?",
-      "discardConfirm": "Delete the draft brand \"{name}\"? This cannot be undone.",
       "entity": "brand"
     },
     "table": {
@@ -2185,11 +2165,9 @@
       "price": "Price"
     },
     "drafts": {
-      "emptyTitle": "No draft invoices.",
-      "emptyBody": "Invoices saved as drafts wait here until they are finalized.",
       "title": "Draft Invoices",
-      "subtitle": "Draft invoices pending finalization or amendment publishing",
-      "finalize": "Finalize"
+      "finalize": "Finalize",
+      "finalizeConfirm": "Finalize the invoice for {number}, {amount}? It is issued at once."
     },
     "list": {
       "emptyTitle": "No invoices found.",
@@ -2694,7 +2672,6 @@
     },
     "discard": {
       "title": "Discard held bill",
-      "namedMessage": "Discard \"{name}\"? Its items are not sold and nothing changes in stock.",
       "confirm": "Discard",
       "keep": "Keep",
       "failed": "Could not discard the bill",
@@ -2702,16 +2679,7 @@
       "message": "Discard this held bill? Its items are not sold and nothing changes in stock."
     },
     "held": {
-      "fallbackName": "Held bill",
-      "emptyTitle": "No held bills",
-      "emptyBody": "Use Hold Bill on a sale to park it and serve the next customer.",
-      "items": "{count, plural, one {{count} item} other {{count} items}}",
-      "heldBy": "held by {name}",
-      "someone": "someone",
-      "beingRungUp": "being rung up by {name}",
-      "anotherCashier": "another cashier",
-      "resume": "Resume",
-      "noun": "held bills"
+      "fallbackName": "Held bill"
     },
     "badge": "Cash Sale",
     "walkInCustomer": "Walk-in Customer",
@@ -4521,6 +4489,12 @@
       "purchased": "Purchased (from POs)",
       "emptyPurchased": "No purchases recorded from this supplier"
     },
+    "shipments": {
+      "title": "On the way from suppliers",
+      "onTheWay": "On the way: {count}",
+      "late": "Late: {count}",
+      "expected": "Expected {date}"
+    },
     "edit": {
       "notFound": "Supplier not found",
       "loadFailed": "Failed to load supplier",
@@ -4713,14 +4687,6 @@
       "empty": "No purchase orders in this range.",
       "weekly": "Purchase orders · weekly"
     },
-    "drafts": {
-      "heading": "Your purchase orders in progress",
-      "resumeHint": "Resume where you left off",
-      "noSupplier": "No supplier yet",
-      "lines": "{count, plural, one {{count} line} other {{count} lines}} · edited {when}",
-      "resume": "Resume",
-      "noun": "drafts"
-    },
     "status": {
       "draft": "Draft",
       "sent": "Sent",
@@ -4895,6 +4861,7 @@
       "slotsFull": "All serial slots are full",
       "lockedNotSaved": "Someone else is receiving this PO — your entries were not saved",
       "saveFailed": "Could not save draft",
+      "earlierDraftKept": "An unfinished receipt of this order is open. Finish or discard it before receiving this shipment.",
       "saved": "Draft saved — resume this receipt anytime from the PO list.",
       "nothingReceived": "Enter the quantity received for at least one item",
       "costRequired": "Unit cost required for: {names} (0 if it was free)",
@@ -4903,6 +4870,124 @@
       "failed": "Failed to receive goods",
       "labelFailed": "Label print failed",
       "notEmailed": "Goods received. The notice to the supplier was not sent: {reason}"
+    },
+    "shipments": {
+      "title": "Shipments",
+      "add": "Add shipment",
+      "empty": "Nothing sent yet. Shipments the supplier enters on the order page show here.",
+      "none": "No shipments.",
+      "seq": "Shipment {seq}",
+      "receive": "Receive this shipment",
+      "updateStatus": "Update status",
+      "addPaper": "Add a paper",
+      "correct": "Correct",
+      "receivingAgainst": "against shipment {seq}",
+      "callOff": {
+        "action": "Call off",
+        "title": "Call off shipment {seq}?",
+        "message": "Its quantities count as not sent again. This cannot be undone.",
+        "confirm": "Yes, call off"
+      },
+      "state": {
+        "cancelled": "Called off",
+        "received": "Received",
+        "late": "Late",
+        "attention": "Needs a look"
+      },
+      "by": {
+        "supplier": "From the supplier",
+        "staff": "Entered by staff"
+      },
+      "mode": {
+        "courier": "Courier",
+        "transporter": "Transporter",
+        "own_vehicle": "Own vehicle"
+      },
+      "field": {
+        "mode": "How it goes",
+        "carrier_name": "Courier or transporter",
+        "tracking_number": "Tracking or LR number",
+        "trackingHintIndia": "AWB, docket or LR number",
+        "tracking_url": "Tracking link",
+        "vehicle_number": "Vehicle number",
+        "driver_name": "Driver",
+        "driver_phone": "Driver's phone",
+        "eway_bill_no": "E-way bill number",
+        "dispatched_on": "Dispatched on",
+        "expected_on": "Expected on",
+        "parcels": "Number of parcels",
+        "weight_kg": "Weight (kg)",
+        "note": "Note"
+      },
+      "doc": {
+        "invoice": "Invoice",
+        "lr": "LR copy",
+        "ewaybill": "E-way bill",
+        "other": "Other paper"
+      },
+      "status": {
+        "created": "Dispatched",
+        "picked_up": "Picked up",
+        "in_transit": "In transit",
+        "out_for_delivery": "Out for delivery",
+        "delivery_attempted": "Delivery attempted",
+        "delivered": "Delivered",
+        "rto_initiated": "Returning",
+        "rto_in_transit": "Returning",
+        "rto_out_for_return": "Returning",
+        "rto_delivered": "Returned"
+      },
+      "event": {
+        "created": "Shipment saved",
+        "edited": "Corrected",
+        "received": "Goods received",
+        "cancelled": "Called off",
+        "late": "Expected day passed",
+        "status": "Status update"
+      },
+      "form": {
+        "title": "Add a shipment",
+        "editTitle": "Correct shipment {seq}",
+        "cancel": "Cancel",
+        "save": "Save",
+        "lines": "What goes in this shipment",
+        "left": "Left to send: {count} {unit}",
+        "qtyFor": "Quantity of {name}"
+      },
+      "statusForm": {
+        "title": "Status of shipment {seq}",
+        "save": "Save status",
+        "status": "Status",
+        "location": "Where"
+      },
+      "errors": {
+        "invalid": "Please check this field.",
+        "tooLong": "This is too long.",
+        "badDate": "Please pick a valid date.",
+        "badUrl": "Please enter a link that starts with https://.",
+        "badPhone": "Please enter a valid phone number.",
+        "badEwayBill": "An e-way bill number has 12 digits.",
+        "badNumber": "Please enter a number above zero.",
+        "pickMode": "Please choose how it goes.",
+        "carrierNeeded": "Please name the courier or transporter.",
+        "vehicleNeeded": "Please enter the vehicle number.",
+        "expectedBeforeDispatch": "The expected day can't be before the dispatch day.",
+        "pickLines": "Please enter how many of at least one line go now.",
+        "unknownLine": "This line is not on the order.",
+        "tooMany": "That is more than is left to send of a line.",
+        "notFound": "This shipment was not found.",
+        "orderClosed": "This order is closed.",
+        "alreadyReceived": "This shipment has been received and can't be changed.",
+        "cancelled": "This shipment was called off.",
+        "pickStatus": "Please choose a status.",
+        "emptyFile": "The file is empty.",
+        "fileTooBig": "A file can be up to 5 MB.",
+        "fileType": "Only PDF and photos (JPEG, PNG, WebP).",
+        "tooManyFiles": "That is more papers than a shipment can hold.",
+        "tooManyShipments": "This order has reached its limit of 30 shipments.",
+        "uploadFailed": "The shipment is saved, but a paper could not be kept. Please add it again.",
+        "saveFailed": "Could not save. Please try again."
+      }
     },
     "form": {
       "purchaseUnits": {

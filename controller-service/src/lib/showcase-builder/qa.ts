@@ -104,6 +104,9 @@ async function dropDoubledStats(site: QaSite | null): Promise<number> {
   return r.rowCount ? 1 : 0
 }
 
+/** A page without one picture never goes out silently: a line for the log and the build's report. */
+export const noPictureLine = (site: QaSite | null) => (site && !(site.content.pictures ?? []).length && !site.content.services.some(x => x.image) ? 'The page has no picture: none was found or made for it' : null)
+
 export async function qaShowcasePage(session: StudioSession, site: QaSite | null = null): Promise<{ session: StudioSession; report: QaReport } | null> {
   const original = session.pages?.[SHOWCASE_PAGE_KEY]
   if (!original) return null
@@ -116,7 +119,8 @@ export async function qaShowcasePage(session: StudioSession, site: QaSite | null
     const t = await fixTrees(r.doc, r.theme ?? theme0)
     const language = languageLine(t.doc, site, (session.brief as { language?: string } | null)?.language)
     const doubled = await dropDoubledStats(site).catch(() => 0)
-    const report: QaReport = { found: found.length + t.found + (language ? 1 : 0) + doubled, fixed: r.fixed + t.fixed + doubled, left: [...(language ? [language] : []), ...left, ...t.left].slice(0, 12) }
+    const bare = noPictureLine(site)
+    const report: QaReport = { found: found.length + t.found + (language ? 1 : 0) + doubled, fixed: r.fixed + t.fixed + doubled, left: [...(language ? [language] : []), ...left, ...t.left].slice(0, bare ? 11 : 12).concat(bare ? [bare] : []) }
     if (!report.fixed) return { session, report }
     if (t.doc !== original) await saveStudioPage(session.id, SHOWCASE_PAGE_KEY, t.doc)
     let fresh = session

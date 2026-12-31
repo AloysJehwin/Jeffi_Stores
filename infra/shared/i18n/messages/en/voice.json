@@ -1,10 +1,10 @@
 {
   "call": {
     "greeting": {
-      "owner": "Hello! Is that {owner} from {business}? It's {name} from Jeffi Stores. Just so you know, this call is being recorded. How are you doing?",
-      "business": "Hello! Is that {business}? It's {name} from Jeffi Stores. Just so you know, this call is being recorded. How are you doing?",
-      "name": "Hello! Is that {owner}? It's {name} from Jeffi Stores. Just so you know, this call is being recorded. How are you doing?",
-      "nobody": "Hello! It's {name} from Jeffi Stores. Just so you know, this call is being recorded. How are you doing?",
+      "owner": "Hello! Is that {owner} from {business}? It's {name} from Jeffi Stores, hope you're doing well. Just so you know, this call is being recorded.",
+      "business": "Hello! Is that {business}? It's {name} from Jeffi Stores, hope you're doing well. Just so you know, this call is being recorded.",
+      "name": "Hello! Is that {owner}? It's {name} from Jeffi Stores, hope you're doing well. Just so you know, this call is being recorded.",
+      "nobody": "Hello! It's {name} from Jeffi Stores, hope you're doing well. Just so you know, this call is being recorded.",
       "again": "Hello! It's {name} from Jeffi Stores again. Just so you know, this call is being recorded. Can we talk now?",
       "called": "Hello! {name} from Jeffi Stores here. Just so you know, this call is being recorded. Tell me, how can I help?"
     },

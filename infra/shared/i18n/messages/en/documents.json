@@ -382,6 +382,143 @@
     },
     "supplierCode": "Supplier code: {code}"
   },
+  "shipments": {
+    "title": "Shipments",
+    "subtitle": "What you have sent for this order. A shipment can be corrected until we have received it.",
+    "empty": "Nothing sent yet. When the goods leave, fill in the transport details below.",
+    "closed": "This order is closed: no more shipments can be added or changed.",
+    "allSent": "Every line of this order is on its way.",
+    "saved": {
+      "added": "Thank you. Your shipment is saved and we have been told.",
+      "changed": "Your correction is saved.",
+      "cancelled": "The shipment is called off."
+    },
+    "form": {
+      "title": "Send a shipment",
+      "editTitle": "Correct shipment {seq}",
+      "intro": "Fill in what goes now. Several shipments are fine until everything is sent.",
+      "lines": "What goes in this shipment",
+      "left": "Left to send: {count} {unit}",
+      "qtyFor": "Quantity of {name}",
+      "vehicleHint": "Vehicle and driver only when the goods go by road with a transporter or your own vehicle.",
+      "vehicleHintIndia": "Vehicle number and driver are needed for the e-way bill when the goods go by road.",
+      "papers": "Papers",
+      "papersHint": "PDF or photo, up to 5 MB each.",
+      "cancelEdit": "Back",
+      "saveEdit": "Save correction",
+      "submit": "Save shipment"
+    },
+    "field": {
+      "mode": "How it goes",
+      "carrier_name": "Courier or transporter",
+      "tracking_number": "Tracking or LR number",
+      "trackingHintIndia": "AWB, docket or LR number",
+      "tracking_url": "Tracking link",
+      "vehicle_number": "Vehicle number",
+      "driver_name": "Driver",
+      "driver_phone": "Driver's phone",
+      "eway_bill_no": "E-way bill number",
+      "dispatched_on": "Dispatched on",
+      "expected_on": "Expected on",
+      "parcels": "Number of parcels",
+      "weight_kg": "Weight (kg)",
+      "note": "Note"
+    },
+    "mode": {
+      "courier": "Courier",
+      "transporter": "Transporter",
+      "own_vehicle": "Own vehicle"
+    },
+    "doc": {
+      "invoice": "Invoice",
+      "lr": "LR copy",
+      "ewaybill": "E-way bill",
+      "other": "Other paper"
+    },
+    "list": {
+      "title": "Shipment {seq}",
+      "correct": "Correct",
+      "callOff": "Call off",
+      "callOffConfirm": "Call off this shipment?",
+      "callOffYes": "Yes, call off"
+    },
+    "status": {
+      "created": "Dispatched",
+      "picked_up": "Picked up",
+      "in_transit": "In transit",
+      "out_for_delivery": "Out for delivery",
+      "delivery_attempted": "Delivery attempted",
+      "delivered": "Delivered",
+      "rto_initiated": "Returning",
+      "rto_in_transit": "Returning",
+      "rto_out_for_return": "Returning",
+      "rto_delivered": "Returned",
+      "received": "Received",
+      "cancelled": "Called off",
+      "late": "Late"
+    },
+    "event": {
+      "created": "Shipment saved",
+      "edited": "Corrected",
+      "received": "Goods received",
+      "cancelled": "Called off",
+      "late": "Expected day passed",
+      "status": "Status update"
+    },
+    "errors": {
+      "invalid": "Please check this field.",
+      "tooLong": "This is too long.",
+      "badDate": "Please pick a valid date.",
+      "badUrl": "Please enter a link that starts with https://.",
+      "badPhone": "Please enter a valid phone number.",
+      "badEwayBill": "An e-way bill number has 12 digits.",
+      "badNumber": "Please enter a number above zero.",
+      "pickMode": "Please choose how it goes.",
+      "carrierNeeded": "Please name the courier or transporter.",
+      "vehicleNeeded": "Please enter the vehicle number.",
+      "expectedBeforeDispatch": "The expected day can't be before the dispatch day.",
+      "pickLines": "Please enter how many of at least one line go now.",
+      "unknownLine": "This line is not on the order.",
+      "tooMany": "That is more than is left to send of a line.",
+      "notFound": "This shipment was not found.",
+      "orderClosed": "This order is closed.",
+      "alreadyReceived": "This shipment has been received and can't be changed.",
+      "cancelled": "This shipment was called off.",
+      "pickStatus": "Please choose a status.",
+      "emptyFile": "The file is empty.",
+      "fileTooBig": "A file can be up to 5 MB.",
+      "fileType": "Only PDF and photos (JPEG, PNG, WebP).",
+      "tooManyFiles": "That is more papers than a shipment can hold.",
+      "tooManyShipments": "This order has reached its limit of 30 shipments.",
+      "uploadFailed": "The shipment is saved, but a paper could not be kept. Please add it again."
+    },
+    "notice": {
+      "sent": {
+        "title": "{supplier} sent goods for {number}",
+        "body": "Shipment {seq} of purchase order {number} is on its way."
+      },
+      "changed": {
+        "title": "{supplier} changed a shipment of {number}",
+        "body": "Shipment {seq} of purchase order {number} was corrected or called off."
+      },
+      "late": {
+        "title": "Shipment {seq} of {number} is late",
+        "body": "{supplier} expected it on {date}; it has not arrived."
+      },
+      "delivered": {
+        "title": "Shipment {seq} of {number} was delivered",
+        "body": "The carrier reports it delivered. Receive the goods to add them to stock."
+      },
+      "attention": {
+        "title": "Shipment {seq} of {number} needs a look",
+        "body": "The carrier reports a problem with this shipment from {supplier}."
+      }
+    },
+    "mail": {
+      "kicker": "Purchase order",
+      "open": "Open the purchase order"
+    }
+  },
   "platform": {
     "invoiceNote": "Paid online via Razorpay (payment {payment}). Thank you for choosing Jeffi Commerce.",
     "placeOfSupply": "Place of supply: outside India. Country of destination: {country}.",

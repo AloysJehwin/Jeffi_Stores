@@ -21,6 +21,7 @@ import { badgeCls } from '@/components/admin/kit/tones'
 import { ChangeLog } from '@/components/admin/change-log'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import SupplierCatalogue from './_components/SupplierCatalogue'
+import SupplierShipments from '../_components/SupplierShipments'
 import Ltr from '@/components/ui/Ltr'
 
 type Tab = 'pos' | 'expenses' | 'products' | 'changes'
@@ -263,6 +264,8 @@ export default function SupplierDetailClient({
           </Fields>
         </Card>
       </div>
+
+      <SupplierShipments supplierId={id} />
 
       <div className="space-y-4">
         <Tabs

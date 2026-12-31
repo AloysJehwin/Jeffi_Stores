@@ -7,8 +7,7 @@ import { ActionCorner } from '@/components/admin/kit/core'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { codeLabel } from '@/lib/i18n/code-label'
-import { ArrowLeftRight, Megaphone, PlugZap, RefreshCw, Unplug } from 'lucide-react'
+import { ArrowLeftRight, PlugZap, RefreshCw, Unplug } from 'lucide-react'
 import { btnGhost, TabActionsHost, Tabs } from '@/components/admin/channels/ui'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { ListBusy } from '@/components/admin/kit/list-busy'
@@ -26,7 +25,6 @@ import type { AdsTab } from '@/lib/google-ads/report'
 import { AdsManageProvider } from './_components/ManageContext'
 import { NewCampaignButton } from './_components/CampaignWizard'
 import PageDrafts, { DraftsTabLabel } from '@/components/admin/drafts/PageDrafts'
-import WizardDrafts from '@/components/admin/drafts/WizardDrafts'
 import ConnectPanel, { NotConfigured } from './_components/ConnectPanel'
 import OwnAppPanel from '@/components/admin/integrations/OwnAppPanel'
 import ConversionsView from './_components/ConversionsView'
@@ -342,23 +340,7 @@ export default function GoogleAdsClient({
           </div>
 
           {tab === 'drafts' ? (
-            <PageDrafts type="google_ads_campaign">
-              <WizardDrafts
-                key={reloadKey}
-                endpoint="/api/admin/google-ads/campaign-drafts"
-                heading={t('googleAds.drafts.heading')}
-                icon={<Megaphone className="h-4 w-4" />}
-                writeScope="google_ads_campaigns"
-                label={d => d.title || t('googleAds.drafts.untitled')}
-                detail={d => (d.campaign_type ? codeLabel(t, 'googleAds.enums.campaignType', String(d.campaign_type)) : null)}
-                onResume={id => {
-                  const params = new URLSearchParams(searchParams.toString())
-                  params.set('draft', id)
-                  router.replace(`${ap('/admin/google-ads')}?${params.toString()}`, { scroll: false })
-                }}
-                discardMessage={t('googleAds.drafts.discardMessage')}
-              />
-            </PageDrafts>
+            <PageDrafts type="google_ads_campaign" />
           ) : (
             <>
             {RANGED.has(tab) && <PeriodBar value={range} onChange={setRange} compare={false} />}

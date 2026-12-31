@@ -51,7 +51,20 @@ describe('the showcase-offer script', () => {
         expect(s, l).not.toMatch(/[{}]|\s-/)
       }
       expect(o, l).toContain('Ravi')
-      expect(g, l).toMatch(/^Hello! .*\?$/)
+      expect(g, l).toMatch(/^Hello! /)
+    }
+  })
+
+  // The opening hopes they are well in passing and never waits on "how are you?": it ends on the recording notice.
+  const HOPE: Record<string, string> = { en: "hope you're doing well", hi: 'उम्मीद है सब बढ़िया चल रहा है', ta: 'நல்லா இருப்பீங்கன்னு நினைக்கிறேன்', te: 'బాగున్నారని అనుకుంటున్నా', kn: 'ಚೆನ್ನಾಗಿದೀರಾ ಅಂದ್ಕೋತೀನಿ', ml: 'സുഖമാണെന്ന് വിചാരിക്കുന്നു', mr: 'सगळं मजेत असेल अशी आशा आहे', bn: 'আশা করি ভালো আছেন', gu: 'આશા છે તમે મજામાં હશો' }
+  it('says "hope you are well" in the same breath and asks no question after the recording notice, in every language', () => {
+    for (const l of LANGUAGES) {
+      const all = [{}, { owner: 'Ravi' }, { business: 'Biz' }, { business: 'Biz', owner: 'Ravi' }].map(w => greeting({ language: l, personaName: 'Priya', business: '', continuing: false, ...w }))
+      for (const g of all) {
+        expect(g, l).toContain(HOPE[l])
+        expect(g.trim(), l).not.toMatch(/[?？]$/)
+        expect(g, l).not.toMatch(/how are you|எப்படி இருக்கீங்க|कैसे हैं/i)
+      }
     }
   })
 

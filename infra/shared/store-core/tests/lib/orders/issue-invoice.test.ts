@@ -29,14 +29,21 @@ describe('issueOrderInvoice', () => {
     expect(gst.getNextInvoiceSequence).toHaveBeenCalledWith(c, '2026-27')
     expect(gst.generateInvoiceNumber).toHaveBeenCalledWith('ACME', '2026-27', 42)
 
-    // settings read, then UPDATE orders, then INSERT invoices
+    // prefix read, the store's number format read, then UPDATE orders, then INSERT invoices
     expect(c.query).toHaveBeenNthCalledWith(1, "SELECT value FROM site_settings WHERE key = 'invoice_prefix'")
-    const [updSql, updParams] = c.query.mock.calls[1]
+    expect(c.query).toHaveBeenNthCalledWith(2, 'SELECT value FROM site_settings WHERE key = $1', ['number_formats'])
+    const [updSql, updParams] = c.query.mock.calls[2]
     expect(updSql).toContain('UPDATE orders SET invoice_number')
     expect(updParams).toEqual(['ACME/2026-27/42', at.toISOString(), 'order-1'])
-    const [insSql, insParams] = c.query.mock.calls[2]
+    const [insSql, insParams] = c.query.mock.calls[3]
     expect(insSql).toContain('INSERT INTO invoices')
     expect(insParams).toEqual(['order-1', 'ACME/2026-27/42', '2026-27', 42])
+  })
+
+  it("prints the store's own format when it has one, dated by the invoice", async () => {
+    const format = { blocks: [{ type: 'text', value: 'AC' }, { type: 'year', digits: 2 }, { type: 'fy', style: 'dash' }, { type: 'counter', length: 4, start: 1, restart: 'fy' }], separator: '/', random: { length: 0, chars: 'mixed' } }
+    const c = { query: vi.fn(async (_sql: string, p?: unknown[]) => ({ rows: [{ value: p?.[0] === 'number_formats' ? JSON.stringify({ v: 1, kinds: { invoice: { format, since: '' } } }) : 'ACME' }] })) } as any
+    expect((await issueOrderInvoice(c, 'order-7', new Date('2026-05-01T00:00:00.000Z'))).invoiceNumber).toBe('AC/26/26-27/0042')
   })
 
   it('falls back to the JS prefix when no site setting', async () => {

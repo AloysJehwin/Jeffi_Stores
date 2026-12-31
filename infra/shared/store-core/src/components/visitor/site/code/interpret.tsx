@@ -45,8 +45,11 @@ export interface Env {
 
 export type Taxonomy = { categories: Set<string>; brands: Set<string> }
 
-/** What a one-page site's links may point at: the ids it draws, those in parts that draw nothing, and whether some id is set from data. */
-export type Anchors = { ids: Set<string>; gone: Set<string>; open: boolean }
+/**
+ * What a one-page site's links may point at: the ids it draws, those in parts that draw nothing, and whether some id
+ * is set from data. `count` on a page drawn by the current generator: list items linking to a missing part go first.
+ */
+export type Anchors = { ids: Set<string>; gone: Set<string>; open: boolean; count?: boolean }
 
 /** Elements drawn per section at most (lists inside lists multiply). */
 const BUDGET = 4000
@@ -520,7 +523,9 @@ export function renderNode(n: unknown, env: Env, key?: Key): ReactNode {
     case 'each': {
       const items = evalValue(node.items, env.vars)
       if (!Array.isArray(items) || typeof node.param !== 'string') return null
-      return items.slice(0, MAX_EACH).map((item, i) => <Fragment key={i}>{renderNode(node.body, bind(env, node.param, item, node.index, i))}</Fragment>)
+      // On a fresh page an item linking to a missing section goes before the count, so numbered menus stay 01 02 03.
+      const live = env.anchors?.count ? items.filter(x => !(x && typeof x === 'object' && deadAnchor((x as { href?: unknown }).href, env.anchors))) : items
+      return live.slice(0, MAX_EACH).map((item, i) => <Fragment key={i}>{renderNode(node.body, bind(env, node.param, item, node.index, i))}</Fragment>)
     }
     case 'el':
       return renderEl(node, env, key)

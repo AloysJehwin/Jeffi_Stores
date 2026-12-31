@@ -530,11 +530,6 @@
       "adsWithPolicyIssues": "Anzeigen mit Richtlinienproblemen",
       "lastSync": "Letzte Synchronisierung"
     },
-    "drafts": {
-      "heading": "Kampagnen in Bearbeitung",
-      "untitled": "Unbenannte Kampagne",
-      "discardMessage": "In Google Ads wurde nichts erstellt."
-    },
     "manage": {
       "rejected": "Google Ads hat die Änderung abgelehnt",
       "refreshLater": "{summary}. Die Tabelle wird bei der nächsten Synchronisierung aktualisiert.",
@@ -4593,11 +4588,6 @@
       "lifetimeBudget": "Laufzeitbudget",
       "budgetHint": "Der Budgettyp bleibt unverändert.",
       "campaignHoldsBudget": "Das Budget für diese Anzeigengruppe wird in der Kampagne verwaltet; bearbeiten Sie es dort."
-    },
-    "drafts": {
-      "heading": "Kampagnen in Bearbeitung",
-      "untitled": "Unbenannte Kampagne",
-      "discardMessage": "In Meta wurde nichts erstellt."
     }
   },
   "merchant": {

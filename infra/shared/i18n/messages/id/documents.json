@@ -382,6 +382,143 @@
     },
     "supplierCode": "Kode pemasok: {code}"
   },
+  "shipments": {
+    "title": "Pengiriman",
+    "subtitle": "Yang sudah Anda kirim untuk pesanan ini. Pengiriman bisa dikoreksi sampai kami menerimanya.",
+    "empty": "Belum ada yang dikirim. Saat barang berangkat, isi data pengangkutan di bawah.",
+    "closed": "Pesanan ini sudah ditutup: pengiriman tidak bisa ditambah atau diubah lagi.",
+    "allSent": "Semua baris pesanan ini sedang dalam perjalanan.",
+    "saved": {
+      "added": "Terima kasih. Pengiriman Anda tersimpan dan kami sudah diberi tahu.",
+      "changed": "Koreksi Anda tersimpan.",
+      "cancelled": "Pengiriman dibatalkan."
+    },
+    "form": {
+      "title": "Catat pengiriman",
+      "editTitle": "Koreksi pengiriman {seq}",
+      "intro": "Isi apa yang dikirim sekarang. Boleh beberapa kali kirim sampai semuanya terkirim.",
+      "lines": "Isi pengiriman ini",
+      "left": "Sisa yang belum dikirim: {count} {unit}",
+      "qtyFor": "Jumlah {name}",
+      "vehicleHint": "Kendaraan dan sopir hanya jika barang lewat darat dengan ekspedisi atau kendaraan sendiri.",
+      "vehicleHintIndia": "Nomor kendaraan dan sopir diperlukan untuk e-way bill jika barang lewat darat.",
+      "papers": "Dokumen",
+      "papersHint": "PDF atau foto, masing-masing hingga 5 MB.",
+      "cancelEdit": "Kembali",
+      "saveEdit": "Simpan koreksi",
+      "submit": "Simpan pengiriman"
+    },
+    "field": {
+      "mode": "Cara kirim",
+      "carrier_name": "Kurir atau ekspedisi",
+      "tracking_number": "Nomor resi atau LR",
+      "trackingHintIndia": "Nomor AWB, docket, atau LR",
+      "tracking_url": "Tautan pelacakan",
+      "vehicle_number": "Nomor kendaraan",
+      "driver_name": "Sopir",
+      "driver_phone": "Telepon sopir",
+      "eway_bill_no": "Nomor e-way bill",
+      "dispatched_on": "Dikirim pada",
+      "expected_on": "Perkiraan tiba",
+      "parcels": "Jumlah koli",
+      "weight_kg": "Berat (kg)",
+      "note": "Catatan"
+    },
+    "mode": {
+      "courier": "Kurir",
+      "transporter": "Ekspedisi",
+      "own_vehicle": "Kendaraan sendiri"
+    },
+    "doc": {
+      "invoice": "Faktur",
+      "lr": "Salinan LR",
+      "ewaybill": "E-way bill",
+      "other": "Dokumen lain"
+    },
+    "list": {
+      "title": "Pengiriman {seq}",
+      "correct": "Koreksi",
+      "callOff": "Batalkan",
+      "callOffConfirm": "Batalkan pengiriman ini?",
+      "callOffYes": "Ya, batalkan"
+    },
+    "status": {
+      "created": "Dikirim",
+      "picked_up": "Dijemput",
+      "in_transit": "Dalam perjalanan",
+      "out_for_delivery": "Sedang diantar",
+      "delivery_attempted": "Percobaan antar",
+      "delivered": "Terkirim",
+      "rto_initiated": "Dikembalikan",
+      "rto_in_transit": "Dikembalikan",
+      "rto_out_for_return": "Dikembalikan",
+      "rto_delivered": "Sudah kembali",
+      "received": "Diterima",
+      "cancelled": "Dibatalkan",
+      "late": "Terlambat"
+    },
+    "event": {
+      "created": "Pengiriman disimpan",
+      "edited": "Dikoreksi",
+      "received": "Barang diterima",
+      "cancelled": "Dibatalkan",
+      "late": "Tanggal perkiraan terlewat",
+      "status": "Pembaruan status"
+    },
+    "errors": {
+      "invalid": "Periksa isian ini.",
+      "tooLong": "Terlalu panjang.",
+      "badDate": "Pilih tanggal yang valid.",
+      "badUrl": "Masukkan tautan yang diawali https://.",
+      "badPhone": "Masukkan nomor telepon yang valid.",
+      "badEwayBill": "Nomor e-way bill terdiri dari 12 angka.",
+      "badNumber": "Masukkan angka di atas nol.",
+      "pickMode": "Pilih cara kirim.",
+      "carrierNeeded": "Sebutkan kurir atau ekspedisinya.",
+      "vehicleNeeded": "Masukkan nomor kendaraan.",
+      "expectedBeforeDispatch": "Tanggal perkiraan tidak boleh sebelum tanggal kirim.",
+      "pickLines": "Isi jumlah yang dikirim sekarang untuk minimal satu baris.",
+      "unknownLine": "Baris ini tidak ada di pesanan.",
+      "tooMany": "Itu melebihi sisa yang belum dikirim dari satu baris.",
+      "notFound": "Pengiriman ini tidak ditemukan.",
+      "orderClosed": "Pesanan ini sudah ditutup.",
+      "alreadyReceived": "Pengiriman ini sudah diterima dan tidak bisa diubah.",
+      "cancelled": "Pengiriman ini sudah dibatalkan.",
+      "pickStatus": "Pilih status.",
+      "emptyFile": "Berkas kosong.",
+      "fileTooBig": "Ukuran berkas maksimal 5 MB.",
+      "fileType": "Hanya PDF dan foto (JPEG, PNG, WebP).",
+      "tooManyFiles": "Dokumennya melebihi batas satu pengiriman.",
+      "tooManyShipments": "Pesanan ini sudah mencapai batas 30 pengiriman.",
+      "uploadFailed": "Pengiriman tersimpan, tetapi satu dokumen gagal disimpan. Tambahkan lagi."
+    },
+    "notice": {
+      "sent": {
+        "title": "{supplier} mengirim barang untuk {number}",
+        "body": "Pengiriman {seq} dari pesanan pembelian {number} sedang dalam perjalanan."
+      },
+      "changed": {
+        "title": "{supplier} mengubah pengiriman {number}",
+        "body": "Pengiriman {seq} dari pesanan pembelian {number} dikoreksi atau dibatalkan."
+      },
+      "late": {
+        "title": "Pengiriman {seq} dari {number} terlambat",
+        "body": "{supplier} memperkirakannya tiba {date}; belum sampai."
+      },
+      "delivered": {
+        "title": "Pengiriman {seq} dari {number} sudah terkirim",
+        "body": "Pengangkut melaporkannya terkirim. Terima barangnya untuk menambah stok."
+      },
+      "attention": {
+        "title": "Pengiriman {seq} dari {number} perlu dicek",
+        "body": "Pengangkut melaporkan masalah pada pengiriman dari {supplier} ini."
+      }
+    },
+    "mail": {
+      "kicker": "Pesanan pembelian",
+      "open": "Buka pesanan pembelian"
+    }
+  },
   "platform": {
     "invoiceNote": "Dibayar online melalui Razorpay (pembayaran {payment}). Terima kasih telah memilih Jeffi Commerce.",
     "placeOfSupply": "Tempat penyerahan: di luar India. Negara tujuan: {country}.",

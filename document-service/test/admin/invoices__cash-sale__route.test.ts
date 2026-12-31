@@ -18,6 +18,12 @@ vi.mock('@/lib/shared/db', () => ({
   queryMany: vi.fn(), // unit factor lookup; undefined → no units
 }))
 
+// A store without its own invoice format; the real one is in the numbering database test.
+vi.mock('../../src/lib/numbering', async importOriginal => ({
+  ...(await importOriginal<typeof import('../../src/lib/numbering')>()),
+  storeInvoiceNumber: async (_db: unknown, _prefix: string, _fy: string, _seq: number, legacy: () => string) => legacy(),
+}))
+
 vi.mock('@/lib/catalog/digital-guard', () => ({
   findDigitalProductIds: vi.fn(async () => []),
 }))

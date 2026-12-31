@@ -8,7 +8,6 @@ import { RequireWrite } from '@/contexts/AdminScopesContext'
 import CampaignsListClient from './CampaignsListClient'
 import ScenariosListClient from './scenarios/ScenariosListClient'
 import CampaignsOverview from './_components/CampaignsOverview'
-import ScenarioDrafts from './_components/ScenarioDrafts'
 import { PageBody, PageHeader, TabAction, TabActionsHost, TabLinks } from '@/components/admin/kit'
 import PageDrafts, { DraftsTabLabel } from '@/components/admin/drafts/PageDrafts'
 
@@ -64,10 +63,7 @@ export default async function CampaignsPage({
       ) : tab === 'scenarios' ? (
         <ScenariosListClient />
       ) : tab === 'drafts' ? (
-        <PageDrafts type="campaign,scenario">
-          <ScenarioDrafts />
-          <CampaignsListClient draftsOnly />
-        </PageDrafts>
+        <PageDrafts type="campaign,scenario" />
       ) : (
         <CampaignsListClient />
       )}

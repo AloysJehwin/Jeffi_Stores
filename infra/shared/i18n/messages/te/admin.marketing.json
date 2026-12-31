@@ -513,11 +513,6 @@
       "adsWithPolicyIssues": "పాలసీ సమస్యలున్న యాడ్‌లు",
       "lastSync": "చివరి సింక్"
     },
-    "drafts": {
-      "heading": "పురోగతిలో ఉన్న క్యాంపెయిన్‌లు",
-      "untitled": "పేరు లేని క్యాంపెయిన్",
-      "discardMessage": "Google Ads లో ఏమీ సృష్టించలేదు."
-    },
     "manage": {
       "rejected": "Google Ads మార్పును తిరస్కరించింది",
       "refreshLater": "{summary}. తదుపరి సింక్‌లో పట్టిక అప్‌డేట్ అవుతుంది.",

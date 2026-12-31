@@ -65,6 +65,16 @@ describe('/api/admin/ecom/outreach/skills/preview', () => {
     expect(m.getContact).not.toHaveBeenCalled()
   })
 
+  it('shows the greeting the call really opens with: the offer in one breath for opening: offer, the plain one otherwise', async () => {
+    const offer = await (await post({ content: CONTENT.replace('name: demo\n', 'name: demo\nopening: offer\n'), channel: 'voice' })).json()
+    expect(offer.greeting).toContain("hope you're doing well")
+    expect(offer.greeting).toContain('free websites')
+    expect(offer.greeting).toMatch(/\?$/)
+    const plain = await (await post({ content: CONTENT, channel: 'voice' })).json()
+    expect(plain.greeting).not.toContain('free websites')
+    expect(plain.greeting).not.toMatch(/how are you/i)
+  })
+
   it('whatsapp and follow-up have no greeting; the language follows the body', async () => {
     const wa = await (await post({ content: CONTENT, channel: 'whatsapp', language: 'ta' })).json()
     expect(wa.greeting).toBeNull()

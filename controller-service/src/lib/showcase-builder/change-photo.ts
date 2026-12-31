@@ -3,12 +3,15 @@ import type { PageDoc } from '@jeffi/site-blocks'
 import { cleanContent } from '@/lib/showcase/clean'
 import { getShowcaseById, updateShowcase, type ShowcaseSiteRow } from '@/lib/showcase/store'
 import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
+import { freshReading } from '@/lib/showcase/words'
 import { pictureViews } from '@/lib/showcase/views'
 import { showcaseDesign, versionOf, versionsFor } from '@/lib/site/themes/showcase'
 import type { ChangeDone, ChangeMessageKey } from './change-site'
-import { chooseSection, recipeOf, refitDesign, whatItHas } from './design'
+import { businessKind, chooseSection, recipeOf, refitDesign, whatItHas } from './design'
 import { photoQuery, pickPhoto, searchPhotos } from './pictures'
 import { startShowcaseStudio } from './studio'
+import { servicePictures } from './trade-check'
+import { SHOWCASE_LIMITS } from '@/lib/showcase/clean'
 
 // A photo wish: a new picture for the page's opening from the free photo libraries, of what they asked to see, else of
 // what the business does, never one the page shows already. None found is said as it is. It is done once the page
@@ -103,3 +106,41 @@ export async function removePhoto(site: ShowcaseSiteRow): Promise<ChangeDone> {
   const next = !!pictureViews(saved.content)[0]?.image
   return answer(true, next ? 'That photo is taken out. The opening shows the next one now.' : 'The opening photo is taken out.', 'photoOut', { next: next ? 'yes' : 'no' })
 }
+
+const MORE_AT_ONCE = 3
+
+/**
+ * A wish for more pictures done, not written down: what they sell gets the photos it lacks, and the page's free picture
+ * places get photos of what they asked to see, else of the business; then the design is drawn again. None found is said.
+ */
+export async function morePhotos(site: ShowcaseSiteRow, subject: string, worn: { look: Parameters<typeof versionsFor>[0] | null; custom: boolean }): Promise<ChangeDone> {
+  const say = (ok: boolean, said: string, key: ChangeMessageKey, values?: Record<string, string>): ChangeDone => ({ ...answer(ok, said, key, values), label: 'more photos' })
+  if (!worn.look && !worn.custom) return say(false, 'Pick a design first.', 'pickDesign')
+  const query = photoQuery(subject) || photoQuery(site.business.profession) || photoQuery(site.business.name)
+  if (!query) return say(false, 'Say what the photos should show.', 'photoSubject')
+  const before = (await getShowcaseById(site.id)) ?? site
+  const services = await servicePictures(before.content.services, businessKind(before), site.id, freshReading(before.content.words)).catch(() => before.content.services)
+  const served = services.filter((x, i) => x.image && !before.content.services[i]?.image).length
+  const hits = await searchPhotos(query, 'wide').catch(() => null)
+  if (hits === null && !served) return say(false, 'The photo libraries cannot be reached right now. Try again in a little while.', 'photoOffline')
+  const taken = new Set((before.content.pictures ?? []).map(p => p.at))
+  const free = Array.from({ length: SHOWCASE_LIMITS.pictures }, (_, i) => i).filter(i => !taken.has(i))
+  const shown = new Set([...(before.content.pictures ?? []).map(p => p.credit?.pageUrl), ...services.map(x => x.credit?.pageUrl)].filter(Boolean))
+  const added: NonNullable<ShowcaseSiteRow['content']['pictures']> = []
+  for (const h of (hits ?? []).filter(x => !shown.has(x.pageUrl)).slice(0, TRIES)) {
+    if (added.length >= Math.min(MORE_AT_ONCE, free.length)) break
+    const got = await pickPhoto(query, 'wide', h.id).catch(() => null)
+    if (got) added.push({ image: got.url, alt: got.alt, credit: got.credit, at: free[added.length] })
+  }
+  const count = served + added.length
+  if (!count) return say(false, `No more fitting photos of ${query} were found. Send your own and they go in.`, 'photosNone', { subject: query })
+  // Onto what the site holds now; a service picture lands only where the service still has none.
+  const now = (await getShowcaseById(site.id)) ?? site
+  const withImages = now.content.services.map(x => x.image ? x : { ...x, ...pick(services.find(y => y.title === x.title)) })
+  const saved = await updateShowcase(site.id, { content: cleanContent({ ...now.content, services: withImages, pictures: [...(now.content.pictures ?? []), ...added.filter(a => !(now.content.pictures ?? []).some(p => p.at === a.at))] }) })
+  if (!saved) return say(false, 'Your site could not be found.', 'siteGone')
+  const drawn = !!worn.look && (await refitDesign(saved))
+  return drawnIf(say(true, `${count} more photo${count === 1 ? '' : 's'} of ${query} added to your site.`, 'photosAdded', { subject: query, count: String(count), many: count === 1 ? 'no' : 'yes' }), drawn)
+}
+
+const pick = (x: { image?: string | null; credit?: unknown } | undefined) => (x?.image ? { image: x.image, credit: x.credit } : {})

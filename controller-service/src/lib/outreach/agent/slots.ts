@@ -1,5 +1,5 @@
 import { missingOf } from '../build/brief'
-import { heldBrief } from '../build/facts'
+import { contactFacts, heldBrief, readFacts } from '../build/facts'
 import { corrections, jobName, nameOf, otherBusinessThan, otherName, personSaid, type FactKey } from '../lead-facts'
 import { LISTING_FACTS, PLACE_FACTS } from '../prompt'
 import type { OutreachContact } from '../types'
@@ -42,6 +42,17 @@ export function callSlots(job: JobRow | null, contact: OutreachContact) {
   const listingConfirmed = personSaid(contact, 'businessName') && !stale.name && !(named && otherName(nameOf(contact), named))
   const held = heldBrief(contact, f)
   const own = (key: FactKey, v: string | null | undefined) => (v && !personSaid(contact, key) ? { [key]: v } : {})
-  const onFile: NonNullable<RenderContext['onFile']> = { ...own('whatTheyDo', held.whatTheyDo ?? category), ...own('city', city), ...own('address', held.address), ...own('hours', held.hours) }
-  return { business, owner, category, city, confirmed, listingConfirmed, facts: left, instruction: jc.instruction, onFile, missing: missingOf(held) }
+  // The services of the list entry are its highlights, and a Maps link is where it is: given, so never asked.
+  const lead = contactFacts(contact)
+  const given = readFacts(f)
+  const services = held.highlights?.length || unsure ? [] : (given.services ?? lead.services ?? [])
+  const mapped = !unsure && !held.address && !!(given.mapsUrl ?? lead.mapsUrl)
+  const onFile: NonNullable<RenderContext['onFile']> = {
+    ...own('whatTheyDo', held.whatTheyDo ?? category), ...own('city', city), ...own('address', held.address), ...own('hours', held.hours),
+    ...(services.length ? { highlights: services.join(', ') } : {}), ...(mapped ? { location: 'their Google Maps pin (the site shows it with directions)' } : {}),
+  }
+  const missing = missingOf(services.length ? { ...held, highlights: services } : held).filter(k => !(mapped && k === 'address'))
+  // Where the lead came from: the workflow's source input, else the contact's (a workflow's own contacts say only "workflow"). It stays among the facts: people ask where we have their number from.
+  const source = typeof f.source === 'string' && f.source ? f.source : contact.source
+  return { business, owner, category, city, confirmed, listingConfirmed, facts: left, instruction: jc.instruction, onFile, missing, source }
 }

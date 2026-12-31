@@ -58,7 +58,7 @@ export async function getOrderForPhone(ref: string, phone: string): Promise<Phon
   const key = String(ref ?? '').trim().replace(/^#/, '')
   if (p.length < 10 || !key) return null
   return queryOne<PhoneOrder>(
-    `SELECT ${COLS} FROM orders o WHERE ${OWNED} AND (o.order_number = $2 OR o.id::text = $2) LIMIT 1`,
+    `SELECT ${COLS} FROM orders o WHERE ${OWNED} AND (o.order_number IN ($2::varchar, upper($2::varchar)) OR o.id::text = $2::varchar) LIMIT 1`,
     [p, key]
   )
 }

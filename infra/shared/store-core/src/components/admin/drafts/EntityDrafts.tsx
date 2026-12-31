@@ -11,6 +11,21 @@ const btn = 'control-sm inline-flex items-center border border-border-secondary 
 
 const when = (at: string, locale: string, region?: StoreRegion) => formatDate(at, locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }, region?.timeZone, region?.country)
 
+/** Start another draft (with an optional name): the Drafts card's action, and a list page's Drafts tab header. */
+export function NewDraftForm({ start, back }: { start: (fd: FormData) => Promise<void>; back: string }) {
+  const t = useTranslations('admin.core')
+  return (
+    <form action={start} className="flex items-center gap-2">
+      <input type="hidden" name="_back" value={back} />
+      <input type="hidden" name="_new" value="1" />
+      <input name="_title" maxLength={120} aria-label={t('drafts.entity.namePlaceholder')} placeholder={t('drafts.entity.namePlaceholder')} className="control-sm w-40 min-w-0 rounded-md border border-border-secondary bg-surface px-2 text-xs" />
+      <button type="submit" className={btn}>
+        {t('drafts.entity.newDraft')}
+      </button>
+    </form>
+  )
+}
+
 /**
  * View-page list of an entity's open drafts. `start` is the start*Draft server action: with
  * _draft it opens that draft (read-only when someone else holds it), with _new=1 it starts another.
@@ -35,16 +50,7 @@ export default function EntityDrafts({
     <Card
       title={t('drafts.entity.title')}
       hint={drafts.length ? `${drafts.length}` : undefined}
-      action={
-        <form action={start} className="flex items-center gap-2">
-          <input type="hidden" name="_back" value={back} />
-          <input type="hidden" name="_new" value="1" />
-          <input name="_title" maxLength={120} placeholder={t('drafts.entity.namePlaceholder')} className="control-sm w-44 rounded-md border border-border-secondary bg-surface px-2 text-xs" />
-          <button type="submit" className={btn}>
-            {t('drafts.entity.newDraft')}
-          </button>
-        </form>
-      }
+      action={<NewDraftForm start={start} back={back} />}
     >
       {drafts.length === 0 ? (
         <p className="text-sm text-foreground-muted">{t('drafts.entity.empty', { noun })}</p>

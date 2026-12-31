@@ -232,11 +232,14 @@ const KEPT_BOX = 'max-md:!flex'
 const KEPT_SLOT = 'max-md:order-first max-md:flex max-md:min-h-control max-md:flex-auto max-md:flex-wrap max-md:items-center max-md:gap-1.5 max-md:only:mt-2'
 
 /** Tab bar with its actions (and any TabActionsPortal content, e.g. the period) at the end of the same line. The tabs
- * keep their full width: where both don't fit, the tabs stand on a line of their own under the actions. Wider than the
- * page, they scroll sideways (no scrollbar, edge fades show there is more; a mouse wheel scrolls them too).
+ * scroll sideways in what is left (no scrollbar, edge fades show there is more; a mouse wheel scrolls them too), the open
+ * one in view. Where the line can't hold all tabs beside the actions it is `data-tight`: the period becomes its short
+ * button, and only actions still wider than half the line put the tabs on a line of their own under them.
  * Phones: the tabs fill their own line and the actions take a line under them. */
 export function TabStrip({ selected, actions, children }: { selected: string; actions?: React.ReactNode; children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
+  const line = useRef<HTMLDivElement>(null)
+  const tools = useRef<HTMLDivElement>(null)
   const [edges, setEdges] = useState({ start: false, end: false })
   const n = React.Children.count(children)
   const slot = useContext(TabSlotCtx)
@@ -262,6 +265,36 @@ export function TabStrip({ selected, actions, children }: { selected: string; ac
     const el = ref.current
     if (el) setEdges({ start: scrolled(el) > 2, end: scrolled(el) + el.clientWidth < el.scrollWidth - 2 })
   }
+  const hasTools = !!(actions || slot)
+  useEffect(() => {
+    const el = line.current
+    if (!el || !tools.current || typeof ResizeObserver === 'undefined') return
+    // Set on the element, before the next paint: what arrives in the line (the period, a count) never shows in two places.
+    const fit = () => {
+      if (!ref.current || !tools.current) return
+      el.removeAttribute('data-tight')
+      const tabs = Array.from(ref.current.children).reduce((sum, tab) => sum + tab.getBoundingClientRect().width + 2, 0)
+      const need = Math.max(tabs, el.clientWidth / 4) + tools.current.getBoundingClientRect().width + 12
+      if (need > el.clientWidth) el.setAttribute('data-tight', '')
+    }
+    fit()
+    const arrived = new MutationObserver(fit)
+    arrived.observe(el, { childList: true, subtree: true, characterData: true })
+    let width = el.clientWidth
+    let frame = 0
+    const ro = new ResizeObserver(() => {
+      if (el.clientWidth === width) return
+      width = el.clientWidth
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(fit)
+    })
+    ro.observe(el)
+    return () => {
+      arrived.disconnect()
+      ro.disconnect()
+      cancelAnimationFrame(frame)
+    }
+  }, [hasTools])
   useEffect(() => {
     measure()
     const el = ref.current
@@ -295,8 +328,8 @@ export function TabStrip({ selected, actions, children }: { selected: string; ac
     if (t && typeof t.scrollIntoView === 'function') t.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [selected])
   return (
-    <div className="flex flex-wrap-reverse items-end justify-end gap-x-3 border-b border-border-default max-md:flex-wrap max-md:gap-x-2 max-md:border-b-0">
-      <div className="relative min-w-0 max-w-full flex-1 md:flex-[1_0_auto] max-md:basis-full max-md:border-b max-md:border-border-default">
+    <div ref={line} className="group/tabline flex flex-wrap-reverse items-end justify-end gap-x-3 border-b border-border-default max-md:flex-wrap max-md:gap-x-2 max-md:border-b-0">
+      <div className="relative min-w-0 max-w-full flex-1 md:min-w-[25%] md:group-data-[tight]/tabline:min-w-[50%] max-md:basis-full max-md:border-b max-md:border-border-default">
         <div
           ref={ref}
           onScroll={measure}
@@ -308,8 +341,8 @@ export function TabStrip({ selected, actions, children }: { selected: string; ac
         {edges.start && <div className="pointer-events-none absolute inset-y-0 start-0 w-8 bg-gradient-to-r rtl:bg-gradient-to-l from-surface-secondary to-transparent" />}
         {edges.end && <div className="pointer-events-none absolute inset-y-0 end-0 w-8 bg-gradient-to-l rtl:bg-gradient-to-r from-surface-secondary to-transparent" />}
       </div>
-      {(actions || slot) && (
-        <div data-tab-tools="" className={`ms-auto flex min-w-0 max-w-full shrink-0 flex-wrap items-center justify-end gap-1.5 pb-1.5 max-md:basis-full max-md:pb-0 max-md:pt-2 ${kept ? KEPT_BOX : ''}`}>
+      {hasTools && (
+        <div ref={tools} data-tab-tools="" className={`ms-auto flex min-w-0 max-w-full shrink-0 flex-wrap items-center justify-end gap-1.5 pb-1.5 max-md:basis-full max-md:pb-0 max-md:pt-2 ${kept ? KEPT_BOX : ''}`}>
           {actions}
           {slot && <span ref={slotRef} className={`contents ${kept ? KEPT_SLOT : ''}`} />}
         </div>

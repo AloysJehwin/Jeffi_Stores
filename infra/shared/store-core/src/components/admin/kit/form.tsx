@@ -18,8 +18,9 @@ import { lockSummary, type UseDraftLockResult } from '@/hooks/useDraftLock'
 // with the caller, so wrapping an existing form in these never changes what it posts.
 
 /** Control-size input (44px on phones, 32px from md), the one class every kit input uses. Textareas grow (globals.css unpins them). */
-export const fieldInputCls =
-  'field-md w-full border border-border-secondary bg-surface text-foreground placeholder:text-foreground-muted transition-colors hover:border-border-default focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent disabled:opacity-60'
+const fieldBoxCls =
+  'field-md border border-border-secondary bg-surface text-foreground placeholder:text-foreground-muted transition-colors hover:border-border-default focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent disabled:opacity-60'
+export const fieldInputCls = `${fieldBoxCls} w-full`
 
 export interface FormPageProps {
   header?: ReactNode
@@ -142,12 +143,15 @@ export function FormField({ label, htmlFor, hint, error, required, span, childre
 
 type InputProps = React.InputHTMLAttributes<HTMLInputElement>
 
+/** A width of its own (`w-24`) takes the place of the full width, which would win over it in the stylesheet. */
+const ownWidth = (className: string) => /(?:^|\s)w-/.test(className)
+
 export const TextInput = forwardRef<HTMLInputElement, InputProps>(function TextInput({ className = '', type = 'text', ...rest }, ref) {
-  return <input ref={ref} type={type} {...rest} className={`${fieldInputCls} ${className}`} />
+  return <input ref={ref} type={type} {...rest} className={`${ownWidth(className) ? fieldBoxCls : fieldInputCls} ${className}`} />
 })
 
 export const NumberInput = forwardRef<HTMLInputElement, InputProps>(function NumberInput({ className = '', ...rest }, ref) {
-  return <input ref={ref} type="number" inputMode="decimal" {...rest} className={`${fieldInputCls} tabular-nums ${className}`} />
+  return <input ref={ref} type="number" inputMode="decimal" {...rest} className={`${ownWidth(className) ? fieldBoxCls : fieldInputCls} tabular-nums ${className}`} />
 })
 
 /** Amount in the store's currency; the value stays whatever the caller posts (as typed), only the prefix is added. */

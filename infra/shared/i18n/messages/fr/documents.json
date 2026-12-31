@@ -382,6 +382,143 @@
     },
     "supplierCode": "Code fournisseur : {code}"
   },
+  "shipments": {
+    "title": "Expéditions",
+    "subtitle": "Ce que vous avez expédié pour cette commande. Une expédition peut être corrigée tant que nous ne l'avons pas reçue.",
+    "empty": "Rien n'a encore été expédié. Quand la marchandise part, indiquez le transport ci-dessous.",
+    "closed": "Cette commande est clôturée : aucune expédition ne peut plus être ajoutée ni modifiée.",
+    "allSent": "Chaque ligne de cette commande est en route.",
+    "saved": {
+      "added": "Merci. Votre expédition est enregistrée et nous sommes prévenus.",
+      "changed": "Votre correction est enregistrée.",
+      "cancelled": "L'expédition est annulée."
+    },
+    "form": {
+      "title": "Déclarer une expédition",
+      "editTitle": "Corriger l'expédition {seq}",
+      "intro": "Indiquez ce qui part maintenant. Plusieurs expéditions sont possibles jusqu'à ce que tout soit envoyé.",
+      "lines": "Contenu de cette expédition",
+      "left": "Reste à envoyer : {count} {unit}",
+      "qtyFor": "Quantité de {name}",
+      "vehicleHint": "Véhicule et chauffeur seulement si la marchandise part par la route avec un transporteur ou votre propre véhicule.",
+      "vehicleHintIndia": "Le numéro du véhicule et le chauffeur sont requis pour l'e-way bill quand la marchandise part par la route.",
+      "papers": "Documents",
+      "papersHint": "PDF ou photo, jusqu'à 5 Mo chacun.",
+      "cancelEdit": "Retour",
+      "saveEdit": "Enregistrer la correction",
+      "submit": "Enregistrer l'expédition"
+    },
+    "field": {
+      "mode": "Mode d'envoi",
+      "carrier_name": "Messagerie ou transporteur",
+      "tracking_number": "Numéro de suivi ou de LR",
+      "trackingHintIndia": "Numéro AWB, docket ou LR",
+      "tracking_url": "Lien de suivi",
+      "vehicle_number": "Immatriculation",
+      "driver_name": "Chauffeur",
+      "driver_phone": "Téléphone du chauffeur",
+      "eway_bill_no": "Numéro d'e-way bill",
+      "dispatched_on": "Expédié le",
+      "expected_on": "Attendu le",
+      "parcels": "Nombre de colis",
+      "weight_kg": "Poids (kg)",
+      "note": "Remarque"
+    },
+    "mode": {
+      "courier": "Messagerie",
+      "transporter": "Transporteur",
+      "own_vehicle": "Véhicule propre"
+    },
+    "doc": {
+      "invoice": "Facture",
+      "lr": "Copie de LR",
+      "ewaybill": "E-way bill",
+      "other": "Autre document"
+    },
+    "list": {
+      "title": "Expédition {seq}",
+      "correct": "Corriger",
+      "callOff": "Annuler",
+      "callOffConfirm": "Annuler cette expédition ?",
+      "callOffYes": "Oui, annuler"
+    },
+    "status": {
+      "created": "Expédié",
+      "picked_up": "Enlevé",
+      "in_transit": "En transit",
+      "out_for_delivery": "En cours de livraison",
+      "delivery_attempted": "Tentative de livraison",
+      "delivered": "Livré",
+      "rto_initiated": "Retour en cours",
+      "rto_in_transit": "Retour en cours",
+      "rto_out_for_return": "Retour en cours",
+      "rto_delivered": "Retourné",
+      "received": "Reçu",
+      "cancelled": "Annulé",
+      "late": "En retard"
+    },
+    "event": {
+      "created": "Expédition enregistrée",
+      "edited": "Corrigée",
+      "received": "Marchandise reçue",
+      "cancelled": "Annulée",
+      "late": "Date prévue dépassée",
+      "status": "Mise à jour du statut"
+    },
+    "errors": {
+      "invalid": "Veuillez vérifier ce champ.",
+      "tooLong": "C'est trop long.",
+      "badDate": "Veuillez choisir une date valide.",
+      "badUrl": "Veuillez saisir un lien commençant par https://.",
+      "badPhone": "Veuillez saisir un numéro de téléphone valide.",
+      "badEwayBill": "Un numéro d'e-way bill compte 12 chiffres.",
+      "badNumber": "Veuillez saisir un nombre supérieur à zéro.",
+      "pickMode": "Veuillez choisir le mode d'envoi.",
+      "carrierNeeded": "Veuillez indiquer la messagerie ou le transporteur.",
+      "vehicleNeeded": "Veuillez saisir l'immatriculation.",
+      "expectedBeforeDispatch": "La date prévue ne peut pas précéder la date d'expédition.",
+      "pickLines": "Veuillez indiquer la quantité d'au moins une ligne envoyée maintenant.",
+      "unknownLine": "Cette ligne ne figure pas sur la commande.",
+      "tooMany": "C'est plus que ce qu'il reste à envoyer d'une ligne.",
+      "notFound": "Cette expédition est introuvable.",
+      "orderClosed": "Cette commande est clôturée.",
+      "alreadyReceived": "Cette expédition a été reçue et ne peut plus être modifiée.",
+      "cancelled": "Cette expédition a été annulée.",
+      "pickStatus": "Veuillez choisir un statut.",
+      "emptyFile": "Le fichier est vide.",
+      "fileTooBig": "Un fichier peut faire jusqu'à 5 Mo.",
+      "fileType": "Seulement des PDF et des photos (JPEG, PNG, WebP).",
+      "tooManyFiles": "C'est plus de documents qu'une expédition ne peut en contenir.",
+      "tooManyShipments": "Cette commande a atteint sa limite de 30 envois.",
+      "uploadFailed": "L'expédition est enregistrée, mais un document n'a pas pu être conservé. Veuillez l'ajouter à nouveau."
+    },
+    "notice": {
+      "sent": {
+        "title": "{supplier} a expédié des marchandises pour {number}",
+        "body": "L'expédition {seq} du bon de commande {number} est en route."
+      },
+      "changed": {
+        "title": "{supplier} a modifié une expédition de {number}",
+        "body": "L'expédition {seq} du bon de commande {number} a été corrigée ou annulée."
+      },
+      "late": {
+        "title": "L'expédition {seq} de {number} est en retard",
+        "body": "{supplier} l'attendait le {date} ; elle n'est pas arrivée."
+      },
+      "delivered": {
+        "title": "L'expédition {seq} de {number} a été livrée",
+        "body": "Le transporteur la déclare livrée. Réceptionnez la marchandise pour l'ajouter au stock."
+      },
+      "attention": {
+        "title": "L'expédition {seq} de {number} demande votre attention",
+        "body": "Le transporteur signale un problème sur cette expédition de {supplier}."
+      }
+    },
+    "mail": {
+      "kicker": "Bon de commande",
+      "open": "Ouvrir le bon de commande"
+    }
+  },
   "platform": {
     "invoiceNote": "Payé en ligne via Razorpay (paiement {payment}). Merci d’avoir choisi Jeffi Commerce.",
     "placeOfSupply": "Lieu de fourniture : hors de l’Inde. Pays de destination : {country}.",

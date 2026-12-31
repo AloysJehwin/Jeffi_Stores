@@ -54,13 +54,12 @@ export interface DataCol<T> {
   className?: string
 }
 
-
 export interface BulkAction<T> {
   key: string
   label: string
   icon?: ReactNode
   danger?: boolean
-  confirm?: string
+  confirm?: string | ((rows: T[]) => string)
   scope?: string
   onRun: (rows: T[]) => void | Promise<void>
 }
@@ -111,6 +110,7 @@ export interface DataTableProps<T> {
   mobileCard?: (r: T) => ReactNode
   /** Without a `mobileCard`: build the card from the columns (first column heads it). */
   autoCards?: boolean
+  tickCards?: boolean // tick boxes beside a `mobileCard` too, when selectable
   /** Replace the mobile rendering entirely (an existing MobileList). A function gets the loaded rows. */
   mobile?: ReactNode | ((rows: T[]) => ReactNode)
   loading?: boolean
@@ -396,9 +396,9 @@ export function DataTable<T>(props: DataTableProps<T>) {
                 : (mobile ??
                   visible.map(r => {
                     const k = rowKey(r)
-                    return selectable && mobileCard === autoCard ? (
+                    return selectable && (mobileCard === autoCard || props.tickCards) ? (
                       <TickCard key={k} on={selected.has(k)} onToggle={() => toggleRow(k)}>
-                        <MobileCardRow r={r} render={mobileCard} />
+                        <MobileCardRow r={r} render={mobileCard!} />
                       </TickCard>
                     ) : (
                       <MobileCardRow key={k} r={r} render={mobileCard!} />

@@ -15,6 +15,7 @@ import { useConfirm } from '@/contexts/ConfirmContext'
 import DatePicker from '@/components/ui/DatePicker'
 import { ap } from '@/lib/shared/admin-path'
 import ShareMenu from '@/components/admin/share/ShareMenu'
+import { NumberExplainButton } from '@/components/admin/site-controls/numbering/NumberExplain'
 import { generateSerialNumber, generateLotNumber, generateSerialRun } from '@/lib/catalog/selling-unit'
 import CopySku from '@/components/ui/CopySku'
 import { useBarcodeScanner } from '@/hooks/useBarcodeScanner'
@@ -42,10 +43,12 @@ import { inputCls, labelCls, btnPrimary, btnSecondary, PAGE_SIZE } from '@/compo
 import { FormButton, FormFooter } from '@/components/admin/kit/form'
 import { DraftLockBanner, LockedFieldset } from '@/components/admin/kit/draft-lock'
 import { useDraftLock } from '@/hooks/useDraftLock'
+import { receiptToOpen, savedReceipt, type SavedReceipt } from './receive-draft'
 import { lockHeaders } from '@/lib/client/draft-lock-client'
 import { resnapshotPoReceiveSession } from './receive-actions'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import Ltr from '@/components/ui/Ltr'
+import POShipments from './POShipments'
 
 type T = ReturnType<typeof useTranslations>
 
@@ -213,7 +216,8 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
   const [viewPO, setViewPO] = useState<{ po: any; items: POItem[]; grns: any[] } | null>(null)
   // Abroad, a PO shows its tax only when it has some.
   const poTax = india || (!!viewPO && (parseFloat(viewPO.po.tax_amount || '0') > 0 || viewPO.items.some(it => parseFloat(it.tax_rate || '0') > 0)))
-  const [receiveMode, setReceiveMode] = useState<{ po: any } | null>(null)
+  type ShipmentRef = { id: string; seq: number; items: Array<{ po_item_id: string; quantity: number }> }
+  const [receiveMode, setReceiveMode] = useState<{ po: any; shipment?: ShipmentRef } | null>(null)
   // One receipt per PO belongs to the admin receiving it; others watch read-only.
   const receiveLock = useDraftLock({ resourceType: 'po_receive', resourceId: receiveMode?.po?.id ?? null })
   // Receive edit-session id — opened on modal open, closed on submit (save) or
@@ -318,6 +322,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
         manufacture_date: it.manufacture_date,
         location_id: it.location_id,
         serial_numbers: it.serial_numbers,
+        shipment_id: receiveMode.shipment?.id ?? null,
       }))
       try {
         localStorage.setItem(
@@ -472,7 +477,9 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
     if (whs.length === 1) setReceiveWarehouseId(cur => cur || whs[0].id)
   }
 
-  async function openReceive(id: string) {
+  // With a shipment, the form starts from what that shipment carries and the receipt is tied to it. A saved draft is
+  // resumed with the shipment it was tied to; one for something else is kept and opened instead, never overwritten.
+  async function openReceive(id: string, shipment?: ShipmentRef) {
     setDraftRestored(false)
     const res = await fetch(`/api/admin/inventory/po/${id}`)
     const json = await res.json()
@@ -492,7 +499,6 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
         serial_numbers: [] as string[],
       }
     })
-    setReceiveMode({ po: json.purchase_order })
     setReceiveWarehouseId('')
     void loadPlaces()
 
@@ -510,46 +516,50 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
       }
     } catch {}
 
-    // The server's draft (survives machine switches), unless this browser holds a newer one the server didn't get.
-    let savedHere = 0
+    const saved = await loadSavedReceipt(id)
+    const choice = receiptToOpen(saved, shipment?.id ?? null)
+    if (!saved || choice === 'fresh' || choice === 'shipment') {
+      const carried = new Map((shipment?.items ?? []).map(i => [i.po_item_id, i.quantity]))
+      setReceiveMode({ po: json.purchase_order, shipment })
+      setReceiveItems(shipment ? items.map((it: any) => ({ ...it, receive_qty: String(round3(carried.get(it.id) ?? 0)) })) : items)
+      setReceiveNotes('')
+      return
+    }
+    const tied = !saved.shipmentId ? undefined : saved.shipmentId === shipment?.id ? shipment : await openShipment(id, saved.shipmentId)
+    setReceiveMode({ po: json.purchase_order, shipment: tied })
+    setReceiveItems(items.map((it: any) => (saved.lines[it.id] ? { ...it, ...saved.lines[it.id] } : it)))
+    setReceiveNotes(saved.notes)
+    if (saved.warehouseId) setReceiveWarehouseId(saved.warehouseId)
+    setDraftRestored(true)
+    if (choice === 'savedKept') showToast(t('purchaseOrders.receive.earlierDraftKept'), 'info')
+  }
+
+  // The saved receipt: the server's (survives machine switches), unless this browser holds a newer one the server didn't get.
+  async function loadSavedReceipt(id: string): Promise<SavedReceipt | null> {
+    let local: any = null
     try {
-      savedHere = Number(JSON.parse(localStorage.getItem(`po_receive_draft:${id}`) ?? 'null')?.savedAt) || 0
+      local = JSON.parse(localStorage.getItem(`po_receive_draft:${id}`) ?? 'null')
     } catch {}
+    const savedHere = Number(local?.savedAt) || 0
     try {
       const dr = await fetch(`/api/admin/inventory/po/${id}/receive/draft`, { credentials: 'include' })
       if (dr.ok) {
-        const dj = await dr.json()
-        const newer = savedHere > (Date.parse(dj?.draft?.updated_at) || 0)
-        if (!newer && dj?.draft?.line_items && Array.isArray(dj.draft.line_items)) {
-          const byId: Record<string, any> = {}
-          for (const d of dj.draft.line_items as any[]) byId[d.id] = d
-          const merged = items.map((it: any) => (byId[it.id] ? { ...it, ...byId[it.id] } : it))
-          setReceiveItems(merged)
-          setReceiveNotes('')
-          setDraftRestored(true)
-          return
-        }
+        const d = (await dr.json())?.draft
+        if (Array.isArray(d?.line_items) && savedHere <= (Date.parse(d.updated_at) || 0)) return savedReceipt(d.line_items)
       }
     } catch {}
+    return local && Array.isArray(local.items) ? savedReceipt(local.items, local.notes || '', local.warehouse_id || null) : null
+  }
+
+  // The shipment a saved draft was tied to, while it is still open; else the draft goes on without one.
+  async function openShipment(poId: string, sid: string): Promise<ShipmentRef | undefined> {
     try {
-      const raw = localStorage.getItem(`po_receive_draft:${id}`)
-      if (raw) {
-        const draft = JSON.parse(raw)
-        if (draft && Array.isArray(draft.items)) {
-          // Merge saved per-item values by po_item_id onto the fresh item list.
-          const byId: Record<string, any> = {}
-          for (const d of draft.items) byId[d.id] = d
-          const merged = items.map((it: any) => (byId[it.id] ? { ...it, ...byId[it.id] } : it))
-          setReceiveItems(merged)
-          setReceiveNotes(draft.notes || '')
-          if (draft.warehouse_id) setReceiveWarehouseId(draft.warehouse_id)
-          setDraftRestored(true)
-          return
-        }
-      }
-    } catch {}
-    setReceiveItems(items)
-    setReceiveNotes('')
+      const r = await fetch(`/api/admin/inventory/po/${poId}/shipments`)
+      const s = ((await r.json())?.shipments ?? []).find((x: any) => x.id === sid && !x.received_at && !x.cancelled_at)
+      return s ? { id: s.id, seq: s.seq, items: (s.items ?? []).map((i: any) => ({ po_item_id: i.po_item_id, quantity: Number(i.quantity) })) } : undefined
+    } catch {
+      return undefined
+    }
   }
 
   // Cancel the receive: close the session (rolls back draft on the server) and
@@ -587,6 +597,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
       manufacture_date: it.manufacture_date,
       location_id: it.location_id,
       serial_numbers: it.serial_numbers,
+      shipment_id: receiveMode?.shipment?.id ?? null,
     }))
     try {
       localStorage.setItem(
@@ -711,6 +722,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
         items,
         notes: receiveNotes,
         ...(receiveWarehouseId ? { warehouse_id: receiveWarehouseId } : {}),
+        ...(receiveMode.shipment ? { shipment_id: receiveMode.shipment.id } : {}),
       }),
     })
     const json = await res.json()
@@ -819,7 +831,9 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
       <div className="space-y-5 max-md:space-y-4">
         <DetailHeader
           title={t('purchaseOrders.receive.title', { number: receiveMode.po.po_number })}
-          subtitle={t('purchaseOrders.receive.supplier', { name: receiveMode.po.supplier_name })}
+          subtitle={receiveMode.shipment
+            ? `${t('purchaseOrders.receive.supplier', { name: receiveMode.po.supplier_name })} · ${t('purchaseOrders.shipments.receivingAgainst', { seq: receiveMode.shipment.seq })}`
+            : t('purchaseOrders.receive.supplier', { name: receiveMode.po.supplier_name })}
           actions={
           <>
           {!receiveLock.readOnly && receiveItems.some(r => r.serialized) && (
@@ -1248,6 +1262,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
           secondary={[{ key: 'back', label: tc('actions.back'), icon: ChevronLeft, onClick: () => setViewPO(null) }]}
           actions={
           <>
+            <NumberExplainButton number={viewPO.po.po_number || ''} />
             <ShareMenu record={{ kind: 'purchase_order', id: viewPO.po.id }} title={viewPO.po.po_number} />
             {viewPO.po.view_token && (
               <a
@@ -1388,6 +1403,13 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
             </table>
           </div>
         </div>
+
+        <POShipments
+          poId={viewPO.po.id}
+          lines={viewPO.items.map(it => ({ id: it.id, name: [it.product_name, it.variant_name].filter(Boolean).join(' / '), unit: it.purchase_unit || poBaseUnitLabel(it, t) }))}
+          india={india}
+          onReceive={s => void openReceive(viewPO.po.id, s)}
+        />
 
         {/* Receipt history */}
         {viewPO.grns.length > 0 && (

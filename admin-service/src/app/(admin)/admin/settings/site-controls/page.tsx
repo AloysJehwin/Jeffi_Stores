@@ -24,6 +24,7 @@ import {
 import AbroadChannels from '@/components/admin/site-controls/AbroadChannels'
 import LogoUploader from '@/components/admin/site-controls/LogoUploader'
 import OrderFlowControls from '@/components/admin/site-controls/OrderFlowControls'
+import NumbersPanel from '@/components/admin/site-controls/numbering/NumbersPanel'
 import { countProductsWithoutStockSync } from '@/lib/orders/inventory'
 import { countRestorableStockSync } from '@/lib/catalog/stock-controls'
 import DeliverySettingsForm from '@/components/admin/DeliverySettingsForm'
@@ -397,11 +398,6 @@ export default async function SiteControlsPage({
                           ) : null
                         )
                       )}
-                      <TextControl
-                        settingKey="invoice_prefix"
-                        label={t('siteControls.legal.invoicePrefix')}
-                        initial={inv.invoice_prefix || 'JS'}
-                      />
                       <FullSpan>
                         <div className="flex items-center gap-3">
                           {inv.business_seal_url ? (
@@ -746,6 +742,11 @@ export default async function SiteControlsPage({
                   )}
                 </>
               ),
+            },
+            {
+              id: 'numbers',
+              label: t('siteControls.tabs.numbers'),
+              content: <NumbersPanel />,
             },
             ...(hasCrm
               ? [

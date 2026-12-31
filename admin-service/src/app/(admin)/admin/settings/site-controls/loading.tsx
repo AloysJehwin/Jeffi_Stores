@@ -4,7 +4,7 @@ import { addressFormat, postcodeLabel } from '@/lib/shared/address-formats'
 import { INDIA_REGION } from '@/lib/region/store-region'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 
-const TABS = ['store', 'payments', 'orders', 'notifications', 'customers', 'storefront', 'languages']
+const TABS = ['store', 'payments', 'orders', 'numbers', 'notifications', 'customers', 'storefront', 'languages']
 const IDENTITY = ['identity.favicon', 'identity.name', 'identity.email', 'identity.phone', 'identity.web', 'identity.accent', 'identity.tagline', 'identity.hours']
 const LEGAL = ['legalName', 'tradeName', 'gstin', 'address', 'city', 'pincode', 'state', 'stateCode', 'invoicePrefix', 'accountHolder', 'bankName', 'accountNumber', 'ifsc', 'branch']
 
@@ -30,7 +30,7 @@ export default async function Loading() {
               [ta(`addressFormat.region.${format.regionLabel}`)]
             : []
     )
-    legal = [t('siteControls.legal.legalName'), t('siteControls.legal.tradeName'), t('siteControls.abroad.taxId'), t('siteControls.abroad.registration'), t('siteControls.legal.address'), ...place, t('siteControls.legal.invoicePrefix')]
+    legal = [t('siteControls.legal.legalName'), t('siteControls.legal.tradeName'), t('siteControls.abroad.taxId'), t('siteControls.abroad.registration'), t('siteControls.legal.address'), ...place]
   }
   return (
     <PageLoading

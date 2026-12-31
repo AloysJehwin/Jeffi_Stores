@@ -33,7 +33,8 @@ spec:
   # No replicas: the HPA owns the count (never below 2: one restarting never stops the queue draining or the
   # cache answering).
   revisionHistoryLimit: 5
-  strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  # At least 2 pods (HPA): a release replaces one at a time, with no extra pod on the core.
+  strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 1, maxSurge: 0 } }
   selector: { matchLabels: { app: ai-gateway-service, jeffi.io/tenant: jeffi-stores } }
   template:
     metadata:

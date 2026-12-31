@@ -9,7 +9,7 @@ import { nameOf, saidBrief } from '../lead-facts'
 import { getProgramState } from '../program-state'
 import { isTestNumber, mayReach } from '../reach'
 import { getProgram } from '../programs/_registry'
-import { asLanguage, greeting, LINES, shopperGreeting, withRecordingNotice } from '../prompt'
+import { asLanguage, greeting, LINES, opensWithOffer, shopperGreeting, withRecordingNotice } from '../prompt'
 import { cutOffCall, hadAnsweredCall, loadCallContext, MAX_DURATION_S, previewLinkSent, readVoiceSettings, SILENCE_S, type CallSession } from '../session'
 import { InvalidTransitionError, transition } from '../state'
 import { isSuppressed } from '../suppress'
@@ -239,14 +239,14 @@ export async function buildVoiceSession(callId: string, now: Date = new Date()):
       scriptVersion: skill.ref,
       ...taskContext(skill, job),
       facts: shopper ? slots.facts : withoutPlace(slots.facts),
-      source: contact.source,
+      source: slots.source,
       aboutUs: attached?.aboutUs,
       instruction: attached?.outcomes?.length ? [slots.instruction, outcomesLine(attached.outcomes)].filter(Boolean).join('\n') : slots.instruction,
     }),
     // Nothing is recorded before the greeting, so an agent's own one announces the recording too.
     greeting: attached?.greeting ? withRecordingNotice(attached.greeting, language, attached.announced) : shopper
       ? shopperGreeting({ language, personaName, store: STORE_NAME, name: slots.owner?.trim().split(/\s+/)[0] ?? null, continuing, now })
-      : greeting({ language, personaName, business: slots.business, owner: slots.owner, continuing, called, cutOff: !!cutOff, opening: skill.skill.meta.opening === 'offer', sent: site.previewSent === true }),
+      : greeting({ language, personaName, business: slots.business, owner: slots.owner, continuing, called, cutOff: !!cutOff, opening: opensWithOffer(skill.skill.meta.opening, skill.skill.meta.name, contact.kind), sent: site.previewSent === true }),
     tools,
     ...(attached ? { maxToolCallsPerTurn: attached.maxToolCallsPerTurn } : {}),
     ...(speech ? { speech } : {}),

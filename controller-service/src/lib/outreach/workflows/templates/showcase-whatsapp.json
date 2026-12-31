@@ -332,6 +332,28 @@
           }
         },
         {
+          "id": "live_link",
+          "type": "showcase",
+          "label": "Send the live link",
+          "config": {
+            "resource": "site",
+            "operation": "send_link",
+            "link": "live"
+          },
+          "position": {
+            "x": 4144,
+            "y": 0
+          },
+          "settings": {
+            "retry": {
+              "maxAttempts": 3,
+              "delaySeconds": 120,
+              "backoff": "exponential"
+            },
+            "onError": "errorOutput"
+          }
+        },
+        {
           "id": "published",
           "type": "end",
           "label": "Published",
@@ -339,7 +361,7 @@
             "outcome": "published"
           },
           "position": {
-            "x": 4144,
+            "x": 4416,
             "y": 0
           }
         },
@@ -654,10 +676,10 @@
           "to": "person"
         },
         {
-          "id": "publish.ok>published",
+          "id": "publish.ok>live_link",
           "from": "publish",
           "fromPort": "out",
-          "to": "published"
+          "to": "live_link"
         },
         {
           "id": "publish.error>person",
@@ -736,6 +758,18 @@
           "from": "not_delivered",
           "fromPort": "error",
           "to": "person"
+        },
+        {
+          "id": "live_link.out>published",
+          "from": "live_link",
+          "fromPort": "out",
+          "to": "published"
+        },
+        {
+          "id": "live_link.error>published",
+          "from": "live_link",
+          "fromPort": "error",
+          "to": "published"
         }
       ],
       "groups": [

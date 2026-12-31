@@ -5,7 +5,8 @@ import { fetchJson, type InfiniteControl } from '@/components/admin/kit/infinite
 import { subscribeAdminEvents } from '@/lib/client/admin-events-client'
 import type { DraftLockView, DraftRequestsView } from '@/lib/client/draft-lock-client'
 
-export type DraftsScope = 'mine' | 'all' | 'unclaimed'
+/** `every` = held and unclaimed together (a list page's Drafts tab). */
+export type DraftsScope = 'mine' | 'all' | 'unclaimed' | 'every'
 
 export interface DraftListItem {
   resourceType: string
@@ -22,6 +23,12 @@ export interface DraftListItem {
   canClaim: boolean
   canTakeOver: boolean
   canDiscard: boolean
+  /** Edited entity (branch drafts) or the type's own ref; `changes` = fields the draft changed. */
+  ref?: string | null
+  changes?: number | null
+  /** How the row is published; null when it is finished in its own editor. */
+  publish?: { path: string; method: 'POST' | 'PATCH'; body?: Record<string, unknown> } | null
+  canPublish?: boolean
   /** The viewer's pending requests on this draft: asked of them (holder) and their own. */
   requests?: DraftRequestsView
 }
@@ -158,9 +165,10 @@ export function useDraftCounts(type: string) {
     try {
       const scopes: DraftsScope[] = ['mine', 'all', 'unclaimed']
       const res = await Promise.all(scopes.map(s => fetchJson<ListResponse>(`/api/admin/draft-locks?scope=${s}&type=${encodeURIComponent(type)}`)))
-      setCounts({ mine: res[0].total ?? 0, all: res[1].total ?? 0, unclaimed: res[2].total ?? 0 })
+      const [mine, all, unclaimed] = res.map(r => r.total ?? 0)
+      setCounts({ mine, all, unclaimed, every: all + unclaimed })
     } catch {
-      setCounts(c => c ?? { mine: 0, all: 0, unclaimed: 0 })
+      setCounts(c => c ?? { mine: 0, all: 0, unclaimed: 0, every: 0 })
     }
   }, [type])
 

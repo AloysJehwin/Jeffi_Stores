@@ -1,5 +1,5 @@
 // Which drafts can be locked, how to tell one exists, and who probably started it.
-// SQL params: existsSql/hintSql take $1 = resource id; labelSql takes $1 = uuid[];
+// SQL params: existsSql/hintSql take $1 = resource id; labelSql takes $1 = uuid[] (optional `changes`: fields the draft changed);
 // listSql returns every current draft of the type as (id, updated_at).
 
 export type DraftResourceType =
@@ -41,7 +41,8 @@ export interface DraftResourceDef {
 // Edit drafts are branches (their own id, several per entity); a never-published entity
 // (is_draft) is its own create-draft, locked by the entity id. `ref` carries the entity id.
 const branchSql = (draftTable: string, key: string, entity: string, nameCol: string) => ({
-  labelSql: `SELECT d.id, (e.${nameCol} || COALESCE(' · ' || NULLIF(d.title, ''), ''))::text AS label, d.${key}::text AS ref
+  labelSql: `SELECT d.id, (e.${nameCol} || COALESCE(' · ' || NULLIF(d.title, ''), ''))::text AS label, d.${key}::text AS ref,
+                    (SELECT count(*) FROM jsonb_object_keys(d.fields))::int AS changes
                FROM ${draftTable} d JOIN ${entity} e ON e.id = d.${key} WHERE d.id = ANY($1::uuid[])`,
   hintSql: `SELECT author_admin_id AS admin_id FROM ${draftTable} WHERE id = $1`,
 })
@@ -54,7 +55,7 @@ const catalogDraft = (draftTable: string, key: string, entity: string, nameCol: 
             UNION SELECT id, created_at FROM ${entity} WHERE is_draft
               AND NOT EXISTS (SELECT 1 FROM ${draftTable} d WHERE d.${key} = ${entity}.id)`,
   labelSql: `${branchSql(draftTable, key, entity, nameCol).labelSql}
-             UNION ALL SELECT id, ${nameCol}::text AS label, id::text AS ref FROM ${entity} WHERE id = ANY($1::uuid[])`,
+             UNION ALL SELECT id, ${nameCol}::text AS label, id::text AS ref, NULL::int AS changes FROM ${entity} WHERE id = ANY($1::uuid[])`,
   hintSql: branchSql(draftTable, key, entity, nameCol).hintSql,
   editHref: branchHref(path),
   writeScope,
@@ -128,10 +129,14 @@ export const DRAFT_RESOURCES: Record<DraftResourceType, DraftResourceDef> = {
     writeScope: 'invoices:write',
     readScope: 'invoices:read',
     existsSql: `SELECT 1 FROM orders WHERE id = $1 AND status = 'draft'`,
-    listSql: `SELECT id, updated_at FROM orders WHERE status = 'draft' AND source IS DISTINCT FROM 'cash_sale'`,
-    labelSql: `SELECT id, COALESCE(NULLIF(customer_name, ''), order_number)::text AS label, NULL::text AS ref
+    // Also the orders waiting for their invoice (as GET /api/admin/invoices/drafts): ref 'finalise', never locked.
+    listSql: `SELECT id, updated_at FROM orders o WHERE (o.status = 'draft' AND o.source IS DISTINCT FROM 'cash_sale')
+                 OR (o.status = 'confirmed' AND EXISTS (SELECT 1 FROM invoices i WHERE i.order_id = o.id AND i.status = 'draft'))
+                 OR (o.status = 'processing' AND o.source IN ('business', 'offline') AND o.invoice_number IS NULL)`,
+    labelSql: `SELECT id, COALESCE(NULLIF(customer_name, ''), order_number)::text AS label,
+                      CASE WHEN status = 'draft' THEN NULL ELSE 'finalise' END::text AS ref
                  FROM orders WHERE id = ANY($1::uuid[])`,
-    editHref: id => `/admin/invoices?view=edit&edit=${id}`,
+    editHref: (id, ref) => (ref === 'finalise' ? `/admin/orders/${id}/view` : `/admin/invoices?view=edit&edit=${id}`),
   },
   quotation: {
     label: 'Quotation',

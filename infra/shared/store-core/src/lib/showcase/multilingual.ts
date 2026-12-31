@@ -4,7 +4,7 @@ import { controlPlanePool } from '@/lib/tenant-registry/shared'
 import { aiChat } from '@/lib/shared/ai-client'
 import { collect, fieldKey, inPlace, isTranslatable, replaceFrom, walkDoc, type TextVisit } from '@/lib/site/translatable'
 import type { ShowcaseBusiness, ShowcaseContent, ShowcaseSite } from './types'
-import { cleanWords, tradeOf, WORD_KEYS, wordsView, type ShowcaseWords, type WordKey } from './words'
+import { cleanWords, freshReading, tradeOf, WORD_KEYS, wordsView, type ShowcaseWords, type WordKey } from './words'
 
 // The Multilingual add-on (a showcase_multilingual line per site, ₹99/month): the footer switcher and the page translated
 // into the visitor's language, both only while the line is paid on a running autopay subscription. Translations are
@@ -82,7 +82,7 @@ export function walkSiteTexts(site: TranslatableSite, visit: TextVisit): Transla
   // A page that shows <Words> is read in all of them, the starting ones too (its trade's texts and those made from the
   // business's details): translated into the copy's words, with the trade they came from, which the translated
   // profession and services could no longer tell.
-  const trade = c.words?.trade ?? tradeOf(b.profession, c.services)
+  const trade = c.words?.trade ?? tradeOf(b.profession, c.services, freshReading(c.words))
   const own = cleanWords(c.words)
   const shown = usesWords(site.page) ? wordsView(c.words, b, trade) : null
   const started: Partial<Record<WordKey, string>> = {}
