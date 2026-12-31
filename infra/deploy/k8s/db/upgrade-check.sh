@@ -3,6 +3,7 @@
 # every table, then this commit's own steps. The main database goes through release-db.sh --flagship while pages and
 # edits go on, a store's database through the fan-out's own code (upgrade-store.ts). Fails when a step fails, a page
 # fails or waits over 5 s, something is left to apply, or a migration can't run twice (a retry starts a file over).
+# What the release leaves different from the schema files (16-structure.sh) is named, not failed.
 # CI runs it on every pull request and before a release's approval, so a migration needs no mark on the pull request.
 # Usage: UPGRADE_PG=postgresql://<superuser>:<password>@127.0.0.1:<port>/postgres bash infra/deploy/k8s/db/upgrade-check.sh <live commit>
 # Needs an empty throwaway Postgres with pgvector (roles and databases are created in it), node_modules and python3.
@@ -41,7 +42,7 @@ run "$UPGRADE_PG" -c "CREATE ROLE postgres LOGIN SUPERUSER PASSWORD '$REHEARSAL_
 live_db jeffi_stores platform control-plane
 live_db upgrade_store tenant
 APP=$(url jeffi_stores)
-run "$APP" -c "CREATE TABLE upgrade_before AS SELECT filename FROM schema_migrations"
+run "$APP" -c "CREATE SCHEMA upgrade_check" -c "CREATE TABLE upgrade_check.before AS SELECT filename FROM schema_migrations" # not in public, which is compared
 
 PAGE="BEGIN; SELECT count(*) FROM public.products; SELECT count(*) FROM public.products p JOIN public.categories c ON c.id = p.category_id;
 SELECT count(*) FROM public.orders o LEFT JOIN public.order_items i ON i.order_id = o.id; COMMIT; SELECT pg_sleep(0.02);"
@@ -54,7 +55,7 @@ say "The main database: the release's own stage, with pages and edits going on"
 bash infra/deploy/k8s/db/release-db.sh --flagship --yes > "$W/stage.log" 2>&1 || { stop; grep -v NOTICE "$W/stage.log" | tail -40; fail "The database stage fails on a copy of what is live"; }
 stop
 plan=$(sed -nE 's/.*NOTICE: +([0-9]+) statement\(s\) applied.*/\1/p' "$W/stage.log" | awk '{ n += $1 } END { print n + 0 }')
-new=$(run "$APP" -c "SELECT count(*) FROM schema_migrations WHERE filename NOT IN (SELECT filename FROM upgrade_before)")
+new=$(run "$APP" -c "SELECT count(*) FROM schema_migrations WHERE filename NOT IN (SELECT filename FROM upgrade_check.before)")
 read -r visits slowest <<<"$(cat "$W"/visit-*.log | awk '/^Time:/ { n++; if ($2 + 0 > m) m = $2 + 0 } END { printf "%d %.1f", n, m / 1000 }')"
 echo "$plan schema statement(s) and $new migration(s) applied; $visits statements by pages and edits meanwhile, the slowest took $slowest s" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
 grep -hE '(^|: )(ERROR|FATAL):' "$W"/visit-*.log | sort | uniq -c > "$W/errors.txt" || true
@@ -62,8 +63,12 @@ grep -hE '(^|: )(ERROR|FATAL):' "$W"/visit-*.log | sort | uniq -c > "$W/errors.t
 awk "BEGIN { exit !($slowest <= 5) }" || fail "A page waited $slowest s for the database"
 ! grep '^Not applied' "$W/stage.log" || fail "The schema step left something out"
 
+# The copy started as the live version's files say, so each line here is a change no step brings to a database that exists.
+say "Left for a migration or manual.sql (a warning, not a failure)"
+cat "$OUT_DIR/structure.txt" 2>/dev/null || grep -h 'could not be compared' "$W/stage.log" || true
+
 say "The new migrations once more"
-run "$APP" -c "DELETE FROM schema_migrations WHERE filename NOT IN (SELECT filename FROM upgrade_before)"
+run "$APP" -c "DELETE FROM schema_migrations WHERE filename NOT IN (SELECT filename FROM upgrade_check.before)"
 DATABASE_URL=$APP RDS_HOST='' bash infra/deploy/run-migrations.sh > "$W/again.log" 2>&1 || { tail -20 "$W/again.log"; fail "A migration can't run twice: a retry starts a file over"; }
 echo "$new ran twice"
 

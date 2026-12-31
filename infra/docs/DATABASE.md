@@ -42,3 +42,19 @@ or control-plane table, and a tenant-set migration may not touch one (`controlle
 a data fix for a platform-only table goes in `<service>/database/platform-only/migrations/`.
 
 A file in a root `database/` folder is never loaded; the conventions check (`[db-root]`) refuses one.
+
+## Does a database match the files
+
+A release adds what is missing and leaves alone what exists: a changed column, key or index needs a migration too, and a
+foreign key, function or trigger needs `infra/deploy/k8s/db/manual.sql` or a migration. What was forgotten is named, one
+line per difference, grouped by service:
+
+```
+node infra/scripts/db-structure.mjs compare platform <url or file> <url of an empty database>      # the flagship
+node infra/scripts/db-structure.mjs compare tenant <url or file> <url of an empty database>        # a store's own database
+```
+
+It reads catalogs only, so a restored `pg_dump --schema-only` will do; `read <url>` writes that structure to a file, and
+`--links` prints the missing foreign keys as migration statements. The empty database gets our files and must be of the same
+major version. Every release ends with this comparison (`16-structure.sh`, warnings only), and so does `upgrade-check.sh` on
+a pull request: a line there is a change in the files that no step brings to a database that exists.

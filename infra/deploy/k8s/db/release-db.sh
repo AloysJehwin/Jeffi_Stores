@@ -4,7 +4,8 @@
 #   --flagship   jeffi_stores, the platform set: --schema is 10-platform-schema.sh (table ownership, the additive
 #                diff of every <service>/database/ and platform-only/), then the control-plane diff and its plan
 #                seed, 12-manual.sh (manual.sql: foreign keys, triggers) and 15-app-roles.sh (the jeffi_app and
-#                jeffi_scenario_reader roles and their grants); --migrations is every pending migrations/*.sql (schema_migrations).
+#                jeffi_scenario_reader roles and their grants); --migrations is every pending migrations/*.sql (schema_migrations),
+#                then 16-structure.sh names what still differs from the schema files (warnings only).
 #   --tenants    every store tenant's own database, the tenant set (40-tenant-fanout.sh): the desired-state
 #                fan-out and the tenant migrations, run in a one-off Job from the release's controller image
 #                (local-<image sha of HEAD>; CI's Images stage or release.sh --build-only pushes it first).
@@ -70,6 +71,8 @@ if $FLAGSHIP; then
       RDS_HOST=$RDS_HOST RDS_PORT=5432 RDS_CONNECT_HOST=127.0.0.1 RDS_CONNECT_PORT=$PORT RDS_USER=app_user RDS_DB=jeffi_stores \
         bash "$REPO/infra/deploy/run-migrations.sh" ${flag[@]+"${flag[@]}"}
     fi
+    # Reads only, and never holds a release up.
+    bash "$REPO/infra/deploy/k8s/db/16-structure.sh" || echo "${GITHUB_ACTIONS:+::warning::}The database's structure could not be compared with the schema files (above); the release goes on." >&2
   fi
 fi
 
