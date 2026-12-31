@@ -437,7 +437,7 @@ jobs:
         run: npm run check:sql
       - name: The release's database steps get past live traffic
         if: matrix.app == fromJSON(needs.init.outputs.apidb)[0]
-        run: APPLY_PLAN_DB="$DATABASE_URL" node --test infra/deploy/k8s/db/release-db.test.mjs infra/deploy/k8s/db/functions.test.mjs
+        run: APPLY_PLAN_DB="$DATABASE_URL" node --test infra/deploy/k8s/db/release-db.test.mjs infra/deploy/k8s/db/functions.test.mjs infra/scripts/db-structure.test.mjs
       - name: Seed test fixtures
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f infra/scripts/seed-test-db.sql
       - run: npm run test:db -- --project ${{ matrix.app }} --passWithNoTests
@@ -646,7 +646,7 @@ jobs:
       - name: Every scheduled job starts once, and no script leaves two starters or none
         run: node --test infra/deploy/cron-runner.test.mjs infra/deploy/k8s/bootstrap/cron-scripts.test.mjs
       - name: The managed Postgres scripts pick the right tier, roots and target, and the move's dry runs change nothing
-        run: node --test infra/deploy/azure/postgres/apply.test.mjs infra/deploy/k8s/db/target.test.mjs infra/deploy/k8s/db/release-db.test.mjs infra/deploy/k8s/db/functions.test.mjs infra/deploy/azure/pg-managed/pg-managed.test.mjs
+        run: node --test infra/deploy/azure/postgres/apply.test.mjs infra/deploy/k8s/db/target.test.mjs infra/deploy/k8s/db/release-db.test.mjs infra/deploy/k8s/db/functions.test.mjs infra/scripts/db-structure.test.mjs infra/deploy/azure/pg-managed/pg-managed.test.mjs
       - name: A merged Jeffi-ERP contribution joins the open promotion, and races and conflicts lose nothing
         run: node --test infra/oss/tests/*.test.mjs
       - name: One code map per unit, published on code-maps, and never committed

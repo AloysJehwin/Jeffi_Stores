@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const m = vi.hoisted(() => ({ query: vi.fn(), record: vi.fn(), leftFiles: vi.fn(async () => 0) }))
+const m = vi.hoisted(() => ({ query: vi.fn(), record: vi.fn(), leftFiles: vi.fn(async () => 0), lostCalls: vi.fn(async () => 0) }))
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: m.query }) }))
 vi.mock('@controller/lib/outreach/events', () => ({ recordEvent: m.record }))
 vi.mock('@controller/lib/outreach/reply-files', () => ({ eraseLeftFiles: m.leftFiles }))
+vi.mock('@controller/lib/outreach/lost-calls', () => ({ eraseLostCalls: m.lostCalls }))
 
 import { cleanupWorkflowData, getGlobalSettings, updateGlobalSettings } from '@controller/lib/outreach/workflows/retention'
 

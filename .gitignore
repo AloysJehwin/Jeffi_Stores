@@ -67,6 +67,10 @@ next-env.d.ts
 !/infra/scripts/db-split-by-service.mjs
 !/infra/scripts/team-access-secret.sh
 !/infra/scripts/db-ownership-evidence.mjs
+# Where a database differs from the schema files (every release runs it: infra/deploy/k8s/db/16-structure.sh).
+!/infra/scripts/db-structure.mjs
+!/infra/scripts/db-structure.sql
+!/infra/scripts/db-structure.test.mjs
 # DB-backed API test tier: the jeffi_test bootstrap + seed (CI api-db-tests job runs the seed).
 !/infra/scripts/setup-test-db.sh
 !/infra/scripts/seed-test-db.sql
