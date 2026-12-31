@@ -83,6 +83,7 @@ const invoiceLine = (draft: boolean) =>
       buy_unit: z.string().trim().max(20).nullish(),
       unit: z.string().trim().nullish(),
       buy_mode: z.string().nullish(),
+      /** The form's id of the line: order_items.id for one the invoice already has. */
       temp_id: z.string().nullish(),
       is_custom: z.boolean().nullish(),
     })

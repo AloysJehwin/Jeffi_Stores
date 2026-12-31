@@ -26,6 +26,7 @@ import {
   type Shortfall,
 } from '../../lib/invoice-line-items'
 import { announceLock, assertHolder, draftLockResponse, epochFrom, lockNewDraft } from '../../lib/draft-locks'
+import { LineInUseError, writeLines } from '../../lib/saved-lines'
 import { getStoreRegion } from '../../lib/store-region'
 import { zonedToday } from '@jeffi/i18n'
 
@@ -160,52 +161,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       }
       if (billTo !== undefined) await writeOrderBilling(client, id, billTo ? billingOf(billTo, region) : null)
 
-      await client.query(`DELETE FROM order_items WHERE order_id = $1`, [id])
-
-      const savedItemIds: { product_id: string | null; variant_id: string | null; order_item_id: string }[] = []
-      for (const item of processedItems) {
-        const inserted = await client.query<{ id: string }>(
-          `INSERT INTO order_items (
-            order_id, product_id, product_name, product_sku, variant_id, sub_variant_id, variant_name, sub_variant_name,
-            hsn_code, gst_rate, quantity, buy_unit, sold_unit, sold_unit_factor, base_quantity,
-            unit_price, mrp, discount_pct, discount_amount, total_price,
-            taxable_amount, cgst_amount, sgst_amount, igst_amount, tax_amount
-          ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25) RETURNING id`,
-          [
-            id,
-            item.product_id,
-            item.product_name,
-            item.product_sku,
-            item.variant_id,
-            item.sub_variant_id,
-            item.variant_name,
-            item.sub_variant_name ?? null,
-            item.hsn_code,
-            item.gst_rate,
-            item.quantity,
-            item.buy_unit,
-            item.sold_unit,
-            item.sold_unit_factor ?? null,
-            item.base_quantity ?? null,
-            item.unit_price,
-            item.mrp,
-            item.discount_pct,
-            item.discount_amount,
-            item.total_price,
-            item.taxable_amount,
-            item.cgst_amount,
-            item.sgst_amount,
-            item.igst_amount,
-            item.tax_amount,
-          ]
-        )
-        savedItemIds.push({
-          product_id: item.product_id,
-          variant_id: item.variant_id ?? null,
-          order_item_id: inserted.rows[0].id,
-        })
-      }
-
+      const savedItemIds = await writeLines(client, id, processedItems)
       await bookStockCorrection(client, id, held)
       const total = (await taxOrderRows(client, id, region, true))?.total_amount ?? totalAmount
       await client.query(OPEN_PAYMENT_FOLLOWS, [id])
@@ -247,6 +203,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   } catch (err: any) {
     const locked = draftLockResponse(err)
     if (locked) return locked
+    if (err instanceof LineInUseError) return NextResponse.json({ error: err.message }, { status: 409 })
     const short = stockCorrectionRefusal(err)
     if (short) return NextResponse.json(short, { status: 409 })
     console.error(`[admin/invoices/${(await params).id} PATCH] failed`, err)
