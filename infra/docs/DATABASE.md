@@ -62,7 +62,7 @@ a pull request: a line there is a change in the files that no step brings to a d
 
 A foreign key for a table with rows comes in two releases: `NOT VALID` first (new rows only, a short lock), then `VALIDATE`,
 which reads the old rows. The `2026-12-31_links_*` migrations bring the main database the ones it never got. A
-`migrations/held/` folder is not loaded; moving a file one folder up puts it in the next release. Waiting there:
-`links_held_paid_things`, `links_orphans` and then `links_validate`, all three for the release after the links. A release
-changes the database before the apps, so a link that relies on new code comes one release after that code: the first of the
-three needs invoice edits that keep their order lines (`document-service/src/lib/saved-lines.ts`).
+`migrations/held/` folder is not loaded; moving a file one folder up puts it in the next release, as `links_held_paid_things`,
+`links_orphans` and `links_validate` came one release after the links. A release changes the database before the apps, so a
+link that relies on new code comes one release after that code: the first of the three needed invoice edits that keep their
+order lines (`document-service/src/lib/saved-lines.ts`).
