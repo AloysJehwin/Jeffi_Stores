@@ -46,6 +46,8 @@ describe('OrderProfitCard', () => {
     const popup = within(screen.getByRole('dialog', { name: 'Profit per product' }))
     expect(popup.getByRole('rowheader', { name: 'Profit' }).closest('tr')!.textContent).toMatch(/1,000\.00/)
     expect(popup.queryByText(/Add a buying price|No buying price yet/)).toBeNull()
+    expect(popup.getByRole('rowheader', { name: 'Cost of goods' }).closest('tr')!.textContent).not.toContain('-')
+    expect(popup.getByText('Made by us').closest('li')!.textContent).toBe('Made by us')
   })
 
   it('opens a pop-up that works out each product, for one piece and for all of them', async () => {
