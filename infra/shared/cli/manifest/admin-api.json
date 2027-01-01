@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "1ee3a0aece6b67e2102cff180d653627fb5b4a7329b92c0ca707bd2eb6897986",
+ "manifestHash": "cb3e768ff5a0aa9179b55968fa60ddeaebc8a4c3eb0ae3be5cfd8043b009e55f",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -73904,6 +73904,32 @@
    "command": "platform numbers delete"
   },
   {
+   "id": "platform POST /api/admin/ecom/{tenantId}/payout-account",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/{tenantId}/payout-account",
+   "gatewayPath": "/v1/platform/ecom/{tenantId}/payout-account",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/[tenantId]/payout-account/route.ts",
+   "pathParams": [
+    {
+     "name": "tenantId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": "admin",
+   "body": null,
+   "noBody": true,
+   "summary": "Platform admin: set up a store's Razorpay Route account again (account, stakeholder, bank) after a part failed at approval. Safe to repeat; only for an approved application of a store in India.",
+   "command": "platform payout-account create"
+  },
+  {
    "id": "platform POST /api/admin/ecom/{tenantId}/reconcile-settlements",
    "host": "platform",
    "method": "POST",
@@ -76348,6 +76374,26 @@
    "bodyContentType": "application/json",
    "summary": "Clouds & nodes → Provisioning: put a failed job back in the queue at the step it failed on (or an earlier one), keeping what it already built. Controller owner, fresh step-up, audited. Only the store's latest job.",
    "command": "platform infrastructure-jobs retry"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/infrastructure/setup-check",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/infrastructure/setup-check",
+   "gatewayPath": "/v1/platform/ecom/infrastructure/setup-check",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/infrastructure/setup-check/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Clouds & nodes → Provisioning: whether a new store could be set up now. Only reads and asks (an AWS dry run).",
+   "command": "platform infrastructure setup-check"
   },
   {
    "id": "platform GET /api/admin/ecom/instances/insights",

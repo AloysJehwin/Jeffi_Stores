@@ -297,6 +297,18 @@ describe('setup_delhivery', () => {
     expect(p?.created_resources?.delhiveryPickup).toMatch(/error: dupe name/)
   })
 
+  it('still makes the first warehouse when the courier account can\'t be read', async () => {
+    reg.getTenantWarehouse.mockResolvedValue({ sellerPhone: '9876543210', originPincode: '600001', pickupLocation: 'WH1' })
+    adminPool.tenantAdminPool.mockResolvedValue({ end: vi.fn().mockResolvedValue(undefined) })
+    whSeed.seedDefaultWarehouse.mockResolvedValue('created')
+    delhivery.createDelhiveryPickupLocation.mockRejectedValueOnce(new Error('delhivery is not connected'))
+    const { advanceProvisioningJob } = await import('@controller/lib/provisioning/steps')
+    await advanceProvisioningJob(job({ step: 'setup_delhivery', created_resources: { endpoint: 'ep' } }), new StubProvisioningProvider(0))
+    expect(whSeed.seedDefaultWarehouse).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ name: 'WH1', delhiveryName: null }))
+    const p = patches().find(x => x.step === 'configure_dns')
+    expect(p?.created_resources).toMatchObject({ delhiveryPickup: 'error: delhivery is not connected', defaultWarehouse: 'created' })
+  })
+
   it('outside India seeds the default warehouse and registers no Delhivery pickup', async () => {
     // Only the region read (tenant-region.ts) sees a country; every other control-plane query stays empty.
     const query = vi.fn(async (sql: string) => ({ rows: sql.startsWith('SELECT country') ? [{ country: 'DE' }] : [] }))

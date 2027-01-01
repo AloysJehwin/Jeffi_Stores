@@ -645,6 +645,46 @@
       "offerAbroad": "Discount (5%)"
     },
     "home": {
+      "v4": {
+        "answer": {
+          "more": "More answers",
+          "none": "We have no ready answer to that here. The help page has more, and you can write to us from there."
+        },
+        "flow": {
+          "stock": "Stock updated on every channel",
+          "label": "Label printed, pickup booked",
+          "paid": "Order #{number} paid",
+          "button": "Try it in the demo store",
+          "title": "One order, all the way"
+        },
+        "preview": {
+          "button": "Make this my store",
+          "title": "Your store, under your name"
+        },
+        "demoGate": "Sign in to try the demo",
+        "signIn": {
+          "body": "Your account is free, and we keep what you typed.",
+          "title": "Sign in to go on"
+        },
+        "cards": {
+          "apis": "WhatsApp, SMS & email APIs",
+          "price": "Plans & prices",
+          "demo": "Try the demo store",
+          "showcase": "Business website",
+          "store": "Online store"
+        },
+        "chips": {
+          "cost": "How much does it cost?",
+          "salon": "A website for my salon",
+          "clothes": "Sell clothes online"
+        },
+        "ask": {
+          "send": "Send",
+          "placeholder": "Tell us what you sell: “handmade sarees from Madurai”",
+          "label": "Tell us what you sell, or ask a question"
+        },
+        "rail": "Start here"
+      },
       "heroLine1": "Sell anything.",
       "heroLine2": "We run the store.",
       "heroBody": "A complete online store on your own subdomain — storefront, admin, payments, delivery and GST, built in.",
@@ -714,13 +754,13 @@
           "languagesTitle": "{count, plural, one {{count} language} other {{count} languages}}",
           "languagesText": "Your store, its admin and this site, in the language each person picks.",
           "demoTitle": "Try it before you pay",
-          "demoText": "Click through a demo store and its admin on this page. No sign-up.",
+          "demoText": "Click through a demo store and its admin on this page. Signing in is free.",
           "demoLink": "Open the demo"
         },
         "demo": {
           "eyebrow": "Try it",
           "title": "A store and its admin, ready to click through",
-          "body": "A working demo on this page: the storefront your customers see and the admin you run it from. Nothing to install, no sign-up."
+          "body": "A working demo on this page: the storefront your customers see and the admin you run it from. Nothing to install, and signing in is free."
         }
       }
     },
@@ -977,6 +1017,9 @@
       "enterprise": "Large servers from the start and priority support."
     },
     "rows": {
+      "apiAccess": "API access for your tools",
+      "home": "Home with the day’s alerts, figures & shortcuts",
+      "reviews": "Product reviews",
       "fullStorefront": "Full storefront (catalogue, cart, checkout)",
       "wishlist": "Wishlist & product compare",
       "cod": "Cash on delivery",
@@ -996,14 +1039,14 @@
       "shelving": "Warehouse shelving",
       "gst": "GST compliance & filing",
       "reports": "Financial reports & payouts",
-      "coupons": "Coupons & reviews",
+      "coupons": "Coupons & offers",
       "mailer": "Email mailer & campaigns",
       "traffic": "Traffic analytics",
       "adsReporting": "Google Ads reporting",
       "adsCampaigns": "Google Ads campaign management",
-      "assistant": "AI admin assistant",
+      "assistant": "AI assistant on Home: ask, and it does the work",
       "b2b": "B2B partner portal & RFQs",
-      "activity": "Activity log & API access for your tools",
+      "activity": "Activity log",
       "siteBuilder": "Site builder & store controls",
       "marketplaces": "Selling on Amazon, Flipkart, Myntra & AJIO",
       "drive": "Media drive",

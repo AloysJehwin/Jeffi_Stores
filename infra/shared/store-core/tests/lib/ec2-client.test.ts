@@ -61,6 +61,31 @@ describe('ec2-client', () => {
     delete process.env.TENANT_APP_KEY_NAME
   })
 
+  describe('asking before a launch', () => {
+    const args = { name: 'n', instanceType: 't4g.small', imageId: 'ami-1', securityGroupId: 'sg-1', userData: 'x', iamProfile: 'p' } as any
+
+    it('takes the "would have succeeded" answer as yes, and anything else as the obstacle', async () => {
+      const fetchMock = vi.fn().mockResolvedValue(res(412, '<Code>DryRunOperation</Code><Message>Request would have succeeded</Message>'))
+      vi.stubGlobal('fetch', fetchMock)
+      const { dryRunInstance } = await import('@/lib/shared/ec2-client')
+      await dryRunInstance(args)
+      expect(String(fetchMock.mock.calls[0][1].body)).toContain('DryRun=true')
+      fetchMock.mockResolvedValue(res(403, '<Code>UnauthorizedOperation</Code>'))
+      await expect(dryRunInstance(args)).rejects.toThrow(/UnauthorizedOperation/)
+    })
+
+    it('picks the newest server image and a group by its name', async () => {
+      const item = (id: string, at: string) => `<item><imageId>${id}</imageId><name>al2023-ami-2023.9-kernel-6.1-arm64</name><creationDate>${at}</creationDate></item>`
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(res(200, `<imagesSet>${item('ami-old', '2026-10-01T00:00:00.000Z')}${item('ami-new', '2026-12-01T00:00:00.000Z')}</imagesSet>`)))
+      const { newestNodeImage, securityGroupByName } = await import('@/lib/shared/ec2-client')
+      expect(await newestNodeImage()).toBe('ami-new')
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(res(200, '<securityGroupInfo><item><groupId>sg-9</groupId></item></securityGroupInfo>')))
+      expect(await securityGroupByName('jeffi-k8s-node')).toBe('sg-9')
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(res(200, '<securityGroupInfo/>')))
+      expect(await securityGroupByName('jeffi-k8s-node')).toBeNull()
+    })
+  })
+
   // ── ec2() error handling (via a public wrapper) ────────────────────────────
   describe('ec2() request/error handling', () => {
     it('throws with status + body slice when the API returns non-2xx', async () => {

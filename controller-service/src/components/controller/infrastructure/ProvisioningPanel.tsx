@@ -17,6 +17,7 @@ import { PipelineView } from '@controller/components/admin/ecom/pipeline/Pipelin
 import type { InfraSummary, QueueJob } from '@controller/lib/infrastructure/load'
 import { FlagshipBadge } from '@controller/components/admin/ecom/cells'
 import { ago } from './format'
+import SetupCheckCard from './SetupCheckCard'
 
 type Filter = 'active' | 'failed' | 'all'
 
@@ -167,6 +168,7 @@ export default function ProvisioningPanel({ jobs, flagship = null }: { jobs: Que
 
   return (
     <div className="space-y-4">
+      <SetupCheckCard />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SegmentedControl<Filter>
           ariaLabel={t('infrastructure.jobs.filterLabel')}

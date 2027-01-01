@@ -8337,6 +8337,11 @@
     }
   },
   "home": {
+    "locked": {
+      "see": "Tarife ansehen",
+      "higher": "Fragen Sie in eigenen Worten, und er erledigt es. In einem höheren Tarif enthalten.",
+      "from": "Fragen Sie in eigenen Worten, und er erledigt es. Ab dem Tarif {plan} enthalten."
+    },
     "greeting": {
       "morning": "Guten Morgen, {name}",
       "afternoon": "Guten Tag, {name}",

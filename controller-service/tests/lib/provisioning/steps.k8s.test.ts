@@ -39,6 +39,8 @@ const ec2 = vi.hoisted(() => ({
   attachVolume: vi.fn().mockResolvedValue(undefined),
 }))
 vi.mock('@/lib/shared/ec2-client', () => ec2)
+const launch = vi.hoisted(() => ({ assertServerLaunch: vi.fn() }))
+vi.mock('@controller/lib/provisioning/launch-check', () => launch)
 const http = vi.hoisted(() => ({ internalRequest: vi.fn() }))
 vi.mock('@/lib/shared/internal-http', () => http)
 vi.mock('@/lib/auth/plan-gate', () => ({ getTenantPlan: vi.fn(async () => ({ plan: 'basic', scopes: new Set(['orders:read', 'merchant_sync:read']) })) }))
@@ -137,6 +139,15 @@ describe('preflight (k8s)', () => {
     expect(await advanceProvisioningJob(job() as any, new StubProvisioningProvider(0))).toBe('pending')
     // A Basic store's database is on its own server: the pinned pipeline goes there first.
     expect(reg.updateProvisioningJob.mock.calls.some(c => c[1].step === 'launch_server')).toBe(true)
+  })
+
+  it('asks AWS for the store\'s server first, and stops there when it would be refused', async () => {
+    process.env.PROVISIONING_PROVIDER = 'aws'
+    launch.assertServerLaunch.mockRejectedValueOnce(new Error("preflight: the store's server can't be launched: UnauthorizedOperation"))
+    const { advanceProvisioningJob } = await import('@controller/lib/provisioning/steps')
+    expect(await advanceProvisioningJob(job() as any, new StubProvisioningProvider(0))).toBe('failed')
+    expect(launch.assertServerLaunch).toHaveBeenCalledTimes(1)
+    expect(reg.updateProvisioningJob.mock.calls.some(c => c[1].step === 'launch_server')).toBe(false)
   })
 
   describe('the AI design the owner saved', () => {
