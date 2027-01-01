@@ -321,7 +321,7 @@ describe('ChannelProducts', () => {
 
   it('gives all ticked products one number, and keeps the ticks when that is refused', async () => {
     let refuse = true
-    const fetch = withStock('own', (u, init) => (refuse ? res({ error: 'Not now' }, false, 409) : posted(u, init)) as ReturnType<typeof posted>)
+    const fetch = withStock('own', (u, init) => (refuse ? res({ error: 'Not now' }, false) : posted(u, init)) as ReturnType<typeof posted>)
     render(<ChannelProducts channel="amazon" tab="products" />)
     await screen.findByText('Drill')
     for (const box of screen.getAllByRole('checkbox', { name: 'Select row' }).slice(0, 2)) fireEvent.click(box)

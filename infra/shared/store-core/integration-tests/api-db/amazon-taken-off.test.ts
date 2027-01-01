@@ -134,7 +134,8 @@ describe.skipIf(!API_DB_ENABLED)('products taken off Amazon (real DB)', () => {
     await setting('amazon_stock_push', 'true')
     await setListed('amazon', { productIds: [plain] }, false, actor)
     await pushAmazonStock()
-    expect(quantities()).toEqual([[sku('PLAIN'), 0]])
+    // The option still listed shows our count too, although its product keeps no stock by orders.
+    expect(quantities()).toEqual([[sku('M'), 5], [sku('PLAIN'), 0]])
     amazon.patch.mockClear()
     await setListed('amazon', { productIds: [plain] }, true, actor)
     await pushAmazonStock()
