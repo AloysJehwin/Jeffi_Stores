@@ -1,8 +1,386 @@
 [
-  {"name": "j01-analysis", "path": "/products/00000000-0000-4000-9000-000000001301/analytics", "do": [{"wait": 5000}, {"shot": "top"}, {"tap": "90 days"}, {"wait": 4000}, {"shot": "90-days"}]},
-  {"name": "j01-analysis-desk-1280", "path": "/products/00000000-0000-4000-9000-000000001301/analytics", "do": [{"wait": 5000}, {"shot": "top"}, {"tap": "90 days"}, {"wait": 4000}, {"shot": "90-days"}]},
-  {"name": "j01-analysis-options-desk-1280", "path": "/products/00000000-0000-4000-9000-000000001302/analytics", "do": [{"wait": 5000}, {"shot": "options"}]},
-  {"name": "j01-analysis-options", "path": "/products/00000000-0000-4000-9000-000000001302/analytics", "do": [{"wait": 5000}, {"shot": "options"}]},
-  {"name": "j01-analysis-empty", "path": "/products/00000000-0000-4000-9000-000000001206/analytics", "do": [{"wait": 5000}, {"shot": "empty"}]},
-  {"name": "j01-prices-desk-1280", "path": "/products/00000000-0000-4000-9000-000000001301/view", "do": [{"wait": 4000}, {"tap": "Edit"}, {"wait": 900}, {"tap": "Create Draft & Edit"}, {"wait": 9000}, {"tap": "Pricing & stock"}, {"wait": 2500}, {"to": "css=h3:has-text(\"Price history\")"}, {"wait": 500}, {"shot": "history"}, {"tap": "All changes"}, {"wait": 700}, {"shot": "changes"}]}
+ {
+  "name": "j02-analysis",
+  "path": "/products/00000000-0000-4000-9000-000000001301/analytics",
+  "do": [
+   {
+    "wait": 5000
+   },
+   {
+    "tap": "90d"
+   },
+   {
+    "wait": 4000
+   },
+   {
+    "to": "css=:text-is(\"Price and sales\")"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "price-sales"
+   },
+   {
+    "to": "css=:text-is(\"Stock lasts\")"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "profit"
+   },
+   {
+    "to": "css=:text-is(\"What each price change did\")"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "effects"
+   },
+   {
+    "to": "css=:text-is(\"Margin over time\")"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "margin"
+   },
+   {
+    "to": "css=:text-is(\"Price history\")"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "history"
+   },
+   {
+    "to": "css=:text-is(\"Sold of what was there\")"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "stock"
+   },
+   {
+    "to": "css=:text-is(\"From view to order\")"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "visits"
+   },
+   {
+    "to": "css=:text-is(\"Recent Buyers\")"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "buyers"
+   }
+  ]
+ },
+ {
+  "name": "j02-product",
+  "path": "/products/00000000-0000-4000-9000-000000001301/view",
+  "do": [
+   {
+    "wait": 4500
+   },
+   {
+    "shot": "first"
+   },
+   {
+    "tap": "Next image"
+   },
+   {
+    "wait": 400
+   },
+   {
+    "shot": "second"
+   },
+   {
+    "tap": "Image 3"
+   },
+   {
+    "wait": 400
+   },
+   {
+    "shot": "third"
+   }
+  ]
+ },
+ {
+  "name": "j02-product-options",
+  "path": "/products/00000000-0000-4000-9000-000000001302/view",
+  "do": [
+   {
+    "wait": 4500
+   },
+   {
+    "shot": "options"
+   }
+  ]
+ },
+ {
+  "name": "j02-controls",
+  "path": "/controls",
+  "do": [
+   {
+    "wait": 4000
+   },
+   {
+    "shot": "products"
+   },
+   {
+    "tap": "Categories"
+   },
+   {
+    "wait": 2500
+   },
+   {
+    "shot": "categories"
+   }
+  ]
+ },
+ {
+  "name": "j02-analysis-desk-1280",
+  "path": "/products/00000000-0000-4000-9000-000000001301/analytics",
+  "do": [
+   {
+    "wait": 5000
+   },
+   {
+    "tap": "90d"
+   },
+   {
+    "wait": 4000
+   },
+   {
+    "to": "css=:text-is(\"Price and sales\")"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "price-sales"
+   },
+   {
+    "to": "css=:text-is(\"Stock lasts\")"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "profit"
+   },
+   {
+    "to": "css=:text-is(\"What each price change did\")"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "effects"
+   },
+   {
+    "to": "css=:text-is(\"Margin over time\")"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "margin"
+   },
+   {
+    "to": "css=:text-is(\"Price history\")"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "history"
+   },
+   {
+    "to": "css=:text-is(\"Sold of what was there\")"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "stock"
+   },
+   {
+    "to": "css=:text-is(\"From view to order\")"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "visits"
+   },
+   {
+    "to": "css=:text-is(\"Recent Buyers\")"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "buyers"
+   }
+  ]
+ },
+ {
+  "name": "j02-product-desk-1280",
+  "path": "/products/00000000-0000-4000-9000-000000001301/view",
+  "do": [
+   {
+    "wait": 4500
+   },
+   {
+    "shot": "first"
+   },
+   {
+    "tap": "Next image"
+   },
+   {
+    "wait": 400
+   },
+   {
+    "shot": "second"
+   },
+   {
+    "tap": "Image 3"
+   },
+   {
+    "wait": 400
+   },
+   {
+    "shot": "third"
+   }
+  ]
+ },
+ {
+  "name": "j02-product-options-desk-1280",
+  "path": "/products/00000000-0000-4000-9000-000000001302/view",
+  "do": [
+   {
+    "wait": 4500
+   },
+   {
+    "shot": "options"
+   }
+  ]
+ },
+ {
+  "name": "j02-controls-desk-1280",
+  "path": "/controls",
+  "do": [
+   {
+    "wait": 4000
+   },
+   {
+    "shot": "products"
+   },
+   {
+    "tap": "Categories"
+   },
+   {
+    "wait": 2500
+   },
+   {
+    "shot": "categories"
+   }
+  ]
+ },
+ {
+  "name": "j02-product-none-desk-1280",
+  "path": "/products/00000000-0000-4000-9000-000000001206/view",
+  "do": [
+   {
+    "wait": 4500
+   },
+   {
+    "shot": "none"
+   }
+  ]
+ },
+ {
+  "name": "j02-analysis-options-desk-1280",
+  "path": "/products/00000000-0000-4000-9000-000000001302/analytics",
+  "do": [
+   {
+    "wait": 5000
+   },
+   {
+    "to": "css=:text-is(\"Price and sales\")"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "options-price"
+   },
+   {
+    "to": "css=:text-is(\"Variant Breakdown\")"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "options-table"
+   }
+  ]
+ },
+ {
+  "name": "j02-prices-desk-1280",
+  "path": "/products/00000000-0000-4000-9000-000000001301/view",
+  "do": [
+   {
+    "wait": 4000
+   },
+   {
+    "tap": "Edit"
+   },
+   {
+    "wait": 900
+   },
+   {
+    "tap": "Create Draft & Edit"
+   },
+   {
+    "wait": 9000
+   },
+   {
+    "tap": "Pricing & stock"
+   },
+   {
+    "wait": 2500
+   },
+   {
+    "to": "css=h3:has-text(\"Price history\")"
+   },
+   {
+    "tap": "css=tr:has-text(\"Discount\")"
+   },
+   {
+    "wait": 900
+   },
+   {
+    "to": "css=:text-is(\"Changed by\")"
+   },
+   {
+    "wait": 400
+   },
+   {
+    "shot": "versions"
+   }
+  ]
+ }
 ]

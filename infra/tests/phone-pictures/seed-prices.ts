@@ -18,6 +18,16 @@ export default async function seedPrices({ add, id, ago, r2 }: Helpers) {
     product(DRILL, 'TEST-DRILL-18V', 'Test Cordless Drill 18 V, Two Batteries', 4602, 5900, 22, 2980),
     product(BITS, 'TEST-BITS', 'Test Masonry Drill Bit', 118, 147.5, 20, 0, { has_variants: true }),
   ])
+  // Square, wide and tall: the frame holds each of them.
+  const drawn = (w: number, h: number, fill: string) =>
+    `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${w} ${h}'%3E%3Crect width='${w}' height='${h}' fill='%23${fill}'/%3E%3Ccircle cx='${w / 2}' cy='${h / 2}' r='90' fill='%23fff'/%3E%3C/svg%3E`
+  const picture = (n: number, p: number, k: number, url: string): Row => ({ id: id(n), product_id: id(p), image_url: url, file_name: `test-${n}.svg`, mime_type: 'image/svg+xml', display_order: k, is_primary: k === 0 })
+  await add('product_images', [
+    picture(1790, DRILL, 0, drawn(400, 400, 'f59e0b')),
+    picture(1791, DRILL, 1, drawn(600, 300, '0ea5e9')),
+    picture(1792, DRILL, 2, drawn(300, 600, '10b981')),
+    picture(1793, BITS, 0, drawn(400, 400, '64748b')),
+  ])
   await add('product_variants', [
     { id: id(BITS_6), product_id: id(BITS), sku: 'TEST-BITS-6', variant_name: '6 mm', price: 118, price_ex_gst: 100, mrp: 147.5, mrp_ex_gst: 125, discount_pct: 20, cost_price: 58, inventory_quantity: 120, stock_status: 'In Stock', is_active: true },
     { id: id(BITS_8), product_id: id(BITS), sku: 'TEST-BITS-8', variant_name: '8 mm', price: 141.6, price_ex_gst: 120, mrp: 177, mrp_ex_gst: 150, discount_pct: 20, cost_price: 71, inventory_quantity: 80, stock_status: 'In Stock', is_active: true },
