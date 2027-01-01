@@ -24,6 +24,8 @@
     "copySku": "SKU {sku} ஐ நகலெடு"
   },
   "media": {
+    "next": "அடுத்த படம்",
+    "previous": "முந்தைய படம்",
     "kind": {
       "image": "படம்",
       "video": "வீடியோ",

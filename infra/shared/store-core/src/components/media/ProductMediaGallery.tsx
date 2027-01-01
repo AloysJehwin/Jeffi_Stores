@@ -3,18 +3,22 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import MediaItemView, { KIND_LABEL, MediaThumb } from './MediaItemView'
+import PictureSlides from './PictureSlides'
 import type { ProductMediaItem } from '@/lib/catalog/product-media-shared'
 
-/** Stage + thumbnail strip over any mix of kinds. Documents are left to DocumentList. */
+/** Stage + thumbnail strip over any mix of kinds; with `slides`, arrows and dots on the stage instead of the strip.
+ * Documents are left to DocumentList. */
 export default function ProductMediaGallery({
   items,
   ar = false,
   aspect = 'aspect-square',
+  slides = false,
   emptyNode = null,
 }: {
   items: ProductMediaItem[]
   ar?: boolean
   aspect?: string
+  slides?: boolean
   emptyNode?: React.ReactNode
 }) {
   const t = useTranslations('ui.media')
@@ -26,6 +30,21 @@ export default function ProductMediaGallery({
   const key = shown.map(m => m.id).join(',')
   useEffect(() => setSel(0), [key])
   if (shown.length === 0) return <>{emptyNode}</>
+  if (slides) {
+    return (
+      <PictureSlides
+        key={key}
+        className={aspect}
+        slides={shown.map((m, i) => ({
+          key: m.id,
+          label: t('itemLabel', { kind: kindLabel(m.kind), number: i + 1 }),
+          node: <MediaItemView m={m} ar={ar} />,
+          caption: m.kind === 'audio' ? null : m.caption,
+          own: m.kind !== 'image',
+        }))}
+      />
+    )
+  }
   const cur = shown[Math.min(sel, shown.length - 1)]
   return (
     <div className="space-y-3">

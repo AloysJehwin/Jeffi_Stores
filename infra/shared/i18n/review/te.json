@@ -40376,6 +40376,8 @@
   "ui.media.product": "claude (session translation)",
   "ui.media.spinLabel": "claude (session translation)",
   "ui.media.viewInYourSpace": "claude (session translation)",
+  "ui.media.previous": "claude (session translation)",
+  "ui.media.next": "claude (session translation)",
   "ui.orderAddress.addNew": "claude (session translation)",
   "ui.orderAddress.change": "claude (session translation)",
   "ui.orderAddress.current": "claude (session translation)",

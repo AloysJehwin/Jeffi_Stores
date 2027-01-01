@@ -24,6 +24,8 @@
     "copySku": "SKU {sku} ನಕಲಿಸಿ"
   },
   "media": {
+    "next": "ಮುಂದಿನ ಚಿತ್ರ",
+    "previous": "ಹಿಂದಿನ ಚಿತ್ರ",
     "kind": {
       "image": "ಚಿತ್ರ",
       "video": "ವೀಡಿಯೊ",

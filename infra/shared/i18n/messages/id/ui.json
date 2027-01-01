@@ -24,6 +24,8 @@
     "copySku": "Salin SKU {sku}"
   },
   "media": {
+    "next": "Gambar berikutnya",
+    "previous": "Gambar sebelumnya",
     "kind": {
       "image": "Gambar",
       "video": "Video",

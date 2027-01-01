@@ -24,6 +24,8 @@
     "copySku": "SKU {sku} kopieren"
   },
   "media": {
+    "next": "Nächstes Bild",
+    "previous": "Vorheriges Bild",
     "kind": {
       "image": "Bild",
       "video": "Video",

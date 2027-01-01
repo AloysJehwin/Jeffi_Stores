@@ -2,9 +2,9 @@
 
 import { useId } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { AlertTriangle, TrendingDown, TrendingUp } from 'lucide-react'
+import { AlertTriangle } from 'lucide-react'
 import { formatList } from '@jeffi/i18n'
-import { changeStr } from '@/components/admin/kit/format'
+import { DeltaMark } from '@/components/admin/kit/delta-mark'
 import { colorOf, seriesDelta } from '@/lib/dashboards/format'
 import type { AlertRule, CatalogMeta, Format, NumberLook, ResultSeries, WidgetConfig } from '@/lib/dashboards/types'
 import { TONE_COLOR, hitRule } from './card-look'
@@ -110,23 +110,12 @@ export function MoreValues({ series, colors, num, delta = true }: { series: Resu
             <span className="min-w-0 break-words text-foreground-muted">{name(s)}</span>
             <span className="inline-flex shrink-0 items-center gap-1 font-semibold tabular-nums text-foreground" style={colors?.[i] ? { color: colorOf(colors[i], i) } : undefined}>
               {valueText(s.total, s.format, num)}
-              {d != null && <Arrow d={d} better={s.better} />}
+              {d != null && <DeltaMark d={d} invert={s.better === 'down'} className="gap-0.5 font-normal" />}
             </span>
           </li>
         )
       })}
     </ul>
-  )
-}
-
-function Arrow({ d, better }: { d: number; better: 'up' | 'down' }) {
-  const good = better === 'down' ? d < 0 : d > 0
-  const Icon = d >= 0 ? TrendingUp : TrendingDown
-  return (
-    <span className={`inline-flex items-center gap-0.5 font-normal ${good ? 'text-green-600 dark:text-green-400' : 'text-red-500'}`}>
-      <Icon className="h-3 w-3" aria-hidden />
-      {changeStr(d * 100)}
-    </span>
   )
 }
 
