@@ -11,13 +11,40 @@ import { PricePart } from './_components/PricePart'
 import { TrafficCard } from './_components/TrafficCard'
 import { BuyerRow, ReferrerRow, VariantTable } from './_components/rows'
 import { useProductAnalytics } from './_components/useProductAnalytics'
-import type { AnalyticsData } from './_components/analytics'
+import { granularityFor, type AnalyticsData } from './_components/analytics'
 
 export default function ProductAnalyticsClient({ productId, initial }: { productId: string; initial: AnalyticsData }) {
   const t = useTranslations('admin.commerce')
   const { data, days, loading, changeRange, pickItem } = useProductAnalytics(productId, initial)
   // Changed cards follow the picked days (not the product).
   const cardPeriod = useDaysPeriod(days)
+
+  // How long the list of days beside them is decides where these cards stand, so that both columns are about as high.
+  const short = data.days <= 7
+  const long = data.days > 14 && granularityFor(data.days) === 'daily'
+  const referrers = (
+    <PreviewCard
+      title={t('products.analytics.topReferrers')}
+      rows={data.referrers}
+      empty={t('products.analytics.noReferrers')}
+      summary={t('products.analytics.sourcesSummary', { count: data.referrers.length, days })}
+      preview={(rows, more) => (
+        <div className="space-y-2.5">
+          {rows.map(r => (
+            <ReferrerRow key={r.referrer} r={r} />
+          ))}
+          {more}
+        </div>
+      )}
+      full={rows => (
+        <div className="space-y-2.5 py-1">
+          {rows.map(r => (
+            <ReferrerRow key={r.referrer} r={r} />
+          ))}
+        </div>
+      )}
+    />
+  )
 
   return (
     <div className="space-y-5 max-md:space-y-4">
@@ -47,35 +74,17 @@ export default function ProductAnalyticsClient({ productId, initial }: { product
       <GroupLabel title={t('products.analytics.groups.visits')} />
       {/* Both columns end on one line: the last card of the shorter one takes what is left. */}
       <div className="grid grid-cols-1 gap-5 max-md:gap-4 lg:grid-cols-3">
-        <div className="flex min-w-0 flex-col lg:col-span-2 [&>:last-child]:grow">
+        <div className="flex min-w-0 flex-col gap-5 max-md:gap-4 lg:col-span-2 [&>:last-child]:grow">
           <TrafficCard key={data.days} series={data.timeSeries} period={cardPeriod} />
+          {short && referrers}
         </div>
         <div className="flex min-w-0 flex-col gap-5 max-md:gap-4 [&>:last-child]:grow">
           <FunnelCard totals={data.totals} period={cardPeriod} />
-          <PreviewCard
-            title={t('products.analytics.topReferrers')}
-            rows={data.referrers}
-            empty={t('products.analytics.noReferrers')}
-            summary={t('products.analytics.sourcesSummary', { count: data.referrers.length, days })}
-            preview={(rows, more) => (
-              <div className="space-y-2.5">
-                {rows.map(r => (
-                  <ReferrerRow key={r.referrer} r={r} />
-                ))}
-                {more}
-              </div>
-            )}
-            full={rows => (
-              <div className="space-y-2.5 py-1">
-                {rows.map(r => (
-                  <ReferrerRow key={r.referrer} r={r} />
-                ))}
-              </div>
-            )}
-          />
+          {!short && referrers}
           <PreviewCard
             title={t('products.analytics.recentBuyers')}
             rows={data.recentBuyers}
+            shown={long ? 10 : undefined}
             empty={t('products.analytics.noBuyers')}
             summary={t('products.analytics.ordersSummary', { count: data.recentBuyers.length, days })}
             preview={(rows, more) => (
