@@ -415,9 +415,6 @@ CREATE TRIGGER trg_price_versions_sub_variants_upd AFTER UPDATE ON public.produc
 CREATE TRIGGER trg_price_versions_suppliers_ins AFTER INSERT ON public.product_suppliers REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions();
 CREATE TRIGGER trg_price_versions_suppliers_upd AFTER UPDATE ON public.product_suppliers REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions('unit_cost,list_price,discount_pct,gst_inclusive,currency,is_active,effective_date');
 CREATE TRIGGER trg_price_versions_suppliers_del AFTER DELETE ON public.product_suppliers REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions();
-CREATE TRIGGER trg_price_versions_units_ins AFTER INSERT ON public.product_units REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions();
-CREATE TRIGGER trg_price_versions_units_upd AFTER UPDATE ON public.product_units REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions('price_override,unit,factor');
-CREATE TRIGGER trg_price_versions_units_del AFTER DELETE ON public.product_units REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions();
 CREATE TRIGGER trg_price_versions_services_ins AFTER INSERT ON public.product_addons REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions();
 CREATE TRIGGER trg_price_versions_services_upd AFTER UPDATE ON public.product_addons REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions('price,gst_rate,gst_from_product');
 CREATE TRIGGER trg_price_versions_services_del AFTER DELETE ON public.product_addons REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions();

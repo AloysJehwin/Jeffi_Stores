@@ -690,7 +690,6 @@
         "supplier_cost": "Buying price",
         "supplier_list": "Supplier's list price",
         "supplier_discount": "Supplier's discount",
-        "unit": "Unit price",
         "service": "Service price",
         "subscription": "Subscription price",
         "channel": "Sales channel price"

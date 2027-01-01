@@ -1042,10 +1042,6 @@ CREATE FUNCTION public.current_prices(p_products uuid[]) RETURNS TABLE(product_i
         ('supplier_discount', CASE WHEN b.list_price > 0 THEN b.discount_pct END, NULL),
         ('supplier_cost', b.cost, b.cost)) AS k(kind, value, ex_tax)
     UNION ALL
-    SELECT DISTINCT ON (u.product_id, u.variant_id, u.sub_variant_id, lower(u.unit), u.factor)
-           u.product_id, COALESCE(u.variant_id, s.variant_id), u.sub_variant_id, 'unit', lower(u.unit) || ':' || trim_scale(u.factor), COALESCE(NULLIF(u.display_label, ''), u.unit), u.price_override, u.price_override / p.g, NULL
-      FROM p JOIN public.product_units u ON u.product_id = p.id LEFT JOIN public.product_sub_variants s ON s.id = u.sub_variant_id
-    UNION ALL
     SELECT a.product_id, NULL, NULL, 'service', a.id::text, a.name, a.price, a.price / (1 + COALESCE(CASE WHEN a.gst_from_product THEN p.gst_percentage ELSE a.gst_rate END, 0) / 100.0), NULL
       FROM p JOIN public.product_addons a ON a.product_id = p.id
     UNION ALL
@@ -1096,7 +1092,7 @@ BEGIN
       FROM today t LEFT JOIN last l ON l.item = t.item AND l.kind = t.kind AND l.scope = t.scope
      WHERE t.value IS DISTINCT FROM l.value
     UNION ALL
-    -- The supplier, unit, service or channel is gone: its price ends. Items deleted in this statement take their versions along.
+    -- The supplier, service or channel is gone: its price ends. Items deleted in this statement take their versions along.
     SELECT l.product_id, l.variant_id, l.sub_variant_id, l.kind, l.scope, l.scope_name, NULL, NULL, l.currency
       FROM last l
      WHERE l.value IS NOT NULL

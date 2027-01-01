@@ -690,7 +690,6 @@
         "supplier_cost": "Prix d’achat",
         "supplier_list": "Prix catalogue du fournisseur",
         "supplier_discount": "Remise du fournisseur",
-        "unit": "Prix de l’unité de vente",
         "service": "Prix du service",
         "subscription": "Prix de l’abonnement",
         "channel": "Prix sur le canal de vente"

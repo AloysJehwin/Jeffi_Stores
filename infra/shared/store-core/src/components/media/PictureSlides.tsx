@@ -47,7 +47,7 @@ export default function PictureSlides({ slides, className = 'aspect-square' }: {
         role="group"
         aria-roledescription="carousel"
         aria-label={cur.label}
-        className={`relative touch-pan-y overflow-hidden rounded-xl border border-border-default bg-surface-secondary ${className}`}
+        className={`relative touch-pan-y overflow-hidden rounded-xl border border-border-default bg-surface-elevated ${className}`}
         {...(many && { onKeyDown: onKey, onTouchStart: (e: TouchEvent) => void (from.current = cur.own ? null : e.touches[0].clientX), onTouchEnd })}
       >
         <div key={cur.key} className={`absolute inset-x-0 top-0 ${many && cur.own ? 'bottom-8' : 'bottom-0'}`}>

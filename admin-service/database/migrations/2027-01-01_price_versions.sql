@@ -60,10 +60,6 @@ CREATE OR REPLACE FUNCTION public.current_prices(p_products uuid[]) RETURNS TABL
         ('supplier_discount', CASE WHEN b.list_price > 0 THEN b.discount_pct END, NULL),
         ('supplier_cost', b.cost, b.cost)) AS k(kind, value, ex_tax)
     UNION ALL
-    SELECT DISTINCT ON (u.product_id, u.variant_id, u.sub_variant_id, lower(u.unit), u.factor)
-           u.product_id, COALESCE(u.variant_id, s.variant_id), u.sub_variant_id, 'unit', lower(u.unit) || ':' || trim_scale(u.factor), COALESCE(NULLIF(u.display_label, ''), u.unit), u.price_override, u.price_override / p.g, NULL
-      FROM p JOIN public.product_units u ON u.product_id = p.id LEFT JOIN public.product_sub_variants s ON s.id = u.sub_variant_id
-    UNION ALL
     SELECT a.product_id, NULL, NULL, 'service', a.id::text, a.name, a.price, a.price / (1 + COALESCE(CASE WHEN a.gst_from_product THEN p.gst_percentage ELSE a.gst_rate END, 0) / 100.0), NULL
       FROM p JOIN public.product_addons a ON a.product_id = p.id
     UNION ALL
@@ -110,7 +106,7 @@ BEGIN
       FROM today t LEFT JOIN last l ON l.item = t.item AND l.kind = t.kind AND l.scope = t.scope
      WHERE t.value IS DISTINCT FROM l.value
     UNION ALL
-    -- The supplier, unit, service or channel is gone: its price ends. Items deleted in this statement take their versions along.
+    -- The supplier, service or channel is gone: its price ends. Items deleted in this statement take their versions along.
     SELECT l.product_id, l.variant_id, l.sub_variant_id, l.kind, l.scope, l.scope_name, NULL, NULL, l.currency
       FROM last l
      WHERE l.value IS NOT NULL
@@ -167,12 +163,6 @@ DROP TRIGGER IF EXISTS trg_price_versions_suppliers_upd ON public.product_suppli
 CREATE TRIGGER trg_price_versions_suppliers_upd AFTER UPDATE ON public.product_suppliers REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions('unit_cost,list_price,discount_pct,gst_inclusive,currency,is_active,effective_date');
 DROP TRIGGER IF EXISTS trg_price_versions_suppliers_del ON public.product_suppliers;
 CREATE TRIGGER trg_price_versions_suppliers_del AFTER DELETE ON public.product_suppliers REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions();
-DROP TRIGGER IF EXISTS trg_price_versions_units_ins ON public.product_units;
-CREATE TRIGGER trg_price_versions_units_ins AFTER INSERT ON public.product_units REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions();
-DROP TRIGGER IF EXISTS trg_price_versions_units_upd ON public.product_units;
-CREATE TRIGGER trg_price_versions_units_upd AFTER UPDATE ON public.product_units REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions('price_override,unit,factor');
-DROP TRIGGER IF EXISTS trg_price_versions_units_del ON public.product_units;
-CREATE TRIGGER trg_price_versions_units_del AFTER DELETE ON public.product_units REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions();
 DROP TRIGGER IF EXISTS trg_price_versions_services_ins ON public.product_addons;
 CREATE TRIGGER trg_price_versions_services_ins AFTER INSERT ON public.product_addons REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions();
 DROP TRIGGER IF EXISTS trg_price_versions_services_upd ON public.product_addons;

@@ -1,7 +1,7 @@
 // Every version of every price of a product (table price_versions), as the admin reads it. Safe for the browser.
 
 /** The prices an item has. The last seven belong to somebody or something: `scope` says whom (supplier id, 'pack:20', service id, channel, interval). */
-export const PRICE_KINDS = ['selling', 'mrp', 'discount', 'cost', 'supplier_cost', 'supplier_list', 'supplier_discount', 'unit', 'service', 'subscription', 'channel'] as const
+export const PRICE_KINDS = ['selling', 'mrp', 'discount', 'cost', 'supplier_cost', 'supplier_list', 'supplier_discount', 'service', 'subscription', 'channel'] as const
 export type PriceKind = (typeof PRICE_KINDS)[number]
 /** A percentage, not money. */
 export const isPercent = (k: PriceKind) => k === 'discount' || k === 'supplier_discount'

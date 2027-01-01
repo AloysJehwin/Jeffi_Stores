@@ -65,6 +65,8 @@ describe('scaleOf', () => {
   it('has round steps around the prices, and all of them on it', () => {
     expect(scaleOf([100, 120], false)).toEqual({ base: 90, step: 10 })
     expect(scaleOf([100, 60], true)).toEqual({ base: 0, step: 25 })
+    // From nothing up, the lines fill the chart rather than its lower half.
+    expect(scaleOf([4050, 2840], true)).toEqual({ base: 0, step: 1500 })
     for (const values of [[99], [0.4, 0.55], [149_999, 89_500], [1001, 1003], [5]]) {
       const { base, step } = scaleOf(values, false)
       expect(base).toBeLessThanOrEqual(Math.min(...values))

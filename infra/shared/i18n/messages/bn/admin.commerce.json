@@ -510,7 +510,6 @@
         "supplier_cost": "কেনার দাম",
         "supplier_list": "সরবরাহকারীর তালিকা মূল্য",
         "supplier_discount": "সরবরাহকারীর ছাড়",
-        "unit": "এককের দাম",
         "service": "পরিষেবার দাম",
         "subscription": "সাবস্ক্রিপশনের দাম",
         "channel": "বিক্রয় চ্যানেলের দাম"
