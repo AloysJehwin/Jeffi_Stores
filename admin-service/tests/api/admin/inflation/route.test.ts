@@ -185,6 +185,15 @@ describe('GET /api/admin/inflation', () => {
     expect(data.preview[0].variants[0].projected.mrp_ex_gst).toBe(52.5)
   })
 
+  it("previews a size from its own price, not from the product's discount", async () => {
+    mockAuth.mockResolvedValue(admin as any)
+    mockHasScope.mockReturnValue(true)
+    mockQueryMany.mockResolvedValue(sampleProductWithVariants as any)
+
+    const data = await (await GET(makeGet({ category_id: 'cat-1', percentage: '10' }))).json()
+    expect(data.preview[0].variants[0].projected).toEqual({ mrp_ex_gst: 55, mrp: 64.9, price_ex_gst: 44, base_price: 51.92 })
+  })
+
   it('returns empty preview when no products found', async () => {
     mockAuth.mockResolvedValue(admin as any)
     mockHasScope.mockReturnValue(true)
@@ -328,6 +337,31 @@ describe('POST /api/admin/inflation', () => {
     expect(res.status).toBe(200)
     const data = await res.json()
     expect(data.success).toBe(true)
+  })
+
+  it('raises sizes and sub-sizes from their own prices and logs both, so an undo puts both back', async () => {
+    mockAuth.mockResolvedValue(admin as any)
+    mockHasScope.mockReturnValue(true)
+    mockParseBody.mockReturnValue({ ok: true, data: { percentage: 10, categoryId: 'cat-1' } } as any)
+    mockQueryMany.mockResolvedValue(sampleProducts as any)
+    const size = { mrp_ex_gst: '50', mrp: '59', price_ex_gst: '50', price: '59', discount_pct: '35', product_discount_pct: '20', gst_percentage: '18' }
+    const sub = { mrp_ex_gst: '10', mrp: '11.80', price_ex_gst: '6', price: '7.08', discount_pct: '0', product_discount_pct: '20', gst_percentage: '18' }
+    const query = vi.fn(async (sql: string, _params?: any[]) => ({
+      rows: sql.includes('product_sub_variants psv')
+        ? [{ id: 's1', variant_id: 'v1', sub_variant_name: 'Box', ...sub }]
+        : sql.includes('product_variants pv')
+          ? [{ id: 'v1', product_id: 'p1', variant_name: 'Small', ...size }]
+          : [],
+    }))
+    mockWithTx.mockImplementation(async (fn: any) => fn({ query }))
+
+    expect((await POST(makePost({ ...validBody, percentage: 10 }))).status).toBe(200)
+    const params = (part: string) => query.mock.calls.find(([sql]) => sql.includes(part))![1]!
+    expect(params('UPDATE product_variants SET')).toEqual([55, 64.9, 55, 64.9, 'v1'])
+    expect(params('UPDATE product_sub_variants SET')).toEqual([11, 12.98, 6.6, 7.79, 's1'])
+    const [logged] = JSON.parse(params('INSERT INTO price_inflation_log')[7])
+    expect(logged.variants[0]).toMatchObject({ id: 'v1', before: { base_price: 59 }, after: { base_price: 64.9 } })
+    expect(logged.variants[0].subs).toMatchObject([{ id: 's1', before: { price_ex_gst: 6, base_price: 7.08 }, after: { price_ex_gst: 6.6 } }])
   })
 
   it('returns 500 on transaction error', async () => {

@@ -3,6 +3,7 @@ import { lastRuns } from '@/lib/channels/sync-run'
 import { asOffered } from './feed-rows'
 import { getGmcSummary } from './gmc-status'
 import { getLastSyncStatus } from './sync'
+import { ownCostSql } from '@jeffi/api-contracts/src/made-by-us'
 
 // Read side of the Merchant console: one loader per tab over the local mirror.
 
@@ -37,7 +38,7 @@ const OFFERS_CTE = `offers AS (
     COALESCE(v.price, p.base_price)::numeric AS price,
     (CASE WHEN v.price IS NULL THEN p.price_ex_gst ELSE v.price_ex_gst END)::numeric AS price_ex_gst,
     p.gst_percentage,
-    COALESCE(NULLIF(v.cost_price, 0), NULLIF(p.cost_price, 0))::numeric AS cost,
+    ${ownCostSql('COALESCE(NULLIF(v.cost_price, 0), NULLIF(p.cost_price, 0))', { v: 'v' })}::numeric AS cost,
     COALESCE(v.stock_status, p.stock_status) AS stock_status
   FROM products p LEFT JOIN product_variants v ON v.product_id = p.id
   WHERE COALESCE(v.sku, p.sku) IS NOT NULL

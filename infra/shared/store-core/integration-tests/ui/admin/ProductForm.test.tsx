@@ -240,6 +240,18 @@ describe('ProductForm', () => {
     ])
   })
 
+  it('made by us: no cost price to type, and the mark goes out with the save', async () => {
+    const action = vi.fn().mockResolvedValue({ error: 'not now' })
+    render(<ProductForm {...base} hasInventory action={action} product={{ name: 'Candle', sku: 'C-1', base_price: 118, cost_price: '60', gst_percentage: '18' }} />)
+    fireEvent.click(screen.getByRole('tab', { name: /^Pric/ }))
+    expect(screen.getByLabelText(/Cost Price/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('switch', { name: 'Made by us' }))
+    expect(screen.queryByLabelText(/Cost Price/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Draft/i }))
+    await waitFor(() => expect(action).toHaveBeenCalled())
+    expect(action.mock.calls[0][0].get('made_by_us')).toBe('true')
+  })
+
   it('what is typed under Channels goes out with the save, an empty tab posts nothing', async () => {
     const action = vi.fn().mockResolvedValue({ error: 'not now' })
     render(<ProductForm {...base} action={action} />)

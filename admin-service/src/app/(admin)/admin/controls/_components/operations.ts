@@ -22,6 +22,7 @@ export type OpKey =
   | 'set_replacement_policy'
   | 'set_declarations'
   | 'set_package'
+  | 'set_made_by_us'
   | 'set_extra_delivery_days'
   | 'set_lead_time_days'
   | 'set_return_window_days'
@@ -64,6 +65,7 @@ export const OPERATIONS: OpDef[] = [
   { key: 'inflate_price', group: 'pricing', inputType: 'number', example: '10', unit: '%' },
   { key: 'set_discount', group: 'pricing', inputType: 'number', placeholder: '0–100', unit: '%' },
   { key: 'set_mrp_ex_gst', group: 'pricing', inputType: 'number', example: '250.00', unit: 'currency' },
+  { key: 'set_made_by_us', group: 'inventory', inputType: 'select', options: YES_NO, hint: true },
   { key: 'set_stock_sync', group: 'inventory', inputType: 'panel' },
   { key: 'set_stock_status', group: 'inventory', inputType: 'panel' },
   { key: 'set_low_stock_threshold', group: 'inventory', inputType: 'number', example: '5', clearable: true, hint: true },

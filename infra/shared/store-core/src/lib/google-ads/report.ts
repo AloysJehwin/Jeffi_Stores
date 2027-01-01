@@ -6,6 +6,7 @@ import { loadExperiments } from './experiments-read'
 import { loadAudiences } from './audiences/refresh'
 import { withMarginImpact } from './margin-impact'
 import { accountZone } from './account-region'
+import { madeByUsSql } from '@jeffi/api-contracts/src/made-by-us'
 
 // Read-side loaders for the Google Ads console. Everything reads the local ads_* mirror; money is
 // returned in account currency units (micros / 1e6).
@@ -371,16 +372,16 @@ export async function loadProducts(range: DateRange) {
        SELECT item_id, MAX(product_title) AS title, ${SUM_METRICS}
        FROM ads_product_metrics WHERE date BETWEEN $1 AND $2 GROUP BY item_id
      )
-     SELECT m.*, x.sku, x.product_name, x.stock, x.stock_status, x.price, x.cost_price
+     SELECT m.*, x.sku, x.product_name, x.stock, x.stock_status, x.price, x.cost_price, x.made_by_us
      FROM m
      LEFT JOIN LATERAL (
        SELECT v.sku, p.name AS product_name, v.inventory_quantity AS stock, v.stock_status,
               COALESCE(v.price_ex_gst, v.price, p.price_ex_gst, p.base_price) AS price,
-              COALESCE(NULLIF(v.cost_price, 0), p.cost_price) AS cost_price
+              COALESCE(NULLIF(v.cost_price, 0), p.cost_price) AS cost_price, ${madeByUsSql({ v: 'v' })} AS made_by_us
        FROM product_variants v JOIN products p ON p.id = v.product_id
        WHERE ${OFFER_ID_SQL('v.sku')} = m.item_id
        UNION ALL
-       SELECT p.sku, p.name, p.inventory_quantity, p.stock_status, COALESCE(p.price_ex_gst, p.base_price), p.cost_price
+       SELECT p.sku, p.name, p.inventory_quantity, p.stock_status, COALESCE(p.price_ex_gst, p.base_price), p.cost_price, p.made_by_us
        FROM products p WHERE ${OFFER_ID_SQL('p.sku')} = m.item_id
        LIMIT 1
      ) x ON TRUE
@@ -391,7 +392,7 @@ export async function loadProducts(range: DateRange) {
   const rows: ProductRow[] = items.map((r: any) => {
     const k = kpisFrom(r)
     const price = r.price == null ? null : n(r.price)
-    const costPrice = r.cost_price == null || n(r.cost_price) <= 0 ? null : n(r.cost_price)
+    const costPrice = r.made_by_us ? 0 : r.cost_price == null || n(r.cost_price) <= 0 ? null : n(r.cost_price)
     const base = {
       itemId: r.item_id,
       title: r.title,

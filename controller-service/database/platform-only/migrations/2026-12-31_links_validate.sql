@@ -1,6 +1,6 @@
--- Checks the old rows of every link the 2026-12-31_links_* files added NOT VALID. HELD, nothing loads this folder: move it
--- one folder up in the release after theirs, with links_orphans.sql, which runs before it. A link that still has rows without a parent stays as it is, named in a
--- WARNING here and in the structure step of each release. Reads and writes go on meanwhile. Safe to run twice.
+-- Checks the old rows of every link the 2026-12-31_links_* files added NOT VALID, one
+-- release after them and right after links_orphans.sql. A link that still has rows without a parent stays as it is, named
+-- in a WARNING here and in the structure step of each release. Reads and writes go on meanwhile. Safe to run twice.
 SET lock_timeout = '3s';
 DO $$
 DECLARE l record;

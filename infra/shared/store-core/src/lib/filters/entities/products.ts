@@ -13,9 +13,9 @@ import { localTime } from './shared'
 import { changedBy, createdBy, lc, needs } from './columns'
 import { PRICE_TAX_SQL } from '@/lib/tax/price-tax-sql'
 
-/** What product `p` cost the shop, null where nobody typed one (0); with options, the lowest typed cost of an active one.
+/** What product `p` cost the shop, null where nobody typed one (0) or the store makes it; with options, the lowest typed cost of an active one.
  *  The list's column, its margin and the export read it alike. */
-export const PRODUCT_COST_SQL = `COALESCE(CASE WHEN p.has_variants THEN (SELECT MIN(NULLIF(pv.cost_price, 0)) FROM product_variants pv WHERE pv.product_id = p.id AND pv.is_active = true) END, NULLIF(p.cost_price, 0))`
+export const PRODUCT_COST_SQL = `CASE WHEN NOT p.made_by_us THEN COALESCE(CASE WHEN p.has_variants THEN (SELECT MIN(NULLIF(pv.cost_price, 0)) FROM product_variants pv WHERE pv.product_id = p.id AND pv.is_active = true AND NOT pv.made_by_us) END, NULLIF(p.cost_price, 0)) END`
 
 // The price that cost belongs to: an option's cost, the lowest asked for an option at it (itself or a sub-option; 0 where
 // none is on offer, so no margin); the product's own cost, the product's price.
@@ -23,8 +23,8 @@ const costPrice = (cost: string) => `COALESCE(CASE WHEN p.has_variants THEN (SEL
     FROM product_variants lcv LEFT JOIN product_sub_variants lcsv ON lcsv.variant_id = lcv.id AND lcsv.is_active = true
     WHERE lcv.product_id = p.id AND lcv.is_active = true AND lcv.cost_price = ${cost} HAVING count(*) > 0) END, ${EFFECTIVE_PRICE_SQL})`
 
-/** Margin on the price without tax, in percent; none without a cost. */
-const PRODUCT_MARGIN_SQL = `(SELECT CASE WHEN lcm.x > 0 AND lcm.c > 0 THEN round(((lcm.x - lcm.c) / lcm.x * 100)::numeric, 1) END
+/** Margin on the price without tax, in percent; none without a cost, all of it on what the store makes itself. */
+const PRODUCT_MARGIN_SQL = `(SELECT CASE WHEN p.made_by_us AND lcm.x > 0 THEN 100.0 WHEN lcm.x > 0 AND lcm.c > 0 THEN round(((lcm.x - lcm.c) / lcm.x * 100)::numeric, 1) END
   FROM (SELECT lcc.c, ${costPrice('lcc.c')} / (1 + ${PRICE_TAX_SQL} / 100.0) AS x FROM (SELECT ${PRODUCT_COST_SQL} AS c) lcc) lcm)`
 
 // Products keep their own filter SQL (product-attribute-filters.ts); this adapter registers it so

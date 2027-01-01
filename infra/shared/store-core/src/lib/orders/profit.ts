@@ -54,6 +54,8 @@ export interface ProfitLineRow {
   buying_price: Num
   /** False: the buying price is the product's or the option's above, not this option's or sub-option's own. */
   own_price?: boolean
+  /** The store makes it itself: nothing was paid for it, and there is no supplier. */
+  made_by_us?: boolean
   gst_percentage: Num
 }
 
@@ -107,7 +109,8 @@ export interface ProfitInput {
   suppliers: SupplierRow[]
 }
 
-export type CostFrom = 'receipt' | 'price' | 'supplier'
+/** `own`: made by the store, so it cost nothing to buy. */
+export type CostFrom = 'receipt' | 'price' | 'supplier' | 'own'
 
 export interface CostPart {
   pieces: number
@@ -183,8 +186,9 @@ const perPiece = (v: Num) => (num(v) > 0 ? Math.round(num(v) * 10000) / 10000 : 
 const grain = (g: Grain) => `${g.product_id}:${g.variant_id ?? ''}:${g.sub_variant_id ?? ''}`
 const code = (c: string | null | undefined, or?: string) => moneyCurrency(c?.trim() ? c : or)
 
-/** Profit over sales; none without both, and never rounded up to all of it. */
-const marginOf = (sales: number, cost: number) => (sales > 0 && cost > 0 ? Math.min((sales - cost) / sales, 0.999) : null)
+/** Profit over sales; none without both, and never rounded up to all of it. All of it where the goods were `free`. */
+const marginOf = (sales: number, cost: number, free = false) =>
+  sales > 0 && cost > 0 ? Math.min((sales - cost) / sales, 0.999) : sales > 0 && free ? 1 : null
 
 /** The part of an amount with tax in it that is not tax, as its line was taxed; a line with no tax saved holds none. */
 function withoutTax(total: Num, taxable: Num, tax: Num): number {
@@ -286,7 +290,7 @@ export function orderProfit({ order, lines: rows, traces, ledger, suppliers }: P
   const lines = rows.map((l, i): ProfitLine => {
     const pieces = num(l.pieces)
     const options = suppliers
-      .filter(s => s.line_id === l.id)
+      .filter(s => s.line_id === l.id && !l.made_by_us)
       .map(s => ({ row: s, other: code(s.currency, store) !== currency, unit: perPiece(exGstCost(s.unit_cost, s.gst_inclusive, l.gst_percentage)) }))
       .sort((a, b) => Number(a.other) - Number(b.other) || (a.unit ?? Infinity) - (b.unit ?? Infinity) || a.row.supplier_name.localeCompare(b.row.supplier_name))
     const usable = options.filter(s => s.unit && !s.other)
@@ -297,11 +301,13 @@ export function orderProfit({ order, lines: rows, traces, ledger, suppliers }: P
     // A buying price is in the store's currency of today.
     const price = store === currency ? perPiece(l.buying_price) : null
     const priced = (by: (typeof usable)[number] | undefined): Pick<CostPart, 'unitCost' | 'from' | 'supplier'> =>
-      price && !ownSupplier
-        ? { unitCost: price, from: 'price', supplier: null }
-        : by
-          ? { unitCost: by.unit, from: 'supplier', supplier: { id: by.row.supplier_id, name: by.row.supplier_name } }
-          : { unitCost: null, from: null, supplier: null }
+      l.made_by_us
+        ? { unitCost: 0, from: 'own', supplier: null }
+        : price && !ownSupplier
+          ? { unitCost: price, from: 'price', supplier: null }
+          : by
+            ? { unitCost: by.unit, from: 'supplier', supplier: { id: by.row.supplier_id, name: by.row.supplier_name } }
+            : { unitCost: null, from: null, supplier: null }
 
     const known = (traced.get(l.id) ?? []).map(({ row, pieces: taken }): CostPart => {
       const paid = code(row.currency, store) === currency ? perPiece(row.unit_cost) : null
@@ -319,10 +325,11 @@ export function orderProfit({ order, lines: rows, traces, ledger, suppliers }: P
     const parts = mergeParts(rest > EPS ? [...known, { ...priced(likely), pieces: rest, batch: null, serials: [], receipt: null }] : known)
 
     const costOf = (of: CostPart[]) => of.reduce((s, p) => s + p.pieces * (p.unitCost ?? 0), 0)
-    const cost = parts.length && parts.every(p => p.unitCost) ? money(costOf(parts)) : null
+    const cost = parts.length && parts.every(p => p.unitCost != null) ? money(costOf(parts)) : null
     const exact = parts.filter(p => p.from === 'receipt')
     const open = pieces - exact.reduce((s, p) => s + p.pieces, 0)
     const best = usable.length > 1 ? usable[0] : null
+    const free = parts.every(p => p.from === 'own')
     return {
       id: l.id,
       name: l.product_name,
@@ -334,7 +341,7 @@ export function orderProfit({ order, lines: rows, traces, ledger, suppliers }: P
       sales: sales[i],
       cost,
       profit: cost == null ? null : money(sales[i] - cost),
-      margin: cost == null ? null : marginOf(sales[i], cost),
+      margin: cost == null ? null : marginOf(sales[i], cost, free),
       parts,
       suppliers: open > EPS
         ? options.map((s): SupplierOption => {
@@ -359,6 +366,8 @@ export function orderProfit({ order, lines: rows, traces, ledger, suppliers }: P
 
   const counted = lines.filter(l => l.cost != null)
   const from = new Set(counted.flatMap(l => l.parts.map(p => p.from)))
+  // What the store makes itself adds no cost, so it is named only where there is nothing else.
+  const bought = [...from].filter(f => f !== 'own')
   const nothing = state === 'cancelled' || state === 'returned'
   const goods = counted.reduce((s, l) => s + l.sales, 0) + delivery
   const cost = counted.reduce((s, l) => s + (l.cost ?? 0), 0)
@@ -372,8 +381,8 @@ export function orderProfit({ order, lines: rows, traces, ledger, suppliers }: P
   return {
     state,
     currency,
-    totals: nothing || !counted.length ? null : { ...total, profit: money(total.sales - total.cost), margin: marginOf(total.sales, total.cost) },
-    basis: from.size === 1 ? ([...from][0] ?? null) : from.size ? 'mixed' : null,
+    totals: nothing || !counted.length ? null : { ...total, profit: money(total.sales - total.cost), margin: marginOf(total.sales, total.cost, counted.every(l => l.cost === 0)) },
+    basis: bought.length > 1 ? 'mixed' : (bought[0] ?? [...from][0] ?? null),
     estimate: from.has('supplier'),
     lineCount: lines.length,
     costedLines: counted.length,

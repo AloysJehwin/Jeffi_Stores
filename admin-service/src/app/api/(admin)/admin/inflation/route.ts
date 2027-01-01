@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { queryMany, withTransaction } from '@/lib/shared/db'
-import { round2 } from '@/lib/catalog/gst'
+import { raisePrice } from '@/lib/catalog/raise-price'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { requireStepUp } from '@/lib/auth/account-security'
 import { hasScope } from '@/lib/auth/scopes'
@@ -12,21 +12,6 @@ const postSchema = z.object({
   percentage: z.number().gt(0, 'percentage must be greater than 0'),
   categoryId: zUuid.nullish(),
 })
-
-function applyPct(val: number, pct: number): number {
-  return round2(val * (1 + pct / 100))
-}
-
-function deriveFromMrpEx(mrpEx: number, discPct: number, gstPct: number) {
-  const priceEx = round2(mrpEx * (1 - discPct / 100))
-  const gstMult = 1 + gstPct / 100
-  return {
-    mrp_ex_gst: mrpEx,
-    mrp: round2(mrpEx * gstMult),
-    price_ex_gst: priceEx,
-    base_price: round2(priceEx * gstMult),
-  }
-}
 
 const PRODUCT_COLS = ['mrp_ex_gst', 'mrp', 'price_ex_gst', 'base_price'] as const
 const VARIANT_COL_MAP: Record<string, string> = {
@@ -61,7 +46,7 @@ export async function GET(request: NextRequest) {
         (SELECT json_agg(json_build_object(
           'id', pv.id, 'variant_name', pv.variant_name,
           'mrp_ex_gst', pv.mrp_ex_gst, 'mrp', pv.mrp, 'price_ex_gst', pv.price_ex_gst,
-          'price', pv.price
+          'price', pv.price, 'discount_pct', pv.discount_pct
         ) ORDER BY pv.variant_name)
         FROM product_variants pv WHERE pv.product_id = p.id AND pv.is_active = true),
         '[]'::json
@@ -79,7 +64,6 @@ export async function GET(request: NextRequest) {
   )
 
   const preview = (products || []).map((p: any) => {
-    const discPct = parseFloat(p.discount_pct) || 0
     const gstPct = parseFloat(p.gst_percentage) || 0
     const curMrpEx = parseFloat(p.mrp_ex_gst)
     const hasCurrent = !isNaN(curMrpEx) && curMrpEx > 0
@@ -91,7 +75,7 @@ export async function GET(request: NextRequest) {
       base_price: parseFloat(p.base_price) || null,
     }
     const projected = hasCurrent
-      ? deriveFromMrpEx(applyPct(curMrpEx, pct), discPct, gstPct)
+      ? raisePrice(p, pct, gstPct)
       : { mrp_ex_gst: null, mrp: null, price_ex_gst: null, base_price: null }
 
     const variantRows = (p.variants || []).map((v: any) => {
@@ -104,7 +88,7 @@ export async function GET(request: NextRequest) {
         base_price: parseFloat(v.price) || null,
       }
       const vProjected = hasV
-        ? deriveFromMrpEx(applyPct(vMrpEx, pct), discPct, gstPct)
+        ? raisePrice(v, pct, gstPct, p.discount_pct)
         : { mrp_ex_gst: null, mrp: null, price_ex_gst: null, base_price: null }
       return { id: v.id, variant_name: v.variant_name, current: vCurrent, projected: vProjected }
     })
@@ -161,7 +145,6 @@ export async function POST(request: NextRequest) {
       const snapshotProducts: any[] = []
 
       for (const p of products) {
-        const discPct = parseFloat(p.discount_pct) || 0
         const gstPct = parseFloat(p.gst_percentage) || 0
         const curMrpEx = parseFloat(p.mrp_ex_gst)
 
@@ -173,7 +156,7 @@ export async function POST(request: NextRequest) {
         }
 
         if (!isNaN(curMrpEx) && curMrpEx > 0) {
-          const derived = deriveFromMrpEx(applyPct(curMrpEx, percentage), discPct, gstPct)
+          const derived = raisePrice(p, percentage, gstPct)
           await client.query(
             `UPDATE products SET
                mrp_ex_gst = $1, mrp = $2, price_ex_gst = $3, base_price = $4,
@@ -204,15 +187,15 @@ export async function POST(request: NextRequest) {
       const variants = await client.query(
         `SELECT pv.id, pv.product_id, pv.variant_name,
                 pv.mrp_ex_gst, pv.mrp, pv.price_ex_gst, pv.price,
-                p.discount_pct, p.gst_percentage
+                pv.discount_pct, p.discount_pct AS product_discount_pct, p.gst_percentage
          FROM product_variants pv
          JOIN products p ON p.id = pv.product_id
          WHERE pv.product_id = ANY($1) AND pv.is_active = true`,
         [productIds]
       )
 
+      const variantSnapshots = new Map<string, any>()
       for (const v of variants.rows) {
-        const discPct = parseFloat(v.discount_pct) || 0
         const gstPct = parseFloat(v.gst_percentage) || 0
         const curMrpEx = parseFloat(v.mrp_ex_gst)
 
@@ -222,11 +205,10 @@ export async function POST(request: NextRequest) {
           price_ex_gst: parseFloat(v.price_ex_gst) || null,
           base_price: parseFloat(v.price) || null,
         }
-
-        const productRow = snapshotProducts.find((p: any) => p.id === v.product_id)
+        let after = before
 
         if (!isNaN(curMrpEx) && curMrpEx > 0) {
-          const derived = deriveFromMrpEx(applyPct(curMrpEx, percentage), discPct, gstPct)
+          const derived = raisePrice(v, percentage, gstPct, v.product_discount_pct)
           await client.query(
             `UPDATE product_variants SET
                mrp_ex_gst = $1, mrp = $2, price_ex_gst = $3, price = $4,
@@ -234,17 +216,18 @@ export async function POST(request: NextRequest) {
              WHERE id = $5`,
             [derived.mrp_ex_gst, derived.mrp, derived.price_ex_gst, derived.base_price, v.id]
           )
-          if (productRow) productRow.variants.push({ id: v.id, variant_name: v.variant_name, before, after: derived })
-        } else {
-          if (productRow) productRow.variants.push({ id: v.id, variant_name: v.variant_name, before, after: before })
+          after = derived
         }
+        const entry = { id: v.id, variant_name: v.variant_name, before, after, subs: [] }
+        variantSnapshots.set(v.id, entry)
+        snapshotProducts.find((p: any) => p.id === v.product_id)?.variants.push(entry)
       }
 
       // Also inflate sub-variants
       const subVariants = await client.query(
         `SELECT psv.id, psv.variant_id, psv.sub_variant_name,
                 psv.mrp_ex_gst, psv.mrp, psv.price_ex_gst, psv.price,
-                p.discount_pct, p.gst_percentage
+                psv.discount_pct, p.discount_pct AS product_discount_pct, p.gst_percentage
          FROM product_sub_variants psv
          JOIN product_variants pv ON pv.id = psv.variant_id
          JOIN products p ON p.id = pv.product_id
@@ -253,12 +236,11 @@ export async function POST(request: NextRequest) {
       )
 
       for (const sv of subVariants.rows) {
-        const discPct = parseFloat(sv.discount_pct) || 0
         const gstPct = parseFloat(sv.gst_percentage) || 0
         const curMrpEx = parseFloat(sv.mrp_ex_gst)
 
         if (!isNaN(curMrpEx) && curMrpEx > 0) {
-          const derived = deriveFromMrpEx(applyPct(curMrpEx, percentage), discPct, gstPct)
+          const derived = raisePrice(sv, percentage, gstPct, sv.product_discount_pct)
           await client.query(
             `UPDATE product_sub_variants SET
                mrp_ex_gst = $1, mrp = $2, price_ex_gst = $3, price = $4,
@@ -266,6 +248,17 @@ export async function POST(request: NextRequest) {
              WHERE id = $5`,
             [derived.mrp_ex_gst, derived.mrp, derived.price_ex_gst, derived.base_price, sv.id]
           )
+          variantSnapshots.get(sv.variant_id)?.subs.push({
+            id: sv.id,
+            sub_variant_name: sv.sub_variant_name,
+            before: {
+              mrp_ex_gst: parseFloat(sv.mrp_ex_gst) || null,
+              mrp: parseFloat(sv.mrp) || null,
+              price_ex_gst: parseFloat(sv.price_ex_gst) || null,
+              base_price: parseFloat(sv.price) || null,
+            },
+            after: derived,
+          })
         }
       }
 

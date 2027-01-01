@@ -1,5 +1,6 @@
 import { queryMany } from '@/lib/shared/db'
 import { round2 } from '@/lib/catalog/gst'
+import { raisePrice } from '@/lib/catalog/raise-price'
 import { buildAttributeFilterClauses } from '@/lib/catalog/product-attribute-filters'
 import { buildProductSearchClause } from '@/lib/catalog/search'
 import { ALL_DIMENSIONS, UNITS, type Dimension } from '@/lib/catalog/units'
@@ -324,7 +325,7 @@ function stockOf(v: unknown): 'low' | 'out' | null {
 }
 
 const PRICE_COLS = `p.has_variants, p.mrp_ex_gst::float8 AS mrp_ex_gst, p.discount_pct::float8 AS discount_pct,
-       p.base_price::float8 AS price, p.gst_percentage::float8 AS gst_pct,
+       p.base_price::float8 AS price, p.price_ex_gst::float8 AS price_ex_gst, p.gst_percentage::float8 AS gst_pct,
        CASE WHEN p.has_variants THEN (SELECT MIN(pv.mrp_ex_gst) FROM product_variants pv WHERE pv.product_id = p.id AND pv.is_active = true)::float8 END AS variant_mrp_min,
        CASE WHEN p.has_variants THEN (SELECT MAX(pv.mrp_ex_gst) FROM product_variants pv WHERE pv.product_id = p.id AND pv.is_active = true)::float8 END AS variant_mrp_max`
 
@@ -538,8 +539,8 @@ function priceAfter(operation: string, n: number, r: Row, w = INDIA_PRICE): stri
   if (operation === 'set_mrp_ex_gst') return `${w.money(priceFrom(n, disc, gst))} (${w.mrp} ${w.money(n)}${w.ex})${variants}`
   if (!(r.mrp_ex_gst > 0)) return operation === 'set_discount' ? `variants at ${n}% off` : `variant prices +${n}%`
   if (operation === 'set_discount') return `${w.money(priceFrom(r.mrp_ex_gst, n, gst))} (${n}% off)${variants}`
-  const mrp = round2(r.mrp_ex_gst * (1 + n / 100))
-  return `${w.money(priceFrom(mrp, disc, gst))} (${w.mrp} ${w.money(mrp)}${w.ex})${variants}`
+  const raised = raisePrice(r, n, gst)
+  return `${w.money(raised.base_price)} (${w.mrp} ${w.money(raised.mrp_ex_gst)}${w.ex})${variants}`
 }
 
 function nowOf(op: BulkOp, r: Row, w = INDIA_PRICE): string {

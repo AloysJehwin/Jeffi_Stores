@@ -38,8 +38,8 @@ export const catalogPageCubes: Cube[] = [soldCube]
 export const catalogPageMeasures: Measure[] = [
   s('sales', 'COALESCE(SUM(oi.total_price), 0)', 'money'),
   s('units', 'COALESCE(SUM(oi.quantity), 0)', 'count'),
-  // Margin on the lines with a cost price; none without a costed sale and a cost (margin() in lib/overviews/catalog).
-  s('margin', `CASE WHEN ${COSTED_NET} > 0 AND ${COST} > 0 THEN (${COSTED_NET} - ${COST}) / ${COSTED_NET} END`, 'pct', { joins: ['p', 'pv'] }),
+  // Margin on the lines with a cost price; none without a costed sale (margin() in lib/overviews/catalog).
+  s('margin', `CASE WHEN ${COSTED_NET} > 0 THEN (${COSTED_NET} - ${COST}) / ${COSTED_NET} END`, 'pct', { joins: ['p', 'pv'] }),
   // The products list: products switched off (total less active).
   { id: 'products.inactive', cube: 'products', group: 'products', expr: 'COUNT(*) FILTER (WHERE p.is_active IS NOT TRUE)', format: 'count', time: null },
 ]

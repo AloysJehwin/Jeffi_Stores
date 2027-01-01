@@ -3,6 +3,7 @@ import { query, queryMany, queryOne } from '@/lib/shared/db'
 import { runChange, type ChangeOutcome } from '@/lib/channels/change-log'
 import type { ChangeActor } from '@/lib/channels/types'
 import { amazonAdsClient, multiStatusErrors } from './client'
+import { ownCostSql } from '@jeffi/api-contracts/src/made-by-us'
 
 // Read side of the Amazon Ads console, and changes. Amazon Ads has no validate-only mode, so the
 // preview checks locally (Amazon's limits for India, and no more than a 5x jump at once).
@@ -138,7 +139,7 @@ export async function loadProducts(r: Range) {
   const rows = await queryMany<any>(
     `WITH cat AS (
        SELECT DISTINCT ON (COALESCE(v.sku, p.sku)) COALESCE(v.sku, p.sku) AS sku, p.name, COALESCE(v.stock_status, p.stock_status) AS stock_status,
-              COALESCE(v.cost_price, p.cost_price) AS unit_cost, COALESCE(v.price, p.base_price) AS price, COALESCE(v.price_ex_gst, p.price_ex_gst) AS price_ex_gst
+              ${ownCostSql('COALESCE(v.cost_price, p.cost_price)', { v: 'v' })} AS unit_cost, COALESCE(v.price, p.base_price) AS price, COALESCE(v.price_ex_gst, p.price_ex_gst) AS price_ex_gst
        FROM products p LEFT JOIN product_variants v ON v.product_id = p.id WHERE COALESCE(v.sku, p.sku) IS NOT NULL
      )
      SELECT m.sku, max(m.asin) AS asin, cat.name, cat.stock_status, cat.unit_cost, cat.price, cat.price_ex_gst, ${SUMS}, COALESCE(SUM(m.units),0) AS units

@@ -4421,6 +4421,7 @@
       "inventory": "Estoque"
     },
     "ops": {
+      "set_made_by_us": "Definir como fabricado por nós",
       "inflate_price": "Aumentar preço",
       "set_discount": "Definir % de desconto",
       "set_mrp_ex_gst": "Definir MRP (sem GST)",
@@ -4462,6 +4463,10 @@
       "force_stock_sync": "Sincronização de estoque ativada para todos os produtos"
     },
     "options": {
+      "set_made_by_us": {
+        "false": "Não, comprado de um fornecedor",
+        "true": "Sim, fabricado por nós"
+      },
       "set_tax_class": {
         "standard": "Padrão",
         "reduced": "Reduzida",
@@ -4567,7 +4572,7 @@
       "select": "Selecione…",
       "applying": "Aplicando…",
       "applyTo": "Aplicar a {count, plural, one {{count} produto} many {{count} produtos} other {{count} produtos}}",
-      "inflateHint": "Aumenta o MRP (sem GST) pela % informada e, em seguida, recalcula o MRP com GST, o preço de venda (sem GST) e o preço de venda com GST usando a % de desconto e a alíquota de GST atuais de cada produto.",
+      "inflateHint": "Aumenta o MRP (sem GST) pela % informada e, em seguida, recalcula o MRP com GST, o preço de venda (sem GST) e o preço de venda com GST usando a % de desconto e a alíquota de GST atuais de cada produto e variante.",
       "discountHint": "Define a % de desconto e recalcula os preços de venda a partir do MRP (sem GST) atual.",
       "mrpHint": "Define um MRP (sem GST) fixo para todos os produtos selecionados e recalcula todos os preços derivados. Use para produtos com preço fixo.",
       "blankClears": "Deixe em branco para limpar."
@@ -4809,6 +4814,7 @@
       "filledOnly": "Somente os campos preenchidos serão alterados."
     },
     "hints": {
+      "set_made_by_us": "O que você mesmo fabrica não tem fornecedor nem preço de compra, então todo o preço, menos impostos, é lucro. Os fornecedores salvos são mantidos e voltam a contar se você escolher Não.",
       "set_low_stock_threshold": "Os produtos com sincronização de estoque ativada são verificados novamente com o novo limite.",
       "set_moq": "A quantidade mínima do pedido se aplica apenas a compradores empresariais.",
       "set_return_window_days": "Se ficar em branco, será usado o prazo de devolução da loja.",
@@ -4820,7 +4826,7 @@
       "priceOff": "{price} · {discount}% de desconto",
       "priceVariant": "{price} (variante)",
       "priceVariants": "{min}–{max} (variantes)",
-      "inflateHint": "Aumenta o preço de tabela na % informada e recalcula o preço de venda com a % de desconto atual de cada produto.",
+      "inflateHint": "Aumenta o preço de tabela na % informada e recalcula o preço de venda com a % de desconto atual de cada produto e variante.",
       "discountHint": "Define a % de desconto e recalcula os preços de venda a partir do preço de tabela atual.",
       "codIndiaOnly": "O pagamento na entrega é para lojas na Índia."
     }

@@ -66,33 +66,28 @@ export async function POST(request: NextRequest) {
           )
         }
 
+        // A raise logged before its sub-sizes were kept has no `subs`: those stay as they are.
         for (const v of p.variants || []) {
-          const vClauses: string[] = []
-          const vValues: any[] = []
-          let vi = 1
+          for (const [table, row] of [['product_variants', v], ...(v.subs || []).map((sv: any) => ['product_sub_variants', sv])]) {
+            const vClauses: string[] = []
+            const vValues: any[] = []
+            let vi = 1
 
-          for (const col of appliedCols) {
-            const variantCol = COL_MAP[col]
-            const before = v.before[col]
-            if (before != null) {
-              vClauses.push(`${variantCol} = $${vi++}`)
-              vValues.push(before)
+            for (const col of appliedCols) {
+              const before = row.before[col]
+              if (before != null) {
+                vClauses.push(`${COL_MAP[col]} = $${vi++}`)
+                vValues.push(before)
+              }
             }
-          }
 
-          if (vClauses.length > 0) {
-            vValues.push(v.id)
-            await client.query(
-              `UPDATE product_variants SET ${vClauses.join(', ')}, updated_at = NOW() WHERE id = $${vi}`,
-              vValues
-            )
+            if (vClauses.length > 0) {
+              vValues.push(row.id)
+              await client.query(`UPDATE ${table} SET ${vClauses.join(', ')}, updated_at = NOW() WHERE id = $${vi}`, vValues)
+            }
           }
         }
       }
-
-      // Restore sub-variants — not in snapshot (added after original feature), but we can recompute
-      // from the restored product mrp_ex_gst using each sv's own mrp_ex_gst ratio.
-      // For simplicity: rollback only restores product + variant rows (same as before).
 
       await client.query(`UPDATE price_inflation_log SET rolled_back_at = NOW(), rolled_back_by = $1 WHERE id = $2`, [
         (admin.first_name && admin.last_name ? `${admin.first_name} ${admin.last_name}` : admin.email) || 'admin',

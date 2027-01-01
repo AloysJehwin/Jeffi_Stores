@@ -1,10 +1,12 @@
 import 'server-only'
 import { zonedToday } from '@jeffi/i18n'
 import { supplierCostSql } from '@jeffi/api-contracts/src/list-price'
+import { madeByUsSql } from '@jeffi/api-contracts/src/made-by-us'
 import { FREE_REPLACEMENT } from '@/lib/finance/money-back'
 import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
 import { INACTIVE_ORDER, inIst, num, numOrNull } from '@/lib/overviews/catalog'
 import { queryMany, queryOne } from '@/lib/shared/db'
+import { PRICE_TAX_SQL } from '@/lib/tax/price-tax-sql'
 import type { Period } from '@/lib/overview/period'
 import { linesOf, type PriceVersion, type VersionRow } from './price-versions-shared'
 import {
@@ -37,13 +39,15 @@ export interface Item extends ItemOption {
   variantId: string | null
   subVariantId: string | null
   active: boolean
+  /** The store makes it itself: it has no buying price. */
+  made?: boolean
   born: number
 }
 
 export async function productItems(productId: string): Promise<Item[]> {
-  const rows = await queryMany<{ variant_id: string | null; sub_variant_id: string | null; variant_name: string | null; sub_variant_name: string | null; active: boolean; born: Date | string }>(
+  const rows = await queryMany<{ variant_id: string | null; sub_variant_id: string | null; variant_name: string | null; sub_variant_name: string | null; active: boolean; made: boolean; born: Date | string }>(
     `SELECT v.id AS variant_id, s.id AS sub_variant_id, v.variant_name, s.sub_variant_name,
-            COALESCE(v.is_active, true) AND COALESCE(s.is_active, true) AS active, COALESCE(s.created_at, v.created_at, p.created_at) AS born
+            COALESCE(v.is_active, true) AND COALESCE(s.is_active, true) AS active, ${madeByUsSql({ v: 'v', sub: 's.id' })} AS made, COALESCE(s.created_at, v.created_at, p.created_at) AS born
        FROM products p
        LEFT JOIN product_variants v ON v.product_id = p.id AND p.has_variants
        LEFT JOIN product_sub_variants s ON s.variant_id = v.id
@@ -58,6 +62,7 @@ export async function productItems(productId: string): Promise<Item[]> {
     variantId: r.variant_id,
     subVariantId: r.sub_variant_id,
     active: r.active,
+    made: r.made,
     born: new Date(r.born).getTime(),
   }))
 }
@@ -101,8 +106,10 @@ const lineFor = (lines: Line[], kind: Line['kind'], item: Item): PriceVersion[] 
   return (own.find(l => l.versions.at(-1)?.value != null) ?? own[0])?.versions ?? []
 }
 
-/** What the option was bought for over time, per piece without tax: its buying price, else the first of `suppliers` with a price. */
+/** What the option was bought for over time, per piece without tax: its buying price, else the first of `suppliers` with a price.
+ *  Nothing for one the store makes. */
 function buyingSteps(lines: Line[], item: Item, suppliers: string[], currency: string, dayOf: (at: string) => string): PriceStep[] {
+  if (item.made) return []
   const tries = [
     ...chain(item).map(key => lines.find(l => l.kind === 'cost' && l.item === key)),
     ...suppliers.flatMap(id => chain(item).map(key => lines.find(l => l.kind === 'supplier_cost' && l.item === key && l.scope === id && (l.currency ?? currency) === currency))),
@@ -183,15 +190,19 @@ export function variantRows(items: Item[], lines: Line[], sales: SaleLine[], cur
     .sort((a, b) => b.revenue - a.revenue)
 }
 
-/** What is on hand in every option, at its buying price, else its preferred supplier's. Null for a download. */
+/** What is on hand in every option, at its buying price, else its preferred supplier's; what the store makes, at its
+ *  selling price without tax. Null for a download. */
 export async function productStock(productId: string): Promise<Pick<StockFigures, 'onHand' | 'value' | 'uncosted'> | null> {
   const r = await queryOne<{ on_hand: string; value: string | null; uncosted: string }>(
     `WITH leaf AS (
-       SELECT NULL::uuid AS variant_id, NULL::uuid AS sub_variant_id, p.inventory_quantity AS qty, NULLIF(p.cost_price, 0) AS cost,
+       SELECT NULL::uuid AS variant_id, NULL::uuid AS sub_variant_id, p.inventory_quantity AS qty,
+              CASE WHEN p.made_by_us THEN p.base_price / (1 + ${PRICE_TAX_SQL} / 100.0) ELSE NULLIF(p.cost_price, 0) END AS cost,
               1 + COALESCE(p.gst_percentage, 0) / 100.0 AS g
          FROM products p WHERE p.id = $1 AND NOT COALESCE(p.has_variants, false) AND NOT COALESCE(p.is_digital, false)
        UNION ALL
-       SELECT v.id, s.id, CASE WHEN s.id IS NULL THEN v.inventory_quantity ELSE s.inventory_quantity END, COALESCE(NULLIF(v.cost_price, 0), NULLIF(p.cost_price, 0)),
+       SELECT v.id, s.id, CASE WHEN s.id IS NULL THEN v.inventory_quantity ELSE s.inventory_quantity END,
+              CASE WHEN ${madeByUsSql({ v: 'v', sub: 's.id' })} THEN COALESCE(s.price, v.price, p.base_price) / (1 + ${PRICE_TAX_SQL} / 100.0)
+                   ELSE COALESCE(NULLIF(v.cost_price, 0), NULLIF(p.cost_price, 0)) END,
               1 + COALESCE(p.gst_percentage, 0) / 100.0
          FROM products p JOIN product_variants v ON v.product_id = p.id LEFT JOIN product_sub_variants s ON s.variant_id = v.id
         WHERE p.id = $1 AND p.has_variants AND NOT COALESCE(p.is_digital, false)

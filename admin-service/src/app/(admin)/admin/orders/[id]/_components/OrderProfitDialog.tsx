@@ -62,14 +62,14 @@ function useSold(line: ProfitLine) {
 }
 
 /** Pieces that share a cost: what one cost, who it was bought from, on which receipt. */
-function Part({ part, show }: { part: CostPart; show: Show }) {
+function Part({ part, show, alone }: { part: CostPart; show: Show; alone: boolean }) {
   const t = useTranslations('admin.commerce')
   const { receipt, supplier, serials } = part
   const traced = !!(receipt || part.batch || serials.length)
   const bought = traced && supplier
   const source = part.from === 'price'
     ? t('orders.profit.buyingPrice')
-    : part.from === 'supplier'
+    : part.from === 'own' ? t('productSuppliers.madeByUs') : part.from === 'supplier'
       ? supplier && !bought ? t('orders.profit.estimateAt', { name: supplier.name }) : t('orders.profit.estimate')
       : part.from === 'receipt' ? t('orders.profit.fromReceipt') : t('orders.profit.noPrice')
   const number = receipt && t('orders.profit.receipt', { number: receipt.poNumber ? `${receipt.number} / ${receipt.poNumber}` : receipt.number })
@@ -86,7 +86,7 @@ function Part({ part, show }: { part: CostPart; show: Show }) {
         <span className="min-w-0 text-foreground-secondary [overflow-wrap:anywhere]">
           {bought ? <>{t('orders.profit.boughtFrom')} <Link href={`/admin/suppliers/${bought.id}/view`} className={LINK}><bdi>{bought.name}</bdi></Link></> : source}
         </span>
-        <span className="shrink-0 tabular-nums text-foreground"><Ltr>{part.unitCost ? `${show.count(part.pieces)} × ${show.each(part.unitCost)}` : show.count(part.pieces)}</Ltr></span>
+        {!(alone && part.from === 'own') && <span className="shrink-0 tabular-nums text-foreground"><Ltr>{part.unitCost ? `${show.count(part.pieces)} × ${show.each(part.unitCost)}` : show.count(part.pieces)}</Ltr></span>}
       </div>
       {facts.length > 0 && (
         <p className="text-foreground-muted [overflow-wrap:anywhere]">
@@ -135,7 +135,8 @@ function Product({ line, show, canEdit }: { line: ProfitLine; show: Show; canEdi
     ...(line.sales > 0 && line.discount > 0 ? [{ label: t('orders.profit.discount'), total: -line.discount }] : []),
     ...(line.sales > 0 && line.tax > 0 ? [{ label: t('orders.profit.taxInPrice'), total: -line.tax }] : []),
     { label: t('orders.profit.soldForNoTax'), total: line.sales },
-    ...(known ? [{ label: t('orders.profit.cost'), total: -line.cost! }, { label: t('orders.profit.title'), total: line.profit!, strong: true, loss }] : []),
+    // 0 - x, not -x: a cost of nothing has no minus sign.
+    ...(known ? [{ label: t('orders.profit.cost'), total: 0 - line.cost! }, { label: t('orders.profit.title'), total: line.profit!, strong: true, loss }] : []),
   ]
   return (
     <li className="space-y-3 rounded-lg border border-border-default p-3 sm:p-4">
@@ -169,7 +170,7 @@ function Product({ line, show, canEdit }: { line: ProfitLine; show: Show; canEdi
           ))}
         </tbody>
       </table>
-      {line.parts.some(p => p.from || p.receipt || p.batch || p.serials.length > 0) && <ul className="space-y-1.5">{line.parts.map((p, i) => <Part key={i} part={p} show={show} />)}</ul>}
+      {line.parts.some(p => p.from || p.receipt || p.batch || p.serials.length > 0) && <ul className="space-y-1.5">{line.parts.map((p, i) => <Part key={i} part={p} show={show} alone={line.parts.length === 1} />)}</ul>}
       {line.cost == null && (
         <p className="text-foreground-muted">
           {t('orders.profit.noBuyingPrice')}
@@ -200,7 +201,7 @@ function WholeOrder({ profit: p, show }: { profit: OrderProfit; show: Show }) {
         {p.delivery > 0 && <Row label={t('orders.profit.delivery')} value={show.money(p.delivery)} />}
         {p.refunded > 0 && <Row label={t('orders.profit.refunded')} value={show.money(-p.refunded)} />}
         <Row label={t('orders.profit.soldForNoTax')} value={show.money(total.sales)} />
-        <Row label={t('orders.profit.cost')} value={show.money(-(total.cost + p.costBack))} />
+        <Row label={t('orders.profit.cost')} value={show.money(0 - (total.cost + p.costBack))} />
         {p.costBack > 0 && <Row label={t('orders.profit.costBack')} value={show.money(p.costBack)} />}
         <Row label={p.state === 'expected' ? t('orders.profit.expected') : t('orders.profit.title')} value={show.money(total.profit)} strong loss={total.profit < 0} />
         <Row label={t('orders.profit.margin')} value={show.margin(total.margin)} />

@@ -4,6 +4,7 @@ import { FREE_REPLACEMENT, SENT_BACK, SOLD, refundedBackOf } from '@/lib/finance
 import { LINE_BUSINESS_PCT } from '@/lib/orders/discount-share'
 import { CORRECTION } from '@/lib/orders/stock-note'
 import { supplierCostSql } from '@jeffi/api-contracts/src/list-price'
+import { madeByUsSql } from '@jeffi/api-contracts/src/made-by-us'
 import { orderItemPiecesSql, orderItemUnitSql } from '@/lib/orders/unit-conversion'
 import { shippingChargeFactor } from '@/lib/payments/wallet'
 import { billingTenantId } from '@/lib/tenancy/tenant-context'
@@ -29,7 +30,8 @@ const LINES = `
          extra.total AS addons_total, extra.taxable AS addons_taxable, extra.tax AS addons_tax,
          COALESCE(NULLIF(pv.cost_price, 0), p.cost_price) AS buying_price,
          CASE WHEN order_items.sub_variant_id IS NOT NULL THEN false
-              WHEN order_items.variant_id IS NOT NULL THEN COALESCE(pv.cost_price, 0) > 0 ELSE true END AS own_price, COALESCE(p.gst_percentage, 0) AS gst_percentage
+              WHEN order_items.variant_id IS NOT NULL THEN COALESCE(pv.cost_price, 0) > 0 ELSE true END AS own_price,
+         ${madeByUsSql({ sub: 'order_items.sub_variant_id' })} AS made_by_us, COALESCE(p.gst_percentage, 0) AS gst_percentage
     FROM order_items
     LEFT JOIN products p ON p.id = order_items.product_id
     LEFT JOIN product_variants pv ON pv.id = order_items.variant_id

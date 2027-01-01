@@ -18,6 +18,7 @@ import { lineItemFromMrpIncl, lineItemExGst } from '../../lib/pricing'
 import { deductStockForLines, InsufficientStockError, type LineItem } from '../../lib/inventory-deduct'
 import { invoiceLineSchema } from '../../lib/invoice-line-items'
 import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts'
+import { ownCostSql } from '@jeffi/api-contracts/src/made-by-us'
 import { announceLock, assertHolder, closeLock, draftLockResponse } from '../../lib/draft-locks'
 import { amountMismatch, DryRun, isDryRun, qrPaymentOf, upiQrRefused } from '../../lib/qr-payment'
 import { z } from 'zod'
@@ -280,7 +281,7 @@ export async function POST(request: NextRequest) {
             hsn_code, gst_rate, quantity, buy_unit, buy_mode, unit_price, discount_amount, tax_amount,
             total_price, taxable_amount, cgst_amount, sgst_amount, igst_amount, cost_amount, id
           ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,
-            (SELECT NULLIF(COALESCE(pv.cost_price, p.cost_price, 0), 0) * $22::numeric
+            (SELECT ${ownCostSql('NULLIF(COALESCE(pv.cost_price, p.cost_price, 0), 0)', { sub: '$6::uuid' })} * $22::numeric
                FROM products p LEFT JOIN product_variants pv ON pv.id = $5::uuid WHERE p.id = $2::uuid), $23)`,
           [
             saleId,

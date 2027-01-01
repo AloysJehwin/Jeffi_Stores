@@ -130,7 +130,7 @@ function PricingFinance({ p }: { p: any }) {
     <CollapsibleCard title={t('products.view.sections.pricingFinance')}>
       <FieldGrid>
         {india && <Row label={t('products.view.fields.mrpExGst')} value={money(f, p.mrp_ex_gst)} />}
-        <Row label={t('products.view.fields.costPrice')} value={money(f, p.cost_price)} />
+        <Row label={t('products.view.fields.costPrice')} value={p.made_by_us ? t('productSuppliers.madeByUs') : money(f, p.cost_price)} />
         <Row label={t('productForm.ribbon.title')} value={ribbonText(t, p)} />
         <Row label={t('products.view.fields.taxClass')} value={word(t, 'commercial', p.tax_class, 'tax_')} />
         <Row label={t('products.view.fields.inclusiveTax')} value={p.inclusive_tax ? t('products.view.yes') : t('products.view.no')} />

@@ -3,6 +3,7 @@ import { computeReturnMetrics, googleAdsOrderStats } from './attribution'
 import { dateInZone } from './sync'
 import { accountZone } from './account-region'
 import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
+import { madeByUsSql, ownCostSql } from '@jeffi/api-contracts/src/made-by-us'
 
 // Our view of a Google recommendation: what the extra conversions Google forecasts are worth in
 // profit at the store's own margin (cost_price), less the extra spend; the break-even ROAS / CPA
@@ -89,10 +90,10 @@ export async function loadEconomics(days = 90, now = new Date()): Promise<Econom
      SELECT (SELECT COUNT(*)::int FROM o) AS orders,
             (SELECT COALESCE(SUM(total_amount), 0) FROM o) AS revenue,
             (SELECT COALESCE(SUM(tax_amount), 0) FROM o) AS tax,
-            (SELECT COALESCE(SUM(${orderItemPiecesSql()} * COALESCE(NULLIF(pv.cost_price, 0), p.cost_price, 0)), 0)
+            (SELECT COALESCE(SUM(${orderItemPiecesSql()} * ${ownCostSql('COALESCE(NULLIF(pv.cost_price, 0), p.cost_price, 0)', { sub: 'oi.sub_variant_id' })}), 0)
                FROM order_items oi JOIN o ON o.id = oi.order_id
                LEFT JOIN products p ON p.id = oi.product_id LEFT JOIN product_variants pv ON pv.id = oi.variant_id) AS cogs,
-            (SELECT COALESCE(SUM(oi.total_price) FILTER (WHERE COALESCE(NULLIF(pv.cost_price, 0), p.cost_price, 0) > 0), 0)
+            (SELECT COALESCE(SUM(oi.total_price) FILTER (WHERE COALESCE(NULLIF(pv.cost_price, 0), p.cost_price, 0) > 0 OR ${madeByUsSql({ sub: 'oi.sub_variant_id' })}), 0)
                     / NULLIF(SUM(oi.total_price), 0)
                FROM order_items oi JOIN o ON o.id = oi.order_id
                LEFT JOIN products p ON p.id = oi.product_id LEFT JOIN product_variants pv ON pv.id = oi.variant_id) AS costed`,

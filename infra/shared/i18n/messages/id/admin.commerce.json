@@ -4236,6 +4236,7 @@
       "soldForNoTax": "Terjual seharga, tanpa pajak",
       "cost": "Biaya barang",
       "source": {
+        "own": "Buatan kami: tanpa harga beli, semuanya laba",
         "receipt": "Biaya dari batch dan nomor seri yang terjual",
         "price": "Biaya dari harga beli",
         "supplier": "Perkiraan: biayanya adalah harga pemasok",
@@ -4354,6 +4355,10 @@
     "generateFailed": "Tidak dapat membuat QR pembayaran"
   },
   "productSuppliers": {
+    "madeByUsVariant": "Sudah ditandai pada varian.",
+    "madeByUsProduct": "Sudah ditandai pada produk.",
+    "madeByUsHelp": "Tanpa pemasok dan tanpa harga beli: seluruh harga jual, dikurangi pajak, dihitung sebagai laba.",
+    "madeByUs": "Buatan kami",
     "label": "Pemasok & Harga",
     "empty": "Belum ada pemasok yang ditautkan. Tambahkan pemasok produk ini beserta harga yang ditawarkan masing-masing.",
     "selectSupplier": "Pilih pemasok",
@@ -6705,7 +6710,7 @@
   },
   "inflation": {
     "title": "Kenaikan Harga",
-    "description": "Naikkan MRP (tanpa GST) secara massal berdasarkan persentase. Semua harga turunan (MRP termasuk GST, harga jual, harga grosir) dihitung ulang dari % diskon dan tarif GST masing-masing produk.",
+    "description": "Naikkan MRP (tanpa GST) secara massal berdasarkan persentase. Semua harga turunan (MRP termasuk GST, harga jual, harga grosir) dihitung ulang dari % diskon dan tarif GST masing-masing produk dan varian.",
     "tabs": {
       "overview": "Ringkasan",
       "history": "Terapkan dan riwayat"
@@ -6782,7 +6787,7 @@
     "noRuns": "Belum ada perubahan harga massal",
     "appliedState": "Diterapkan",
     "abroad": {
-      "description": "Naikkan harga daftar secara massal berdasarkan persentase. Harga jual dan harga grosir dihitung ulang dari % diskon setiap produk.",
+      "description": "Naikkan harga daftar secara massal berdasarkan persentase. Harga jual dan harga grosir dihitung ulang dari % diskon setiap produk dan varian.",
       "onList": "+{percentage}% dari harga daftar"
     }
   },

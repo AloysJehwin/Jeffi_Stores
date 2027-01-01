@@ -7,6 +7,7 @@ import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import CopySku from '@/components/ui/CopySku'
 import { Pager, usePagedRows } from '@/components/admin/kit'
 import { LoadingLines } from '@/components/admin/kit/skeleton'
+import { badgeCls } from '@/components/admin/kit/tones'
 import { CollapsibleCard } from './CollapsibleCard'
 import { useSupplierDetails } from './hooks'
 import Ltr from '@/components/ui/Ltr'
@@ -130,6 +131,19 @@ function LeafSuppliers({ label, rows, best, lowest, last }: { label: string; row
   )
 }
 
+/** What the store makes itself: the whole product, or the options it is marked on. */
+function MadeByUs({ made }: { made: { level: string; id: string; name: string | null }[] }) {
+  const t = useTranslations('admin.commerce')
+  const names = made.filter(m => m.level !== 'product' && m.name).map(m => m.name)
+  return (
+    <div className="space-y-1.5 rounded-lg border border-border-default bg-surface p-3">
+      <span className={badgeCls('green')}>{t('productSuppliers.madeByUs')}</span>
+      {!made.some(m => m.level === 'product') && <p className="text-sm text-foreground [overflow-wrap:anywhere]"><bdi>{names.join(', ')}</bdi></p>}
+      <p className="text-xs text-foreground-muted">{t('productSuppliers.madeByUsHelp')}</p>
+    </div>
+  )
+}
+
 function PurchaseHistory({ rows }: { rows: any[] }) {
   const t = useTranslations('admin.commerce')
   // order_date is a DATE column: India's zone keeps its day in any store.
@@ -193,16 +207,20 @@ function PurchaseHistory({ rows }: { rows: any[] }) {
 export function SupplierDetailsCard({ productId }: { productId: string }) {
   const t = useTranslations('admin.commerce')
   const { data, loading, loaded, load } = useSupplierDetails(productId)
+  const made = data?.made ?? []
+  // Nothing bought beside what the store makes: no hint to add a supplier either.
+  const allMade = made.some((m: any) => m.level === 'product') || (made.length > 0 && !data?.primarySupplier && !data?.suppliers?.length)
   return (
     <CollapsibleCard title={t('products.view.suppliers.title')} onOpen={load}>
       {loading && <LoadingLines lines={4} />}
       {!loading && data && (
         <div className="space-y-4">
-          <div>
+          {made.length > 0 && <MadeByUs made={made} />}
+          {!allMade && <div>
             <Heading>{t('products.view.suppliers.primary')}</Heading>
             <PrimarySupplier s={data.primarySupplier} />
-          </div>
-          <div>
+          </div>}
+          {!allMade && <div>
             <Heading>{t('products.view.suppliers.byPrice')}</Heading>
             {data.suppliers?.length > 0 ? (
               <div className="space-y-4">
@@ -220,7 +238,7 @@ export function SupplierDetailsCard({ productId }: { productId: string }) {
             ) : (
               <Note>{t('products.view.suppliers.none')}</Note>
             )}
-          </div>
+          </div>}
           <div>
             <Heading
               action={

@@ -229,7 +229,7 @@ LEFT JOIN LATERAL (
   ORDER BY ps.is_preferred DESC, (ps.unit_cost > 0) DESC, ps.effective_date DESC LIMIT 1
 ) ps ON TRUE
 LEFT JOIN suppliers su ON su.id = COALESCE(ps.supplier_id, l.supplier_id)
-WHERE s.sold > 0 AND (l.qty + COALESCE(i.due, 0)) * $3::numeric < s.sold * 90
+WHERE s.sold > 0 AND NOT l.made_by_us AND (l.qty + COALESCE(i.due, 0)) * $3::numeric < s.sold * 90
 ORDER BY GREATEST(l.qty + COALESCE(i.due, 0), 0) / s.sold ASC
 LIMIT 200`
 

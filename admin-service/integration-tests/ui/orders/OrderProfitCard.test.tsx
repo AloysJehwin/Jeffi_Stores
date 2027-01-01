@@ -37,6 +37,19 @@ describe('OrderProfitCard', () => {
     expect(screen.queryByText('Bolt House')).not.toBeInTheDocument()
   })
 
+  it('goods the store makes itself: no cost, the whole price is profit, and no supplier to buy from', async () => {
+    const own = { cost: 0, profit: 1000, margin: 1 }
+    await show(profit({ basis: 'own', totals: { sales: 1000, ...own }, lines: [line({ ...own, parts: [{ pieces: 80, unitCost: 0, from: 'own', batch: null, serials: [], supplier: null, receipt: null }] })] }))
+    expect(screen.getByText('100%')).toBeInTheDocument()
+    expect(screen.getByText('Made by us: no buying price, so all of it is profit')).toBeInTheDocument()
+    details()
+    const popup = within(screen.getByRole('dialog', { name: 'Profit per product' }))
+    expect(popup.getByRole('rowheader', { name: 'Profit' }).closest('tr')!.textContent).toMatch(/1,000\.00/)
+    expect(popup.queryByText(/Add a buying price|No buying price yet/)).toBeNull()
+    expect(popup.getByRole('rowheader', { name: 'Cost of goods' }).closest('tr')!.textContent).not.toContain('-')
+    expect(popup.getByText('Made by us').closest('li')!.textContent).toBe('Made by us')
+  })
+
   it('opens a pop-up that works out each product, for one piece and for all of them', async () => {
     await show(profit())
     details()

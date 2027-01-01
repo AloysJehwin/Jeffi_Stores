@@ -71,7 +71,8 @@ export function sumProfit(lines: SaleLine[]): ProfitSums {
   const sold = costed.filter(l => l.counts && l.goods != null)
   return {
     profit: costed.length ? round2(net - cost) : null,
-    margin: net > 0 && cost > 0 ? (net - cost) / net : null,
+    // Goods the store makes itself cost nothing: all of it is margin.
+    margin: net > 0 && (cost > 0 || costed.every(l => l.goods === 0)) ? (net - cost) / net : null,
     costPerPiece: share(sold.reduce((s, l) => s + l.goods!, 0), sold.reduce((s, l) => s + l.pieces, 0)),
     discount,
     discountShare: share(discount, revenue),

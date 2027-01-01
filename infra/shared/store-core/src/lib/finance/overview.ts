@@ -18,6 +18,7 @@ import { moneyIn } from './money-in'
 import { itcClaimable } from '@/lib/gst/input-tax'
 import { gstTotals } from '@/lib/gst/invoice-set'
 import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
+import { madeByUsSql, ownCostSql } from '@jeffi/api-contracts/src/made-by-us'
 
 // Finance overview in SQL. Revenue, refunds and COGS follow getPLReport, on the invoice's day; cash in/out follow
 // getCashflow, on the day the money came or went; receivables and payables follow getReceivablesAging / getPayables, with failed,
@@ -62,16 +63,20 @@ const backCte = (a: number, b: number) => `
   back AS (SELECT r.order_id, r.amount, ${istDay('r.at')} AS d FROM (${SALES_REFUNDS}) r WHERE ${inIst('r.at', a, b)}),
   restocked AS (SELECT rc.amount, ${istDay('rc.at')} AS d FROM (${RETURNED_COST}) rc WHERE ${inIst('rc.at', a, b)})`
 
-// The cost of what was sold, on the sale's day.
+// The cost of what was sold, on the sale's day; `own` where the store makes all of it itself and it cost nothing.
 const COST = `
   cost AS (
-    SELECT s.d, ${orderItemPiecesSql()} * COALESCE(pv.cost_price, p.cost_price, 0) AS amount
+    SELECT s.d, ${orderItemPiecesSql()} * ${ownCostSql('COALESCE(pv.cost_price, p.cost_price, 0)', { sub: 'oi.sub_variant_id' })} AS amount,
+           ${madeByUsSql({ sub: 'oi.sub_variant_id' })} AS own
     FROM sales s
     JOIN order_items oi ON oi.order_id = s.id AND s.kind = 'order' AND s.costed
     JOIN products p ON p.id = oi.product_id
     LEFT JOIN product_variants pv ON pv.id = oi.variant_id
     UNION ALL
-    SELECT s.d, ${counterCost('s.id')} FROM sales s WHERE s.kind = 'cash_sale'
+    SELECT s.d, ${counterCost('s.id')}, NOT EXISTS (
+             SELECT 1 FROM cash_sale_items ci LEFT JOIN products p ON p.id = ci.product_id LEFT JOIN product_variants pv ON pv.id = ci.variant_id
+              WHERE ci.sale_id = s.id AND NOT ${madeByUsSql({ sub: 'ci.sub_variant_id' })})
+      FROM sales s WHERE s.kind = 'cash_sale'
   )`
 
 export interface PeriodTotals {
@@ -97,13 +102,14 @@ export interface PeriodTotals {
 const n = (v: unknown) => (v == null ? 0 : Number(v) || 0)
 
 export async function periodTotals(r: Range, withGst: boolean): Promise<PeriodTotals> {
-  const row = await queryOne<Record<string, string | number | null>>(
+  const row = await queryOne<Record<string, string | number | boolean | null>>(
     `WITH ${salesCte(1, 2)}, ${receivedCte(1, 2)}, ${backCte(1, 2)}, ${COST}
      SELECT
        (SELECT COALESCE(SUM(amount), 0) FROM sales) AS revenue,
        (SELECT COALESCE(SUM(amount), 0) FROM received) AS inflow,
        (SELECT COUNT(*) FROM sales WHERE counts) AS orders,
        (SELECT COALESCE(SUM(amount), 0) FROM cost) - (SELECT COALESCE(SUM(amount), 0) FROM restocked) AS cogs,
+       (SELECT bool_and(own) FROM cost) AS own_only,
        (SELECT COALESCE(SUM(amount), 0) FROM back) AS refunds,
        (SELECT COUNT(DISTINCT order_id) FROM back) AS refunds_count,
        (SELECT COALESCE(SUM(ep.amount), 0) FROM expense_payments ep
@@ -130,7 +136,7 @@ export async function periodTotals(r: Range, withGst: boolean): Promise<PeriodTo
     net_sales: netSales,
     cogs,
     gross_profit: netSales - cogs,
-    gross_margin: cogs > 0 && netSales > 0 ? (netSales - cogs) / netSales : null,
+    gross_margin: (cogs > 0 || row?.own_only === true) && netSales > 0 ? (netSales - cogs) / netSales : null,
     inflow,
     supplier_payments: supplier,
     refunds_out: refundsOut,

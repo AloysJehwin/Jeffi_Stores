@@ -31,7 +31,7 @@ function Figures({ data: { profit: p, canEditProducts } }: { data: Loaded }) {
   const note = p.state === 'refunded' ? t('orders.profit.refundedAll') : p.state === 'replacement' ? t('orders.profit.replacement') : null
   const source = p.estimate
     ? p.basis === 'supplier' ? t('orders.profit.source.supplier') : t('orders.profit.source.partEstimate')
-    : p.basis === 'receipt' ? t('orders.profit.source.receipt') : p.basis === 'price' ? t('orders.profit.source.price') : t('orders.profit.source.mixed')
+    : p.basis === 'receipt' ? t('orders.profit.source.receipt') : p.basis === 'price' ? t('orders.profit.source.price') : p.basis === 'own' ? t('orders.profit.source.own') : t('orders.profit.source.mixed')
   return (
     <div className="space-y-3 text-sm">
       {total ? (
