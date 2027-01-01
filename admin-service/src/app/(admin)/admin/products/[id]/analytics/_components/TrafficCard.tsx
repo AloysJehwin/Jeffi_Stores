@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { ChartCard } from '@/components/admin/kit'
-import { GRANULARITIES, aggregate, fmtLabel, type Granularity, type TrafficRow } from './analytics'
+import { GRANULARITIES, aggregate, fmtLabel, granularityFor, type Granularity, type TrafficRow } from './analytics'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import type { Period } from '@/lib/overview/period'
 
@@ -17,7 +17,8 @@ const SERIES = [
 export function TrafficCard({ series, period }: { series: TrafficRow[]; period?: Period | null }) {
   const t = useTranslations('admin.commerce')
   const locale = useLocale()
-  const [granularity, setGranularity] = useState<Granularity>('daily')
+  const [picked, setGranularity] = useState<Granularity | null>(null)
+  const granularity = picked ?? granularityFor(series.length)
   const [showZeros, setShowZeros] = useState(false)
 
   const aggregated = aggregate(series, granularity)

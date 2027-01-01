@@ -2,9 +2,11 @@ import { recordId } from '@/lib/admin/record-id'
 import { getTranslations } from 'next-intl/server'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import ProductAnalyticsClient from './ProductAnalyticsClient'
 import { PageBody, PageHeader, TabActionsHost, TabLinks } from '@/components/admin/kit'
+import { getAdminSession } from '@/lib/auth/admin-auth'
+import { hasScope } from '@/lib/auth/scopes'
 import { getProductAnalyticsData } from '@/lib/shared/admin-product-analytics'
 
 export const dynamic = 'force-dynamic'
@@ -13,7 +15,10 @@ export default async function ProductAnalyticsPage({ params }: { params: Promise
   const id = recordId((await params).id)
   const host = await getHost()
   const t = await getTranslations('admin.commerce')
-  const data = await getProductAnalyticsData(id, 30)
+  const session = await getAdminSession()
+  const may = (scope: string) => !!session && hasScope(session.role, session.scopes ?? [], scope)
+  if (!may('products:read')) redirect(ap(session ? '/admin/home' : '/admin/login', host))
+  const data = await getProductAnalyticsData(id, 30, { money: may('financial:read'), stock: may('inventory:read') })
   if (!data) notFound()
 
   return (

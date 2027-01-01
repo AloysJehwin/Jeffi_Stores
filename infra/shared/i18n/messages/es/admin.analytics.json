@@ -204,7 +204,22 @@
   },
   "retry": "Reintentar",
   "m": {
+    "price_changes": {
+      "raised": "Precios subidos",
+      "products": "Productos con cambio de precio",
+      "lowered": "Precios bajados",
+      "count": "Cambios de precio",
+      "avg_change": "Cambio medio de precio"
+    },
+    "cost_changes": {
+      "raised": "Precios de compra que subieron",
+      "products": "Productos con cambio en el precio de compra",
+      "lowered": "Precios de compra que bajaron",
+      "count": "Cambios del precio de compra",
+      "avg_rise": "Subida media de los precios de compra"
+    },
     "orders": {
+      "discount_share": "Descuentos como parte de las ventas",
       "placed": "Pedidos realizados",
       "live": "Pedidos abiertos",
       "value": "Valor del pedido",
@@ -269,6 +284,10 @@
       "gst_total": "Total de GST"
     },
     "lines": {
+      "products_sold": "Productos con ventas",
+      "pieces": "Piezas vendidas",
+      "piece_profit": "Beneficio por pieza",
+      "piece_price": "Precio medio por pieza",
       "units": "Unidades vendidas",
       "revenue": "Ingresos del producto",
       "orders": "Pedidos con el producto",
@@ -630,6 +649,7 @@
     }
   },
   "groups": {
+    "prices": "Precios",
     "orders": "Pedidos",
     "revenue": "Ingresos",
     "buyers": "Compradores",
@@ -662,6 +682,9 @@
     "ai": "IA"
   },
   "dims": {
+    "priceKind": "Tipo de precio",
+    "priceDirection": "Qué cambió",
+    "changedBy": "Cambiado por",
     "account": "Cuenta",
     "active": "Activo",
     "adClick": "Llegó desde un anuncio",
@@ -764,6 +787,28 @@
     "withGstin": "Con GSTIN"
   },
   "values": {
+    "priceKind": {
+      "unit": "Precio por unidad de venta",
+      "supplier_list": "Precio de lista del proveedor",
+      "supplier_discount": "Descuento del proveedor",
+      "supplier_cost": "Precio de compra",
+      "subscription": "Precio de la suscripción",
+      "service": "Precio del servicio",
+      "selling": "Precio de venta",
+      "mrp": "Precio de lista",
+      "discount": "Descuento",
+      "cost": "Precio de costo",
+      "channel": "Precio en el canal de venta"
+    },
+    "priceDirection": {
+      "raised": "Precio subido",
+      "lowered": "Precio bajado",
+      "ended": "Precio quitado",
+      "discount_up": "Descuento mayor",
+      "discount_down": "Descuento menor",
+      "currency": "Otra moneda",
+      "back": "Precio puesto de nuevo"
+    },
     "orderStatus": {
       "cancel_rejected": "Cancelación rechazada",
       "cancel_requested": "Cancelación solicitada",
@@ -853,6 +898,14 @@
     }
   },
   "templates": {
+    "pricing": {
+      "name": "Precios",
+      "description": "Precios que subieron y bajaron, a cuánto se vende una pieza, margen y lo que cobran los proveedores."
+    },
+    "growth": {
+      "name": "Crecimiento de productos",
+      "description": "Cómo crecen las ventas por producto, categoría y marca, qué deja más beneficio y qué mira la gente."
+    },
     "blank": {
       "name": "Panel en blanco",
       "description": "Empieza desde cero y añade tus propios widgets."

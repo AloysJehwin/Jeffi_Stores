@@ -204,7 +204,22 @@
   },
   "retry": "Erneut versuchen",
   "m": {
+    "price_changes": {
+      "raised": "Erhöhte Preise",
+      "products": "Produkte mit Preisänderung",
+      "lowered": "Gesenkte Preise",
+      "count": "Preisänderungen",
+      "avg_change": "Durchschnittliche Preisänderung"
+    },
+    "cost_changes": {
+      "raised": "Gestiegene Einkaufspreise",
+      "products": "Produkte mit geändertem Einkaufspreis",
+      "lowered": "Gesunkene Einkaufspreise",
+      "count": "Änderungen der Einkaufspreise",
+      "avg_rise": "Durchschnittlicher Anstieg der Einkaufspreise"
+    },
     "orders": {
+      "discount_share": "Anteil der Rabatte am Umsatz",
       "placed": "Aufgegebene Bestellungen",
       "live": "Offene Bestellungen",
       "value": "Bestellwert",
@@ -269,6 +284,10 @@
       "gst_total": "GST gesamt"
     },
     "lines": {
+      "products_sold": "Produkte mit Verkäufen",
+      "pieces": "Verkaufte Stück",
+      "piece_profit": "Gewinn pro Stück",
+      "piece_price": "Durchschnittlicher Preis pro Stück",
       "units": "Verkaufte Einheiten",
       "revenue": "Produktumsatz",
       "orders": "Bestellungen mit dem Produkt",
@@ -630,6 +649,7 @@
     }
   },
   "groups": {
+    "prices": "Preise",
     "orders": "Bestellungen",
     "revenue": "Umsatz",
     "buyers": "Käufer",
@@ -662,6 +682,9 @@
     "ai": "KI"
   },
   "dims": {
+    "priceKind": "Art des Preises",
+    "priceDirection": "Was sich geändert hat",
+    "changedBy": "Geändert von",
     "account": "Konto",
     "active": "Aktiv",
     "adClick": "Über eine Anzeige gekommen",
@@ -764,6 +787,28 @@
     "withGstin": "Mit GSTIN"
   },
   "values": {
+    "priceKind": {
+      "unit": "Preis der Verkaufseinheit",
+      "supplier_list": "Listenpreis des Lieferanten",
+      "supplier_discount": "Rabatt des Lieferanten",
+      "supplier_cost": "Einkaufspreis",
+      "subscription": "Abopreis",
+      "service": "Preis der Dienstleistung",
+      "selling": "Verkaufspreis",
+      "mrp": "Listenpreis",
+      "discount": "Rabatt",
+      "cost": "Einstandspreis",
+      "channel": "Preis im Verkaufskanal"
+    },
+    "priceDirection": {
+      "raised": "Preis erhöht",
+      "lowered": "Preis gesenkt",
+      "ended": "Preis entfernt",
+      "discount_up": "Größerer Rabatt",
+      "discount_down": "Kleinerer Rabatt",
+      "currency": "Andere Währung",
+      "back": "Preis wieder gesetzt"
+    },
     "orderStatus": {
       "cancel_rejected": "Stornierung abgelehnt",
       "cancel_requested": "Stornierung angefragt",
@@ -853,6 +898,14 @@
     }
   },
   "templates": {
+    "pricing": {
+      "name": "Preise",
+      "description": "Erhöhte und gesenkte Preise, Verkaufspreis pro Stück, Marge und was Lieferanten verlangen."
+    },
+    "growth": {
+      "name": "Produktwachstum",
+      "description": "Wie der Umsatz nach Produkt, Kategorie und Marke wächst, was am meisten einbringt und was angesehen wird."
+    },
     "blank": {
       "name": "Leeres Dashboard",
       "description": "Beginnen Sie leer und fügen Sie Ihre eigenen Widgets hinzu."

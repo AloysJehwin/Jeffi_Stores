@@ -82,6 +82,7 @@ import {
   tasksCube,
 } from './ops'
 import { pageCubes, pageMeasures } from './pages'
+import { costChangeMeasures, costChangesCube, priceChangeMeasures, priceChangesCube } from './prices'
 
 export type { Catalog, Cube, Dim, Measure } from './types'
 
@@ -94,6 +95,7 @@ export const GROUPS = [
   'cod',
   'profit',
   'products',
+  'prices',
   'stock',
   'purchasing',
   'returns',
@@ -124,6 +126,8 @@ const cubes: Cube[] = [
   linesCube,
   marketplaceCube,
   productsCube,
+  priceChangesCube,
+  costChangesCube,
   viewsCube,
   cartsCube,
   wishlistCube,
@@ -167,6 +171,8 @@ const measures: Measure[] = [
   ...lineMeasures,
   ...marketplaceMeasures,
   ...productMeasures,
+  ...priceChangeMeasures,
+  ...costChangeMeasures,
   ...viewMeasures,
   ...cartMeasures,
   ...wishlistMeasures,

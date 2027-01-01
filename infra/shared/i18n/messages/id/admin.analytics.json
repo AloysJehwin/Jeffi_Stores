@@ -204,7 +204,22 @@
   },
   "retry": "Coba lagi",
   "m": {
+    "price_changes": {
+      "raised": "Harga dinaikkan",
+      "products": "Produk yang harganya berubah",
+      "lowered": "Harga diturunkan",
+      "count": "Perubahan harga",
+      "avg_change": "Perubahan harga rata-rata"
+    },
+    "cost_changes": {
+      "raised": "Harga beli yang naik",
+      "products": "Produk yang harga belinya berubah",
+      "lowered": "Harga beli yang turun",
+      "count": "Perubahan harga beli",
+      "avg_rise": "Kenaikan rata-rata harga beli"
+    },
     "orders": {
+      "discount_share": "Porsi diskon dari penjualan",
       "placed": "Pesanan dibuat",
       "live": "Pesanan terbuka",
       "value": "Nilai pesanan",
@@ -269,6 +284,10 @@
       "gst_total": "Total GST"
     },
     "lines": {
+      "products_sold": "Produk yang terjual",
+      "pieces": "Buah terjual",
+      "piece_profit": "Laba per buah",
+      "piece_price": "Harga rata-rata per buah",
       "units": "Unit terjual",
       "revenue": "Pendapatan produk",
       "orders": "Pesanan dengan produk ini",
@@ -630,6 +649,7 @@
     }
   },
   "groups": {
+    "prices": "Harga",
     "orders": "Pesanan",
     "revenue": "Pendapatan",
     "buyers": "Pembeli",
@@ -662,6 +682,9 @@
     "ai": "AI"
   },
   "dims": {
+    "priceKind": "Jenis harga",
+    "priceDirection": "Yang berubah",
+    "changedBy": "Diubah oleh",
     "account": "Akun",
     "active": "Aktif",
     "adClick": "Berasal dari iklan",
@@ -764,6 +787,28 @@
     "withGstin": "Dengan GSTIN"
   },
   "values": {
+    "priceKind": {
+      "unit": "Harga satuan jual",
+      "supplier_list": "Harga resmi pemasok",
+      "supplier_discount": "Diskon pemasok",
+      "supplier_cost": "Harga beli",
+      "subscription": "Harga langganan",
+      "service": "Harga layanan",
+      "selling": "Harga jual",
+      "mrp": "Harga resmi",
+      "discount": "Diskon",
+      "cost": "Harga pokok",
+      "channel": "Harga di saluran penjualan"
+    },
+    "priceDirection": {
+      "raised": "Harga naik",
+      "lowered": "Harga turun",
+      "ended": "Harga dihapus",
+      "discount_up": "Diskon lebih besar",
+      "discount_down": "Diskon lebih kecil",
+      "currency": "Mata uang lain",
+      "back": "Harga dipasang lagi"
+    },
     "orderStatus": {
       "cancel_rejected": "Pembatalan ditolak",
       "cancel_requested": "Pembatalan diajukan",
@@ -853,6 +898,14 @@
     }
   },
   "templates": {
+    "pricing": {
+      "name": "Harga",
+      "description": "Harga yang naik dan turun, harga jual per buah, margin, dan harga dari pemasok."
+    },
+    "growth": {
+      "name": "Pertumbuhan produk",
+      "description": "Pertumbuhan penjualan menurut produk, kategori, dan merek, yang paling untung, dan yang dilihat orang."
+    },
     "blank": {
       "name": "Dasbor kosong",
       "description": "Mulai dari kosong dan tambahkan widget Anda sendiri."

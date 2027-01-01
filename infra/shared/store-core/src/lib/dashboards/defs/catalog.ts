@@ -43,8 +43,14 @@ export const CATALOG_DEFS: AreaDefs = {
   'products.list.breakdown': { i0: DERIVED },
 
   // One product's page.
-  'products.detail.analytics.kpis': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED, i4: DERIVED },
+  'products.detail.analytics.kpis': { i3: DERIVED, i2: DERIVED, units: DERIVED, avg_price: DERIVED, customers: DERIVED, i0: DERIVED, i1: DERIVED, i4: DERIVED },
+  'products.detail.analytics.profit': { profit: DERIVED, margin: DERIVED, cost: DERIVED, discount: DERIVED },
+  'products.detail.analytics.price': { now: DERIVED, last: DERIVED, changes: DERIVED, range: DERIVED, got: DERIVED },
+  'products.detail.analytics.price_cards': { sales: DERIVED, effects: LIST, margin: DERIVED },
+  'products.detail.analytics.stock': { on_hand: DERIVED, days: DERIVED, sold: DERIVED, value: DERIVED },
+  'products.detail.analytics.after': { returns: DERIVED, rating: DERIVED, wishlists: DERIVED },
   'products.detail.analytics.traffic': { i0: DERIVED },
+  'products.detail.analytics.funnel': { funnel: DERIVED },
   'products.barcodes.kpis': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED },
 
   'brands.list.kpis': { i0: DERIVED, i1: DERIVED, i2: DERIVED },

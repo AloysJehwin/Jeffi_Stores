@@ -127,6 +127,46 @@ export const TEMPLATES: DashboardTemplate[] = [
       ],
     },
   },
+  {
+    key: 'pricing',
+    layout: {
+      v: 1,
+      widgets: [
+        tile('price_changes.raised'),
+        tile('price_changes.lowered'),
+        tile('price_changes.avg_change'),
+        tile('price_changes.products'),
+        chart('bar', ['price_changes.raised', 'price_changes.lowered'], { w: 4 }),
+        chart('hbar', ['price_changes.count'], { dim: 'product', limit: 10 }),
+        chart('donut', ['price_changes.count'], { dim: 'price_kind' }),
+        tile('lines.piece_price'),
+        tile('lines.margin'),
+        tile('cost_changes.raised'),
+        tile('cost_changes.avg_rise'),
+        chart('line', ['lines.piece_price'], {}),
+        chart('line', ['lines.margin'], {}),
+        chart('table', ['cost_changes.raised', 'cost_changes.lowered', 'cost_changes.avg_rise'], { dim: 'supplier', w: 4 }),
+      ],
+    },
+  },
+  {
+    key: 'growth',
+    layout: {
+      v: 1,
+      widgets: [
+        tile('lines.revenue'),
+        tile('lines.pieces'),
+        tile('lines.products_sold'),
+        tile('products.added'),
+        chart('area', ['lines.revenue'], { w: 4, compare: 'previous' }),
+        chart('bar', ['lines.revenue'], { dim: 'category', split: true }),
+        chart('hbar', ['lines.gross_profit'], { dim: 'product', limit: 10 }),
+        chart('table', ['lines.revenue', 'lines.pieces', 'lines.piece_price'], { dim: 'product', w: 4, limit: 20, compare: 'previous' }),
+        chart('hbar', ['views.views'], { dim: 'product', limit: 10 }),
+        chart('hbar', ['lines.revenue'], { dim: 'brand', limit: 10 }),
+      ],
+    },
+  },
 ]
 
 export const templateByKey = (key: string) => TEMPLATES.find((t) => t.key === key)

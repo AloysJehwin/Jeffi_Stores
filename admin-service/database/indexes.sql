@@ -2121,3 +2121,12 @@ CREATE INDEX IF NOT EXISTS idx_ebay_offers_product ON public.ebay_offers USING b
 CREATE INDEX IF NOT EXISTS idx_ebay_offers_offer ON public.ebay_offers USING btree (offer_id) WHERE (offer_id IS NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_ebay_category_choices_key ON public.ebay_category_choices USING btree (COALESCE(category_id, '00000000-0000-0000-0000-000000000000'::uuid), site);
 CREATE INDEX IF NOT EXISTS idx_ebay_order_contacts_buyer ON public.ebay_order_contacts USING btree (buyer_ref) WHERE (buyer_ref IS NOT NULL);
+
+
+--
+-- Name: idx_price_versions_product; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_price_versions_product ON public.price_versions USING btree (product_id, variant_id, sub_variant_id, kind, scope, recorded_at DESC);
+
+CREATE INDEX idx_price_versions_recorded ON public.price_versions USING btree (recorded_at, kind);
