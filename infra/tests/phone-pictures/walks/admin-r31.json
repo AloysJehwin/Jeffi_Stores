@@ -1,132 +1,6 @@
 [
  {
-  "name": "j03-product",
-  "path": "/products/00000000-0000-4000-9000-000000001301/view",
-  "do": [
-   {
-    "wait": 4500
-   },
-   {
-    "shot": "first"
-   }
-  ]
- },
- {
-  "name": "j03-visits",
-  "path": "/products/00000000-0000-4000-9000-000000001302/analytics",
-  "do": [
-   {
-    "wait": 5000
-   },
-   {
-    "tap": "90d"
-   },
-   {
-    "wait": 4000
-   },
-   {
-    "to": "css=:text-is(\"Margin over time\")"
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "margin"
-   },
-   {
-    "to": "css=:text-is(\"From view to order\")"
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "visits"
-   },
-   {
-    "to": "css=:text-is(\"Recent Buyers\")"
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "buyers"
-   },
-   {
-    "to": "css=:text-is(\"Variant Breakdown\")"
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "variants"
-   }
-  ]
- },
- {
-  "name": "j03-product-desk-1280",
-  "path": "/products/00000000-0000-4000-9000-000000001301/view",
-  "do": [
-   {
-    "wait": 4500
-   },
-   {
-    "shot": "first"
-   }
-  ]
- },
- {
-  "name": "j03-visits-desk-1280",
-  "path": "/products/00000000-0000-4000-9000-000000001302/analytics",
-  "do": [
-   {
-    "wait": 5000
-   },
-   {
-    "tap": "90d"
-   },
-   {
-    "wait": 4000
-   },
-   {
-    "to": "css=:text-is(\"Margin over time\")"
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "margin"
-   },
-   {
-    "to": "css=:text-is(\"From view to order\")"
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "visits"
-   },
-   {
-    "to": "css=:text-is(\"Recent Buyers\")"
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "buyers"
-   },
-   {
-    "to": "css=:text-is(\"Variant Breakdown\")"
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "variants"
-   }
-  ]
- },
- {
-  "name": "j03-visits-none-desk-1280",
+  "name": "j04-visits-7d-desk-1280",
   "path": "/products/00000000-0000-4000-9000-000000001301/analytics",
   "do": [
    {
@@ -139,13 +13,73 @@
     "wait": 4000
    },
    {
-    "to": "css=:text-is(\"Recent Buyers\")"
+    "to": "css=:text-is(\"From view to order\")"
    },
    {
     "wait": 500
    },
    {
-    "shot": "seven-days"
+    "shot": "upper"
+   },
+   {
+    "to": "css=:text-is(\"+5 more\")"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "lower"
+   }
+  ]
+ },
+ {
+  "name": "j04-visits-30d-desk-1280",
+  "path": "/products/00000000-0000-4000-9000-000000001301/analytics",
+  "do": [
+   {
+    "wait": 5000
+   },
+   {
+    "to": "css=:text-is(\"From view to order\")"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "upper"
+   },
+   {
+    "to": "css=:text-is(\"Cart adds\")"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "lower"
+   }
+  ]
+ },
+ {
+  "name": "j04-visits-7d",
+  "path": "/products/00000000-0000-4000-9000-000000001301/analytics",
+  "do": [
+   {
+    "wait": 5000
+   },
+   {
+    "tap": "7d"
+   },
+   {
+    "wait": 4000
+   },
+   {
+    "to": "css=:text-is(\"Top Referrers\")"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "phone"
    }
   ]
  }
