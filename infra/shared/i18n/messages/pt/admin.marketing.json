@@ -4009,7 +4009,7 @@
       "restored": "restaurado",
       "short": "insuficiente",
       "unmatched": "sem correspondência",
-      "none": "nenhum estoque baixado"
+      "none": "não baixado"
     },
     "listings": {
       "lastPushErrors": "O último envio teve {errors} erro(s) por {reasons} motivo(s).",

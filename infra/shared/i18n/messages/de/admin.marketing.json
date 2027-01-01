@@ -4009,7 +4009,7 @@
       "restored": "zurückgebucht",
       "short": "zu wenig",
       "unmatched": "nicht zugeordnet",
-      "none": "kein Bestand entnommen"
+      "none": "nicht entnommen"
     },
     "listings": {
       "lastPushErrors": "Bei der letzten Übertragung traten {errors} Fehler aus {reasons} Gründen auf.",

@@ -645,6 +645,46 @@
       "offerAbroad": "Remise (5 %)"
     },
     "home": {
+      "v4": {
+        "answer": {
+          "more": "Plus de réponses",
+          "none": "Nous n’avons pas de réponse toute prête ici. La page d’aide en dit plus, et vous pouvez nous y écrire."
+        },
+        "flow": {
+          "stock": "Stock à jour sur tous les canaux",
+          "label": "Étiquette imprimée, enlèvement réservé",
+          "paid": "Commande n° {number} payée",
+          "button": "Essayez dans la boutique de démonstration",
+          "title": "Une commande, de bout en bout"
+        },
+        "preview": {
+          "button": "En faire ma boutique",
+          "title": "Votre boutique, à votre nom"
+        },
+        "demoGate": "Connectez-vous pour essayer la démo",
+        "signIn": {
+          "body": "Votre compte est gratuit, et nous gardons ce que vous avez écrit.",
+          "title": "Connectez-vous pour continuer"
+        },
+        "cards": {
+          "apis": "API WhatsApp, SMS et e-mail",
+          "price": "Formules et prix",
+          "demo": "Essayer la boutique de démonstration",
+          "showcase": "Site d’entreprise",
+          "store": "Boutique en ligne"
+        },
+        "chips": {
+          "cost": "Combien ça coûte ?",
+          "salon": "Un site pour mon salon",
+          "clothes": "Vendre des vêtements en ligne"
+        },
+        "ask": {
+          "send": "Envoyer",
+          "placeholder": "Dites-nous ce que vous vendez : « céramique faite main »",
+          "label": "Dites-nous ce que vous vendez, ou posez une question"
+        },
+        "rail": "Commencer ici"
+      },
       "heroLine1": "Vendez de tout.",
       "heroLine2": "Nous gérons la boutique.",
       "heroBody": "Une boutique en ligne complète sur votre propre sous-domaine : vitrine, administration, paiements, livraison et GST intégrés.",
@@ -714,13 +754,13 @@
           "languagesTitle": "{count, plural, one {{count} langue} many {{count} langues} other {{count} langues}}",
           "languagesText": "Votre boutique, son administration et ce site, dans la langue que chacun choisit.",
           "demoTitle": "Essayez avant de payer",
-          "demoText": "Parcourez une boutique de démonstration et son administration sur cette page. Sans inscription.",
+          "demoText": "Parcourez une boutique de démonstration et son administration sur cette page. La connexion est gratuite.",
           "demoLink": "Ouvrir la démo"
         },
         "demo": {
           "eyebrow": "Essayez",
           "title": "Une boutique et son administration, prêtes à parcourir",
-          "body": "Une démo qui fonctionne sur cette page : la boutique que voient vos clients et l’administration d’où vous la gérez. Rien à installer, sans inscription."
+          "body": "Une démo qui fonctionne sur cette page : la boutique que voient vos clients et l’administration d’où vous la gérez. Rien à installer, et la connexion est gratuite."
         }
       }
     },
@@ -977,6 +1017,9 @@
       "enterprise": "Serveurs puissants dès le départ et assistance prioritaire."
     },
     "rows": {
+      "apiAccess": "Accès API pour vos outils",
+      "home": "Accueil avec les alertes, chiffres et raccourcis du jour",
+      "reviews": "Avis sur les produits",
       "fullStorefront": "Boutique en ligne complète (catalogue, panier, validation de la commande)",
       "wishlist": "Liste d'envies et comparaison de produits",
       "cod": "Paiement à la livraison",
@@ -996,14 +1039,14 @@
       "shelving": "Rayonnage d'entrepôt",
       "gst": "Conformité et déclarations GST",
       "reports": "Rapports financiers et versements",
-      "coupons": "Bons de réduction et avis",
+      "coupons": "Coupons et offres",
       "mailer": "Envoi d'e-mails et campagnes",
       "traffic": "Analyse du trafic",
       "adsReporting": "Rapports Google Ads",
       "adsCampaigns": "Gestion des campagnes Google Ads",
-      "assistant": "Assistant d'administration IA",
+      "assistant": "Assistant IA sur l’accueil : demandez, il s’en charge",
       "b2b": "Portail partenaires B2B et demandes de devis",
-      "activity": "Journal d'activité et accès API pour vos outils",
+      "activity": "Journal d’activité",
       "siteBuilder": "Créateur de site et paramètres de la boutique",
       "marketplaces": "Vente sur Amazon, Flipkart, Myntra et AJIO",
       "drive": "Espace de stockage des médias",

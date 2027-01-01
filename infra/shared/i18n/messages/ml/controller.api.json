@@ -1,4 +1,6 @@
 {
+  "payoutIndiaOnly": "Razorpay പേഔട്ട് ഇന്ത്യയിലെ സ്റ്റോറുകൾക്ക് മാത്രം.",
+  "payoutNeedsApproval": "ആദ്യം ഈ സ്റ്റോറിന്റെ അപേക്ഷ അംഗീകരിക്കുക, പിന്നെ പേഔട്ട് അക്കൗണ്ട് സജ്ജമാക്കുക.",
   "unknownChannel": "അജ്ഞാത ചാനൽ",
   "unknownAudience": "അജ്ഞാത പ്രേക്ഷകർ",
   "awsWhatsappNeedsThePhoneNumberId": "AWS WhatsApp-ന് ഫോൺ നമ്പർ ഐഡി ആവശ്യമാണ്.",

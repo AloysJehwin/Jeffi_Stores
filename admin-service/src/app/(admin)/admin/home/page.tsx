@@ -1,15 +1,29 @@
 import { getTranslations } from 'next-intl/server'
 import HomeClient from '@/components/admin/home/HomeClient'
-import { hasScope } from '@/lib/auth/scopes'
+import { planGate } from '@/lib/auth/plan-gate'
+import { hasScope, isPlanLocked, isPlatformOwner } from '@/lib/auth/scopes'
+import { humanisePlan, planUpgradeUrl } from '@/lib/admin/plan-locked'
+import { ecomOrigin } from '@/lib/google-ads/ecom-presets'
 import { jumpTargets } from '@/lib/admin/home/actions'
 import { homeAuth } from '@/lib/admin/home/auth'
 import { dayPeriod } from '@/lib/admin/home/brief'
 import { loadHomeSnapshot, type Say } from '@/lib/admin/home/snapshot'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { resolveTenant } from '@/lib/tenancy/tenant-context'
 import { refreshHome } from './actions'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
+
+const ASSISTANT = 'agent:write'
+
+/** The plan that adds the assistant, for the owner of a store whose plan lacks it. */
+async function assistantOffer(role: string, locked: string[] | undefined) {
+  if (!isPlatformOwner(role) || !isPlanLocked(locked, ASSISTANT)) return null
+  const tenant = await resolveTenant().catch(() => null)
+  const gate = tenant ? await planGate(tenant.tenantId, ASSISTANT).catch(() => null) : null
+  return { planName: humanisePlan(gate?.upgradeRequired), href: planUpgradeUrl(ecomOrigin(), tenant?.slug) }
+}
 
 // The agentic Home: a chat-first start page with the day built in. Every admin may open it;
 // each figure is read with its own scope.
@@ -18,7 +32,7 @@ export default async function AdminHome() {
   const role = auth?.role ?? ''
   const scopes = auth?.scopes ?? []
   const say = ((key, values) => t(key as never, values as never)) as Say
-  const snapshot = await loadHomeSnapshot({ role, scopes }, say)
+  const [snapshot, offer] = await Promise.all([loadHomeSnapshot({ role, scopes }, say), assistantOffer(role, auth?.lockedScopes)])
 
   // i18n-keys: admin.core.dashboard.actions.*
   const tiles = jumpTargets(scope => hasScope(role, scopes, scope), 6, region.isIndia).map(x => ({ id: x.id, path: x.path, label: t(`dashboard.actions.${x.id}`) }))
@@ -30,6 +44,7 @@ export default async function AdminHome() {
       snapshot={snapshot}
       jump={tiles}
       refresh={refreshHome}
+      assistantOffer={offer}
     />
   )
 }

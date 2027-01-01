@@ -4009,7 +4009,7 @@
       "restored": "repuesto",
       "short": "insuficiente",
       "unmatched": "sin coincidencia",
-      "none": "no se descontó stock"
+      "none": "sin descontar"
     },
     "listings": {
       "lastPushErrors": "El último envío tuvo {errors} error(es) por {reasons} motivo(s).",

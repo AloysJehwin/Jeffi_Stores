@@ -69,12 +69,9 @@ const COLUMN: Partial<Record<keyof KybProfileInput, string>> = {
  * answers.
  */
 export async function saveKybProfile(tenantId: string, ownerId: string, input: KybProfileInput): Promise<void> {
-  const sets: string[] = []
-  const vals: unknown[] = [tenantId]
-  const put = (col: string, v: unknown) => {
-    vals.push(v)
-    sets.push(`${col} = $${vals.length}`)
-  }
+  // By column: an answer can reach one twice (registered for GST, with an empty reason for not being), and the later wins.
+  const values = new Map<string, unknown>()
+  const put = (col: string, v: unknown) => values.set(col, v)
   for (const [k, col] of Object.entries(COLUMN) as [keyof KybProfileInput, string][]) {
     if (!(k in input)) continue
     const v = input[k]
@@ -86,10 +83,11 @@ export async function saveKybProfile(tenantId: string, ownerId: string, input: K
     put('gst_exempt_reason', null)
     put('gst_exempt_note', null)
   }
-  if (!sets.length) return
+  if (!values.size) return
   const pool = controlPlanePool()
   await pool.query(`INSERT INTO tenant_kyc (tenant_id, owner_id) VALUES ($1, $2) ON CONFLICT (tenant_id) DO NOTHING`, [tenantId, ownerId])
-  await pool.query(`UPDATE tenant_kyc SET ${sets.join(', ')}, updated_at = now() WHERE tenant_id = $1`, vals)
+  const sets = [...values.keys()].map((col, i) => `${col} = $${i + 2}`)
+  await pool.query(`UPDATE tenant_kyc SET ${sets.join(', ')}, updated_at = now() WHERE tenant_id = $1`, [tenantId, ...values.values()])
   const { rows } = await pool.query<AddressParts & { country: string }>(
     `SELECT t.country, k.address_line AS line, k.address_city AS city, k.address_state AS region, k.address_pincode AS postcode
        FROM tenant_kyc k JOIN tenants t ON t.id = k.tenant_id WHERE k.tenant_id = $1`,

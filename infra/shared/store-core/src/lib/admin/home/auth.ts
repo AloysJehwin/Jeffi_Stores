@@ -5,10 +5,10 @@ import { verifyToken } from '@/lib/auth/jwt'
 import type { HomeAuth } from './snapshot'
 
 /** Who is asking, read as the dashboard does (middleware headers first, then the session); null with no valid session. */
-export async function homeAuth(): Promise<(HomeAuth & { displayName: string }) | null> {
+export async function homeAuth(): Promise<(HomeAuth & { displayName: string; lockedScopes?: string[] }) | null> {
   const [h, c] = await Promise.all([headers(), cookies()])
   const token = c.get(await adminCookieName())?.value
-  const payload = token ? ((await verifyToken(token).catch(() => null)) as { displayName?: string; role?: string; scopes?: string[] } | null) : null
+  const payload = token ? ((await verifyToken(token).catch(() => null)) as { displayName?: string; role?: string; scopes?: string[]; lockedScopes?: string[] } | null) : null
   if (!payload) return null
   let scopes: string[] = []
   try {
@@ -21,5 +21,6 @@ export async function homeAuth(): Promise<(HomeAuth & { displayName: string }) |
     role: h.get('x-user-role') || payload.role || '',
     scopes,
     displayName: payload.displayName || h.get('x-username') || '',
+    lockedScopes: payload.lockedScopes,
   }
 }

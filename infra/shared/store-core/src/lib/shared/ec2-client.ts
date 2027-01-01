@@ -139,9 +139,7 @@ export interface RunInstanceArgs {
   availabilityZone?: string
 }
 
-/** Launch a new EC2 running the app image. Config (AMI, SG, subnet, key, IAM profile) from env,
- * mirroring how aws-provider reads RDS config. Returns the new instance id. */
-export async function runInstance(args: RunInstanceArgs): Promise<{ instanceId: string }> {
+function runInstanceParams(args: RunInstanceArgs): Record<string, string> {
   const ami = args.imageId || process.env.TENANT_APP_AMI_ID
   if (!ami) throw new Error('TENANT_APP_AMI_ID is not set — required to launch a tenant/pool app instance')
   const sg =
@@ -185,11 +183,51 @@ export async function runInstance(args: RunInstanceArgs): Promise<{ instanceId: 
     params[`BlockDeviceMapping.${n}.Ebs.DeleteOnTermination`] = String(m.deleteOnTermination ?? false)
     if (m.encrypted) params[`BlockDeviceMapping.${n}.Ebs.Encrypted`] = 'true'
   }
+  return params
+}
 
-  const xml = await ec2(params)
+/** Launch a new EC2 running the app image. Config (AMI, SG, subnet, key, IAM profile) from env,
+ * mirroring how aws-provider reads RDS config. Returns the new instance id. */
+export async function runInstance(args: RunInstanceArgs): Promise<{ instanceId: string }> {
+  const xml = await ec2(runInstanceParams(args))
   const instanceId = xmlTag(xml, 'instanceId')
   if (!instanceId) throw new Error(`RunInstances returned no instanceId: ${xml.slice(0, 300)}`)
   return { instanceId }
+}
+
+/** Asks EC2 whether this launch would be accepted (image, network, role, permissions) without launching; throws its refusal. */
+export async function dryRunInstance(args: RunInstanceArgs): Promise<void> {
+  try {
+    await ec2({ ...runInstanceParams(args), DryRun: 'true' })
+  } catch (e) {
+    // EC2 answers a dry run that would have worked with this error.
+    if (!/DryRunOperation/.test(e instanceof Error ? e.message : String(e))) throw e
+  }
+}
+
+/** Amazon's newest Amazon Linux 2023 image for arm64 servers, on the 6.1 kernel while Amazon publishes one; null when none is listed. */
+export async function newestNodeImage(): Promise<string | null> {
+  for (const kernel of ['6.1', '*']) {
+    const xml = await ec2({
+      Action: 'DescribeImages',
+      'Owner.1': 'amazon',
+      'Filter.1.Name': 'name',
+      'Filter.1.Value.1': `al2023-ami-2023.*-kernel-${kernel}-arm64`,
+      'Filter.2.Name': 'state',
+      'Filter.2.Value.1': 'available',
+    })
+    const ids = xmlTagAll(xml, 'imageId')
+    const dates = xmlTagAll(xml, 'creationDate')
+    if (ids.length && ids.length === dates.length) return ids[dates.reduce((best, d, i) => (d > dates[best] ? i : best), 0)]
+  }
+  return null
+}
+
+/** A security group's id by its name; null when there is none. */
+export async function securityGroupByName(name: string): Promise<string | null> {
+  const xml = await ec2({ Action: 'DescribeSecurityGroups', 'Filter.1.Name': 'group-name', 'Filter.1.Value.1': name })
+  // The group's own id comes before those its rules name.
+  return xmlTag(xml, 'groupId')
 }
 
 /** Public IP of an instance (once running), or null if not yet assigned. */

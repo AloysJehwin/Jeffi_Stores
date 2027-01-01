@@ -57,12 +57,7 @@ export default function AppsGrid({ tags }: { tags: Record<string, string> }) {
           return (
             <StaggerItem key={group.group} className={clsx('min-w-0', tile.span)}>
               <div className={clsx('ecom-lift relative flex h-full flex-col overflow-hidden rounded-3xl p-5 sm:p-7', FILLS[tile.fill])}>
-                {dark && (
-                  <>
-                    <Zari className="absolute inset-x-8 top-0" />
-                    <span aria-hidden className="ecom-float-slow absolute -end-12 -top-12 h-40 w-40 rounded-full border border-[var(--org-gold)] opacity-30" />
-                  </>
-                )}
+                {dark && <Zari className="absolute inset-x-8 top-0" />}
                 <Link href={`/apps#${group.group}`} className="group relative flex min-h-11 items-center gap-3">
                   <Medallion name={tile.icon} tone={tile.seal} />
                   <h3 className="min-w-0 flex-1 font-display font-black text-2xl break-words">{t(`apps.groups.${group.group}`)}</h3>

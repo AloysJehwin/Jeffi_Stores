@@ -8337,6 +8337,11 @@
     }
   },
   "home": {
+    "locked": {
+      "see": "Lihat paket",
+      "higher": "Minta dengan kata-kata Anda dan ia mengerjakannya. Termasuk di paket yang lebih tinggi.",
+      "from": "Minta dengan kata-kata Anda dan ia mengerjakannya. Termasuk mulai paket {plan}."
+    },
     "greeting": {
       "morning": "Selamat pagi, {name}",
       "afternoon": "Selamat siang, {name}",

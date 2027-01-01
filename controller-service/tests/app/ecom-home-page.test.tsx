@@ -23,11 +23,16 @@ vi.mock('@controller/app/(ecom)/ecom/_sections/HowItWorks', () => ({ default: ()
 vi.mock('@controller/app/(ecom)/ecom/_sections/Faq', () => ({ default: () => null }))
 vi.mock('@controller/app/(ecom)/ecom/_sections/AppsGrid', () => ({ default: () => null }))
 vi.mock('@controller/app/(ecom)/ecom/_sections/ApiServices', () => ({ default: () => null }))
-vi.mock('@controller/app/(ecom)/ecom/(home)/Hero', () => ({ HeroShapes: () => null }))
-vi.mock('@controller/app/(ecom)/ecom/(home)/HeroStart', () => ({ default: () => null }))
+vi.mock('@controller/app/(ecom)/ecom/(home)/AskProvider', () => ({ default: () => null, useAsk: () => ({}) }))
+vi.mock('@controller/app/(ecom)/ecom/(home)/HomeDesk', () => ({ default: () => null }))
+vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined }), headers: async () => new Headers() }))
+const session = vi.hoisted(() => ({ resolveOwnerSession: vi.fn(async (): Promise<object | null> => null) }))
+vi.mock('@/lib/auth/owner-session', () => ({ OWNER_COOKIE: 'o', ...session }))
 vi.mock('@controller/app/(ecom)/ecom/(home)/Proof', () => ({ default: () => null }))
 
 import EcomLandingPage from '@controller/app/(ecom)/ecom/(home)/page'
+import AskProvider from '@controller/app/(ecom)/ecom/(home)/AskProvider'
+import HomeDesk from '@controller/app/(ecom)/ecom/(home)/HomeDesk'
 import JsonLd from '@controller/app/(ecom)/ecom/JsonLd'
 import Faq from '@controller/app/(ecom)/ecom/_sections/Faq'
 
@@ -46,5 +51,13 @@ describe('the ecom first page', () => {
     const page = await EcomLandingPage({ searchParams: Promise.resolve(q) })
     expect(propsOf(page, Faq).showcasePrice).toBe(price)
     expect(JSON.stringify(propsOf(page, JsonLd).data)).toContain(`then ${price} a month.`)
+    expect(propsOf(page, HomeDesk).faqs).toHaveLength(10)
+  })
+
+  it('asks a visitor to sign in, and not an owner who is', async () => {
+    const open = async () => propsOf(await EcomLandingPage({ searchParams: Promise.resolve({}) }), AskProvider).signedIn
+    expect(await open()).toBe(false)
+    session.resolveOwnerSession.mockResolvedValueOnce({ id: 'o-1' })
+    expect(await open()).toBe(true)
   })
 })

@@ -63,7 +63,9 @@ Tenant namespaces are **not** in git. The provisioning engine renders them
    Set `server:` to the core's Tailscale IP (or `32.196.38.130` from your IP only).
 4. **Secrets:** `GH_DEPLOY_TOKEN=… bash infra/deploy/k8s/bootstrap/secrets.sh`
 5. **Provisioner config** (from step 2):
-   `kubectl -n jeffi patch cm provisioning --type merge -p '{"data":{"K8S_SERVER_URL":"https://<core-private-ip>:6443","K8S_NODE_SECURITY_GROUP":"<node-sg>","K8S_NODE_AMI_ID":"<al2023-arm64-ami>"}}'`
+   `kubectl -n jeffi patch cm provisioning --type merge -p '{"data":{"K8S_SERVER_URL":"https://<core-private-ip>:6443"}}'`
+   - Store servers launch with the newest Amazon Linux 2023 arm64 image and the security group named `jeffi-k8s-node`, both looked up in AWS. `K8S_NODE_AMI_ID` and `K8S_NODE_SECURITY_GROUP` set another one.
+   - Check it: controller → Infrastructure → Provisioning → "Check now" (asks AWS for a dry run, starts nothing).
 6. **Apply:** `bash infra/deploy/k8s/bootstrap/apply-platform.sh local-<sha>` (images pushed by `release.sh --build-only`)
    - Basic tenants schedule on any node labelled `jeffi.io/pool=basic`, capped per node by `jeffi.io/pool-capacity`. To host them on core: `kubectl label node <core> jeffi.io/pool=basic jeffi.io/pool-capacity=<n> --overwrite`. Core must have no NoSchedule taint (tenant pods carry no tolerations).
 7. **Verify before any DNS change**, with `curl --resolve`:

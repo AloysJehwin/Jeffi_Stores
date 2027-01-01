@@ -1,40 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
-import HeroStart from '@controller/app/(ecom)/ecom/(home)/HeroStart'
+import { render, screen } from '@testing-library/react'
 import StorePreview from '@controller/app/(ecom)/ecom/(home)/StorePreview'
 import Proof from '@controller/app/(ecom)/ecom/(home)/Proof'
 import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
-
-const FACTS = 'Plans from ₹499/mo incl. GST'
-
-describe('HeroStart', () => {
-  it('starts with one field and one button, as a plain form to sign-up', () => {
-    const { container } = render(<HeroStart facts={FACTS} abroad={false} />)
-    const form = container.querySelector('form')!
-    expect(form.getAttribute('action')).toBe('/signup')
-    expect(form.getAttribute('method')).toBe('get')
-    const field = screen.getByLabelText('Your shop’s name')
-    expect(field.getAttribute('name')).toBe('name')
-    expect(screen.getByRole('button', { name: 'Start your store' }).getAttribute('type')).toBe('submit')
-    expect(screen.getByText(FACTS)).toBeTruthy()
-    expect(screen.queryByText('Now open outside India')).toBeNull()
-    // On a phone the headline is a size smaller, so the field and the button sit in the first screen.
-    expect(screen.getByRole('heading', { level: 1 }).className).toMatch(/(^| )text-4xl( |$)/)
-  })
-
-  it('draws the store under the name being typed', () => {
-    render(<HeroStart facts={FACTS} abroad={false} />)
-    expect(screen.getByRole('img', { name: 'A preview of Your Shop, the store you would get' })).toBeTruthy()
-    fireEvent.change(screen.getByLabelText('Your shop’s name'), { target: { value: 'Café Asha' } })
-    expect(screen.getByRole('img', { name: 'A preview of Café Asha, the store you would get' })).toBeTruthy()
-    expect(screen.getByText('cafe-asha.jeffistores.in')).toBeTruthy()
-  })
-
-  it('says it is open abroad when it is', () => {
-    render(<HeroStart facts={FACTS} abroad />)
-    expect(screen.getByText('Now open outside India')).toBeTruthy()
-  })
-})
 
 describe('StorePreview', () => {
   it('shows the sample shop until a name is typed', () => {

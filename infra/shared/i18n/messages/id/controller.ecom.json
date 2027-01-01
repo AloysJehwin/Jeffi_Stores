@@ -645,6 +645,46 @@
       "offerAbroad": "Diskon (5%)"
     },
     "home": {
+      "v4": {
+        "answer": {
+          "more": "Jawaban lainnya",
+          "none": "Belum ada jawaban siap di sini. Halaman bantuan memuat lebih banyak, dan Anda bisa menulis kepada kami dari sana."
+        },
+        "flow": {
+          "stock": "Stok diperbarui di semua kanal",
+          "label": "Label dicetak, penjemputan dipesan",
+          "paid": "Pesanan #{number} dibayar",
+          "button": "Coba di toko demo",
+          "title": "Satu pesanan, dari awal sampai akhir"
+        },
+        "preview": {
+          "button": "Jadikan ini toko saya",
+          "title": "Toko Anda, dengan nama Anda"
+        },
+        "demoGate": "Masuk untuk mencoba demo",
+        "signIn": {
+          "body": "Akun Anda gratis, dan yang Anda tulis tetap tersimpan.",
+          "title": "Masuk untuk melanjutkan"
+        },
+        "cards": {
+          "apis": "API WhatsApp, SMS & email",
+          "price": "Paket & harga",
+          "demo": "Coba toko demo",
+          "showcase": "Situs web bisnis",
+          "store": "Toko online"
+        },
+        "chips": {
+          "cost": "Berapa biayanya?",
+          "salon": "Situs web untuk salon saya",
+          "clothes": "Jual pakaian online"
+        },
+        "ask": {
+          "send": "Kirim",
+          "placeholder": "Ceritakan apa yang Anda jual: “keramik buatan tangan”",
+          "label": "Ceritakan apa yang Anda jual, atau ajukan pertanyaan"
+        },
+        "rail": "Mulai di sini"
+      },
       "heroLine1": "Jual apa saja.",
       "heroLine2": "Kami yang mengelola toko.",
       "heroBody": "Toko online lengkap di subdomain Anda sendiri — situs toko, admin, pembayaran, pengantaran, dan GST, semuanya sudah tersedia.",
@@ -714,13 +754,13 @@
           "languagesTitle": "{count, plural, other {{count} bahasa}}",
           "languagesText": "Toko Anda, admin-nya, dan situs ini, dalam bahasa pilihan setiap orang.",
           "demoTitle": "Coba sebelum membayar",
-          "demoText": "Jelajahi toko demo dan admin-nya di halaman ini. Tanpa daftar.",
+          "demoText": "Jelajahi toko demo dan adminnya di halaman ini. Masuk gratis.",
           "demoLink": "Buka demo"
         },
         "demo": {
           "eyebrow": "Coba",
           "title": "Toko dan admin-nya, siap dijelajahi",
-          "body": "Demo yang berjalan di halaman ini: etalase yang dilihat pelanggan Anda dan admin tempat Anda mengelolanya. Tanpa instalasi, tanpa daftar."
+          "body": "Demo yang berfungsi di halaman ini: toko yang dilihat pelanggan dan admin tempat Anda mengelolanya. Tidak perlu memasang apa pun, dan masuk gratis."
         }
       }
     },
@@ -977,6 +1017,9 @@
       "enterprise": "Server besar sejak awal dan dukungan prioritas."
     },
     "rows": {
+      "apiAccess": "Akses API untuk alat Anda",
+      "home": "Beranda dengan peringatan, angka, dan pintasan hari ini",
+      "reviews": "Ulasan produk",
       "fullStorefront": "Situs toko lengkap (katalog, keranjang, checkout)",
       "wishlist": "Daftar keinginan & perbandingan produk",
       "cod": "Bayar di tempat",
@@ -996,14 +1039,14 @@
       "shelving": "Rak gudang",
       "gst": "Kepatuhan & pelaporan GST",
       "reports": "Laporan keuangan & pencairan dana",
-      "coupons": "Kupon & ulasan",
+      "coupons": "Kupon & penawaran",
       "mailer": "Pengiriman email & kampanye",
       "traffic": "Analitik lalu lintas",
       "adsReporting": "Laporan Google Ads",
       "adsCampaigns": "Pengelolaan kampanye Google Ads",
-      "assistant": "Asisten admin AI",
+      "assistant": "Asisten AI di Beranda: minta, dan ia mengerjakannya",
       "b2b": "Portal mitra B2B & permintaan penawaran harga",
-      "activity": "Log aktivitas & akses API untuk alat Anda",
+      "activity": "Log aktivitas",
       "siteBuilder": "Pembuat situs & pengaturan toko",
       "marketplaces": "Berjualan di Amazon, Flipkart, Myntra & AJIO",
       "drive": "Penyimpanan media",

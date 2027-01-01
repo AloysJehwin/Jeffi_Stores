@@ -11,6 +11,7 @@ import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { dayItems, dayLineParts, promptCards, type DayPeriod } from '@/lib/admin/home/brief'
 import type { HomeSnapshot } from '@/lib/admin/home/snapshot'
 import ChatHome from './ChatHome'
+import HomeAgentLocked, { type HomeAssistantOffer } from './HomeAgentLocked'
 import HomePrompts from './HomePrompts'
 import { AlertGrid, GlancePills, JumpRow, type JumpTile } from './HomeGlance'
 
@@ -27,12 +28,14 @@ interface Props {
   jump: JumpTile[]
   /** Reads Home's numbers again for the signed-in admin (a server action, which checks each card's scope). */
   refresh: () => Promise<HomeSnapshot | null>
+  /** Set for the owner when the store's plan lacks the assistant: the plan that has it. */
+  assistantOffer?: HomeAssistantOffer | null
 }
 
 const NAME = '\u0001'
 const TONE_TEXT = { red: 'text-red-600 dark:text-red-400', amber: 'text-foreground' }
 
-export default function HomeClient({ name, period, snapshot: initial, jump, refresh }: Props) {
+export default function HomeClient({ name, period, snapshot: initial, jump, refresh, assistantOffer }: Props) {
   const t = useTranslations('admin.core')
   const locale = useLocale()
   const formatters = useStoreFormatters()
@@ -101,6 +104,7 @@ export default function HomeClient({ name, period, snapshot: initial, jump, refr
       }
       fallback={
         <>
+          {assistantOffer && <HomeAgentLocked {...assistantOffer} />}
           <AlertGrid alerts={snapshot.alerts} />
           <GlancePills snapshot={snapshot} tourNeeds={false} />
           {jump.length > 0 && <JumpRow tiles={jump} />}

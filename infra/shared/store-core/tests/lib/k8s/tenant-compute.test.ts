@@ -5,6 +5,9 @@ const k8s = vi.hoisted(() => ({ list: vi.fn(), get: vi.fn(), apply: vi.fn(), rem
 vi.mock('@/lib/k8s/client', () => k8s)
 const ec2 = vi.hoisted(() => ({
   runInstance: vi.fn(),
+  dryRunInstance: vi.fn(),
+  newestNodeImage: vi.fn(),
+  securityGroupByName: vi.fn(),
   describeInstanceName: vi.fn(),
   describeTenantDbVolume: vi.fn().mockResolvedValue(null),
   attachVolume: vi.fn().mockResolvedValue(undefined),
@@ -13,7 +16,7 @@ vi.mock('@/lib/shared/ec2-client', () => ec2)
 const sec = vi.hoisted(() => ({ loadSecretEnv: vi.fn(), getSecretJson: vi.fn() }))
 vi.mock('@/lib/secrets/index.mjs', async orig => ({ ...(await orig<typeof import('@/lib/secrets/index.mjs')>()), ...sec }))
 
-import { ensureTenantNodes, poolCapacity, terminateTenantInstance } from '@/lib/k8s/tenant-compute'
+import { checkNodeLaunch, ensureTenantNodes, poolCapacity, terminateTenantInstance } from '@/lib/k8s/tenant-compute'
 
 const POOL = { placement: 'pool' as const, type: null, count: 1 }
 
@@ -94,6 +97,39 @@ describe('ensureTenantNodes – own servers', () => {
     ec2.runInstance.mockClear()
     await ensureTenantNodes('acme', { ...spec, count: 1 }, 2, { instances: { 't-acme.2-0': 'i-x' } }, vi.fn())
     expect(ec2.runInstance).not.toHaveBeenCalled()
+  })
+})
+
+describe('what a store server launches with', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    process.env.K8S_SERVER_URL = 'https://k:6443'
+    delete process.env.K8S_NODE_AMI_ID
+    delete process.env.K8S_NODE_SECURITY_GROUP
+    ec2.newestNodeImage.mockResolvedValue('ami-newest')
+    ec2.securityGroupByName.mockResolvedValue('sg-found')
+    ec2.dryRunInstance.mockResolvedValue(undefined)
+  })
+
+  it('looks the image and security group up in AWS when no setting names them, and starts nothing', async () => {
+    expect(await checkNodeLaunch('t4g.medium')).toMatchObject({ imageId: 'ami-newest', securityGroupId: 'sg-found' })
+    expect(ec2.securityGroupByName).toHaveBeenCalledWith('jeffi-k8s-node')
+    expect(ec2.dryRunInstance.mock.calls[0][0]).toMatchObject({ instanceType: 't4g.medium', imageId: 'ami-newest' })
+    expect(ec2.runInstance).not.toHaveBeenCalled()
+  })
+
+  it('takes the settings first', async () => {
+    process.env.K8S_NODE_AMI_ID = 'ami-set'
+    process.env.K8S_NODE_SECURITY_GROUP = 'sg-set'
+    expect(await checkNodeLaunch()).toMatchObject({ imageId: 'ami-set', securityGroupId: 'sg-set' })
+    expect(ec2.newestNodeImage).not.toHaveBeenCalled()
+  })
+
+  it('names what is missing, and passes on what AWS refuses', async () => {
+    ec2.securityGroupByName.mockResolvedValueOnce(null)
+    await expect(checkNodeLaunch()).rejects.toThrow(/^k8s node launch needs K8S_NODE_SECURITY_GROUP.*jeffi-k8s-node/)
+    ec2.dryRunInstance.mockRejectedValueOnce(new Error('RunInstances failed (403): UnauthorizedOperation'))
+    await expect(checkNodeLaunch()).rejects.toThrow(/UnauthorizedOperation/)
   })
 })
 

@@ -42,6 +42,21 @@ describe('saveKybProfile', () => {
     expect(params).toEqual(['t1'])
   })
 
+  it('sets each column once, whatever the GST answer comes with', async () => {
+    kycRow({ country: 'IN', line: null, city: null, region: null, postcode: null })
+    for (const [answer, set] of [
+      [{ gstRegistered: true, gstin: '27AAPFU0939F1ZV', gstExemptReason: null, gstExemptNote: null }, { gst_number: '27AAPFU0939F1ZV', gst_exempt_reason: null }],
+      [{ gstRegistered: false, gstin: null, gstExemptReason: 'below_threshold' }, { gst_number: null, gst_exempt_reason: 'below_threshold' }],
+    ] as const) {
+      query.mockClear()
+      await saveKybProfile('t1', 'o1', answer as never)
+      const [sql, params] = query.mock.calls.find(([q]) => String(q).startsWith('UPDATE tenant_kyc SET'))!
+      const columns = [...String(sql).matchAll(/(\w+) = \$(\d+)/g)].filter(m => m[1] !== 'tenant_id')
+      expect(new Set(columns.map(m => m[1])).size).toBe(columns.length)
+      expect(Object.fromEntries(columns.map(m => [m[1], params[Number(m[2]) - 1]]))).toMatchObject(set)
+    }
+  })
+
   it('leaves the business address of a store abroad with no street yet', async () => {
     kycRow({ country: 'DE', line: null, city: 'Berlin', region: null, postcode: '10115' })
     await saveKybProfile('t1', 'o1', { city: 'Berlin' })

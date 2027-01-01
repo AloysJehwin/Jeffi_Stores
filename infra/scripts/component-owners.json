@@ -232,6 +232,7 @@
   "infra/shared/store-core/src/components/admin/google-docs/GoogleDocsActions.tsx": ["admin"],
   "infra/shared/store-core/src/components/admin/home/ChatHome.tsx": ["controller","admin"],
   "infra/shared/store-core/src/components/admin/home/HomeAgentBox.tsx": ["controller","admin"],
+  "infra/shared/store-core/src/components/admin/home/HomeAgentLocked.tsx": ["admin"],
   "infra/shared/store-core/src/components/admin/home/HomeClient.tsx": ["admin"],
   "infra/shared/store-core/src/components/admin/home/HomeGlance.tsx": ["controller","admin"],
   "infra/shared/store-core/src/components/admin/home/HomePrompts.tsx": ["controller","admin"],

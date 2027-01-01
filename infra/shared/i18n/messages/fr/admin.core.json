@@ -8337,6 +8337,11 @@
     }
   },
   "home": {
+    "locked": {
+      "see": "Voir les formules",
+      "higher": "Demandez avec vos mots, il s’en charge. Inclus dans une formule supérieure.",
+      "from": "Demandez avec vos mots, il s’en charge. Inclus à partir de la formule {plan}."
+    },
     "greeting": {
       "morning": "Bonjour, {name}",
       "afternoon": "Bon après-midi, {name}",

@@ -8337,6 +8337,11 @@
     }
   },
   "home": {
+    "locked": {
+      "see": "Ver planes",
+      "higher": "Pide con tus palabras y lo hace. Incluido en un plan superior.",
+      "from": "Pide con tus palabras y lo hace. Incluido desde el plan {plan}."
+    },
     "greeting": {
       "morning": "Buenos días, {name}",
       "afternoon": "Buenas tardes, {name}",

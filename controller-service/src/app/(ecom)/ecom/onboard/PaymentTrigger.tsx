@@ -99,7 +99,7 @@ export default function PaymentTrigger({
         name: ownerName ?? ownerEmail,
       },
       // Razorpay takes a literal: this is --org-burgundy.
-      theme: { color: '#7b1e3a' },
+      theme: { color: '#73172a' },
       // UPI section = Razorpay UPI Autopay only; Other = everything but UPI.
       ...(abroad ? { config: cardDisplayConfig() } : upiAutopay && { config: method === 'upi' ? upiAutopayDisplayConfig() : otherDisplayConfig() }),
       callback_url: `${window.location.origin}/onboard/success?tenant=${slug}`,
