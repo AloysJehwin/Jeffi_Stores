@@ -51,12 +51,29 @@ describe('ProductAnalyticsClient', () => {
   })
 
   it('previews five buyers, with a link to the full list in a dialog', () => {
-    render(<ProductAnalyticsClient productId="p1" initial={base} />)
+    render(<ProductAnalyticsClient productId="p1" initial={{ ...base, days: 90 }} />)
     expect(screen.getAllByRole('link', { name: /Buyer \d/ })).toHaveLength(5)
     fireEvent.click(screen.getByRole('button', { name: 'View all (7) →' }))
     const dialog = screen.getByRole('dialog')
     expect(within(dialog).getAllByRole('link', { name: /Buyer \d/ })).toHaveLength(7)
-    expect(within(dialog).getByText('7 orders · last 30 days')).toBeInTheDocument()
+    expect(within(dialog).getByText('7 orders · last 90 days')).toBeInTheDocument()
+  })
+
+  it('puts the cards beside the traffic so that both columns are about as high', () => {
+    const buyers = Array.from({ length: 12 }, (_, i) => ({ ...base.recentBuyers[0], customerName: `Buyer ${i + 1}`, orderNumber: `N-${i + 1}` }))
+    const column = (text: string | RegExp) => screen.getByText(text).closest('[class*="last-child"]')
+    const shown = () => screen.getAllByText(/^Buyer \d+$/).length
+    const at = (days: number) => render(<ProductAnalyticsClient productId="p1" initial={{ ...base, days, recentBuyers: buyers }} />)
+    const week = at(7)
+    expect(column('Top Referrers')).toBe(column(/^traffic-card/))
+    expect(shown()).toBe(5)
+    week.unmount()
+    const month = at(30)
+    expect(column('Top Referrers')).toBe(column('Recent Buyers'))
+    expect(shown()).toBe(10)
+    month.unmount()
+    at(90)
+    expect(shown()).toBe(5)
   })
 
   it('has no breakdown for a product without options', () => {

@@ -30,7 +30,7 @@ export function TrafficCard({ series, period }: { series: TrafficRow[]; period?:
   const showAll = t(`products.analytics.showAll.${granularity}`, { count: aggregated.length })
 
   return (
-    <WidgetArea area="products.detail.analytics.traffic" period={period} kind="blocks" cols={1}>
+    <WidgetArea area="products.detail.analytics.traffic" period={period} kind="blocks" cols={1} className="flex flex-col [&>[data-card]]:grow">
     <ChartCard
       title={t('products.analytics.traffic')}
       action={
