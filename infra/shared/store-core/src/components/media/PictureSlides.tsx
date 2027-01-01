@@ -15,7 +15,7 @@ export interface Slide {
 
 const MAX_DOTS = 8
 const arrow =
-  'absolute top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-border-default bg-surface-elevated text-foreground shadow-sm hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500'
+  'control-md control-icon absolute top-1/2 z-10 flex -translate-y-1/2 items-center justify-center !rounded-full border border-border-default bg-surface-elevated text-foreground shadow-sm hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500'
 
 /** One picture at a time in a frame: arrows at its sides, a dot for each at its foot. `className` sizes the frame, which
  * never takes its height from what it holds. */

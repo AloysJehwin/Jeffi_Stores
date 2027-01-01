@@ -7,6 +7,7 @@ vi.mock('@/components/media/MediaItemView', () => ({
   KIND_LABEL: { image: 'Image', video: 'Video', document: 'Document', audio: 'Audio' },
 }))
 
+import PictureSlides from '@/components/media/PictureSlides'
 import ProductMediaGallery from '@/components/media/ProductMediaGallery'
 
 const m = (id: string, kind = 'image', over: Record<string, any> = {}): any => ({ id, kind, url: `/${id}`, caption: null, ...over })
@@ -83,6 +84,21 @@ describe('ProductMediaGallery', () => {
     expect(screen.getAllByRole('button')).toHaveLength(2)
     rerender(<ProductMediaGallery slides items={[m('a')]} />)
     expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('turns the swipe and the keys round where the page runs from right to left', () => {
+    render(
+      <div style={{ direction: 'rtl' }}>
+        <PictureSlides slides={['a', 'b', 'c'].map(k => ({ key: k, label: k, node: <p data-testid="stage">{k}</p> }))} />
+      </div>
+    )
+    const frame = screen.getByRole('group')
+    frame.style.direction = 'rtl'
+    fireEvent.keyDown(frame, { key: 'ArrowLeft' })
+    expect(screen.getByTestId('stage')).toHaveTextContent('b')
+    fireEvent.touchStart(frame, { touches: [{ clientX: 100 }] })
+    fireEvent.touchEnd(frame, { changedTouches: [{ clientX: 200 }] })
+    expect(screen.getByTestId('stage')).toHaveTextContent('c')
   })
 
   it('renders the empty node when there is nothing to show', () => {
