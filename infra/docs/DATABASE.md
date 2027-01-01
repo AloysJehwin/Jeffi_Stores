@@ -42,3 +42,27 @@ or control-plane table, and a tenant-set migration may not touch one (`controlle
 a data fix for a platform-only table goes in `<service>/database/platform-only/migrations/`.
 
 A file in a root `database/` folder is never loaded; the conventions check (`[db-root]`) refuses one.
+
+## Does a database match the files
+
+A release adds what is missing and leaves alone what exists: a changed column, key or index needs a migration too, and a
+foreign key or trigger needs `infra/deploy/k8s/db/manual.sql` or a migration, a changed function a line in
+`infra/deploy/k8s/db/functions.mjs`. What was forgotten is named, one
+line per difference, grouped by service:
+
+```
+node infra/scripts/db-structure.mjs compare platform <url or file> <url of an empty database>      # the flagship
+node infra/scripts/db-structure.mjs compare tenant <url or file> <url of an empty database>        # a store's own database
+```
+
+It reads catalogs only, so a restored `pg_dump --schema-only` will do; `read <url>` writes that structure to a file, and
+`--links` prints the missing foreign keys as migration statements. The empty database gets our files and must be of the same
+major version. Every release ends with this comparison (`16-structure.sh`, warnings only), and so does `upgrade-check.sh` on
+a pull request: a line there is a change in the files that no step brings to a database that exists.
+
+A foreign key for a table with rows comes in two releases: `NOT VALID` first (new rows only, a short lock), then `VALIDATE`,
+which reads the old rows. The `2026-12-31_links_*` migrations bring the main database the ones it never got. A
+`migrations/held/` folder is not loaded; moving a file one folder up puts it in the next release. Waiting there:
+`links_held_paid_things`, `links_orphans` and then `links_validate`, all three for the release after the links. A release
+changes the database before the apps, so a link that relies on new code comes one release after that code: the first of the
+three needs invoice edits that keep their order lines (`document-service/src/lib/saved-lines.ts`).

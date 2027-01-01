@@ -61,8 +61,8 @@ export function TrafficCard({ series, period }: { series: TrafficRow[]; period?:
           )}
         </p>
       ) : (
-        // A long list scrolls in the card, so that the page keeps its shape.
-        <div className="space-y-3 md:max-h-[38rem] md:overflow-y-auto">
+        // Fourteen rows fit; a longer list scrolls in the card, so that the page keeps its shape.
+        <div className="space-y-3 md:max-h-[44rem] md:overflow-y-auto">
           {displayed.map(d => (
             <div key={d.date} className="flex items-center gap-3 text-xs">
               <span className={`shrink-0 text-foreground-muted ${granularity === 'weekly' ? 'w-32' : 'w-20'}`}>{fmtLabel(d.date, granularity, locale)}</span>
