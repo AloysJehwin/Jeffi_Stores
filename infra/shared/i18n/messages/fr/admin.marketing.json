@@ -4009,7 +4009,7 @@
       "restored": "rétabli",
       "short": "insuffisant",
       "unmatched": "non associé",
-      "none": "aucun stock prélevé"
+      "none": "non prélevé"
     },
     "listings": {
       "lastPushErrors": "Le dernier envoi a rencontré {errors} erreur(s) pour {reasons} motif(s).",

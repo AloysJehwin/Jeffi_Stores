@@ -3796,7 +3796,7 @@
       "restored": "परत जोडला",
       "short": "कमी",
       "unmatched": "न जुळलेले",
-      "none": "स्टॉक घेतला नाही"
+      "none": "घेतला नाही"
     },
     "listings": {
       "lastPushErrors": "शेवटच्या पुशमध्ये {reasons} कारणांमुळे {errors} त्रुटी आल्या.",

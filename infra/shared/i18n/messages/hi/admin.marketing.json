@@ -3796,7 +3796,7 @@
       "restored": "लौटाया गया",
       "short": "कम पड़ा",
       "unmatched": "मेल नहीं",
-      "none": "स्टॉक नहीं घटाया"
+      "none": "नहीं घटाया"
     },
     "listings": {
       "lastPushErrors": "पिछले पुश में {reasons} कारण(ओं) से {errors} त्रुटि(याँ) आईं।",

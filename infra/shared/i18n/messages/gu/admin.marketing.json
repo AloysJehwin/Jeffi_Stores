@@ -3796,7 +3796,7 @@
       "restored": "પાછો ઉમેરાયો",
       "short": "ઘટ",
       "unmatched": "મેળ વગરનું",
-      "none": "સ્ટોક લીધો નથી"
+      "none": "લીધો નથી"
     },
     "listings": {
       "lastPushErrors": "છેલ્લા પુશમાં {reasons} કારણોસર {errors} ભૂલ(ો) આવી.",

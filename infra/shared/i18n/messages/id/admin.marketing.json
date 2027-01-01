@@ -4009,7 +4009,7 @@
       "restored": "dipulihkan",
       "short": "kurang",
       "unmatched": "tidak cocok",
-      "none": "tidak ada stok yang diambil"
+      "none": "tidak diambil"
     },
     "listings": {
       "lastPushErrors": "Pengiriman terakhir mengalami {errors} kesalahan dari {reasons} penyebab.",

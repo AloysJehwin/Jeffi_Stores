@@ -4009,7 +4009,7 @@
       "restored": "restored",
       "short": "short",
       "unmatched": "unmatched",
-      "none": "no stock taken"
+      "none": "not taken"
     },
     "listings": {
       "lastPushErrors": "Last push had {errors} error(s) across {reasons} reason(s).",

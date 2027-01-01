@@ -4009,7 +4009,7 @@
       "restored": "مُستعاد",
       "short": "ناقص",
       "unmatched": "غير مطابق",
-      "none": "لم يُخصم من المخزون"
+      "none": "لم يُخصم"
     },
     "listings": {
       "lastPushErrors": "تضمّن آخر إرسال {errors} خطأ (أخطاء) لـ {reasons} سبب (أسباب).",
