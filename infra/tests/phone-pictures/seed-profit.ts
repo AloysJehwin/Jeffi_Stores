@@ -8,9 +8,10 @@ type Helpers = {
   ago: (days: number) => Date
   day: (ahead: number) => string
   r2: (n: number) => number
+  idOf: (sql: string) => Promise<string>
 }
 
-export default async function seedProfit({ add, id, ago, day, r2 }: Helpers) {
+export default async function seedProfit({ add, id, ago, day, r2, idOf }: Helpers) {
   const product = (n: number, sku: string, name: string, price: number, cost: number, more: Row = {}): Row => ({
     id: id(n), category_id: id(11), sku, name, slug: sku.toLowerCase(), description: 'Made-up product for testing.', base_price: price, price_ex_gst: r2(price / 1.18),
     gst_percentage: 18, hsn_code: '7318', cost_price: cost, inventory_quantity: 400, stock_status: 'In Stock', is_active: true, created_at: ago(50), ...more,
@@ -84,4 +85,7 @@ export default async function seedProfit({ add, id, ago, day, r2 }: Helpers) {
     id: id(n), product_id: id(p), transaction_type: 'sale', quantity_change: -pieces, quantity_after: 10, reference_type: 'order', reference_id: id(1200), batch_id: id(batch), lot_number: lot, serial_number: serial, created_at: ago(3),
   })
   await add('inventory_transactions', [out(1291, GRINDER, 1263, null, 1, 'TESTSN-850-000417'), out(1292, SEALANT, 1261, 'LOT-A24', 4), out(1293, SEALANT, 1262, 'LOT-B07', 2)])
+  // The admin's own drafts of three of them, so that their forms open.
+  const admin = await idOf(`SELECT id FROM admins WHERE role = 'super_admin' ORDER BY created_at LIMIT 1`)
+  await add('product_drafts', [GRINDER, TAPE, HOSE].map((p, k) => ({ id: id(1294 + k), product_id: id(p), author_admin_id: admin, title: 'Made here', fields: '{}', created_at: ago(1), updated_at: ago(0.1) })))
 }
