@@ -91,7 +91,7 @@
     "wait": 5000
    },
    {
-    "tap": "css=main input[type=checkbox] >> nth=1"
+    "tap": "css=main input[type=checkbox]:visible >> nth=0"
    },
    {
     "wait": 700
@@ -197,7 +197,7 @@
     "wait": 5000
    },
    {
-    "tap": "css=main input[type=checkbox] >> nth=1"
+    "tap": "css=main input[type=checkbox]:visible >> nth=1"
    },
    {
     "wait": 700

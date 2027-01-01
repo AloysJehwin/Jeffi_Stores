@@ -46,6 +46,7 @@ jobs:
       CONTROLLER_OWNER_EMAILS: apitest-admin@jeffi.test
       WORKFLOW_SECRET_TEST_SHOP_KEY: made-up
       WORKFLOW_SECRET_TEST_SHEET_KEY: made-up
+      SOCIAL_TOKEN_ENC_KEY: '0000000000000000000000000000000000000000000000000000000000000000' # seals the made-up accounts of seed-stock-channels.ts
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: { persist-credentials: false }
@@ -101,6 +102,8 @@ jobs:
           abroad() {
             psql "$DATABASE_URL" -q -c "DELETE FROM site_settings WHERE key IN ('store_country','store_currency','store_time_zone','tax_regime'); INSERT INTO site_settings (key, value) VALUES ('store_country','US'), ('store_currency','USD'), ('store_time_zone','America/New_York'), ('tax_regime','none')"
           }
+          # The made-up Amazon and Flipkart accounts reach nobody.
+          echo '127.0.0.1 api.amazon.com sellingpartnerapi-eu.amazon.com api.flipkart.net sandbox-api.flipkart.net' | sudo tee -a /etc/hosts > /dev/null
           npx next start ${{ matrix.app }}-service -p ${{ matrix.port }} > app.log 2>&1 &
           for i in $(seq 1 60); do
             code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:${{ matrix.port }}/api/health || true)
