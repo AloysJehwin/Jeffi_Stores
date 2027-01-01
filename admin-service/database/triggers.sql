@@ -402,3 +402,31 @@ CREATE TRIGGER trg_price_as_entered_addons BEFORE INSERT OR UPDATE ON public.pro
 --
 
 CREATE TRIGGER tasks_before_write BEFORE INSERT OR UPDATE ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.tasks_before_write();
+
+
+-- Price versions (price_versions): one statement-level trigger per event, as for the price history above.
+
+CREATE TRIGGER trg_price_versions_products_ins AFTER INSERT ON public.products REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions();
+CREATE TRIGGER trg_price_versions_products_upd AFTER UPDATE ON public.products REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions('base_price,price_ex_gst,mrp,mrp_ex_gst,discount_pct,subscription_price,subscription_prices,cost_price,gst_percentage,has_variants');
+CREATE TRIGGER trg_price_versions_variants_ins AFTER INSERT ON public.product_variants REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions();
+CREATE TRIGGER trg_price_versions_variants_upd AFTER UPDATE ON public.product_variants REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions('price,price_ex_gst,mrp,mrp_ex_gst,discount_pct,subscription_price,subscription_prices,cost_price');
+CREATE TRIGGER trg_price_versions_sub_variants_ins AFTER INSERT ON public.product_sub_variants REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions();
+CREATE TRIGGER trg_price_versions_sub_variants_upd AFTER UPDATE ON public.product_sub_variants REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions('price,price_ex_gst,mrp,mrp_ex_gst,discount_pct,subscription_price,subscription_prices');
+CREATE TRIGGER trg_price_versions_suppliers_ins AFTER INSERT ON public.product_suppliers REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions();
+CREATE TRIGGER trg_price_versions_suppliers_upd AFTER UPDATE ON public.product_suppliers REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions('unit_cost,list_price,discount_pct,gst_inclusive,currency,is_active,effective_date');
+CREATE TRIGGER trg_price_versions_suppliers_del AFTER DELETE ON public.product_suppliers REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions();
+CREATE TRIGGER trg_price_versions_units_ins AFTER INSERT ON public.product_units REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions();
+CREATE TRIGGER trg_price_versions_units_upd AFTER UPDATE ON public.product_units REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions('price_override,unit,factor');
+CREATE TRIGGER trg_price_versions_units_del AFTER DELETE ON public.product_units REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions();
+CREATE TRIGGER trg_price_versions_services_ins AFTER INSERT ON public.product_addons REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions();
+CREATE TRIGGER trg_price_versions_services_upd AFTER UPDATE ON public.product_addons REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions('price,gst_rate,gst_from_product');
+CREATE TRIGGER trg_price_versions_services_del AFTER DELETE ON public.product_addons REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions();
+CREATE TRIGGER trg_price_versions_service_targets_ins AFTER INSERT ON public.product_addon_targets REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions();
+CREATE TRIGGER trg_price_versions_service_targets_upd AFTER UPDATE ON public.product_addon_targets REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions('price');
+CREATE TRIGGER trg_price_versions_service_targets_del AFTER DELETE ON public.product_addon_targets REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions();
+CREATE TRIGGER trg_price_versions_listings_ins AFTER INSERT ON public.marketplace_listings REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions();
+CREATE TRIGGER trg_price_versions_listings_upd AFTER UPDATE ON public.marketplace_listings REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions('listed_price');
+CREATE TRIGGER trg_price_versions_listings_del AFTER DELETE ON public.marketplace_listings REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions();
+CREATE TRIGGER trg_price_versions_ebay_ins AFTER INSERT ON public.ebay_offers REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions();
+CREATE TRIGGER trg_price_versions_ebay_upd AFTER UPDATE ON public.ebay_offers REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions('typed_price,currency');
+CREATE TRIGGER trg_price_versions_ebay_del AFTER DELETE ON public.ebay_offers REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_price_versions();
