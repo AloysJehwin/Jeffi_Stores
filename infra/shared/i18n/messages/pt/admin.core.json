@@ -4567,7 +4567,7 @@
       "select": "Selecione…",
       "applying": "Aplicando…",
       "applyTo": "Aplicar a {count, plural, one {{count} produto} many {{count} produtos} other {{count} produtos}}",
-      "inflateHint": "Aumenta o MRP (sem GST) pela % informada e, em seguida, recalcula o MRP com GST, o preço de venda (sem GST) e o preço de venda com GST usando a % de desconto e a alíquota de GST atuais de cada produto.",
+      "inflateHint": "Aumenta o MRP (sem GST) pela % informada e, em seguida, recalcula o MRP com GST, o preço de venda (sem GST) e o preço de venda com GST usando a % de desconto e a alíquota de GST atuais de cada produto e variante.",
       "discountHint": "Define a % de desconto e recalcula os preços de venda a partir do MRP (sem GST) atual.",
       "mrpHint": "Define um MRP (sem GST) fixo para todos os produtos selecionados e recalcula todos os preços derivados. Use para produtos com preço fixo.",
       "blankClears": "Deixe em branco para limpar."
@@ -4820,7 +4820,7 @@
       "priceOff": "{price} · {discount}% de desconto",
       "priceVariant": "{price} (variante)",
       "priceVariants": "{min}–{max} (variantes)",
-      "inflateHint": "Aumenta o preço de tabela na % informada e recalcula o preço de venda com a % de desconto atual de cada produto.",
+      "inflateHint": "Aumenta o preço de tabela na % informada e recalcula o preço de venda com a % de desconto atual de cada produto e variante.",
       "discountHint": "Define a % de desconto e recalcula os preços de venda a partir do preço de tabela atual.",
       "codIndiaOnly": "O pagamento na entrega é para lojas na Índia."
     }

@@ -6705,7 +6705,7 @@
   },
   "inflation": {
     "title": "Aumento de precios",
-    "description": "Aumenta el MRP (sin GST) de forma masiva por porcentaje. Todos los precios derivados (MRP con GST, precio de venta, precio mayorista) se recalculan a partir del % de descuento y el tipo de GST de cada producto.",
+    "description": "Aumenta el MRP (sin GST) de forma masiva por porcentaje. Todos los precios derivados (MRP con GST, precio de venta, precio mayorista) se recalculan a partir del % de descuento y el tipo de GST de cada producto y variante.",
     "tabs": {
       "overview": "Resumen",
       "history": "Aplicar e historial"
@@ -6782,7 +6782,7 @@
     "noRuns": "Aún no hay cambios de precio masivos",
     "appliedState": "Aplicado",
     "abroad": {
-      "description": "Aumenta los precios de lista de forma masiva por porcentaje. Los precios de venta y al por mayor se recalculan a partir del % de descuento de cada producto.",
+      "description": "Aumenta los precios de lista de forma masiva por porcentaje. Los precios de venta y al por mayor se recalculan a partir del % de descuento de cada producto y variante.",
       "onList": "+{percentage}% sobre el precio de lista"
     }
   },

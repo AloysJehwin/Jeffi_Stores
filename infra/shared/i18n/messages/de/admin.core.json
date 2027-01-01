@@ -4567,7 +4567,7 @@
       "select": "Auswählen…",
       "applying": "Wird angewendet…",
       "applyTo": "Auf {count, plural, one {{count} Produkt} other {{count} Produkte}} anwenden",
-      "inflateHint": "Erhöht die UVP (ohne GST) um den angegebenen Prozentsatz und berechnet anschließend die UVP inkl. GST, den Verkaufspreis (ohne GST) und den Verkaufspreis inkl. GST anhand des bestehenden Rabatts in % und des GST-Satzes jedes Produkts neu.",
+      "inflateHint": "Erhöht die UVP (ohne GST) um den angegebenen Prozentsatz und berechnet anschließend die UVP inkl. GST, den Verkaufspreis (ohne GST) und den Verkaufspreis inkl. GST anhand des bestehenden Rabatts in % und des GST-Satzes jedes Produkts und jeder Variante neu.",
       "discountHint": "Legt den Rabatt in % fest und berechnet die Verkaufspreise anhand der bestehenden UVP (ohne GST) neu.",
       "mrpHint": "Legt eine einheitliche UVP (ohne GST) für alle ausgewählten Produkte fest und berechnet alle abgeleiteten Preise neu. Für Produkte mit Festpreis verwenden.",
       "blankClears": "Leer lassen, um den Wert zu löschen."
@@ -4820,7 +4820,7 @@
       "priceOff": "{price} · {discount} % Rabatt",
       "priceVariant": "{price} (Variante)",
       "priceVariants": "{min}–{max} (Varianten)",
-      "inflateHint": "Erhöht den Listenpreis um den angegebenen Prozentsatz und berechnet den Verkaufspreis dann mit dem bestehenden Rabatt in % des jeweiligen Produkts neu.",
+      "inflateHint": "Erhöht den Listenpreis um den angegebenen Prozentsatz und berechnet den Verkaufspreis dann mit dem bestehenden Rabatt in % des jeweiligen Produkts oder der Variante neu.",
       "discountHint": "Legt den Rabatt in % fest und berechnet die Verkaufspreise ausgehend vom bestehenden Listenpreis neu.",
       "codIndiaOnly": "Nachnahme ist für Shops in Indien verfügbar."
     }

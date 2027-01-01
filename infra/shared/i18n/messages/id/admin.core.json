@@ -4567,7 +4567,7 @@
       "select": "Pilih…",
       "applying": "Menerapkan…",
       "applyTo": "Terapkan ke {count, plural, other {{count} produk}}",
-      "inflateHint": "Menaikkan MRP (belum termasuk GST) sebesar % yang ditentukan, lalu menghitung ulang MRP termasuk GST, harga jual (belum termasuk GST), dan harga jual termasuk GST menggunakan % diskon dan tarif GST yang sudah ada pada setiap produk.",
+      "inflateHint": "Menaikkan MRP (belum termasuk GST) sebesar % yang ditentukan, lalu menghitung ulang MRP termasuk GST, harga jual (belum termasuk GST), dan harga jual termasuk GST menggunakan % diskon dan tarif GST yang sudah ada pada setiap produk dan varian.",
       "discountHint": "Mengatur % diskon dan menghitung ulang harga jual dari MRP (belum termasuk GST) yang sudah ada.",
       "mrpHint": "Mengatur MRP (belum termasuk GST) yang sama untuk semua produk yang dipilih dan menghitung ulang semua harga turunannya. Gunakan untuk produk dengan harga tetap.",
       "blankClears": "Biarkan kosong untuk menghapusnya."
@@ -4820,7 +4820,7 @@
       "priceOff": "{price} · diskon {discount}%",
       "priceVariant": "{price} (varian)",
       "priceVariants": "{min}–{max} (varian)",
-      "inflateHint": "Menaikkan harga daftar sebesar % yang ditentukan, lalu menghitung ulang harga jual dengan % diskon yang sudah ada pada masing-masing produk.",
+      "inflateHint": "Menaikkan harga daftar sebesar % yang ditentukan, lalu menghitung ulang harga jual dengan % diskon yang sudah ada pada masing-masing produk dan varian.",
       "discountHint": "Menetapkan % diskon dan menghitung ulang harga jual dari harga daftar yang sudah ada.",
       "codIndiaOnly": "Bayar di tempat hanya tersedia untuk toko di India."
     }

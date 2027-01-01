@@ -6705,7 +6705,7 @@
   },
   "inflation": {
     "title": "Preiserhöhung",
-    "description": "Erhöhen Sie den MRP (ohne GST) für mehrere Produkte gleichzeitig um einen Prozentsatz. Alle abgeleiteten Preise (MRP inkl. GST, Verkaufspreis, Großhandelspreis) werden anhand des Rabatts in % und des GST-Satzes jedes Produkts neu berechnet.",
+    "description": "Erhöhen Sie den MRP (ohne GST) für mehrere Produkte gleichzeitig um einen Prozentsatz. Alle abgeleiteten Preise (MRP inkl. GST, Verkaufspreis, Großhandelspreis) werden anhand des Rabatts in % und des GST-Satzes jedes Produkts und jeder Variante neu berechnet.",
     "tabs": {
       "overview": "Übersicht",
       "history": "Anwenden und Verlauf"
@@ -6782,7 +6782,7 @@
     "noRuns": "Noch keine Massenpreisänderungen",
     "appliedState": "Angewendet",
     "abroad": {
-      "description": "Listenpreise in großen Mengen prozentual erhöhen. Verkaufs- und Großhandelspreise werden anhand des Rabatts in % jedes Produkts neu berechnet.",
+      "description": "Listenpreise in großen Mengen prozentual erhöhen. Verkaufs- und Großhandelspreise werden anhand des Rabatts in % jedes Produkts und jeder Variante neu berechnet.",
       "onList": "+{percentage} % auf den Listenpreis"
     }
   },

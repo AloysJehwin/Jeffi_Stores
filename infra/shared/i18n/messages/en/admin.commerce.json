@@ -6705,7 +6705,7 @@
   },
   "inflation": {
     "title": "Price Inflation",
-    "description": "Bulk-increase MRP (ex-GST) by percentage. All derived prices (MRP incl. GST, selling price, wholesale) are recalculated from each product's discount % and GST rate.",
+    "description": "Bulk-increase MRP (ex-GST) by percentage. All derived prices (MRP incl. GST, selling price, wholesale) are recalculated from each product's and variant's discount % and GST rate.",
     "tabs": {
       "overview": "Overview",
       "history": "Apply and history"
@@ -6782,7 +6782,7 @@
     "noRuns": "No bulk price changes yet",
     "appliedState": "Applied",
     "abroad": {
-      "description": "Bulk-increase list prices by percentage. Selling and wholesale prices are recalculated from each product's discount %.",
+      "description": "Bulk-increase list prices by percentage. Selling and wholesale prices are recalculated from each product's and variant's discount %.",
       "onList": "+{percentage}% on the list price"
     }
   },

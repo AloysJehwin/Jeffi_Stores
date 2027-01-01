@@ -1524,6 +1524,7 @@
   "infra/shared/store-core/src/lib/catalog/product-specs.ts": ["controller","storefront","admin","business","showcase"],
   "infra/shared/store-core/src/lib/catalog/product-validation.ts": ["controller","admin"],
   "infra/shared/store-core/src/lib/catalog/public-product.ts": ["controller","storefront","admin","business","showcase"],
+  "infra/shared/store-core/src/lib/catalog/raise-price.ts": ["controller","admin"],
   "infra/shared/store-core/src/lib/catalog/recommendations.ts": ["storefront"],
   "infra/shared/store-core/src/lib/catalog/return-policy-rules.ts": ["controller","storefront","admin","business","showcase"],
   "infra/shared/store-core/src/lib/catalog/return-policy.ts": ["controller","storefront","admin","business","showcase"],

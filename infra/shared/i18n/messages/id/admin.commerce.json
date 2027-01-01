@@ -6705,7 +6705,7 @@
   },
   "inflation": {
     "title": "Kenaikan Harga",
-    "description": "Naikkan MRP (tanpa GST) secara massal berdasarkan persentase. Semua harga turunan (MRP termasuk GST, harga jual, harga grosir) dihitung ulang dari % diskon dan tarif GST masing-masing produk.",
+    "description": "Naikkan MRP (tanpa GST) secara massal berdasarkan persentase. Semua harga turunan (MRP termasuk GST, harga jual, harga grosir) dihitung ulang dari % diskon dan tarif GST masing-masing produk dan varian.",
     "tabs": {
       "overview": "Ringkasan",
       "history": "Terapkan dan riwayat"
@@ -6782,7 +6782,7 @@
     "noRuns": "Belum ada perubahan harga massal",
     "appliedState": "Diterapkan",
     "abroad": {
-      "description": "Naikkan harga daftar secara massal berdasarkan persentase. Harga jual dan harga grosir dihitung ulang dari % diskon setiap produk.",
+      "description": "Naikkan harga daftar secara massal berdasarkan persentase. Harga jual dan harga grosir dihitung ulang dari % diskon setiap produk dan varian.",
       "onList": "+{percentage}% dari harga daftar"
     }
   },

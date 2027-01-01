@@ -183,6 +183,12 @@ describe('Controls previews abroad', () => {
     expect(JSON.stringify(r.ui_blocks)).toContain('each from its own MRP (Ex-GST).')
   })
 
+  it('raises from the price a product really sells at, as the change itself does', async () => {
+    db.queryMany.mockResolvedValueOnce([{ id: P1 }]).mockResolvedValueOnce([{ ...bolt, price: 118, price_ex_gst: 100, gst_pct: 18 }])
+    const r = (await propose.handler({ operation: 'inflate_price', value: 5, product_ids: [P1] })) as any
+    expect(nowAfter(r)[1]).toBe('₹123.90 (MRP ₹105.00 ex-GST)')
+  })
+
   it("shows the list price in the store's currency abroad", async () => {
     region.getStoreRegion.mockResolvedValue(GERMANY)
     db.queryMany.mockResolvedValueOnce([{ id: P1 }]).mockResolvedValueOnce([{ ...bolt, gst_pct: 0 }])

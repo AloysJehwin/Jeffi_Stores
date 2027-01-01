@@ -4567,7 +4567,7 @@
       "select": "Sélectionner…",
       "applying": "Application…",
       "applyTo": "Appliquer à {count, plural, one {{count} produit} many {{count} produits} other {{count} produits}}",
-      "inflateHint": "Augmente le PVC (hors GST) du pourcentage indiqué, puis recalcule le PVC TTC (GST incluse), le prix de vente (hors GST) et le prix de vente TTC (GST incluse) en utilisant le pourcentage de remise et le taux de GST actuels de chaque produit.",
+      "inflateHint": "Augmente le PVC (hors GST) du pourcentage indiqué, puis recalcule le PVC TTC (GST incluse), le prix de vente (hors GST) et le prix de vente TTC (GST incluse) en utilisant le pourcentage de remise et le taux de GST actuels de chaque produit et variante.",
       "discountHint": "Définit le pourcentage de remise et recalcule les prix de vente à partir du PVC actuel (hors GST).",
       "mrpHint": "Définit un PVC fixe (hors GST) pour tous les produits sélectionnés et recalcule tous les prix qui en découlent. À utiliser pour les produits à prix fixe.",
       "blankClears": "Laissez vide pour l'effacer."
@@ -4820,7 +4820,7 @@
       "priceOff": "{price} · {discount} % de réduction",
       "priceVariant": "{price} (variante)",
       "priceVariants": "{min}–{max} (variantes)",
-      "inflateHint": "Augmente le prix catalogue du pourcentage indiqué, puis recalcule le prix de vente avec le pourcentage de remise actuel de chaque produit.",
+      "inflateHint": "Augmente le prix catalogue du pourcentage indiqué, puis recalcule le prix de vente avec le pourcentage de remise actuel de chaque produit et variante.",
       "discountHint": "Définit le pourcentage de remise et recalcule les prix de vente à partir du prix catalogue actuel.",
       "codIndiaOnly": "Le paiement à la livraison est réservé aux boutiques situées en Inde."
     }

@@ -6705,7 +6705,7 @@
   },
   "inflation": {
     "title": "Hausse des prix",
-    "description": "Augmentez en masse le MRP (hors GST) d'un pourcentage. Tous les prix dérivés (MRP TTC, prix de vente, prix de gros) sont recalculés à partir du pourcentage de remise et du taux de GST de chaque produit.",
+    "description": "Augmentez en masse le MRP (hors GST) d'un pourcentage. Tous les prix dérivés (MRP TTC, prix de vente, prix de gros) sont recalculés à partir du pourcentage de remise et du taux de GST de chaque produit et variante.",
     "tabs": {
       "overview": "Vue d'ensemble",
       "history": "Application et historique"
@@ -6782,7 +6782,7 @@
     "noRuns": "Aucune modification de prix groupée pour le moment",
     "appliedState": "Appliqué",
     "abroad": {
-      "description": "Augmentez en masse les prix catalogue en pourcentage. Les prix de vente et de gros sont recalculés à partir du pourcentage de remise de chaque produit.",
+      "description": "Augmentez en masse les prix catalogue en pourcentage. Les prix de vente et de gros sont recalculés à partir du pourcentage de remise de chaque produit et variante.",
       "onList": "+{percentage} % sur le prix catalogue"
     }
   },

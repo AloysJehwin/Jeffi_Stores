@@ -98,9 +98,9 @@ describe('applyProductOp', () => {
       [/^SELECT id, name, mrp_ex_gst, mrp/, [{ id: 'p1', name: 'Bolt', mrp_ex_gst: '100', mrp: '118', price_ex_gst: '90', base_price: '106.2', discount_pct: '10' }]],
       [/^SELECT pv\.id, pv\.mrp_ex_gst, pv\.mrp/, [{ id: 'v1', mrp_ex_gst: '90' }]],
       [/^SELECT psv\.id, psv\.mrp_ex_gst, psv\.mrp/, [{ id: 'sv1', mrp_ex_gst: '80' }]],
-      [/^SELECT id, mrp_ex_gst, discount_pct, gst_percentage FROM products/, [{ id: 'p1', mrp_ex_gst: '100', discount_pct: '10', gst_percentage: '18' }]],
-      [/^SELECT pv\.id, pv\.mrp_ex_gst, p\.discount_pct/, [{ id: 'v1', mrp_ex_gst: '90', discount_pct: '10', gst_percentage: '18' }]],
-      [/^SELECT psv\.id, psv\.mrp_ex_gst, p\.discount_pct/, [{ id: 'sv1', mrp_ex_gst: '80', discount_pct: '10', gst_percentage: '18' }]],
+      [/^SELECT id, mrp_ex_gst, price_ex_gst, discount_pct, gst_percentage FROM products/, [{ id: 'p1', mrp_ex_gst: '100', discount_pct: '10', gst_percentage: '18' }]],
+      [/^SELECT pv\.id, pv\.mrp_ex_gst, pv\.price_ex_gst/, [{ id: 'v1', mrp_ex_gst: '90', discount_pct: '10', gst_percentage: '18' }]],
+      [/^SELECT psv\.id, psv\.mrp_ex_gst, psv\.price_ex_gst/, [{ id: 'sv1', mrp_ex_gst: '80', discount_pct: '10', gst_percentage: '18' }]],
     ])
     const r = await applyProductOp(db, 'inflate_price', '10', ['p1'], { inheritToVariants: true })
     expect(r.updated).toBe(1)
@@ -113,15 +113,31 @@ describe('applyProductOp', () => {
     expect(db.writes(/^UPDATE product_sub_variants SET mrp_ex_gst/)).toHaveLength(1)
   })
 
+  it("inflate_price: a size and a sub-size keep what they really sell at, whatever the product's or the stored discount says", async () => {
+    const db = fakeDb([
+      [/^SELECT pv\.id, pv\.mrp_ex_gst, pv\.price_ex_gst/, [
+        { id: 'own', mrp_ex_gst: '200', price_ex_gst: '130', discount_pct: '35', product_discount_pct: '0', gst_percentage: '18' },
+        { id: 'full', mrp_ex_gst: '200', price_ex_gst: '200', discount_pct: '35', product_discount_pct: '10', gst_percentage: '18' },
+      ]],
+      [/^SELECT psv\.id, psv\.mrp_ex_gst, psv\.price_ex_gst/, [{ id: 'sub', mrp_ex_gst: '50', price_ex_gst: '40', discount_pct: '0', product_discount_pct: '0', gst_percentage: '5' }]],
+    ])
+    await applyProductOp(db, 'inflate_price', '20', ['p1'], { inheritToVariants: true })
+    expect(db.writes(/^UPDATE product_variants SET mrp_ex_gst/).map(([, p]) => p)).toEqual([
+      [240, 283.2, 156, 184.08, 'own'],
+      [240, 283.2, 240, 283.2, 'full'],
+    ])
+    expect(db.writes(/^UPDATE product_sub_variants SET mrp_ex_gst/)[0][1]).toEqual([60, 63, 48, 50.4, 'sub'])
+  })
+
   it('inflate_price: leaves a product without an ex-GST MRP alone', async () => {
-    const db = fakeDb([[/^SELECT id, mrp_ex_gst, discount_pct, gst_percentage FROM products/, [{ id: 'p1', mrp_ex_gst: '0', discount_pct: '0', gst_percentage: '18' }]]])
+    const db = fakeDb([[/^SELECT id, mrp_ex_gst, price_ex_gst, discount_pct, gst_percentage FROM products/, [{ id: 'p1', mrp_ex_gst: '0', discount_pct: '0', gst_percentage: '18' }]]])
     const r = await applyProductOp(db, 'inflate_price', '5', ['p1'], { inheritToVariants: true })
     expect(r.updated).toBe(0)
     expect(db.writes(/^UPDATE/)).toHaveLength(0)
   })
 
   it('set_discount: writes the discount with the prices', async () => {
-    const db = fakeDb([[/^SELECT id, mrp_ex_gst, discount_pct, gst_percentage FROM products/, [{ id: 'p1', mrp_ex_gst: '100', discount_pct: '0', gst_percentage: '18' }]]])
+    const db = fakeDb([[/^SELECT id, mrp_ex_gst, price_ex_gst, discount_pct, gst_percentage FROM products/, [{ id: 'p1', mrp_ex_gst: '100', discount_pct: '0', gst_percentage: '18' }]]])
     await applyProductOp(db, 'set_discount', '15', ['p1'], { inheritToVariants: true })
     const [sql, params] = db.writes(/^UPDATE products SET/)[0]
     expect(sql).toContain('discount_pct=$6')

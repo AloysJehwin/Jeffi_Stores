@@ -6705,7 +6705,7 @@
   },
   "inflation": {
     "title": "Reajuste de preços",
-    "description": "Aumente o MRP (sem GST) em massa por porcentagem. Todos os preços derivados (MRP com GST, preço de venda, atacado) são recalculados a partir do % de desconto e da alíquota de GST de cada produto.",
+    "description": "Aumente o MRP (sem GST) em massa por porcentagem. Todos os preços derivados (MRP com GST, preço de venda, atacado) são recalculados a partir do % de desconto e da alíquota de GST de cada produto e variante.",
     "tabs": {
       "overview": "Visão geral",
       "history": "Aplicar e histórico"
@@ -6782,7 +6782,7 @@
     "noRuns": "Nenhuma alteração de preço em massa ainda",
     "appliedState": "Aplicado",
     "abroad": {
-      "description": "Aumente os preços de tabela em massa por porcentagem. Os preços de venda e de atacado são recalculados com base no % de desconto de cada produto.",
+      "description": "Aumente os preços de tabela em massa por porcentagem. Os preços de venda e de atacado são recalculados com base no % de desconto de cada produto e variante.",
       "onList": "+{percentage}% sobre o preço de tabela"
     }
   },

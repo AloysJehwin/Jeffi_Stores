@@ -4567,7 +4567,7 @@
       "select": "Select…",
       "applying": "Applying…",
       "applyTo": "Apply to {count, plural, one {{count} product} other {{count} products}}",
-      "inflateHint": "Increases MRP (Ex-GST) by the given %, then recalculates MRP incl. GST, selling price (Ex-GST), and selling price incl. GST using each product's existing discount % and GST rate.",
+      "inflateHint": "Increases MRP (Ex-GST) by the given %, then recalculates MRP incl. GST, selling price (Ex-GST), and selling price incl. GST using each product's and variant's existing discount % and GST rate.",
       "discountHint": "Sets the discount % and recalculates selling prices from the existing MRP (Ex-GST).",
       "mrpHint": "Sets a flat MRP (Ex-GST) for all selected products and recalculates all derived prices. Use for products with a fixed price.",
       "blankClears": "Leave blank to clear it."
@@ -4820,7 +4820,7 @@
       "priceOff": "{price} · {discount}% off",
       "priceVariant": "{price} (variant)",
       "priceVariants": "{min}–{max} (variants)",
-      "inflateHint": "Increases the list price by the given %, then recalculates the selling price with each product's existing discount %.",
+      "inflateHint": "Increases the list price by the given %, then recalculates the selling price with each product's and variant's existing discount %.",
       "discountHint": "Sets the discount % and recalculates selling prices from the existing list price.",
       "codIndiaOnly": "Cash on delivery is for stores in India."
     }
