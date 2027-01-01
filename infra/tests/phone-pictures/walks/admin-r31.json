@@ -1,43 +1,298 @@
 [
  {
-  "name": "j06-visits-30d-desk-1280",
-  "path": "/products/00000000-0000-4000-9000-000000001301/analytics",
+  "name": "m-view-product",
+  "path": "/products/00000000-0000-4000-9000-000000001204/view",
   "do": [
    {
-    "wait": 5000
+    "wait": 4500
    },
    {
-    "to": "css=:text-is(\"+7 more\")"
+    "tap": "Supplier Details"
    },
    {
-    "wait": 500
+    "wait": 2500
    },
    {
-    "shot": "lower"
+    "shot": "card"
+   },
+   {
+    "to": "css=:text-is(\"Made by us\")"
+   },
+   {
+    "wait": 400
+   },
+   {
+    "shot": "made"
    }
   ]
  },
  {
-  "name": "j06-visits-90d-desk-1280",
-  "path": "/products/00000000-0000-4000-9000-000000001301/analytics",
+  "name": "m-view-variant",
+  "path": "/products/00000000-0000-4000-9000-000000001206/view",
+  "do": [
+   {
+    "wait": 4500
+   },
+   {
+    "tap": "Supplier Details"
+   },
+   {
+    "wait": 2500
+   },
+   {
+    "to": "css=:text-is(\"Made by us\")"
+   },
+   {
+    "wait": 400
+   },
+   {
+    "shot": "made"
+   }
+  ]
+ },
+ {
+  "name": "m-profit",
+  "path": "/orders/00000000-0000-4000-9000-000000001200/view",
+  "do": [
+   {
+    "wait": 3500
+   },
+   {
+    "to": "css=:text-is(\"Show details\")"
+   },
+   {
+    "wait": 400
+   },
+   {
+    "shot": "card"
+   },
+   {
+    "tap": "Show details"
+   },
+   {
+    "wait": 900
+   },
+   {
+    "to": "css=[role=dialog] li:nth-of-type(4)"
+   },
+   {
+    "wait": 400
+   },
+   {
+    "shot": "made-line"
+   }
+  ]
+ },
+ {
+  "name": "m-controls",
+  "path": "/controls",
+  "do": [
+   {
+    "wait": 4000
+   },
+   {
+    "shot": "page"
+   }
+  ]
+ },
+ {
+  "name": "m-view-product-1280",
+  "path": "/products/00000000-0000-4000-9000-000000001204/view",
+  "do": [
+   {
+    "wait": 4500
+   },
+   {
+    "tap": "Supplier Details"
+   },
+   {
+    "wait": 2500
+   },
+   {
+    "shot": "card"
+   },
+   {
+    "to": "css=:text-is(\"Made by us\")"
+   },
+   {
+    "wait": 400
+   },
+   {
+    "shot": "made"
+   }
+  ]
+ },
+ {
+  "name": "m-view-variant-1280",
+  "path": "/products/00000000-0000-4000-9000-000000001206/view",
+  "do": [
+   {
+    "wait": 4500
+   },
+   {
+    "tap": "Supplier Details"
+   },
+   {
+    "wait": 2500
+   },
+   {
+    "to": "css=:text-is(\"Made by us\")"
+   },
+   {
+    "wait": 400
+   },
+   {
+    "shot": "made"
+   }
+  ]
+ },
+ {
+  "name": "m-profit-1280",
+  "path": "/orders/00000000-0000-4000-9000-000000001200/view",
+  "do": [
+   {
+    "wait": 3500
+   },
+   {
+    "to": "css=:text-is(\"Show details\")"
+   },
+   {
+    "wait": 400
+   },
+   {
+    "shot": "card"
+   },
+   {
+    "tap": "Show details"
+   },
+   {
+    "wait": 900
+   },
+   {
+    "to": "css=[role=dialog] li:nth-of-type(4)"
+   },
+   {
+    "wait": 400
+   },
+   {
+    "shot": "made-line"
+   }
+  ]
+ },
+ {
+  "name": "m-controls-1280",
+  "path": "/controls",
+  "do": [
+   {
+    "wait": 4000
+   },
+   {
+    "shot": "page"
+   }
+  ]
+ },
+ {
+  "name": "m-form-made-desk-1280",
+  "path": "/products/00000000-0000-4000-9000-000000001204/edit",
   "do": [
    {
     "wait": 5000
    },
    {
-    "tap": "90d"
+    "tap": "Pricing & stock"
    },
    {
-    "wait": 4000
+    "wait": 1500
    },
    {
-    "to": "css=:text-is(\"+5 more\")"
+    "to": "css=:text-is(\"Made by us\")"
    },
    {
     "wait": 500
    },
    {
-    "shot": "lower"
+    "shot": "made"
+   }
+  ]
+ },
+ {
+  "name": "m-form-bought-desk-1280",
+  "path": "/products/00000000-0000-4000-9000-000000001201/edit",
+  "do": [
+   {
+    "wait": 5000
+   },
+   {
+    "tap": "Pricing & stock"
+   },
+   {
+    "wait": 1500
+   },
+   {
+    "to": "css=:text-is(\"Made by us\")"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "bought"
+   }
+  ]
+ },
+ {
+  "name": "m-form-variant-desk-1280",
+  "path": "/products/00000000-0000-4000-9000-000000001206/edit",
+  "do": [
+   {
+    "wait": 5000
+   },
+   {
+    "tap": "Variants"
+   },
+   {
+    "wait": 1500
+   },
+   {
+    "shot": "tab"
+   },
+   {
+    "to": "css=:text-is(\"Made by us\")"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "made"
+   }
+  ]
+ },
+ {
+  "name": "m-form-sub-desk-1280",
+  "path": "/products/00000000-0000-4000-9000-000000001206/edit",
+  "do": [
+   {
+    "wait": 5000
+   },
+   {
+    "tap": "Sub-variants"
+   },
+   {
+    "wait": 2500
+   },
+   {
+    "tap": "Edit"
+   },
+   {
+    "wait": 900
+   },
+   {
+    "to": "css=:text-is(\"Made by us\")"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "made"
    }
   ]
  }

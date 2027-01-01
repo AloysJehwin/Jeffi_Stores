@@ -21,11 +21,11 @@ export default async function seedProfit({ add, id, ago, day, r2 }: Helpers) {
     product(GRINDER, 'TEST-GRINDER-4', 'Test Angle Grinder 4 Inch, 850 W', 2950, 1850, { serialized: true }),
     product(SEALANT, 'TEST-SEALANT', 'Test Silicone Sealant, Clear, 280 ml', 236, 130, { perishable: true }),
     product(SCREWS, 'TEST-SHCS-M3-129', 'Test Socket Head Cap Screw M3, Grade 12.9, Black Oxide Finish', 14.21, 0, { has_variants: true }),
-    product(TAPE, 'TEST-TAPE', 'Test Masking Tape', 59, 0),
+    product(TAPE, 'TEST-TAPE', 'Test Masking Tape', 59, 30, { made_by_us: true }),
     product(HOSE, 'TEST-HOSE', 'Test Garden Hose', 590, 0, { has_variants: true }),
   ])
   // A supplier's list price and discount at each level: a product, an option and a sub-option.
-  await add('product_variants', [{ id: id(HOSE_20), product_id: id(HOSE), sku: 'TEST-HOSE-20', variant_name: '20 m', price: 590, price_ex_gst: 500, sub_variant_type_on: true, sub_variant_type: 'Colour', is_active: true }])
+  await add('product_variants', [{ made_by_us: true, id: id(HOSE_20), product_id: id(HOSE), sku: 'TEST-HOSE-20', variant_name: '20 m', price: 590, price_ex_gst: 500, sub_variant_type_on: true, sub_variant_type: 'Colour', is_active: true }])
   await add('product_sub_variants', [{ id: id(HOSE_20_RED), product_id: id(HOSE), variant_id: id(HOSE_20), sku: 'TEST-HOSE-20-RED', sub_variant_name: 'Red', price: 590, price_ex_gst: 500, is_active: true }])
   await add('product_units', [{ id: id(1205), product_id: id(SCREWS), unit: 'pack', factor: 20, display_label: 'Pack of 20', dimension: 'count' }])
   await add('product_variants', [5, 6, 8, 10, 12, 16, 20, 25].map((mm, k) => ({
