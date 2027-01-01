@@ -3625,7 +3625,7 @@
       "noShipment": "এখনও কোনো শিপমেন্ট নেই। অর্ডার প্যাক বা শিপ হলে দেখা যাবে।",
       "returns": "রিটার্ন",
       "receivedQcOk": "পাওয়া গেছে / QC ঠিক",
-      "refundLine": "রিফান্ড ₹{amount}",
+      "refundLine": "রিফান্ড {amount}",
       "restocked": "স্টকে ফেরত",
       "portalReturns": "{channel}-এর রিটার্ন ও রিফান্ড তার সেলার পোর্টালে সামলান।",
       "recentEvents": "সাম্প্রতিক ইভেন্ট",

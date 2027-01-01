@@ -32,6 +32,7 @@ const pillBtn = 'control-md border border-border-default bg-surface-elevated tex
 
 export default function MarketplaceFulfilmentCard({ orderId, canWrite: canWriteChannel }: { orderId: string; canWrite: boolean }) {
   const t = useTranslations('admin.commerce')
+  const tm = useTranslations('admin.marketing.marketplace')
   const f = useStoreFormatters()
   const when = (v: string | null | undefined) => (v ? f.date(v, { dateStyle: 'medium', timeStyle: 'short' }) : '-')
   const docLabels: Record<DocumentKind, string> = {
@@ -233,7 +234,7 @@ export default function MarketplaceFulfilmentCard({ orderId, canWrite: canWriteC
                       <div className="min-w-0">
                         <p className="break-all font-mono text-xs text-foreground">{r.externalReturnId}</p>
                         <p className="text-xs text-foreground-muted">
-                          {[r.type, r.reason, r.refundAmount ? t('orders.market.refundLine', { amount: String(r.refundAmount) }) : null, r.restocked ? t('orders.market.restocked') : null]
+                          {[r.type === 'rto' ? 'RTO' : tm('returns.badges.customer'), r.reason, r.refundAmount ? t('orders.market.refundLine', { amount: f.money(Number(r.refundAmount)) }) : null, r.restocked ? t('orders.market.restocked') : null]
                             .filter(Boolean)
                             .join(' · ')}
                         </p>

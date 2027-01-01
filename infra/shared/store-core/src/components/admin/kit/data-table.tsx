@@ -46,7 +46,7 @@ export interface DataCol<T> {
   exportKey?: string
   num?: boolean
   /** Hide the column below a breakpoint (the mobile card covers small screens anyway). */
-  hideBelow?: 'sm' | 'md' | 'lg' | 'xl'
+  hideBelow?: 'sm' | 'md' | 'lg' | 'xl' | '2xl'
   /** Let long text wrap (and unbroken tokens break) instead of widening the table. */
   wrap?: boolean
   /** A click in this cell is the cell's own (a link with a hover card): it doesn't open the row. */
@@ -136,7 +136,7 @@ export interface DataTableProps<T> {
   actionsLabel?: string
 }
 
-const HIDE = { sm: 'hidden sm:table-cell', md: 'hidden md:table-cell', lg: 'hidden lg:table-cell', xl: 'hidden xl:table-cell' }
+const HIDE = { sm: 'hidden sm:table-cell', md: 'hidden md:table-cell', lg: 'hidden lg:table-cell', xl: 'hidden xl:table-cell', '2xl': 'hidden 2xl:table-cell' }
 
 interface DataRowProps<T> {
   r: T

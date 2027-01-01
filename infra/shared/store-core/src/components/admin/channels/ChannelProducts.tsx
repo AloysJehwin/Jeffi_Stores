@@ -196,8 +196,9 @@ export default function ChannelProducts({ channel, tab }: { channel: ProductChan
     )
     return [
       { key: 'name', label: t('amazon.cols.product'), sortParam: 'name', render: p => <ProductCell {...row(p)} /> },
-      { key: 'brand', label: t('merchant.cols.brand'), sortParam: 'brand', hideBelow: 'lg', render: p => word(p.brand) },
-      { key: 'category', label: t('merchant.cols.category'), sortParam: 'category', hideBelow: 'xl', render: p => word(p.category) },
+      // The listed stock takes their room: with it, the switch at the end fits a 1280 screen only without them.
+      { key: 'brand', label: t('merchant.cols.brand'), sortParam: 'brand', hideBelow: stock ? '2xl' : 'lg', render: p => word(p.brand) },
+      { key: 'category', label: t('merchant.cols.category'), sortParam: 'category', hideBelow: stock ? '2xl' : 'xl', render: p => word(p.category) },
       { key: 'price', label: t('amazon.cols.price'), sortParam: 'price', num: true, render: p => <Price of={p} /> },
       { key: 'stock', label: t('amazon.cols.stock'), sortParam: 'stock', num: true, render: p => <Stock of={p} /> },
       ...(stock ? [{ key: 'listed_stock', label: t('channelProducts.stock.title'), num: true, render: listedStock }] : []),

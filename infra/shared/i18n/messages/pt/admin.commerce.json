@@ -3809,7 +3809,7 @@
       "noShipment": "Ainda não há remessa. Ela aparece quando o pedido é embalado ou enviado.",
       "returns": "Devoluções",
       "receivedQcOk": "Recebido / CQ aprovado",
-      "refundLine": "Reembolso de ₹{amount}",
+      "refundLine": "Reembolso de {amount}",
       "restocked": "Reposto no estoque",
       "portalReturns": "Gerencie devoluções e reembolsos do {channel} no portal do vendedor.",
       "recentEvents": "Eventos recentes",
