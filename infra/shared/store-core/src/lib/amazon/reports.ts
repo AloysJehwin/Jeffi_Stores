@@ -10,6 +10,7 @@ import { spApiRequest } from './client'
 import { syncFbaInventory } from './fba-inventory'
 import { syncAmazonFinances } from './finances'
 import { syncAmazonReturns } from './returns-report'
+import { ownCostSql } from '@jeffi/api-contracts/src/made-by-us'
 
 // Reports API 2021-06-30: Sales and Traffic (daily and by child ASIN, last 30 days) and the V2
 // settlement reports Amazon creates for each payout. Reports take minutes, so a run collects what
@@ -263,7 +264,7 @@ export async function loadAmazonSales() {
     queryMany<any>(`SELECT * FROM amazon_settlements ORDER BY end_date DESC NULLS LAST LIMIT 24`),
     queryOne<any>(
       `WITH cat AS (
-         SELECT COALESCE(v.sku, p.sku) AS sku, COALESCE(v.cost_price, p.cost_price) AS cost FROM products p LEFT JOIN product_variants v ON v.product_id = p.id
+         SELECT COALESCE(v.sku, p.sku) AS sku, ${ownCostSql('COALESCE(v.cost_price, p.cost_price)', { v: 'v' })} AS cost FROM products p LEFT JOIN product_variants v ON v.product_id = p.id
        )
        SELECT COALESCE(SUM(i.unit_price - COALESCE(i.unit_tax, 0)), 0) AS revenue_ex_tax,
               COALESCE(SUM(cat.cost), 0) AS cost,

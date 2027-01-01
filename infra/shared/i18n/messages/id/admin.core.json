@@ -4421,6 +4421,7 @@
       "inventory": "Persediaan"
     },
     "ops": {
+      "set_made_by_us": "Atur Buatan Kami",
       "inflate_price": "Naikkan Harga",
       "set_discount": "Atur Diskon %",
       "set_mrp_ex_gst": "Atur MRP (Ex-GST)",
@@ -4462,6 +4463,10 @@
       "force_stock_sync": "Sinkronisasi stok diaktifkan untuk semua produk"
     },
     "options": {
+      "set_made_by_us": {
+        "false": "Tidak, dibeli dari pemasok",
+        "true": "Ya, buatan kami"
+      },
       "set_tax_class": {
         "standard": "Standar",
         "reduced": "Dikurangi",
@@ -4809,6 +4814,7 @@
       "filledOnly": "Hanya kolom yang Anda isi yang akan diubah."
     },
     "hints": {
+      "set_made_by_us": "Yang Anda buat sendiri tidak punya pemasok atau harga beli, jadi seluruh harganya, dikurangi pajak, adalah laba. Pemasok tersimpan tetap ada dan dihitung lagi setelah memilih Tidak.",
       "set_low_stock_threshold": "Produk dengan sinkronisasi stok aktif akan diperiksa ulang berdasarkan ambang batas baru.",
       "set_moq": "Jumlah pesanan minimum hanya berlaku untuk pembeli bisnis.",
       "set_return_window_days": "Jika dikosongkan, batas waktu pengembalian barang toko akan digunakan.",

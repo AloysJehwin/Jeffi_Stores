@@ -5,6 +5,7 @@ import { MARKETPLACE_SOURCES } from '@/lib/marketplace/sources'
 import { gstLeftOut } from '@/lib/gst/invoice-set'
 import { awaitsPayment } from '@/lib/orders/awaits-payment'
 import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
+import { ownCostSql } from '@jeffi/api-contracts/src/made-by-us'
 
 // Orders, order lines and marketplace orders. The order definitions follow lib/overviews/orders
 // and the Orders overview route, so a catalog tile and the page's own tile agree.
@@ -185,7 +186,7 @@ export const linesCube: Cube = {
 }
 
 const PIECES = orderItemPiecesSql()
-const COST = `COALESCE(v.cost_price, p.cost_price, 0) * ${PIECES}`
+const COST = `${ownCostSql('COALESCE(v.cost_price, p.cost_price, 0)', { v: 'v', sub: 'oi.sub_variant_id' })} * ${PIECES}`
 const COST_JOINS = ['p', 'v']
 const l = (id: string, group: string, expr: string, format: Measure['format'], extra: Partial<Measure> = {}): Measure => ({
   id: `lines.${id}`,

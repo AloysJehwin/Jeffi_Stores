@@ -9,6 +9,7 @@ import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 import { query, queryOne, queryMany, withTransaction } from '@/lib/shared/db'
 import { publishProductDraft, openOrdersForProduct } from '@/lib/catalog/product-draft'
+import { saveOptionsMadeByUs } from '@/lib/catalog/made-by-us'
 import { alignShelvesWithStock } from '@/lib/catalog/shelf'
 import { RIBBON_TEXT_MAX, parseRibbon } from '@/lib/catalog/ribbon'
 import { generateProductSku, generateVariantSku, typedSku } from '@/lib/catalog/sku'
@@ -1057,6 +1058,8 @@ export async function updateProduct(productId: string, formData: FormData): Prom
               )
             }
           }
+          const kept = variants.filter(v => !v._isDeleted && String(v.variant_name ?? '').trim())
+          await saveOptionsMadeByUs(client, productId, kept.map(v => ({ sku: variantSkuFor(v), made_by_us: v.made_by_us })))
         }
       } else {
         await query('DELETE FROM product_variants WHERE product_id = $1', [productId])

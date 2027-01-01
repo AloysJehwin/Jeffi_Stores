@@ -4421,6 +4421,7 @@
       "inventory": "Inventory"
     },
     "ops": {
+      "set_made_by_us": "Set Made by Us",
       "inflate_price": "Inflate Price",
       "set_discount": "Set Discount %",
       "set_mrp_ex_gst": "Set MRP (Ex-GST)",
@@ -4462,6 +4463,10 @@
       "force_stock_sync": "Stock sync switched on for all products"
     },
     "options": {
+      "set_made_by_us": {
+        "false": "No — bought from a supplier",
+        "true": "Yes — made by us"
+      },
       "set_tax_class": {
         "standard": "Standard",
         "reduced": "Reduced",
@@ -4809,6 +4814,7 @@
       "filledOnly": "Only the fields you fill in are changed."
     },
     "hints": {
+      "set_made_by_us": "What you make yourself has no supplier and no buying price, so its whole price, less tax, counts as profit. Saved suppliers are kept and count again after a No.",
       "set_low_stock_threshold": "Products with stock sync on are re-checked against the new threshold.",
       "set_moq": "Minimum order quantity applies to business buyers only.",
       "set_return_window_days": "Blank uses the store's return window.",

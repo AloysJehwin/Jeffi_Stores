@@ -69,7 +69,7 @@ function Part({ part, show }: { part: CostPart; show: Show }) {
   const bought = traced && supplier
   const source = part.from === 'price'
     ? t('orders.profit.buyingPrice')
-    : part.from === 'supplier'
+    : part.from === 'own' ? t('productSuppliers.madeByUs') : part.from === 'supplier'
       ? supplier && !bought ? t('orders.profit.estimateAt', { name: supplier.name }) : t('orders.profit.estimate')
       : part.from === 'receipt' ? t('orders.profit.fromReceipt') : t('orders.profit.noPrice')
   const number = receipt && t('orders.profit.receipt', { number: receipt.poNumber ? `${receipt.number} / ${receipt.poNumber}` : receipt.number })

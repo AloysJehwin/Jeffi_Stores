@@ -11,6 +11,7 @@ vi.mock('@/components/admin/AdminSelect', () => ({
 }))
 
 import ProductSupplierList, { emptySupplierRow } from '@/components/admin/ProductSupplierList'
+import MadeByUsSwitch from '@/components/admin/MadeByUsSwitch'
 import SupplierPriceFields from '@/components/admin/purchasing/SupplierPriceFields'
 import { StorePreviewConfig } from '@/contexts/StoreConfigContext'
 
@@ -127,5 +128,20 @@ describe('ProductSupplierList', () => {
     render(<ProductSupplierList suppliers={suppliers} value={[row({ supplier_id: 's1' }), row({ supplier_id: 's2' })]} onChange={onChange} />)
     fireEvent.click(screen.getAllByTitle('Remove supplier')[0])
     expect(onChange).toHaveBeenCalledWith([expect.objectContaining({ supplier_id: 's2' })])
+  })
+})
+
+describe('MadeByUsSwitch', () => {
+  it('marks goods the store makes itself, and is settled where the level above is marked', () => {
+    const onChange = vi.fn()
+    const { rerender } = render(<MadeByUsSwitch checked={false} onChange={onChange} />)
+    fireEvent.click(screen.getByRole('switch', { name: 'Made by us' }))
+    expect(onChange).toHaveBeenCalledWith(true)
+    expect(screen.getByText(/the whole selling price, less tax, counts as profit/)).toBeInTheDocument()
+
+    rerender(<MadeByUsSwitch checked={false} onChange={onChange} from="product" />)
+    expect(screen.getByRole('switch', { name: 'Made by us' })).toBeDisabled()
+    expect(screen.getByRole('switch', { name: 'Made by us' })).toBeChecked()
+    expect(screen.getByText('Already marked on the product.')).toBeInTheDocument()
   })
 })

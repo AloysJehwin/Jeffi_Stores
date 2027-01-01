@@ -4421,6 +4421,7 @@
       "inventory": "Inventario"
     },
     "ops": {
+      "set_made_by_us": "Marcar como fabricado por nosotros",
       "inflate_price": "Aumentar precio",
       "set_discount": "Establecer % de descuento",
       "set_mrp_ex_gst": "Establecer MRP (sin GST)",
@@ -4462,6 +4463,10 @@
       "force_stock_sync": "Sincronización de stock activada para todos los productos"
     },
     "options": {
+      "set_made_by_us": {
+        "false": "No, comprado a un proveedor",
+        "true": "Sí, fabricado por nosotros"
+      },
       "set_tax_class": {
         "standard": "Estándar",
         "reduced": "Reducido",
@@ -4809,6 +4814,7 @@
       "filledOnly": "Solo se modifican los campos que completes."
     },
     "hints": {
+      "set_made_by_us": "Lo que fabricas tú no tiene proveedor ni precio de compra, así que todo su precio, menos impuestos, es ganancia. Los proveedores guardados se conservan y vuelven a contar si eliges No.",
       "set_low_stock_threshold": "Los productos con la sincronización de stock activada se vuelven a comprobar con el nuevo umbral.",
       "set_moq": "La cantidad mínima de pedido solo se aplica a compradores empresariales.",
       "set_return_window_days": "Si lo dejas en blanco, se usa el plazo de devolución de la tienda.",

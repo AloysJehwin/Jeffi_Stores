@@ -6,6 +6,7 @@ import { ADS_MARKET, type AdsChannel, type AdsMarket } from './columns'
 import { matchAdProducts, matchFor } from './match'
 import { CAMPAIGN_NAMES, adsRuleSet } from './alerts'
 import { listImports } from './import'
+import { ownCostSql } from '@jeffi/api-contracts/src/made-by-us'
 
 // Read side of the Myntra Ads / AJIO Ads consoles. KPI maths is Amazon Ads' kpis(). Campaign
 // figures come from the campaign report; on days with only a product report imported, its rows
@@ -120,7 +121,7 @@ export async function loadProducts(channel: AdsChannel, r: Range) {
   const cat = ids.length
     ? await queryMany<any>(
         `SELECT u.pid::text AS product_id, u.vid::text AS variant_id, u.svid::text AS sub_variant_id, p.name,
-                COALESCE(NULLIF(v.cost_price, 0), NULLIF(p.cost_price, 0)) AS cost,
+                ${ownCostSql('COALESCE(NULLIF(v.cost_price, 0), NULLIF(p.cost_price, 0))', { v: 'v', sub: 'u.svid' })} AS cost,
                 COALESCE(sv.stock_status, v.stock_status, p.stock_status) AS stock_status,
                 COALESCE(sv.price, v.price, p.base_price) AS price,
                 COALESCE(sv.price_ex_gst, v.price_ex_gst, p.price_ex_gst) AS price_ex_gst

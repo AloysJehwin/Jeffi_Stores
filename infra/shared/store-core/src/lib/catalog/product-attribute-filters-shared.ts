@@ -78,6 +78,7 @@ export const ADMIN_PRODUCT_FILTER_FIELDS: AdvancedFilterField[] = [
 
   { name: ['stock_min', 'stock_max'], label: 'Stock Quantity', type: 'range', section: 'Inventory & Logistics' },
   { name: 'inventory_sync', label: 'Inventory Sync', type: 'boolean', section: 'Inventory & Logistics' },
+  { name: 'made_by_us', label: 'Made by Us', type: 'boolean', section: 'Inventory & Logistics' },
   {
     name: 'shipping_class',
     label: 'Shipping Class',

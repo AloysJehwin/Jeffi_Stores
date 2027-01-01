@@ -12,6 +12,7 @@ import { round2 } from '@/lib/catalog/gst'
 import { optionDeliveryColumns } from '@/lib/shipping/option-delivery'
 import { normalizeSubscriptionPrice, normalizeSubscriptionPrices } from '@/lib/subscriptions/sellable'
 import { cycleLimitsError, normalizeCycleCount } from '@/lib/subscriptions/intervals'
+import { saveOptionsMadeByUs } from '@/lib/catalog/made-by-us'
 import { productsWriteError } from '@/lib/catalog/product-action-auth'
 import { RIBBON_TEXT_MAX, parseRibbon } from '@/lib/catalog/ribbon'
 import {
@@ -468,6 +469,7 @@ export async function createProduct(formData: FormData): Promise<ProductActionRe
         variantIdBySku.set(variantSku.toUpperCase(), inserted.id)
         variantIdByName.set(optionNameKey(variant.variant_name), inserted.id)
       }
+      await saveOptionsMadeByUs(client, productId, variants.filter(v => v.made_by_us === true).map(v => ({ sku: variantSkuFor(v), made_by_us: true })))
 
       await insertNewProductSuppliers(client, productId, productSuppliers, {
         hasVariants,

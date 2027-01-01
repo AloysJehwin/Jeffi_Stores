@@ -23,6 +23,7 @@ import GalleryPicker from './GalleryPicker'
 import AdminSelect from './AdminSelect'
 import ProductSupplierList, { SupplierRow } from './ProductSupplierList'
 import Toggle from '@/components/ui/Toggle'
+import MadeByUsSwitch from '@/components/admin/MadeByUsSwitch'
 import DatePicker from '@/components/ui/DatePicker'
 import AIEnrichButton from './AIEnrichButton'
 import { useTranslationsTab } from './translations/RecordTabs'
@@ -121,6 +122,8 @@ interface VariantRow {
   variant_type: string
   use_own_images: boolean
   product_suppliers?: SupplierRow[]
+  /** The store makes this option itself. */
+  made_by_us?: boolean
   subscription_price?: string
   subscription_prices?: Record<string, string>
   /** Extra delivery days / charge of this option; '' = none. */
@@ -408,6 +411,7 @@ function emptyVariant(pricing_type: 'unit', unit: string): VariantRow {
     variant_type: '',
     use_own_images: false,
     product_suppliers: [],
+    made_by_us: false,
     subscription_price: '',
     subscription_prices: {},
     is_active: true,
@@ -697,6 +701,7 @@ export default function ProductForm({
     return ''
   })
   const [costPrice, setCostPrice] = useState(paiseString(product?.cost_price, storeCurrency))
+  const [madeByUs, setMadeByUs] = useState<boolean>(!!product?.made_by_us)
   const [suppliers, setSuppliers] = useState<{ id: string; name: string }[]>([])
   const [productSuppliers, setProductSuppliers] = useState<SupplierRow[]>(
     Array.isArray(product?.product_suppliers)
@@ -1019,6 +1024,7 @@ export default function ProductForm({
           subscription_prices: priceInputs(v.subscription_prices),
           extra_delivery_days: v.extra_delivery_days != null ? String(v.extra_delivery_days) : '',
           extra_delivery_charge: paiseString(v.extra_delivery_charge, storeCurrency),
+          made_by_us: !!v.made_by_us,
           product_suppliers: allSuppliers
             .filter(
               (s: any) =>
@@ -1106,6 +1112,7 @@ export default function ProductForm({
         mrpExGst,
         salePrice,
         costPrice,
+        madeByUs,
         productSuppliers,
         discountPct,
         topPriceLockSide,
@@ -1155,6 +1162,7 @@ export default function ProductForm({
     mrpExGst,
     salePrice,
     costPrice,
+    madeByUs,
     discountPct,
     topPriceLockSide,
     topMrpLockSide,
@@ -1225,6 +1233,7 @@ export default function ProductForm({
               .replace(/^-|-$/g, '')
           : null
     fields.cost_price = costPrice
+    fields.made_by_us = madeByUs
     {
       // Leaf-level multi-supplier: flatten every leaf, tagged by variant_sku /
       // sub_variant_sku (or neither = product leaf).
@@ -1398,6 +1407,7 @@ export default function ProductForm({
     mrpExGst,
     salePrice,
     costPrice,
+    madeByUs,
     discountPct,
     gstRate,
     hasVariants,
@@ -1683,6 +1693,7 @@ export default function ProductForm({
       if (snap.mrpExGst !== undefined) setMrpExGst(paiseString(snap.mrpExGst, storeCurrency))
       if (snap.salePrice !== undefined) setSalePrice(paiseString(snap.salePrice, storeCurrency))
       if (snap.costPrice !== undefined) setCostPrice(paiseString(snap.costPrice, storeCurrency))
+      if (snap.madeByUs !== undefined) setMadeByUs(snap.madeByUs)
       if (snap.discountPct !== undefined) setDiscountPct(snap.discountPct)
       if (snap.topPriceLockSide !== undefined) setTopPriceLockSide(snap.topPriceLockSide)
       if (snap.topMrpLockSide !== undefined) setTopMrpLockSide(snap.topMrpLockSide)
@@ -1846,13 +1857,11 @@ export default function ProductForm({
     setVariants(updated)
   }
 
-  // Per-sub-variant supplier rows (sub-variant leaf: sub_variant_id set).
-  function updateSubVariantSuppliers(variantId: string, subVariantId: string, rows: SupplierRow[]) {
+  // What a sub-variant is bought for and from, saved with the form: its supplier rows, or that the store makes it.
+  function patchSubVariant(variantId: string, subVariantId: string, patch: { product_suppliers?: SupplierRow[]; made_by_us?: boolean }) {
     setSubVariantsMap(m => ({
       ...m,
-      [variantId]: (m[variantId] || []).map((sv: any) =>
-        sv.id === subVariantId ? { ...sv, product_suppliers: rows } : sv
-      ),
+      [variantId]: (m[variantId] || []).map((sv: any) => (sv.id === subVariantId ? { ...sv, ...patch } : sv)),
     }))
   }
 
@@ -1908,6 +1917,7 @@ export default function ProductForm({
             id: sv.id,
             subscription_price: sv.subscription_price ?? '',
             subscription_prices: priceInputs(sv.subscription_prices),
+            made_by_us: !!sv.made_by_us,
             ...(newGstRateRef.current != null && { mrp: sv.mrp, price: sv.price }),
           }))
       )
@@ -2014,7 +2024,7 @@ export default function ProductForm({
               existing?.subscription_price !== undefined ? existing.subscription_price : sv.subscription_price
             const subscription_prices =
               existing?.subscription_prices !== undefined ? existing.subscription_prices : sv.subscription_prices
-            const row = { ...sv, subscription_price, subscription_prices, product_suppliers: rows }
+            const row = { ...sv, subscription_price, subscription_prices, made_by_us: existing?.made_by_us ?? sv.made_by_us, product_suppliers: rows }
             return newGstRateRef.current == null ? row : atGstRate(row, newGstRateRef.current)
           })
           return { ...m, [variantId]: merged }
@@ -2425,6 +2435,7 @@ export default function ProductForm({
               ...s,
               ...(updated.sub_variant || { ...payload, sku: payload.sku || s.sku }),
               product_suppliers: s.product_suppliers || [],
+              made_by_us: s.made_by_us,
             }
           : s
       ),
@@ -2778,6 +2789,7 @@ export default function ProductForm({
         formData.set('discount_pct', discountPct || '0')
       }
       formData.set('cost_price', costPrice || '0')
+      formData.set('made_by_us', String(madeByUs))
       // Multi-supplier at LEAF level: flatten every leaf's rows into one array,
       // each tagged with variant_sku / sub_variant_sku (or neither = product leaf).
       // supplier_id = the product-leaf preferred (legacy field, simple products only).
@@ -3389,8 +3401,14 @@ export default function ProductForm({
         </div>
       </div>
 
+      <MadeByUsSwitch
+        checked={!!popupVariant.made_by_us}
+        onChange={made => setVariants(vs => vs.map((v, i) => (i === popupIndex ? { ...v, made_by_us: made } : v)))}
+        from={madeByUs ? 'product' : null}
+      />
+
       {/* Suppliers — VARIANT leaf (only when this variant has no sub-variants) */}
-      {hasInventory && !popupVariant.sub_variant_type_on && (
+      {hasInventory && !popupVariant.sub_variant_type_on && !madeByUs && !popupVariant.made_by_us && (
         <div>
           <ProductSupplierList
             suppliers={suppliers}
@@ -3872,14 +3890,19 @@ export default function ProductForm({
                           )}
                         </p>
                       </div>
-                      {hasInventory && productId && !variantPopupId.startsWith('temp-') && (
+                      {productId && !variantPopupId.startsWith('temp-') && (
+                        <MadeByUsSwitch
+                          checked={!!sv.made_by_us}
+                          onChange={made => patchSubVariant(variantPopupId, sv.id, { made_by_us: made })}
+                          from={madeByUs ? 'product' : popupVariant.made_by_us ? 'variant' : null}
+                        />
+                      )}
+                      {hasInventory && productId && !variantPopupId.startsWith('temp-') && !madeByUs && !popupVariant.made_by_us && !sv.made_by_us && (
                         <div>
                           <ProductSupplierList
                             suppliers={suppliers}
                             value={sv.product_suppliers || []}
-                            onChange={rows =>
-                              updateSubVariantSuppliers(variantPopupId, sv.id, rows)
-                            }
+                            onChange={rows => patchSubVariant(variantPopupId, sv.id, { product_suppliers: rows })}
                             note={t('productForm.subVariantList.supplierNote')}
                             gstRate={isIndia ? gstRate : null}
                             sellingPrice={sv.price_ex_gst ?? popupVariant.price_ex_gst}
@@ -4439,7 +4462,9 @@ export default function ProductForm({
                   </p>
                 </div>
 
-                <div>
+                <MadeByUsSwitch checked={madeByUs} onChange={setMadeByUs} />
+
+                {!madeByUs && <div>
                   <label htmlFor="cost_price" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
                     {isIndia ? t('productForm.pricing.costPrice') : tk('abroad.costPrice', { currency: currencySymbol(storeCurrency, locale) })}
                   </label>
@@ -4458,9 +4483,9 @@ export default function ProductForm({
                     {t('productForm.pricing.costPriceHint')}
                     {hasInventory && !hasVariants && <> {t('productForm.pricing.costPriceFollows')}</>}
                   </p>
-                </div>
+                </div>}
 
-                {hasInventory && !hasVariants && (
+                {hasInventory && !hasVariants && !madeByUs && (
                   <div>
                     <ProductSupplierList suppliers={suppliers} value={productSuppliers} onChange={setProductSuppliers} gstRate={isIndia ? gstRate : null} sellingPrice={salePrice} />
                   </div>

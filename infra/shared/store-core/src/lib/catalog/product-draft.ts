@@ -1,5 +1,6 @@
 import { queryOne, queryMany, withTransaction, query } from '@/lib/shared/db'
 import { recomputeStockStatusForProduct } from '@/lib/orders/inventory'
+import { saveOptionsMadeByUs } from '@/lib/catalog/made-by-us'
 import { assertUnitChangeAllowed, changedUnitFields, isPackCalledUnit } from '@/lib/catalog/selling-unit'
 import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 import { normalizeDigitalProduct } from '@/lib/catalog/digital-units'
@@ -528,6 +529,7 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
          package_type             = ($2::jsonb)->>'package_type',
          cost_price               = NULLIF(($2::jsonb)->>'cost_price', '')::numeric,
          supplier_id              = NULLIF(($2::jsonb)->>'supplier_id', '')::uuid,
+         made_by_us               = COALESCE((($2::jsonb)->>'made_by_us')::boolean, made_by_us),
          extra_delivery_days      = NULLIF(($2::jsonb)->>'extra_delivery_days', '')::integer,
          inventory_sync           = COALESCE((($2::jsonb)->>'inventory_sync')::boolean, false),
          low_stock_threshold      = NULLIF(($2::jsonb)->>'low_stock_threshold', '')::numeric,
@@ -763,6 +765,7 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
          updated_at = NOW()`,
         [productId, JSON.stringify(validVariants)]
       )
+      await saveOptionsMadeByUs(client, productId, validVariants)
       // "Has sub-variants" turned OFF removes that variant's live sub-variants (deleted, or
       // deactivated when history references them). Only a literal false counts, and only
       // when live had it on: a variant that was already off is left untouched.
@@ -1033,8 +1036,8 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
               `INSERT INTO product_sub_variants (variant_id, product_id, sku, sub_variant_name, price, mrp,
                  price_ex_gst, mrp_ex_gst, attributes, is_active, inventory_quantity, discount_pct, stock_status,
                  weight_grams, length_cm, breadth_cm, height_cm, package_type, subscription_price,
-                 subscription_prices, gtin, mpn, gtin_source, gtin_updated_at, extra_delivery_days, extra_delivery_charge, created_at, updated_at)
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20::jsonb, $21, $22, $23, CASE WHEN $23::varchar IS NOT NULL THEN NOW() END, $24, $25, NOW() + $26::int * interval '1 microsecond', NOW())
+                 subscription_prices, gtin, mpn, gtin_source, gtin_updated_at, extra_delivery_days, extra_delivery_charge, made_by_us, created_at, updated_at)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20::jsonb, $21, $22, $23, CASE WHEN $23::varchar IS NOT NULL THEN NOW() END, $24, $25, $26, NOW() + $27::int * interval '1 microsecond', NOW())
                RETURNING id`,
               [
                 vid,
@@ -1062,6 +1065,7 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
                 trimOrNull(sv.gtin) ? 'manual' : null,
                 optionDeliveryColumns(sv)?.days ?? null,
                 optionDeliveryColumns(sv)?.charge ?? null,
+                sv.made_by_us === true,
                 at,
               ]
             )
@@ -1084,6 +1088,7 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
                  mpn = CASE WHEN $23::boolean THEN $22 ELSE mpn END,
                  extra_delivery_days = CASE WHEN $26::boolean THEN $24 ELSE extra_delivery_days END,
                  extra_delivery_charge = CASE WHEN $26::boolean THEN $25 ELSE extra_delivery_charge END,
+                 made_by_us = COALESCE($27::boolean, made_by_us),
                  updated_at = NOW()
                WHERE id = $1 AND product_id = $2`,
               [
@@ -1115,6 +1120,7 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
                 optionDeliveryColumns(sv)?.days ?? null,
                 optionDeliveryColumns(sv)?.charge ?? null,
                 'extra_delivery_days' in sv || 'extra_delivery_charge' in sv,
+                typeof sv.made_by_us === 'boolean' ? sv.made_by_us : null,
               ]
             )
           }

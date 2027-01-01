@@ -1,3 +1,4 @@
+import { boughtAt } from '@jeffi/api-contracts/src/made-by-us'
 import { BUSINESS_ORDER_SQL, queryOne, queryMany, queryCount, type AnalyticsRange } from './shared'
 import { getDashboardInsights, type DashboardInsights } from '@/lib/shared/dashboard-insights'
 import { DashboardStats } from '@/types'
@@ -473,7 +474,7 @@ export async function getDashboardAnalytics(range: AnalyticsRange = '30d'): Prom
         COALESCE((
           SELECT SUM(
             COALESCE(pv.inventory_quantity, 0) *
-            COALESCE(NULLIF(pv.cost_price,0), NULLIF(pv.price,0), NULLIF(p2.cost_price,0), NULLIF(p2.base_price,0), 0)
+            COALESCE(${boughtAt('NULLIF(pv.cost_price,0)', { p: 'p2' })}, NULLIF(pv.price,0), NULLIF(p2.cost_price,0), NULLIF(p2.base_price,0), 0)
           )
           FROM product_variants pv
           JOIN products p2 ON p2.id = pv.product_id
@@ -493,7 +494,7 @@ export async function getDashboardAnalytics(range: AnalyticsRange = '30d'): Prom
         COALESCE((
           SELECT SUM(
             COALESCE(inventory_quantity, 0) *
-            COALESCE(NULLIF(cost_price,0), NULLIF(base_price,0), 0)
+            COALESCE(${boughtAt('NULLIF(cost_price,0)', { p: 'products', v: null })}, NULLIF(base_price,0), 0)
           )
           FROM products
           WHERE is_active = true AND has_variants = false AND is_digital = false

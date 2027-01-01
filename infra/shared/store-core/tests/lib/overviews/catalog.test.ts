@@ -21,7 +21,8 @@ describe('catalog helpers', () => {
 
   it('computes margin and price change only with real bases', () => {
     expect(margin(100, 60)).toBeCloseTo(0.4)
-    expect(margin(100, 0)).toBeNull()
+    // Costed sales only: a cost of 0 is goods the store makes itself.
+    expect(margin(100, 0)).toBe(1)
     expect(margin(0, 10)).toBeNull()
     expect(priceChange('100', '110')).toBeCloseTo(0.1)
     expect(priceChange(0, 110)).toBeNull()

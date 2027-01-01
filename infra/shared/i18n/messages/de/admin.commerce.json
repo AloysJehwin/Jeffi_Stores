@@ -4236,6 +4236,7 @@
       "soldForNoTax": "Verkauft für, ohne Steuer",
       "cost": "Warenkosten",
       "source": {
+        "own": "Selbst hergestellt: kein Einkaufspreis, alles ist Gewinn",
         "receipt": "Kosten aus den verkauften Chargen und Seriennummern",
         "price": "Kosten aus dem Einkaufspreis",
         "supplier": "Schätzung: Als Kosten zählt der Preis eines Lieferanten",
@@ -4354,6 +4355,10 @@
     "generateFailed": "Der Zahlungs-QR-Code konnte nicht erstellt werden"
   },
   "productSuppliers": {
+    "madeByUsVariant": "Bereits bei der Variante markiert.",
+    "madeByUsProduct": "Bereits beim Produkt markiert.",
+    "madeByUsHelp": "Kein Lieferant und kein Einkaufspreis: Der ganze Verkaufspreis ohne Steuer zählt als Gewinn.",
+    "madeByUs": "Selbst hergestellt",
     "label": "Lieferanten & Preise",
     "empty": "Noch keine Lieferanten verknüpft. Fügen Sie die Lieferanten hinzu, von denen dieses Produkt bezogen wird, und den jeweils angebotenen Preis.",
     "selectSupplier": "Lieferant auswählen",

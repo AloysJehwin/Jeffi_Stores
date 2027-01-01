@@ -537,7 +537,7 @@ describe('POST /api/admin/invoices/cash-sale', () => {
       expect((await POST(postReq({ ...VALID_BODY, items }))).status).toBe(200)
       const inserts = client.query.mock.calls.filter((c: any[]) => String(c[0]).includes('INSERT INTO cash_sale_items'))
       expect(inserts.map((c: any[]) => c[1][21])).toEqual([24, 3])
-      expect(inserts[0][0]).toMatch(/igst_amount, cost_amount, id\s+\) VALUES .*NULLIF\(COALESCE\(pv\.cost_price, p\.cost_price, 0\), 0\) \* \$22::numeric/s)
+      expect(inserts[0][0]).toMatch(/igst_amount, cost_amount, id\s+\) VALUES .*THEN 0 ELSE NULLIF\(COALESCE\(pv\.cost_price, p\.cost_price, 0\), 0\) END\) \* \$22::numeric/s)
     }
   })
 

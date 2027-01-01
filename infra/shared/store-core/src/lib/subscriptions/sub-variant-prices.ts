@@ -12,6 +12,8 @@ export interface SubVariantPriceEntry {
   /** Prices with GST after a new rate in the product form; omitted = leave them alone. */
   price?: unknown
   mrp?: unknown
+  /** The store makes this sub-variant itself; omitted = leave it. */
+  made_by_us?: unknown
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -43,6 +45,8 @@ const amount = (v: unknown) => {
 const withGst = (e: SubVariantPriceEntry) =>
   Object.fromEntries((['price', 'mrp'] as const).map(k => [k, amount(e[k])]).filter(([, v]) => v != null)) as { price?: number; mrp?: number }
 
+const madeOf = (e: SubVariantPriceEntry) => (typeof e.made_by_us === 'boolean' ? { made_by_us: e.made_by_us } : {})
+
 /** Live edit (no draft): write straight to product_sub_variants. */
 export async function applyLiveSubVariantPrices(productId: string, entries: SubVariantPriceEntry[]) {
   for (const e of entries) {
@@ -54,6 +58,8 @@ export async function applyLiveSubVariantPrices(productId: string, entries: SubV
           AND (subscription_price IS DISTINCT FROM $1 OR subscription_prices IS DISTINCT FROM COALESCE($4::jsonb, subscription_prices))`,
       [normalizeSubscriptionPrice(e.subscription_price), e.id, productId, pricesJson(e)]
     )
+    if (typeof e.made_by_us === 'boolean')
+      await query('UPDATE product_sub_variants SET made_by_us = $1, updated_at = NOW() WHERE id = $2 AND product_id = $3 AND made_by_us <> $1', [e.made_by_us, e.id, productId])
     const { price, mrp } = withGst(e)
     if (price == null && mrp == null) continue
     await query(
@@ -79,7 +85,9 @@ export async function applyDraftSubVariantPrices(draftId: string, entries: SubVa
     const price = normalizeSubscriptionPrice(e.subscription_price)
     const prices = pricesJson(e)
     const gst = withGst(e)
+    const made = madeOf(e)
     const unchanged = (sv: any) =>
+      (made.made_by_us === undefined || !!sv.made_by_us === made.made_by_us) &&
       same(sv.subscription_price, price) && samePrices(sv.subscription_prices, prices) && Object.entries(gst).every(([k, v]) => amount(sv[k]) === v)
     let idx = all.findIndex(sv => !sv._cleared && sv.id === e.id)
     if (idx < 0) {
@@ -100,6 +108,7 @@ export async function applyDraftSubVariantPrices(draftId: string, entries: SubVa
             subscription_price: price,
             ...(prices != null ? { subscription_prices: JSON.parse(prices) } : {}),
             ...gst,
+            ...made,
             _edited: true,
           }
         : sv

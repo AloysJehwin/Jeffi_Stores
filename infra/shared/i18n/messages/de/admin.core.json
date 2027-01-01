@@ -4421,6 +4421,7 @@
       "inventory": "Lagerbestand"
     },
     "ops": {
+      "set_made_by_us": "Als selbst hergestellt festlegen",
       "inflate_price": "Preis erhöhen",
       "set_discount": "Rabatt in % festlegen",
       "set_mrp_ex_gst": "MRP (ohne GST) festlegen",
@@ -4462,6 +4463,10 @@
       "force_stock_sync": "Bestandssynchronisierung für alle Produkte aktiviert"
     },
     "options": {
+      "set_made_by_us": {
+        "false": "Nein, bei einem Lieferanten gekauft",
+        "true": "Ja, selbst hergestellt"
+      },
       "set_tax_class": {
         "standard": "Standard",
         "reduced": "Ermäßigt",
@@ -4809,6 +4814,7 @@
       "filledOnly": "Nur die ausgefüllten Felder werden geändert."
     },
     "hints": {
+      "set_made_by_us": "Was Sie selbst herstellen, hat keinen Lieferanten und keinen Einkaufspreis, also ist der ganze Preis ohne Steuer Gewinn. Gespeicherte Lieferanten bleiben und zählen nach einem Nein wieder.",
       "set_low_stock_threshold": "Produkte mit aktiver Bestandssynchronisierung werden anhand des neuen Schwellenwerts erneut geprüft.",
       "set_moq": "Die Mindestbestellmenge gilt nur für gewerbliche Käufer.",
       "set_return_window_days": "Leer lassen, um die Rücksendefrist des Shops zu verwenden.",

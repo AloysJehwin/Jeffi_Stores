@@ -42,7 +42,7 @@ const DECLARATION_COLUMNS = [
 const STATUS_COLUMNS: SnapshotColumns = { products: ['stock_status'], variants: ['stock_status'], subs: ['stock_status'] }
 const OTHER_OPS = [
   'set_stock_sync', 'set_stock_status', 'set_low_stock_threshold', 'set_category', 'set_brand', 'set_gst_percentage',
-  'set_package', 'set_declarations',
+  'set_package', 'set_declarations', 'set_made_by_us',
 ]
 
 export const BULK_OPS = new Set([...Object.keys(FIELD_OPS), ...OTHER_OPS])
@@ -231,6 +231,19 @@ async function setDeclarations(db: Db, value: any, ids: string[]): Promise<Resul
   return { updated: ids.length, snapshot, logValue: fields }
 }
 
+const MADE: SnapshotColumns = { products: ['made_by_us'], variants: ['made_by_us'], subs: ['made_by_us'] }
+
+// Yes covers every option through the product; no also takes the marks off its options, or they would still count as made here.
+async function setMadeByUs(db: Db, value: unknown, ids: string[]): Promise<Result> {
+  const made = (await parseField({ column: 'made_by_us', kind: 'bool' }, value)) as boolean
+  const snapshot = await snapshotColumns(db, ids, made ? { products: MADE.products } : MADE)
+  await setProducts(db, ids, { made_by_us: made })
+  if (!made)
+    for (const table of ['product_variants', 'product_sub_variants'])
+      await db.query(`UPDATE ${table} SET made_by_us = false, updated_at = NOW() WHERE product_id = ANY($1::uuid[]) AND made_by_us`, [ids])
+  return { updated: ids.length, snapshot, logValue: made }
+}
+
 const STOCK_OPS = ['set_stock_sync', 'set_stock_status', 'set_low_stock_threshold']
 
 /** The value checks alone, for the whole selection before a job starts. */
@@ -242,6 +255,7 @@ export async function checkBulkOp(db: Db, operation: string, value: any, ids: st
   else if (operation === 'set_gst_percentage') await gstValue(value)
   else if (operation === 'set_package') await packageValue(value)
   else if (operation === 'set_declarations') await declarationsValue(value)
+  else if (operation === 'set_made_by_us') await parseField({ column: 'made_by_us', kind: 'bool' }, value)
   else await parseField(FIELD_OPS[operation], value)
   if (STOCK_OPS.includes(operation) && !(await physicalProductIds(db, ids)).length) await fail('onlyDigital')
 }
@@ -262,6 +276,7 @@ export async function applyBulkOp(
     case 'set_gst_percentage': return setGstRate(db, value, ids)
     case 'set_package': return setPackage(db, value, ids, inheritToVariants)
     case 'set_declarations': return setDeclarations(db, value, ids)
+    case 'set_made_by_us': return setMadeByUs(db, value, ids)
   }
   const op = FIELD_OPS[operation]
   const parsed = await parseField(op, value)

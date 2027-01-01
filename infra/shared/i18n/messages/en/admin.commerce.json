@@ -4236,6 +4236,7 @@
       "soldForNoTax": "Sold for, without tax",
       "cost": "Cost of goods",
       "source": {
+        "own": "Made by us: no buying price, so all of it is profit",
         "receipt": "Cost from the batches and serial numbers sold",
         "price": "Cost from the buying price",
         "supplier": "Estimate: the cost is a supplier's price",
@@ -4354,6 +4355,10 @@
     "generateFailed": "Could not generate the payment QR"
   },
   "productSuppliers": {
+    "madeByUsVariant": "Already marked on the variant.",
+    "madeByUsProduct": "Already marked on the product.",
+    "madeByUsHelp": "No supplier and no buying price: the whole selling price, less tax, counts as profit.",
+    "madeByUs": "Made by us",
     "label": "Suppliers & Prices",
     "empty": "No suppliers linked yet. Add the suppliers this product is sourced from and the price each quotes.",
     "selectSupplier": "Select supplier",

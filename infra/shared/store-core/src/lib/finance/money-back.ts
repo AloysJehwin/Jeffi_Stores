@@ -1,6 +1,7 @@
 import { MARKETPLACE_SOURCES_SQL } from '@/lib/marketplace/sources'
 import { CORRECTION } from '@/lib/orders/stock-note'
 import { orderItemPiecesSql, saleItemPiecesSql } from '@/lib/orders/unit-conversion'
+import { ownCostSql } from '@jeffi/api-contracts/src/made-by-us'
 
 // What went back to the shopper on each order, and when, out of the payments' own entries: a gateway refund (Razorpay
 // or PhonePe, in paise), each partial_refunds entry, an external_refund and the legacy variantChangeRefund (paise). A
@@ -129,7 +130,7 @@ export const RETURNED_COST = `
          AND (t.transaction_type = 'sale' OR (t.transaction_type = 'return' AND t.notes = '${CORRECTION}'))
          AND t.variant_id IS NOT DISTINCT FROM r.variant_id AND t.sub_variant_id IS NOT DISTINCT FROM r.sub_variant_id) s
     CROSS JOIN LATERAL (
-      SELECT SUM(${orderItemPiecesSql()} * COALESCE(pv.cost_price, p.cost_price, 0)) AS cost
+      SELECT SUM(${orderItemPiecesSql()} * ${ownCostSql('COALESCE(pv.cost_price, p.cost_price, 0)', { sub: 'oi.sub_variant_id' })}) AS cost
         FROM order_items oi JOIN products p ON p.id = oi.product_id LEFT JOIN product_variants pv ON pv.id = oi.variant_id
        WHERE oi.order_id = r.reference_id AND oi.product_id = r.product_id
          AND oi.variant_id IS NOT DISTINCT FROM r.variant_id AND oi.sub_variant_id IS NOT DISTINCT FROM r.sub_variant_id) li
@@ -141,7 +142,7 @@ export const RETURNED_COST = `
  * sale is taken back by cancelling it, which takes its cost off with its money.
  */
 export const counterCost = (id: string) => `(
-  SELECT COALESCE(SUM(COALESCE(ci.cost_amount, ${saleItemPiecesSql()} * COALESCE(pv.cost_price, p.cost_price, 0))), 0)
+  SELECT COALESCE(SUM(${ownCostSql(`COALESCE(ci.cost_amount, ${saleItemPiecesSql()} * COALESCE(pv.cost_price, p.cost_price, 0))`, { sub: 'ci.sub_variant_id' })}), 0)
     FROM cash_sale_items ci LEFT JOIN products p ON p.id = ci.product_id LEFT JOIN product_variants pv ON pv.id = ci.variant_id
    WHERE ci.sale_id = ${id})`
 

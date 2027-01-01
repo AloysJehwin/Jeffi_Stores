@@ -9,6 +9,7 @@ import { platformBrandName } from '@/lib/catalog/brand'
 import { buildEcomPresets, ecomOrigin, ecomPresetsAvailable, type EcomPreset } from './ecom-presets'
 import { accountCurrency, storeRegion } from './account-region'
 import { DEFAULT_CURRENCY } from '@jeffi/i18n'
+import { madeByUsSql } from '@jeffi/api-contracts/src/made-by-us'
 
 // Everything the campaign wizard needs from our own data in one read: store identity, a budget
 // suggestion from recent revenue, the states we ship to, categories, brands, custom label counts
@@ -62,7 +63,7 @@ async function labelCounts(): Promise<WizardBootstrap['labels']> {
   const rows = await queryMany<any>(
     `SELECT p.sku, p.price_ex_gst, p.base_price, p.cost_price, p.stock_status, p.inventory_quantity, p.low_stock_threshold,
             p.created_at, p.is_active, v.sku AS v_sku, v.price_ex_gst AS v_price_ex_gst, v.price AS v_price,
-            v.cost_price AS v_cost, v.stock_status AS v_stock_status, v.inventory_quantity AS v_qty
+            v.cost_price AS v_cost, ${madeByUsSql({ v: 'v' })} AS made_by_us, v.stock_status AS v_stock_status, v.inventory_quantity AS v_qty
      FROM products p
      LEFT JOIN product_variants v ON v.product_id = p.id AND v.is_active = true AND p.has_variants = true AND v.price IS NOT NULL
      WHERE COALESCE(p.is_digital, false) = false AND p.sku IS NOT NULL AND COALESCE(p.is_draft, false) = false`
@@ -76,7 +77,7 @@ async function labelCounts(): Promise<WizardBootstrap['labels']> {
       {
         sku: v ? r.v_sku : r.sku,
         priceExTax: v ? r.v_price_ex_gst ?? r.v_price : r.price_ex_gst ?? r.base_price,
-        cost: v && Number(r.v_cost) > 0 ? r.v_cost : r.cost_price,
+        cost: r.made_by_us ? 0 : v && Number(r.v_cost) > 0 ? r.v_cost : r.cost_price,
         stockStatus: active ? (v ? r.v_stock_status : r.stock_status) : 'Out of Stock',
         quantity: v ? r.v_qty : r.inventory_quantity,
         lowThreshold: r.low_stock_threshold,

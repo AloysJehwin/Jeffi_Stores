@@ -4236,6 +4236,7 @@
       "soldForNoTax": "Vendu pour, hors taxe",
       "cost": "Coût des marchandises",
       "source": {
+        "own": "Fabriqué par nous : pas de prix d'achat, tout est bénéfice",
         "receipt": "Coût d'après les lots et numéros de série vendus",
         "price": "Coût d'après le prix d'achat",
         "supplier": "Estimation : le coût est le prix d'un fournisseur",
@@ -4354,6 +4355,10 @@
     "generateFailed": "Impossible de générer le QR code de paiement"
   },
   "productSuppliers": {
+    "madeByUsVariant": "Déjà indiqué sur la variante.",
+    "madeByUsProduct": "Déjà indiqué sur le produit.",
+    "madeByUsHelp": "Sans fournisseur ni prix d'achat : tout le prix de vente, hors taxes, compte comme bénéfice.",
+    "madeByUs": "Fabriqué par nous",
     "label": "Fournisseurs et prix",
     "empty": "Aucun fournisseur associé pour le moment. Ajoutez les fournisseurs auprès desquels ce produit est approvisionné ainsi que le prix proposé par chacun.",
     "selectSupplier": "Sélectionner un fournisseur",

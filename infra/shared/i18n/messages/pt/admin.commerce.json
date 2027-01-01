@@ -4236,6 +4236,7 @@
       "soldForNoTax": "Vendido por, sem impostos",
       "cost": "Custo da mercadoria",
       "source": {
+        "own": "Fabricado por nós: sem preço de compra, tudo é lucro",
         "receipt": "Custo pelos lotes e números de série vendidos",
         "price": "Custo pelo preço de compra",
         "supplier": "Estimativa: o custo é o preço de um fornecedor",
@@ -4354,6 +4355,10 @@
     "generateFailed": "Não foi possível gerar o QR de pagamento"
   },
   "productSuppliers": {
+    "madeByUsVariant": "Já está marcado na variante.",
+    "madeByUsProduct": "Já está marcado no produto.",
+    "madeByUsHelp": "Sem fornecedor nem preço de compra: todo o preço de venda, menos impostos, conta como lucro.",
+    "madeByUs": "Fabricado por nós",
     "label": "Fornecedores e preços",
     "empty": "Nenhum fornecedor vinculado ainda. Adicione os fornecedores deste produto e o preço cotado por cada um.",
     "selectSupplier": "Selecionar fornecedor",

@@ -57,6 +57,7 @@ export function readProductDetails(
 ) {
   const intervals = list(get('subscription_intervals')) ?? []
   const columns = {
+    made_by_us: get('made_by_us') === 'true',
     extra_delivery_days: intOrNull(get('extra_delivery_days')) ?? 0,
     barcode: text(get('barcode')),
     isbn: text(get('isbn')),

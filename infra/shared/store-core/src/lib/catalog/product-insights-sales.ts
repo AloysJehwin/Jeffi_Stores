@@ -7,6 +7,7 @@ import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
 import { inIst, istDay } from '@/lib/overviews/catalog'
 import { queryMany } from '@/lib/shared/db'
 import { supplierCostSql } from '@jeffi/api-contracts/src/list-price'
+import { madeByUsSql } from '@jeffi/api-contracts/src/made-by-us'
 import { EFFECT_DAYS, PRICE_HISTORY_DAYS, type SaleLine } from './product-insights-shared'
 
 // The order lines of one product with what each brought and earned. The profit is orderProfit's, order by order; the
@@ -53,7 +54,7 @@ const LINES = `
          CASE WHEN order_items.product_id = $1 THEN COALESCE(NULLIF(pv.cost_price, 0), p.cost_price) END AS buying_price,
          CASE WHEN order_items.sub_variant_id IS NOT NULL THEN false
               WHEN order_items.variant_id IS NOT NULL THEN COALESCE(pv.cost_price, 0) > 0 ELSE true END AS own_price,
-         COALESCE(p.gst_percentage, 0) AS gst_percentage
+         ${madeByUsSql({ sub: 'order_items.sub_variant_id' })} AS made_by_us, COALESCE(p.gst_percentage, 0) AS gst_percentage
     FROM ord
     JOIN order_items ON order_items.order_id = ord.id
     LEFT JOIN products p ON p.id = order_items.product_id

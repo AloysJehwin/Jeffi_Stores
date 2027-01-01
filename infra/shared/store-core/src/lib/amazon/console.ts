@@ -9,6 +9,7 @@ import { loadAmazonFinances } from './finances'
 import { getFeeEstimates, getItemOffersBatch, patchPrice, submissionProblems } from './pricing-api'
 import { marginAt, marginFloor, propose, ruleFor, type PriceInputs, type Proposal, type RepricerRule } from './repricer'
 import { unlistedOnAmazon } from './taken-off'
+import { ownCostSql } from '@jeffi/api-contracts/src/made-by-us'
 
 // Amazon console: hourly offers (Buy Box) refresh with the opt-in auto repricer, daily fee
 // estimates, and the read side of the console tabs.
@@ -44,7 +45,7 @@ interface CatalogCost {
 async function catalogCosts(): Promise<Map<string, CatalogCost>> {
   const rows = await queryMany<any>(
     `SELECT COALESCE(v.sku, p.sku) AS sku, COALESCE(v.price, p.base_price) AS price,
-            COALESCE(v.price_ex_gst, p.price_ex_gst) AS price_ex_gst, COALESCE(v.cost_price, p.cost_price) AS cost
+            COALESCE(v.price_ex_gst, p.price_ex_gst) AS price_ex_gst, ${ownCostSql('COALESCE(v.cost_price, p.cost_price)', { v: 'v' })} AS cost
      FROM products p LEFT JOIN product_variants v ON v.product_id = p.id WHERE COALESCE(v.sku, p.sku) IS NOT NULL`
   )
   return new Map(

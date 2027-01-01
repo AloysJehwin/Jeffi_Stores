@@ -4236,6 +4236,7 @@
       "soldForNoTax": "Terjual seharga, tanpa pajak",
       "cost": "Biaya barang",
       "source": {
+        "own": "Buatan kami: tanpa harga beli, semuanya laba",
         "receipt": "Biaya dari batch dan nomor seri yang terjual",
         "price": "Biaya dari harga beli",
         "supplier": "Perkiraan: biayanya adalah harga pemasok",
@@ -4354,6 +4355,10 @@
     "generateFailed": "Tidak dapat membuat QR pembayaran"
   },
   "productSuppliers": {
+    "madeByUsVariant": "Sudah ditandai pada varian.",
+    "madeByUsProduct": "Sudah ditandai pada produk.",
+    "madeByUsHelp": "Tanpa pemasok dan tanpa harga beli: seluruh harga jual, dikurangi pajak, dihitung sebagai laba.",
+    "madeByUs": "Buatan kami",
     "label": "Pemasok & Harga",
     "empty": "Belum ada pemasok yang ditautkan. Tambahkan pemasok produk ini beserta harga yang ditawarkan masing-masing.",
     "selectSupplier": "Pilih pemasok",
