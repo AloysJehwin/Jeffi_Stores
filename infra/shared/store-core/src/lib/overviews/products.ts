@@ -40,8 +40,8 @@ const flags = (f: BoundScope) => `
       (p.gst_percentage IS NULL) AS no_gst,
       (CASE WHEN p.has_variants
         THEN EXISTS (SELECT 1 FROM product_variants pv WHERE pv.product_id = p.id AND pv.is_active
-                     AND COALESCE(NULLIF(pv.cost_price, 0), NULLIF(p.cost_price, 0)) IS NULL)
-        ELSE COALESCE(p.cost_price, 0) = 0 END) AS no_cost,
+                     AND COALESCE(NULLIF(pv.cost_price, 0), NULLIF(p.cost_price, 0)) IS NULL AND NOT pv.made_by_us)
+        ELSE COALESCE(p.cost_price, 0) = 0 END AND NOT p.made_by_us) AS no_cost,
       (CASE WHEN p.has_variants
         THEN NOT EXISTS (SELECT 1 FROM product_variants pv WHERE pv.product_id = p.id AND pv.is_active)
           OR EXISTS (SELECT 1 FROM product_variants pv WHERE pv.product_id = p.id AND pv.is_active

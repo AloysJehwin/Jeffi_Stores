@@ -73,7 +73,7 @@ SELECT
        ORDER BY ps.is_preferred DESC, ps.effective_date DESC LIMIT 1
      ) ps ON TRUE
      LEFT JOIN suppliers su ON su.id = COALESCE(ps.supplier_id, j.supplier_id)
-     WHERE j.sold_cur > 0 AND j.qty * $5::numeric < j.sold_cur * 90
+     WHERE j.sold_cur > 0 AND NOT j.made_by_us AND j.qty * $5::numeric < j.sold_cur * 90
      ORDER BY GREATEST(j.qty, 0) / j.sold_cur ASC LIMIT 200) t) AS reorder,
   (SELECT COALESCE(json_agg(t), '[]') FROM (
      SELECT product_id, variant_id, sub_variant_id, name, leaf_name, sku, qty, sold_cur AS sold

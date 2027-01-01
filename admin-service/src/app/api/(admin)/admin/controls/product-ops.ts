@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server'
 import { round2 } from '@/lib/catalog/gst'
+import { raisePrice } from '@/lib/catalog/raise-price'
 import { adminApi } from '@/lib/i18n/api-text'
 import { isPackCalledUnit } from '@/lib/catalog/selling-unit'
 import { SNAPSHOT_ROWS, captureAfter, countChanged, countLeft, restoreRow, type Db, type Restored, type SnapshotRow } from '@/lib/catalog/controls-log'
@@ -137,8 +138,10 @@ async function snapshotPrices(db: Db, operation: string, ids: string[]): Promise
 
 async function applyPrices(db: Db, operation: string, n: number, ids: string[]): Promise<number> {
   let updated = 0
-  const next = (cur: number, disc: number, gst: number) =>
-    operation === 'inflate_price' ? deriveFromMrpEx(round2(cur * (1 + n / 100)), disc, gst) : deriveFromMrpEx(cur, operation === 'set_discount' ? n : disc, gst)
+  const next = (r: any) => {
+    const gst = parseFloat(r.gst_percentage) || 0
+    return operation === 'inflate_price' ? raisePrice(r, n, gst, r.product_discount_pct) : deriveFromMrpEx(parseFloat(r.mrp_ex_gst), n, gst)
+  }
   if (operation === 'set_mrp_ex_gst') {
     const rows = await db.query(`SELECT id, discount_pct, gst_percentage FROM products WHERE id=ANY($1::uuid[])`, [ids])
     for (const p of rows.rows) {
@@ -152,21 +155,22 @@ async function applyPrices(db: Db, operation: string, n: number, ids: string[]):
   }
   const discountSet = operation === 'set_discount' ? 'discount_pct=$6, ' : ''
   const extra = operation === 'set_discount' ? [n] : []
-  const products = await db.query(`SELECT id, mrp_ex_gst, discount_pct, gst_percentage FROM products WHERE id = ANY($1::uuid[])`, [ids])
+  const products = await db.query(`SELECT id, mrp_ex_gst, price_ex_gst, discount_pct, gst_percentage FROM products WHERE id = ANY($1::uuid[])`, [ids])
   for (const p of products.rows) {
     const cur = parseFloat(p.mrp_ex_gst)
     if (isNaN(cur) || cur <= 0) continue
-    const d = next(cur, parseFloat(p.discount_pct) || 0, parseFloat(p.gst_percentage) || 0)
+    const d = next(p)
     await db.query(`UPDATE products SET ${discountSet}mrp_ex_gst=$1, mrp=$2, price_ex_gst=$3, base_price=$4, updated_at=NOW() WHERE id=$5`, [
       d.mrp_ex_gst, d.mrp, d.price_ex_gst, d.base_price, p.id, ...extra,
     ])
     updated++
   }
   const children = [
-    { table: 'product_variants', sql: `SELECT pv.id, pv.mrp_ex_gst, p.discount_pct, p.gst_percentage FROM product_variants pv JOIN products p ON p.id=pv.product_id WHERE pv.product_id=ANY($1::uuid[]) AND pv.is_active=true` },
+    { table: 'product_variants', sql: `SELECT pv.id, pv.mrp_ex_gst, pv.price_ex_gst, pv.discount_pct, p.discount_pct AS product_discount_pct, p.gst_percentage FROM product_variants pv JOIN products p ON p.id=pv.product_id WHERE pv.product_id=ANY($1::uuid[]) AND pv.is_active=true` },
     {
       table: 'product_sub_variants',
-      sql: `SELECT psv.id, psv.mrp_ex_gst, p.discount_pct, p.gst_percentage FROM product_sub_variants psv
+      sql: `SELECT psv.id, psv.mrp_ex_gst, psv.price_ex_gst, psv.discount_pct, p.discount_pct AS product_discount_pct, p.gst_percentage
+              FROM product_sub_variants psv
               JOIN product_variants pv ON pv.id=psv.variant_id JOIN products p ON p.id=pv.product_id
              WHERE pv.product_id=ANY($1::uuid[]) AND pv.is_active=true AND psv.is_active=true`,
     },
@@ -176,7 +180,7 @@ async function applyPrices(db: Db, operation: string, n: number, ids: string[]):
     for (const r of (await db.query(c.sql, [ids])).rows) {
       const cur = parseFloat(r.mrp_ex_gst)
       if (isNaN(cur) || cur <= 0) continue
-      const d = next(cur, parseFloat(r.discount_pct) || 0, parseFloat(r.gst_percentage) || 0)
+      const d = next(r)
       await db.query(`UPDATE ${c.table} SET ${discountSet}mrp_ex_gst=$1, mrp=$2, price_ex_gst=$3, price=$4, updated_at=NOW() WHERE id=$5`, [
         d.mrp_ex_gst, d.mrp, d.price_ex_gst, d.base_price, r.id, ...extra,
       ])

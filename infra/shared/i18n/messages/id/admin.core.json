@@ -4421,6 +4421,7 @@
       "inventory": "Persediaan"
     },
     "ops": {
+      "set_made_by_us": "Atur Buatan Kami",
       "inflate_price": "Naikkan Harga",
       "set_discount": "Atur Diskon %",
       "set_mrp_ex_gst": "Atur MRP (Ex-GST)",
@@ -4462,6 +4463,10 @@
       "force_stock_sync": "Sinkronisasi stok diaktifkan untuk semua produk"
     },
     "options": {
+      "set_made_by_us": {
+        "false": "Tidak, dibeli dari pemasok",
+        "true": "Ya, buatan kami"
+      },
       "set_tax_class": {
         "standard": "Standar",
         "reduced": "Dikurangi",
@@ -4567,7 +4572,7 @@
       "select": "Pilih…",
       "applying": "Menerapkan…",
       "applyTo": "Terapkan ke {count, plural, other {{count} produk}}",
-      "inflateHint": "Menaikkan MRP (belum termasuk GST) sebesar % yang ditentukan, lalu menghitung ulang MRP termasuk GST, harga jual (belum termasuk GST), dan harga jual termasuk GST menggunakan % diskon dan tarif GST yang sudah ada pada setiap produk.",
+      "inflateHint": "Menaikkan MRP (belum termasuk GST) sebesar % yang ditentukan, lalu menghitung ulang MRP termasuk GST, harga jual (belum termasuk GST), dan harga jual termasuk GST menggunakan % diskon dan tarif GST yang sudah ada pada setiap produk dan varian.",
       "discountHint": "Mengatur % diskon dan menghitung ulang harga jual dari MRP (belum termasuk GST) yang sudah ada.",
       "mrpHint": "Mengatur MRP (belum termasuk GST) yang sama untuk semua produk yang dipilih dan menghitung ulang semua harga turunannya. Gunakan untuk produk dengan harga tetap.",
       "blankClears": "Biarkan kosong untuk menghapusnya."
@@ -4809,6 +4814,7 @@
       "filledOnly": "Hanya kolom yang Anda isi yang akan diubah."
     },
     "hints": {
+      "set_made_by_us": "Yang Anda buat sendiri tidak punya pemasok atau harga beli, jadi seluruh harganya, dikurangi pajak, adalah laba. Pemasok tersimpan tetap ada dan dihitung lagi setelah memilih Tidak.",
       "set_low_stock_threshold": "Produk dengan sinkronisasi stok aktif akan diperiksa ulang berdasarkan ambang batas baru.",
       "set_moq": "Jumlah pesanan minimum hanya berlaku untuk pembeli bisnis.",
       "set_return_window_days": "Jika dikosongkan, batas waktu pengembalian barang toko akan digunakan.",
@@ -4820,7 +4826,7 @@
       "priceOff": "{price} · diskon {discount}%",
       "priceVariant": "{price} (varian)",
       "priceVariants": "{min}–{max} (varian)",
-      "inflateHint": "Menaikkan harga daftar sebesar % yang ditentukan, lalu menghitung ulang harga jual dengan % diskon yang sudah ada pada masing-masing produk.",
+      "inflateHint": "Menaikkan harga daftar sebesar % yang ditentukan, lalu menghitung ulang harga jual dengan % diskon yang sudah ada pada masing-masing produk dan varian.",
       "discountHint": "Menetapkan % diskon dan menghitung ulang harga jual dari harga daftar yang sudah ada.",
       "codIndiaOnly": "Bayar di tempat hanya tersedia untuk toko di India."
     }

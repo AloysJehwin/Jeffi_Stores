@@ -144,7 +144,7 @@ describe('POST /api/admin/inflation/rollback', () => {
           id: 'p1',
           before: { mrp: 200, base_price: 180 },
           variants: [
-            { id: 'v1', before: { mrp: 210, base_price: 190 } },
+            { id: 'v1', before: { mrp: 210, base_price: 190 }, subs: [{ id: 's1', before: { mrp: 21, base_price: 19 } }] },
             { id: 'v2', before: { mrp: 220 } },
           ],
         },
@@ -164,6 +164,8 @@ describe('POST /api/admin/inflation/rollback', () => {
       (c: any[]) => typeof c[0] === 'string' && c[0].includes('UPDATE product_variants')
     )
     expect(updateCalls.length).toBe(2)
+    const sub = mockClient.query.mock.calls.find((c: any[]) => String(c[0]).includes('UPDATE product_sub_variants'))
+    expect(sub?.[1]).toEqual([21, 19, 's1'])
   })
 
   it('skips variant UPDATE when variant has no applicable before values', async () => {

@@ -1,6 +1,6 @@
--- Rows whose parent was deleted while live had no links. HELD, nothing loads this folder: move it one folder up in the
--- release after the 2026-12-31_links_* files, with links_validate.sql. By then the hourly clean-up has removed the calls that
--- have a recording (outreach/lost-calls.ts); one still here keeps its row, the only place that names the file.
+-- Rows whose parent was deleted while live had no links. One release after the other 2026-12-31_links_* files and before
+-- links_validate.sql: by now the hourly clean-up has removed the calls that have a recording (outreach/lost-calls.ts);
+-- one still here keeps its row, the only place that names the file.
 -- A link with far more rows than were counted on 31 Dec is left alone and named. A wallet hold of a purged store stays, it
 -- is a record of money. Safe to run twice.
 SET lock_timeout = '3s';

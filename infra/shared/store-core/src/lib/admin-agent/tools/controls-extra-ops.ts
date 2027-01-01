@@ -278,6 +278,7 @@ export const EXTRA_OPERATIONS: Record<string, ExtraOp> = {
   set_extra_delivery_days: fieldOp({ label: 'Set Extra Delivery Days', column: 'extra_delivery_days', kind: 'int', unit: 'days' }),
   set_return_window_days: fieldOp({ label: 'Set Return Window', column: 'return_window_days', kind: 'int', clearable: true, unit: 'days' }),
   set_lead_time_days: fieldOp({ label: 'Set Lead Time', column: 'lead_time_days', kind: 'int', clearable: true, unit: 'days' }),
+  set_made_by_us: fieldOp({ label: 'Set Made by Us', column: 'made_by_us', kind: 'bool' }),
   set_cod_allowed: fieldOp({ label: 'Set COD Allowed', column: 'is_cod_allowed', kind: 'bool' }),
   set_fragile: fieldOp({ label: 'Set Fragile', column: 'fragile', kind: 'bool' }),
   set_hazardous: fieldOp({ label: 'Set Hazardous', column: 'hazardous', kind: 'bool' }),
@@ -304,7 +305,7 @@ export function describeLogged(v: unknown): string {
 }
 
 export const EXTRA_VALUE_HELP =
-  'Extra operations. set_stock_sync: value true|false plus stock_levels; set_stock_status: stock_levels; set_low_stock_threshold: value number or blank; set_category: value category name or id; set_brand: value brand name or id (blank = none); set_gst_percentage: value one of '+ALLOWED_GST_RATES.join('|')+' (ex-GST prices stay, tax-inclusive product, variant and sub-variant prices follow, hand-entered subscription prices do not); set_package: package {weight_grams, length_cm, breadth_cm, height_cm, package_type} (follows inherit_to_variants); set_declarations: declarations {manufacturer_name, manufacturer_address, packer_name, packer_address, importer_name, importer_address, consumer_care}; set_moq (1 or more), set_extra_delivery_days, set_return_window_days, set_lead_time_days: whole number (all but extra_delivery_days may be blank to clear); set_cod_allowed / set_fragile / set_hazardous / set_flammable / set_oversized: true|false; set_launch_date / set_discontinue_date: YYYY-MM-DD or blank; set_warranty_type: manufacturer|seller or blank; set_replacement_policy: text or blank. ' +
+  'Extra operations. set_stock_sync: value true|false plus stock_levels; set_stock_status: stock_levels; set_low_stock_threshold: value number or blank; set_category: value category name or id; set_brand: value brand name or id (blank = none); set_gst_percentage: value one of '+ALLOWED_GST_RATES.join('|')+' (ex-GST prices stay, tax-inclusive product, variant and sub-variant prices follow, hand-entered subscription prices do not); set_package: package {weight_grams, length_cm, breadth_cm, height_cm, package_type} (follows inherit_to_variants); set_declarations: declarations {manufacturer_name, manufacturer_address, packer_name, packer_address, importer_name, importer_address, consumer_care}; set_moq (1 or more), set_extra_delivery_days, set_return_window_days, set_lead_time_days: whole number (all but extra_delivery_days may be blank to clear); set_made_by_us (true: the store makes it itself, so no supplier and no buying price; the whole price is profit), set_cod_allowed / set_fragile / set_hazardous / set_flammable / set_oversized: true|false; set_launch_date / set_discontinue_date: YYYY-MM-DD or blank; set_warranty_type: manufacturer|seller or blank; set_replacement_policy: text or blank. ' +
   LEVELS_HELP +
   '.'
 

@@ -58,6 +58,10 @@ const VALUE_SOURCES: Record<string, ValueSource> = {
   },
 }
 
+// Made by the store: the product, or any option of it.
+const MADE_BY_US = `(p.made_by_us OR EXISTS (SELECT 1 FROM product_variants mv LEFT JOIN product_sub_variants ms ON ms.variant_id = mv.id
+    WHERE mv.product_id = p.id AND (mv.made_by_us OR ms.made_by_us)))`
+
 const TOGGLES: Record<string, string> = {
   is_featured: 'p.is_featured',
   has_variants: 'p.has_variants',
@@ -69,6 +73,7 @@ const TOGGLES: Record<string, string> = {
   inventory_sync: 'p.inventory_sync',
   is_oversized: 'p.is_oversized',
   is_searchable: 'p.is_searchable',
+  made_by_us: MADE_BY_US,
 }
 
 const FLAGS = ['fragile', 'hazardous', 'flammable', 'perishable', 'serialized']

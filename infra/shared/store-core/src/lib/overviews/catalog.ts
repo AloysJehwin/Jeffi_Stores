@@ -1,6 +1,7 @@
 import type { Period } from '@/lib/overview/period'
 import { STORE_TZ } from '@/lib/filters/entities/shared'
 import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
+import { boughtAt, ownCostSql } from '@jeffi/api-contracts/src/made-by-us'
 
 // Shared catalogue overview SQL and helpers (products, categories, brands, offers).
 // Sales follow the Finance overview: paid orders not cancelled/returned/draft, dated by
@@ -22,8 +23,8 @@ export const ORDER_DATE = `COALESCE(o.invoice_date, o.created_at)`
 /** What an order line (`oi`) brought in without GST. */
 export const LINE_NET = `CASE WHEN COALESCE(oi.taxable_amount, 0) > 0 THEN oi.taxable_amount
                 ELSE oi.total_price / (1 + COALESCE(oi.gst_rate, 0) / 100) END`
-/** What its goods cost, NULL without a cost price; products as `p`, options as `pv`. */
-export const LINE_COST = `${orderItemPiecesSql()} * COALESCE(NULLIF(pv.cost_price, 0), NULLIF(p.cost_price, 0))`
+/** What its goods cost, 0 for one the store makes, NULL without a cost price; products as `p`, options as `pv`. */
+export const LINE_COST = `${orderItemPiecesSql()} * ${ownCostSql('COALESCE(NULLIF(pv.cost_price, 0), NULLIF(p.cost_price, 0))', { sub: 'oi.sub_variant_id' })}`
 
 /** Sold order lines, with `cur` true for the current period. Params: $1/$2 current, $3/$4 previous.
  * `extra` narrows the lines (e.g. to the products list's filters). */
@@ -51,19 +52,19 @@ export const LEAVES = `
   leaves AS (
     SELECT p.id AS product_id, p.category_id, p.brand_id,
            GREATEST(COALESCE(p.inventory_quantity, 0), 0) AS qty,
-           COALESCE(NULLIF(p.cost_price, 0), ROUND(COALESCE(p.base_price, 0) / (1 + COALESCE(p.gst_percentage, 0) / 100), 2)) AS unit_cost
+           COALESCE(${boughtAt('NULLIF(p.cost_price, 0)', { v: null })}, ROUND(COALESCE(p.base_price, 0) / (1 + COALESCE(p.gst_percentage, 0) / 100), 2)) AS unit_cost
     FROM products p
     WHERE p.has_variants = FALSE AND p.is_active AND NOT p.is_draft AND NOT COALESCE(p.is_digital, FALSE)
     UNION ALL
     SELECT p.id, p.category_id, p.brand_id, GREATEST(COALESCE(pv.inventory_quantity, 0), 0),
-           COALESCE(NULLIF(pv.cost_price, 0), NULLIF(p.cost_price, 0),
+           COALESCE(${boughtAt('COALESCE(NULLIF(pv.cost_price, 0), NULLIF(p.cost_price, 0))')},
                     ROUND(COALESCE(pv.price, p.base_price, 0) / (1 + COALESCE(p.gst_percentage, 0) / 100), 2))
     FROM product_variants pv JOIN products p ON p.id = pv.product_id
     WHERE p.is_active AND NOT p.is_draft AND pv.is_active AND NOT COALESCE(p.is_digital, FALSE)
       AND NOT EXISTS (SELECT 1 FROM product_sub_variants sv WHERE sv.variant_id = pv.id AND sv.is_active)
     UNION ALL
     SELECT p.id, p.category_id, p.brand_id, GREATEST(COALESCE(sv.inventory_quantity, 0), 0),
-           COALESCE(NULLIF(pv.cost_price, 0), NULLIF(p.cost_price, 0),
+           COALESCE(${boughtAt('COALESCE(NULLIF(pv.cost_price, 0), NULLIF(p.cost_price, 0))', { sub: 'sv.id' })},
                     ROUND(COALESCE(sv.price, pv.price, p.base_price, 0) / (1 + COALESCE(p.gst_percentage, 0) / 100), 2))
     FROM product_sub_variants sv JOIN product_variants pv ON pv.id = sv.variant_id JOIN products p ON p.id = pv.product_id
     WHERE p.is_active AND NOT p.is_draft AND pv.is_active AND sv.is_active AND NOT COALESCE(p.is_digital, FALSE)
@@ -72,8 +73,8 @@ export const LEAVES = `
 export const num = (v: unknown) => (v == null ? 0 : Number(v) || 0)
 export const numOrNull = (v: unknown) => (v == null ? null : Number.isFinite(Number(v)) ? Number(v) : null)
 
-/** Gross margin share, null without costed sales. */
-export const margin = (net: number, cost: number) => (net > 0 && cost > 0 ? (net - cost) / net : null)
+/** Gross margin share of costed sales; null without any. Sales of goods the store makes itself cost 0. */
+export const margin = (net: number, cost: number) => (net > 0 && cost >= 0 ? (net - cost) / net : null)
 
 /** Price change as a fraction, null unless both prices are positive. */
 export function priceChange(from: unknown, to: unknown): number | null {

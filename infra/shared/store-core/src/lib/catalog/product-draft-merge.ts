@@ -55,6 +55,7 @@ const LABELS: Record<string, string> = {
   brand_id: 'Brand',
   supplier_id: 'Preferred supplier',
   product_suppliers: 'Suppliers',
+  made_by_us: 'Made by us',
   meta_title: 'SEO title',
   meta_description: 'SEO description',
   sku: 'SKU',

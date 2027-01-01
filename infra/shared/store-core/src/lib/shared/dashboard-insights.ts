@@ -1,3 +1,4 @@
+import { boughtAt } from '@jeffi/api-contracts/src/made-by-us'
 import { queryOne, queryMany } from '@/lib/shared/db'
 import { ENQUIRY_WAITING } from '@/lib/filters/entities/enquiries'
 import { STORE_TZ } from '@/lib/filters/entities/shared'
@@ -342,8 +343,8 @@ export async function getDashboardInsights(
         SELECT p.id,
                CASE WHEN p.has_variants THEN (SELECT COALESCE(SUM(COALESCE(pv.inventory_quantity, 0)), 0) FROM product_variants pv WHERE pv.product_id = p.id AND pv.is_active = true)
                     ELSE COALESCE(p.inventory_quantity, 0) END AS qty,
-               CASE WHEN p.has_variants THEN (SELECT COALESCE(SUM(COALESCE(pv.inventory_quantity, 0) * COALESCE(NULLIF(pv.cost_price, 0), NULLIF(pv.price, 0), NULLIF(p.cost_price, 0), NULLIF(p.base_price, 0), 0)), 0) FROM product_variants pv WHERE pv.product_id = p.id AND pv.is_active = true)
-                    ELSE COALESCE(p.inventory_quantity, 0) * COALESCE(NULLIF(p.cost_price, 0), NULLIF(p.base_price, 0), 0) END AS value
+               CASE WHEN p.has_variants THEN (SELECT COALESCE(SUM(COALESCE(pv.inventory_quantity, 0) * COALESCE(${boughtAt('NULLIF(pv.cost_price, 0)')}, NULLIF(pv.price, 0), NULLIF(p.cost_price, 0), NULLIF(p.base_price, 0), 0)), 0) FROM product_variants pv WHERE pv.product_id = p.id AND pv.is_active = true)
+                    ELSE COALESCE(p.inventory_quantity, 0) * COALESCE(${boughtAt('NULLIF(p.cost_price, 0)', { v: null })}, NULLIF(p.base_price, 0), 0) END AS value
           FROM products p
          WHERE p.is_active = true AND COALESCE(p.is_draft, false) = false AND p.is_digital = false
       )

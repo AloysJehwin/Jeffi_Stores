@@ -4421,6 +4421,7 @@
       "inventory": "Lagerbestand"
     },
     "ops": {
+      "set_made_by_us": "Als selbst hergestellt festlegen",
       "inflate_price": "Preis erhöhen",
       "set_discount": "Rabatt in % festlegen",
       "set_mrp_ex_gst": "MRP (ohne GST) festlegen",
@@ -4462,6 +4463,10 @@
       "force_stock_sync": "Bestandssynchronisierung für alle Produkte aktiviert"
     },
     "options": {
+      "set_made_by_us": {
+        "false": "Nein, bei einem Lieferanten gekauft",
+        "true": "Ja, selbst hergestellt"
+      },
       "set_tax_class": {
         "standard": "Standard",
         "reduced": "Ermäßigt",
@@ -4567,7 +4572,7 @@
       "select": "Auswählen…",
       "applying": "Wird angewendet…",
       "applyTo": "Auf {count, plural, one {{count} Produkt} other {{count} Produkte}} anwenden",
-      "inflateHint": "Erhöht die UVP (ohne GST) um den angegebenen Prozentsatz und berechnet anschließend die UVP inkl. GST, den Verkaufspreis (ohne GST) und den Verkaufspreis inkl. GST anhand des bestehenden Rabatts in % und des GST-Satzes jedes Produkts neu.",
+      "inflateHint": "Erhöht die UVP (ohne GST) um den angegebenen Prozentsatz und berechnet anschließend die UVP inkl. GST, den Verkaufspreis (ohne GST) und den Verkaufspreis inkl. GST anhand des bestehenden Rabatts in % und des GST-Satzes jedes Produkts und jeder Variante neu.",
       "discountHint": "Legt den Rabatt in % fest und berechnet die Verkaufspreise anhand der bestehenden UVP (ohne GST) neu.",
       "mrpHint": "Legt eine einheitliche UVP (ohne GST) für alle ausgewählten Produkte fest und berechnet alle abgeleiteten Preise neu. Für Produkte mit Festpreis verwenden.",
       "blankClears": "Leer lassen, um den Wert zu löschen."
@@ -4809,6 +4814,7 @@
       "filledOnly": "Nur die ausgefüllten Felder werden geändert."
     },
     "hints": {
+      "set_made_by_us": "Was Sie selbst herstellen, hat keinen Lieferanten und keinen Einkaufspreis, also ist der ganze Preis ohne Steuer Gewinn. Gespeicherte Lieferanten bleiben und zählen nach einem Nein wieder.",
       "set_low_stock_threshold": "Produkte mit aktiver Bestandssynchronisierung werden anhand des neuen Schwellenwerts erneut geprüft.",
       "set_moq": "Die Mindestbestellmenge gilt nur für gewerbliche Käufer.",
       "set_return_window_days": "Leer lassen, um die Rücksendefrist des Shops zu verwenden.",
@@ -4820,7 +4826,7 @@
       "priceOff": "{price} · {discount} % Rabatt",
       "priceVariant": "{price} (Variante)",
       "priceVariants": "{min}–{max} (Varianten)",
-      "inflateHint": "Erhöht den Listenpreis um den angegebenen Prozentsatz und berechnet den Verkaufspreis dann mit dem bestehenden Rabatt in % des jeweiligen Produkts neu.",
+      "inflateHint": "Erhöht den Listenpreis um den angegebenen Prozentsatz und berechnet den Verkaufspreis dann mit dem bestehenden Rabatt in % des jeweiligen Produkts oder der Variante neu.",
       "discountHint": "Legt den Rabatt in % fest und berechnet die Verkaufspreise ausgehend vom bestehenden Listenpreis neu.",
       "codIndiaOnly": "Nachnahme ist für Shops in Indien verfügbar."
     }

@@ -21,6 +21,7 @@ import { asOffered, type OfferedPieces, type OfferPiece } from './feed-rows'
 import { syncProductToMerchant } from './sync'
 import { loadFeedTarget } from './feed-plan'
 import { INDIA_FEED, type FeedTarget } from './feed-target'
+import { ownCostSql } from '@jeffi/api-contracts/src/made-by-us'
 
 // Changes made from the Merchant console. Each goes through runChange (validate, preview, apply,
 // change log). Catalogue fixes change our product and re-push that one product.
@@ -111,7 +112,7 @@ async function offerProduct(offerId: string): Promise<(Pick<OfferRow, 'product_i
   const row = await queryOne<OfferRow>(
     `SELECT p.id AS product_id, v.id AS variant_id, p.name, COALESCE(v.price, p.base_price) AS price, p.gst_percentage,
             CASE WHEN v.price IS NULL THEN p.price_ex_gst ELSE v.price_ex_gst END AS price_ex_gst,
-            COALESCE(NULLIF(v.cost_price, 0), NULLIF(p.cost_price, 0)) AS cost
+            ${ownCostSql('COALESCE(NULLIF(v.cost_price, 0), NULLIF(p.cost_price, 0))', { v: 'v' })} AS cost
      FROM products p LEFT JOIN product_variants v ON v.product_id = p.id
      WHERE lower(regexp_replace(COALESCE(v.sku, p.sku), '[^a-zA-Z0-9_:.-]', '_', 'g')) = lower($1) LIMIT 1`,
     [offerId]

@@ -1,7 +1,6 @@
--- Subscriptions, bought digital titles, paid services and option changes on an order line: links live never got. HELD,
--- nothing loads this folder. An edited invoice keeps its lines since lib/saved-lines.ts (document-service), but a release
--- changes the database before the apps: with these links in the same one, the old app would delete titles, services and
--- option changes until it is replaced. Move it one folder up in the release after that one. Safe to run twice.
+-- Subscriptions, bought digital titles, paid services and option changes on an order line: links live never got. One
+-- release after lib/saved-lines.ts (document-service), with which an edited invoice keeps its lines: a release changes the
+-- database before the apps, and the app before it would have deleted titles, services and option changes. Safe to run twice.
 SET lock_timeout = '3s';
 DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'order_item_addons_order_id_fkey' AND conrelid = 'public.order_item_addons'::regclass) THEN ALTER TABLE public.order_item_addons ADD CONSTRAINT order_item_addons_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE NOT VALID; END IF; END $$;
 DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'order_item_addons_order_item_id_fkey' AND conrelid = 'public.order_item_addons'::regclass) THEN ALTER TABLE public.order_item_addons ADD CONSTRAINT order_item_addons_order_item_id_fkey FOREIGN KEY (order_item_id) REFERENCES public.order_items(id) ON DELETE CASCADE NOT VALID; END IF; END $$;

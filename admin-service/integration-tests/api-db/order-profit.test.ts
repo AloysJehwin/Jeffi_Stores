@@ -179,6 +179,26 @@ describe.skipIf(!API_DB_ENABLED)('order profit (real DB)', () => {
     expect((await get(only)).body.profit).toMatchObject({ totals: null, costedLines: 0 })
   })
 
+  it('goods the store makes itself: the whole price is profit, but pieces that were bought in cost what was paid', async () => {
+    const p = await product('Candle', { cost: 60 })
+    await listed(p, bolt, 60, true)
+    await db.query('UPDATE products SET made_by_us = true WHERE id = $1', [p])
+    const own = (await get(await order([{ product: p, quantity: 2, total: 236 }]))).body.profit
+    expect(own).toMatchObject({ basis: 'own', estimate: false, costedLines: 1, totals: { sales: 200, cost: 0, profit: 200, margin: 1 } })
+    expect(own.lines[0]).toMatchObject({ suppliers: [], parts: [{ from: 'own', unitCost: 0, supplier: null }] })
+
+    const q = await product('Wick', { cost: 10 })
+    const mixed = (await get(await order([{ product: p, quantity: 1, total: 118 }, { product: q, quantity: 1, total: 118 }]))).body.profit
+    expect(mixed).toMatchObject({ basis: 'price', costedLines: 2, totals: { sales: 200, cost: 10, profit: 190 } })
+
+    const r = await product('Soap', { serialized: true, cost: 60 })
+    await receipt(nut, r, 1, 40, null, [`S1-${tag}`])
+    await db.query('UPDATE products SET made_by_us = true WHERE id = $1', [r])
+    const id = await order([{ product: r, quantity: 1, total: 118 }])
+    await stock.deductOrderStock(id)
+    expect((await get(id)).body.profit).toMatchObject({ basis: 'receipt', totals: { sales: 100, cost: 40, profit: 60 } })
+  })
+
   it('a cancelled order earned nothing', async () => {
     const id = await order([{ product: made.products[2], quantity: 1, total: 118 }], { status: 'cancelled', payment: 'unpaid' })
     expect((await get(id)).body.profit).toMatchObject({ state: 'cancelled', totals: null })

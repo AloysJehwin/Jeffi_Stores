@@ -6,6 +6,7 @@ import { INDIA_REGION } from '@/lib/region/store-region'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 import { editedPrice, supplierCostSql } from '@jeffi/api-contracts/src/list-price'
+import { madeByUsSql } from '@jeffi/api-contracts/src/made-by-us'
 import { num, reorderAdvice } from './reorder'
 import { costFollowsSupplier, supplierCost } from './supplier-cost'
 
@@ -66,6 +67,7 @@ export const CATALOGUE_FIELDS = `c.id, c.product_id, c.variant_id, c.sub_variant
             WHEN c.variant_id IS NOT NULL THEN COALESCE(pv.inventory_quantity, 0)
             ELSE COALESCE(p.inventory_quantity, 0) END AS stock,
        COALESCE(i.due, 0) AS inbound, COALESCE(s.qty, 0) AS sold,
+       ${madeByUsSql({ sub: 'c.sub_variant_id' })} AS made_by_us,
        (p.is_active AND COALESCE(pv.is_active, TRUE) AND COALESCE(sv.is_active, TRUE)) AS live`
 export const CATALOGUE_FROM = `FROM c
 JOIN products p ON p.id = c.product_id
@@ -141,8 +143,8 @@ export function catalogueRow(r: Record<string, unknown>): CatalogueRow {
   const stock = num(r.stock)
   const inbound = num(r.inbound)
   const sold = num(r.sold)
-  // Cover counts stock already on order, as the reorder overview does.
-  const advice = reorderAdvice(
+  // Cover counts stock already on order, as the reorder overview does. What the store makes itself is never bought.
+  const advice = r.made_by_us === true ? null : reorderAdvice(
     { qty: stock + inbound, sold, lead_time_days: r.lead_time_days, moq: r.moq, purchase_unit_factor: factor },
     CATALOGUE_DAYS
   )

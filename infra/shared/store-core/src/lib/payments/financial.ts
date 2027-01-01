@@ -7,6 +7,7 @@ import { moneyIn } from '@/lib/finance/money-in'
 import { inStoreDays, storeMonth } from '@/lib/finance/store-days'
 import { gstInvoices } from '@/lib/gst/invoice-set'
 import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
+import { ownCostSql } from '@jeffi/api-contracts/src/made-by-us'
 
 export interface ReceivableRow {
   order_id: string
@@ -324,7 +325,7 @@ const SALES_BY_MONTH = `
     CASE WHEN o.payment_status = 'paid' THEN o.tax_amount ELSE 0 END AS tax,
     CASE WHEN o.payment_status = 'paid' OR EXISTS (SELECT 1 FROM inventory_transactions t
         WHERE t.reference_type = 'order' AND t.reference_id = o.id AND t.transaction_type = 'sale')
-      THEN (SELECT COALESCE(SUM(${orderItemPiecesSql()} * COALESCE(pv.cost_price, p.cost_price, 0)), 0) FROM order_items oi
+      THEN (SELECT COALESCE(SUM(${orderItemPiecesSql()} * ${ownCostSql('COALESCE(pv.cost_price, p.cost_price, 0)', { sub: 'oi.sub_variant_id' })}), 0) FROM order_items oi
               JOIN products p ON p.id = oi.product_id LEFT JOIN product_variants pv ON pv.id = oi.variant_id WHERE oi.order_id = o.id)
       ELSE 0 END AS cogs, NOT ${FREE_REPLACEMENT('o')} AS counts
   FROM orders o

@@ -4236,6 +4236,7 @@
       "soldForNoTax": "Vendido por, sin impuestos",
       "cost": "Coste de la mercancía",
       "source": {
+        "own": "Fabricado por nosotros: sin precio de compra, todo es ganancia",
         "receipt": "Coste según los lotes y números de serie vendidos",
         "price": "Coste según el precio de compra",
         "supplier": "Estimación: el coste es el precio de un proveedor",
@@ -4354,6 +4355,10 @@
     "generateFailed": "No se pudo generar el QR de pago"
   },
   "productSuppliers": {
+    "madeByUsVariant": "Ya está marcado en la variante.",
+    "madeByUsProduct": "Ya está marcado en el producto.",
+    "madeByUsHelp": "Sin proveedor ni precio de compra: todo el precio de venta, menos impuestos, cuenta como ganancia.",
+    "madeByUs": "Fabricado por nosotros",
     "label": "Proveedores y precios",
     "empty": "Aún no hay proveedores vinculados. Añade los proveedores de los que se obtiene este producto y el precio que ofrece cada uno.",
     "selectSupplier": "Seleccionar proveedor",
@@ -6705,7 +6710,7 @@
   },
   "inflation": {
     "title": "Aumento de precios",
-    "description": "Aumenta el MRP (sin GST) de forma masiva por porcentaje. Todos los precios derivados (MRP con GST, precio de venta, precio mayorista) se recalculan a partir del % de descuento y el tipo de GST de cada producto.",
+    "description": "Aumenta el MRP (sin GST) de forma masiva por porcentaje. Todos los precios derivados (MRP con GST, precio de venta, precio mayorista) se recalculan a partir del % de descuento y el tipo de GST de cada producto y variante.",
     "tabs": {
       "overview": "Resumen",
       "history": "Aplicar e historial"
@@ -6782,7 +6787,7 @@
     "noRuns": "Aún no hay cambios de precio masivos",
     "appliedState": "Aplicado",
     "abroad": {
-      "description": "Aumenta los precios de lista de forma masiva por porcentaje. Los precios de venta y al por mayor se recalculan a partir del % de descuento de cada producto.",
+      "description": "Aumenta los precios de lista de forma masiva por porcentaje. Los precios de venta y al por mayor se recalculan a partir del % de descuento de cada producto y variante.",
       "onList": "+{percentage}% sobre el precio de lista"
     }
   },

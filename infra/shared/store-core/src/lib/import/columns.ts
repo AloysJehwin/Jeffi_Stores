@@ -137,6 +137,7 @@ export const PRODUCT_COLUMNS: ImportColumn[] = [
   },
   { key: 'hsn_code', header: 'hsn_code', coerce: 'text', rowTypes: ['product'] },
   { key: 'cost_price', header: 'cost_price', coerce: 'number', rowTypes: ['product'] },
+  { key: 'made_by_us', header: 'made_by_us', coerce: 'bool', rowTypes: ['product'], help: 'true when the store makes it itself: no supplier, and no cost in the profit' },
   { key: 'discount_pct', header: 'discount_pct', coerce: 'number', rowTypes: ['product'] },
   { key: 'weight', header: 'weight', coerce: 'number', rowTypes: ['product'] },
   { key: 'dimensions', header: 'dimensions', coerce: 'text', rowTypes: ['product'] },
@@ -339,6 +340,7 @@ export const VARIANT_COLUMNS: ImportColumn[] = [
   { key: 'breadth_cm', header: 'variant.breadth_cm', coerce: 'number', rowTypes: ['variant'] },
   { key: 'height_cm', header: 'variant.height_cm', coerce: 'number', rowTypes: ['variant'] },
   { key: 'cost_price', header: 'variant.cost_price', coerce: 'number', rowTypes: ['variant'] },
+  { key: 'made_by_us', header: 'variant.made_by_us', coerce: 'bool', rowTypes: ['variant'], help: 'Only for this variant; true on the product covers them all' },
   {
     key: 'subscription_price',
     header: 'variant.subscription_price',
@@ -374,6 +376,7 @@ export const SUB_VARIANT_COLUMNS: ImportColumn[] = [
   { key: 'mrp_ex_gst', header: 'sub_variant.mrp_ex_gst', coerce: 'number', rowTypes: ['sub_variant'] },
   { key: 'subscription_price', header: 'sub_variant.subscription_price', coerce: 'number', rowTypes: ['sub_variant'] },
   ...intervalPriceColumns('sub_variant.', ['sub_variant']),
+  { key: 'made_by_us', header: 'sub_variant.made_by_us', coerce: 'bool', rowTypes: ['sub_variant'], help: 'Only for this sub-variant; true on the product or variant covers it' },
   {
     key: 'stock_status',
     header: 'sub_variant.stock_status',
