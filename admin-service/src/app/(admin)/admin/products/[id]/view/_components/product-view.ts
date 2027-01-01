@@ -3,6 +3,9 @@ import { productUnits } from '@/lib/catalog/option-units'
 import { codeLabel, type CodeTranslator } from '@/lib/i18n/code-label'
 import { round3 } from '@/lib/shared/number-display'
 
+/** The picture's frame: a square on phones; beside the cards as high as they are. */
+export const PICTURE = 'aspect-square lg:aspect-auto lg:min-h-64 lg:grow'
+
 export type ShelfRow = {
   location_display_code: string
   quantity: number

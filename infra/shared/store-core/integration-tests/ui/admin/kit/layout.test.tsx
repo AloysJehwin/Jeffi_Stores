@@ -34,6 +34,16 @@ describe('PageHeader', () => {
     expect(line.parentElement!.querySelector('h1')).toBeTruthy()
   })
 
+  it('keeps the page\'s choice and its actions on the title\'s line however long the description is; on phones the choice has its own line', () => {
+    render(<PageHeader title="Controls" description={'Long words '.repeat(30)} choice={<button>Products</button>} actions={<button>Save</button>} />)
+    const head = screen.getByRole('heading', { name: 'Controls' }).closest('header')!
+    const choice = screen.getByRole('button', { name: 'Products' }).parentElement!
+    expect(choice.parentElement).toBe(head)
+    expect(choice.className.split(' ')).toEqual(expect.arrayContaining(['shrink-0', 'max-md:order-last', 'max-md:basis-full']))
+    // The text takes what is left instead of the width of its words.
+    expect(head.firstElementChild!.className.split(' ')).toEqual(expect.arrayContaining(['min-w-0', 'flex-1', 'md:basis-56']))
+  })
+
   it('shows a back link only when given', () => {
     const { rerender } = render(<PageHeader title="T" back={{ href: '/admin/orders', label: 'Orders' }} />)
     expect(screen.getByRole('link', { name: 'Orders' })).toHaveAttribute('href', '/admin/orders')

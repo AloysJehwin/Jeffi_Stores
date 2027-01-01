@@ -42368,6 +42368,8 @@
   "ui.media.product": "claude-opus-5-5",
   "ui.media.spinLabel": "claude-opus-5-5",
   "ui.media.viewInYourSpace": "claude-opus-5-5",
+  "ui.media.previous": "claude (session translation)",
+  "ui.media.next": "claude (session translation)",
   "ui.orderAddress.addNew": "claude-opus-5-5",
   "ui.orderAddress.change": "claude-opus-5-5",
   "ui.orderAddress.current": "claude-opus-5-5",

@@ -3,11 +3,10 @@
 import { Fragment, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import { TrendingDown, TrendingUp } from 'lucide-react'
 import { currencySymbol } from '@jeffi/i18n'
 import { CardSlotContext, cardProps, tintOf, useCardSlot } from '@/components/admin/kit/card-slot'
 import { Kpi } from '@/components/admin/kit/core'
-import { changeStr } from '@/components/admin/kit/format'
+import { DeltaMark } from '@/components/admin/kit/delta-mark'
 import { NoteMark, TitleIcon } from '@/components/admin/kit/own-card'
 import { DonutSplit, RankedBars, TrendChart, formatBucket, type ChartPoint, type SeriesDef } from '@/components/admin/kit/charts'
 import { PLATFORM_CURRENCY } from '@/hooks/usePlatformMoney'
@@ -59,14 +58,10 @@ export function Delta({ s, cfg }: { s: ResultSeries; cfg?: WidgetConfig }) {
   const deltaText = useDeltaText()
   const d = seriesDelta(s)
   if (d == null || cfg?.show?.delta === false) return null
-  const good = s.better === 'down' ? d < 0 : d > 0
   const vs = t('vsCompare', { value: valueText(s.compareTotal, s.format, cfg?.num) })
   return (
     <span className="inline-flex flex-wrap items-center gap-x-1.5 text-xs">
-      <span className={`inline-flex items-center gap-1 ${good ? 'text-green-600 dark:text-green-400' : 'text-red-500'}`} title={vs}>
-        {d >= 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-        {deltaText(s, cfg?.deltaAs, cfg?.num) ?? changeStr(d * 100)}
-      </span>
+      <DeltaMark d={d} invert={s.better === 'down'} text={deltaText(s, cfg?.deltaAs, cfg?.num)} title={vs} />
       {/* A phone has no hover: what the change is against stands beside it. */}
       <span className="break-words text-foreground-muted md:hidden">{vs}</span>
     </span>

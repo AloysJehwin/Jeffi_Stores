@@ -1,6 +1,8 @@
 import { useTranslations } from 'next-intl'
 import { PageLoading, Sk } from '@/components/admin/kit/skeleton'
 
+import { PICTURE } from './product-view'
+
 const card = 'rounded-xl border border-border-default bg-surface-elevated'
 /** The product view page while the product loads: the summary beside the picture, then the groups every product has and
  * its history, closed. `shelves` and `movements` as the caller may see them (the route's own loading can't tell). */
@@ -51,7 +53,7 @@ export default function ProductViewLoading({ shelves = true, movements = true }:
               ))}
             </div>
           </div>
-          <Sk className={`aspect-square ${card}`} />
+          <Sk className={`${PICTURE} ${card}`} />
         </div>
         {titles(groups)}
         {titles(history)}

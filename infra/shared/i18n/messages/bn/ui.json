@@ -24,6 +24,8 @@
     "copySku": "SKU {sku} কপি করুন"
   },
   "media": {
+    "next": "পরের ছবি",
+    "previous": "আগের ছবি",
     "kind": {
       "image": "ছবি",
       "video": "ভিডিও",

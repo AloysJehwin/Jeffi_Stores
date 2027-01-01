@@ -46,7 +46,10 @@ export async function getProductAnalyticsData(productId: string, days: number, s
     currency: string
     suppliers: string[] | null
   }>(
-    `SELECT p.id, p.name, p.sku, p.slug, b.name AS brand_name, p.inventory_quantity, p.base_price,
+    `SELECT p.id, p.name, p.sku, p.slug, b.name AS brand_name, p.base_price,
+            CASE WHEN p.has_variants THEN (
+              SELECT SUM(COALESCE((SELECT SUM(s.inventory_quantity) FROM product_sub_variants s WHERE s.variant_id = v.id AND s.is_active), v.inventory_quantity))
+                FROM product_variants v WHERE v.product_id = p.id AND v.is_active) ELSE p.inventory_quantity END AS inventory_quantity,
             to_char(${istDay('now()')}, 'YYYY-MM-DD') AS today, public.store_tz() AS zone, public.store_currency() AS currency,
             ARRAY(SELECT ps.supplier_id::text FROM product_suppliers ps WHERE ps.product_id = p.id AND ps.is_active AND ps.removed_at IS NULL
                    GROUP BY ps.supplier_id ORDER BY bool_or(ps.is_preferred) DESC, MAX(ps.created_at) DESC) AS suppliers
@@ -107,7 +110,7 @@ export async function getProductAnalyticsData(productId: string, days: number, s
       sku: product.sku,
       slug: product.slug,
       brandName: product.brand_name,
-      stock: product.inventory_quantity ?? 0,
+      stock: Number(product.inventory_quantity) || 0,
       basePrice: parseFloat(product.base_price),
     },
     days,

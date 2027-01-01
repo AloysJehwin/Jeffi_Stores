@@ -508,17 +508,18 @@ export default function ControlsClient({
       <PageHeader
         title={t('controls.title')}
         description={target !== 'products' ? t('controls.taxonomy.description') : india ? t('controls.description') : t('controls.abroad.description')}
-      />
-
-      <SegmentedControl<Target>
-        ariaLabel={t('controls.taxonomy.targetLabel')}
-        value={target}
-        onChange={setTarget}
-        options={[
-          { value: 'products', label: t('controls.taxonomy.targets.products') },
-          { value: 'categories', label: t('controls.taxonomy.targets.categories') },
-          { value: 'brands', label: t('controls.taxonomy.targets.brands') },
-        ]}
+        choice={
+          <SegmentedControl<Target>
+            ariaLabel={t('controls.taxonomy.targetLabel')}
+            value={target}
+            onChange={setTarget}
+            options={[
+              { value: 'products', label: t('controls.taxonomy.targets.products') },
+              { value: 'categories', label: t('controls.taxonomy.targets.categories') },
+              { value: 'brands', label: t('controls.taxonomy.targets.brands') },
+            ]}
+          />
+        }
       />
 
       {target !== 'products' ? (
