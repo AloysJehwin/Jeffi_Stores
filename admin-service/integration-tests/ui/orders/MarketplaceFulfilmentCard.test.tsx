@@ -13,7 +13,7 @@ import MarketplaceFulfilmentCard from '@admin/app/(admin)/admin/orders/[id]/_com
 const detail = (over: object) => ({
   marketplaceOrderId: 'mo1', channel: 'amazon', externalOrderId: '404-1', status: 'returned', rawStatus: 'Shipped', logistics: 'self', mode: 'live', placedAt: null, acceptBy: null, dispatchBy: null,
   stockState: 'none', stockNote: null, buyerCancelRequested: false, actions: [], documents: [], shipment: null, recentEvents: [], portalUrl: null,
-  returns: [{ id: 'r1', externalReturnId: 'RET-404-1', type: 'customer', status: 'initiated', reason: null, refundAmount: null, restocked: false }],
+  returns: [{ id: 'r1', externalReturnId: 'RET-404-1', type: 'customer', status: 'initiated', reason: 'Not as expected', refundAmount: 2499, restocked: false }],
   ...over,
 })
 const fetchMock = vi.fn()
@@ -33,6 +33,7 @@ describe('MarketplaceFulfilmentCard, returns', () => {
 
   it('checks in an Amazon return of an order the store shipped', async () => {
     show({})
+    expect(await screen.findByText('Customer · Not as expected · Refund ₹2,499.00')).toBeInTheDocument()
     fireEvent.click(await screen.findByRole('button', { name: /Received \/ QC ok/ }))
     await waitFor(() => expect(fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')?.[0]).toBe('/api/admin/amazon/returns/action'))
   })

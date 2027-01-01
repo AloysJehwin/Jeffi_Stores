@@ -3625,7 +3625,7 @@
       "noShipment": "હજુ કોઈ શિપમેન્ટ નથી. ઓર્ડર પેક કે શિપ થાય પછી દેખાશે.",
       "returns": "રિટર્ન",
       "receivedQcOk": "મળ્યું / QC બરાબર",
-      "refundLine": "રિફંડ ₹{amount}",
+      "refundLine": "રિફંડ {amount}",
       "restocked": "સ્ટોકમાં પાછું",
       "portalReturns": "{channel} ના રિટર્ન અને રિફંડ તેના સેલર પોર્ટલ પર સંભાળો.",
       "recentEvents": "તાજેતરની ઘટનાઓ",

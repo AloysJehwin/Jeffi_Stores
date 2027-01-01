@@ -3809,7 +3809,7 @@
       "noShipment": "No shipment yet. It appears once the order is packed or shipped.",
       "returns": "Returns",
       "receivedQcOk": "Received / QC ok",
-      "refundLine": "Refund ₹{amount}",
+      "refundLine": "Refund {amount}",
       "restocked": "Restocked",
       "portalReturns": "Handle {channel} returns and refunds on its seller portal.",
       "recentEvents": "Recent events",
