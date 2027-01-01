@@ -1,0 +1,19 @@
+[
+  {"name": "guest-home", "path": "/", "do": [{"wait": 1500}, {"shot": "top"}, {"to": "How much does it cost?"}, {"wait": 300}, {"shot": "chips"}, {"to": "Make this my store"}, {"wait": 300}, {"shot": "store"}, {"to": "One order, all the way"}, {"wait": 300}, {"shot": "order"}, {"to": "Plans & prices"}, {"wait": 300}, {"shot": "prices"}, {"to": "css=#demo-stage"}, {"wait": 800}, {"shot": "demo"}, {"to": "css=footer"}, {"wait": 500}, {"shot": "end"}]},
+  {"name": "guest-home-ask", "path": "/", "do": [{"wait": 1500}, {"type": "Handmade sarees from Madurai", "into": "css=#desk-ask"}, {"shot": "typed"}, {"tap": "Send"}, {"wait": 900}, {"shot": "sign-in"}]},
+  {"name": "guest-home-1280", "path": "/", "do": [{"wait": 1500}, {"shot": "top"}, {"to": "Make this my store"}, {"wait": 300}, {"shot": "cards"}, {"to": "css=#demo-stage"}, {"wait": 900}, {"shot": "demo"}, {"to": "css=footer"}, {"wait": 600}, {"shot": "end"}, {"tap": "Try the demo store"}, {"wait": 900}, {"shot": "sign-in"}]},
+  {"name": "guest-home-ta", "path": "/ta", "do": [{"wait": 1500}, {"shot": "top"}, {"to": "css=#desk-shop"}, {"wait": 300}, {"shot": "cards"}]},
+  {"name": "guest-home-ar", "path": "/ar", "do": [{"wait": 1500}, {"shot": "top"}, {"to": "css=#desk-shop"}, {"wait": 300}, {"shot": "cards"}]},
+  {"name": "guest-pricing", "path": "/pricing", "do": [{"wait": 1200}, {"shot": "top"}, {"to": "css=table"}, {"wait": 500}, {"shot": "table"}]},
+  {"name": "guest-pricing-1280", "path": "/pricing", "do": [{"wait": 1200}, {"shot": "top"}, {"to": "css=table"}, {"wait": 500}, {"shot": "table"}]},
+  {"name": "guest-signin", "path": "/signin", "do": [{"wait": 1000}, {"shot": "top"}]},
+  {"name": "guest-signin-1280", "path": "/signin", "do": [{"wait": 1000}, {"shot": "top"}]},
+  {"name": "guest-signup-about", "path": "/signup?service=store&about=Handmade%20sarees", "do": [{"wait": 1000}, {"shot": "top"}]},
+  {"name": "guest-apps", "path": "/apps", "do": [{"wait": 1000}, {"shot": "top"}]},
+  {"name": "guest-apps-1280", "path": "/apps", "do": [{"wait": 1000}, {"shot": "top"}]},
+  {"name": "guest-tools-1280", "path": "/tools", "do": [{"wait": 1000}, {"shot": "top"}]},
+  {"name": "guest-partners-1280", "path": "/partners", "do": [{"wait": 1000}, {"shot": "top"}]},
+  {"name": "home-signed-in", "path": "/", "do": [{"wait": 1500}, {"shot": "top"}, {"tap": "Which payment methods are supported?"}, {"wait": 800}, {"shot": "answer"}]},
+  {"name": "home-to-setup", "path": "/onboard?mode=add-store&service=store&about=Handmade%20sarees%20from%20Madurai", "do": [{"wait": 2000}, {"shot": "top"}]},
+  {"name": "owner-home-desk-", "path": "/dashboard", "do": [{"wait": 1500}, {"shot": "top"}]}
+]

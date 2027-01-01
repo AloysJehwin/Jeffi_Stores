@@ -18,11 +18,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Round of 30 December: only its pages (walks/<app>-r30.json).
-          - { app: controller, port: 3013, walks: controller }
-          - { app: admin, port: 3011, walks: admin documents }
-          # The made-up shops of seed-showcase.ts, by shoot-showcase.mjs instead of the walks.
-          - { app: showcase, port: 3014, walks: '' }
+          # Round of 2 January: only its pages (walks/<app>-r02.json).
+          - { app: controller, port: 3013, walks: portal controller }
+          - { app: admin, port: 3011, walks: admin }
     services:
       postgres:
         image: pgvector/pgvector:pg16
@@ -41,7 +39,7 @@ jobs:
       NEXT_PUBLIC_APP_URL: http://localhost:${{ matrix.port }}
       SKIP_DB_CHECK: true
       IN_PROCESS_CRON: 'false'
-      WALKS: admin-r31
+      WALKS: portal-r02,controller-r02,admin-r02
       COMPUTE_SPEC_ENABLED: 'true'
       CONTROLLER_OWNER_EMAILS: apitest-admin@jeffi.test
       WORKFLOW_SECRET_TEST_SHOP_KEY: made-up

@@ -1,0 +1,4 @@
+[
+  {"name": "home-basic", "path": "/admin/home", "do": [{"wait": 2500}, {"shot": "top"}]},
+  {"name": "home-basic-1280", "path": "/admin/home", "do": [{"wait": 2500}, {"shot": "top"}]}
+]

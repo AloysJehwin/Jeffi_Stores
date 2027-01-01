@@ -1,0 +1,6 @@
+[
+  {"name": "infra-provisioning", "path": "/infrastructure?tab=provisioning", "do": [{"wait": 1500}, {"shot": "top"}, {"tap": "Check now"}, {"wait": 24000}, {"shot": "checked"}]},
+  {"name": "infra-provisioning-1280", "path": "/infrastructure?tab=provisioning", "do": [{"wait": 1500}, {"tap": "Check now"}, {"wait": 24000}, {"shot": "checked"}]},
+  {"name": "store-billing", "path": "/billing/00000000-0000-4000-9000-000000000211", "do": [{"wait": 1500}, {"shot": "top"}, {"to": "Set up again"}, {"wait": 400}, {"shot": "payout"}]},
+  {"name": "store-billing-1280", "path": "/billing/00000000-0000-4000-9000-000000000211", "do": [{"wait": 1500}, {"to": "Set up again"}, {"wait": 400}, {"shot": "payout"}]}
+]
