@@ -11,6 +11,9 @@ const m = vi.hoisted(() => ({
   batch: vi.fn(),
   send: vi.fn(),
   held: vi.fn(),
+  mode: vi.fn(),
+  setStock: vi.fn(),
+  sendStock: vi.fn(),
   later: [] as (() => Promise<unknown>)[],
 }))
 vi.mock('next/server', async importOriginal => ({ ...(await importOriginal<typeof import('next/server')>()), after: (job: () => Promise<unknown>) => void m.later.push(job) }))
@@ -29,7 +32,8 @@ vi.mock('@/lib/channels/product-choice', async importOriginal => ({
   setNewProductsRule: m.setRule,
   batchProducts: m.batch,
 }))
-vi.mock('@/lib/channels/product-send', () => ({ sendNow: m.send }))
+vi.mock('@/lib/channels/product-send', () => ({ sendNow: m.send, sendStock: m.sendStock }))
+vi.mock('@/lib/channels/channel-stock', () => ({ channelStockMode: m.mode, setChannelStock: m.setStock, MAX_CHANNEL_STOCK: 999_999 }))
 
 import { GET, POST } from '@admin/app/api/(admin)/admin/channels/[channel]/products/route'
 import { PRODUCT_CHANNELS, productChannel } from '@/lib/channels/product-channels'
@@ -56,6 +60,9 @@ beforeEach(() => {
   m.batch.mockResolvedValue([P1])
   m.send.mockResolvedValue({ ok: true, problems: [], result: { sent: 1, off: 0, still: 0, theirs: 0, problems: [] } })
   m.held.mockResolvedValue(0)
+  m.mode.mockResolvedValue('own')
+  m.setStock.mockResolvedValue({ ok: true, result: { saved: 1, products: 1 }, problems: [] })
+  m.sendStock.mockResolvedValue({ sent: 'now', problem: null })
 })
 
 describe('the products of a sales channel', () => {
@@ -181,6 +188,31 @@ describe('the products of a sales channel', () => {
     expect(m.send).not.toHaveBeenCalled()
     await m.later[0]()
     expect(m.send).toHaveBeenCalledWith('amazon', expect.arrayContaining(['p59']), expect.anything(), ACTOR)
+  })
+
+  it("saves the channel's own stock number and takes it there", async () => {
+    const units = [{ productId: P1, variantId: P2 }]
+    expect(await (await post('amazon', { action: 'stock', quantity: 12, units })).json()).toEqual({ ok: true, saved: 1, products: 1, sent: 'now', problem: null })
+    expect(m.setStock).toHaveBeenCalledWith('amazon', { units }, 12, ACTOR)
+    expect(m.sendStock).toHaveBeenCalledWith('amazon', [P1])
+    // Everything the filters match goes after the answer.
+    m.sendStock.mockClear()
+    expect(await (await post('amazon', { action: 'stock', quantity: 3, filter: '' })).json()).toMatchObject({ ok: true, sent: 'later' })
+    expect(m.sendStock).not.toHaveBeenCalled()
+    await m.later[0]()
+    expect(m.sendStock).toHaveBeenCalledWith('amazon')
+  })
+
+  it('takes no number while stock validation is on, nor one that is none, nor for a feed without orders', async () => {
+    for (const quantity of [-1, 1.5, 1_000_000, '5']) expect((await post('amazon', { action: 'stock', quantity, ids: [P1] })).status).toBe(400)
+    m.requireAdminScope.mockResolvedValue({ ...WRITER, scopes: [...WRITER.scopes, productChannel('gmc').writeScope] })
+    expect((await post('gmc', { action: 'stock', quantity: 5, ids: [P1] })).status).toBe(400)
+    m.mode.mockResolvedValue('inventory')
+    const res = await post('amazon', { action: 'stock', quantity: 5, ids: [P1] })
+    expect([res.status, (await res.json()).error]).toEqual([409, 'Stock validation is on: the listed stock follows your inventory.'])
+    m.requireAdminScope.mockResolvedValue({ ...WRITER, scopes: ['amazon:read', 'products:read'] })
+    expect((await post('amazon', { action: 'stock', quantity: 5, ids: [P1] })).status).toBe(403)
+    expect(m.setStock).not.toHaveBeenCalled()
   })
 
   it('sets the rule for new products', async () => {

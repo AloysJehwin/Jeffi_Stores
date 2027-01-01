@@ -149,6 +149,18 @@ export default function InventoryPanel({ channel, byFile = false }: { channel: C
   if (!data) return <InventoryLoading />
   const totals = data.totals
   const run = data.lastRun
+  // Stock validation is off: the numbers are the channel's own, so nothing is held back from our stock.
+  const own = data.mode === 'own'
+  const lastRun = run && (
+    <p className="mt-3 text-xs text-foreground-muted">
+      {t('marketplace.inventory.lastRun', { time: when(run.started_at), status: runStatus(t, run.status) })}
+      {Object.entries(run.counts ?? {})
+        .filter(([, v]) => v)
+        .map(([k, v]) => ` · ${runCount(t, k, v)}`)
+        .join('')}
+      {run.errors?.[0] ? ` · ${run.errors[0].message}` : ''}
+    </p>
+  )
 
   return (
     <div className="space-y-5 max-md:space-y-4">
@@ -190,38 +202,32 @@ export default function InventoryPanel({ channel, byFile = false }: { channel: C
         }
       >
         <p className="mb-3 text-xs text-foreground-muted">
-          {byFile ? t('marketplace.inventory.howFile') : t('marketplace.inventory.howPush', { channel: name })}
+          {own ? t('channelProducts.stock.mode.own', { channel: name }) : byFile ? t('marketplace.inventory.howFile') : t('marketplace.inventory.howPush', { channel: name })}
         </p>
         {!byFile && !data.warehouse && <Banner ok={false}>{t('marketplace.inventory.addWarehouse', { channel: name })}</Banner>}
         <div className="mt-3">
-          <Table rows={data.rows} cols={byFile ? fileColumns(t) : columns(t)} rowKey={r => r.sku} empty={t('marketplace.inventory.empty', { channel: name })} />
+          <Table rows={data.rows} cols={(byFile ? fileColumns(t) : columns(t)).filter(c => !own || (c.key !== 'stock' && c.key !== 'reserved'))} rowKey={r => r.sku} empty={t('marketplace.inventory.empty', { channel: name })} />
         </div>
+        {own && lastRun}
       </Section>
 
-      <Section title={t('marketplace.inventory.bufferTitle')}>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <label className="block sm:w-40">
-            <span className="mb-1 block text-xs font-medium text-foreground-secondary">{t('marketplace.inventory.unitsHeld')}</span>
-            <input type="number" min={0} max={1000} value={buffer} disabled={!canWrite} onChange={e => setBuffer(e.target.value)} className={inputCls} />
-          </label>
-          {canWrite && (
-            <button type="button" className={btnGhost} disabled={busy === 'buffer' || buffer === String(data.buffer)} onClick={saveBuffer}>
-              {busy === 'buffer' ? t('marketplace.common.saving') : t('marketplace.inventory.saveBuffer')}
-            </button>
-          )}
-        </div>
-        <p className="mt-2 text-xs text-foreground-muted">{t('marketplace.inventory.bufferHint')}</p>
-        {run && (
-          <p className="mt-3 text-xs text-foreground-muted">
-            {t('marketplace.inventory.lastRun', { time: when(run.started_at), status: runStatus(t, run.status) })}
-            {Object.entries(run.counts ?? {})
-              .filter(([, v]) => v)
-              .map(([k, v]) => ` · ${runCount(t, k, v)}`)
-              .join('')}
-            {run.errors?.[0] ? ` · ${run.errors[0].message}` : ''}
-          </p>
-        )}
-      </Section>
+      {!own && (
+        <Section title={t('marketplace.inventory.bufferTitle')}>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <label className="block sm:w-40">
+              <span className="mb-1 block text-xs font-medium text-foreground-secondary">{t('marketplace.inventory.unitsHeld')}</span>
+              <input type="number" min={0} max={1000} value={buffer} disabled={!canWrite} onChange={e => setBuffer(e.target.value)} className={inputCls} />
+            </label>
+            {canWrite && (
+              <button type="button" className={btnGhost} disabled={busy === 'buffer' || buffer === String(data.buffer)} onClick={saveBuffer}>
+                {busy === 'buffer' ? t('marketplace.common.saving') : t('marketplace.inventory.saveBuffer')}
+              </button>
+            )}
+          </div>
+          <p className="mt-2 text-xs text-foreground-muted">{t('marketplace.inventory.bufferHint')}</p>
+          {lastRun}
+        </Section>
+      )}
     </div>
   )
 }

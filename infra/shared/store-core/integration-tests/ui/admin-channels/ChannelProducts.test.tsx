@@ -41,6 +41,7 @@ const posted = (_u: string, init?: RequestInit) => {
   const b = JSON.parse(String(init!.body))
   if (b.preview) return res({ products: 1240, there: 60, theirs: 2 })
   if (b.action === 'ids') return res({ ids: ['p1', 'p2'], more: 0 })
+  if (b.action === 'stock') return res({ ok: true, saved: b.ids?.length ?? 1, products: 1, sent: 'now', problem: null })
   if (b.action === 'send') return res({ ok: true, products: 1, sent: 2, off: 1, still: 0, theirs: 0, failed: 0, problems: [] })
   return res({ ok: true, chosen: 1, changed: 1, batch: '2026-12-26 10:00:00.123456+00' })
 }
@@ -281,6 +282,70 @@ describe('ChannelProducts', () => {
     await waitFor(() => expect(posts(fetch)).toHaveLength(1))
     expect(toast()).toMatchObject({ sub: 'Nothing is sent before the account is connected.', action: undefined })
     expect(screen.queryByRole('button', { name: 'Send to Flipkart' })).not.toBeInTheDocument()
+  })
+
+  const stocked = () => [{ ...product({}), listed_stock: 7 }, { ...rows[1], listed_stock: 15 }, { ...rows[2], listed_stock: 0 }, { ...rows[3], listed_stock: null }] as unknown as typeof rows
+  const withStock = (stock: string, post = posted) =>
+    routeFetch([
+      ['/summary', res({ ...summary, stock })],
+      ['/fields', res({ fields })],
+      [`${URL_}/p2`, res({ product: stocked()[1], units: units.map((u, i) => ({ ...u, listed_stock: i + 3 })) })],
+      [/\/channels\/\w+\/products/, (u: string, init?: RequestInit) => (init?.method === 'POST' ? post(u, init) : res({ rows: stocked(), total: 1240 }))],
+    ])
+
+  it("types over the channel's own stock number while stock validation is off, for a product or one option", async () => {
+    const fetch = withStock('own')
+    render(<ChannelProducts channel="amazon" tab="products" />)
+    const field = await screen.findByLabelText('Listed stock of Drill')
+    expect(field).toHaveValue('7')
+    expect(screen.getByText(/Stock validation is off: Amazon shows its own numbers/)).toBeInTheDocument()
+    fireEvent.change(field, { target: { value: '25' } })
+    fireEvent.blur(field)
+    await waitFor(() => expect(posts(fetch)).toEqual([{ action: 'stock', quantity: 25, ids: ['p1'] }]))
+    await waitFor(() => expect(toast()).toMatchObject({ text: 'Listed stock saved', kind: 'success', sub: 'Sent to Amazon.' }))
+    // What is no number is put back, unsaved.
+    const again = await screen.findByLabelText('Listed stock of Drill')
+    fireEvent.change(again, { target: { value: '-3' } })
+    expect(again).toBeInvalid()
+    fireEvent.blur(again)
+    expect(again).toHaveValue('7')
+    // A product with options gives its sum; each option has a number of its own.
+    expect(screen.queryByLabelText('Listed stock of Box')).not.toBeInTheDocument()
+    fireEvent.click(button('2 of 3 options'))
+    const small = await screen.findByLabelText('Listed stock of Box, Blue, Small')
+    expect(small).toHaveValue('4')
+    fireEvent.change(small, { target: { value: '0' } })
+    fireEvent.blur(small)
+    await waitFor(() => expect(posts(fetch).at(-1)).toEqual({ action: 'stock', quantity: 0, units: [{ productId: 'p2', variantId: 'v2', subVariantId: 's1' }] }))
+  })
+
+  it('gives all ticked products one number, and keeps the ticks when that is refused', async () => {
+    let refuse = true
+    const fetch = withStock('own', (u, init) => (refuse ? res({ error: 'Not now' }, false, 409) : posted(u, init)) as ReturnType<typeof posted>)
+    render(<ChannelProducts channel="amazon" tab="products" />)
+    await screen.findByText('Drill')
+    for (const box of screen.getAllByRole('checkbox', { name: 'Select row' }).slice(0, 2)) fireEvent.click(box)
+    fireEvent.click(button('Set listed stock'))
+    expect(dialog().getByText('Selected products: 2, on Amazon')).toBeInTheDocument()
+    expect(dialog().getByRole('button', { name: 'Save' })).toBeDisabled()
+    fireEvent.change(dialog().getByLabelText('Listed stock'), { target: { value: '40' } })
+    fireEvent.click(dialog().getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(toast()).toMatchObject({ text: 'Not now', kind: 'error' }))
+    expect(screen.getByText('2 selected')).toBeInTheDocument()
+    refuse = false
+    fireEvent.click(dialog().getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(posts(fetch).at(-1)).toEqual({ action: 'stock', quantity: 40, ids: ['p1', 'p2'] })
+    expect(screen.queryByText('2 selected')).not.toBeInTheDocument()
+  })
+
+  it('shows the numbers without a field while stock validation is on', async () => {
+    withStock('inventory')
+    render(<ChannelProducts channel="amazon" tab="products" />)
+    expect(await screen.findByText(/Stock validation is on: the listed stock follows your inventory/)).toBeInTheDocument()
+    expect(screen.queryByLabelText('Listed stock of Drill')).not.toBeInTheDocument()
+    fireEvent.click(screen.getAllByRole('checkbox', { name: 'Select row' })[0])
+    expect(screen.queryByRole('button', { name: 'Set listed stock' })).not.toBeInTheDocument()
   })
 
   it('shows somebody without the write scope the list only', async () => {

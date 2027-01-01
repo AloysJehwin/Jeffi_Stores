@@ -360,6 +360,7 @@
       "unknownRecord": "Unknown record"
     },
     "channels": {
+      "stockFollows": "Stock validation is on: the listed stock follows your inventory.",
       "alertNotOpen": "Alert not found or not open",
       "unknownChannel": "Unknown channel",
       "noAlertRules": "This channel has no alert rules",
@@ -5191,6 +5192,13 @@
       "footer": "With both conversion fields set, every completed order sends a purchase conversion with the order number and total. Product IDs match the SKUs sent to Google Merchant Center."
     },
     "orderFlow": {
+      "channelsMessageOff": "Your listings on sales channels ({count}) go by numbers of their own from now on: the ones you typed for a channel before, otherwise today's. You change them in the channel's Products tab. Orders take nothing from your inventory any more.",
+      "channelsTitleOff": "Switch off stock validation?",
+      "channelsMessageOn": "Your listings on sales channels ({count}) show your inventory again, and products without inventory go out of stock there. Numbers typed for a channel are kept and come back when you switch this off.",
+      "channelsTitleOn": "Switch on stock validation?",
+      "channelsOwn": "Each sales channel keeps its own stock numbers. Set them in the channel's Products tab.",
+      "channelsFollow": "Sales channels such as Amazon and Flipkart show your inventory.",
+      "confirmLabelOff": "Switch off and save",
       "confirmed": "Confirmed",
       "hints": {
         "pending": "Paid and cash-on-delivery orders wait for you to confirm them.",

@@ -26,6 +26,7 @@ import LogoUploader from '@/components/admin/site-controls/LogoUploader'
 import OrderFlowControls from '@/components/admin/site-controls/OrderFlowControls'
 import NumbersPanel from '@/components/admin/site-controls/numbering/NumbersPanel'
 import { countProductsWithoutStockSync } from '@/lib/orders/inventory'
+import { countChannelListings } from '@/lib/channels/channel-stock'
 import { countRestorableStockSync } from '@/lib/catalog/stock-controls'
 import DeliverySettingsForm from '@/components/admin/DeliverySettingsForm'
 import CustomerTagDefinitionsCard from '@/components/admin/CustomerTagDefinitionsCard'
@@ -143,6 +144,7 @@ export default async function SiteControlsPage({
   const delivery = await getDeliverySettings()
   const defaultWarehouse = await queryOne<{ name: string }>(`SELECT name FROM warehouses WHERE is_default AND is_active LIMIT 1`).catch(() => null)
   const withoutSync = await countProductsWithoutStockSync().catch(() => 0)
+  const channelListings = await countChannelListings().catch(() => 0)
   const restorable = await countRestorableStockSync().catch(() => 0)
   const isTenant = (await resolveTenant().catch(() => null)) != null
   const hasCrm = hasScope(admin.role, adminScopes, 'crm:read')
@@ -640,6 +642,7 @@ export default async function SiteControlsPage({
                           initialAutoAwb={c.flags.autoAwbEnabled}
                           withoutSync={withoutSync}
                           restorable={restorable}
+                          channelListings={channelListings}
                         />
                       </FullSpan>
                     </SectionCard>

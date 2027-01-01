@@ -9,7 +9,8 @@ const state = vi.hoisted(() => ({
   sql: [] as string[],
   clients: [] as any[],
 }))
-const m = vi.hoisted(() => ({ deduct: vi.fn(), restore: vi.fn() }))
+const m = vi.hoisted(() => ({ deduct: vi.fn(), restore: vi.fn(), mode: vi.fn() }))
+vi.mock('@/lib/channels/channel-stock', () => ({ channelStockMode: m.mode }))
 
 vi.mock('@/lib/shared/db', () => {
   const client = {
@@ -102,6 +103,7 @@ beforeEach(() => {
   state.sql.length = 0
   state.clients.length = 0
   vi.clearAllMocks()
+  m.mode.mockResolvedValue('inventory')
 })
 
 describe('upsertMarketplaceOrder', () => {
@@ -145,6 +147,15 @@ describe('upsertMarketplaceOrder', () => {
     const r = await upsertMarketplaceOrder(order('created'))
     expect(r).toMatchObject({ applied: false, status: 'packed', stock: 'none' })
     expect(state.ourOrders[0].status).toBe('processing')
+  })
+
+  it('takes nothing from the inventory while stock validation is off, nor later what shipped meanwhile', async () => {
+    m.mode.mockResolvedValue('own')
+    expect(await upsertMarketplaceOrder(order('accepted'))).toMatchObject({ created: true, stock: 'none', stockState: 'none' })
+    expect(await upsertMarketplaceOrder(order('shipped'))).toMatchObject({ stock: 'none', stockState: 'none' })
+    m.mode.mockResolvedValue('inventory')
+    expect(await upsertMarketplaceOrder(order('delivered'))).toMatchObject({ stock: 'none', stockState: 'none' })
+    expect(m.deduct).not.toHaveBeenCalled()
   })
 
   it('records a stock shortfall and rolls the partial deduction back', async () => {

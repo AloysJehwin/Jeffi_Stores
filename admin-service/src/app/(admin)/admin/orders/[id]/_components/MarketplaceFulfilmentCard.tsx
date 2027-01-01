@@ -12,7 +12,6 @@ import { api } from '@/components/admin/kit/core'
 import { ErrorState } from '@/components/admin/kit/states'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { Countdown, LOGISTICS_LABEL, MARKET_STATUS, RETURN_STATUS, useNow } from '@/components/admin/marketplace/queue-shared'
-import { MARKETPLACE_CHANNELS } from '@/lib/marketplace/types'
 import { usePrompt } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
@@ -29,9 +28,6 @@ const ICON: Record<FulfilmentAction, LucideIcon> = { accept: Check, reject: X, p
 const MODE_TONE = { live: 'green', sandbox: 'amber', mock: 'blue' } as const
 const DOC_ICON: Record<DocumentKind, LucideIcon> = { label: Tag, invoice: FileText, manifest: ClipboardList }
 const OPEN_RETURNS = ['initiated', 'in_transit', 'received']
-// Return QC calls exist for these channels only (the existing /api/admin/{channel}/returns/action).
-// Channels whose returns the store checks here: every marketplace of the description but Amazon.
-const RETURN_QC: readonly string[] = MARKETPLACE_CHANNELS
 const pillBtn = 'control-md border border-border-default bg-surface-elevated text-foreground hover:bg-surface-secondary disabled:opacity-50 disabled:pointer-events-none'
 
 export default function MarketplaceFulfilmentCard({ orderId, canWrite: canWriteChannel }: { orderId: string; canWrite: boolean }) {
@@ -141,6 +137,8 @@ export default function MarketplaceFulfilmentCard({ orderId, canWrite: canWriteC
     await refreshed(r.ok ? r.data.message || t('orders.market.returnUpdated') : r.data.error || t('orders.market.returnFailed'), r.ok)
   }
 
+  // Goods come back to the store on every channel (/api/admin/{channel}/returns/action), but to Amazon's warehouse on FBA.
+  const checksReturns = d.logistics !== 'fba'
   const s = d.shipment
   const deadlines = d.status === 'created' ? 'accept' : d.status === 'accepted' || d.status === 'packed' ? 'dispatch' : null
   const stock = stockStateMap(t)[d.stockState]
@@ -242,13 +240,13 @@ export default function MarketplaceFulfilmentCard({ orderId, canWrite: canWriteC
                       </div>
                       <div className="flex items-center gap-2">
                         <Badge tone={st?.tone ?? 'muted'}>{st?.label ?? r.status.replace(/_/g, ' ')}</Badge>
-                        {canWrite && RETURN_QC.includes(d.channel) && <RowActions actions={qc} size="sm" />}
+                        {canWrite && checksReturns && <RowActions actions={qc} size="sm" />}
                       </div>
                     </li>
                   )
                 })}
               </ul>
-              {!RETURN_QC.includes(d.channel) && <p className="mt-1.5 text-xs text-foreground-muted">{t('orders.market.portalReturns', { channel: name })}</p>}
+              {!checksReturns && <p className="mt-1.5 text-xs text-foreground-muted">{t('orders.market.portalReturns', { channel: name })}</p>}
             </section>
           )}
 

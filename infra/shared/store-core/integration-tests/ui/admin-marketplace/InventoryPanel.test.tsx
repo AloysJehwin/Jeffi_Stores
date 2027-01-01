@@ -124,4 +124,14 @@ describe('InventoryPanel', () => {
     expect(screen.queryByRole('button', { name: 'Save buffer' })).toBeNull()
     expect(screen.getByLabelText('Units held back')).toBeDisabled()
   })
+
+  it("shows the channel's own numbers while stock validation is off, without our stock and the buffer", async () => {
+    routeFetch([[URL, res(view({ mode: 'own', lastRun: { started_at: '2026-01-02T10:00:00.000Z', status: 'success', counts: { pushed: 3 }, errors: [] } }))]])
+    renderAs(<InventoryPanel channel="myntra" />)
+    expect(await screen.findByText('Cordless Drill')).toBeInTheDocument()
+    expect(screen.getByText(/Stock validation is off: Myntra shows its own numbers/)).toBeInTheDocument()
+    expect(screen.queryByLabelText('Units held back')).not.toBeInTheDocument()
+    expect(screen.queryByText('Reserved')).not.toBeInTheDocument()
+    expect(screen.getByText(/Last run/)).toBeInTheDocument()
+  })
 })

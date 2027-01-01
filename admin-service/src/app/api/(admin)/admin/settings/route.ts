@@ -5,6 +5,7 @@ import { reconcileLoyaltyUntilDone, type ReconcileResult } from '@/lib/loyalty/r
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { query } from '@/lib/shared/db'
+import { pushStockAfterOrderEvent } from '@/lib/marketplace/stock'
 import { invalidateDeliverySettingsCache } from '@/lib/shipping/delivery-settings'
 import { DEFAULT_ORDER_STATUSES, getSiteControls, invalidateSiteControlsCache } from '@/lib/catalog/site-controls'
 import type { MessagingLock, PushLock } from '@/lib/billing/messaging-locks'
@@ -396,6 +397,9 @@ function normaliseJsonSettings(updates: Array<{ key: string; value: unknown }>, 
   return null
 }
 
+/** Stock validation decides whether the sales channels follow our inventory or their own numbers: they get them at once. */
+const STOCK_MODE_KEY = 'feature_inventory_validation_enabled'
+
 function invalidateFor(keys: string[]) {
   if (keys.some(k => k.startsWith('delivery_'))) invalidateDeliverySettingsCache()
   // Any non-delivery key may be part of site-controls; invalidate broadly (cheap).
@@ -458,6 +462,7 @@ export async function PATCH(request: NextRequest) {
       invalidateFor(updates.map(u => u.key))
       await translations()
       const firstPass = await loyaltyFirstPass(updates)
+      if (updates.some(u => u.key === STOCK_MODE_KEY)) pushStockAfterOrderEvent()
       const stockSync = updates.some(u => STOCK_SYNC_KEYS.has(u.key)) && (await stockFollowsInventory()) ? await enableStockSyncForAllProducts(admin) : undefined
       return NextResponse.json({ success: true, count: updates.length, firstPass, ...(stockSync ? { stockSync } : {}) })
     }
@@ -512,6 +517,7 @@ export async function PATCH(request: NextRequest) {
     invalidateFor([key])
     await translations()
     const firstPass = await loyaltyFirstPass([{ key, value }])
+    if (key === STOCK_MODE_KEY) pushStockAfterOrderEvent()
     // Orders now go straight to processing with stock checks: every product's storefront stock must follow its units.
     const stockSync = STOCK_SYNC_KEYS.has(key) && (await stockFollowsInventory()) ? await enableStockSyncForAllProducts(admin) : undefined
     return NextResponse.json({ success: true, firstPass, ...(stockSync ? { stockSync } : {}) })

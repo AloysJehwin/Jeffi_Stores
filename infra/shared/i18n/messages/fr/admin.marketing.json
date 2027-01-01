@@ -3885,7 +3885,7 @@
       "saved": "Enregistré.",
       "attentionSub": "stock insuffisant ou SKU non associé",
       "importHelp": "Importer les commandes Amazon dans Commandes toutes les 15 minutes. Les commandes que vous expédiez vous-même déduisent le stock lorsqu'Amazon les confirme et le restituent si elles sont annulées ; les commandes expédiées par Amazon (FBA) n'affectent jamais votre stock.",
-      "stockHelp": "Synchroniser le stock Amazon avec le vôtre (pour les produits dont le stock est suivi), toutes les 15 minutes, uniquement en cas de changement.",
+      "stockHelp": "Envoyer les nombres de stock à Amazon toutes les 15 minutes, uniquement en cas de changement.",
       "buffer": "Marge de sécurité",
       "bufferHelp": "unités retenues pour Amazon par SKU",
       "pushDisabled": "L'envoi vers Amazon est désactivé dans cet environnement : le stock est calculé mais n'est pas envoyé.",
@@ -3896,7 +3896,7 @@
       "ordersEmpty": "Aucune commande Amazon importée pour le moment.",
       "you": "Vous",
       "noMatch": "(aucune correspondance)",
-      "stockEmpty": "Rien n'est suivi pour le moment. Activez l'envoi du stock ; seuls les produits dont le stock est suivi et que vous expédiez vous-même sont inclus."
+      "stockEmpty": "Rien n'a encore été envoyé. Activez l'envoi du stock ; seuls les produits que vous expédiez vous-même sont inclus."
     },
     "sales": {
       "orderedSales": "Ventes commandées",
@@ -4918,6 +4918,26 @@
     }
   },
   "channelProducts": {
+    "stock": {
+      "mode": {
+        "inventory": "La validation du stock est activée : le stock affiché suit votre inventaire.",
+        "own": "La validation du stock est désactivée : {channel} affiche ses propres nombres. Saisissez un autre nombre pour le changer ; les commandes sur {channel} le font baisser."
+      },
+      "sent": {
+        "no_account": "Il arrivera sur {channel} dès que le compte sera connecté.",
+        "file": "Il figure dans le prochain fichier de stock pour {channel}.",
+        "later": "Il arrive sur {channel} dans les 15 minutes.",
+        "now": "Envoyé à {channel}."
+      },
+      "settings": "Contrôles du site",
+      "savedMany": "Stock affiché enregistré pour {shown} tailles et produits",
+      "saved": "Stock affiché enregistré",
+      "each": "Chaque taille d'un produit reçoit ce nombre.",
+      "setFor": "Produits sélectionnés : {shown}, sur {channel}",
+      "set": "Définir le stock affiché",
+      "of": "Stock affiché de {product}",
+      "title": "Stock affiché"
+    },
     "noun": "produits",
     "empty": "Aucun produit ne correspond à ces filtres",
     "notConnected": "Vous pouvez déjà choisir les produits. Ils partent vers {channel} dès que le compte est connecté.",

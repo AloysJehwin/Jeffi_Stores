@@ -1,5 +1,6 @@
 import { query, queryMany } from '@/lib/shared/db'
-import { readSetting, writeSettings } from '@/lib/google-ads/notify'
+import { writeSettings } from '@/lib/google-ads/notify'
+import { channelStockMode, ownStockSql, startOwnStock, type StockMode } from '@/lib/channels/channel-stock'
 import { unitListedSql } from '@/lib/channels/product-choice'
 import { ChannelJobBusyError, errorText, lastRuns, withChannelLock, type RunContext, type RunResult, type SyncLogRow } from '@/lib/channels/sync-run'
 import { IntegrationNotConnectedError, MARKETPLACE_PROVIDER, resolveMarketplaceCreds, type MarketplaceCreds } from '@/lib/integrations/resolve'
@@ -8,6 +9,7 @@ import { AdapterUnavailableError, type InventoryResult, type MarketplaceAdapter 
 import { resolveEndpoints } from './endpoints'
 import { chunk } from './listings'
 import { getAdapter } from './registry'
+import { desiredQuantity, stockBuffer, stockBufferKey } from './stock-number'
 import { MARKETPLACE_CHANNELS, type MarketplaceChannel } from './types'
 
 // Stock to Myntra, AJIO and Flipkart. Our catalogue is the source of truth: the marketplace gets the unit's
@@ -15,21 +17,17 @@ import { MARKETPLACE_CHANNELS, type MarketplaceChannel } from './types'
 // below zero (0 for inactive or out-of-stock units, and for what the store doesn't list there). Only rows whose number changed (or whose last
 // push failed) are sent, in the endpoint config's batch size, paced to its rate limit. Runs from
 // the sync cron, "Push now", and after every order event that moved stock.
+// With stock validation off the channel's own number goes there instead (channels/channel-stock.ts), without the buffer.
 
 export const MAX_PUSHES_PER_RUN = 3000
-const settingKey = (channel: MarketplaceChannel) => `${channel}_stock_buffer`
-
-export function desiredQuantity(available: number | null, reserved: number, buffer: number, sellable = true): number {
-  if (!sellable || available == null || !Number.isFinite(available)) return 0
-  return Math.max(0, Math.floor(available) - reserved - buffer)
-}
+export { desiredQuantity }
 
 export async function stockSettings(channel: MarketplaceChannel): Promise<{ buffer: number }> {
-  return { buffer: Math.max(0, Math.min(1000, Math.round(Number((await readSetting(settingKey(channel))) ?? 0)) || 0)) }
+  return { buffer: await stockBuffer(channel) }
 }
 
 export async function saveStockBuffer(channel: MarketplaceChannel, buffer: number): Promise<void> {
-  await writeSettings({ [settingKey(channel)]: String(Math.max(0, Math.min(1000, Math.round(buffer) || 0))) })
+  await writeSettings({ [stockBufferKey(channel)]: String(Math.max(0, Math.min(1000, Math.round(buffer) || 0))) })
 }
 
 /** Myntra takes stock per warehouse; with several IDs saved, the first one carries the stock. */
@@ -50,8 +48,12 @@ export interface MarketStockRow {
   /** Units in this marketplace's own open orders that it still counts as stock (Myntra, until ready to dispatch). */
   held?: string | number
   sellable: boolean
+  /** Nothing of it is switched off in the store. */
+  active?: boolean
   /** The store lists it there. */
   listed?: boolean
+  /** The channel's own number, while stock validation is off; then our quantity doesn't count. */
+  own?: number | null
   our_price: string | number | null
   listed_price: string | number | null
   pushed_qty: number | null
@@ -62,9 +64,10 @@ export interface MarketStockRow {
 // Myntra wants the number to include its open orders until they are packed (ready to dispatch).
 const COUNTS_OPEN_ORDERS: MarketplaceChannel[] = ['myntra']
 
-/** Mapped listings with our quantity, reserved units and what was last pushed to the warehouse. */
-export async function marketStockRows(channel: MarketplaceChannel, warehouseId: string): Promise<MarketStockRow[]> {
-  return queryMany<MarketStockRow>(
+/** Mapped listings with our quantity (or the channel's own number), reserved units and what was last pushed to the warehouse. */
+export async function marketStockRows(channel: MarketplaceChannel, warehouseId: string, mode?: StockMode): Promise<MarketStockRow[]> {
+  const ownMode = (mode ?? (await channelStockMode())) === 'own'
+  const rows = await queryMany<MarketStockRow>(
     `WITH reserved AS (
        SELECT i.product_id, i.variant_id, i.sub_variant_id, count(*) AS units
          FROM marketplace_order_items i JOIN marketplace_orders o ON o.id = i.marketplace_order_id
@@ -74,15 +77,16 @@ export async function marketStockRows(channel: MarketplaceChannel, warehouseId: 
      ), held AS (
        SELECT i.product_id, i.variant_id, i.sub_variant_id, count(*) AS units
          FROM marketplace_order_items i JOIN marketplace_orders o ON o.id = i.marketplace_order_id
-        WHERE o.channel = $3 AND ((o.status = 'created' AND o.stock_state = 'none') OR (o.status = 'accepted' AND o.stock_state = 'deducted'))
+        WHERE o.channel = $3 AND ((o.status = 'created' AND o.stock_state = 'none') OR (o.status = 'accepted' AND (o.stock_state = 'deducted' OR $4::boolean)))
           AND i.product_id IS NOT NULL AND COALESCE(i.status, '') NOT IN ('cancelled', 'rejected')
         GROUP BY 1, 2, 3
-     )
+     ), own AS (${ownStockSql('s.channel = $1 AND $4::boolean')})
      SELECT l.id AS listing_id, l.marketplace_sku AS sku, l.product_id, l.variant_id, l.sub_variant_id, l.status AS listing_status,
             concat_ws(' · ', p.name, v.variant_name, sv.sub_variant_name) AS title,
             CASE WHEN l.sub_variant_id IS NOT NULL THEN sv.inventory_quantity WHEN l.variant_id IS NOT NULL THEN v.inventory_quantity ELSE p.inventory_quantity END AS available,
             COALESCE(r.units, 0) AS reserved,
             COALESCE(h.units, 0) AS held,
+            (COALESCE(p.is_active, true) AND COALESCE(v.is_active, true) AND COALESCE(sv.is_active, true)) AS active, n.own,
             (COALESCE(p.is_active, true) AND COALESCE(v.is_active, true) AND COALESCE(sv.is_active, true)
               AND COALESCE(CASE WHEN l.sub_variant_id IS NOT NULL THEN sv.stock_status WHEN l.variant_id IS NOT NULL THEN v.stock_status ELSE p.stock_status END, '') <> 'Out of Stock') AS sellable,
             ${unitListedSql(channel, 'l.product_id', 'l.variant_id', 'l.sub_variant_id')} AS listed,
@@ -94,11 +98,21 @@ export async function marketStockRows(channel: MarketplaceChannel, warehouseId: 
        LEFT JOIN product_sub_variants sv ON sv.id = l.sub_variant_id
        LEFT JOIN reserved r ON r.product_id = l.product_id AND r.variant_id IS NOT DISTINCT FROM l.variant_id AND r.sub_variant_id IS NOT DISTINCT FROM l.sub_variant_id
        LEFT JOIN held h ON h.product_id = l.product_id AND h.variant_id IS NOT DISTINCT FROM l.variant_id AND h.sub_variant_id IS NOT DISTINCT FROM l.sub_variant_id
+       LEFT JOIN own n ON n.product_id = l.product_id AND n.variant_id IS NOT DISTINCT FROM l.variant_id AND n.sub_variant_id IS NOT DISTINCT FROM l.sub_variant_id
        LEFT JOIN marketplace_inventory_state s ON s.channel = l.channel AND s.marketplace_sku = l.marketplace_sku AND s.warehouse_id = $2
       WHERE l.channel = $1 AND l.marketplace_sku IS NOT NULL AND l.status IN ('mapped', 'submitted', 'live')
       ORDER BY title`,
-    [channel, warehouseId, COUNTS_OPEN_ORDERS.includes(channel) ? channel : '']
+    [channel, warehouseId, COUNTS_OPEN_ORDERS.includes(channel) ? channel : '', ownMode]
   )
+  if (!ownMode) return rows.map(r => ({ ...r, own: null }))
+  // What has no number yet starts with the one our inventory gives now, and stands on its own from then on.
+  const fresh = rows.filter(r => r.own == null && r.active !== false && r.listed !== false)
+  if (fresh.length) {
+    const { buffer } = await stockSettings(channel)
+    for (const r of fresh) r.own = desiredQuantity(r.available == null ? null : Number(r.available), Number(r.reserved) || 0, buffer, r.sellable !== false)
+    await startOwnStock(channel, fresh.map(r => ({ ...r, quantity: r.own! })))
+  }
+  return rows
 }
 
 export interface PlannedRow {
@@ -110,6 +124,10 @@ export interface PlannedRow {
 /** What each row should show on the marketplace, and which rows need sending. */
 export function planPush(rows: MarketStockRow[], buffer: number): PlannedRow[] {
   return rows.map(row => {
+    if (row.own != null) {
+      const qty = row.active === false || row.listed === false ? 0 : row.own + (Number(row.held) || 0)
+      return { row, qty, changed: row.pushed_qty !== qty || !!row.push_error }
+    }
     const available = row.available == null ? null : Number(row.available) + (Number(row.held) || 0)
     const qty = desiredQuantity(available, Number(row.reserved) || 0, buffer, row.sellable !== false && row.listed !== false)
     return { row, qty, changed: row.pushed_qty !== qty || !!row.push_error }
@@ -170,6 +188,8 @@ const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
 export interface PushOptions {
   /** Skip the run (and its log row) when no row changed; for order-event pushes. */
   onlyIfChanged?: boolean
+  /** Only these products, for a number just typed. */
+  products?: string[]
   adapter?: MarketplaceAdapter
   wait?: (ms: number) => Promise<unknown>
 }
@@ -183,12 +203,16 @@ export async function pushMarketplaceStock(channel: MarketplaceChannel, opts: Pu
   if (adapter.fileOnly) return null
   const warehouse = primaryWarehouse(creds)
   const { buffer } = await stockSettings(channel)
-  if (opts.onlyIfChanged && !planPush(await marketStockRows(channel, warehouse), buffer).some(p => p.changed)) return null
+  const load = async () => {
+    const rows = await marketStockRows(channel, warehouse)
+    return planPush(opts.products ? rows.filter(r => opts.products!.includes(r.product_id)) : rows, buffer)
+  }
+  if (opts.onlyIfChanged && !(await load()).some(p => p.changed)) return null
   const ep = resolveEndpoints(channel, creds)
   const wait = opts.wait ?? sleep
   const gapMs = Math.ceil(1000 / Math.max(0.1, ep.rateLimit.perSecond))
   return withChannelLock(channel, `${channel}_stock`, 'stock', async ({ step, counts, errors }) => {
-    const plan = planPush(await marketStockRows(channel, warehouse), buffer)
+    const plan = await load()
     await recordAvailable(channel, warehouse, plan)
     const changed = plan.filter(p => p.changed)
     counts.changed = changed.length
@@ -294,10 +318,10 @@ function scheduleAmazon(): void {
   inflight.set(key, state)
   const run = async () => {
     try {
-      const [{ amazonConfigured }, { pushAmazonStock, stockSettings: amazonStockSettings }] = await Promise.all([import('@/lib/amazon/client'), import('@/lib/amazon/stock')])
+      const [{ amazonConfigured }, { pushAmazonStock, stockOn }] = await Promise.all([import('@/lib/amazon/client'), import('@/lib/amazon/stock')])
       do {
         state.again = false
-        if (!(await amazonConfigured()) || !(await amazonStockSettings()).enabled) break
+        if (!(await amazonConfigured()) || !(await stockOn())) break
         try {
           await pushAmazonStock()
         } catch (e) {
@@ -312,6 +336,7 @@ function scheduleAmazon(): void {
   void (tenant ? runWithTenantContext(tenant, run) : run()).catch(e => console.error('[amazon] stock push after order failed', e))
 }
 
+/** Every connected channel gets its numbers again, where they changed: after an order, or a change of where they come from. */
 export function pushStockAfterOrderEvent(): void {
   for (const c of MARKETPLACE_CHANNELS) schedule(c)
   scheduleAmazon()
@@ -323,6 +348,8 @@ export interface InventoryRow {
   listingStatus: string
   available: number | null
   reserved: number
+  /** The channel's own number; null while it follows our inventory. */
+  own: number | null
   desired: number
   pushedQty: number | null
   pushedAt: string | null
@@ -332,6 +359,7 @@ export interface InventoryRow {
 }
 
 export interface InventoryView {
+  mode: StockMode
   buffer: number
   warehouse: string
   rows: InventoryRow[]
@@ -345,7 +373,8 @@ const n = (v: unknown) => (v == null || !Number.isFinite(Number(v)) ? null : Num
 export async function loadInventory(channel: MarketplaceChannel): Promise<InventoryView> {
   const creds = await resolveMarketplaceCreds(channel)
   const warehouse = primaryWarehouse(creds)
-  const [{ buffer }, rows, runs] = await Promise.all([stockSettings(channel), marketStockRows(channel, warehouse), lastRuns(channel)])
+  const mode = await channelStockMode()
+  const [{ buffer }, rows, runs] = await Promise.all([stockSettings(channel), marketStockRows(channel, warehouse, mode), lastRuns(channel)])
   const plan = planPush(rows, buffer)
   const out: InventoryRow[] = plan.map(p => ({
     sku: p.row.sku,
@@ -353,6 +382,7 @@ export async function loadInventory(channel: MarketplaceChannel): Promise<Invent
     listingStatus: p.row.listing_status,
     available: n(p.row.available),
     reserved: Number(p.row.reserved) || 0,
+    own: p.row.own ?? null,
     desired: p.qty,
     pushedQty: p.row.pushed_qty,
     pushedAt: p.row.pushed_at ? new Date(p.row.pushed_at).toISOString() : null,
@@ -363,6 +393,7 @@ export async function loadInventory(channel: MarketplaceChannel): Promise<Invent
   const drift = (r: InventoryRow) => r.ourPrice != null && r.listedPrice != null && Math.abs(r.ourPrice - r.listedPrice) >= 0.01
   const lastPushAt = out.reduce<string | null>((m, r) => (r.pushedAt && (!m || r.pushedAt > m) ? r.pushedAt : m), null)
   return {
+    mode,
     buffer,
     warehouse,
     rows: out.sort((a, b) => Number(!!b.pushError) - Number(!!a.pushError) || Number(b.desired !== b.pushedQty) - Number(a.desired !== a.pushedQty) || a.title.localeCompare(b.title)),

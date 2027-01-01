@@ -2209,6 +2209,9 @@ ALTER TABLE ONLY public.product_sub_variants ADD CONSTRAINT product_sub_variants
 ALTER TABLE ONLY public.channel_products ADD CONSTRAINT channel_products_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.channel_products ADD CONSTRAINT channel_products_channel_check CHECK (((channel)::text ~ '^[a-z][a-z0-9_]{1,15}$'::text));
 ALTER TABLE ONLY public.channel_products ADD CONSTRAINT channel_products_level_check CHECK (((sub_variant_id IS NULL) OR (variant_id IS NOT NULL)));
+ALTER TABLE ONLY public.channel_stock ADD CONSTRAINT channel_stock_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.channel_stock ADD CONSTRAINT channel_stock_quantity_check CHECK (((quantity >= 0) AND (quantity <= 999999)));
+ALTER TABLE ONLY public.channel_stock ADD CONSTRAINT channel_stock_level_check CHECK (((sub_variant_id IS NULL) OR (variant_id IS NOT NULL)));
 ALTER TABLE ONLY public.channel_field_maps ADD CONSTRAINT channel_field_maps_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.channel_field_maps ADD CONSTRAINT channel_field_maps_channel_format CHECK (((channel)::text ~ '^[a-z][a-z_]{1,31}$'::text));
 ALTER TABLE ONLY public.gtin_candidates ADD CONSTRAINT gtin_candidates_pkey PRIMARY KEY (id);

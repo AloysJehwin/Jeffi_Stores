@@ -3,14 +3,16 @@ import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { normalizeQuery } from '@jeffi/list-filters'
 import { hasScope } from '@/lib/auth/scopes'
+import { channelStockMode, MAX_CHANNEL_STOCK, setChannelStock } from '@/lib/channels/channel-stock'
 import { PRODUCT_CHANNELS, productChannel, type ProductChannel } from '@/lib/channels/product-channels'
 import { batchProducts, setListed, setNewProductsRule, type ChoiceTarget, type Moved, type UnitRef } from '@/lib/channels/product-choice'
 import { brandHeldCount, channelProducts, filterTarget, onSaleThere, targetIds } from '@/lib/channels/product-list'
 import { forgetWaiting } from '@/lib/channels/product-ready'
 import { productsAdmin } from '@/lib/channels/product-route'
-import { sendNow } from '@/lib/channels/product-send'
+import { sendNow, sendStock } from '@/lib/channels/product-send'
 import { actorOf, afterAnswer, channelError, readJson } from '@/lib/channels/route'
 import { channelProductsEntity } from '@/lib/filters/entities/channel-products'
+import { isOrderChannel } from '@/lib/marketplace/types'
 
 export const dynamic = 'force-dynamic'
 // A push of a few products waits for the channel's answers.
@@ -51,6 +53,7 @@ const Body = z.discriminatedUnion('action', [
   z.object({ action: z.literal('choose'), listed: z.boolean(), preview: z.boolean().optional(), ids, units, filter, moved }),
   z.object({ action: z.literal('send'), batch: batch.optional(), remove: z.boolean().optional(), ids, filter }),
   z.object({ action: z.literal('ids'), batch: batch.optional(), ids, filter, moved }),
+  z.object({ action: z.literal('stock'), quantity: z.number().int().min(0).max(MAX_CHANNEL_STOCK), ids, units, filter, moved }),
   z.object({ action: z.literal('rule'), rule: z.enum(['list', 'wait']) }),
 ])
 
@@ -75,6 +78,8 @@ async function targetOf(channel: ProductChannel, b: { ids?: string[]; units?: Un
  * (the `batch` it answered) to the channel at once; { action: 'ids', batch | ids | filter } names its products, for a send
  * in parts. { action: 'rule', rule } is the rule for new products. Putting products on answers how many of them a brand
  * the channel doesn't take keeps back (`held`).
+ * { action: 'stock', quantity, ids | units | filter } types a sales channel's own stock number, while stock validation is
+ * off, and takes it there (`sent`, `problem`).
  */
 export async function POST(request: NextRequest, { params }: Ctx) {
   const who = await productsAdmin(request, (await params).channel)
@@ -107,6 +112,21 @@ export async function POST(request: NextRequest, { params }: Ctx) {
       const made = out.result
       const held = body.listed && made?.changed && !('units' in target) ? await brandHeldCount(channel, await batchProducts(channel, made.batch)) : 0
       return NextResponse.json({ ok: true, ...made, held })
+    }
+
+    if (body.action === 'stock') {
+      if (!isOrderChannel(channel)) return invalid()
+      if ((await channelStockMode()) !== 'own') return NextResponse.json({ error: t('api.channels.stockFollows') }, { status: 409 })
+      const target = await targetOf(channel, body)
+      if (!target) return invalid()
+      const out = await setChannelStock(channel, target, body.quantity, actor)
+      if (!out.ok || !out.result) return refused(out.problems)
+      const named = 'units' in target ? target.units.map(u => u.productId) : 'productIds' in target ? target.productIds : null
+      if (!named || named.length > WAIT_FOR) {
+        await afterAnswer(() => sendStock(channel))
+        return NextResponse.json({ ok: true, ...out.result, sent: 'later', problem: null })
+      }
+      return NextResponse.json({ ok: true, ...out.result, ...(await sendStock(channel, [...new Set(named)])) })
     }
 
     const products = await productsOf(channel, body)
