@@ -36,7 +36,7 @@ Branch: `feat/multitenant-foundation` → **PR #425** (open, do NOT merge until 
 - **Payout account:** approval sets up the Route account, the owner's details and the bank (`payments/payout-setup.ts`). A part that fails is on the store's log (`razorpay_linked_account`, `razorpay_route_stakeholder`, `razorpay_route_bank`) and alerted; "Set up again" on the store's billing page repeats it, and keeps an account that exists.
 - **First warehouse:** created even when the courier can't be asked.
 - **Business details of an application:** saved again. Since 2026-11-21 an Indian store application set one column twice, so its KYB answers and documents were dropped (`kyb/store.ts saveKybProfile`).
-- **The whole path** is one test on real databases, an Indian and a German store: application, document review, approval, every build step with the real schema, open (`controller-service/integration-tests/api-db/store-setup-e2e.test.ts`). AWS, the cluster, Razorpay, the courier's API and mails are stood in for.
+- **The whole path** is one test on real databases, an Indian store on our accounts, one with its own Razorpay and Delhivery, and a German one: application, document review, approval, every build step with the real schema, open (`controller-service/integration-tests/api-db/store-setup-e2e.test.ts`). AWS, the cluster, Razorpay, the courier's API and mails are stood in for.
 - **Store addresses:** `*.jeffistores.in` points at the Azure core. Both Traefiks serve store routes, so stores on AWS servers answer there and at the tenant edge.
 - No store has been set up on live since the move (`provisioning_jobs` is empty).
 
