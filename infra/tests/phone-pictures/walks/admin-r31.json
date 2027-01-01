@@ -1,5 +1,137 @@
 [
  {
+  "name": "m-controls",
+  "path": "/controls?made_by_us=true",
+  "do": [
+   {
+    "wait": 5000
+   },
+   {
+    "shot": "filtered"
+   },
+   {
+    "tap": "css=main input[type=checkbox] >> nth=0"
+   },
+   {
+    "wait": 700
+   },
+   {
+    "to": "css=[data-tour=\"controls.operation\"]"
+   },
+   {
+    "tap": "css=[data-tour=\"controls.operation\"] button >> nth=0"
+   },
+   {
+    "wait": 900
+   },
+   {
+    "to": "css=[role=option]:has-text(\"Set Made by Us\")"
+   },
+   {
+    "shot": "list"
+   },
+   {
+    "tap": "css=[role=option]:has-text(\"Set Made by Us\")"
+   },
+   {
+    "wait": 900
+   },
+   {
+    "to": "css=[data-tour=\"controls.operation\"]"
+   },
+   {
+    "shot": "chosen"
+   },
+   {
+    "tap": "css=[data-tour=\"controls.operation\"] button >> nth=1"
+   },
+   {
+    "wait": 700
+   },
+   {
+    "shot": "values"
+   }
+  ]
+ },
+ {
+  "name": "m-controls-desk-1280",
+  "path": "/controls?made_by_us=true",
+  "do": [
+   {
+    "wait": 5000
+   },
+   {
+    "shot": "filtered"
+   },
+   {
+    "tap": "css=main input[type=checkbox] >> nth=0"
+   },
+   {
+    "wait": 700
+   },
+   {
+    "to": "css=[data-tour=\"controls.operation\"]"
+   },
+   {
+    "tap": "css=[data-tour=\"controls.operation\"] button >> nth=0"
+   },
+   {
+    "wait": 900
+   },
+   {
+    "to": "css=[role=option]:has-text(\"Set Made by Us\")"
+   },
+   {
+    "shot": "list"
+   },
+   {
+    "tap": "css=[role=option]:has-text(\"Set Made by Us\")"
+   },
+   {
+    "wait": 900
+   },
+   {
+    "to": "css=[data-tour=\"controls.operation\"]"
+   },
+   {
+    "shot": "chosen"
+   },
+   {
+    "tap": "css=[data-tour=\"controls.operation\"] button >> nth=1"
+   },
+   {
+    "wait": 700
+   },
+   {
+    "shot": "values"
+   }
+  ]
+ },
+ {
+  "name": "m-list",
+  "path": "/products?made_by_us=true",
+  "do": [
+   {
+    "wait": 4500
+   },
+   {
+    "shot": "list"
+   }
+  ]
+ },
+ {
+  "name": "m-list-1280",
+  "path": "/products?made_by_us=true",
+  "do": [
+   {
+    "wait": 4500
+   },
+   {
+    "shot": "list"
+   }
+  ]
+ },
+ {
   "name": "m-view-variant",
   "path": "/products/00000000-0000-4000-9000-000000001206/view",
   "do": [
@@ -24,39 +156,6 @@
   ]
  },
  {
-  "name": "m-profit",
-  "path": "/orders/00000000-0000-4000-9000-000000001200/view",
-  "do": [
-   {
-    "wait": 3500
-   },
-   {
-    "to": "css=:text-is(\"Show details\")"
-   },
-   {
-    "wait": 400
-   },
-   {
-    "shot": "card"
-   },
-   {
-    "tap": "Show details"
-   },
-   {
-    "wait": 900
-   },
-   {
-    "to": "css=[role=dialog] li:nth-of-type(4)"
-   },
-   {
-    "wait": 400
-   },
-   {
-    "shot": "made-line"
-   }
-  ]
- },
- {
   "name": "m-view-variant-1280",
   "path": "/products/00000000-0000-4000-9000-000000001206/view",
   "do": [
@@ -77,254 +176,6 @@
    },
    {
     "shot": "made"
-   }
-  ]
- },
- {
-  "name": "m-profit-1280",
-  "path": "/orders/00000000-0000-4000-9000-000000001200/view",
-  "do": [
-   {
-    "wait": 3500
-   },
-   {
-    "to": "css=:text-is(\"Show details\")"
-   },
-   {
-    "wait": 400
-   },
-   {
-    "shot": "card"
-   },
-   {
-    "tap": "Show details"
-   },
-   {
-    "wait": 900
-   },
-   {
-    "to": "css=[role=dialog] li:nth-of-type(4)"
-   },
-   {
-    "wait": 400
-   },
-   {
-    "shot": "made-line"
-   }
-  ]
- },
- {
-  "name": "m-controls",
-  "path": "/controls",
-  "do": [
-   {
-    "wait": 4000
-   },
-   {
-    "type": "Test Masking",
-    "into": "css=input[placeholder^=\"Search by name\"]"
-   },
-   {
-    "wait": 3500
-   },
-   {
-    "tap": "css=main input[type=checkbox] >> nth=0"
-   },
-   {
-    "wait": 600
-   },
-   {
-    "to": "css=[data-tour=\"controls.operation\"]"
-   },
-   {
-    "tap": "css=[data-tour=\"controls.operation\"] button >> nth=0"
-   },
-   {
-    "wait": 700
-   },
-   {
-    "tap": "css=[role=option]:has-text(\"Set Made by Us\")"
-   },
-   {
-    "wait": 700
-   },
-   {
-    "to": "css=[data-tour=\"controls.operation\"]"
-   },
-   {
-    "shot": "chosen"
-   },
-   {
-    "tap": "css=[data-tour=\"controls.operation\"] button >> nth=1"
-   },
-   {
-    "wait": 600
-   },
-   {
-    "shot": "values"
-   }
-  ]
- },
- {
-  "name": "m-controls-desk-1280",
-  "path": "/controls",
-  "do": [
-   {
-    "wait": 4000
-   },
-   {
-    "type": "Test Masking",
-    "into": "css=input[placeholder^=\"Search by name\"]"
-   },
-   {
-    "wait": 3500
-   },
-   {
-    "tap": "css=main input[type=checkbox] >> nth=0"
-   },
-   {
-    "wait": 600
-   },
-   {
-    "to": "css=[data-tour=\"controls.operation\"]"
-   },
-   {
-    "tap": "css=[data-tour=\"controls.operation\"] button >> nth=0"
-   },
-   {
-    "wait": 700
-   },
-   {
-    "tap": "css=[role=option]:has-text(\"Set Made by Us\")"
-   },
-   {
-    "wait": 700
-   },
-   {
-    "to": "css=[data-tour=\"controls.operation\"]"
-   },
-   {
-    "shot": "chosen"
-   },
-   {
-    "tap": "css=[data-tour=\"controls.operation\"] button >> nth=1"
-   },
-   {
-    "wait": 600
-   },
-   {
-    "shot": "values"
-   }
-  ]
- },
- {
-  "name": "m-form-made-desk-1280",
-  "path": "/products/00000000-0000-4000-9000-000000001204/edit",
-  "do": [
-   {
-    "wait": 6000
-   },
-   {
-    "shot": "open"
-   },
-   {
-    "tap": "css=[role=tab]:has-text(\"Pricing\")"
-   },
-   {
-    "wait": 1500
-   },
-   {
-    "to": "css=label:has-text(\"Made by us\")"
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "made"
-   }
-  ]
- },
- {
-  "name": "m-form-bought-desk-1280",
-  "path": "/products/00000000-0000-4000-9000-000000001201/edit",
-  "do": [
-   {
-    "wait": 6000
-   },
-   {
-    "tap": "css=[role=tab]:has-text(\"Pricing\")"
-   },
-   {
-    "wait": 1500
-   },
-   {
-    "to": "css=label:has-text(\"Made by us\")"
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "bought"
-   },
-   {
-    "tap": "css=label:has-text(\"Made by us\")"
-   },
-   {
-    "wait": 900
-   },
-   {
-    "shot": "switched"
-   }
-  ]
- },
- {
-  "name": "m-form-options-desk-1280",
-  "path": "/products/00000000-0000-4000-9000-000000001206/edit",
-  "do": [
-   {
-    "wait": 6000
-   },
-   {
-    "tap": "css=[role=tab]:text-is(\"Variants\")"
-   },
-   {
-    "wait": 1500
-   },
-   {
-    "shot": "tab"
-   },
-   {
-    "to": "css=label:has-text(\"Made by us\")"
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "made"
-   },
-   {
-    "tap": "css=[role=tab]:has-text(\"Sub-variants\")"
-   },
-   {
-    "wait": 2500
-   },
-   {
-    "shot": "sub-tab"
-   },
-   {
-    "tap": "Edit"
-   },
-   {
-    "wait": 900
-   },
-   {
-    "to": "css=label:has-text(\"Made by us\")"
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "sub-made"
    }
   ]
  }
