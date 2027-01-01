@@ -208,7 +208,8 @@ export function SupplierDetailsCard({ productId }: { productId: string }) {
   const t = useTranslations('admin.commerce')
   const { data, loading, loaded, load } = useSupplierDetails(productId)
   const made = data?.made ?? []
-  const allMade = made.some((m: any) => m.level === 'product')
+  // Nothing bought beside what the store makes: no hint to add a supplier either.
+  const allMade = made.some((m: any) => m.level === 'product') || (made.length > 0 && !data?.primarySupplier && !data?.suppliers?.length)
   return (
     <CollapsibleCard title={t('products.view.suppliers.title')} onOpen={load}>
       {loading && <LoadingLines lines={4} />}

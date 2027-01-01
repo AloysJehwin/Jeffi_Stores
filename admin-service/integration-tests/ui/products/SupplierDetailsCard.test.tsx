@@ -25,6 +25,11 @@ describe('SupplierDetailsCard: made by us', () => {
     expect(screen.getByText('Bolt House')).toBeInTheDocument()
   })
 
+  it('an option made here and nobody to buy the rest from: no hint to add a supplier', async () => {
+    await open({ made: [{ level: 'variant', id: 'v1', name: 'Large' }] })
+    expect(screen.queryByText(/No suppliers linked/)).not.toBeInTheDocument()
+  })
+
   it('bought goods say nothing of it', async () => {
     await open({ suppliers: [supplier], made: [] })
     expect(screen.queryByText('Made by us')).not.toBeInTheDocument()
