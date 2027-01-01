@@ -24,9 +24,10 @@ const mockGetAnalytics = vi.mocked(getProductAnalyticsData)
 
 const admin = { adminId: 'a1', username: 'admin', role: 'super_admin', scopes: ['products'] }
 
-function makeReq(id: string, days?: string) {
+function makeReq(id: string, days?: string, item?: string) {
   const url = new URL(`http://localhost/api/admin/products/${id}/analytics`)
   if (days) url.searchParams.set('days', days)
+  if (item) url.searchParams.set('item', item)
   return new NextRequest(url)
 }
 
@@ -65,7 +66,7 @@ describe('GET /api/admin/products/[id]/analytics', () => {
     expect(res.status).toBe(200)
     const body = await res.json()
     expect(body).toEqual(data)
-    expect(mockGetAnalytics).toHaveBeenCalledWith('prod-1', 30)
+    expect(mockGetAnalytics).toHaveBeenCalledWith('prod-1', 30, { money: true, stock: true }, null)
   })
 
   it('clamps days to min 1 and max 365', async () => {
@@ -73,8 +74,19 @@ describe('GET /api/admin/products/[id]/analytics', () => {
     mockHasScope.mockReturnValue(true)
     mockGetAnalytics.mockResolvedValue({ ok: true } as any)
     await GET(makeReq('prod-1', '0'), { params: Promise.resolve({ id: 'prod-1' }) })
-    expect(mockGetAnalytics).toHaveBeenCalledWith('prod-1', 1)
+    expect(mockGetAnalytics).toHaveBeenCalledWith('prod-1', 1, { money: true, stock: true }, null)
     await GET(makeReq('prod-1', '9999'), { params: Promise.resolve({ id: 'prod-1' }) })
-    expect(mockGetAnalytics).toHaveBeenCalledWith('prod-1', 365)
+    expect(mockGetAnalytics).toHaveBeenCalledWith('prod-1', 365, { money: true, stock: true }, null)
+  })
+
+  it('reads profit and stock only for who may see them, and follows the picked option', async () => {
+    mockAuth.mockResolvedValue(admin)
+    mockGetAnalytics.mockResolvedValue({ ok: true } as any)
+    mockHasScope.mockImplementation((_role: any, _scopes: any, scope: any) => scope === 'products:read')
+    await GET(makeReq('prod-1', '90', 'v2'), { params: Promise.resolve({ id: 'prod-1' }) })
+    expect(mockGetAnalytics).toHaveBeenCalledWith('prod-1', 90, { money: false, stock: false }, 'v2')
+    mockHasScope.mockImplementation((_role: any, _scopes: any, scope: any) => scope !== 'financial:read')
+    await GET(makeReq('prod-1', 'x'), { params: Promise.resolve({ id: 'prod-1' }) })
+    expect(mockGetAnalytics).toHaveBeenLastCalledWith('prod-1', 30, { money: false, stock: true }, null)
   })
 })
