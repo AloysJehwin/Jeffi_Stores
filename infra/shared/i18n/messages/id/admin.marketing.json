@@ -4009,7 +4009,7 @@
       "restored": "dipulihkan",
       "short": "kurang",
       "unmatched": "tidak cocok",
-      "none": "tidak ada"
+      "none": "tidak ada stok yang diambil"
     },
     "listings": {
       "lastPushErrors": "Pengiriman terakhir mengalami {errors} kesalahan dari {reasons} penyebab.",
@@ -4920,6 +4920,7 @@
   "channelProducts": {
     "stock": {
       "mode": {
+        "ownInProducts": "Validasi stok nonaktif: {channel} menampilkan angkanya sendiri. Ubah di tab Produk; pesanan di {channel} menguranginya.",
         "inventory": "Validasi stok aktif: stok tercantum mengikuti inventaris Anda.",
         "own": "Validasi stok nonaktif: {channel} menampilkan angkanya sendiri. Ketik di atas angka untuk mengubahnya; pesanan di {channel} menguranginya."
       },

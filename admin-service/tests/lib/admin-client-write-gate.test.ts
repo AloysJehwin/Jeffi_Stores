@@ -125,6 +125,8 @@ const ALLOWED_WITHOUT_CLIENT_GATE = new Set([
   'infra/shared/store-core/src/components/admin/channels/FieldMapEditor.tsx',
   // Its Add category upload renders only when FieldMapDialog passes canWrite (useCanWrite(<channel>:write)).
   'infra/shared/store-core/src/components/admin/channels/FieldMapRail.tsx',
+  // Listed stock: ChannelProducts makes it a field, with the bulk button and dialog, only under useCanWrite(<channel>:write).
+  'infra/shared/store-core/src/components/admin/channels/ListedStock.tsx',
   // Brand EAN sheet import: CatalogBarcodesPanel renders it only under useCanWrite('products:write').
   'infra/shared/store-core/src/components/admin/barcodes/SheetImport.tsx',
   // Meta Ads wizard ad step: CampaignWizard renders nothing without useCanWrite('meta_ads_campaigns'); its only POST is AI copy, behind the parent's canAi.

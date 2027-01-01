@@ -202,7 +202,7 @@ export default function InventoryPanel({ channel, byFile = false }: { channel: C
         }
       >
         <p className="mb-3 text-xs text-foreground-muted">
-          {own ? t('channelProducts.stock.mode.own', { channel: name }) : byFile ? t('marketplace.inventory.howFile') : t('marketplace.inventory.howPush', { channel: name })}
+          {own ? t('channelProducts.stock.mode.ownInProducts', { channel: name }) : byFile ? t('marketplace.inventory.howFile') : t('marketplace.inventory.howPush', { channel: name })}
         </p>
         {!byFile && !data.warehouse && <Banner ok={false}>{t('marketplace.inventory.addWarehouse', { channel: name })}</Banner>}
         <div className="mt-3">

@@ -4009,7 +4009,7 @@
       "restored": "zurückgebucht",
       "short": "zu wenig",
       "unmatched": "nicht zugeordnet",
-      "none": "keine"
+      "none": "kein Bestand entnommen"
     },
     "listings": {
       "lastPushErrors": "Bei der letzten Übertragung traten {errors} Fehler aus {reasons} Gründen auf.",
@@ -4920,6 +4920,7 @@
   "channelProducts": {
     "stock": {
       "mode": {
+        "ownInProducts": "Die Bestandsprüfung ist aus: {channel} zeigt eigene Zahlen. Sie ändern sie im Tab „Produkte“; Bestellungen auf {channel} verringern sie.",
         "inventory": "Die Bestandsprüfung ist an: Der gelistete Bestand folgt Ihrem Lagerbestand.",
         "own": "Die Bestandsprüfung ist aus: {channel} zeigt eigene Zahlen. Zum Ändern die Zahl überschreiben; Bestellungen auf {channel} verringern sie."
       },

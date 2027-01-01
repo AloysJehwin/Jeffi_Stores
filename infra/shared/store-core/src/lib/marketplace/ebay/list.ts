@@ -56,14 +56,14 @@ export async function listOnSite(client: EbayClient, productId: string, s: EbayS
   const free = new Map(planPush(await marketStockRows('ebay', ''), buffer).map(p => [p.row.sku.toLowerCase(), p.qty]))
   const input = productInput(chosen.map(u => ({ ...u, quantity: free.get(u.ourSku!.toLowerCase()) ?? ownOf(u) ?? desiredQuantity(u.quantity, 0, buffer) })), priced)
   const known = await skuRows()
-  const unitOf = new Map(chosen.map(u => [u.ourSku!, u]))
+  const bySku = new Map(chosen.map(u => [u.ourSku!, u]))
   try {
     const keep = async (row: SkuRow) => {
-      const u = unitOf.get(row.ourSku)
+      const u = bySku.get(row.ourSku)
       await saveOfferRows([{ ...row, productId, variantId: u?.variantId, subVariantId: u?.subVariantId, status: 'draft' }])
     }
     const r = await publishListing(client, input, s, known, keep)
-    await saveOfferRows(r.rows.map(row => ({ ...row, productId, variantId: unitOf.get(row.ourSku)?.variantId, subVariantId: unitOf.get(row.ourSku)?.subVariantId, listingId: r.listingId, status: 'listed' as const, issues: r.warnings })))
+    await saveOfferRows(r.rows.map(row => ({ ...row, productId, variantId: bySku.get(row.ourSku)?.variantId, subVariantId: bySku.get(row.ourSku)?.subVariantId, listingId: r.listingId, status: 'listed' as const, issues: r.warnings })))
     await saveListingRows(chosen.map(u => ({ productId, variantId: u.variantId, subVariantId: u.subVariantId, ourSku: u.ourSku!, listingId: r.listingId, price: u.price, issues: r.warnings })))
     return { listingId: r.listingId, warnings: r.warnings, refused: null }
   } catch (e) {
