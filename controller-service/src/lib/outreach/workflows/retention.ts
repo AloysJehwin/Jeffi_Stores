@@ -104,6 +104,7 @@ export async function cleanupWorkflowData(o: { force?: boolean; now?: Date } = {
     await db.query(`DELETE FROM workflow_events WHERE status IN ('delivered', 'expired') AND COALESCE(delivered_at, created_at) < now() - interval '7 days'`).catch(() => {})
     // Insights (WP4.2): the daily stats outlive the runs; they go after 400 days.
     await db.query(`DELETE FROM workflow_stats_daily WHERE day < (now() AT TIME ZONE 'Asia/Kolkata')::date - 400`).catch(() => {})
+    await import('../lost-calls').then(f => f.eraseLostCalls()).catch(e => console.error('[outreach] calls of erased contacts are still there:', (e as Error)?.message))
     await import('../reply-files').then(f => f.eraseLeftFiles()).catch(e => console.error('[outreach] files of erased contacts are still there:', (e as Error)?.message))
   } catch (e) {
     console.error('[workflow] cleanup failed', e)
