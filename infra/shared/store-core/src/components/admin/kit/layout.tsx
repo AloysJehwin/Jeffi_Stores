@@ -5,7 +5,7 @@ import { AttentionList, type AttentionItem } from './period'
 import { CopyValue } from './actions'
 import { CurrentPageIcon } from './page-icon'
 import { PageActionsTarget } from './core'
-import { headerActions, headerBack, headerH1, headerMedia, headerRow, headerText, headerTitle } from './header-layout'
+import { headerActions, headerBack, headerChoice, headerH1, headerMedia, headerRow, headerText, headerTitle } from './header-layout'
 import PageShare from '../share/PageShare'
 import { ownWay } from '@/components/ui/Ltr'
 import type { RecordRef } from '@/lib/team-hub/types'
@@ -19,6 +19,8 @@ export interface PageHeaderProps {
   back?: { href: string; label: string }
   badges?: ReactNode
   actions?: ReactNode
+  /** What the page shows, when it is picked for the whole page (a SegmentedControl): on the actions' line. */
+  choice?: ReactNode
   meta?: ReactNode
   /** Leading visual (logo, avatar) beside the title; defaults to the admin page's sidebar icon. */
   media?: ReactNode
@@ -37,7 +39,7 @@ export function BackLink({ href, label }: { href: string; label: string }) {
 
 /** Title, one-line description, optional back link, status badges and an action slot. On phones the badges are one
  * status line under the title (sideways when long) and the actions fold behind "…" beside the page's main one. */
-export function PageHeader({ title, description, back, badges, actions, meta, media, share }: PageHeaderProps) {
+export function PageHeader({ title, description, back, badges, actions, choice, meta, media, share }: PageHeaderProps) {
   return (
     <header className={headerRow}>
       {back && (
@@ -60,6 +62,7 @@ export function PageHeader({ title, description, back, badges, actions, meta, me
           {meta && <div className="mt-1 break-words text-xs text-foreground-muted">{meta}</div>}
         </div>
       </div>
+      {choice && <div className={headerChoice}>{choice}</div>}
       <PageActionsTarget className={headerActions(!!back)}>
         {actions}
         {share !== false && <PageShare title={share?.title ?? (typeof title === 'string' ? title : undefined)} record={share?.record} />}

@@ -7,7 +7,11 @@ export const headerRow = 'flex flex-wrap items-start justify-between gap-x-3 gap
 
 export const headerBack = 'flex min-h-8 min-w-0 basis-full items-center self-center'
 
-export const headerTitle = (_back?: boolean) => 'flex min-w-0 items-start gap-3 md:items-center max-md:flex-1'
+/** Takes the room the actions leave, so a long description wraps beside them; they go below it only when it is left less than 14rem. */
+export const headerTitle = (_back?: boolean) => 'flex min-w-0 flex-1 items-start gap-3 md:basis-56 md:items-center'
+
+/** What the page shows, beside the actions; on phones a line of its own below the title. */
+export const headerChoice = 'min-w-0 max-w-full shrink-0 max-md:order-last max-md:basis-full'
 
 /** The block beside the icon: on phones at least the control height, its first line level with the buttons. */
 export const headerText = 'min-w-0 flex-1 max-md:min-h-control max-md:py-0.5'
