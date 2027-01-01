@@ -1,5 +1,10 @@
 import 'server-only'
 import { resolve4 } from 'node:dns/promises'
+import { list } from '@/lib/k8s/client'
+import { isReady, checkNodeLaunch, releaseImages } from '@/lib/k8s/tenant-compute'
+import { getCentralRazorpay } from '@/lib/payments/razorpay'
+import { centralDelhivery } from '@/lib/integrations/central'
+import { verifyDelhiveryToken } from '@/lib/shipping/delhivery'
 import { cronRootDomain as rootDomain } from '@controller/lib/cron/targets'
 
 // "Can a new store be set up now?": what the provisioning steps need, asked for without building, changing or paying
@@ -29,21 +34,17 @@ const RUN: Record<SetupCheckId, () => Promise<string>> = {
     return 'aws, k8s'
   },
   async cluster() {
-    const { list } = await import('@/lib/k8s/client')
     const nodes: any[] = await list<any>('Node')
-    const { isReady } = await import('@/lib/k8s/tenant-compute')
     const down = nodes.filter(n => !isReady(n)).map(n => n.metadata?.name)
     if (!nodes.length) throw new Error('the cluster lists no servers')
     if (down.length) throw new Error(`not ready: ${down.join(', ')}`)
     return nodes.map(n => n.metadata?.name).join(', ')
   },
   async server() {
-    const { checkNodeLaunch } = await import('@/lib/k8s/tenant-compute')
     const r = await checkNodeLaunch()
     return [r.imageId, r.securityGroupId, r.iamProfile].join(', ')
   },
   async images() {
-    const { releaseImages } = await import('@/lib/k8s/tenant-compute')
     const images = await releaseImages()
     const missing = (['storefront', 'admin', 'business', 'messaging', 'documents'] as const).filter(k => !images[k])
     if (missing.length) throw new Error(`no released image for ${missing.join(', ')}`)
@@ -53,7 +54,6 @@ const RUN: Record<SetupCheckId, () => Promise<string>> = {
     // Every server that takes web traffic serves every store: the wildcard may point at any of them.
     const ingress = (process.env.CLUSTER_INGRESS_IP || '').trim()
     if (!ingress) throw new Error('CLUSTER_INGRESS_IP is not set')
-    const { list } = await import('@/lib/k8s/client')
     const nodes = await list<any>('Node').catch(() => [] as any[])
     const ours = new Map<string, string>([[ingress, 'CLUSTER_INGRESS_IP']])
     for (const n of nodes) for (const a of n.status?.addresses ?? []) if (a.type === 'ExternalIP') ours.set(a.address, n.metadata?.name)
@@ -63,20 +63,16 @@ const RUN: Record<SetupCheckId, () => Promise<string>> = {
     return `*.${rootDomain()} → ${got.map(ip => `${ip} (${ours.get(ip)})`).join(', ')}`
   },
   async payments() {
-    const { getCentralRazorpay } = await import('@/lib/payments/razorpay')
     await ((await getCentralRazorpay()) as any).payments.all({ count: 1 })
     return 'Razorpay'
   },
   async payouts() {
-    const { getCentralRazorpay } = await import('@/lib/payments/razorpay')
     await ((await getCentralRazorpay()) as any).transfers.all({ count: 1 })
     return 'Razorpay Route'
   },
   async courier() {
-    const { centralDelhivery } = await import('@/lib/integrations/central')
     const account = await centralDelhivery()
     if (!account) throw new Error('DELHIVERY_API_KEY is not set: only a store with its own courier account can ship')
-    const { verifyDelhiveryToken } = await import('@/lib/shipping/delhivery')
     const r = await verifyDelhiveryToken(account.token)
     if (r !== 'valid') throw new Error(r === 'invalid' ? 'Delhivery refused our key' : 'Delhivery did not answer')
     return 'Delhivery'

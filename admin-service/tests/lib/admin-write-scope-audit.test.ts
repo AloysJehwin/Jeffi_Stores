@@ -105,6 +105,8 @@ const ALLOWED_WITHOUT_WRITE_SCOPE = new Set([
   'ecom/[tenantId]/dns/resync',
   // Settle a tenant's captured-but-unsettled payments — platform-admin only (isPlatformAdmin).
   'ecom/[tenantId]/reconcile-settlements',
+  // Set up a tenant's Razorpay payout account again — platform-admin only (isPlatformAdmin).
+  'ecom/[tenantId]/payout-account',
   // Platform-admin shipping-wallet controls (admin.jeffistores.in): manual credit + Delhivery
   // billing reconcile — gated on isPlatformAdmin, stronger than any tenant :write scope.
   'ecom/[tenantId]/wallet',
