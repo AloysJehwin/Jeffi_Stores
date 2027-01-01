@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { ChartCard } from '@/components/admin/kit'
-import { GRANULARITIES, aggregate, fmtLabel, granularityFor, type Granularity, type TrafficRow } from './analytics'
+import { GRANULARITIES, aggregate, busy, fmtLabel, granularityFor, type Granularity, type TrafficRow } from './analytics'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import type { Period } from '@/lib/overview/period'
 
@@ -22,9 +22,9 @@ export function TrafficCard({ series, period }: { series: TrafficRow[]; period?:
   const [showZeros, setShowZeros] = useState(false)
 
   const aggregated = aggregate(series, granularity)
-  const total = (r: TrafficRow) => r.views + r.carts + r.orders
-  const hasZeros = aggregated.some(r => total(r) === 0)
-  const displayed = showZeros ? aggregated : aggregated.filter(r => total(r) > 0)
+  const active = busy(aggregated)
+  const hasZeros = active.length < aggregated.length
+  const displayed = showZeros ? aggregated : active
   const max = { views: Math.max(...displayed.map(d => d.views), 1), carts: Math.max(...displayed.map(d => d.carts), 1), orders: Math.max(...displayed.map(d => d.orders), 1) }
   // i18n-keys: admin.commerce.products.analytics.showAll.*
   const showAll = t(`products.analytics.showAll.${granularity}`, { count: aggregated.length })
@@ -61,7 +61,8 @@ export function TrafficCard({ series, period }: { series: TrafficRow[]; period?:
           )}
         </p>
       ) : (
-        <div className="space-y-3">
+        // A long list scrolls in the card, so that the page keeps its shape.
+        <div className="space-y-3 md:max-h-[38rem] md:overflow-y-auto">
           {displayed.map(d => (
             <div key={d.date} className="flex items-center gap-3 text-xs">
               <span className={`shrink-0 text-foreground-muted ${granularity === 'weekly' ? 'w-32' : 'w-20'}`}>{fmtLabel(d.date, granularity, locale)}</span>

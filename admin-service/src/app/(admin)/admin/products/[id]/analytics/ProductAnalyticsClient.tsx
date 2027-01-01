@@ -11,7 +11,7 @@ import { PricePart } from './_components/PricePart'
 import { TrafficCard } from './_components/TrafficCard'
 import { BuyerRow, ReferrerRow, VariantTable } from './_components/rows'
 import { useProductAnalytics } from './_components/useProductAnalytics'
-import { granularityFor, type AnalyticsData } from './_components/analytics'
+import { aggregate, busy, granularityFor, type AnalyticsData } from './_components/analytics'
 
 export default function ProductAnalyticsClient({ productId, initial }: { productId: string; initial: AnalyticsData }) {
   const t = useTranslations('admin.commerce')
@@ -19,9 +19,9 @@ export default function ProductAnalyticsClient({ productId, initial }: { product
   // Changed cards follow the picked days (not the product).
   const cardPeriod = useDaysPeriod(days)
 
-  // How long the list of days beside them is decides where these cards stand, so that both columns are about as high.
-  const short = data.days <= 7
-  const long = data.days > 14 && granularityFor(data.days) === 'daily'
+  // How long the traffic list is decides where these cards stand, so that both columns are about as high.
+  const trafficRows = busy(aggregate(data.timeSeries, granularityFor(data.timeSeries.length))).length
+  const short = trafficRows <= 10
   const referrers = (
     <PreviewCard
       title={t('products.analytics.topReferrers')}
@@ -84,7 +84,7 @@ export default function ProductAnalyticsClient({ productId, initial }: { product
           <PreviewCard
             title={t('products.analytics.recentBuyers')}
             rows={data.recentBuyers}
-            shown={long ? 10 : undefined}
+            shown={trafficRows <= 6 ? 3 : undefined}
             empty={t('products.analytics.noBuyers')}
             summary={t('products.analytics.ordersSummary', { count: data.recentBuyers.length, days })}
             preview={(rows, more) => (
