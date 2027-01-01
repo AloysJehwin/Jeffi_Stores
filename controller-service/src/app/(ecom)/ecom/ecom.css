@@ -1,43 +1,43 @@
-/* ── ecom.jeffistores.in: "Sandal & burgundy" — sandalwood surfaces, wine ink, burgundy accent, antique-gold thread. Light only. ──
+/* ── ecom.jeffistores.in: "Sandal & burgundy" — sand pages, cream cards, burgundy accent, sandal thread. Light only. ──
    .ecom-scope is the root of the ecom layout, so every page on the host inherits these tokens.
    The accent-* remaps below turn the app's green accent utilities into burgundy without touching component code.
    The --org-terracotta / peach / apricot names are kept as aliases (burgundy / rose / gold) so older markup follows. */
 .ecom-scope {
-  --color-surface: #f6eee0;
-  --color-surface-elevated: #fffaf2;
-  --color-surface-secondary: #eedfc5;
-  --color-foreground: #241418;
-  --color-foreground-secondary: #5d4548;
-  --color-foreground-muted: #74605c;
-  --color-border: #e6d5b9;
-  --color-border-secondary: #d3bc97;
-  --primary-500: #7b1e3a;
-  --primary-600: #5e1429;
-  --accent-500: #7b1e3a;
-  --accent-600: #5e1429;
+  --color-surface: #f5e4cb;
+  --color-surface-elevated: #fbf2e3;
+  --color-surface-secondary: #ecd9be;
+  --color-foreground: #300e11;
+  --color-foreground-secondary: #5a3a35;
+  --color-foreground-muted: #6b4c45;
+  --color-border: #dfc6a6;
+  --color-border-secondary: #cbab88;
+  --primary-500: #73172a;
+  --primary-600: #5a0f1f;
+  --accent-500: #73172a;
+  --accent-600: #5a0f1f;
 
-  --org-burgundy: #7b1e3a;
-  --org-burgundy-deep: #5e1429;
-  --org-burgundy-bright: #9b2d4f;
-  --org-rose: #f5e1df;
-  --org-rose-deep: #e9c4c6;
-  --org-gold: #c9a24e;
-  --org-gold-soft: #f2e4c4;
-  --org-gold-deep: #8b6a2b;
+  --org-burgundy: #73172a;
+  --org-burgundy-deep: #5a0f1f;
+  --org-burgundy-bright: #8f2e3d;
+  --org-rose: #f0d6c6;
+  --org-rose-deep: #e3bfae;
+  --org-gold: #d3a877;
+  --org-gold-soft: #f0dcbd;
+  --org-gold-deep: #77502a;
 
-  --org-sand: #ecdcbf;
-  --org-sand-deep: #e0cba6;
+  --org-sand: #ead2b1;
+  --org-sand-deep: #dcbd94;
   --org-peach: var(--org-rose);
   --org-apricot: var(--org-gold);
   --org-sage: #e6e6cf;
-  --org-sage-deep: #5e6e42;
+  --org-sage-deep: #55653b;
   --org-terracotta: var(--org-burgundy);
   --org-terracotta-deep: var(--org-burgundy-deep);
-  --org-brown: #6e2a2f;
-  --org-band: #2a1016;
-  --org-band-text: #f3e4cc;
-  --org-frame: #f9f2e6;
-  --org-chrome: #f2e6d0;
+  --org-brown: #461119;
+  --org-band: #3a0a12;
+  --org-band-text: #f5e4cb;
+  --org-frame: #fbf2e3;
+  --org-chrome: #ecd9be;
 
   /* selection vocabulary: selected = ink, current = sand-deep + burgundy bar, hover = sand */
   --sel-bg: var(--color-foreground);
@@ -45,7 +45,7 @@
   --cur-bg: var(--org-sand-deep);
   --cur-bar: var(--org-terracotta);
   --hover-bg: var(--org-sand);
-  --focus-halo: 0 0 0 3px rgb(123 30 58 / 0.22);
+  --focus-halo: 0 0 0 3px rgb(115 23 42 / 0.22);
   /* the one field height: AdminSelect's trigger, so typed fields, selects and date pickers line up */
   --ecom-control-h: theme('height.control');
 
@@ -63,7 +63,7 @@
   --chart-4: #c98b93;
   --chart-5: var(--org-band);
   --chart-6: var(--org-terracotta-deep);
-  --chart-7: #b08d57;
+  --chart-7: #b0825a;
   --chart-8: #9aa88a;
   --chart-9: var(--org-sand-deep);
   --chart-10: var(--color-foreground-muted);
@@ -73,12 +73,18 @@
 
   background-color: var(--color-surface);
   color: var(--color-foreground);
+  font-family: var(--font-ecom-sans, ui-sans-serif), var(--font-script, ui-sans-serif), system-ui, sans-serif;
 }
 
 .ecom-scope .font-display {
   font-family: var(--font-display), Georgia, serif;
   font-variation-settings: 'SOFT' 100, 'WONK' 0;
 }
+/* Headlines are set in a medium serif; button words in the text face. */
+.ecom-scope .font-display.font-black { font-weight: 500; }
+.ecom-scope :is(a, button).font-display.font-bold { font-family: inherit; font-weight: 600; }
+.ecom-italic:lang(en), .ecom-italic:lang(es), .ecom-italic:lang(pt), .ecom-italic:lang(fr), .ecom-italic:lang(de), .ecom-italic:lang(id) { font-family: var(--font-display-italic), var(--font-display), Georgia, serif; font-style: italic; }
+.ecom-scope .ecom-bare:focus { border-color: transparent; box-shadow: none; }
 
 /* Organic utilities */
 .org-sand { background-color: var(--org-sand); }
@@ -160,7 +166,7 @@
 .ecom-scope .from-accent-600,
 .ecom-scope .from-primary-500 {
   --tw-gradient-from: var(--org-terracotta) var(--tw-gradient-from-position) !important;
-  --tw-gradient-to: rgb(123 30 58 / 0) var(--tw-gradient-to-position) !important;
+  --tw-gradient-to: rgb(115 23 42 / 0) var(--tw-gradient-to-position) !important;
   --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
 }
 .ecom-scope .to-accent-500 { --tw-gradient-to: var(--org-terracotta-deep) var(--tw-gradient-to-position) !important; }
@@ -224,7 +230,7 @@ html:has(.ecom-scope) body {
 
 /* ── Motion: one vocabulary for the whole host. Everything stops under prefers-reduced-motion. ──
    .ecom-zari       the antique-gold thread: a hairline with a slow shimmer (section dividers, card tops)
-   .ecom-float      decorative shapes drifting a few pixels
+   .ecom-float      a product sample drifting a few pixels (no shapes in the background)
    .ecom-marquee    a track that scrolls forever (put the content in twice; pauses on hover)
    .ecom-shimmer    loading placeholders
    .ecom-live-dot   a soft pulse for "live" / "running" markers
@@ -256,7 +262,7 @@ html:has(.ecom-scope) body {
   background-size: 200% 100%;
   animation: ecom-shimmer 1.6s ease-in-out infinite;
 }
-@keyframes ecom-live { 0% { box-shadow: 0 0 0 0 rgb(123 30 58 / 0.45); } 70% { box-shadow: 0 0 0 8px rgb(123 30 58 / 0); } 100% { box-shadow: 0 0 0 0 rgb(123 30 58 / 0); } }
+@keyframes ecom-live { 0% { box-shadow: 0 0 0 0 rgb(115 23 42 / 0.45); } 70% { box-shadow: 0 0 0 8px rgb(115 23 42 / 0); } 100% { box-shadow: 0 0 0 0 rgb(115 23 42 / 0); } }
 .ecom-live-dot { display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 9999px; background-color: var(--org-burgundy); animation: ecom-live 2s ease-out infinite; }
 .ecom-lift { transition: transform .25s cubic-bezier(.2, .7, .2, 1), box-shadow .25s cubic-bezier(.2, .7, .2, 1); }
 .ecom-lift:hover { transform: translateY(-3px); box-shadow: 0 18px 40px -22px rgba(42, 16, 22, 0.35); }

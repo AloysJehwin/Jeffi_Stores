@@ -9,7 +9,7 @@ export async function generateMetadata() {
   return ecomMetadata({ path: '/signup', title: t('auth.signUpTitle'), noindex: true })
 }
 
-export default async function EcomSignUpPage({ searchParams }: { searchParams: Promise<{ plan?: string; interval?: string; next?: string; service?: string; name?: string }> }) {
-  const { plan, interval, next, service, name } = await searchParams
-  return <AuthSplit mode="signup" plan={plan} interval={interval} next={next} service={service} name={name} />
+export default async function EcomSignUpPage({ searchParams }: { searchParams: Promise<{ plan?: string; interval?: string; next?: string; service?: string; name?: string; about?: string }> }) {
+  const { plan, interval, next, service, name, about } = await searchParams
+  return <AuthSplit mode="signup" plan={plan} interval={interval} next={next} service={service} name={name} about={about} />
 }

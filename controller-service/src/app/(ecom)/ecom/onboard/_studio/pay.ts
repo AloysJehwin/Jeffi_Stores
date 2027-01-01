@@ -62,7 +62,7 @@ export async function payForDesign(kind: DesignKind, opts: { pay: DesignQuote['p
       order_id: o.orderId,
       name: 'Jeffi Commerce',
       description: opts.description,
-      theme: { color: '#7b1e3a' },
+      theme: { color: '#73172a' },
       // A bank transfer lands later; the build starts with the payment.
       config: opts.pay === 'card' ? cardDisplayConfig() : razorpayDisplayConfig({ hideUpi: false, hideBankTransfer: true }),
       handler: (p: RazorpayPaid) => res(p),

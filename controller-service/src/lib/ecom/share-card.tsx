@@ -7,7 +7,7 @@ import { assetPath } from '@/lib/shared/paths'
 
 export const SHARE_SIZE = { width: 1200, height: 630 }
 
-const BURGUNDY = '#7b1e3a'
+const BURGUNDY = '#73172a'
 const BURGUNDY_DEEP = '#4a0f20'
 const GOLD = '#c9a24e'
 const CREAM = '#fbf5ea'
