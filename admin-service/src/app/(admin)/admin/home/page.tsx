@@ -9,7 +9,7 @@ import { homeAuth } from '@/lib/admin/home/auth'
 import { dayPeriod } from '@/lib/admin/home/brief'
 import { loadHomeSnapshot, type Say } from '@/lib/admin/home/snapshot'
 import { getStoreRegion } from '@/lib/region/store-region-server'
-import { resolveTenant } from '@/lib/tenancy/tenant-context'
+import { FLAGSHIP_TENANT_ID, resolveTenant } from '@/lib/tenancy/tenant-context'
 import { refreshHome } from './actions'
 
 export const dynamic = 'force-dynamic'
@@ -21,7 +21,7 @@ const ASSISTANT = 'agent:write'
 async function assistantOffer(role: string, locked: string[] | undefined) {
   if (!isPlatformOwner(role) || !isPlanLocked(locked, ASSISTANT)) return null
   const tenant = await resolveTenant().catch(() => null)
-  const gate = tenant ? await planGate(tenant.tenantId, ASSISTANT).catch(() => null) : null
+  const gate = await planGate(tenant?.tenantId ?? FLAGSHIP_TENANT_ID, ASSISTANT).catch(() => null)
   return { planName: humanisePlan(gate?.upgradeRequired), href: planUpgradeUrl(ecomOrigin(), tenant?.slug) }
 }
 

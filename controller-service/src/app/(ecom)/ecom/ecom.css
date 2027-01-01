@@ -85,6 +85,8 @@
 .ecom-scope :is(a, button).font-display.font-bold { font-family: inherit; font-weight: 600; }
 .ecom-italic:lang(en), .ecom-italic:lang(es), .ecom-italic:lang(pt), .ecom-italic:lang(fr), .ecom-italic:lang(de), .ecom-italic:lang(id) { font-family: var(--font-display-italic), var(--font-display), Georgia, serif; font-style: italic; }
 .ecom-scope .ecom-bare:focus { border-color: transparent; box-shadow: none; }
+/* The box around it shows the focus (.ecom-field:focus-within). */
+.ecom-scope .ecom-bare:focus-visible { outline: none !important; box-shadow: none; }
 
 /* Organic utilities */
 .org-sand { background-color: var(--org-sand); }

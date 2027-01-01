@@ -1,4 +1,3 @@
 controller-service/src/app/(ecom)/ecom/_demo/DemoVideos.tsx 1
-controller-service/src/app/(ecom)/ecom/apps/HeroArt.tsx 8
 controller-service/src/app/(ecom)/ecom/dashboard/documents/DocumentsHero.tsx 4
 controller-service/src/app/(studio)/_preview/ThemedSample.tsx 1

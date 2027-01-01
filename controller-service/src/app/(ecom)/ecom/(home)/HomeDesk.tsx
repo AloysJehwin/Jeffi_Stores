@@ -88,7 +88,7 @@ export default function HomeDesk({ facts, from, abroad, faqs }: { facts: string;
           <Display as="h1" className="text-4xl sm:text-6xl">
             {t('site.home.heroLine1')} <span className="ecom-accent-text ecom-italic block">{t('site.home.heroLine2')}</span>
           </Display>
-          <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-foreground-secondary sm:text-lg">{t('site.home.heroBody')}</p>
+          <p className="mx-auto mt-4 max-w-2xl text-balance text-base leading-relaxed text-foreground-secondary sm:text-lg">{t('site.home.heroBody')}</p>
         </div>
 
         {/* A plain GET form, so it works before the page's script has loaded. */}
@@ -155,7 +155,7 @@ export default function HomeDesk({ facts, from, abroad, faqs }: { facts: string;
               <label htmlFor="desk-shop" className="mb-1.5 block text-sm font-semibold text-foreground">
                 {t('site.home.v3.start.label')}
               </label>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2 md:[--ecom-control-h:2.75rem]">
                 <input
                   id="desk-shop"
                   value={shop}
@@ -240,12 +240,14 @@ function OrderFlow() {
 /** The page's own answers to what was asked. */
 function Answer({ question, found, onStart }: { question: string; found: QA[]; onStart: () => void }) {
   const t = useTranslations('controller.ecom')
+  // A suggestion is a question's own words: its heading says it already.
+  const own = found[0]?.q === question
   return (
     <div role="status" className="mx-auto mt-6 max-w-3xl rounded-3xl border border-border-default bg-surface-elevated p-4 text-start sm:p-5">
-      <p dir="auto" className="break-words text-sm font-semibold text-foreground-secondary">{question}</p>
+      {!own && <p dir="auto" className="break-words text-sm font-semibold text-foreground-secondary">{question}</p>}
       {found.length ? (
-        found.map(f => (
-          <div key={f.q} className="mt-3">
+        found.map((f, i) => (
+          <div key={f.q} className={own && !i ? '' : 'mt-3'}>
             <p className="font-display text-lg font-black text-foreground">{f.q}</p>
             <p className="mt-1 text-sm leading-relaxed text-foreground-secondary">{f.a}</p>
           </div>
