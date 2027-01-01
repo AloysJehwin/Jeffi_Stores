@@ -1,5 +1,8 @@
 [
-  {"name": "d31-list-product-desk-1280", "path": "/products/00000000-0000-4000-9000-000000001201/view", "do": [{"wait": 4000}, {"tap": "Edit"}, {"wait": 900}, {"tap": "Create Draft & Edit"}, {"wait": 9000}, {"tap": "Pricing & stock"}, {"wait": 1500}, {"to": "css=[data-anchor=\"field\"]:has-text(\"Smallest order (MOQ)\")"}, {"wait": 500}, {"shot": "suppliers"}]},
-  {"name": "d31-list-variant-desk-1280", "path": "/products/00000000-0000-4000-9000-000000001203/view", "do": [{"wait": 4000}, {"tap": "Edit"}, {"wait": 900}, {"tap": "Create Draft & Edit"}, {"wait": 9000}, {"tap": "Variants"}, {"wait": 1500}, {"to": "css=[data-anchor=\"field\"]:has-text(\"Smallest order (MOQ)\")"}, {"wait": 500}, {"shot": "suppliers"}]},
-  {"name": "d31-list-subvariant-desk-1280", "path": "/products/00000000-0000-4000-9000-000000001206/view", "do": [{"wait": 4000}, {"tap": "Edit"}, {"wait": 900}, {"tap": "Create Draft & Edit"}, {"wait": 9000}, {"tap": "Sub-variants"}, {"wait": 2500}, {"to": "css=[data-anchor=\"field\"]:has-text(\"Smallest order (MOQ)\")"}, {"wait": 500}, {"shot": "suppliers"}]}
+  {"name": "j01-analysis", "path": "/products/00000000-0000-4000-9000-000000001301/analytics", "do": [{"wait": 5000}, {"shot": "top"}, {"tap": "90 days"}, {"wait": 4000}, {"shot": "90-days"}]},
+  {"name": "j01-analysis-desk-1280", "path": "/products/00000000-0000-4000-9000-000000001301/analytics", "do": [{"wait": 5000}, {"shot": "top"}, {"tap": "90 days"}, {"wait": 4000}, {"shot": "90-days"}]},
+  {"name": "j01-analysis-options-desk-1280", "path": "/products/00000000-0000-4000-9000-000000001302/analytics", "do": [{"wait": 5000}, {"shot": "options"}]},
+  {"name": "j01-analysis-options", "path": "/products/00000000-0000-4000-9000-000000001302/analytics", "do": [{"wait": 5000}, {"shot": "options"}]},
+  {"name": "j01-analysis-empty", "path": "/products/00000000-0000-4000-9000-000000001206/analytics", "do": [{"wait": 5000}, {"shot": "empty"}]},
+  {"name": "j01-prices-desk-1280", "path": "/products/00000000-0000-4000-9000-000000001301/view", "do": [{"wait": 4000}, {"tap": "Edit"}, {"wait": 900}, {"tap": "Create Draft & Edit"}, {"wait": 9000}, {"tap": "Pricing & stock"}, {"wait": 2500}, {"to": "css=h3:has-text(\"Price history\")"}, {"wait": 500}, {"shot": "history"}, {"tap": "All changes"}, {"wait": 700}, {"shot": "changes"}]}
 ]
