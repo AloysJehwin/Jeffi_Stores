@@ -103,8 +103,12 @@ export interface DialogProps {
 }
 
 // Portals land on <body>, outside the ecom layout's `.ecom-scope`, whose CSS restyles the accent
-// classes; carry the scope so a dialog on the ecom host looks like the page that opened it.
-const portalScope = () => (document.querySelector('.ecom-scope') ? ' ecom-scope' : '')
+// classes; carry the scope, and the classes its fonts come with, so a dialog on the ecom host looks like the page that
+// opened it.
+const portalScope = () => {
+  const scope = document.querySelector('.ecom-scope')
+  return scope ? ['', 'ecom-scope', ...[...scope.classList].filter(c => c.includes('variable'))].join(' ') : ''
+}
 const portalStyle = { backgroundColor: 'transparent' } // .ecom-scope paints a surface; the backdrop child does the dimming
 /** A phone's keyboard open over a field of the sheet: the sheet ends where the keyboard begins. */
 const overStyle = (fit: KeyboardFit | null) => (fit ? { ...portalStyle, bottom: fit.bottom } : portalStyle)

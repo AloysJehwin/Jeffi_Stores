@@ -86,6 +86,9 @@ export interface TenantKyc {
   business_name: string | null
   business_type: string | null
   business_address: string | null
+  /** The address in parts, since the KYB questions; business_address joins them. */
+  address_line?: string | null
+  address_city?: string | null
   product_categories: string | null
   mobile: string | null
   logo_s3_key: string | null

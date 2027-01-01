@@ -85,6 +85,7 @@ const ALLOWED_WITHOUT_CLIENT_GATE = new Set([
   // DNS re-sync for a tenant: platform-admin only (isPlatformAdmin), same as the sibling toggles.
   'controller-service/src/components/admin/ecom/detail/DnsResyncButton.tsx',
   'controller-service/src/components/admin/ecom/detail/ReconcileButton.tsx',
+  'controller-service/src/components/admin/ecom/detail/PayoutSetupButton.tsx',
   'controller-service/src/components/admin/ecom/detail/CertsTable.tsx',
   'controller-service/src/components/admin/ecom/detail/WalletCredit.tsx',
   'controller-service/src/components/admin/ecom/tabs/ShipmentCorrection.tsx',

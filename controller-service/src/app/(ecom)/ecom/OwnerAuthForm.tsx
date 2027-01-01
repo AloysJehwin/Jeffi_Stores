@@ -173,7 +173,7 @@ export default function OwnerAuthForm({
   }
 
   return (
-    <div className="w-full max-w-sm mx-auto">
+    <div className="w-full max-w-sm mx-auto md:[--ecom-control-h:2.75rem]">
       {!framed && (
         <>
           <h1 className="font-display font-black text-3xl sm:text-4xl text-foreground text-center sm:text-start">

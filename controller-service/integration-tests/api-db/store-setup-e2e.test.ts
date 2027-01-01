@@ -69,11 +69,12 @@ describe.skipIf(!API_DB_ENABLED)('a store from sign-up to open', { timeout: 120_
   const made: { owners: string[]; tenants: string[]; databases: string[] } = { owners: [], tenants: [], databases: [] }
   let cp: Pool
   let plan = false
+  let prices: string[] = []
   const courier = vi.fn(async (..._a: unknown[]) => new Response(JSON.stringify({ success: true }), { status: 200 }))
 
   beforeAll(async () => {
     requireTestDb()
-    Object.assign(process.env, { PROVISIONING_COMPUTE: 'k8s', CLUSTER_INGRESS_IP: '198.51.100.7', DELHIVERY_API_KEY: 'made-up', INTL_SIGNUPS_ENABLED: 'true' })
+    Object.assign(process.env, { PROVISIONING_COMPUTE: 'k8s', CLUSTER_INGRESS_IP: '198.51.100.7', DELHIVERY_API_KEY: 'made-up', INTL_SIGNUPS_ENABLED: 'true', SOCIAL_TOKEN_ENC_KEY: Buffer.alloc(32, 7).toString('base64') })
     delete process.env.PROVISIONING_PROVIDER
     vi.stubGlobal('fetch', async (url: unknown, init: unknown) => {
       if (String(url).startsWith('https://track.delhivery.com/')) return courier(url, init)
@@ -81,23 +82,35 @@ describe.skipIf(!API_DB_ENABLED)('a store from sign-up to open', { timeout: 120_
     })
     cp = (await import('@/lib/tenant-registry')).controlPlanePool()
     if (!(await cp.query(`SELECT 1 FROM plans WHERE slug = 'basic'`)).rowCount) {
-      await cp.query(`INSERT INTO plans (slug, name, tier, product, is_active, monthly_price_inr) VALUES ('basic', 'Basic', 1, 'store', true, 0)`)
+      await cp.query(
+        `INSERT INTO plans (slug, name, tier, product, is_active, monthly_price_inr, infra_margin, rds_margin, min_preset, default_preset, min_placement)
+         VALUES ('basic', 'Basic', 2, 'store', true, 0, 0.2, 0.2, 'basic', 'basic', 'dedicated')`
+      )
       plan = true
     }
+    // Basic has no fee of its own: its price is its server's.
+    prices = (
+      await cp.query(
+        `INSERT INTO compute_prices (code, kind, label, vcpu, memory_mib, usd_hourly, usd_gb_month, sellable, sort)
+         VALUES ('ec2:t4g.small', 'ec2', 't4g.small', 2, 2048, 0.0168, NULL, true, 1), ('ebs:gp3', 'ebs', 'Disk', NULL, NULL, NULL, 0.08, true, 2)
+         ON CONFLICT DO NOTHING RETURNING code`
+      )
+    ).rows.map(r => r.code)
   })
 
   afterAll(async () => {
     vi.unstubAllGlobals()
-    for (const k of ['PROVISIONING_COMPUTE', 'CLUSTER_INGRESS_IP', 'DELHIVERY_API_KEY', 'INTL_SIGNUPS_ENABLED']) delete process.env[k]
+    for (const k of ['PROVISIONING_COMPUTE', 'CLUSTER_INGRESS_IP', 'DELHIVERY_API_KEY', 'INTL_SIGNUPS_ENABLED', 'SOCIAL_TOKEN_ENC_KEY']) delete process.env[k]
     for (const d of made.databases) await cp.query(`DROP DATABASE IF EXISTS "${d}" WITH (FORCE)`).catch(() => {})
     await cp.query(`DELETE FROM tenants WHERE id = ANY($1::uuid[])`, [made.tenants]).catch(() => {})
     await cp.query(`DELETE FROM owners WHERE id = ANY($1::uuid[])`, [made.owners]).catch(() => {})
+    await cp.query(`DELETE FROM compute_prices WHERE code = ANY($1)`, [prices]).catch(() => {})
     if (plan) await cp.query(`DELETE FROM plans WHERE slug = 'basic'`).catch(() => {})
     await endPool()
   })
 
   /** Applies, is approved with the payment waived, and is built. What the store's own database then holds. */
-  async function open(kind: 'in' | 'de', application: (slug: string, owner: string) => object) {
+  async function open(kind: 'in' | 'de' | 'own', application: (slug: string, owner: string) => object) {
     const slug = `e2e-${kind}-${tag}`.toLowerCase().replace(/[^a-z0-9-]/g, '')
     const { sid, owner } = await makeOwnerSession(await import('@/lib/auth/owner-session'), `${slug}@jeffi.test`, 'E2E Owner')
     made.owners.push(owner.id)
@@ -120,6 +133,9 @@ describe.skipIf(!API_DB_ENABLED)('a store from sign-up to open', { timeout: 120_
       const r = await reviewDoc(await apiRequest('POST', `http://localhost/api/admin/ecom/kyc/${id}/doc/${d.id}/review`, { body: { decision: 'approved' } }), { params: Promise.resolve({ tenantId: id, docId: d.id }) })
       expect([d.doc_type, r.status]).toEqual([d.doc_type, 200])
     }
+
+    // Approving with the payment required charges this; without a price it can't.
+    const price = Number((await cp.query(`SELECT price_inr_month AS p FROM tenant_compute WHERE tenant_id = $1`, [id])).rows[0]?.p)
 
     const { POST: approve } = await import('@controller/app/api/(admin)/admin/ecom/kyc/[tenantId]/approve/route')
     const approved = await approve(await apiRequest('POST', `http://localhost/api/admin/ecom/kyc/${id}/approve`, { body: { paymentRequired: false } }), { params: Promise.resolve({ tenantId: id }) })
@@ -161,7 +177,7 @@ describe.skipIf(!API_DB_ENABLED)('a store from sign-up to open', { timeout: 120_
       const settings = Object.fromEntries((await own.query(`SELECT key, value FROM site_settings`)).rows.map(r => [r.key, r.value]))
       const warehouses = (await own.query(`SELECT name, pincode, country, is_default FROM warehouses`)).rows
       const pickups = (await own.query(`SELECT name FROM delhivery_pickup_locations WHERE active`)).rows.map(r => r.name)
-      return { slug, review, tenant: (await reg.getTenant(id))!, resources: job.created_resources, settings, warehouses, pickups }
+      return { slug, price, review, tenant: (await reg.getTenant(id))!, resources: job.created_resources, settings, warehouses, pickups }
     } finally {
       await own.end()
     }
@@ -170,13 +186,35 @@ describe.skipIf(!API_DB_ENABLED)('a store from sign-up to open', { timeout: 120_
   it('in India: open, paid out through Route, with its courier pickup, warehouse and settings', async () => {
     const s = await open('in', INDIA)
     expect(s.tenant.status).toBe('active')
+    expect(s.price).toBeGreaterThan(0)
     expect(s.review).toMatchObject({ gst_number: '27AAPFU0939F1ZV', pan: 'AAPFU0939F', docs: ['gst_cert', 'pan_card'] })
     expect(s.tenant.razorpay_linked_account_id).toBe('acc_e2e')
+    expect(route.createLinkedAccount).toHaveBeenCalledWith(expect.objectContaining({ streetAddress: '1 MG Road', city: 'Mumbai', postalCode: '400001', ownerPhone: expect.stringContaining('9876543210') }))
     expect(route.configureRouteSettlement).toHaveBeenCalledWith('acc_e2e', expect.objectContaining({ accountNumber: '000111222333' }))
     expect(s.resources).toMatchObject({ delhiveryPickup: 'created', defaultWarehouse: 'created', settingsSeeded: true })
     expect(s.warehouses).toEqual([{ name: `Godown ${s.slug}`, pincode: '400001', country: 'India', is_default: true }])
     expect(s.pickups).toEqual([`Godown ${s.slug}`])
     expect(s.settings).toMatchObject({ business_name: expect.stringContaining('Asha'), store_country: 'IN', store_currency: 'INR' })
+  })
+
+  it('in India with its own Razorpay and Delhivery accounts: its pickup is made there, and the payout account is ready for a switch back', async () => {
+    vi.clearAllMocks()
+    const s = await open('own', (slug, owner) => ({
+      ...INDIA(slug, owner),
+      ownRazorpay: true,
+      razorpayKeyId: 'rzp_test_MadeUpKeyId',
+      razorpayKeySecret: 'made-up-key-secret',
+      razorpayWebhookSecret: 'made-up-hook-secret',
+      ownDelhivery: true,
+      delhiveryToken: 'made-up-own-token',
+    }))
+    expect(s.tenant).toMatchObject({ status: 'active', own_razorpay: true, own_delhivery: true, razorpay_linked_account_id: 'acc_e2e' })
+    const pickup = courier.mock.calls.find(([url]) => String(url).includes('/clientwarehouse/create/'))!
+    expect((pickup[1] as { headers: Record<string, string> }).headers.Authorization).toBe('Token made-up-own-token')
+    expect(s.pickups).toEqual([`Godown ${s.slug}`])
+    const saved = (await cp.query(`SELECT provider, config_enc::text AS enc FROM tenant_integration_credentials WHERE tenant_id = $1 ORDER BY provider`, [s.tenant.id])).rows
+    expect(saved.map(r => r.provider)).toEqual(['delhivery', 'razorpay'])
+    expect(saved.some(r => r.enc.includes('made-up'))).toBe(false)
   })
 
   it('in Germany: open with its own currency and warehouse, no Route account and no Indian courier', async () => {

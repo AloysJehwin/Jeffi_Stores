@@ -95,6 +95,12 @@ describe('a visitor', () => {
     expect(screen.queryByTestId('sign-in')).toBeNull()
     expect(within(screen.getByRole('status')).getByText('Cards, UPI and Cash on Delivery.')).toBeTruthy()
   })
+
+  it('sees the sign-in in the fonts of the page that opened it', () => {
+    render(<div className="ecom-scope text__variable">{page(false)}</div>)
+    type('Handmade sarees')
+    expect(screen.getByRole('dialog', { name: 'Sign in to go on' }).closest('.ecom-scope.text__variable')).toBeTruthy()
+  })
 })
 
 describe('an owner who is signed in', () => {
@@ -105,6 +111,12 @@ describe('an owner who is signed in', () => {
     expect(screen.queryByText('Sign in to try the demo')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /^One order, all the way/ }))
     expect(scroll).toHaveBeenCalled()
+  })
+
+  it('reads a suggested question once, above its answer', () => {
+    render(page(true))
+    fireEvent.click(screen.getByRole('button', { name: FAQS[0].q }))
+    expect(within(screen.getByRole('status')).getAllByText(FAQS[0].q)).toHaveLength(1)
   })
 
   it('is told when the page has no answer', () => {

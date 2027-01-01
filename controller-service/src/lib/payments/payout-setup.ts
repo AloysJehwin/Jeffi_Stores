@@ -101,8 +101,9 @@ async function linkedAccount(tenant: Tenant, kyc: Kyc, owner: Owner): Promise<st
     ownerName: owner.name ?? owner.email,
     pan: kyc.pan ?? '',
     gstNumber: kyc.gst_number ?? undefined,
-    streetAddress: parts[0] ?? '',
-    city: parts[parts.length - 3] ?? 'India',
+    streetAddress: kyc.address_line?.trim() || (parts[0] ?? ''),
+    // Older applications have the joined address only: "…, city, state, PIN code" or "…, city, state PIN code".
+    city: kyc.address_city?.trim() || parts[parts.length - (/^\d{6}$/.test(parts[parts.length - 1]) ? 3 : 2)] || 'India',
     state,
     postalCode,
   })
