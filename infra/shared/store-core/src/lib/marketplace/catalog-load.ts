@@ -1,3 +1,4 @@
+import { channelStockMode, ownNumbers, unitOf } from '@/lib/channels/channel-stock'
 import { inferAxisKind } from '@/lib/channel-standard/axes'
 import { loadChannelContext, prepareProducts } from '@/lib/channel-standard/load'
 import { SIZE_LIKE } from '@/lib/channel-standard/profiles'
@@ -202,6 +203,8 @@ export async function loadSellableUnits(
   opts: { productIds?: string[]; listed?: boolean; images?: boolean; limit?: number; standard?: boolean } = {}
 ): Promise<SellableUnit[]> {
   const rows = await queryMany<any>(unitsSql(channel), [channel, opts.productIds?.length ? opts.productIds : null, Math.min(opts.limit ?? MAX_UNITS, MAX_UNITS), opts.listed ?? false])
+  // With stock validation off a listing starts with the channel's own number, where it has one.
+  const own = (await channelStockMode()) === 'own' ? await ownNumbers(channel, [...new Set(rows.map(r => String(r.product_id)))]) : null
   const images = opts.images === false ? null : await loadImages(rows)
   const gate = await loadBrandGate(channel)
   const units: SellableUnit[] = rows.map(r => {
@@ -239,7 +242,7 @@ export async function loadSellableUnits(
       gtin: r.gtin ?? null,
       price: num(r.price),
       mrp: num(r.mrp),
-      quantity: num(r.qty),
+      quantity: own?.get(unitOf(r)) ?? num(r.qty),
       stockStatus: r.stock_status ?? null,
       weightGrams: num(r.weight_grams),
       lengthCm: num(r.length_cm),

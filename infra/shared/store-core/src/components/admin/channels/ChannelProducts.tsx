@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import Link from 'next/link'
 import { ListPlus, Send } from 'lucide-react'
 import type { FilterField } from '@jeffi/list-filters/client'
 import { RunLine } from '@/components/admin/kit/bulk-run'
@@ -22,8 +23,10 @@ import type { Reach } from '@/lib/channels/product-send'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { channelProductsKey } from '@/lib/filters/fields/channel-products'
 import { PRODUCT_SEARCH } from '@/lib/filters/fields/products'
+import { ap } from '@/lib/shared/admin-path'
 import { NewProductsDialog, standingOf, useChannelChoice } from './ChannelChoice'
 import { OptionList, Price, ProductCard, ProductCell, StateCell, Stock, type UnitSwitch } from './ChannelProductParts'
+import { ListedStock, StockDialog, useSaveStock } from './ListedStock'
 import PickedBar, { pickedCls } from './PickedBar'
 import { ChannelProductsLoading } from './skeletons'
 
@@ -99,6 +102,12 @@ export default function ChannelProducts({ channel, tab }: { channel: ProductChan
   }
   const choice = useChannelChoice(channel, summary, refresh)
   const { canWrite } = choice
+  // The numbers the channel shows: typed here while stock validation is off.
+  const save = useSaveStock(channel, refresh)
+  const saveStock = useRef(save)
+  saveStock.current = save
+  const mode = summary?.stock ?? null
+  const stock = useMemo(() => (mode ? { editable: mode === 'own' && canWrite, save: ((to, n) => saveStock.current(to, n)) as typeof save } : undefined), [mode, canWrite])
 
   // ── One product ──
   const [open, setOpen] = useState(NONE)
@@ -173,6 +182,11 @@ export default function ChannelProducts({ channel, tab }: { channel: ProductChan
     ),
     [canWrite, busy, t, name]
   )
+  // A product with options shows their sum; each option has its own field.
+  const listedStock = useCallback(
+    (p: ChannelProduct) => stock && <ListedStock value={p.listed_stock} name={p.name} target={{ ids: [p.id] }} edit={p.options ? { ...stock, editable: false } : stock} />,
+    [stock]
+  )
   const row = useCallback((p: ChannelProduct) => ({ p, open: open.has(p.id), onOpen: () => setOpen(o => flip(o, p.id)) }), [open])
   const cols = useMemo<DataCol<ChannelProduct>[]>(() => {
     const word = (v: string | null) => (
@@ -186,10 +200,11 @@ export default function ChannelProducts({ channel, tab }: { channel: ProductChan
       { key: 'category', label: t('merchant.cols.category'), sortParam: 'category', hideBelow: 'xl', render: p => word(p.category) },
       { key: 'price', label: t('amazon.cols.price'), sortParam: 'price', num: true, render: p => <Price of={p} /> },
       { key: 'stock', label: t('amazon.cols.stock'), sortParam: 'stock', num: true, render: p => <Stock of={p} /> },
+      ...(stock ? [{ key: 'listed_stock', label: t('channelProducts.stock.title'), num: true, render: listedStock }] : []),
       ...(silent ? [] : [{ key: 'state', label: t('amazon.cols.state'), wrap: true, render: (p: ChannelProduct) => <StateCell channel={channel} of={p} /> }]),
       { key: 'on', label: t('channelProducts.on', { channel: name }), render: toggle },
     ]
-  }, [t, row, toggle, silent, channel, name])
+  }, [t, row, toggle, silent, channel, name, stock, listedStock])
   const rowActions = useCallback(
     (p: ChannelProduct) => {
       const label = sendLabel(p)
@@ -197,9 +212,10 @@ export default function ChannelProducts({ channel, tab }: { channel: ProductChan
     },
     [sendLabel, busy]
   )
-  const options = (p: ChannelProduct) => open.has(p.id) && <OptionList channel={channel} p={p} version={version} canWrite={canWrite} onSwitch={chooseUnit} />
+  const options = (p: ChannelProduct) => open.has(p.id) && <OptionList channel={channel} p={p} version={version} canWrite={canWrite} stock={stock} onSwitch={chooseUnit} />
 
   const [ruling, setRuling] = useState(false)
+  const [stocking, setStocking] = useState(false)
 
   if (error) return <LoadFailed error={error} retry={load} />
   if (!summary || !fields) return <ChannelProductsLoading channel={channel} />
@@ -234,9 +250,23 @@ export default function ChannelProducts({ channel, tab }: { channel: ProductChan
               {t('channelProducts.send', { channel: name })}
             </button>
           )}
+          {stock?.editable && (
+            <button type="button" onClick={() => setStocking(true)} disabled={manyBusy} className={pickedCls}>
+              {t('channelProducts.stock.set')}
+            </button>
+          )}
         </PickedBar>
       )}
       <RunLine run={choice.run} />
+      {/* i18n-keys: admin.marketing.channelProducts.stock.mode.* */}
+      {mode && (
+        <p className="text-xs text-foreground-muted">
+          {t(`channelProducts.stock.mode.${mode}`, { channel: name })}{' '}
+          <Link href={ap('/admin/settings/site-controls')} className="font-medium text-accent-600 hover:underline dark:text-accent-400">
+            {t('channelProducts.stock.settings')}
+          </Link>
+        </p>
+      )}
 
       <DataTable
         rows={rows}
@@ -262,6 +292,7 @@ export default function ChannelProducts({ channel, tab }: { channel: ProductChan
               onPick={canWrite ? () => pick(flip(selected, p.id)) : undefined}
               toggle={toggle(p)}
               onSend={label ? { label, run: () => act.current.send(p), busy: busy.has(`send ${p.id}`) } : undefined}
+              stock={listedStock(p)}
               ownId={p.id}
             >
               {options(p)}
@@ -271,6 +302,18 @@ export default function ChannelProducts({ channel, tab }: { channel: ProductChan
       />
 
       {choice.dialog}
+      {stocking && (
+        <StockDialog
+          channel={channel}
+          products={all ? total : ticked.size}
+          onSave={async n => {
+            const ok = await save(all ? { filter: filters } : { ids: [...ticked] }, n)
+            if (ok) pick(NONE)
+            return ok
+          }}
+          onClose={() => setStocking(false)}
+        />
+      )}
       {ruling && <NewProductsDialog channel={channel} reach={summary} rule={summary.rule} undecided={summary.undecided} onClose={() => setRuling(false)} onSaved={refresh} />}
     </div>
   )

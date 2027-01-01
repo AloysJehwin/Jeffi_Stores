@@ -3885,7 +3885,7 @@
       "saved": "Salvo.",
       "attentionSub": "estoque insuficiente ou SKU sem correspondência",
       "importHelp": "Importe os pedidos da Amazon para Pedidos a cada 15 minutos. Os pedidos que você mesmo envia reservam estoque quando a Amazon os confirma e o devolvem se forem cancelados; os pedidos atendidos pela Amazon (FBA) nunca afetam seu estoque.",
-      "stockHelp": "Mantenha o estoque da Amazon sincronizado com o seu (para produtos que controlam estoque), a cada 15 minutos, apenas quando houver alteração.",
+      "stockHelp": "Envie os números de estoque à Amazon a cada 15 minutos, apenas quando mudarem.",
       "buffer": "Margem de segurança",
       "bufferHelp": "unidades reservadas fora da Amazon por SKU",
       "pushDisabled": "O envio para a Amazon está desativado neste ambiente; portanto, o estoque é calculado, mas não é enviado.",
@@ -3896,7 +3896,7 @@
       "ordersEmpty": "Nenhum pedido da Amazon importado ainda.",
       "you": "Você",
       "noMatch": "(sem correspondência)",
-      "stockEmpty": "Nada monitorado ainda. Ative o envio de estoque; apenas produtos que controlam estoque e que você mesmo envia são incluídos."
+      "stockEmpty": "Nada enviado ainda. Ative o envio de estoque; apenas produtos que você mesmo envia são incluídos."
     },
     "sales": {
       "orderedSales": "Vendas pedidas",
@@ -4918,6 +4918,26 @@
     }
   },
   "channelProducts": {
+    "stock": {
+      "mode": {
+        "inventory": "A validação de estoque está ativada: o estoque anunciado segue o seu inventário.",
+        "own": "A validação de estoque está desativada: {channel} mostra os próprios números. Digite sobre um número para mudá-lo; os pedidos de {channel} o reduzem."
+      },
+      "sent": {
+        "no_account": "Chega a {channel} assim que a conta for conectada.",
+        "file": "Está no próximo arquivo de estoque para {channel}.",
+        "later": "Chega a {channel} em até 15 minutos.",
+        "now": "Enviado para {channel}."
+      },
+      "settings": "Controles do site",
+      "savedMany": "Estoque anunciado salvo para {shown} tamanhos e produtos",
+      "saved": "Estoque anunciado salvo",
+      "each": "Cada tamanho de um produto recebe este número.",
+      "setFor": "Produtos selecionados: {shown}, em {channel}",
+      "set": "Definir estoque anunciado",
+      "of": "Estoque anunciado de {product}",
+      "title": "Estoque anunciado"
+    },
     "noun": "produtos",
     "empty": "Nenhum produto corresponde a estes filtros",
     "notConnected": "Você já pode escolher os produtos. Eles serão enviados para {channel} assim que a conta for conectada.",

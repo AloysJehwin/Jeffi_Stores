@@ -1951,6 +1951,7 @@ CREATE INDEX IF NOT EXISTS idx_marketplace_orders_alt_order_id ON public.marketp
 CREATE INDEX IF NOT EXISTS idx_marketplace_orders_channel_status ON public.marketplace_orders USING btree (channel, status, placed_at DESC);
 CREATE INDEX IF NOT EXISTS idx_marketplace_orders_stock_attention ON public.marketplace_orders USING btree (channel) WHERE ((stock_state)::text = ANY (ARRAY['short'::text, 'unmatched'::text]));
 CREATE INDEX IF NOT EXISTS idx_marketplace_order_items_sku ON public.marketplace_order_items USING btree (channel, sku);
+CREATE INDEX IF NOT EXISTS idx_marketplace_order_items_product ON public.marketplace_order_items USING btree (product_id) WHERE (product_id IS NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_marketplace_shipments_order ON public.marketplace_shipments USING btree (marketplace_order_id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_marketplace_shipments_packet ON public.marketplace_shipments USING btree (channel, packet_id) WHERE (packet_id IS NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_marketplace_shipments_manifest ON public.marketplace_shipments USING btree (channel, manifest_id) WHERE (manifest_id IS NOT NULL);
@@ -2049,6 +2050,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_channel_field_maps_field ON public.channel
 CREATE UNIQUE INDEX IF NOT EXISTS idx_channel_products_unit ON public.channel_products USING btree (channel, product_id, COALESCE(variant_id, '00000000-0000-0000-0000-000000000000'::uuid), COALESCE(sub_variant_id, '00000000-0000-0000-0000-000000000000'::uuid));
 CREATE INDEX IF NOT EXISTS idx_channel_products_product ON public.channel_products USING btree (product_id);
 CREATE INDEX IF NOT EXISTS idx_channel_products_variant ON public.channel_products USING btree (variant_id) WHERE (variant_id IS NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_channel_stock_unit ON public.channel_stock USING btree (channel, product_id, COALESCE(variant_id, '00000000-0000-0000-0000-000000000000'::uuid), COALESCE(sub_variant_id, '00000000-0000-0000-0000-000000000000'::uuid));
+CREATE INDEX IF NOT EXISTS idx_channel_stock_product ON public.channel_stock USING btree (product_id);
+CREATE INDEX IF NOT EXISTS idx_channel_stock_variant ON public.channel_stock USING btree (variant_id) WHERE (variant_id IS NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_channel_stock_sub_variant ON public.channel_stock USING btree (sub_variant_id) WHERE (sub_variant_id IS NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_gtin_candidates_unit_asin ON public.gtin_candidates USING btree (unit_level, unit_id, asin);
 CREATE INDEX IF NOT EXISTS idx_gtin_candidates_pending ON public.gtin_candidates USING btree (product_id) WHERE ((status)::text = 'pending'::text);
 CREATE INDEX IF NOT EXISTS idx_gtin_sync_runs_active ON public.gtin_sync_runs USING btree (created_at) WHERE ((status)::text = ANY ((ARRAY['queued'::character varying, 'running'::character varying])::text[]));

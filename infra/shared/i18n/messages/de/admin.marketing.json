@@ -3885,7 +3885,7 @@
       "saved": "Gespeichert.",
       "attentionSub": "zu wenig Bestand oder SKU nicht zugeordnet",
       "importHelp": "Amazon-Bestellungen alle 15 Minuten in die Bestellungen importieren. Bestellungen, die Sie selbst versenden, verringern den Bestand, sobald Amazon sie bestätigt, und geben ihn zurück, wenn sie storniert werden; Bestellungen mit Versand durch Amazon (FBA) wirken sich nie auf Ihren Bestand aus.",
-      "stockHelp": "Den Bestand bei Amazon mit Ihrem abgleichen (für Produkte mit Bestandsführung), alle 15 Minuten und nur bei Änderungen.",
+      "stockHelp": "Bestandszahlen alle 15 Minuten an Amazon senden, nur bei Änderungen.",
       "buffer": "Sicherheitspuffer",
       "bufferHelp": "Einheiten pro SKU, die für Amazon zurückgehalten werden",
       "pushDisabled": "Die Übertragung an Amazon ist in dieser Umgebung deaktiviert. Der Bestand wird berechnet, aber nicht gesendet.",
@@ -3896,7 +3896,7 @@
       "ordersEmpty": "Noch keine Amazon-Bestellungen importiert.",
       "you": "Sie",
       "noMatch": "(keine Zuordnung)",
-      "stockEmpty": "Noch nichts erfasst. Aktivieren Sie die Bestandsübertragung; berücksichtigt werden nur Produkte mit Bestandsführung, die Sie selbst versenden."
+      "stockEmpty": "Noch nichts gesendet. Aktivieren Sie die Bestandsübertragung; berücksichtigt werden nur Produkte, die Sie selbst versenden."
     },
     "sales": {
       "orderedSales": "Bestellter Umsatz",
@@ -4918,6 +4918,26 @@
     }
   },
   "channelProducts": {
+    "stock": {
+      "mode": {
+        "inventory": "Die Bestandsprüfung ist an: Der gelistete Bestand folgt Ihrem Lagerbestand.",
+        "own": "Die Bestandsprüfung ist aus: {channel} zeigt eigene Zahlen. Zum Ändern die Zahl überschreiben; Bestellungen auf {channel} verringern sie."
+      },
+      "sent": {
+        "no_account": "Er geht an {channel}, sobald das Konto verbunden ist.",
+        "file": "Er steht in der nächsten Bestandsdatei für {channel}.",
+        "later": "Er geht innerhalb von 15 Minuten an {channel}.",
+        "now": "An {channel} gesendet."
+      },
+      "settings": "Website-Einstellungen",
+      "savedMany": "Gelisteter Bestand für {shown} Größen und Produkte gespeichert",
+      "saved": "Gelisteter Bestand gespeichert",
+      "each": "Jede Größe eines Produkts bekommt diese Zahl.",
+      "setFor": "Ausgewählte Produkte: {shown}, auf {channel}",
+      "set": "Gelisteten Bestand festlegen",
+      "of": "Gelisteter Bestand von {product}",
+      "title": "Gelisteter Bestand"
+    },
     "noun": "Produkte",
     "empty": "Keine Produkte entsprechen diesen Filtern",
     "notConnected": "Sie können die Produkte bereits auswählen. Sie werden an {channel} übertragen, sobald das Konto verbunden ist.",

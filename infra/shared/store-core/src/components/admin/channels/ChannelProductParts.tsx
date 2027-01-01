@@ -17,6 +17,7 @@ import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { PRODUCT_STATES, productChannel, type ProductChannel, type ProductState } from '@/lib/channels/product-channels'
 import type { ChannelProduct, ChannelUnit } from '@/lib/channels/product-list'
 import { ap } from '@/lib/shared/admin-path'
+import { ListedStock, type StockEdit } from './ListedStock'
 
 // What a product, and each of its options, shows in the list of a sales channel's products (ChannelProducts).
 
@@ -162,6 +163,7 @@ export function OptionList({
   p,
   version,
   canWrite,
+  stock,
   onSwitch,
 }: {
   channel: ProductChannel
@@ -169,6 +171,8 @@ export function OptionList({
   /** Goes up when something changed: the options load again. */
   version: number
   canWrite: boolean
+  /** Missing on feeds, which take no numbers. */
+  stock?: StockEdit
   onSwitch: (s: UnitSwitch, listed: boolean) => Promise<unknown>
 }) {
   const t = useTranslations('admin.marketing.channelProducts')
@@ -213,14 +217,14 @@ export function OptionList({
   const line = (key: string, label: string | null, s: UnitSwitch, own: ChannelUnit | null, under = false) => {
     const on = s.units.some(u => u.listed)
     return (
-      <li key={key} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-3 py-2 md:grid-cols-[minmax(0,2fr)_minmax(0,7rem)_minmax(0,4rem)_minmax(0,2fr)_auto] ${under ? 'ps-8' : ''}`}>
+      <li key={key} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-3 py-2 ${stock ? 'md:grid-cols-[minmax(0,2fr)_minmax(0,7rem)_minmax(0,4rem)_5rem_minmax(0,2fr)_auto]' : 'md:grid-cols-[minmax(0,2fr)_minmax(0,7rem)_minmax(0,4rem)_minmax(0,2fr)_auto]'} ${under ? 'ps-8' : ''}`}>
         <div className="min-w-0">
           <p className="truncate text-sm text-foreground" title={label ?? undefined}>
             {label || '-'}
           </p>
           {own ? <Sku sku={own.sku} /> : <p className="text-xs text-foreground-muted">{t('options', { listed: f.number(s.units.filter(u => u.listed).length), all: f.number(s.units.length) })}</p>}
         </div>
-        <div className="md:order-last md:col-start-5">
+        <div className={`md:order-last ${stock ? 'md:col-start-6' : 'md:col-start-5'}`}>
           <Toggle size="sm" checked={on} disabled={!canWrite || busy !== null} onChange={next => void flip(key, s, next)} ariaLabel={t('onChannel', { product: s.name, channel: name })} />
         </div>
         {own && (
@@ -235,6 +239,12 @@ export function OptionList({
             <p className="text-sm max-md:hidden md:text-end">
               <Stock of={own} />
             </p>
+            {stock && (
+              <div className="flex items-center gap-2 text-sm max-md:col-span-2 md:justify-end">
+                <span className="text-xs text-foreground-muted md:hidden">{t('stock.title')}</span>
+                <ListedStock value={own.listed_stock} name={s.name} target={{ units: [s.unit] }} edit={stock} />
+              </div>
+            )}
             {!silent && (
               <div className="max-md:col-span-2">
                 <StateCell channel={channel} of={unitStanding(own, p.active)} />
@@ -281,6 +291,7 @@ export function ProductCard({
   onPick,
   toggle,
   onSend,
+  stock,
   ownId,
   children,
 }: {
@@ -292,6 +303,8 @@ export function ProductCard({
   toggle: ReactNode
   /** Something of it waits to be sent, or to go off sale. */
   onSend?: { label: string; run: () => void; busy: boolean }
+  /** The number it shows on the channel; missing on feeds. */
+  stock?: ReactNode
   /** Inside a table with own columns: the row's id, so the card shows the person's columns once they chose them. */
   ownId?: string
   children?: ReactNode
@@ -339,6 +352,12 @@ export function ProductCard({
         <div className="mt-2 shrink-0">{toggle}</div>
       </div>
       {!silent && <StateCell channel={channel} of={p} />}
+      {stock && (
+        <div className="flex min-h-control items-center justify-between gap-3 text-sm">
+          <span className="text-foreground-secondary">{t('stock.title')}</span>
+          {stock}
+        </div>
+      )}
       <OptionsButton {...row} className="flex min-h-control w-full justify-between" />
       {send}
       {lines}

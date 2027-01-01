@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "8455537a2ba7a4db823e1bc6dae9e55456639dc93a87c21bb41dd9cc78b1eaa3",
+ "manifestHash": "1ee3a0aece6b67e2102cff180d653627fb5b4a7329b92c0ca707bd2eb6897986",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -9022,6 +9022,90 @@
       },
       "required": [
        "action"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "action": {
+        "const": "stock",
+        "type": "string"
+       },
+       "quantity": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 999999
+       },
+       "ids": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "format": "uuid"
+        },
+        "minItems": 1,
+        "maxItems": 5000
+       },
+       "units": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "productId": {
+           "type": "string",
+           "format": "uuid"
+          },
+          "variantId": {
+           "type": "string",
+           "format": "uuid"
+          },
+          "subVariantId": {
+           "anyOf": [
+            {
+             "type": "string",
+             "format": "uuid"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          }
+         },
+         "required": [
+          "productId",
+          "variantId"
+         ]
+        },
+        "minItems": 1,
+        "maxItems": 5000
+       },
+       "filter": {
+        "type": "string",
+        "maxLength": 8000
+       },
+       "moved": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "channel": {
+           "type": "string"
+          },
+          "batch": {
+           "type": "string",
+           "pattern": "^[\\d :.+-]{19,40}$"
+          }
+         },
+         "required": [
+          "channel",
+          "batch"
+         ]
+        },
+        "maxItems": 100
+       }
+      },
+      "required": [
+       "action",
+       "quantity"
       ]
      },
      {

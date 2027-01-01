@@ -266,3 +266,23 @@ CREATE TABLE public.channel_products (
     updated_by text,
     updated_at timestamp with time zone DEFAULT now() NOT NULL
 );
+
+
+--
+-- Name: channel_stock; Type: TABLE; Schema: public; Owner: -
+-- A sales channel's own stock number of a product, option or sub-option, used while stock validation is off
+-- (lib/marketplace/own-stock.ts). What is left is quantity less the channel's orders placed after set_at.
+-- typed: a person entered it; false for the number a listing started with.
+--
+
+CREATE TABLE public.channel_stock (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    channel character varying(16) NOT NULL,
+    product_id uuid NOT NULL,
+    variant_id uuid,
+    sub_variant_id uuid,
+    quantity integer NOT NULL,
+    typed boolean DEFAULT false NOT NULL,
+    set_at timestamp with time zone DEFAULT now() NOT NULL,
+    set_by text
+);

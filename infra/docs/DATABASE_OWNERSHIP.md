@@ -128,6 +128,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `channel_enquiry_sources` | `tables/channels.sql` | new 2026-12-26: how far each enquiry source is read |
 | `channel_field_maps` | `tables/channels.sql` | new 2026-12-14: channel field maps |
 | `channel_products` | `tables/channels.sql` | new 2026-12-26: which products each sales channel lists |
+| `channel_stock` | `tables/channels.sql` | new 2027-01-01: each sales channel's own stock numbers, used while stock validation is off |
 | `channel_sync_log` | `tables/channels.sql` | writes: admin 2 |
 | `content_translations` | `tables/translations.sql` | new (store content translations; the admin panel and the translation job write it) |
 | `entry_counters` | `tables/numbering.sql` | Site Controls › Numbers (@jeffi/api-contracts numbering) |

@@ -40,6 +40,7 @@ export default function OrderFlowControls({
   initialAutoAwb,
   withoutSync,
   restorable = 0,
+  channelListings = 0,
 }: {
   initialStatus: Status
   initialValidation: boolean
@@ -50,6 +51,8 @@ export default function OrderFlowControls({
   withoutSync: number
   /** Products a forced stock sync changed and not yet restored. */
   restorable?: number
+  /** Listings on sales channels, whose stock numbers follow the validation switch. */
+  channelListings?: number
 }) {
   const router = useRouter()
   const { showToast } = useToast()
@@ -72,11 +75,11 @@ export default function OrderFlowControls({
   const strict = status === 'processing' && validation
 
   /** Entering "processing with stock validation" with products not yet synced: say what will happen first. */
-  async function confirmStockSync(next: { status: Status; validation: boolean }): Promise<boolean> {
+  async function confirmStockSync(next: { status: Status; validation: boolean }, also?: string): Promise<boolean> {
     if (!(next.status === 'processing' && next.validation) || strict || withoutSync === 0) return true
     return confirm({
       title: t('siteControls.orderFlow.confirmTitle'),
-      message: t('siteControls.orderFlow.confirmMessage', { count: withoutSync }),
+      message: [t('siteControls.orderFlow.confirmMessage', { count: withoutSync }), also].filter(Boolean).join(' '),
       confirmLabel: t('siteControls.orderFlow.confirmLabel'),
     })
   }
@@ -104,7 +107,19 @@ export default function OrderFlowControls({
 
   async function onValidation(next: boolean) {
     if (validationLocked) return
-    if (!(await confirmStockSync({ status, validation: next }))) return
+    // i18n-keys: admin.core.siteControls.orderFlow.channelsMessageOn, admin.core.siteControls.orderFlow.channelsMessageOff
+    const channels = channelListings > 0 ? t(`siteControls.orderFlow.channelsMessage${next ? 'On' : 'Off'}`, { count: channelListings }) : undefined
+    const syncs = next && status === 'processing' && withoutSync > 0
+    if (syncs || !channels) {
+      if (!(await confirmStockSync({ status, validation: next }, channels))) return
+    } else if (
+      !(await confirm({
+        title: next ? t('siteControls.orderFlow.channelsTitleOn') : t('siteControls.orderFlow.channelsTitleOff'),
+        message: channels,
+        confirmLabel: next ? t('siteControls.orderFlow.confirmLabel') : t('siteControls.orderFlow.confirmLabelOff'),
+      }))
+    )
+      return
     setValidation(next)
     await apply('feature_inventory_validation_enabled', next ? 'true' : 'false', t('siteControls.orderFlow.validation'), () => setValidation(!next))
   }
@@ -163,8 +178,9 @@ export default function OrderFlowControls({
               ? validationLockedHint
               : t('siteControls.orderFlow.validationHint')}
           </p>
+          <p className={hint}>{t(validation ? 'siteControls.orderFlow.channelsFollow' : 'siteControls.orderFlow.channelsOwn')}</p>
         </div>
-        <Toggle checked={validation} onChange={onValidation} disabled={!!busy || validationLocked || !canWrite} />
+        <Toggle ariaLabel={t('siteControls.orderFlow.validation')} checked={validation} onChange={onValidation} disabled={!!busy || validationLocked || !canWrite} />
       </div>
 
       {isIndia && (
@@ -173,7 +189,7 @@ export default function OrderFlowControls({
             <p className={title}>{t('siteControls.orderFlow.autoAwb')}</p>
             <p className={hint}>{t('siteControls.orderFlow.autoAwbHint')}</p>
           </div>
-          <Toggle checked={autoAwb} onChange={onAutoAwb} disabled={!!busy || !canWrite} />
+          <Toggle ariaLabel={t('siteControls.orderFlow.autoShipment')} checked={autoAwb} onChange={onAutoAwb} disabled={!!busy || !canWrite} />
         </div>
       )}
 

@@ -1,6 +1,7 @@
 import { createHash } from 'crypto'
 import type { PoolClient } from 'pg'
 import { exportRate, type ExportType } from '@jeffi/gst'
+import { channelStockMode } from '@/lib/channels/channel-stock'
 import { withTransaction } from '@/lib/shared/db'
 import { exportTermsFor, taxExportRows, writeExport } from '@/lib/gst/export-type'
 import { deductOrderStock, InsufficientStockError } from '@/lib/orders/inventory-deduct'
@@ -440,6 +441,9 @@ async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
       action = 'none'
       stockState = 'unmatched'
       note = 'No line matched a SKU in your catalogue, so stock did not move.'
+    } else if ((await channelStockMode()) === 'own' || (prior && priorState === 'none' && STATUS_RANK[prior.status] >= STATUS_RANK.shipped)) {
+      // With stock validation off nothing is taken from our inventory; what shipped then isn't taken later either.
+      action = 'none'
     } else {
       await db.query('SAVEPOINT marketplace_stock')
       try {
