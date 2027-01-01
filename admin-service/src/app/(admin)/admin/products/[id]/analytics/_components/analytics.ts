@@ -15,8 +15,11 @@ export const RANGES = [7, 14, 30, 60, 90, 180, 365]
 export const PHONE_RANGES = [7, 30, 90, 180, 365]
 export const PREVIEW = 5
 export const GRANULARITIES: Granularity[] = ['daily', 'weekly', 'monthly']
-/** The traffic list starts with no more rows than can be read. */
-export const granularityFor = (days: number): Granularity => (days <= 45 ? 'daily' : days <= 200 ? 'weekly' : 'monthly')
+/** The traffic list starts with about 5 to 14 rows, whatever the period. */
+export const granularityFor = (days: number): Granularity => (days <= 14 ? 'daily' : days <= 100 ? 'weekly' : 'monthly')
+
+/** Days, weeks or months something happened in. */
+export const busy = (rows: TrafficRow[]) => rows.filter(r => r.views + r.carts + r.orders > 0)
 
 /** A whole amount in `currency`: India's rupee figure as before, other currencies in their own sign. */
 export const wholeMoney = (n: number, currency?: string) => moneyText(Math.round(n), currency, { maximumFractionDigits: 0 })

@@ -50,30 +50,34 @@ describe('ProductAnalyticsClient', () => {
     expect(line.queryByText(/SKU: W-1/)).toBeNull()
   })
 
-  it('previews five buyers, with a link to the full list in a dialog', () => {
-    render(<ProductAnalyticsClient productId="p1" initial={{ ...base, days: 90 }} />)
-    expect(screen.getAllByRole('link', { name: /Buyer \d/ })).toHaveLength(5)
+  it('previews the latest buyers, with a link to the full list in a dialog', () => {
+    render(<ProductAnalyticsClient productId="p1" initial={base} />)
+    expect(screen.getAllByRole('link', { name: /Buyer \d/ })).toHaveLength(3)
     fireEvent.click(screen.getByRole('button', { name: 'View all (7) →' }))
     const dialog = screen.getByRole('dialog')
     expect(within(dialog).getAllByRole('link', { name: /Buyer \d/ })).toHaveLength(7)
-    expect(within(dialog).getByText('7 orders · last 90 days')).toBeInTheDocument()
+    expect(within(dialog).getByText('7 orders · last 30 days')).toBeInTheDocument()
   })
 
   it('puts the cards beside the traffic so that both columns are about as high', () => {
     const buyers = Array.from({ length: 12 }, (_, i) => ({ ...base.recentBuyers[0], customerName: `Buyer ${i + 1}`, orderNumber: `N-${i + 1}` }))
     const column = (text: string | RegExp) => screen.getByText(text).closest('[class*="last-child"]')
     const shown = () => screen.getAllByText(/^Buyer \d+$/).length
-    const at = (days: number) => render(<ProductAnalyticsClient productId="p1" initial={{ ...base, days, recentBuyers: buyers }} />)
-    const week = at(7)
+    const series = (days: number) =>
+      Array.from({ length: days }, (_, i) => ({ date: new Date(Date.UTC(2026, 0, 5 + i)).toISOString().slice(0, 10), views: 3, carts: 0, orders: 0 }))
+    const at = (days: number, timeSeries = series(days)) =>
+      render(<ProductAnalyticsClient productId="p1" initial={{ ...base, days, timeSeries, recentBuyers: buyers }} />)
+    // [days, buyers on the card, referrers below the traffic]
+    for (const [days, buyersShown, below] of [[7, 5, true], [14, 5, false], [30, 3, true], [60, 5, true], [90, 5, false], [365, 5, false]] as const) {
+      const { unmount } = at(days)
+      expect([days, shown()]).toEqual([days, buyersShown])
+      expect(column('Top Referrers')).toBe(below ? column(/^traffic-card/) : column('Recent Buyers'))
+      unmount()
+    }
+    // Ninety days with two visits only: a short list all the same.
+    at(90, series(90).map((r, i) => (i === 3 || i === 50 ? r : { ...r, views: 0 })))
+    expect(shown()).toBe(3)
     expect(column('Top Referrers')).toBe(column(/^traffic-card/))
-    expect(shown()).toBe(5)
-    week.unmount()
-    const month = at(30)
-    expect(column('Top Referrers')).toBe(column('Recent Buyers'))
-    expect(shown()).toBe(10)
-    month.unmount()
-    at(90)
-    expect(shown()).toBe(5)
   })
 
   it('has no breakdown for a product without options', () => {
