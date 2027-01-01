@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { act, render, screen, fireEvent, within, waitFor } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
+import { DeltaMark } from '@/components/admin/kit/delta-mark'
 import {
   Section, Empty, Kpi, KpiGrid, Badge, Banner, Tabs, TabLinks, TabAction, TabActionsHost, TabActionsPortal,
   Table, when, api, lastDays, RangePresets, money, count, pct, change, type Col,
@@ -50,6 +51,24 @@ describe('Section / Empty / Banner / Badge', () => {
 })
 
 describe('Kpi', () => {
+  it('draws no change plain, without an arrow, and a small one as what it is', () => {
+    const { container, rerender } = render(<DeltaMark d={0} />)
+    const mark = () => container.firstElementChild!
+    expect(mark()).toHaveTextContent('0.0%')
+    expect(mark()).toHaveClass('text-foreground-muted')
+    expect(container.querySelector('svg')).toBeNull()
+    rerender(<DeltaMark d={-0.0002} />)
+    expect(mark().textContent).toBe('0.0%')
+    expect(container.querySelector('svg')).toBeNull()
+    rerender(<DeltaMark d={-0.01} invert />)
+    expect(mark()).toHaveClass('text-green-600')
+    expect(container.querySelector('svg')).toBeTruthy()
+    // Said in the card's own unit, a small change keeps its arrow.
+    rerender(<DeltaMark d={0.0002} text="+₹3" />)
+    expect(mark()).toHaveTextContent('+₹3')
+    expect(container.querySelector('svg')).toBeTruthy()
+  })
+
   it('shows label, value and a good delta with the default suffix', () => {
     render(<Kpi label="Revenue" value="₹10" delta={0.125} />)
     expect(screen.getByText('Revenue')).toBeInTheDocument()

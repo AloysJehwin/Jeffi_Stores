@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { afterAll, beforeAll, describe, it, expect, vi } from 'vitest'
 import { createElement, type ReactNode } from 'react'
 import { createHash } from 'node:crypto'
 
@@ -34,6 +34,10 @@ async function draw(i: number, words?: ShowcaseContent['words']) {
 }
 
 describe('a site saved before the release', () => {
+  // The saved pages carry the year they were drawn in (© 2026).
+  beforeAll(() => void vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-28T12:00:00Z') }))
+  afterAll(() => void vi.useRealTimers())
+
   for (const [i, s] of OLD_SITES.entries())
     it(`${s.business.profession}: the same sections and the same text`, async () => {
       expect(OLD_PAGES[i].design).toBe(s.design)

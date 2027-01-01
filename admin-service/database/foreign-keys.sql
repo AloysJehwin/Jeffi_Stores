@@ -1171,3 +1171,17 @@ ALTER TABLE ONLY public.ebay_offers ADD CONSTRAINT ebay_offers_variant_fkey FORE
 ALTER TABLE ONLY public.ebay_offers ADD CONSTRAINT ebay_offers_sub_variant_fkey FOREIGN KEY (sub_variant_id) REFERENCES public.product_sub_variants(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.ebay_category_choices ADD CONSTRAINT ebay_category_choices_category_fkey FOREIGN KEY (category_id) REFERENCES public.categories(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.ebay_order_contacts ADD CONSTRAINT ebay_order_contacts_order_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE;
+
+
+--
+-- Name: price_versions price_versions_*_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.price_versions
+    ADD CONSTRAINT price_versions_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.price_versions
+    ADD CONSTRAINT price_versions_variant_id_fkey FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.price_versions
+    ADD CONSTRAINT price_versions_sub_variant_id_fkey FOREIGN KEY (sub_variant_id) REFERENCES public.product_sub_variants(id) ON DELETE CASCADE;

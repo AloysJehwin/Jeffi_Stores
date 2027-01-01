@@ -984,3 +984,153 @@ BEGIN
   UPDATE public.product_addons SET gst_rate = gst_rate WHERE gst_rate IS DISTINCT FROM 0;
 END
 $$;
+
+
+--
+-- Name: current_prices(uuid[]); Type: FUNCTION; Schema: public; Owner: -
+-- Every price the products have now, one row each (kinds: tables/price-versions.sql). 0 is no price.
+--
+
+CREATE FUNCTION public.current_prices(p_products uuid[]) RETURNS TABLE(product_id uuid, variant_id uuid, sub_variant_id uuid, kind text, scope text, scope_name text, value numeric, ex_tax numeric, currency character varying)
+    LANGUAGE sql STABLE
+    AS $$
+  WITH p AS (
+    SELECT t.*, 1 + COALESCE(t.gst_percentage, 0) / 100.0 AS g FROM public.products t WHERE t.id = ANY (p_products)
+  ),
+  item AS (
+    -- A product with variants sells by its variants: its own selling price is only what cards show as "from".
+    SELECT p.id AS product_id, NULL::uuid AS variant_id, NULL::uuid AS sub_variant_id, p.g,
+           CASE WHEN NOT p.has_variants THEN p.base_price END AS price, CASE WHEN NOT p.has_variants THEN p.price_ex_gst END AS price_ex,
+           CASE WHEN NOT p.has_variants THEN p.mrp END AS mrp, CASE WHEN NOT p.has_variants THEN p.mrp_ex_gst END AS mrp_ex,
+           CASE WHEN NOT p.has_variants THEN p.discount_pct END AS discount, p.cost_price AS cost, p.subscription_price AS sub_price, p.subscription_prices AS sub_prices
+      FROM p
+    UNION ALL
+    SELECT p.id, v.id, NULL, p.g, v.price, v.price_ex_gst, v.mrp, v.mrp_ex_gst, v.discount_pct, v.cost_price, v.subscription_price, v.subscription_prices
+      FROM p JOIN public.product_variants v ON v.product_id = p.id
+    UNION ALL
+    SELECT p.id, v.id, s.id, p.g, s.price, s.price_ex_gst, s.mrp, s.mrp_ex_gst, s.discount_pct, NULL, s.subscription_price, s.subscription_prices
+      FROM p JOIN public.product_variants v ON v.product_id = p.id JOIN public.product_sub_variants s ON s.variant_id = v.id
+  ),
+  bought AS (
+    SELECT DISTINCT ON (ps.product_id, ps.variant_id, ps.sub_variant_id, ps.supplier_id)
+           ps.product_id, COALESCE(ps.variant_id, s.variant_id) AS variant_id, ps.sub_variant_id, ps.supplier_id, su.name, ps.list_price, ps.discount_pct, ps.currency,
+           CASE WHEN ps.list_price > 0 AND round(ps.list_price * (1 - COALESCE(ps.discount_pct, 0) / 100.0), 2) = ps.unit_cost
+                THEN round(ps.list_price * (1 - COALESCE(ps.discount_pct, 0) / 100.0), 4)
+                ELSE round(ps.unit_cost / CASE WHEN ps.gst_inclusive THEN p.g ELSE 1 END, 4) END AS cost
+      FROM p JOIN public.product_suppliers ps ON ps.product_id = p.id
+      LEFT JOIN public.product_sub_variants s ON s.id = ps.sub_variant_id
+      LEFT JOIN public.suppliers su ON su.id = ps.supplier_id
+     WHERE ps.is_active
+     ORDER BY ps.product_id, ps.variant_id, ps.sub_variant_id, ps.supplier_id, ps.effective_date DESC, ps.created_at DESC
+  ),
+  prices AS (
+    SELECT i.product_id, i.variant_id, i.sub_variant_id, k.kind, ''::text AS scope, NULL::text AS scope_name, k.value, k.ex_tax, NULL::varchar AS currency
+      FROM item i CROSS JOIN LATERAL (VALUES
+        ('selling', i.price, COALESCE(NULLIF(i.price_ex, 0), i.price / i.g)),
+        ('mrp', i.mrp, COALESCE(NULLIF(i.mrp_ex, 0), i.mrp / i.g)),
+        ('discount', i.discount, NULL),
+        ('cost', i.cost, i.cost),
+        ('subscription', i.sub_price, i.sub_price / i.g)) AS k(kind, value, ex_tax)
+    UNION ALL
+    SELECT i.product_id, i.variant_id, i.sub_variant_id, 'subscription', e.key, e.key, (e.value)::numeric, (e.value)::numeric / i.g, NULL
+      FROM item i CROSS JOIN LATERAL jsonb_each_text(CASE WHEN jsonb_typeof(i.sub_prices) = 'object' THEN i.sub_prices ELSE '{}'::jsonb END) e
+     WHERE e.value ~ '^[0-9]+(\.[0-9]+)?$'
+    UNION ALL
+    SELECT b.product_id, b.variant_id, b.sub_variant_id, k.kind, b.supplier_id::text, b.name, k.value, k.ex_tax, b.currency
+      FROM bought b CROSS JOIN LATERAL (VALUES
+        ('supplier_list', b.list_price, b.list_price),
+        ('supplier_discount', CASE WHEN b.list_price > 0 THEN b.discount_pct END, NULL),
+        ('supplier_cost', b.cost, b.cost)) AS k(kind, value, ex_tax)
+    UNION ALL
+    SELECT a.product_id, NULL, NULL, 'service', a.id::text, a.name, a.price, a.price / (1 + COALESCE(CASE WHEN a.gst_from_product THEN p.gst_percentage ELSE a.gst_rate END, 0) / 100.0), NULL
+      FROM p JOIN public.product_addons a ON a.product_id = p.id
+    UNION ALL
+    SELECT a.product_id, COALESCE(t.variant_id, s.variant_id), t.sub_variant_id, 'service', a.id::text, a.name, t.price, t.price / (1 + COALESCE(CASE WHEN a.gst_from_product THEN p.gst_percentage ELSE a.gst_rate END, 0) / 100.0), NULL
+      FROM p JOIN public.product_addons a ON a.product_id = p.id JOIN public.product_addon_targets t ON t.addon_id = a.id LEFT JOIN public.product_sub_variants s ON s.id = t.sub_variant_id
+     WHERE COALESCE(t.variant_id, t.sub_variant_id) IS NOT NULL
+    UNION ALL
+    SELECT DISTINCT ON (l.product_id, l.variant_id, l.sub_variant_id, l.channel)
+           l.product_id, COALESCE(l.variant_id, s.variant_id), l.sub_variant_id, 'channel', l.channel::text, l.channel::text, l.listed_price, l.listed_price / p.g, NULL
+      FROM p JOIN public.marketplace_listings l ON l.product_id = p.id LEFT JOIN public.product_sub_variants s ON s.id = l.sub_variant_id
+    UNION ALL
+    SELECT DISTINCT ON (o.product_id, o.variant_id, o.sub_variant_id, o.site)
+           o.product_id, COALESCE(o.variant_id, s.variant_id), o.sub_variant_id, 'channel', 'ebay:' || o.site, 'eBay ' || o.site, o.typed_price, NULL, o.currency
+      FROM p JOIN public.ebay_offers o ON o.product_id = p.id LEFT JOIN public.product_sub_variants s ON s.id = o.sub_variant_id
+  )
+  SELECT c.product_id, c.variant_id, c.sub_variant_id, c.kind, c.scope, c.scope_name, NULLIF(round(c.value, 4), 0), CASE WHEN c.value <> 0 THEN round(c.ex_tax, 4) END, c.currency FROM prices c
+$$;
+
+
+--
+-- Name: record_price_versions(uuid[]); Type: FUNCTION; Schema: public; Owner: -
+-- Appends each price of the products that differs from the last version recorded.
+--
+
+CREATE FUNCTION public.record_price_versions(p_products uuid[]) RETURNS void
+    LANGUAGE plpgsql
+    AS $$
+DECLARE
+  v_admin uuid;
+BEGIN
+  BEGIN
+    v_admin := NULLIF(current_setting('audit.admin_id', true), '')::uuid;
+  EXCEPTION WHEN others THEN
+    v_admin := NULL;
+  END;
+  INSERT INTO public.price_versions (product_id, variant_id, sub_variant_id, kind, scope, scope_name, value, ex_tax, currency, admin_id, actor)
+  WITH today AS (
+    SELECT c.*, COALESCE(c.sub_variant_id, c.variant_id, c.product_id) AS item FROM public.current_prices(p_products) c
+  ),
+  last AS (
+    SELECT DISTINCT ON (i.item, l.kind, l.scope) l.*, i.item
+      FROM public.price_versions l CROSS JOIN LATERAL (SELECT COALESCE(l.sub_variant_id, l.variant_id, l.product_id) AS item) i
+     WHERE l.product_id = ANY (p_products)
+     ORDER BY i.item, l.kind, l.scope, l.recorded_at DESC
+  ),
+  changed AS (
+    SELECT t.product_id, t.variant_id, t.sub_variant_id, t.kind, t.scope, t.scope_name, t.value, t.ex_tax, t.currency
+      FROM today t LEFT JOIN last l ON l.item = t.item AND l.kind = t.kind AND l.scope = t.scope
+     WHERE t.value IS DISTINCT FROM l.value
+    UNION ALL
+    -- The supplier, service or channel is gone: its price ends. Items deleted in this statement take their versions along.
+    SELECT l.product_id, l.variant_id, l.sub_variant_id, l.kind, l.scope, l.scope_name, NULL, NULL, l.currency
+      FROM last l
+     WHERE l.value IS NOT NULL
+       AND NOT EXISTS (SELECT 1 FROM today t WHERE t.item = l.item AND t.kind = l.kind AND t.scope = l.scope)
+       AND EXISTS (SELECT 1 FROM public.products p WHERE p.id = l.product_id)
+       AND (l.variant_id IS NULL OR EXISTS (SELECT 1 FROM public.product_variants v WHERE v.id = l.variant_id))
+       AND (l.sub_variant_id IS NULL OR EXISTS (SELECT 1 FROM public.product_sub_variants s WHERE s.id = l.sub_variant_id))
+  )
+  SELECT c.product_id, c.variant_id, c.sub_variant_id, c.kind, c.scope, c.scope_name, c.value, c.ex_tax, c.currency, v_admin, NULLIF(current_setting('audit.actor', true), '')
+    FROM changed c;
+END
+$$;
+
+
+--
+-- Name: track_price_versions(); Type: FUNCTION; Schema: public; Owner: -
+-- Statement-level, so a save that rewrites hundreds of sub-variants reads each product once. TG_ARGV: the price columns; an
+-- update that changes none of them (stock, views) is skipped.
+--
+
+CREATE FUNCTION public.track_price_versions() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $_$
+DECLARE
+  v_ids uuid[];
+  v_id text := CASE TG_TABLE_NAME WHEN 'products' THEN 'n.id' WHEN 'product_addon_targets' THEN '(SELECT a.product_id FROM public.product_addons a WHERE a.id = n.addon_id)' ELSE 'n.product_id' END;
+  v_cols text;
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    EXECUTE format('SELECT array_agg(DISTINCT %s) FROM new_rows n', v_id) INTO v_ids;
+  ELSIF TG_OP = 'DELETE' THEN
+    EXECUTE format('SELECT array_agg(DISTINCT %s) FROM old_rows n', v_id) INTO v_ids;
+  ELSE
+    SELECT string_agg(format('n.%1$I IS DISTINCT FROM o.%1$I', c), ' OR ') INTO v_cols FROM unnest(string_to_array(TG_ARGV[0], ',')) c;
+    EXECUTE format('SELECT array_agg(DISTINCT %s) FROM new_rows n JOIN old_rows o ON o.id = n.id WHERE %s', v_id, v_cols) INTO v_ids;
+  END IF;
+  v_ids := array_remove(v_ids, NULL);
+  IF cardinality(v_ids) > 0 THEN PERFORM public.record_price_versions(v_ids); END IF;
+  RETURN NULL;
+END
+$_$;

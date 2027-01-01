@@ -6,13 +6,13 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { DEFAULT_CURRENCY, DEFAULT_LOCALE, TIME_ZONE, intlTag, numberTagFor } from '@jeffi/i18n'
-import { AlertCircle, CheckCircle2, MoreHorizontal, TrendingDown, TrendingUp } from 'lucide-react'
+import { AlertCircle, CheckCircle2, MoreHorizontal } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import AnchorLink from '@/components/admin/anchors/AnchorLink'
 import { CardSlotContext, cardProps, tintOf, useCardSlot } from './card-slot'
 import { NoteMark, TitleIcon, figureFit, figureStep, sizeOf } from './own-card'
 import { badgeCls, type Tone } from './tones'
-import { changeStr } from './format'
+import { DeltaMark } from './delta-mark'
 import { Pager, usePagedRows, EMBEDDED_PAGE_SIZE } from './pager'
 import { useListLinkPending } from './list-busy'
 import { useOnePopup } from '@/hooks/useOnePopup'
@@ -95,7 +95,6 @@ export function Kpi({
   if (look?.hideSub) sub = undefined
   if (look) icon = look.hideIcon ? null : (look.icon ?? icon)
   href = look?.href ?? href
-  const good = delta == null ? null : invert ? delta < 0 : delta > 0
   const cls = `kpi-card min-w-0 bg-surface-elevated border rounded-xl px-3 py-2.5 sm:px-4 max-md:px-4 flex flex-col gap-0.5 ${highlight ? 'border-accent-500/50' : 'border-border-default'} ${href ? 'hover:border-accent-400 transition-colors' : ''}`
   const figure = isFigure(value)
   const text = sizeOf(look, VALUE_SIZES[figure ? figureStep(value) : 0])
@@ -119,12 +118,7 @@ export function Kpi({
       </div>
       {(delta != null || sub) && (
         <p className="kpi-extra flex min-w-0 flex-wrap items-start gap-x-1.5 gap-y-0.5 text-xs leading-4 text-foreground-muted">
-          {delta != null && (
-            <span className={`flex shrink-0 items-center gap-1 ${good ? 'text-green-600 dark:text-green-400' : 'text-red-500'}`}>
-              {delta >= 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-              {deltaText ?? changeStr(delta * 100)}
-            </span>
-          )}
+          {delta != null && <DeltaMark d={delta} invert={invert} text={deltaText} />}
           {/* Shortened in a narrow card rather than spilling out of it. */}
           {delta != null && !sub && <span className="min-w-0 truncate">{t('stats.vsPrevious')}</span>}
           {/* Up to two lines, not cut to one: a narrow card still says what the number is. With under ~6rem left

@@ -3,7 +3,9 @@ import { useTranslations } from 'next-intl'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { ap } from '@/lib/shared/admin-path'
-import { wholeMoney, type Buyer, type Referrer, type VariantSales } from './analytics'
+import { DataTable, numStr, pct, type DataCol } from '@/components/admin/kit'
+import type { VariantRow } from '@/lib/catalog/product-insights-shared'
+import { price, wholeMoney, type Buyer, type Referrer } from './analytics'
 
 export function ReferrerRow({ r }: { r: Referrer }) {
   const f = useStoreFormatters()
@@ -15,31 +17,20 @@ export function ReferrerRow({ r }: { r: Referrer }) {
   )
 }
 
-export function VariantTable({ rows }: { rows: VariantSales[] }) {
+/** What each option brought; on phones a card per option. */
+export function VariantTable({ rows, money }: { rows: VariantRow[]; money: boolean }) {
   const cur = useStoreConfig().region?.currency
   const t = useTranslations('admin.commerce')
-  return (
-    <table className="min-w-full text-sm">
-      <thead>
-        <tr className="border-b border-border-default text-xs uppercase tracking-wide text-foreground-muted">
-          <th className="py-2 text-start font-semibold">{t('products.view.variants.variant')}</th>
-          <th className="py-2 ps-3 text-end font-semibold">{t('products.analytics.orders')}</th>
-          <th className="py-2 ps-3 text-end font-semibold">{t('products.view.suppliers.qty')}</th>
-          <th className="py-2 ps-3 text-end font-semibold">{t('products.analytics.revenue')}</th>
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-border-default">
-        {rows.map((v, i) => (
-          <tr key={i}>
-            <td className="py-2 text-foreground">{v.variantName || <span className="italic text-foreground-muted">{t('products.analytics.noVariant')}</span>}</td>
-            <td className="py-2 ps-3 text-end tabular-nums">{v.orders}</td>
-            <td className="py-2 ps-3 text-end tabular-nums">{v.quantity}</td>
-            <td className="py-2 ps-3 text-end font-semibold tabular-nums">{wholeMoney(v.revenue, cur)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  )
+  const cols: DataCol<VariantRow>[] = [
+    { key: 'name', label: t('products.view.variants.variant'), wrap: true, sort: v => v.variantName ?? '', render: v => v.variantName || <span className="italic text-foreground-muted">{t('products.analytics.noVariant')}</span> },
+    { key: 'orders', label: t('products.analytics.orders'), num: true, hideBelow: 'xl', sort: v => v.orders, render: v => numStr(v.orders, cur) },
+    { key: 'units', label: t('products.analytics.units'), num: true, sort: v => v.quantity, render: v => numStr(v.quantity, cur) },
+    { key: 'revenue', label: t('products.analytics.revenue'), num: true, sort: v => v.revenue, render: v => <span className="font-semibold">{wholeMoney(v.revenue, cur)}</span> },
+    { key: 'share', label: t('products.analytics.share'), num: true, sort: v => v.share ?? 0, render: v => pct(v.share) },
+    ...(money ? [{ key: 'profit', label: t('products.analytics.profit'), num: true, sort: (v: VariantRow) => v.profit ?? 0, render: (v: VariantRow) => (v.profit == null ? '-' : wholeMoney(v.profit, cur)) }] : []),
+    { key: 'price', label: t('products.analytics.priceNow'), num: true, sort: v => v.priceNow ?? 0, render: v => price(v.priceNow, cur) },
+  ]
+  return <DataTable bare paged autoCards sortNs="variants" rows={rows} cols={cols} rowKey={v => v.key} empty={t('products.analytics.noPaidOrders')} />
 }
 
 export function BuyerRow({ b, large }: { b: Buyer; large?: boolean }) {

@@ -46,9 +46,17 @@ describe('MessageList', () => {
   })
 
   it('shows a day separator for the first message', () => {
-    render(<MessageList messages={[msg({ at: '2026-01-05T10:00:00.000Z' })]} isMine={() => false} />)
-    // dayLabel renders an absolute date ("5 January") for old messages (not Today/Yesterday).
-    expect(screen.getByText('5 January')).toBeInTheDocument()
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-03-01T10:00:00.000Z') })
+    try {
+      // An absolute date for old messages (not Today/Yesterday), with its year once that is over.
+      const at = (day: string) => render(<MessageList messages={[msg({ at: `${day}T10:00:00.000Z` })]} isMine={() => false} />)
+      at('2026-01-05')
+      expect(screen.getByText('5 January')).toBeInTheDocument()
+      at('2025-01-05')
+      expect(screen.getByText('5 January 2025')).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('applies a sender label through labelFor', () => {

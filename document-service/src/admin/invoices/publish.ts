@@ -10,6 +10,7 @@ import { OPEN_PAYMENT_FOLLOWS } from '@jeffi/api-contracts'
 import { draftLockResponse, epochFrom, withDraftWrite } from '../../lib/draft-locks'
 import { assertCompleteLines, IncompleteLinesError } from '../../lib/invoice-line-items'
 import { bookStockCorrection, piecesOnLines, stockCorrectionRefusal } from '../../lib/invoice-stock'
+import { dropLines, LineInUseError, sameItem, savedLines } from '../../lib/saved-lines'
 
 type Db = { query: (sql: string, params?: any[]) => Promise<any> }
 
@@ -17,18 +18,11 @@ type Db = { query: (sql: string, params?: any[]) => Promise<any> }
 const CORRECTED = `quantity, unit_price, mrp, discount_pct, discount_amount, total_price, hsn_code, gst_rate, taxable_amount, cgst_amount,
   sgst_amount, igst_amount, tax_amount, buy_unit, sold_unit, sold_unit_factor, base_quantity`
 
-const sameItem = (a: any, b: any) =>
-  a.product_id
-    ? a.product_id === b.product_id && a.variant_id === b.variant_id && a.sub_variant_id === b.sub_variant_id
-    : !b.product_id && a.product_name === b.product_name
-
 /** The draft's lines become the invoice's. A corrected line stays the same row, because its paid services, its return and
- *  the buyer's access to a digital item hang on it. */
+ *  the buyer's access to a digital item hang on it; one taken out while they do is refused. */
 async function moveLines(client: Db, from: string, to: string) {
-  const lines = async (id: string): Promise<any[]> =>
-    (await client.query(`SELECT id, product_id, variant_id, sub_variant_id, product_name FROM order_items WHERE order_id = $1 ORDER BY created_at, id`, [id])).rows
-  const left = await lines(to)
-  for (const line of await lines(from)) {
+  const left = await savedLines(client, to)
+  for (const line of await savedLines(client, from)) {
     const at = left.findIndex(o => sameItem(o, line))
     if (at < 0) {
       await client.query(`UPDATE order_items SET order_id = $1 WHERE id = $2`, [to, line.id])
@@ -37,7 +31,7 @@ async function moveLines(client: Db, from: string, to: string) {
     const [kept] = left.splice(at, 1)
     await client.query(`UPDATE order_items o SET (${CORRECTED}) = (SELECT ${CORRECTED} FROM order_items d WHERE d.id = $2) WHERE o.id = $1`, [kept.id, line.id])
   }
-  if (left.length) await client.query(`DELETE FROM order_items WHERE id = ANY($1::uuid[])`, [left.map(l => l.id)])
+  await dropLines(client, left)
 }
 
 // Paid services count in the sums and are not among the draft's lines: the order's rows as they now are, as store-core's
@@ -150,6 +144,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const locked = draftLockResponse(err)
     if (locked) return locked
     if (err instanceof IncompleteLinesError) return NextResponse.json({ error: err.message }, { status: 400 })
+    if (err instanceof LineInUseError) return NextResponse.json({ error: err.message }, { status: 409 })
     const short = stockCorrectionRefusal(err)
     if (short) return NextResponse.json(short, { status: 409 })
     return NextResponse.json({ error: err?.message || 'Internal server error' }, { status: 500 })

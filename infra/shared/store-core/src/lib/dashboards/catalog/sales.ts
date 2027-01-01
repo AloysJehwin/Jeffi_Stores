@@ -96,6 +96,15 @@ export const orderMeasures: Measure[] = [
   o('aov', 'revenue', `SUM(o.total_amount) FILTER (WHERE ${LIVE}) / NULLIF(COUNT(*) FILTER (WHERE ${LIVE}), 0)`, 'money'),
   o('subtotal', 'revenue', `COALESCE(SUM(o.subtotal) FILTER (WHERE ${LIVE}), 0)`, 'money'),
   o('discounts', 'revenue', `COALESCE(SUM(o.discount_amount) FILTER (WHERE ${LIVE}), 0)`, 'money', 'created', { better: 'down' }),
+  // Of what the orders would have come to without the discounts.
+  o(
+    'discount_share',
+    'revenue',
+    `SUM(COALESCE(o.discount_amount, 0)) FILTER (WHERE ${LIVE}) / NULLIF(SUM(o.total_amount + COALESCE(o.discount_amount, 0)) FILTER (WHERE ${LIVE}), 0)`,
+    'pct',
+    'created',
+    { better: 'down' }
+  ),
   o('shipping_fees', 'revenue', `COALESCE(SUM(o.shipping_amount) FILTER (WHERE ${LIVE}), 0)`, 'money'),
   o('tax', 'revenue', `COALESCE(SUM(o.tax_amount) FILTER (WHERE ${LIVE}), 0)`, 'money'),
   o('cancelled', 'orders', `COUNT(*) FILTER (WHERE o.status = 'cancelled')`, 'count', 'created', { better: 'down' }),
@@ -175,7 +184,8 @@ export const linesCube: Cube = {
   },
 }
 
-const COST = `COALESCE(v.cost_price, p.cost_price, 0) * ${orderItemPiecesSql()}`
+const PIECES = orderItemPiecesSql()
+const COST = `COALESCE(v.cost_price, p.cost_price, 0) * ${PIECES}`
 const COST_JOINS = ['p', 'v']
 const l = (id: string, group: string, expr: string, format: Measure['format'], extra: Partial<Measure> = {}): Measure => ({
   id: `lines.${id}`,
@@ -192,6 +202,10 @@ export const lineMeasures: Measure[] = [
   l('revenue', 'products', 'COALESCE(SUM(oi.total_price), 0)', 'money'),
   l('orders', 'products', 'COUNT(DISTINCT oi.order_id)', 'count'),
   l('avg_price', 'products', 'SUM(oi.total_price) / NULLIF(SUM(oi.quantity), 0)', 'money'),
+  // Packs count by what is in them.
+  l('pieces', 'products', `COALESCE(SUM(${PIECES}), 0)`, 'number'),
+  l('piece_price', 'prices', `SUM(oi.total_price) / NULLIF(SUM(${PIECES}), 0)`, 'money'),
+  l('products_sold', 'products', 'COUNT(DISTINCT COALESCE(oi.product_id::text, oi.product_name))', 'count'),
   l('line_discounts', 'products', 'COALESCE(SUM(oi.discount_amount), 0)', 'money', { better: 'down' }),
   l('line_tax', 'products', 'COALESCE(SUM(oi.tax_amount), 0)', 'money'),
   l('cost', 'profit', `COALESCE(SUM(${COST}), 0)`, 'money', { scope: 'financial:read', better: 'down', joins: COST_JOINS }),
@@ -203,6 +217,7 @@ export const lineMeasures: Measure[] = [
     'pct',
     { scope: 'financial:read', joins: COST_JOINS }
   ),
+  l('piece_profit', 'profit', `SUM(COALESCE(oi.taxable_amount, oi.total_price) - ${COST}) / NULLIF(SUM(${PIECES}), 0)`, 'money', { scope: 'financial:read', joins: COST_JOINS }),
 ]
 
 export const marketplaceCube: Cube = {

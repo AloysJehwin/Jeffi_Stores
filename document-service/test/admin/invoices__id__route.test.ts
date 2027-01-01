@@ -117,6 +117,7 @@ const DRAFT = { ...OFFLINE_ORDER, status: 'draft', invoice_number: null }
 
 interface ClientOpts {
   existing?: any[] // order_items already on the invoice
+  inUse?: any[] // of those taken out, what the customer has on them
   unit?: any // resolveLineUnit row (product_units)
   stock?: string // inventory_quantity at the targeted grain
   held?: string // pieces the invoice a correction draft amends still holds
@@ -134,6 +135,7 @@ function makeClient(o: ClientOpts = {}) {
     query: vi.fn(async (sql: string, p: any[] = []) => {
       calls.push({ sql, params: p })
       if (/^\s*SELECT[\s\S]*FROM order_items WHERE order_id/.test(sql)) return { rows: o.existing ?? [] }
+      if (/FROM order_items i WHERE i\.id = ANY/.test(sql)) return { rows: o.inUse ?? [] }
       if (/FROM product_units/.test(sql)) return { rows: o.unit ? [o.unit] : [] }
       if (/SELECT inventory_quantity FROM/.test(sql)) return { rows: [{ inventory_quantity: o.stock ?? '100' }] }
       if (/FROM orders o\s+JOIN inventory_transactions/.test(sql)) return { rows: [{ held: o.held ?? '0' }] }
@@ -266,7 +268,7 @@ describe('PATCH /api/admin/invoices/[id]', () => {
   it('hands an issued invoice to the stock correction: what its lines held before, booked once the new ones stand', async () => {
     const held = new Map()
     vi.mocked(piecesOnLines).mockResolvedValue(held)
-    const client = useClient({ stock: '0' })
+    const client = useClient({ stock: '0', existing: [{ id: 'gone', product_id: null, variant_id: null, sub_variant_id: null, product_name: 'Freight', unit: 'PCS' }] })
     const res = await PATCH(patchReq(VALID_BODY), params)
     const json = await res.json()
     expect(res.status).toBe(200)
@@ -296,6 +298,33 @@ describe('PATCH /api/admin/invoices/[id]', () => {
     const serial = await PATCH(patchReq(VALID_BODY), params)
     expect(serial.status).toBe(409)
     expect((await serial.json()).error).toBe('Serial numbers for "Widget A" — expected 1 serial number(s), got 0')
+  })
+
+  // --- A line keeps its row: what the customer has on it hangs there ---
+
+  const EXISTING = { variant_id: null, sub_variant_id: null, product_name: 'Widget A', unit: null }
+
+  it('writes a changed line onto its own row and deletes only the one taken out', async () => {
+    const client = useClient({ existing: [{ ...EXISTING, id: 'a', product_id: PRODUCT_ID }, { ...EXISTING, id: 'b', product_id: PRODUCT_ID }] })
+    const res = await PATCH(patchReq(withItem({ temp_id: 'b', quantity: '5' })), params)
+    expect(res.status).toBe(200)
+    expect((await res.json()).savedItemIds).toEqual([{ product_id: PRODUCT_ID, variant_id: null, order_item_id: 'b' }])
+    expect(sqlCalls(client, /INSERT INTO order_items/)).toHaveLength(0)
+    const [upd] = sqlCalls(client, /UPDATE order_items SET/)
+    expect([upd.params[0], upd.params[10], upd.params[25]]).toEqual(['b', 5, false]) // id, quantity, stamped anew
+    expect(sqlCalls(client, /DELETE FROM order_items/).map((c: any) => c.params)).toEqual([[['a']]])
+  })
+
+  it('refuses to take out a line with a paid service, before any line is written', async () => {
+    const client = useClient({
+      existing: [{ ...EXISTING, id: 'a', product_id: PRODUCT_ID }, { ...EXISTING, id: 'b', product_id: null, product_name: 'Drill' }],
+      inUse: [{ product_name: 'Drill', title: false, service: true, returned: false, changed: false }],
+    })
+    const res = await PATCH(patchReq(VALID_BODY), params)
+    expect(res.status).toBe(409)
+    expect((await res.json()).error).toMatch(/^“Drill” can’t be taken off the invoice: the customer bought a service or warranty/)
+    expect(sqlCalls(client, /(DELETE FROM|INSERT INTO|UPDATE) order_items/)).toHaveLength(0)
+    expect(sendInvoiceFinalizedEmail).not.toHaveBeenCalled()
   })
 
   // --- A draft short of stock stays a draft ---

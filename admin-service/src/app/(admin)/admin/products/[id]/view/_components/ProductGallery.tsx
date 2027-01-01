@@ -1,7 +1,7 @@
 'use client'
 
-import { useState } from 'react'
-import { primaryImage } from './product-view'
+import { useTranslations } from 'next-intl'
+import PictureSlides from '@/components/media/PictureSlides'
 
 const PLACEHOLDER =
   'M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z'
@@ -14,35 +14,25 @@ export function ImagePlaceholderIcon({ className, strokeWidth }: { className: st
   )
 }
 
-export function ProductGallery({ images, name }: { images: any[]; name: string }) {
-  const [selected, setSelected] = useState(0)
-  const shown = images[selected] || primaryImage(images)
+/** The pictures of a product whose media are not in product_media. */
+export function ProductGallery({ images, name, aspect = 'aspect-square' }: { images: any[]; name: string; aspect?: string }) {
+  const t = useTranslations('ui.media')
+  if (!images.length) {
+    return (
+      <div className={`flex items-center justify-center rounded-xl border border-border-default bg-surface-elevated ${aspect}`}>
+        <ImagePlaceholderIcon className="h-16 w-16 text-foreground-muted" strokeWidth={1} />
+      </div>
+    )
+  }
   return (
-    <div className="space-y-3">
-      {shown ? (
-        <div className="aspect-square overflow-hidden rounded-xl border border-border-default bg-surface-secondary">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={shown.image_url || shown.thumbnail_url} alt={name} className="h-full w-full object-contain" />
-        </div>
-      ) : (
-        <div className="flex aspect-square items-center justify-center rounded-xl border border-border-default bg-surface-secondary">
-          <ImagePlaceholderIcon className="h-16 w-16 text-foreground-muted" strokeWidth={1} />
-        </div>
-      )}
-      {images.length > 1 && (
-        <div className="flex flex-wrap gap-2">
-          {images.map((img: any, idx: number) => (
-            <button
-              key={img.id}
-              onClick={() => setSelected(idx)}
-              className={`h-14 w-14 overflow-hidden rounded-lg border-2 transition-colors ${idx === selected ? 'border-accent-500' : 'border-border-default hover:border-border-secondary'}`}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={img.thumbnail_url || img.image_url} alt="" className="h-full w-full object-cover" />
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+    <PictureSlides
+      className={aspect}
+      slides={images.map((img, i) => ({
+        key: img.id ?? String(i),
+        label: t('itemLabel', { kind: t('kind.image'), number: i + 1 }),
+        // eslint-disable-next-line @next/next/no-img-element
+        node: <img src={img.image_url || img.thumbnail_url} alt={name} className="h-full w-full object-contain" />,
+      }))}
+    />
   )
 }

@@ -121,11 +121,31 @@ describe('POST /api/admin/invoices/drafts/[id]/publish', () => {
     expect(of('SET order_id = $1')).toEqual([['orig-1', 'd3']])
     expect(of('DELETE FROM order_items')).toEqual([[['o3']]])
     // The lines alone are not its total: the paid services count too.
-    expect(of('FROM order_item_addons')).toEqual([['orig-1']])
+    expect(of('FROM order_item_addons WHERE order_id')).toEqual([['orig-1']])
     // Nobody has paid it yet? The transfer still awaited is for the new total, once that is written.
     expect(of('UPDATE payments p SET amount = o.total_amount')).toEqual([['orig-1']])
     const last = (part: string) => calls.map(c => c[0].includes(part)).lastIndexOf(true)
     expect(last('UPDATE payments p')).toBeGreaterThan(last('total_amount = GREATEST'))
+  })
+
+  it('refuses a correction that drops a line the customer has a digital title on', async () => {
+    mockAuth.mockResolvedValue(admin as any)
+    mockQueryOne
+      .mockResolvedValueOnce({ id: 'draft-1', draft_of_id: 'orig-1' } as any)
+      .mockResolvedValueOnce({ id: 'orig-1' } as any)
+    const client = {
+      query: vi.fn(async (sql: string, p: any[] = []) => ({
+        rows: sql.startsWith('SELECT id, product_id')
+          ? p[0] === 'orig-1' ? [{ id: 'o1', product_id: 'p1', variant_id: null, sub_variant_id: null, product_name: 'Course', unit: null }] : []
+          : sql.includes('vault_entitlements') ? [{ product_name: 'Course', title: true }] : [],
+        rowCount: 1,
+      })),
+    }
+    mockWithTransaction.mockImplementation(async (cb: any) => cb(client))
+    const res = await POST(makeRequest(), params)
+    expect(res.status).toBe(409)
+    expect((await res.json()).error).toMatch(/^“Course” can’t be taken off the invoice: .*Revoke the access/)
+    expect(client.query.mock.calls.filter(c => c[0].startsWith('DELETE'))).toEqual([])
   })
 
   it('publishes the amendment: updates original, moves the lines, deletes draft', async () => {

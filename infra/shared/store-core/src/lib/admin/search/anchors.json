@@ -314,7 +314,7 @@
     {"page":"/admin/products","id":"overview-product-sales","kind":"section","key":"admin.commerce.products.overview.productSales","tabs":["overview"]},
     {"page":"/admin/products","id":"overview-recently-added","kind":"section","key":"admin.commerce.products.overview.recentlyAdded","tabs":["overview"]},
     {"page":"/admin/products","id":"overview-top-sellers","kind":"section","key":"admin.commerce.products.overview.topSellers","tabs":["overview"]},
-    {"page":"/admin/products/add","id":"price-history-item","kind":"field","key":"admin.commerce.productForm.priceHistory.item"},
+    {"page":"/admin/products/add","id":"price-history-item","kind":"field","key":"admin.commerce.productForm.priceHistory.item","tabs":["prices"]},
     {"page":"/admin/products/add","id":"product-addons-description","kind":"field","key":"admin.commerce.productAddons.description"},
     {"page":"/admin/products/add","id":"product-addons-months","kind":"field","key":"admin.commerce.productAddons.months"},
     {"page":"/admin/products/add","id":"product-addons-price","kind":"field","key":"admin.commerce.productAddons.price"},

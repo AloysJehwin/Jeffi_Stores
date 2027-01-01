@@ -1,245 +1,85 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 
+// The queries themselves are checked on a real database (admin-service/integration-tests/api-db/product-insights.test.ts).
 vi.mock('@/lib/shared/db', () => ({ queryOne: vi.fn(), queryMany: vi.fn() }))
+vi.mock('@/lib/catalog/product-insights-sales', () => ({ productSales: vi.fn(), itemKey: (v: string | null, s: string | null) => s ?? v ?? 'product' }))
+vi.mock('@/lib/catalog/product-insights', async original => ({
+  ...(await original<typeof import('@/lib/catalog/product-insights')>()),
+  productItems: vi.fn(),
+  priceLines: vi.fn(),
+  productVisits: vi.fn(),
+  productBuyers: vi.fn(),
+  productAfterSale: vi.fn(),
+  productStock: vi.fn(),
+}))
 
 import { getProductAnalyticsData } from '@/lib/shared/admin-product-analytics'
 import * as db from '@/lib/shared/db'
+import * as insights from '@/lib/catalog/product-insights'
+import { productSales } from '@/lib/catalog/product-insights-sales'
 
-const mockQueryOne = db.queryOne as ReturnType<typeof vi.fn>
-const mockQueryMany = db.queryMany as ReturnType<typeof vi.fn>
+const one = vi.mocked(db.queryOne)
+const many = vi.mocked(db.queryMany)
+const sales = vi.mocked(productSales)
 
-const fakeProduct = {
-  id: 'prod-1',
-  name: 'Bolt M6',
-  sku: 'BOLT-M6',
-  slug: 'bolt-m6',
-  brand_name: 'Unbrako',
-  stock_status: 'In Stock',
-  base_price: '150.00',
-}
-
-const fakeTotals = {
-  views: '500',
-  unique_viewers: '300',
-  cart_adds: '50',
-  orders: '20',
-  revenue: '10000',
-  quantity_sold: '40',
-}
-
-const fakeCurrentCarts = { active: '5' }
+const product = { id: 'p1', name: 'Bolt M6', sku: 'BOLT-M6', slug: 'bolt-m6', brand_name: 'Acme', inventory_quantity: null, base_price: '150.00', today: '2026-03-10', zone: 'Asia/Kolkata', currency: 'INR', suppliers: null }
+const sale = (day: string, pieces: number, value: number) => ({ order: day, at: Date.parse(`${day}T06:00:00Z`), day, item: 'product', pieces, value, paid: value, counts: true, net: value, cost: pieces * 50, goods: pieces * 50 })
+const visits = (views: number, cartAdds: number) => ({ views, uniqueViewers: views / 2, cartAdds })
 
 describe('getProductAnalyticsData', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    one.mockResolvedValue(product as any)
+    many.mockResolvedValue([])
+    sales.mockResolvedValue([sale('2026-03-09', 4, 600), sale('2026-03-10', 1, 150), sale('2026-02-28', 2, 400)])
+    vi.mocked(insights.productItems).mockResolvedValue([])
+    vi.mocked(insights.priceLines).mockResolvedValue([])
+    vi.mocked(insights.productVisits).mockResolvedValue({ cur: visits(40, 6), prev: visits(0, 0), activeCarts: 3 })
+    vi.mocked(insights.productBuyers).mockResolvedValue({ cur: { people: 2, returning: 1 }, prev: { people: 1, returning: 0 } })
+    vi.mocked(insights.productAfterSale).mockResolvedValue({ sold: 5 } as any)
+    vi.mocked(insights.productStock).mockResolvedValue({ onHand: 20, value: 1000, uncosted: 0 })
   })
 
-  it('returns null when product not found', async () => {
-    mockQueryOne.mockResolvedValueOnce(null)
-    const result = await getProductAnalyticsData('no-such-id', 30)
-    expect(result).toBeNull()
+  it('returns null for a product that is not there, and reads nothing else', async () => {
+    one.mockResolvedValue(null)
+    expect(await getProductAnalyticsData('none', 30)).toBeNull()
+    expect(sales).not.toHaveBeenCalled()
   })
 
-  it('returns product info with parsed fields', async () => {
-    mockQueryOne
-      .mockResolvedValueOnce(fakeProduct) // product lookup
-      .mockResolvedValueOnce(fakeTotals) // totals
-      .mockResolvedValueOnce(fakeCurrentCarts) // currentCarts
-
-    mockQueryMany.mockResolvedValue([])
-
-    const result = await getProductAnalyticsData('prod-1', 30)
-
-    expect(result).not.toBeNull()
-    expect(result!.product.id).toBe('prod-1')
-    expect(result!.product.name).toBe('Bolt M6')
-    expect(result!.product.brandName).toBe('Unbrako')
-    expect(result!.product.basePrice).toBe(150)
-    expect(result!.days).toBe(30)
+  it('takes the last days, today included, against as many before them', async () => {
+    const r = (await getProductAnalyticsData('p1', 7))!
+    expect(r).toMatchObject({ days: 7, period: { from: '2026-03-04', to: '2026-03-10' }, previous: { from: '2026-02-25', to: '2026-03-03' } })
+    expect(r.product).toEqual({ id: 'p1', name: 'Bolt M6', sku: 'BOLT-M6', slug: 'bolt-m6', brandName: 'Acme', stock: 0, basePrice: 150 })
+    expect(r.totals).toEqual({ views: 40, uniqueViewers: 20, cartAdds: 6, orders: 2, revenue: 750, quantitySold: 5, avgPrice: 150, conversionRate: 5, cartConversionRate: 25, revenuePerView: 18.75, activeCarts: 3 })
+    expect(r.before).toMatchObject({ orders: 1, revenue: 400, quantitySold: 2, avgPrice: 200, conversionRate: 0, cartConversionRate: 100, revenuePerView: 0 })
+    expect(r.customers).toEqual({ people: 2, returning: 1, before: { people: 1, returning: 0 } })
   })
 
-  it('computes conversionRate correctly', async () => {
-    mockQueryOne
-      .mockResolvedValueOnce(fakeProduct)
-      .mockResolvedValueOnce(fakeTotals) // views=500, orders=20
-      .mockResolvedValueOnce(fakeCurrentCarts)
-
-    mockQueryMany.mockResolvedValue([])
-
-    const result = await getProductAnalyticsData('prod-1', 30)
-    // conversionRate = round((20/500)*1000)/10 = 4.0
-    expect(result!.totals.conversionRate).toBe(4)
+  it('has no profit, cost or stock unless asked for, and does not read them', async () => {
+    const r = (await getProductAnalyticsData('p1', 7))!
+    expect(r.profit).toBeNull()
+    expect(r.stock).toBeNull()
+    expect(sales.mock.calls[0][1]).toBe(false)
+    expect(insights.priceLines).toHaveBeenCalledWith('p1', { cost: false, suppliers: false })
+    expect(insights.productStock).not.toHaveBeenCalled()
   })
 
-  it('computes cartConversionRate correctly', async () => {
-    mockQueryOne
-      .mockResolvedValueOnce(fakeProduct)
-      .mockResolvedValueOnce(fakeTotals) // cart_adds=50, orders=20
-      .mockResolvedValueOnce(fakeCurrentCarts)
-
-    mockQueryMany.mockResolvedValue([])
-
-    const result = await getProductAnalyticsData('prod-1', 30)
-    // cartConversionRate = round((20/50)*1000)/10 = 40
-    expect(result!.totals.cartConversionRate).toBe(40)
+  it('has them for who may see them', async () => {
+    const r = (await getProductAnalyticsData('p1', 7, { money: true, stock: true }))!
+    expect(r.profit!.now).toMatchObject({ profit: 500, costPerPiece: 50 })
+    expect(r.profit!.before).toMatchObject({ profit: 300 })
+    expect(r.stock).toEqual({ onHand: 20, value: 1000, uncosted: 0, daysLeft: 28, sellThrough: 0.2 })
+    expect(insights.priceLines).toHaveBeenCalledWith('p1', { cost: true, suppliers: true })
   })
 
-  it('computes revenuePerView correctly', async () => {
-    mockQueryOne
-      .mockResolvedValueOnce(fakeProduct)
-      .mockResolvedValueOnce(fakeTotals) // revenue=10000, views=500
-      .mockResolvedValueOnce(fakeCurrentCarts)
-
-    mockQueryMany.mockResolvedValue([])
-
-    const result = await getProductAnalyticsData('prod-1', 30)
-    // revenuePerView = round((10000/500)*100)/100 = 20
-    expect(result!.totals.revenuePerView).toBe(20)
-  })
-
-  it('returns zero rates when views are 0', async () => {
-    mockQueryOne
-      .mockResolvedValueOnce(fakeProduct)
-      .mockResolvedValueOnce({ ...fakeTotals, views: '0', orders: '0', cart_adds: '0' })
-      .mockResolvedValueOnce(fakeCurrentCarts)
-
-    mockQueryMany.mockResolvedValue([])
-
-    const result = await getProductAnalyticsData('prod-1', 30)
-    expect(result!.totals.conversionRate).toBe(0)
-    expect(result!.totals.revenuePerView).toBe(0)
-  })
-
-  it('maps timeSeries rows to numbers', async () => {
-    mockQueryOne
-      .mockResolvedValueOnce(fakeProduct)
-      .mockResolvedValueOnce(fakeTotals)
-      .mockResolvedValueOnce(fakeCurrentCarts)
-
-    mockQueryMany
-      .mockResolvedValueOnce([{ date: '2024-01-01', views: '10', carts: '2', orders: '1' }]) // daily
-      .mockResolvedValue([]) // rest
-
-    const result = await getProductAnalyticsData('prod-1', 30)
-    expect(result!.timeSeries).toHaveLength(1)
-    expect(result!.timeSeries[0].views).toBe(10)
-    expect(result!.timeSeries[0].carts).toBe(2)
-    expect(result!.timeSeries[0].orders).toBe(1)
-  })
-
-  it('maps referrers rows to numbers', async () => {
-    mockQueryOne
-      .mockResolvedValueOnce(fakeProduct)
-      .mockResolvedValueOnce(fakeTotals)
-      .mockResolvedValueOnce(fakeCurrentCarts)
-
-    mockQueryMany
-      .mockResolvedValueOnce([]) // daily
-      .mockResolvedValueOnce([{ referrer: 'Google', sessions: '42' }]) // referrers
-      .mockResolvedValue([])
-
-    const result = await getProductAnalyticsData('prod-1', 30)
-    expect(result!.referrers).toHaveLength(1)
-    expect(result!.referrers[0].referrer).toBe('Google')
-    expect(result!.referrers[0].sessions).toBe(42)
-  })
-
-  it('maps recentBuyers rows', async () => {
-    mockQueryOne
-      .mockResolvedValueOnce(fakeProduct)
-      .mockResolvedValueOnce(fakeTotals)
-      .mockResolvedValueOnce(fakeCurrentCarts)
-
-    const buyerRow = {
-      order_number: 'ORD-001',
-      created_at: '2024-01-01T10:00:00Z',
-      quantity: '3',
-      total_price: '450.00',
-      customer_name: 'Alice',
-    }
-
-    mockQueryMany
-      .mockResolvedValueOnce([]) // daily
-      .mockResolvedValueOnce([]) // referrers
-      .mockResolvedValueOnce([buyerRow]) // recentBuyers
-      .mockResolvedValue([])
-
-    const result = await getProductAnalyticsData('prod-1', 30)
-    expect(result!.recentBuyers).toHaveLength(1)
-    expect(result!.recentBuyers[0].orderNumber).toBe('ORD-001')
-    expect(result!.recentBuyers[0].quantity).toBe(3)
-    expect(result!.recentBuyers[0].total).toBe(450)
-    expect(result!.recentBuyers[0].customerName).toBe('Alice')
-  })
-
-  it('maps variantBreakdown rows', async () => {
-    mockQueryOne
-      .mockResolvedValueOnce(fakeProduct)
-      .mockResolvedValueOnce(fakeTotals)
-      .mockResolvedValueOnce(fakeCurrentCarts)
-
-    const variantRow = {
-      variant_name: 'M6x20',
-      sub_variant_name: null,
-      orders: '5',
-      quantity: '15',
-      revenue: '750',
-    }
-
-    mockQueryMany
-      .mockResolvedValueOnce([]) // daily
-      .mockResolvedValueOnce([]) // referrers
-      .mockResolvedValueOnce([]) // recentBuyers
-      .mockResolvedValueOnce([variantRow]) // variantStats
-      .mockResolvedValue([])
-
-    const result = await getProductAnalyticsData('prod-1', 30)
-    expect(result!.variantBreakdown).toHaveLength(1)
-    expect(result!.variantBreakdown[0].variantName).toBe('M6x20')
-    expect(result!.variantBreakdown[0].orders).toBe(5)
-    expect(result!.variantBreakdown[0].revenue).toBe(750)
-  })
-
-  it('reads activeCarts from currentCarts query', async () => {
-    mockQueryOne
-      .mockResolvedValueOnce(fakeProduct)
-      .mockResolvedValueOnce(fakeTotals)
-      .mockResolvedValueOnce({ active: '7' })
-
-    mockQueryMany.mockResolvedValue([])
-
-    const result = await getProductAnalyticsData('prod-1', 30)
-    expect(result!.totals.activeCarts).toBe(7)
-  })
-
-  it('handles null totals gracefully', async () => {
-    mockQueryOne
-      .mockResolvedValueOnce(fakeProduct)
-      .mockResolvedValueOnce(null) // totals null
-      .mockResolvedValueOnce(null) // currentCarts null
-
-    mockQueryMany.mockResolvedValue([])
-
-    const result = await getProductAnalyticsData('prod-1', 30)
-    expect(result!.totals.views).toBe(0)
-    expect(result!.totals.orders).toBe(0)
-    expect(result!.totals.revenue).toBe(0)
-    expect(result!.totals.activeCarts).toBe(0)
-    expect(result!.totals.conversionRate).toBe(0)
-  })
-
-  it('passes the days param to the query', async () => {
-    mockQueryOne
-      .mockResolvedValueOnce(fakeProduct)
-      .mockResolvedValueOnce(fakeTotals)
-      .mockResolvedValueOnce(fakeCurrentCarts)
-
-    mockQueryMany.mockResolvedValue([])
-
-    await getProductAnalyticsData('prod-1', 90)
-
-    // Verify the product lookup used productId
-    const firstCall = mockQueryOne.mock.calls[0]
-    expect(firstCall[1]).toContain('prod-1')
+  it('maps the days, the sources and the last buyers', async () => {
+    many
+      .mockResolvedValueOnce([{ date: '2026-03-10', views: '10', carts: '3', orders: '1' }])
+      .mockResolvedValueOnce([{ referrer: 'google.com', sessions: '50' }])
+      .mockResolvedValueOnce([{ order_number: 'ORD-1', created_at: '2026-03-10T06:00:00Z', quantity: '2', total_price: '300.00', customer_name: 'Asha' }])
+    const r = (await getProductAnalyticsData('p1', 7))!
+    expect(r.timeSeries).toEqual([{ date: '2026-03-10', views: 10, carts: 3, orders: 1 }])
+    expect(r.referrers).toEqual([{ referrer: 'google.com', sessions: 50 }])
+    expect(r.recentBuyers).toEqual([{ orderNumber: 'ORD-1', createdAt: '2026-03-10T06:00:00.000Z', quantity: 2, total: 300, customerName: 'Asha' }])
   })
 })

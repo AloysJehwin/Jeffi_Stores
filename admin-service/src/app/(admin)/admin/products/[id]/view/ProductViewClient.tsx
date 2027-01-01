@@ -24,7 +24,7 @@ import { SellingUnitsCard } from './_components/SellingUnitsCard'
 import { SupplierDetailsCard } from './_components/SupplierDetailsCard'
 import { VariantsTable } from './_components/VariantsTable'
 import { useBootstrapStockNotice, useProduct, useShelfStock, useStatusToggles } from './_components/hooks'
-import { unitsOnPage, type HeldDraft } from './_components/product-view'
+import { PICTURE, unitsOnPage, type HeldDraft } from './_components/product-view'
 
 export default function ProductViewClient({
   id,
@@ -83,14 +83,15 @@ export default function ProductViewClient({
       notices={draftsPanel}
       main={
         <>
+          {/* Beside each other both columns end on one line: the picture takes the height of the cards, the last card what is left. */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 xl:grid-cols-4">
-            <div className="min-w-0 space-y-4 lg:col-span-2 xl:col-span-3">
+            <div className="flex min-w-0 flex-col gap-4 lg:col-span-2 xl:col-span-3 [&>:last-child]:grow">
               <ProductSummary p={p} shelf={canShelving ? shelf : null} />
               {units && <SellingUnitsCard p={p} units={units} />}
             </div>
-            <div className="min-w-0 space-y-4">
+            <div className="flex min-w-0 flex-col gap-4">
               {/* product_media at product scope (every kind); the image tables are the fallback. */}
-              <ProductMediaGallery items={media} ar emptyNode={<ProductGallery images={images} name={p.name} />} />
+              <ProductMediaGallery items={media} ar slides aspect={PICTURE} emptyNode={<ProductGallery images={images} name={p.name} aspect={PICTURE} />} />
               <DocumentList items={media} />
             </div>
           </div>

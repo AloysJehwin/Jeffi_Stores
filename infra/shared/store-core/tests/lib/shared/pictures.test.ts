@@ -138,7 +138,7 @@ describe('pictures', () => {
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
     vi.unstubAllEnvs()
-    await rm(dir, { recursive: true, force: true })
+    await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 })
   })
 
   it("keeps sizes beside the original: the platform's bucket through the CDN, and the asking store's bucket", () => {

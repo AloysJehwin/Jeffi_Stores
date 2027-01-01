@@ -2320,3 +2320,14 @@ ALTER TABLE ONLY public.ebay_order_contacts ADD CONSTRAINT ebay_order_contacts_p
 ALTER TABLE ONLY public.entry_counters ADD CONSTRAINT entry_counters_pkey PRIMARY KEY (kind, period);
 ALTER TABLE ONLY public.entry_counters ADD CONSTRAINT entry_counters_value_check CHECK (value >= 0);
 ALTER TABLE ONLY public.entry_number_claims ADD CONSTRAINT entry_number_claims_pkey PRIMARY KEY (kind, number);
+
+
+--
+-- Name: price_versions price_versions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.price_versions
+    ADD CONSTRAINT price_versions_pkey PRIMARY KEY (id);
+
+ALTER TABLE public.price_versions ADD CONSTRAINT price_versions_kind_check CHECK (kind = ANY (ARRAY['selling','mrp','discount','cost','subscription','supplier_list','supplier_discount','supplier_cost','service','channel']));
+ALTER TABLE public.price_versions ADD CONSTRAINT price_versions_level_check CHECK (sub_variant_id IS NULL OR variant_id IS NOT NULL);
