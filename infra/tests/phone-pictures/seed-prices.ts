@@ -36,7 +36,7 @@ export default async function seedPrices({ add, id, ago, r2 }: Helpers) {
     { id: id(1305), product_id: id(DRILL), supplier_id: id(52), list_price: 4200, discount_pct: 29, unit_cost: 2982, currency: 'INR', gst_inclusive: false, is_preferred: true, is_active: true, source: 'manual' },
     { id: id(1306), product_id: id(DRILL), supplier_id: id(51), unit_cost: 3060, currency: 'INR', gst_inclusive: false, is_preferred: false, is_active: true, source: 'manual' },
   ])
-  await add('product_units', [{ id: id(1307), product_id: id(DRILL), unit: 'set', factor: 2, display_label: 'Set of 2', dimension: 'count', price_override: 8850 }])
+  await add('product_units', [{ id: id(1307), product_id: id(DRILL), unit: 'set', factor: 2, display_label: 'Set of 2', dimension: 'count' }])
 
   // The versions from before today; the last of each is today's price.
   let n = 1310
@@ -55,7 +55,6 @@ export default async function seedPrices({ add, id, ago, r2 }: Helpers) {
     ...prices(DRILL, 'supplier_discount', [[120, 29]], from(52, 'Test Supplier Two')),
     ...prices(DRILL, 'supplier_cost', [[120, 2840], [60, 2982]], from(52, 'Test Supplier Two')),
     ...prices(DRILL, 'supplier_cost', [[90, 2990], [30, 3060]], from(51, 'Test Supplier One')),
-    ...prices(DRILL, 'unit', [[82, 8500], [18, 8850]], { scope: 'set:2', scope_name: 'Set of 2' }),
     ...prices(BITS, 'selling', [[120, 106.2], [40, 118]], { variant_id: id(BITS_6) }),
     ...prices(BITS, 'selling', [[120, 129.8], [40, 141.6]], { variant_id: id(BITS_8) }),
     ...prices(BITS, 'cost', [[120, 52], [55, 58]], { variant_id: id(BITS_6) }),
