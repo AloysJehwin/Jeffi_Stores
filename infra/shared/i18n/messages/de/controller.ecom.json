@@ -645,6 +645,46 @@
       "offerAbroad": "Rabatt (5%)"
     },
     "home": {
+      "v4": {
+        "answer": {
+          "more": "Weitere Antworten",
+          "none": "Darauf haben wir hier keine fertige Antwort. Mehr steht auf der Hilfeseite, dort können Sie uns auch schreiben."
+        },
+        "flow": {
+          "stock": "Bestand auf allen Kanälen aktualisiert",
+          "label": "Etikett gedruckt, Abholung gebucht",
+          "paid": "Bestellung Nr. {number} bezahlt",
+          "button": "Im Demo-Shop ausprobieren",
+          "title": "Eine Bestellung, von Anfang bis Ende"
+        },
+        "preview": {
+          "button": "Zu meinem Shop machen",
+          "title": "Ihr Shop, unter Ihrem Namen"
+        },
+        "demoGate": "Für die Demo anmelden",
+        "signIn": {
+          "body": "Ihr Konto ist kostenlos, und Ihre Eingabe bleibt erhalten.",
+          "title": "Zum Fortfahren anmelden"
+        },
+        "cards": {
+          "apis": "APIs für WhatsApp, SMS und E-Mail",
+          "price": "Tarife und Preise",
+          "demo": "Demo-Shop ausprobieren",
+          "showcase": "Firmenwebsite",
+          "store": "Onlineshop"
+        },
+        "chips": {
+          "cost": "Was kostet das?",
+          "salon": "Eine Website für meinen Salon",
+          "clothes": "Kleidung online verkaufen"
+        },
+        "ask": {
+          "send": "Senden",
+          "placeholder": "Sagen Sie uns, was Sie verkaufen: „handgemachte Keramik“",
+          "label": "Sagen Sie uns, was Sie verkaufen, oder stellen Sie eine Frage"
+        },
+        "rail": "Hier starten"
+      },
       "heroLine1": "Verkaufen Sie alles.",
       "heroLine2": "Wir betreiben den Shop.",
       "heroBody": "Ein kompletter Onlineshop auf Ihrer eigenen Subdomain – Onlineshop, Verwaltung, Zahlungen, Lieferung und GST inklusive.",
@@ -714,13 +754,13 @@
           "languagesTitle": "{count, plural, one {{count} Sprache} other {{count} Sprachen}}",
           "languagesText": "Ihr Shop, seine Verwaltung und diese Website, in der Sprache, die jede Person wählt.",
           "demoTitle": "Testen vor dem Bezahlen",
-          "demoText": "Klicken Sie sich auf dieser Seite durch einen Demo-Shop und seine Verwaltung. Ohne Anmeldung.",
+          "demoText": "Klicken Sie sich auf dieser Seite durch einen Demo-Shop und seine Verwaltung. Die Anmeldung ist kostenlos.",
           "demoLink": "Demo öffnen"
         },
         "demo": {
           "eyebrow": "Ausprobieren",
           "title": "Ein Shop und seine Verwaltung zum Durchklicken",
-          "body": "Eine funktionierende Demo auf dieser Seite: der Shop, den Ihre Kunden sehen, und die Verwaltung, mit der Sie ihn führen. Nichts zu installieren, keine Anmeldung."
+          "body": "Eine funktionierende Demo auf dieser Seite: der Shop, den Ihre Kunden sehen, und die Verwaltung dahinter. Nichts zu installieren, und die Anmeldung ist kostenlos."
         }
       }
     },
@@ -977,6 +1017,9 @@
       "enterprise": "Große Server von Anfang an und bevorzugter Support."
     },
     "rows": {
+      "apiAccess": "API-Zugriff für Ihre Tools",
+      "home": "Startseite mit Hinweisen, Zahlen und Kurzbefehlen des Tages",
+      "reviews": "Produktbewertungen",
       "fullStorefront": "Kompletter Onlineshop (Katalog, Warenkorb, Kasse)",
       "wishlist": "Wunschliste und Produktvergleich",
       "cod": "Nachnahme",
@@ -996,14 +1039,14 @@
       "shelving": "Regalverwaltung im Lager",
       "gst": "GST-Konformität und -Meldung",
       "reports": "Finanzberichte und Auszahlungen",
-      "coupons": "Gutscheine und Bewertungen",
+      "coupons": "Gutscheine und Angebote",
       "mailer": "E-Mail-Versand und Kampagnen",
       "traffic": "Besucheranalyse",
       "adsReporting": "Google-Ads-Berichte",
       "adsCampaigns": "Verwaltung von Google-Ads-Kampagnen",
-      "assistant": "KI-Assistent für die Verwaltung",
+      "assistant": "KI-Assistent auf der Startseite: fragen, und er erledigt es",
       "b2b": "B2B-Partnerportal und Angebotsanfragen",
-      "activity": "Aktivitätsprotokoll und API-Zugriff für Ihre Tools",
+      "activity": "Aktivitätsprotokoll",
       "siteBuilder": "Website-Baukasten und Shop-Einstellungen",
       "marketplaces": "Verkauf auf Amazon, Flipkart, Myntra und AJIO",
       "drive": "Medienspeicher",

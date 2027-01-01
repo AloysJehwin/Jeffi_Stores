@@ -3885,7 +3885,7 @@
       "saved": "Tersimpan.",
       "attentionSub": "stok kurang atau SKU tidak cocok",
       "importHelp": "Impor pesanan Amazon ke Pesanan setiap 15 menit. Pesanan yang Anda kirim sendiri mengurangi stok saat Amazon mengonfirmasinya dan mengembalikannya jika dibatalkan; pesanan yang dipenuhi oleh Amazon (FBA) tidak pernah memengaruhi stok Anda.",
-      "stockHelp": "Selaraskan stok Amazon dengan stok Anda (untuk produk yang melacak stok), setiap 15 menit, hanya saat ada perubahan.",
+      "stockHelp": "Kirim angka stok ke Amazon setiap 15 menit, hanya saat ada perubahan.",
       "buffer": "Buffer pengaman",
       "bufferHelp": "unit yang ditahan dari Amazon per SKU",
       "pushDisabled": "Pengiriman ke Amazon dinonaktifkan di lingkungan ini, sehingga stok dihitung tetapi tidak dikirim.",
@@ -3896,7 +3896,7 @@
       "ordersEmpty": "Belum ada pesanan Amazon yang diimpor.",
       "you": "Anda",
       "noMatch": "(tidak ada yang cocok)",
-      "stockEmpty": "Belum ada yang dilacak. Aktifkan pengiriman stok; hanya produk yang melacak stok dan yang Anda kirim sendiri yang disertakan."
+      "stockEmpty": "Belum ada yang dikirim. Aktifkan pengiriman stok; hanya produk yang Anda kirim sendiri yang disertakan."
     },
     "sales": {
       "orderedSales": "Penjualan yang dipesan",
@@ -4009,7 +4009,7 @@
       "restored": "dipulihkan",
       "short": "kurang",
       "unmatched": "tidak cocok",
-      "none": "tidak ada"
+      "none": "tidak diambil"
     },
     "listings": {
       "lastPushErrors": "Pengiriman terakhir mengalami {errors} kesalahan dari {reasons} penyebab.",
@@ -4918,6 +4918,27 @@
     }
   },
   "channelProducts": {
+    "stock": {
+      "mode": {
+        "ownInProducts": "Validasi stok nonaktif: {channel} menampilkan angkanya sendiri. Ubah di tab Produk; pesanan di {channel} menguranginya.",
+        "inventory": "Validasi stok aktif: stok tercantum mengikuti inventaris Anda.",
+        "own": "Validasi stok nonaktif: {channel} menampilkan angkanya sendiri. Ketik di atas angka untuk mengubahnya; pesanan di {channel} menguranginya."
+      },
+      "sent": {
+        "no_account": "Masuk ke {channel} setelah akun terhubung.",
+        "file": "Ada di file stok berikutnya untuk {channel}.",
+        "later": "Masuk ke {channel} dalam 15 menit.",
+        "now": "Dikirim ke {channel}."
+      },
+      "settings": "Kontrol Situs",
+      "savedMany": "Stok tercantum disimpan untuk {shown} ukuran dan produk",
+      "saved": "Stok tercantum disimpan",
+      "each": "Setiap ukuran produk mendapat angka ini.",
+      "setFor": "Produk terpilih: {shown}, di {channel}",
+      "set": "Atur stok tercantum",
+      "of": "Stok tercantum untuk {product}",
+      "title": "Stok tercantum"
+    },
     "noun": "produk",
     "empty": "Tidak ada produk yang sesuai dengan filter ini",
     "notConnected": "Anda sudah bisa memilih produk. Produk dikirim ke {channel} setelah akun terhubung.",

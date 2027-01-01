@@ -1,6 +1,7 @@
 import type { ProvisioningProvider } from './provider'
 import type { StorePart } from '@/lib/k8s/tenant-workload'
 import type { SampleCatalog } from '@/lib/site/data/types'
+import { assertServerLaunch } from './launch-check'
 import { appBootUserData } from './user-data'
 import { dedicatedNodeName } from '@/lib/provisioning/tiers'
 import {
@@ -176,7 +177,7 @@ const HANDLERS: Record<Step, Handler> = {
         // password" at create_db_instance; unset TENANT_APP_TARGET_IP → dead DNS).
         const missing: string[] = []
         // Only an RDS database (its own or a seat on a shared host) needs the master password.
-        const { db } = (await jobCompute(job.tenant_id, tenant.plan, res)).spec
+        const { db, node } = (await jobCompute(job.tenant_id, tenant.plan, res)).spec
         if (db.mode !== 'node' && !process.env.RDS_MASTER_PASSWORD) missing.push('RDS_MASTER_PASSWORD')
         // The on-node Postgres is a pod: it needs the k8s compute engine.
         if (db.mode === 'node' && process.env.PROVISIONING_PROVIDER === 'aws' && process.env.PROVISIONING_COMPUTE !== 'k8s')
@@ -185,6 +186,7 @@ const HANDLERS: Record<Step, Handler> = {
         if (process.env.PROVISIONING_COMPUTE === 'k8s') {
           if (!(process.env.CLUSTER_INGRESS_IP || '').trim()) missing.push('CLUSTER_INGRESS_IP')
           if (missing.length) throw new Error(`preflight: missing required env: ${missing.join(', ')}`)
+          if (process.env.PROVISIONING_PROVIDER === 'aws') await assertServerLaunch(node.type)
           // The setup starts once the plan is paid: so does the owner's free AI design, to be ready by build_site.
           if (process.env.PROVISIONING_PROVIDER === 'aws' && !res.restoreFromKey) await startDesignEarly(job.tenant_id)
           return ok()
@@ -549,7 +551,8 @@ const HANDLERS: Record<Step, Handler> = {
               registeredName: wh.sellerName || tenant.display_name,
               tenantId: job.tenant_id,
             }
-            const r = await createDelhiveryPickupLocation(pickup, { db })
+            // A courier that can't be asked still leaves the store its first warehouse, below.
+            const r = await createDelhiveryPickupLocation(pickup, { db }).catch((e: any) => ({ ok: false, error: e?.message || 'failed' }))
             res.delhiveryPickup = r.ok ? 'created' : `error: ${r.error}`
           } else {
             res.delhiveryPickup = 'skipped (no warehouse config)'

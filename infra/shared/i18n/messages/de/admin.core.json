@@ -360,6 +360,7 @@
       "unknownRecord": "Unbekannter Datensatz"
     },
     "channels": {
+      "stockFollows": "Die Bestandsprüfung ist an: Der gelistete Bestand folgt Ihrem Lagerbestand.",
       "alertNotOpen": "Warnung nicht gefunden oder nicht offen",
       "unknownChannel": "Unbekannter Kanal",
       "noAlertRules": "Für diesen Kanal gibt es keine Warnregeln",
@@ -5191,6 +5192,13 @@
       "footer": "Sind beide Conversion-Felder ausgefüllt, sendet jede abgeschlossene Bestellung eine Kauf-Conversion mit Bestellnummer und Gesamtsumme. Die Produkt-IDs entsprechen den an Google Merchant Center gesendeten SKUs."
     },
     "orderFlow": {
+      "channelsMessageOff": "Ihre Angebote auf Verkaufskanälen ({count}) gehen ab jetzt nach eigenen Zahlen: nach denen, die Sie früher für einen Kanal eingegeben haben, sonst nach den heutigen. Sie ändern sie im Tab „Produkte“ des Kanals. Bestellungen ziehen nichts mehr von Ihrem Lagerbestand ab.",
+      "channelsTitleOff": "Bestandsprüfung ausschalten?",
+      "channelsMessageOn": "Ihre Angebote auf Verkaufskanälen ({count}) zeigen wieder Ihren Lagerbestand, und Produkte ohne Bestand sind dort ausverkauft. Für einen Kanal eingegebene Zahlen bleiben erhalten und gelten wieder, wenn Sie dies ausschalten.",
+      "channelsTitleOn": "Bestandsprüfung einschalten?",
+      "channelsOwn": "Jeder Verkaufskanal hat eigene Bestandszahlen. Sie legen sie im Tab „Produkte“ des Kanals fest.",
+      "channelsFollow": "Verkaufskanäle wie Amazon zeigen Ihren Lagerbestand.",
+      "confirmLabelOff": "Ausschalten und speichern",
       "confirmed": "Bestätigt",
       "hints": {
         "pending": "Bezahlte Bestellungen und Bestellungen per Nachnahme warten auf Ihre Bestätigung.",
@@ -8329,6 +8337,11 @@
     }
   },
   "home": {
+    "locked": {
+      "see": "Tarife ansehen",
+      "higher": "Fragen Sie in eigenen Worten, und er erledigt es. In einem höheren Tarif enthalten.",
+      "from": "Fragen Sie in eigenen Worten, und er erledigt es. Ab dem Tarif {plan} enthalten."
+    },
     "greeting": {
       "morning": "Guten Morgen, {name}",
       "afternoon": "Guten Tag, {name}",

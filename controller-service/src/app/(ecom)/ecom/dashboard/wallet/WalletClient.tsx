@@ -74,7 +74,7 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
       if (!(window as any).Razorpay) await new Promise<void>((res, rej) => { const s = document.createElement('script'); s.src = 'https://checkout.razorpay.com/v1/checkout.js'; s.onload = () => res(); s.onerror = () => rej(new Error(t('wallet.checkoutFailed'))); document.body.appendChild(s) })
       await new Promise<void>((res, rej) => {
         const rz = new (window as any).Razorpay({
-          key: o.keyId || keyId, amount: o.amount, currency: o.currency, order_id: o.orderId, name: 'Jeffi Commerce', description: t('wallet.checkoutDescription', { tenant: tenantName }), theme: { color: '#7b1e3a' },
+          key: o.keyId || keyId, amount: o.amount, currency: o.currency, order_id: o.orderId, name: 'Jeffi Commerce', description: t('wallet.checkoutDescription', { tenant: tenantName }), theme: { color: '#73172a' },
           ...(pay === 'card' ? { config: cardDisplayConfig() } : upiEnabled && { config: razorpayDisplayConfig({ hideUpi: true }) }),
           handler: async (p: any) => {
             const v = await fetch('/api/ecom/wallet/topup/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(p) })

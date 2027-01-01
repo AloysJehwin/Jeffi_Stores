@@ -430,7 +430,8 @@ export const COMPARISON_ROWS: { group: string; label: string; scopeKey: string |
   { group: 'Inventory', label: 'Multiple warehouses & order routing', scopeKey: 'warehouses:read' },
   { group: 'Finance', label: 'GST compliance & filing', scopeKey: 'gst:read' },
   { group: 'Finance', label: 'Financial reports & payouts', scopeKey: 'financial:read' },
-  { group: 'Marketing', label: 'Coupons & reviews', scopeKey: 'coupons:read' },
+  { group: 'Marketing', label: 'Coupons & offers', scopeKey: 'coupons:read' },
+  { group: 'Marketing', label: 'Product reviews', scopeKey: 'reviews:read' },
   { group: 'Marketing', label: 'Email mailer & campaigns', scopeKey: 'mailer:read' },
   { group: 'Marketing', label: 'WhatsApp & support inbox', scopeKey: 'whatsapp:read', indiaOnly: true },
   { group: 'Marketing', label: 'Message templates', scopeKey: 'templates:read' },
@@ -441,9 +442,11 @@ export const COMPARISON_ROWS: { group: string; label: string; scopeKey: string |
   { group: 'Marketing', label: 'Meta Ads', scopeKey: 'meta_ads:read' },
   { group: 'Marketing', label: 'Meta Ads campaign management', scopeKey: 'meta_ads_campaigns:write' },
   { group: 'Marketing', label: 'Marketplace ads', scopeKey: 'amazon_ads:read' },
-  { group: 'AI & B2B', label: 'AI admin assistant', scopeKey: 'agent:read' },
+  { group: 'AI & B2B', label: 'AI assistant on Home: ask, and it does the work', scopeKey: 'agent:read' },
   { group: 'AI & B2B', label: 'B2B partner portal & RFQs', scopeKey: 'business_customers:read' },
-  { group: 'Platform', label: 'Activity log & API access for your tools', scopeKey: 'audit:read' },
+  { group: 'Platform', label: 'Home with the day’s alerts, figures & shortcuts', scopeKey: null },
+  { group: 'Platform', label: 'Activity log', scopeKey: 'audit:read' },
+  { group: 'Platform', label: 'API access for your tools', scopeKey: 'service_accounts:read' },
   { group: 'Platform', label: 'Team hub: chat, shared records & meetings', scopeKey: 'team_hub:read' },
 ]
 

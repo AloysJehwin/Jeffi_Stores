@@ -18,6 +18,7 @@ import CapacityPanel from '@controller/components/controller/infrastructure/Capa
 import CloudsPanel from '@controller/components/controller/infrastructure/CloudsPanel'
 import NodesPanel, { ClusterNotConnected } from '@controller/components/controller/infrastructure/NodesPanel'
 import ProvisioningPanel, { jobBadge } from '@controller/components/controller/infrastructure/ProvisioningPanel'
+import SetupCheckCard from '@controller/components/controller/infrastructure/SetupCheckCard'
 import StoresPanel from '@controller/components/controller/infrastructure/StoresPanel'
 import UsageBar from '@controller/components/controller/infrastructure/UsageBar'
 import type { CapacityView, CloudView, QueueJob, StoreGroup, StorePlacement } from '@controller/lib/infrastructure/load'
@@ -331,6 +332,29 @@ describe('jobBadge', () => {
     [{ status: 'pending' }, 'Pending'],
   ] as const)('labels %j as %s', (o, label) => {
     expect(jobBadge(job(o as Partial<QueueJob>)).label).toBe(label)
+  })
+})
+
+describe('ProvisioningPanel: can a new store be set up now', () => {
+  it('asks on a press, and lists what stands in the way', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ checks: [{ id: 'server', ok: false, detail: 'no security group' }, { id: 'dns', ok: true, detail: '*.example → 1.2.3.4' }] }),
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    render(<SetupCheckCard />)
+    fireEvent.click(screen.getByRole('button', { name: 'Check now' }))
+    expect(await screen.findByText('Not yet: 1 thing stands in the way.')).toBeTruthy()
+    expect(screen.getByText('no security group')).toBeTruthy()
+    expect(screen.getByText('Store addresses')).toBeTruthy()
+    expect(fetchMock).toHaveBeenCalledWith('/api/admin/ecom/infrastructure/setup-check', { method: 'POST' })
+  })
+
+  it('says so when the check itself fails', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
+    render(<ProvisioningPanel jobs={[]} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Check now' }))
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('The check did not run'))
   })
 })
 

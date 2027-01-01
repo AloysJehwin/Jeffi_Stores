@@ -3809,7 +3809,7 @@
       "noShipment": "Belum ada pengiriman. Pengiriman akan muncul setelah pesanan dikemas atau dikirim.",
       "returns": "Pengembalian Barang",
       "receivedQcOk": "Diterima / QC lolos",
-      "refundLine": "Pengembalian dana ₹{amount}",
+      "refundLine": "Pengembalian dana {amount}",
       "restocked": "Stok diisi ulang",
       "portalReturns": "Tangani pengembalian barang dan pengembalian dana {channel} di portal penjualnya.",
       "recentEvents": "Peristiwa terbaru",

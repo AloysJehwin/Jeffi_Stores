@@ -14,13 +14,14 @@ export const LINK_MAX_SENDS = 10
 const CODE_RE = /^[\w-]{22}$/
 
 // Where sign-in may land: our own pages, as plain paths. A link lands on the dashboard or a claim link; the form's
-// ?next= also returns to a store preview's "make this my store".
+// ?next= also returns to a store preview's "make this my store", the first page, the prices and the set-up.
 const LINK_NEXT = /^\/(?:dashboard(?:\/[\w-]{1,64}){0,4}(?:\?tenant=[\w-]{1,64})?|claim\/[0-9a-z]{1,11}\.[\w-]{43})$/
+const SITE_PAGES = ['/', '/pricing', '/onboard']
 const PREVIEW_TAKE = /^\/store-preview\/[\w-]{22}\/take$/
 
 export const linkNext = (next: unknown): string | null => (typeof next === 'string' && LINK_NEXT.test(next) ? next : null)
 export const signInNext = (next: unknown): string | null =>
-  linkNext(next) ?? (typeof next === 'string' && PREVIEW_TAKE.test(next) ? next : null)
+  linkNext(next) ?? (typeof next === 'string' && (PREVIEW_TAKE.test(next) || SITE_PAGES.includes(next)) ? next : null)
 
 const hash = (code: string) => createHash('sha256').update(code).digest('hex')
 

@@ -37,6 +37,7 @@ vi.mock('@controller/components/admin/ecom/detail/AccountModeToggle', () => ({ d
 vi.mock('@controller/components/admin/ecom/detail/DeliveryModeToggle', () => ({ default: () => 'Delivery switch' }))
 vi.mock('@controller/components/admin/ecom/detail/UpiModeToggle', () => ({ default: () => 'UPI switch' }))
 vi.mock('@controller/components/admin/ecom/detail/ReconcileButton', () => ({ default: () => null }))
+vi.mock('@controller/components/admin/ecom/detail/PayoutSetupButton', () => ({ default: () => 'Payout set-up' }))
 vi.mock('@controller/components/admin/ecom/detail/UnlimitedWalletToggle', () => ({ default: () => null }))
 vi.mock('@controller/components/admin/ecom/detail/WalletCredit', () => ({ default: () => null }))
 

@@ -1,4 +1,6 @@
 {
+  "payoutIndiaOnly": "Razorpay payouts are for stores in India only.",
+  "payoutNeedsApproval": "Approve this store’s application first, then set up its payout account.",
   "unknownChannel": "Unknown channel",
   "unknownAudience": "Unknown audience",
   "awsWhatsappNeedsThePhoneNumberId": "AWS WhatsApp needs the phone number id.",

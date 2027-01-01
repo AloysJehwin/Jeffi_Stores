@@ -3809,7 +3809,7 @@
       "noShipment": "Aucun envoi pour le moment. Il apparaîtra une fois la commande emballée ou expédiée.",
       "returns": "Retours",
       "receivedQcOk": "Reçu / contrôle qualité réussi",
-      "refundLine": "Rembourser ₹{amount}",
+      "refundLine": "Rembourser {amount}",
       "restocked": "Remis en stock",
       "portalReturns": "Gérez les retours et remboursements {channel} sur son portail vendeur.",
       "recentEvents": "Événements récents",

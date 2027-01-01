@@ -1,5 +1,6 @@
 import { loadProductGate } from '@/lib/channels/product-choice'
 import { loadSellableUnits } from '../catalog-load'
+import { channelStockMode, ownNumbers, unitOf } from '@/lib/channels/channel-stock'
 import { desiredQuantity, marketStockRows, planPush, stockSettings } from '../stock'
 import { EbayError, type EbayClient } from './client'
 import { ebaySkuFor, publishListing, type EbaySiteSetup, type SkuRow } from './listing'
@@ -48,18 +49,21 @@ export async function listOnSite(client: EbayClient, productId: string, s: EbayS
     return { value: sitePrice({ storePrice: u.price, rate: price.rate, rule: price.rule }), currency: s.site.currency }
   }
   // The same free stock the shared push sends (less reserved units and the buffer), so a new listing can't oversell.
+  // A number of eBay's own (stock validation off) goes as it is.
   const { buffer } = await stockSettings('ebay')
+  const own = (await channelStockMode()) === 'own' ? await ownNumbers('ebay', [productId]) : null
+  const ownOf = (u: (typeof chosen)[number]) => own?.get(unitOf({ product_id: productId, variant_id: u.variantId, sub_variant_id: u.subVariantId }))
   const free = new Map(planPush(await marketStockRows('ebay', ''), buffer).map(p => [p.row.sku.toLowerCase(), p.qty]))
-  const input = productInput(chosen.map(u => ({ ...u, quantity: free.get(u.ourSku!.toLowerCase()) ?? desiredQuantity(u.quantity, 0, buffer) })), priced)
+  const input = productInput(chosen.map(u => ({ ...u, quantity: free.get(u.ourSku!.toLowerCase()) ?? ownOf(u) ?? desiredQuantity(u.quantity, 0, buffer) })), priced)
   const known = await skuRows()
-  const unitOf = new Map(chosen.map(u => [u.ourSku!, u]))
+  const bySku = new Map(chosen.map(u => [u.ourSku!, u]))
   try {
     const keep = async (row: SkuRow) => {
-      const u = unitOf.get(row.ourSku)
+      const u = bySku.get(row.ourSku)
       await saveOfferRows([{ ...row, productId, variantId: u?.variantId, subVariantId: u?.subVariantId, status: 'draft' }])
     }
     const r = await publishListing(client, input, s, known, keep)
-    await saveOfferRows(r.rows.map(row => ({ ...row, productId, variantId: unitOf.get(row.ourSku)?.variantId, subVariantId: unitOf.get(row.ourSku)?.subVariantId, listingId: r.listingId, status: 'listed' as const, issues: r.warnings })))
+    await saveOfferRows(r.rows.map(row => ({ ...row, productId, variantId: bySku.get(row.ourSku)?.variantId, subVariantId: bySku.get(row.ourSku)?.subVariantId, listingId: r.listingId, status: 'listed' as const, issues: r.warnings })))
     await saveListingRows(chosen.map(u => ({ productId, variantId: u.variantId, subVariantId: u.subVariantId, ourSku: u.ourSku!, listingId: r.listingId, price: u.price, issues: r.warnings })))
     return { listingId: r.listingId, warnings: r.warnings, refused: null }
   } catch (e) {

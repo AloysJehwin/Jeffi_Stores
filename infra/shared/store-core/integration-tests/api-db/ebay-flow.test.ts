@@ -21,9 +21,11 @@ vi.mock('@/lib/region/store-region-server', async importOriginal => ({
   ...(await importOriginal<typeof import('@/lib/region/store-region-server')>()),
   getStoreRegion: async () => (await import('@jeffi/i18n')).INDIA_REGION,
 }))
+// Site Controls › Stock validation: on, as a new store has it.
+const stock = { on: true }
 vi.mock('@/lib/catalog/site-controls', async importOriginal => ({
   ...(await importOriginal<typeof import('@/lib/catalog/site-controls')>()),
-  getFeatureFlags: async () => ({ gstEnabled: true }),
+  getFeatureFlags: async () => ({ gstEnabled: true, inventoryValidationEnabled: stock.on }),
 }))
 const RATES: Record<string, number> = { USD: 84, EUR: 90 }
 // The day's dollar rate; the euro has none, so staff type one in the eBay settings.
@@ -265,6 +267,25 @@ describe.skipIf(!API_DB_ENABLED)('eBay end to end (real DB, fake eBay)', { timeo
     expect(live.map(r => [r.marketplace_sku, r.status, r.issues])).toEqual([[sku('L'), 'live', []], [sku('M'), 'live', []]])
     const listed = await db.queryMany<{ site: string; status: string }>(`SELECT site, status FROM ebay_offers WHERE product_id = $1 ORDER BY site, our_sku`, [productId])
     expect(listed.every(r => r.status === 'listed')).toBe(true)
+  })
+
+  it('with stock validation off, a listing shows the number typed for eBay, else what we have', async () => {
+    const { submitUnits, pollListingTasks } = await import('@/lib/marketplace/listings')
+    const { loadSellableUnits } = await import('@/lib/marketplace/catalog-load')
+    const { setChannelStock } = await import('@/lib/channels/channel-stock')
+    const a = await adapter()
+    stock.on = false
+    try {
+      await setChannelStock('ebay', { units: [{ productId, variantId: variants.L }] }, 4, { adminId: null, email: 'ebay@jeffi.test' })
+      const before = fake.calls.length
+      await submitUnits('ebay', a, creds.get('ebay'), (await loadSellableUnits('ebay', { productIds: [productId] })).map(u => u.key))
+      const items = fake.calls.slice(before).filter(c => c.url.pathname === '/sell/inventory/v1/bulk_create_or_replace_inventory_item').flatMap(c => c.body.requests)
+      const told = new Map(items.map((r: any) => [r.sku, r.availability.shipToLocationAvailability.quantity] as const))
+      expect([told.get(ebaySku('L', 'EBAY_US')), told.get(ebaySku('M', 'EBAY_US'))]).toEqual([4, 3])
+      await pollListingTasks('ebay', a)
+    } finally {
+      stock.on = true
+    }
   })
 
   it('a signed account deletion notice is checked and forgets the buyer', async () => {

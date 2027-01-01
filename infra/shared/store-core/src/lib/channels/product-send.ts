@@ -7,7 +7,7 @@ import { loadSellableUnits } from '@/lib/marketplace/catalog-load'
 import { submitUnits } from '@/lib/marketplace/listings'
 import { getAdapter } from '@/lib/marketplace/registry'
 import { pushMarketplaceStock } from '@/lib/marketplace/stock'
-import type { MarketplaceChannel } from '@/lib/marketplace/types'
+import type { MarketplaceChannel, OrderChannel } from '@/lib/marketplace/types'
 import { merchantConfigured } from '@/lib/merchant/client'
 import { syncAllProductsToMerchant } from '@/lib/merchant/sync'
 import { queryMany, queryOne } from '@/lib/shared/db'
@@ -19,6 +19,7 @@ import { listedSql } from './product-choice'
 import { productChannel, type ProductChannel } from './product-channels'
 import { forgetWaiting } from './product-ready'
 import { standingSql } from './product-state'
+import { ChannelJobBusyError, errorText } from './sync-run'
 import type { ChangeActor } from './types'
 
 // "Send now": what the store just chose for a channel, or took off it, reaches the channel at once instead of with the
@@ -99,6 +100,22 @@ async function toMarketplace(channel: MarketplaceChannel, ids: string[]): Promis
   // The stock of what is new there, and 0 for what is off.
   if (!adapter.fileOnly) await pushMarketplaceStock(channel, { onlyIfChanged: true })
   return out
+}
+
+/** Takes the stock numbers of some products to a sales channel now: `file` where they go with the next stock file,
+ *  `later` when another run holds the channel. */
+export async function sendStock(channel: OrderChannel, products?: string[]): Promise<{ sent: 'now' | 'later' | 'file' | 'no_account'; problem: string | null }> {
+  const creds = channel === 'amazon' ? await amazonConfigured() : await resolveMarketplaceCreds(channel)
+  if (!creds) return { sent: 'no_account', problem: null }
+  if (creds !== true && getAdapter(channel as MarketplaceChannel, creds).fileOnly) return { sent: 'file', problem: null }
+  if (channel === 'amazon' && AMAZON_PUSH_DISABLED) return { sent: 'later', problem: null }
+  try {
+    const run = channel === 'amazon' ? await pushAmazonStock(products) : await pushMarketplaceStock(channel, { onlyIfChanged: true, products })
+    return { sent: 'now', problem: run?.errors?.[0]?.message ?? null }
+  } catch (e) {
+    if (e instanceof ChannelJobBusyError) return { sent: 'later', problem: null }
+    return { sent: 'later', problem: errorText(e) }
+  }
 }
 
 async function toGoogle(ids: string[]): Promise<Sent> {

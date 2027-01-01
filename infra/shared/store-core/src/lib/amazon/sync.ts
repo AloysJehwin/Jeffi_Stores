@@ -23,6 +23,7 @@ import {
   getMarketplaceId,
   getListingsRestrictions,
 } from './client'
+import { listingQuantities } from './stock'
 import { submissionProblems } from './submission'
 import { requirementsAdvisor, variationThemes } from './product-types'
 import { countSyncErrorItems } from '@/lib/merchant/sync-errors'
@@ -78,7 +79,8 @@ async function saveSyncStatus(
 // PUT one listing with retry/backoff on HTTP 429 (rate limit). For offer-only listings, follow
 // with a targeted PATCH of purchasable_offer — a bundled offer-only PUT silently drops the offer
 // (listing stays DISCOVERABLE-not-BUYABLE), so the offer must be patched in separately.
-async function putWithBackoff(sku: string, listing: any, fba = false): Promise<void> {
+// `quantity`: what Amazon should show for this SKU (stock.ts); the listing's own count gives way to it.
+async function putWithBackoff(sku: string, listing: any, fba = false, quantity?: number): Promise<void> {
   const offer = listing?.attributes?.purchasable_offer
   // An FBA SKU only takes the price: a PUT carrying our quantity would turn it merchant-fulfilled.
   if (fba) {
@@ -88,6 +90,9 @@ async function putWithBackoff(sku: string, listing: any, fba = false): Promise<v
     if (refused.length) throw new Error(refused.join('; ').slice(0, 300))
     return
   }
+  const availability = listing?.attributes?.fulfillment_availability?.[0]
+  const counted = quantity !== undefined && !!availability
+  if (counted) listing = { ...listing, attributes: { ...listing.attributes, fulfillment_availability: [{ ...availability, quantity }] } }
   let attempt = 0
   let res: any
   for (;;) {
@@ -117,9 +122,9 @@ async function putWithBackoff(sku: string, listing: any, fba = false): Promise<v
     }
   }
 
-  // The PUT sent our raw count; the next stock run re-applies reservations and the buffer.
+  // Without a number of ours the PUT sent the raw count; the next stock run puts it right.
   try {
-    await query(`UPDATE amazon_inventory_state SET pushed_qty = NULL WHERE sku = $1`, [sku])
+    await query(`UPDATE amazon_inventory_state SET pushed_qty = $2 WHERE sku = $1`, [sku, counted ? quantity : null])
   } catch {
     /* no stock row yet */
   }
@@ -354,10 +359,10 @@ async function runFullSync(scope: PushScope | null): Promise<SyncResult> {
     }
   }
 
-  const fba = await fbaSkus()
+  const [fba, stock] = await Promise.all([fbaSkus(), listingQuantities(listings.map(l => l.sku))])
   await runPool(listings, async ({ sku, listing }) => {
     try {
-      await putWithBackoff(sku, listing, fba.has(sku))
+      await putWithBackoff(sku, listing, fba.has(sku), stock.get(sku))
       synced++
     } catch (err: any) {
       errors.push({ sku, error: amazonErrorReason(err.message) })
@@ -378,9 +383,9 @@ export async function syncProductToAmazon(productId: string): Promise<void> {
   if (!run.cx.allows(product.brand_id)) return
 
   const { listings } = await resolveListingsForProduct(product, run)
-  const fba = await fbaSkus()
+  const [fba, stock] = await Promise.all([fbaSkus(), listingQuantities(listings.map(l => l.sku))])
   for (const l of listings) {
-    await putWithBackoff(l.sku, l, fba.has(l.sku))
+    await putWithBackoff(l.sku, l, fba.has(l.sku), stock.get(l.sku))
   }
 }
 

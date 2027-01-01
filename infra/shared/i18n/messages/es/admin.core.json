@@ -360,6 +360,7 @@
       "unknownRecord": "Registro desconocido"
     },
     "channels": {
+      "stockFollows": "La validación de stock está activada: el stock publicado sigue tu inventario.",
       "alertNotOpen": "Alerta no encontrada o no abierta",
       "unknownChannel": "Canal desconocido",
       "noAlertRules": "Este canal no tiene reglas de alerta",
@@ -5191,6 +5192,13 @@
       "footer": "Con ambos campos de conversión completados, cada pedido finalizado envía una conversión de compra con el número de pedido y el total. Los ID de producto coinciden con los SKU enviados a Google Merchant Center."
     },
     "orderFlow": {
+      "channelsMessageOff": "Desde ahora, tus publicaciones en canales de venta ({count}) usan números propios: los que escribiste antes para un canal o, si no, los de hoy. Los cambias en la pestaña Productos del canal. Los pedidos ya no descuentan nada de tu inventario.",
+      "channelsTitleOff": "¿Desactivar la validación de stock?",
+      "channelsMessageOn": "Tus publicaciones en canales de venta ({count}) vuelven a mostrar tu inventario, y los productos sin inventario quedan allí sin stock. Los números escritos para un canal se guardan y vuelven cuando lo desactives.",
+      "channelsTitleOn": "¿Activar la validación de stock?",
+      "channelsOwn": "Cada canal de venta tiene sus propios números de stock. Defínelos en la pestaña Productos del canal.",
+      "channelsFollow": "Los canales de venta, como Amazon, muestran tu inventario.",
+      "confirmLabelOff": "Desactivar y guardar",
       "confirmed": "Confirmado",
       "hints": {
         "pending": "Los pedidos pagados y contra reembolso esperan a que los confirmes.",
@@ -8329,6 +8337,11 @@
     }
   },
   "home": {
+    "locked": {
+      "see": "Ver planes",
+      "higher": "Pide con tus palabras y lo hace. Incluido en un plan superior.",
+      "from": "Pide con tus palabras y lo hace. Incluido desde el plan {plan}."
+    },
     "greeting": {
       "morning": "Buenos días, {name}",
       "afternoon": "Buenas tardes, {name}",

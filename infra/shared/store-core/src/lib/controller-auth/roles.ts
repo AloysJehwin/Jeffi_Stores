@@ -244,6 +244,7 @@ const TENANT_SUB_AREAS: Record<string, ControllerArea> = {
   region: 'tenants',
   wallet: 'billing',
   'reconcile-settlements': 'billing',
+  'payout-account': 'billing',
   shipments: 'billing',
   'upi-mode': 'billing',
   'delivery-mode': 'billing',

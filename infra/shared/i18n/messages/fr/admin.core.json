@@ -360,6 +360,7 @@
       "unknownRecord": "Enregistrement inconnu"
     },
     "channels": {
+      "stockFollows": "La validation du stock est activée : le stock affiché suit votre inventaire.",
       "alertNotOpen": "Alerte introuvable ou non ouverte",
       "unknownChannel": "Canal inconnu",
       "noAlertRules": "Ce canal n'a aucune règle d'alerte",
@@ -5191,6 +5192,13 @@
       "footer": "Lorsque les deux champs de conversion sont renseignés, chaque commande finalisée envoie une conversion d'achat avec le numéro et le total de la commande. Les ID de produit correspondent aux SKU envoyés à Google Merchant Center."
     },
     "orderFlow": {
+      "channelsMessageOff": "Désormais, vos annonces sur les canaux de vente ({count}) suivent leurs propres nombres : ceux que vous aviez saisis pour un canal, sinon ceux d'aujourd'hui. Vous les modifiez dans l'onglet Produits du canal. Les commandes ne retirent plus rien de votre inventaire.",
+      "channelsTitleOff": "Désactiver la validation du stock ?",
+      "channelsMessageOn": "Vos annonces sur les canaux de vente ({count}) affichent de nouveau votre inventaire, et les produits sans inventaire y passent en rupture de stock. Les nombres saisis pour un canal sont conservés et reviennent quand vous désactivez cette option.",
+      "channelsTitleOn": "Activer la validation du stock ?",
+      "channelsOwn": "Chaque canal de vente garde ses propres nombres de stock. Définissez-les dans l'onglet Produits du canal.",
+      "channelsFollow": "Les canaux de vente, comme Amazon, affichent votre inventaire.",
+      "confirmLabelOff": "Désactiver et enregistrer",
       "confirmed": "Confirmée",
       "hints": {
         "pending": "Les commandes payées et en paiement à la livraison attendent votre confirmation.",
@@ -8329,6 +8337,11 @@
     }
   },
   "home": {
+    "locked": {
+      "see": "Voir les formules",
+      "higher": "Demandez avec vos mots, il s’en charge. Inclus dans une formule supérieure.",
+      "from": "Demandez avec vos mots, il s’en charge. Inclus à partir de la formule {plan}."
+    },
     "greeting": {
       "morning": "Bonjour, {name}",
       "afternoon": "Bon après-midi, {name}",

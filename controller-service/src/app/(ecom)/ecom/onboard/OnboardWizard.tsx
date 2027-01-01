@@ -84,12 +84,12 @@ const STEPS = WIZARD_STEPS
 const SOFT_WHITE = { color: 'rgb(255 255 255 / 0.8)' }
 
 /** A draft's site choice: none on a new application. Drafts without one: skipped → self, a theme's site → theme, an
- *  AI site or brief → ai. */
-function initSiteMode(s: { mode?: string; skip?: boolean; description?: string; studio?: { theme?: boolean } }): SiteMode | null {
+ *  AI site or brief → ai; words from the first page (typed) choose nothing. */
+function initSiteMode(s: { mode?: string; skip?: boolean; typed?: boolean; description?: string; studio?: { theme?: boolean } }): SiteMode | null {
   if (s.mode === 'ai' || s.mode === 'theme' || s.mode === 'self') return s.mode
   if (s.skip) return 'self'
   if (s.studio) return s.studio.theme ? 'theme' : 'ai'
-  return (s.description ?? '').trim().length >= 10 ? 'ai' : null
+  return !s.typed && (s.description ?? '').trim().length >= 10 ? 'ai' : null
 }
 
 const S = Object.fromEntries(WIZARD_STEPS.map(s => [s.key, s.id])) as Record<WizardStepKey, number>
@@ -315,7 +315,7 @@ export default function OnboardWizard({
   // design is paid for in the step. A studio site is installed after go-live. The brief is
   // kept on the draft too: in AI mode without a built site, the store's AI builds one from it once live. A site
   // already built stays on the draft (site.studio), so the Review row reads it before the studio is opened again.
-  const initSite = (init.site ?? {}) as { mode?: string; skip?: boolean; description?: string; references?: string[]; studio?: { pages?: number; style?: string | null; theme?: boolean } }
+  const initSite = (init.site ?? {}) as { mode?: string; skip?: boolean; typed?: boolean; description?: string; references?: string[]; studio?: { pages?: number; style?: string | null; theme?: boolean } }
   const [siteMode, setSiteMode] = useState<SiteMode | null>(() => initSiteMode(initSite))
   const [studio, setStudio] = useState<StudioSummary>({
     free: null,
@@ -457,7 +457,7 @@ export default function OnboardWizard({
         sealUrl,
         legalsAccepted,
         site: {
-          ...(siteNow ? { mode: siteNow } : {}),
+          ...(siteNow ? { mode: siteNow } : initSite.typed ? { typed: true } : {}),
           skip: siteNow === 'self',
           description: studio.description.trim(),
           style: 'auto',

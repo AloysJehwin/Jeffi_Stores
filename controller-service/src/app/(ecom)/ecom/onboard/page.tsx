@@ -38,7 +38,7 @@ import { StoreRegionProvider } from '@controller/components/ecom/StoreRegion'
 import { loadUsdInr } from '@/lib/billing/fx'
 import { YEARLY_MULTIPLIER } from '@controller/lib/billing/lines'
 import { visitorPrices } from '../_ui/page-prices'
-import { typedStoreName } from '../_ui/store-name'
+import { typedAbout, typedStoreName } from '../_ui/store-name'
 
 export const dynamic = 'force-dynamic'
 
@@ -92,7 +92,7 @@ function StatusLayout({
 export default async function OnboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ mode?: string; plan?: string; interval?: string; again?: string; service?: string; name?: string; country?: string }>
+  searchParams: Promise<{ mode?: string; plan?: string; interval?: string; again?: string; service?: string; name?: string; about?: string; country?: string }>
 }) {
   const sid = (await cookies()).get(OWNER_COOKIE)?.value
   const h = await headers()
@@ -329,12 +329,13 @@ export default async function OnboardPage({
   const submitted = draft?.status === 'submitted'
   const carried = submitted ? pick(draft!.data ?? {}, OWNER_KEYS) : (draft?.data ?? {})
 
-  // A plan picked on the pricing page, and a shop name typed on the first page, start the wizard, unless a draft is
-  // already in progress.
+  // A plan picked on the pricing page, and the shop name and words typed on the first page, start the wizard, unless a
+  // draft is already in progress. The words open the site's brief; the owner still picks how the site is made.
   const fresh = !draft || submitted
   const named = fresh ? typedStoreName(query.name) : null
   const picked = fresh ? pickedPlan(plans, query) : null
-  const seed = picked || named ? { ...picked, ...(named ? { displayName: named } : {}) } : null
+  const about = fresh ? typedAbout(query.about) : null
+  const seed = picked || named || about ? { ...picked, ...(named ? { displayName: named } : {}), ...(about ? { site: { description: about, typed: true } } : {}) } : null
   const initialDraft = draft
     ? { current_step: submitted ? 0 : draft.current_step, data: seed ? { ...carried, ...seed } : carried }
     : seed

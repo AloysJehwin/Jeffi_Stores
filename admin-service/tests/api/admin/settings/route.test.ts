@@ -15,6 +15,8 @@ vi.mock('@/lib/region/store-region-server', async () => {
 })
 
 const numbers = vi.hoisted(() => ({ reach: { sms: [] as string[], whatsapp: [] as string[] } }))
+const pushStock = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/marketplace/stock', () => ({ pushStockAfterOrderEvent: pushStock }))
 vi.mock('@/lib/messaging/tenant-senders', () => ({ customerReach: vi.fn(async () => numbers.reach) }))
 vi.mock('@/lib/tenancy/tenant-context', async importOriginal => ({ ...(await importOriginal<typeof import('@/lib/tenancy/tenant-context')>()), billingTenantId: vi.fn(async () => 't-de') }))
 
@@ -54,6 +56,16 @@ describe('PATCH /api/admin/settings', () => {
     const res = await PATCH(makeRequest({ key: 'min_order_amount', value: '100' }))
     expect(res.status).toBe(401)
     expect((await res.json()).error).toMatch(/unauthorized/i)
+  })
+
+  it('sends the sales channels their numbers when stock validation is switched, and only then', async () => {
+    mockAuth.mockResolvedValue(admin)
+    mockHasScope.mockReturnValue(true)
+    mockQuery.mockResolvedValue({ rows: [] } as any)
+    expect((await PATCH(makeRequest({ key: 'min_order_amount', value: '100' }))).status).toBe(200)
+    expect(pushStock).not.toHaveBeenCalled()
+    expect((await PATCH(makeRequest({ key: 'feature_inventory_validation_enabled', value: 'false' }))).status).toBe(200)
+    expect(pushStock).toHaveBeenCalledTimes(1)
   })
 
   it('returns 403 when scope is missing', async () => {

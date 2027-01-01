@@ -27,10 +27,10 @@ describe('where a product stands on a channel', () => {
     expect(text(<Stock of={{ stock: null, stock_status: null }} />)).toBe('-')
   })
 
-  const p = { ...standing, id: 'p2', name: 'Box', sku: 'BX', brand: null, category: null, image: null, price: 1, price_to: null, stock: 1, stock_status: null, options: 2, theirs: 0 }
+  const p = { ...standing, id: 'p2', name: 'Box', sku: 'BX', brand: null, category: null, image: null, price: 1, price_to: null, stock: 1, listed_stock: 1, stock_status: null, options: 2, theirs: 0 }
 
   it('says on a phone, where no column does, which number is the stock', async () => {
-    const unit = { variant_id: 'v1', sub_variant_id: null, option: 'Red', sub_option: null, sku: 'BX-R', price: 1, stock: 7, stock_status: 'In Stock', listed: true, state: 'live' as const, reason: null, still: false, theirs: false }
+    const unit = { variant_id: 'v1', sub_variant_id: null, option: 'Red', sub_option: null, sku: 'BX-R', price: 1, stock: 7, listed_stock: 7, stock_status: 'In Stock', listed: true, state: 'live' as const, reason: null, still: false, theirs: false }
     routeFetch([['/products/p2', res({ units: [unit] })]])
     render(
       <ProductCard channel="amazon" row={{ p, open: true, onOpen: vi.fn() }} picked={false} toggle={null}>

@@ -1,6 +1,8 @@
 import { useTranslations } from 'next-intl'
+import { cookies, headers } from 'next/headers'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { asLocale, offeredLocales } from '@jeffi/i18n'
+import { OWNER_COOKIE, resolveOwnerSession } from '@/lib/auth/owner-session'
 import { ecomMetadata, ecomOrigin, faqLd, organizationLd, websiteLd } from '@controller/lib/ecom/seo'
 import { intlSignupsEnabled } from '@controller/lib/region/intl-signups'
 import JsonLd from '../JsonLd'
@@ -16,8 +18,9 @@ import { visitorPrices } from '../_ui/page-prices'
 import { ShowcaseOffer } from '../_ui/ShowcaseOffer'
 import { CountUp, Reveal, Stagger, StaggerItem, Zari } from '../_ui/motion'
 import { APP_GROUPS, appPlanTags } from '../apps'
-import { HeroShapes } from './Hero'
-import HeroStart from './HeroStart'
+import AskProvider from './AskProvider'
+import DemoGate from './DemoGate'
+import HomeDesk from './HomeDesk'
 import Proof from './Proof'
 
 export const dynamic = 'force-dynamic'
@@ -41,8 +44,6 @@ function PricingTeaser({ fromInr, plans }: { fromInr: number | null; plans: numb
   ]
   return (
     <section className="org-band-burgundy relative isolate w-full overflow-hidden px-4 sm:px-6 lg:px-12 py-14 sm:py-24">
-      <div aria-hidden className="ecom-float-slow absolute -top-16 -end-16 -z-10 h-64 w-64 rounded-full border border-[var(--org-gold)] opacity-40" />
-      <div aria-hidden className="ecom-float absolute -bottom-20 start-1/3 -z-10 h-48 w-48 rounded-full bg-[var(--org-burgundy-bright)] opacity-20" />
       <Reveal>
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--org-gold)]">{t('site.home.v2.bandEyebrow')}</p>
         <h2 className="mt-3 max-w-3xl font-display font-black text-3xl sm:text-4xl lg:text-5xl leading-[1.05] tracking-tight">{t('site.home.v2.bandTitle')}</h2>
@@ -82,8 +83,14 @@ function PricingTeaser({ fromInr, plans }: { fromInr: number | null; plans: numb
   )
 }
 
-// In the order an owner asks: what do I get (their store, under their name), can I trust it, what is in it, can I try
-// it, how do I start, what does it cost, the questions. Tools, APIs and partners are in the footer and on /help.
+async function signedIn(): Promise<boolean> {
+  const [jar, h] = await Promise.all([cookies(), headers()])
+  const signals = { userAgent: h.get('user-agent'), acceptLanguage: h.get('accept-language'), uaPlatform: h.get('sec-ch-ua-platform') }
+  return !!(await resolveOwnerSession(jar.get(OWNER_COOKIE)?.value, signals as any).catch(() => null))
+}
+
+// The desk first (type or pick, then sign in), and under it, in the order an owner asks: can I trust it, what is in it,
+// can I try it, how do I start, what does it cost, the questions. Tools, APIs and partners are in the footer and on /help.
 export default async function EcomLandingPage({ searchParams }: { searchParams: Promise<{ country?: string }> }) {
   const { plans, matrix, fromInr } = await loadPlanFacts()
   const t = await getTranslations('controller.ecom')
@@ -92,31 +99,34 @@ export default async function EcomLandingPage({ searchParams }: { searchParams: 
   const domain = domainAnswer(t, plans)
   const intlOpen = await intlSignupsEnabled()
   const pricingNote = fromInr ? t('site.faq.pricingNoteFrom', { price: fromLabel(t, fromInr) }) : t('site.faq.pricingNote')
+  const inside = await signedIn()
   const showcasePrice = (await visitorPrices((await searchParams).country, locale)).showcase_site.text
+  const questions = faqs(t, domain, pricingNote, showcasePrice)
   return (
-    <div className="bg-surface text-foreground relative isolate overflow-hidden">
-      <JsonLd data={[organizationLd(origin), websiteLd(origin, locale), faqLd(faqs(t, domain, pricingNote, showcasePrice))]} />
-      <section className="relative">
-        <HeroShapes />
-        <HeroStart facts={facts} abroad={intlOpen} />
-      </section>
-      <Proof storeUrl={ownShopUrl(origin)} languages={offeredLocales().length} />
-      <AppsGrid tags={appPlanTags(plans, matrix)} />
-      <section id="demo-stage" className="w-full scroll-mt-24 px-4 pb-14 sm:px-6 sm:pb-20 lg:px-12">
-        <Reveal>
-          <Eyebrow>{t('site.home.v3.demo.eyebrow')}</Eyebrow>
-          <Display className="mt-3 max-w-3xl text-3xl sm:text-4xl lg:text-5xl">{t('site.home.v3.demo.title')}</Display>
-          <p className="mt-4 max-w-2xl text-lg leading-relaxed text-foreground-secondary">{t('site.home.v3.demo.body')}</p>
-        </Reveal>
-        <div className="mt-8 sm:mt-10">
-          <DemoStage />
-        </div>
-      </section>
-      <Zari className="mx-4 sm:mx-6 lg:mx-12" />
-      <HowItWorks fromInr={fromInr} />
-      <PricingTeaser fromInr={fromInr} plans={plans.length} />
-      <ApiServices />
-      <Faq domainAnswer={domain} pricingNote={pricingNote} showcasePrice={showcasePrice} />
-    </div>
+    <AskProvider signedIn={inside}>
+      <div className="bg-surface text-foreground relative isolate overflow-hidden">
+        <JsonLd data={[organizationLd(origin), websiteLd(origin, locale), faqLd(questions)]} />
+        <HomeDesk facts={facts} from={fromInr ? fromLabel(t, fromInr) : null} abroad={intlOpen} faqs={questions} />
+        <Proof storeUrl={ownShopUrl(origin)} languages={offeredLocales().length} />
+        <AppsGrid tags={appPlanTags(plans, matrix)} />
+        <section id="demo-stage" className="w-full scroll-mt-24 px-4 pb-14 sm:px-6 sm:pb-20 lg:px-12">
+          <Reveal>
+            <Eyebrow>{t('site.home.v3.demo.eyebrow')}</Eyebrow>
+            <Display className="mt-3 max-w-3xl text-3xl sm:text-4xl lg:text-5xl">{t('site.home.v3.demo.title')}</Display>
+            <p className="mt-4 max-w-2xl text-lg leading-relaxed text-foreground-secondary">{t('site.home.v3.demo.body')}</p>
+          </Reveal>
+          <div className="mt-8 sm:mt-10">
+            <DemoGate>
+              <DemoStage />
+            </DemoGate>
+          </div>
+        </section>
+        <Zari className="mx-4 sm:mx-6 lg:mx-12" />
+        <HowItWorks fromInr={fromInr} />
+        <PricingTeaser fromInr={fromInr} plans={plans.length} />
+        <ApiServices />
+        <Faq domainAnswer={domain} pricingNote={pricingNote} showcasePrice={showcasePrice} />
+      </div>
+    </AskProvider>
   )
 }

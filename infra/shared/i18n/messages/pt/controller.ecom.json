@@ -645,6 +645,46 @@
       "offerAbroad": "Desconto (5%)"
     },
     "home": {
+      "v4": {
+        "answer": {
+          "more": "Mais respostas",
+          "none": "Não temos uma resposta pronta aqui. A página de ajuda tem mais, e de lá você pode nos escrever."
+        },
+        "flow": {
+          "stock": "Estoque atualizado em todos os canais",
+          "label": "Etiqueta impressa, coleta agendada",
+          "paid": "Pedido nº {number} pago",
+          "button": "Teste na loja de demonstração",
+          "title": "Um pedido, do início ao fim"
+        },
+        "preview": {
+          "button": "Fazer desta a minha loja",
+          "title": "Sua loja, com o seu nome"
+        },
+        "demoGate": "Entre para testar a demonstração",
+        "signIn": {
+          "body": "Sua conta é grátis, e guardamos o que você escreveu.",
+          "title": "Entre para continuar"
+        },
+        "cards": {
+          "apis": "APIs de WhatsApp, SMS e e-mail",
+          "price": "Planos e preços",
+          "demo": "Testar a loja de demonstração",
+          "showcase": "Site da empresa",
+          "store": "Loja online"
+        },
+        "chips": {
+          "cost": "Quanto custa?",
+          "salon": "Um site para o meu salão",
+          "clothes": "Vender roupas online"
+        },
+        "ask": {
+          "send": "Enviar",
+          "placeholder": "Conte o que você vende: “cerâmica feita à mão”",
+          "label": "Conte o que você vende ou faça uma pergunta"
+        },
+        "rail": "Comece aqui"
+      },
       "heroLine1": "Venda qualquer coisa.",
       "heroLine2": "Nós cuidamos da loja.",
       "heroBody": "Uma loja online completa no seu próprio subdomínio — loja online, painel administrativo, pagamentos, entrega e GST, tudo integrado.",
@@ -714,13 +754,13 @@
           "languagesTitle": "{count, plural, one {{count} idioma} many {{count} idiomas} other {{count} idiomas}}",
           "languagesText": "Sua loja, o painel dela e este site, no idioma que cada pessoa escolher.",
           "demoTitle": "Experimente antes de pagar",
-          "demoText": "Navegue por uma loja de demonstração e o painel dela nesta página. Sem cadastro.",
+          "demoText": "Navegue por uma loja de demonstração e seu painel nesta página. Entrar é grátis.",
           "demoLink": "Abrir a demonstração"
         },
         "demo": {
           "eyebrow": "Experimente",
           "title": "Uma loja e o painel dela, prontos para explorar",
-          "body": "Uma demonstração funcionando nesta página: a vitrine que seus clientes veem e o painel de onde você a administra. Nada para instalar, sem cadastro."
+          "body": "Uma demonstração funcionando nesta página: a loja que seus clientes veem e o painel de onde você a administra. Nada para instalar, e entrar é grátis."
         }
       }
     },
@@ -977,6 +1017,9 @@
       "enterprise": "Servidores grandes desde o início e suporte prioritário."
     },
     "rows": {
+      "apiAccess": "Acesso por API para suas ferramentas",
+      "home": "Início com alertas, números e atalhos do dia",
+      "reviews": "Avaliações de produtos",
       "fullStorefront": "Loja online completa (catálogo, carrinho, finalizar compra)",
       "wishlist": "Lista de desejos e comparação de produtos",
       "cod": "Pagamento na entrega",
@@ -996,14 +1039,14 @@
       "shelving": "Prateleiras do depósito",
       "gst": "Conformidade e declaração de GST",
       "reports": "Relatórios financeiros e repasses",
-      "coupons": "Cupons e avaliações",
+      "coupons": "Cupons e ofertas",
       "mailer": "E-mail marketing e campanhas",
       "traffic": "Análise de tráfego",
       "adsReporting": "Relatórios do Google Ads",
       "adsCampaigns": "Gestão de campanhas do Google Ads",
-      "assistant": "Assistente de administração com IA",
+      "assistant": "Assistente de IA no Início: peça e ele faz",
       "b2b": "Portal de parceiros B2B e solicitações de orçamento",
-      "activity": "Registro de atividades e acesso à API para suas ferramentas",
+      "activity": "Registro de atividades",
       "siteBuilder": "Criador de sites e controles da loja",
       "marketplaces": "Vendas na Amazon, Flipkart, Myntra e AJIO",
       "drive": "Drive de mídia",

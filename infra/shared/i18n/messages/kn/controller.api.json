@@ -1,4 +1,6 @@
 {
+  "payoutIndiaOnly": "Razorpay ಪಾವತಿಗಳು ಭಾರತದ ಅಂಗಡಿಗಳಿಗೆ ಮಾತ್ರ.",
+  "payoutNeedsApproval": "ಮೊದಲು ಈ ಅಂಗಡಿಯ ಅರ್ಜಿಯನ್ನು ಅನುಮೋದಿಸಿ, ನಂತರ ಪಾವತಿ ಖಾತೆ ಹೊಂದಿಸಿ.",
   "unknownChannel": "ಅಪರಿಚಿತ ಚಾನಲ್",
   "unknownAudience": "ಅಪರಿಚಿತ ಪ್ರೇಕ್ಷಕರು",
   "awsWhatsappNeedsThePhoneNumberId": "AWS WhatsApp ಗೆ ಫೋನ್ ಸಂಖ್ಯೆ ID ಬೇಕು.",

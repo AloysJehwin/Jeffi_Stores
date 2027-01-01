@@ -3885,7 +3885,7 @@
       "saved": "Guardado.",
       "attentionSub": "stock insuficiente o SKU sin coincidencia",
       "importHelp": "Importa los pedidos de Amazon en Pedidos cada 15 minutos. Los pedidos que envías tú descuentan stock cuando Amazon los confirma y lo devuelven si se cancelan; los pedidos gestionados por Amazon (FBA) nunca afectan a tu stock.",
-      "stockHelp": "Mantén el stock de Amazon sincronizado con el tuyo (para productos con control de stock), cada 15 minutos y solo cuando cambie.",
+      "stockHelp": "Envía los números de stock a Amazon cada 15 minutos, solo cuando cambien.",
       "buffer": "Margen de seguridad",
       "bufferHelp": "unidades reservadas fuera de Amazon por SKU",
       "pushDisabled": "El envío a Amazon está desactivado en este entorno, así que el stock se calcula pero no se envía.",
@@ -3896,7 +3896,7 @@
       "ordersEmpty": "Aún no se han importado pedidos de Amazon.",
       "you": "Tú",
       "noMatch": "(sin coincidencia)",
-      "stockEmpty": "Aún no hay nada sincronizado. Activa el envío de stock; solo se incluyen los productos con control de stock que envías tú."
+      "stockEmpty": "Aún no se ha enviado nada. Activa el envío de stock; solo se incluyen los productos que envías tú."
     },
     "sales": {
       "orderedSales": "Ventas pedidas",
@@ -4009,7 +4009,7 @@
       "restored": "repuesto",
       "short": "insuficiente",
       "unmatched": "sin coincidencia",
-      "none": "ninguno"
+      "none": "sin descontar"
     },
     "listings": {
       "lastPushErrors": "El último envío tuvo {errors} error(es) por {reasons} motivo(s).",
@@ -4918,6 +4918,27 @@
     }
   },
   "channelProducts": {
+    "stock": {
+      "mode": {
+        "ownInProducts": "La validación de stock está desactivada: {channel} muestra sus propios números. Cámbialos en la pestaña Productos; los pedidos de {channel} los reducen.",
+        "inventory": "La validación de stock está activada: el stock publicado sigue tu inventario.",
+        "own": "La validación de stock está desactivada: {channel} muestra sus propios números. Escribe encima de un número para cambiarlo; los pedidos de {channel} lo reducen."
+      },
+      "sent": {
+        "no_account": "Llega a {channel} cuando se conecte la cuenta.",
+        "file": "Está en el próximo archivo de stock para {channel}.",
+        "later": "Llega a {channel} en 15 minutos como máximo.",
+        "now": "Enviado a {channel}."
+      },
+      "settings": "Controles del sitio",
+      "savedMany": "Stock publicado guardado para {shown} tallas y productos",
+      "saved": "Stock publicado guardado",
+      "each": "Cada talla de un producto recibe este número.",
+      "setFor": "Productos seleccionados: {shown}, en {channel}",
+      "set": "Definir stock publicado",
+      "of": "Stock publicado de {product}",
+      "title": "Stock publicado"
+    },
     "noun": "productos",
     "empty": "Ningún producto coincide con estos filtros",
     "notConnected": "Ya puedes elegir los productos. Pasan a {channel} en cuanto la cuenta esté conectada.",

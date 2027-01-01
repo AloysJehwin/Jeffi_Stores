@@ -43,7 +43,8 @@ metadata: { name: jeffi-provisioner }
 roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: jeffi-provisioner }
 subjects: [{ kind: ServiceAccount, name: jeffi-stores-controller-service, namespace: jeffi }]
 ---
-# Filled in by bootstrap/launch-core.sh output (node SG, core private IP, AMI).
+# K8S_SERVER_URL comes from the overlay or bootstrap/launch-core.sh. A store server's image and security group are looked
+# up in AWS (tenant-compute.ts nodeLaunchConfig); K8S_NODE_AMI_ID and K8S_NODE_SECURITY_GROUP override them.
 apiVersion: v1
 kind: ConfigMap
 metadata: { name: provisioning, namespace: jeffi }

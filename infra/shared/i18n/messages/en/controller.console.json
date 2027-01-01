@@ -941,6 +941,24 @@
     }
   },
   "infrastructure": {
+    "setupCheck": {
+      "items": {
+        "courier": "Courier account",
+        "payouts": "Payouts to store owners",
+        "payments": "Payments",
+        "dns": "Store addresses",
+        "images": "App versions",
+        "server": "A new store’s server",
+        "cluster": "Our servers",
+        "engine": "Setup engine"
+      },
+      "wrong": "{count, plural, one {Not yet: {count} thing stands in the way.} other {Not yet: {count} things stand in the way.}}",
+      "ready": "Yes, everything is in place.",
+      "failed": "The check did not run",
+      "run": "Check now",
+      "hint": "Asks for everything the setup needs. Nothing is built, changed or paid for.",
+      "title": "Can a new store be set up now?"
+    },
     "description": "Clouds, the cluster’s nodes, which store runs where, provisioning and headroom.",
     "tabs": {
       "clouds": "Clouds",
@@ -2267,6 +2285,16 @@
     }
   },
   "tenantDetail": {
+    "payoutSetup": {
+      "parts": {
+        "bank": "Bank",
+        "stakeholder": "Owner details",
+        "account": "Account"
+      },
+      "failed": "Could not set up the payout account",
+      "done": "Payout account is ready at Razorpay",
+      "action": "Set up again"
+    },
     "back": "Stores",
     "licenceNeedsOwner": "A licence needs the owner",
     "pipelineReason": "Deployed by the release pipeline",
@@ -3824,6 +3852,9 @@
       "yearly": "Yearly"
     },
     "detail": {
+      "payoutHint": "The Razorpay Route account, its owner details and bank. Setting it up again is safe and repairs a part that failed.",
+      "payoutMissing": "Not set up",
+      "payoutAccount": "Payout account",
       "settlementBalance": "Settlement balance",
       "gmv": "GMV",
       "yourCommission": "Your commission",

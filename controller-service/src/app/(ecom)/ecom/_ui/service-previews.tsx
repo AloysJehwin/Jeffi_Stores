@@ -23,8 +23,6 @@ export function WhatsAppPreview({ className = '' }: { className?: string }) {
     <div className={`rounded-3xl org-sand p-3 ${className}`} aria-hidden>
       <Reveal className={`max-w-[17rem] rounded-2xl rounded-ss-sm bg-surface-elevated p-1.5 shadow-sm ${still}`} y={14}>
         <div className="relative h-28 overflow-hidden rounded-xl" style={{ background: 'linear-gradient(135deg, var(--org-burgundy), var(--org-gold) 60%, var(--org-gold-soft))' }}>
-          <span className="ecom-float-slow absolute -end-6 -top-8 h-24 w-24 rounded-full border border-[var(--org-gold-soft)] opacity-60" />
-          <span className="ecom-float absolute end-8 top-10 h-12 w-12 rounded-full border border-[var(--org-gold-soft)] opacity-40" />
           <div title={t('site.preview.drill')} className="absolute bottom-2 start-2 max-w-[calc(100%-1rem)] truncate rounded-lg bg-surface-elevated px-2 py-0.5 text-[10px] font-bold text-foreground">{t('site.preview.drill')}</div>
         </div>
         <div className="break-words px-2 pb-1 pt-2 text-[12.5px] leading-snug text-foreground">

@@ -3885,7 +3885,7 @@
       "saved": "Saved.",
       "attentionSub": "short on stock or SKU not matched",
       "importHelp": "Import Amazon orders into Orders every 15 minutes. Orders you ship yourself take stock when Amazon confirms them and give it back if they are cancelled; orders fulfilled by Amazon (FBA) never touch your stock.",
-      "stockHelp": "Keep Amazon's stock in step with yours (for products that track stock), every 15 minutes, only when it changes.",
+      "stockHelp": "Send stock numbers to Amazon every 15 minutes, only when one changes.",
       "buffer": "Safety buffer",
       "bufferHelp": "units held back from Amazon per SKU",
       "pushDisabled": "Pushing to Amazon is turned off in this environment, so stock is calculated but not sent.",
@@ -3896,7 +3896,7 @@
       "ordersEmpty": "No Amazon orders imported yet.",
       "you": "You",
       "noMatch": "(no match)",
-      "stockEmpty": "Nothing tracked yet. Turn on stock push; only products that track stock and that you ship yourself are included."
+      "stockEmpty": "Nothing sent yet. Turn on stock push; only products you ship yourself are included."
     },
     "sales": {
       "orderedSales": "Ordered sales",
@@ -4009,7 +4009,7 @@
       "restored": "restored",
       "short": "short",
       "unmatched": "unmatched",
-      "none": "none"
+      "none": "not taken"
     },
     "listings": {
       "lastPushErrors": "Last push had {errors} error(s) across {reasons} reason(s).",
@@ -4918,6 +4918,27 @@
     }
   },
   "channelProducts": {
+    "stock": {
+      "mode": {
+        "ownInProducts": "Stock validation is off: {channel} shows its own numbers. Change them in the Products tab; orders on {channel} lower them.",
+        "inventory": "Stock validation is on: the listed stock follows your inventory.",
+        "own": "Stock validation is off: {channel} shows its own numbers. Type over a number to change it; orders on {channel} lower it."
+      },
+      "sent": {
+        "no_account": "It goes to {channel} once the account is connected.",
+        "file": "It is in the next stock file for {channel}.",
+        "later": "It goes to {channel} within 15 minutes.",
+        "now": "Sent to {channel}."
+      },
+      "settings": "Site Controls",
+      "savedMany": "Listed stock saved for {shown} sizes and products",
+      "saved": "Listed stock saved",
+      "each": "Each size of a product gets this number.",
+      "setFor": "Selected products: {shown}, on {channel}",
+      "set": "Set listed stock",
+      "of": "Listed stock of {product}",
+      "title": "Listed stock"
+    },
     "noun": "products",
     "empty": "No products match these filters",
     "notConnected": "You can choose the products already. They go to {channel} once the account is connected.",

@@ -26,6 +26,7 @@ import Copyable from '@controller/components/admin/ecom/detail/Copyable'
 import AccountModeToggle from '@controller/components/admin/ecom/detail/AccountModeToggle'
 import DeliveryModeToggle from '@controller/components/admin/ecom/detail/DeliveryModeToggle'
 import UpiModeToggle from '@controller/components/admin/ecom/detail/UpiModeToggle'
+import PayoutSetupButton from '@controller/components/admin/ecom/detail/PayoutSetupButton'
 import ReconcileButton from '@controller/components/admin/ecom/detail/ReconcileButton'
 import UnlimitedWalletToggle from '@controller/components/admin/ecom/detail/UnlimitedWalletToggle'
 import WalletCredit from '@controller/components/admin/ecom/detail/WalletCredit'
@@ -140,6 +141,11 @@ export default async function TenantBillingPage({ params, searchParams }: { para
               <SettingRow title={tr('billing.detail.settlements')} value={tr('billing.detail.reconcileCaptured')} hint={tr('billing.detail.reconcileHint')}>
                 <ReconcileButton tenantId={id} />
               </SettingRow>
+              {d.isStore && (
+                <SettingRow title={tr('billing.detail.payoutAccount')} value={t.razorpay_linked_account_id ?? tr('billing.detail.payoutMissing')} hint={tr('billing.detail.payoutHint')}>
+                  <PayoutSetupButton tenantId={id} />
+                </SettingRow>
+              )}
             </div>
           </Section>
         )}

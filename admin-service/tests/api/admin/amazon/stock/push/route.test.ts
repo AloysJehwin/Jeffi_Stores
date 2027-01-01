@@ -3,12 +3,12 @@ import { NextRequest, NextResponse } from 'next/server'
 
 const m = vi.hoisted(() => {
   class NotConnected extends Error {}
-  return { NotConnected, requireAdminScope: vi.fn(), planGate: vi.fn(), settings: vi.fn(), push: vi.fn() }
+  return { NotConnected, requireAdminScope: vi.fn(), planGate: vi.fn(), on: vi.fn(), push: vi.fn() }
 })
 vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: m.requireAdminScope }))
 vi.mock('@/lib/auth/plan-gate', () => ({ currentTenantPlanGate: m.planGate }))
 vi.mock('@/lib/integrations/resolve', () => ({ IntegrationNotConnectedError: m.NotConnected }))
-vi.mock('@/lib/amazon/stock', () => ({ stockSettings: m.settings, pushAmazonStock: m.push }))
+vi.mock('@/lib/amazon/stock', () => ({ stockOn: m.on, pushAmazonStock: m.push }))
 
 import { POST } from '@admin/app/api/(admin)/admin/amazon/stock/push/route'
 
@@ -19,7 +19,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   m.requireAdminScope.mockResolvedValue(ADMIN)
   m.planGate.mockResolvedValue({ allowed: true, plan: 'pro', upgradeRequired: null })
-  m.settings.mockResolvedValue({ enabled: true, buffer: 1 })
+  m.on.mockResolvedValue(true)
   m.push.mockResolvedValue({ status: 'success', pushed: 7 })
 })
 
@@ -37,7 +37,7 @@ describe('amazon stock push route', () => {
   })
 
   it('refuses with 409 while stock push is switched off', async () => {
-    m.settings.mockResolvedValue({ enabled: false, buffer: 0 })
+    m.on.mockResolvedValue(false)
     const res = await post()
     expect(res.status).toBe(409)
     expect((await res.json()).error).toBe('Turn on stock push first.')

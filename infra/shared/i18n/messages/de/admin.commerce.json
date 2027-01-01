@@ -3809,7 +3809,7 @@
       "noShipment": "Noch keine Sendung. Sie erscheint, sobald die Bestellung verpackt oder versandt ist.",
       "returns": "Rücksendungen",
       "receivedQcOk": "Erhalten / QS in Ordnung",
-      "refundLine": "Rückerstattung ₹{amount}",
+      "refundLine": "Rückerstattung {amount}",
       "restocked": "Wieder eingelagert",
       "portalReturns": "Bearbeiten Sie Rücksendungen und Rückerstattungen für {channel} im Verkäuferportal von {channel}.",
       "recentEvents": "Letzte Ereignisse",

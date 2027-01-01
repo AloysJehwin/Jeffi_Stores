@@ -390,7 +390,7 @@ export function OrdersStockView({ onChanged }: { onChanged: () => void }) {
               <button type="button" className={btnPrimary} disabled={busy === 'import' || !d.orders.enabled} onClick={() => run('import', '/api/admin/amazon/orders/import')}>
                 {t('amazon.orders.importNow')}
               </button>
-              <button type="button" className={btnPrimary} disabled={busy === 'push' || !d.stock.settings.enabled} onClick={() => run('push', '/api/admin/amazon/stock/push')}>
+              <button type="button" className={btnPrimary} disabled={busy === 'push' || !(d.stock.on ?? d.stock.settings.enabled)} onClick={() => run('push', '/api/admin/amazon/stock/push')}>
                 {t('amazon.orders.pushNow')}
               </button>
             </div>
@@ -440,14 +440,22 @@ export function OrdersStockView({ onChanged }: { onChanged: () => void }) {
         />
       </Section>
       <Section title={t('amazon.orders.stockTitle')} action={<ExportButton exportKey="amazon.stock" />}>
+        {d.stock.mode && (
+          <p className="mb-3 text-xs text-foreground-muted">{d.stock.mode === 'own' ? t('channelProducts.stock.mode.ownInProducts', { channel: 'Amazon' }) : t('channelProducts.stock.mode.inventory')}</p>
+        )}
         <Table
           rows={d.stock.rows}
           rowKey={(r: any) => r.sku}
           empty={t('amazon.orders.stockEmpty')}
           cols={[
             { key: 'title', wrap: true, label: t('amazon.cols.product'), render: (r: any) => r.title ?? r.sku },
-            { key: 'ours', label: t('amazon.cols.yourStock'), num: true, render: (r: any) => (r.our_available == null ? '-' : Number(r.our_available)) },
-            { key: 'res', label: t('amazon.cols.heldForAmazon'), num: true, render: (r: any) => r.reserved },
+            // Amazon's own numbers aren't made from our stock.
+            ...(d.stock.mode === 'own'
+              ? []
+              : [
+                  { key: 'ours', label: t('amazon.cols.yourStock'), num: true, render: (r: any) => (r.our_available == null ? '-' : Number(r.our_available)) },
+                  { key: 'res', label: t('amazon.cols.heldForAmazon'), num: true, render: (r: any) => r.reserved },
+                ]),
             { key: 'pushed', label: t('amazon.cols.sentToAmazon'), num: true, render: (r: any) => r.pushed_qty ?? '-' },
             { key: 'amz', label: t('amazon.cols.amazonShows'), num: true, render: (r: any) => r.amazon_quantity ?? '-' },
             { key: 'at', label: t('amazon.cols.sent'), render: (r: any) => when(r.pushed_at) },

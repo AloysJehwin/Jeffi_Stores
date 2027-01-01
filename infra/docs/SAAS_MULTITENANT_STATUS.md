@@ -1,5 +1,5 @@
 # SaaS Multi-Tenant Foundation — Status Summary
-_Last updated: 2026-12-25_
+_Last updated: 2027-01-02_
 
 Branch: `feat/multitenant-foundation` → **PR #425** (open, do NOT merge until instructed)
 
@@ -27,6 +27,18 @@ Branch: `feat/multitenant-foundation` → **PR #425** (open, do NOT merge until 
 - Production DB: the control plane merges into `jeffi_stores` at go-live (`CONTROL_PLANE_RDS_DB=jeffi_stores`); `jeffi_control_plane` stays a week as the fallback.
 - Releases without CI: `release.sh --build-only`, `infra/deploy/k8s/db/release-db.sh` (flagship and every store's database), `release.sh --rollout-only` ([`infra/deploy/k8s/README.md`](../deploy/k8s/README.md), Releasing). Go-live steps: [`GO_LIVE_RUNBOOK.md`](GO_LIVE_RUNBOOK.md).
 - **Live state:** not deployed yet; production runs `5c4ffbf4`.
+
+## Setting up a store on the Azure cluster (2027-01-02)
+
+- **Server launch:** a store server's image and security group are looked up in AWS (`nodeLaunchConfig` in `lib/k8s/tenant-compute.ts`), so they need no setting. Until now they were typed into the old cluster's ConfigMap by hand, and the Azure one has neither.
+- **Preflight** asks AWS for the store's own server as a dry run before anything is billed (`provisioning/launch-check.ts`). A lasting refusal ends the job there; a passing one is tried again.
+- **Check now** (controller → Infrastructure → Provisioning, `provisioning/setup-check.ts`) asks, without building anything: setup engine, our servers, a store server's launch, released images, store addresses, Razorpay, Route, the courier account.
+- **Payout account:** approval sets up the Route account, the owner's details and the bank (`payments/payout-setup.ts`). A part that fails is on the store's log (`razorpay_linked_account`, `razorpay_route_stakeholder`, `razorpay_route_bank`) and alerted; "Set up again" on the store's billing page repeats it, and keeps an account that exists.
+- **First warehouse:** created even when the courier can't be asked.
+- **Business details of an application:** saved again. Since 2026-11-21 an Indian store application set one column twice, so its KYB answers and documents were dropped (`kyb/store.ts saveKybProfile`).
+- **The whole path** is one test on real databases, an Indian store on our accounts, one with its own Razorpay and Delhivery, and a German one: application, document review, approval, every build step with the real schema, open (`controller-service/integration-tests/api-db/store-setup-e2e.test.ts`). AWS, the cluster, Razorpay, the courier's API and mails are stood in for.
+- **Store addresses:** `*.jeffistores.in` points at the Azure core. Both Traefiks serve store routes, so stores on AWS servers answer there and at the tenant edge.
+- No store has been set up on live since the move (`provisioning_jobs` is empty).
 
 ## Stores outside India (2026-12-25, built, sign-ups closed)
 

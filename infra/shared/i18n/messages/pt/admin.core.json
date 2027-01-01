@@ -360,6 +360,7 @@
       "unknownRecord": "Registro desconhecido"
     },
     "channels": {
+      "stockFollows": "A validação de estoque está ativada: o estoque anunciado segue o seu inventário.",
       "alertNotOpen": "Alerta não encontrado ou não está aberto",
       "unknownChannel": "Canal desconhecido",
       "noAlertRules": "Este canal não tem regras de alerta",
@@ -5191,6 +5192,13 @@
       "footer": "Com os dois campos de conversão preenchidos, cada pedido concluído envia uma conversão de compra com o número do pedido e o total. Os IDs de produto correspondem aos SKUs enviados ao Google Merchant Center."
     },
     "orderFlow": {
+      "channelsMessageOff": "A partir de agora, seus anúncios nos canais de venda ({count}) seguem números próprios: os que você digitou antes para um canal ou, senão, os de hoje. Mude-os na aba Produtos do canal. Os pedidos não descontam mais nada do seu inventário.",
+      "channelsTitleOff": "Desativar a validação de estoque?",
+      "channelsMessageOn": "Seus anúncios nos canais de venda ({count}) voltam a mostrar o seu inventário, e produtos sem inventário ficam sem estoque lá. Os números digitados para um canal são mantidos e voltam quando você desativar isto.",
+      "channelsTitleOn": "Ativar a validação de estoque?",
+      "channelsOwn": "Cada canal de venda mantém os próprios números de estoque. Defina-os na aba Produtos do canal.",
+      "channelsFollow": "Os canais de venda, como a Amazon, mostram o seu inventário.",
+      "confirmLabelOff": "Desativar e salvar",
       "confirmed": "Confirmado",
       "hints": {
         "pending": "Pedidos pagos e com pagamento na entrega aguardam sua confirmação.",
@@ -8329,6 +8337,11 @@
     }
   },
   "home": {
+    "locked": {
+      "see": "Ver planos",
+      "higher": "Peça com suas palavras e ele faz. Incluído em um plano superior.",
+      "from": "Peça com suas palavras e ele faz. Incluído a partir do plano {plan}."
+    },
     "greeting": {
       "morning": "Bom dia, {name}",
       "afternoon": "Boa tarde, {name}",

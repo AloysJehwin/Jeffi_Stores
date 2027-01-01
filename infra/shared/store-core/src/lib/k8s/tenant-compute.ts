@@ -66,13 +66,22 @@ export function tenantPlatformLink(env: NodeJS.ProcessEnv = process.env): Platfo
   }
 }
 
-function nodeLaunchConfig() {
-  const server = process.env.K8S_SERVER_URL
-  const imageId = process.env.K8S_NODE_AMI_ID
-  const securityGroupId = process.env.K8S_NODE_SECURITY_GROUP
-  if (!server || !imageId || !securityGroupId) {
-    throw new Error('k8s node launch needs K8S_SERVER_URL, K8S_NODE_AMI_ID and K8S_NODE_SECURITY_GROUP')
+/** The store servers' security group, as bootstrap/launch-core.sh names it. */
+export const NODE_SECURITY_GROUP_NAME = 'jeffi-k8s-node'
+
+/** What a store server launches with. The image and security group are looked up in AWS when no setting names them. */
+async function nodeLaunchConfig() {
+  const server = (process.env.K8S_SERVER_URL || '').trim()
+  if (!server) throw new Error('k8s node launch needs K8S_SERVER_URL')
+  let imageId = (process.env.K8S_NODE_AMI_ID || '').trim() || null
+  let securityGroupId = (process.env.K8S_NODE_SECURITY_GROUP || '').trim() || null
+  if (!imageId || !securityGroupId) {
+    const ec2 = await import('@/lib/shared/ec2-client')
+    imageId ??= await ec2.newestNodeImage()
+    securityGroupId ??= await ec2.securityGroupByName(NODE_SECURITY_GROUP_NAME)
   }
+  if (!imageId) throw new Error('k8s node launch needs K8S_NODE_AMI_ID: AWS lists no Amazon Linux 2023 image')
+  if (!securityGroupId) throw new Error(`k8s node launch needs K8S_NODE_SECURITY_GROUP: AWS has no security group named ${NODE_SECURITY_GROUP_NAME}`)
   return {
     server,
     imageId,
@@ -129,9 +138,31 @@ async function launchNode(
   opts: { dbAgent?: boolean; availabilityZone?: string } = {}
 ) {
   const { runInstance } = await import('@/lib/shared/ec2-client')
-  const cfg = nodeLaunchConfig()
+  return runInstance(await nodeInstanceArgs(nodeName, instanceType, labels, taints, tags, opts))
+}
+
+/**
+ * Whether AWS would launch a store server of this type now: image, security group, server role, the cluster's join
+ * secrets and our permissions, asked as a dry run (nothing starts, nothing is billed). Throws what stands in the way.
+ */
+export async function checkNodeLaunch(instanceType?: string | null): Promise<{ imageId: string; securityGroupId: string; iamProfile: string }> {
+  const { dryRunInstance } = await import('@/lib/shared/ec2-client')
+  const args = await nodeInstanceArgs('setup-check', instanceType || POOL_NODE_TYPE, { 'jeffi.io/role': 'dedicated' }, [], { 'jeffi-tenant': 'setup-check' })
+  await dryRunInstance(args)
+  return { imageId: args.imageId, securityGroupId: args.securityGroupId, iamProfile: args.iamProfile }
+}
+
+async function nodeInstanceArgs(
+  nodeName: string,
+  instanceType: string,
+  labels: Record<string, string>,
+  taints: string[] = [],
+  tags?: Record<string, string>,
+  opts: { dbAgent?: boolean; availabilityZone?: string } = {}
+) {
+  const cfg = await nodeLaunchConfig()
   const join = await nodeJoinSecrets()
-  return runInstance({
+  return {
     name: `jeffi-k8s-${nodeName}`,
     instanceType,
     imageId: cfg.imageId,
@@ -150,7 +181,7 @@ async function launchNode(
       ...(join && { join }),
     }),
     ...(opts.availabilityZone ? { availabilityZone: opts.availabilityZone } : {}),
-  })
+  }
 }
 
 /** A store server's instance: by the id a launch recorded, else by its Name tag. */

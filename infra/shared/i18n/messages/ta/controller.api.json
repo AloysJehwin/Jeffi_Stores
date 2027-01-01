@@ -1,4 +1,6 @@
 {
+  "payoutIndiaOnly": "Razorpay பேஅவுட் இந்தியக் கடைகளுக்கு மட்டும்.",
+  "payoutNeedsApproval": "முதலில் இந்தக் கடையின் விண்ணப்பத்தை அங்கீகரிக்கவும், பிறகு பேஅவுட் கணக்கை அமைக்கவும்.",
   "unknownChannel": "அறியப்படாத சேனல்",
   "unknownAudience": "அறியப்படாத பார்வையாளர் குழு",
   "awsWhatsappNeedsThePhoneNumberId": "AWS WhatsApp-க்கு phone number id தேவை.",

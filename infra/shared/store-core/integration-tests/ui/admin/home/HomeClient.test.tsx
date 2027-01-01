@@ -20,6 +20,7 @@ vi.mock('@/contexts/AdminScopesContext', () => ({ RequireWrite: ({ children }: a
 let agent: any
 vi.mock('@/contexts/AdminAgentContext', () => ({ useAdminAgent: () => agent }))
 
+import HomeAgentLocked from '@/components/admin/home/HomeAgentLocked'
 import HomeClient from '@/components/admin/home/HomeClient'
 import { announceAgentChange } from '@/lib/client/agent-events'
 
@@ -36,6 +37,35 @@ const props = (o: any = {}) => ({ name: 'Asha', period: 'morning' as const, snap
 
 beforeEach(() => {
   agent = { chat: { turns: [], sendMessage: vi.fn(), reset: vi.fn(), conversationId: null }, enabled: true }
+})
+
+describe('HomeClient on a plan without the assistant', () => {
+  const off = () => {
+    agent = { ...agent, enabled: false }
+  }
+
+  it('shows the owner the locked prompt box, with the plan that has it', () => {
+    off()
+    render(<HomeClient {...props({ assistantOffer: { planName: 'Pro', href: 'https://ecom.example/dashboard/compute?tenant=asha' } })} />)
+    const box = screen.getByRole('link', { name: /Ask anything about your store.*Included from the Pro plan.*See plans/ })
+    expect(box).toHaveAttribute('href', 'https://ecom.example/dashboard/compute?tenant=asha')
+  })
+
+  it('names no plan when none is known', () => {
+    render(<HomeAgentLocked planName={null} href="/plans" />)
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/plans')
+    expect(screen.queryByText(/Included from/)).toBeNull()
+  })
+
+  it('shows nothing of it to the team, nor where the assistant is there', () => {
+    off()
+    const { unmount } = render(<HomeClient {...props()} />)
+    expect(screen.queryByText('See plans')).toBeNull()
+    unmount()
+    agent = { ...agent, enabled: true }
+    render(<HomeClient {...props({ assistantOffer: { planName: null, href: '/x' } })} />)
+    expect(screen.queryByText('See plans')).toBeNull()
+  })
 })
 
 describe('HomeClient brief', () => {

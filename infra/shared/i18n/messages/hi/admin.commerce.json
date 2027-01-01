@@ -3625,7 +3625,7 @@
       "noShipment": "अभी कोई शिपमेंट नहीं। ऑर्डर पैक या शिप होने पर यह दिखेगा।",
       "returns": "रिटर्न",
       "receivedQcOk": "मिल गया / QC ठीक",
-      "refundLine": "रिफ़ंड ₹{amount}",
+      "refundLine": "रिफ़ंड {amount}",
       "restocked": "स्टॉक में वापस",
       "portalReturns": "{channel} के रिटर्न और रिफ़ंड उसके सेलर पोर्टल पर संभालें।",
       "recentEvents": "हाल की घटनाएँ",

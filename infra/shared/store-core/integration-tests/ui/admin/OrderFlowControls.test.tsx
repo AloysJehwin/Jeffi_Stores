@@ -55,6 +55,23 @@ describe('OrderFlowControls', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  it('says what the sales channels will show before stock validation changes, in one question', async () => {
+    confirmFn.mockResolvedValue(true)
+    const { unmount } = render(<OrderFlowControls {...props} channelListings={12} />)
+    expect(screen.getByText(/Sales channels such as Amazon and Flipkart show your inventory/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('switch', { name: 'Stock validation' }))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    expect(confirmFn.mock.calls).toEqual([[expect.objectContaining({ title: 'Switch off stock validation?', message: expect.stringContaining('sales channels (12) go by numbers of their own'), confirmLabel: 'Switch off and save' })]])
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ key: 'feature_inventory_validation_enabled', value: 'false' })
+    expect(screen.getByText(/Each sales channel keeps its own stock numbers/)).toBeInTheDocument()
+    unmount()
+    confirmFn.mockClear()
+    render(<OrderFlowControls {...props} initialStatus="processing" initialValidation={false} channelListings={12} />)
+    fireEvent.click(screen.getByRole('switch', { name: 'Stock validation' }))
+    await waitFor(() => expect(confirmFn).toHaveBeenCalledTimes(1))
+    expect(confirmFn).toHaveBeenCalledWith(expect.objectContaining({ title: 'Switch on stock sync for every product?', message: expect.stringContaining('show your inventory again') }))
+  })
+
   it('shows the unsynced products in processing and switches them all on', async () => {
     fetchMock.mockResolvedValue({ ok: true, json: async () => ({ switched: 3 }) })
     render(<OrderFlowControls {...props} initialStatus="processing" />)

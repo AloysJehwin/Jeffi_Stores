@@ -18,12 +18,13 @@ vi.mock('@/lib/tenant-registry', () => ({
   listPlans: vi.fn(),
   getKyc: vi.fn(),
   getOwnerById: vi.fn(),
-  getDraft: vi.fn(),
+  getTenantWarehouse: vi.fn(),
   saveSubscriptionId: vi.fn(),
   saveLinkedAccountId: vi.fn(),
   getOwnerBankAccount: vi.fn(),
   getOwnerBankWithRoute: vi.fn(),
   persistLinkedAccountToOwnerBank: vi.fn(),
+  recordTenantStepEvent: vi.fn(),
   setPaymentRequired: vi.fn(),
   hasService: vi.fn((t: { service_types?: string[] | null }, s: string) => (t?.service_types ?? ['store']).includes(s)),
   reviewServiceApproval: vi.fn(),
@@ -91,7 +92,7 @@ import {
   listPlans,
   getKyc,
   getOwnerById,
-  getDraft,
+  getTenantWarehouse,
   saveLinkedAccountId,
   getOwnerBankAccount,
   getOwnerBankWithRoute,
@@ -172,7 +173,7 @@ function primeHappyPath() {
   vi.mocked(getKyc).mockResolvedValue(KYC as any)
   vi.mocked(getOwnerById).mockResolvedValue(OWNER as any)
   vi.mocked(approveKyc).mockResolvedValue(undefined)
-  vi.mocked(getDraft).mockResolvedValue(DRAFT as any)
+  vi.mocked(getTenantWarehouse).mockResolvedValue(DRAFT.data.wh as any)
   vi.mocked(readTenantRegion).mockResolvedValue(INDIA_REGION)
   // Pure helpers: resetAllMocks() wipes the inline vi.mock factory impls, so re-establish them.
   vi.mocked(mapBusinessType).mockImplementation((t: string) => t as any)
@@ -327,7 +328,7 @@ describe('POST /api/admin/ecom/kyc/[tenantId]/approve', () => {
   // --- Non-fatal linked account paths ---
 
   it('continues (non-fatal) when there is no valid owner phone for the linked account', async () => {
-    vi.mocked(getDraft).mockResolvedValue({ data: { wh: { sellerPhone: null } } } as any)
+    vi.mocked(getTenantWarehouse).mockResolvedValue({ sellerPhone: null } as any)
     const res = await POST(postReq(), params)
     const json = await res.json()
     // linked account creation is skipped/thrown, but subscription still succeeds
@@ -338,8 +339,8 @@ describe('POST /api/admin/ecom/kyc/[tenantId]/approve', () => {
     expect(startStoreSubscription).toHaveBeenCalled()
   })
 
-  it('continues when getDraft rejects (draft fetch is caught)', async () => {
-    vi.mocked(getDraft).mockRejectedValue(new Error('draft db down'))
+  it('continues when the pickup details can not be read', async () => {
+    vi.mocked(getTenantWarehouse).mockRejectedValue(new Error('draft db down'))
     const res = await POST(postReq(), params)
     expect(res.status).toBe(200)
     // no phone → linked account skipped, subscription proceeds
@@ -371,6 +372,9 @@ describe('POST /api/admin/ecom/kyc/[tenantId]/approve', () => {
     const res = await POST(postReq(), params)
     expect(res.status).toBe(200)
     expect(configureRouteSettlement).toHaveBeenCalled()
+    // A store that can sell but not be paid is on its log, not only in the server's output.
+    const { recordTenantStepEvent } = await import('@/lib/tenant-registry')
+    expect(recordTenantStepEvent).toHaveBeenCalledWith(expect.any(String), 'razorpay_route_bank', 'error', 'invalid IFSC', {})
   })
 
   it('logs but continues when owner has no bank account on file', async () => {
@@ -426,7 +430,7 @@ describe('POST /api/admin/ecom/kyc/[tenantId]/approve', () => {
     // Razorpay rejects a non-numeric postal code and aborts the whole linked-account create —
     // taking the stakeholder and settlement bank with it. Stripping digits from an address
     // with none yields '', which `??` does not catch, so "" used to be sent.
-    vi.mocked(getDraft).mockResolvedValue({ data: { wh: { sellerPhone: '9123456780' } } } as any)
+    vi.mocked(getTenantWarehouse).mockResolvedValue({ sellerPhone: '9123456780' } as any)
     vi.mocked(getKyc).mockResolvedValue({
       owner_id: 'own-1',
       business_name: 'Acme',
@@ -459,7 +463,7 @@ describe('POST /api/admin/ecom/kyc/[tenantId]/approve', () => {
   })
 
   it('falls back to a 6-digit PIN found in the address', async () => {
-    vi.mocked(getDraft).mockResolvedValue({ data: { wh: { sellerPhone: '9123456780' } } } as any)
+    vi.mocked(getTenantWarehouse).mockResolvedValue({ sellerPhone: '9123456780' } as any)
     vi.mocked(getKyc).mockResolvedValue({
       owner_id: 'own-1',
       business_name: 'Acme',

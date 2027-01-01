@@ -29,12 +29,15 @@ export default function OwnerAuthForm({
   returnTo = null,
   link = null,
   linkEnded = false,
+  framed = false,
 }: {
   mode: 'signup' | 'signin'
   onboardQuery?: string | null
   returnTo?: string | null
   link?: SignInLinkView | null
   linkEnded?: boolean
+  /** In a pop-up, which has the heading. */
+  framed?: boolean
 }) {
   const t = useTranslations('controller.ecom')
   const localize = useEcomHref()
@@ -170,13 +173,17 @@ export default function OwnerAuthForm({
   }
 
   return (
-    <div className="w-full max-w-sm mx-auto">
-      <h1 className="font-display font-black text-3xl sm:text-4xl text-foreground text-center sm:text-start">
-        {mode === 'signin' ? t('auth.welcomeBack') : showcase ? t('auth.showcaseTitle') : t('auth.createTitle')}
-      </h1>
-      <p className="text-sm text-foreground-muted mt-2 text-center sm:text-start">
-        {mode === 'signin' ? t('auth.signinSubtitle') : showcase ? t('auth.showcaseSubtitle', { days: SHOWCASE_TRIAL_DAYS }) : t('auth.signupSubtitle')}
-      </p>
+    <div className="w-full max-w-sm mx-auto md:[--ecom-control-h:2.75rem]">
+      {!framed && (
+        <>
+          <h1 className="font-display font-black text-3xl sm:text-4xl text-foreground text-center sm:text-start">
+            {mode === 'signin' ? t('auth.welcomeBack') : showcase ? t('auth.showcaseTitle') : t('auth.createTitle')}
+          </h1>
+          <p className="text-sm text-foreground-muted mt-2 text-center sm:text-start">
+            {mode === 'signin' ? t('auth.signinSubtitle') : showcase ? t('auth.showcaseSubtitle', { days: SHOWCASE_TRIAL_DAYS }) : t('auth.signupSubtitle')}
+          </p>
+        </>
+      )}
 
       {step === 'phoneCode' && sent ? (
         <PhoneSteps mode={mode} name={name} to={sent.to} shown={sent.shown} accepted={accepted} onDone={() => done('phone')} onBack={backToStart} />

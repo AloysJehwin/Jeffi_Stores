@@ -7,6 +7,7 @@ vi.mock('@/lib/shared/db', () => ({
     state.query.push({ sql, params })
     return { rows: [], rowCount: 0 }
   }),
+  queryOne: vi.fn(async () => null),
   queryMany: vi.fn(async (sql: string) => (sql.includes('FROM marketplace_listings l') ? state.rows : [])),
 }))
 vi.mock('@/lib/google-ads/notify', () => ({ readSetting: vi.fn(async () => state.buffer), writeSettings: vi.fn(async () => {}) }))

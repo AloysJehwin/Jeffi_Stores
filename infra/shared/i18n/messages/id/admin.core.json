@@ -360,6 +360,7 @@
       "unknownRecord": "Data tidak dikenal"
     },
     "channels": {
+      "stockFollows": "Validasi stok aktif: stok tercantum mengikuti inventaris Anda.",
       "alertNotOpen": "Peringatan tidak ditemukan atau tidak terbuka",
       "unknownChannel": "Saluran tidak dikenal",
       "noAlertRules": "Kanal ini tidak memiliki aturan peringatan",
@@ -5191,6 +5192,13 @@
       "footer": "Jika kedua kolom konversi diisi, setiap pesanan yang selesai akan mengirimkan konversi pembelian beserta nomor pesanan dan totalnya. ID produk sesuai dengan SKU yang dikirim ke Google Merchant Center."
     },
     "orderFlow": {
+      "channelsMessageOff": "Mulai sekarang listing Anda di saluran penjualan ({count}) memakai angkanya sendiri: yang pernah Anda ketik untuk saluran itu, atau angka hari ini. Ubah di tab Produk saluran tersebut. Pesanan tidak lagi mengurangi inventaris Anda.",
+      "channelsTitleOff": "Nonaktifkan validasi stok?",
+      "channelsMessageOn": "Listing Anda di saluran penjualan ({count}) kembali menampilkan inventaris Anda, dan produk tanpa inventaris menjadi habis di sana. Angka yang diketik untuk suatu saluran disimpan dan berlaku lagi saat ini dinonaktifkan.",
+      "channelsTitleOn": "Aktifkan validasi stok?",
+      "channelsOwn": "Setiap saluran penjualan punya angka stok sendiri. Atur di tab Produk saluran tersebut.",
+      "channelsFollow": "Saluran penjualan seperti Amazon menampilkan inventaris Anda.",
+      "confirmLabelOff": "Nonaktifkan dan simpan",
       "confirmed": "Dikonfirmasi",
       "hints": {
         "pending": "Pesanan yang sudah dibayar dan pesanan bayar di tempat (COD) menunggu konfirmasi dari Anda.",
@@ -8329,6 +8337,11 @@
     }
   },
   "home": {
+    "locked": {
+      "see": "Lihat paket",
+      "higher": "Minta dengan kata-kata Anda dan ia mengerjakannya. Termasuk di paket yang lebih tinggi.",
+      "from": "Minta dengan kata-kata Anda dan ia mengerjakannya. Termasuk mulai paket {plan}."
+    },
     "greeting": {
       "morning": "Selamat pagi, {name}",
       "afternoon": "Selamat siang, {name}",
