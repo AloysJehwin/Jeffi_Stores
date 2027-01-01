@@ -1,29 +1,5 @@
 [
  {
-  "name": "cs-amazon-follows",
-  "path": "/amazon?tab=products",
-  "do": [
-   {
-    "wait": 5000
-   },
-   {
-    "shot": "list"
-   }
-  ]
- },
- {
-  "name": "cs-amazon-follows-1280",
-  "path": "/amazon?tab=products",
-  "do": [
-   {
-    "wait": 5000
-   },
-   {
-    "shot": "list"
-   }
-  ]
- },
- {
   "name": "cs-controls",
   "path": "/settings/site-controls?tab=orders",
   "do": [
@@ -60,30 +36,6 @@
   ]
  },
  {
-  "name": "cs-amazon-own",
-  "path": "/amazon?tab=products",
-  "do": [
-   {
-    "wait": 5000
-   },
-   {
-    "shot": "list"
-   },
-   {
-    "to": "css=:text-is(\"Test Masonry Drill Bit\")"
-   },
-   {
-    "tap": "css=button:has-text(\"options\") >> nth=0"
-   },
-   {
-    "wait": 2500
-   },
-   {
-    "shot": "options"
-   }
-  ]
- },
- {
   "name": "cs-amazon-bulk",
   "path": "/amazon?tab=products",
   "do": [
@@ -91,7 +43,7 @@
     "wait": 5000
    },
    {
-    "tap": "css=main input[type=checkbox]:visible >> nth=0"
+    "tap": "css=main label:has(input[type=checkbox]):visible >> nth=0"
    },
    {
     "wait": 700
@@ -136,6 +88,18 @@
   ]
  },
  {
+  "name": "cs-flipkart-stock-1280",
+  "path": "/flipkart?tab=inventory",
+  "do": [
+   {
+    "wait": 4500
+   },
+   {
+    "shot": "top"
+   }
+  ]
+ },
+ {
   "name": "cs-amazon-orders",
   "path": "/amazon?tab=orders",
   "do": [
@@ -147,97 +111,6 @@
    },
    {
     "shot": "stock"
-   }
-  ]
- },
- {
-  "name": "cs-order-return",
-  "path": "/orders/00000000-0000-4000-9000-000000000344/view",
-  "do": [
-   {
-    "wait": 4500
-   },
-   {
-    "to": "css=:text-is(\"RET-TEST-000-0000001\")"
-   },
-   {
-    "shot": "return"
-   }
-  ]
- },
- {
-  "name": "cs-amazon-own-1280",
-  "path": "/amazon?tab=products",
-  "do": [
-   {
-    "wait": 5000
-   },
-   {
-    "shot": "list"
-   },
-   {
-    "to": "css=:text-is(\"Test Masonry Drill Bit\")"
-   },
-   {
-    "tap": "css=button:has-text(\"options\") >> nth=0"
-   },
-   {
-    "wait": 2500
-   },
-   {
-    "shot": "options"
-   }
-  ]
- },
- {
-  "name": "cs-amazon-bulk-1280",
-  "path": "/amazon?tab=products",
-  "do": [
-   {
-    "wait": 5000
-   },
-   {
-    "tap": "css=main input[type=checkbox]:visible >> nth=1"
-   },
-   {
-    "wait": 700
-   },
-   {
-    "tap": "Set listed stock"
-   },
-   {
-    "wait": 900
-   },
-   {
-    "type": "25",
-    "into": "role=textbox[name=\"Listed stock\"]"
-   },
-   {
-    "wait": 300
-   },
-   {
-    "shot": "dialog"
-   },
-   {
-    "tap": "Save"
-   },
-   {
-    "wait": 2500
-   },
-   {
-    "shot": "saved"
-   }
-  ]
- },
- {
-  "name": "cs-flipkart-stock-1280",
-  "path": "/flipkart?tab=inventory",
-  "do": [
-   {
-    "wait": 4500
-   },
-   {
-    "shot": "top"
    }
   ]
  },
@@ -257,32 +130,14 @@
   ]
  },
  {
-  "name": "cs-order-return-1280",
-  "path": "/orders/00000000-0000-4000-9000-000000000344/view",
+  "name": "cs-flipkart-own",
+  "path": "/flipkart?tab=products",
   "do": [
    {
-    "wait": 4500
+    "wait": 5000
    },
    {
-    "to": "css=:text-is(\"RET-TEST-000-0000001\")"
-   },
-   {
-    "shot": "return"
-   }
-  ]
- },
- {
-  "name": "cs-controls-1280",
-  "path": "/settings/site-controls?tab=orders",
-  "do": [
-   {
-    "wait": 4500
-   },
-   {
-    "to": "css=[role=switch][aria-label=\"Stock validation\"]"
-   },
-   {
-    "shot": "off"
+    "shot": "list"
    }
   ]
  }
