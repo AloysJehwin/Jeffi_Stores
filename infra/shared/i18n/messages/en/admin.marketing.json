@@ -4009,7 +4009,7 @@
       "restored": "restored",
       "short": "short",
       "unmatched": "unmatched",
-      "none": "none"
+      "none": "no stock taken"
     },
     "listings": {
       "lastPushErrors": "Last push had {errors} error(s) across {reasons} reason(s).",
@@ -4920,6 +4920,7 @@
   "channelProducts": {
     "stock": {
       "mode": {
+        "ownInProducts": "Stock validation is off: {channel} shows its own numbers. Change them in the Products tab; orders on {channel} lower them.",
         "inventory": "Stock validation is on: the listed stock follows your inventory.",
         "own": "Stock validation is off: {channel} shows its own numbers. Type over a number to change it; orders on {channel} lower it."
       },

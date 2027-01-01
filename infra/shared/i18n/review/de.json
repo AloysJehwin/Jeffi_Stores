@@ -21466,6 +21466,7 @@
   "admin.marketing.channelProducts.stock.sent.later": "claude (session translation)",
   "admin.marketing.channelProducts.stock.mode.own": "claude (session translation)",
   "admin.marketing.channelProducts.stock.mode.inventory": "claude (session translation)",
+  "admin.marketing.channelProducts.stock.mode.ownInProducts": "claude (session translation)",
   "admin.marketing.channelProducts.stock.sent.file": "claude (session translation)",
   "admin.marketing.channelProducts.stock.sent.no_account": "claude (session translation)",
   "admin.marketing.channelProducts.stock.each": "claude (session translation)",

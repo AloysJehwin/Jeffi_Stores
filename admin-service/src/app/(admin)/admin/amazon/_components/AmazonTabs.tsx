@@ -441,7 +441,7 @@ export function OrdersStockView({ onChanged }: { onChanged: () => void }) {
       </Section>
       <Section title={t('amazon.orders.stockTitle')} action={<ExportButton exportKey="amazon.stock" />}>
         {d.stock.mode && (
-          <p className="mb-3 text-xs text-foreground-muted">{d.stock.mode === 'own' ? t('channelProducts.stock.mode.own', { channel: 'Amazon' }) : t('channelProducts.stock.mode.inventory')}</p>
+          <p className="mb-3 text-xs text-foreground-muted">{d.stock.mode === 'own' ? t('channelProducts.stock.mode.ownInProducts', { channel: 'Amazon' }) : t('channelProducts.stock.mode.inventory')}</p>
         )}
         <Table
           rows={d.stock.rows}

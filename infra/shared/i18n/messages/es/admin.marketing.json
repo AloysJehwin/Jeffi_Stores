@@ -4009,7 +4009,7 @@
       "restored": "repuesto",
       "short": "insuficiente",
       "unmatched": "sin coincidencia",
-      "none": "ninguno"
+      "none": "no se descontó stock"
     },
     "listings": {
       "lastPushErrors": "El último envío tuvo {errors} error(es) por {reasons} motivo(s).",
@@ -4920,6 +4920,7 @@
   "channelProducts": {
     "stock": {
       "mode": {
+        "ownInProducts": "La validación de stock está desactivada: {channel} muestra sus propios números. Cámbialos en la pestaña Productos; los pedidos de {channel} los reducen.",
         "inventory": "La validación de stock está activada: el stock publicado sigue tu inventario.",
         "own": "La validación de stock está desactivada: {channel} muestra sus propios números. Escribe encima de un número para cambiarlo; los pedidos de {channel} lo reducen."
       },
