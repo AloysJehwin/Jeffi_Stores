@@ -204,7 +204,22 @@
   },
   "retry": "Retry",
   "m": {
+    "price_changes": {
+      "raised": "Prices raised",
+      "products": "Products with a price change",
+      "lowered": "Prices lowered",
+      "count": "Price changes",
+      "avg_change": "Average price change"
+    },
+    "cost_changes": {
+      "raised": "Buying prices raised",
+      "products": "Products with a buying price change",
+      "lowered": "Buying prices lowered",
+      "count": "Buying price changes",
+      "avg_rise": "Average rise of buying prices"
+    },
     "orders": {
+      "discount_share": "Discounts as a share of sales",
       "placed": "Orders placed",
       "live": "Open orders",
       "value": "Order value",
@@ -269,6 +284,10 @@
       "gst_total": "GST total"
     },
     "lines": {
+      "products_sold": "Products that sold",
+      "pieces": "Pieces sold",
+      "piece_profit": "Profit per piece",
+      "piece_price": "Average price per piece",
       "units": "Units sold",
       "revenue": "Product revenue",
       "orders": "Orders with the product",
@@ -630,6 +649,7 @@
     }
   },
   "groups": {
+    "prices": "Prices",
     "orders": "Orders",
     "revenue": "Revenue",
     "buyers": "Buyers",
@@ -662,6 +682,9 @@
     "ai": "AI"
   },
   "dims": {
+    "priceKind": "Kind of price",
+    "priceDirection": "What changed",
+    "changedBy": "Changed by",
     "account": "Account",
     "active": "Active",
     "adClick": "Came from an ad",
@@ -764,6 +787,28 @@
     "withGstin": "With a GSTIN"
   },
   "values": {
+    "priceKind": {
+      "unit": "Unit price",
+      "supplier_list": "Supplier's list price",
+      "supplier_discount": "Supplier's discount",
+      "supplier_cost": "Buying price",
+      "subscription": "Subscription price",
+      "service": "Service price",
+      "selling": "Selling price",
+      "mrp": "MRP",
+      "discount": "Discount",
+      "cost": "Cost price",
+      "channel": "Sales channel price"
+    },
+    "priceDirection": {
+      "raised": "Price raised",
+      "lowered": "Price lowered",
+      "ended": "Price removed",
+      "discount_up": "Bigger discount",
+      "discount_down": "Smaller discount",
+      "currency": "Other currency",
+      "back": "Price set again"
+    },
     "orderStatus": {
       "cancel_rejected": "Cancellation rejected",
       "cancel_requested": "Cancellation requested",
@@ -853,6 +898,14 @@
     }
   },
   "templates": {
+    "pricing": {
+      "name": "Pricing",
+      "description": "Prices raised and lowered, the price a piece sells for, margin and what suppliers charge."
+    },
+    "growth": {
+      "name": "Product growth",
+      "description": "How sales grow by product, category and brand, what earns the most and what people look at."
+    },
     "blank": {
       "name": "Blank dashboard",
       "description": "Start empty and add your own widgets."

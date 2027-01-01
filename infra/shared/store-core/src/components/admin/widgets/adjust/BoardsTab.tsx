@@ -14,7 +14,7 @@ import { useBoardActions, useBoards } from '../boards'
 // name, who on the team may see or change it, and removing it.
 
 /** Whose work each ready-made set is for. */
-export const ROLE_OF: Record<string, string> = { sales: 'owner', fulfilment: 'warehouse', customers: 'support', traffic: 'marketing', marketing: 'marketing', finance: 'accounts', inventory: 'catalogue' }
+export const ROLE_OF: Record<string, string> = { sales: 'owner', fulfilment: 'warehouse', customers: 'support', traffic: 'marketing', marketing: 'marketing', finance: 'accounts', inventory: 'catalogue', pricing: 'owner', growth: 'catalogue' }
 
 interface Props {
   area: string

@@ -204,7 +204,22 @@
   },
   "retry": "Réessayer",
   "m": {
+    "price_changes": {
+      "raised": "Prix augmentés",
+      "products": "Produits dont le prix a changé",
+      "lowered": "Prix baissés",
+      "count": "Changements de prix",
+      "avg_change": "Variation moyenne des prix"
+    },
+    "cost_changes": {
+      "raised": "Prix d'achat en hausse",
+      "products": "Produits dont le prix d'achat a changé",
+      "lowered": "Prix d'achat en baisse",
+      "count": "Changements du prix d'achat",
+      "avg_rise": "Hausse moyenne des prix d'achat"
+    },
     "orders": {
+      "discount_share": "Part des remises dans les ventes",
       "placed": "Commandes passées",
       "live": "Commandes en cours",
       "value": "Valeur des commandes",
@@ -269,6 +284,10 @@
       "gst_total": "Total GST"
     },
     "lines": {
+      "products_sold": "Produits vendus",
+      "pieces": "Pièces vendues",
+      "piece_profit": "Bénéfice par pièce",
+      "piece_price": "Prix moyen par pièce",
       "units": "Unités vendues",
       "revenue": "Chiffre d'affaires du produit",
       "orders": "Commandes contenant le produit",
@@ -630,6 +649,7 @@
     }
   },
   "groups": {
+    "prices": "Prix",
     "orders": "Commandes",
     "revenue": "Chiffre d'affaires",
     "buyers": "Acheteurs",
@@ -662,6 +682,9 @@
     "ai": "IA"
   },
   "dims": {
+    "priceKind": "Type de prix",
+    "priceDirection": "Ce qui a changé",
+    "changedBy": "Modifié par",
     "account": "Compte",
     "active": "Actif",
     "adClick": "Provient d'une publicité",
@@ -764,6 +787,28 @@
     "withGstin": "Avec un GSTIN"
   },
   "values": {
+    "priceKind": {
+      "unit": "Prix de l’unité de vente",
+      "supplier_list": "Prix catalogue du fournisseur",
+      "supplier_discount": "Remise du fournisseur",
+      "supplier_cost": "Prix d’achat",
+      "subscription": "Prix de l’abonnement",
+      "service": "Prix du service",
+      "selling": "Prix de vente",
+      "mrp": "Prix catalogue",
+      "discount": "Remise",
+      "cost": "Prix de revient",
+      "channel": "Prix sur le canal de vente"
+    },
+    "priceDirection": {
+      "raised": "Prix augmenté",
+      "lowered": "Prix baissé",
+      "ended": "Prix retiré",
+      "discount_up": "Remise plus forte",
+      "discount_down": "Remise plus faible",
+      "currency": "Autre devise",
+      "back": "Prix remis"
+    },
     "orderStatus": {
       "cancel_rejected": "Annulation refusée",
       "cancel_requested": "Annulation demandée",
@@ -853,6 +898,14 @@
     }
   },
   "templates": {
+    "pricing": {
+      "name": "Prix",
+      "description": "Prix en hausse et en baisse, prix de vente d'une pièce, marge et prix des fournisseurs."
+    },
+    "growth": {
+      "name": "Croissance des produits",
+      "description": "Comment les ventes progressent par produit, catégorie et marque, ce qui rapporte le plus et ce que les gens regardent."
+    },
     "blank": {
       "name": "Tableau de bord vide",
       "description": "Commencez avec un tableau vide et ajoutez vos propres widgets."
