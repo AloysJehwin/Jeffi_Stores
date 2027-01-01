@@ -137,3 +137,17 @@ export function savesOf(lines: ReturnType<typeof linesOf>, limit = 100): PriceSa
     })
   return [...saves.values()].sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit)
 }
+
+/** What a shopper's price is typed from: the MRP, the discount off it and the cost. */
+export const TYPED_KINDS = ['selling', 'mrp', 'discount', 'cost'] as const
+
+/** The item's own prices as they stood once the save at `at` was done (its rows are written a moment apart). Null: no such price then. */
+export function pricesAt(lines: PriceLine[], at: string): Record<(typeof TYPED_KINDS)[number], PriceVersion | null> {
+  const until = new Date(at).getTime() + 1000
+  const then = (kind: PriceKind) => {
+    const line = lines.find(l => l.kind === kind && !l.scope)
+    const v = line?.versions.filter(v => new Date(v.at).getTime() <= until).at(-1)
+    return v?.value == null ? null : v
+  }
+  return { selling: then('selling'), mrp: then('mrp'), discount: then('discount'), cost: then('cost') }
+}

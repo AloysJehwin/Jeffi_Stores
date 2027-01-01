@@ -179,6 +179,38 @@ describe('ProductForm', () => {
     expect(document.getElementById('base_price')).toHaveValue(118)
   })
 
+  it("an earlier day's prices go back into the MRP and the discount, and the selling price follows", async () => {
+    const at = (d: string, value: number, exTax: number | null, n: number) => ({ n, value, exTax, change: null, at: `${d}T00:00:00.000Z`, by: null, history: false })
+    const line = (kind: string, versions: unknown[]) => ({ kind, scope: '', scopeName: null, currency: null, versions })
+    const versions = {
+      hasVariants: false,
+      items: [{ key: 'product', variantId: null, subVariantId: null, variantName: null, subVariantName: null, active: true, changes: 1 }],
+      item: 'product',
+      lines: [
+        line('selling', [at('2026-11-01', 212.4, 180, 1), at('2026-12-01', 177, 150, 2)]),
+        line('mrp', [at('2026-11-01', 236, 200, 1)]),
+        line('discount', [at('2026-11-01', 10, null, 1), at('2026-12-01', 25, null, 2)]),
+        line('cost', [at('2026-11-01', 90, 90, 1), at('2026-12-01', 95, 95, 2)]),
+      ],
+      saves: [],
+    }
+    fetchMock.mockImplementation(async (url: string) => ({
+      ok: true,
+      json: async () => (url.includes('/price-versions') ? versions : url.includes('/price-history') ? { hasVariants: false, levels: [], changes: [] } : { suppliers: [], locations: [] }),
+    }))
+    const product = { name: 'Hex Bolt', sku: 'HB', gst_percentage: '18', mrp: 236, mrp_ex_gst: 200, base_price: 177, price_ex_gst: 150, discount_pct: 25, cost_price: 95 }
+    const { container } = render(<ProductForm {...base} productId="p1" product={product} action={vi.fn()} />)
+    fireEvent.click(screen.getAllByRole('tab', { name: /Pricing/ })[0])
+    const field = (id: string) => (container.querySelector(`#${id}`) as HTMLInputElement).value
+    fireEvent.click(await screen.findByRole('button', { name: 'Use the prices of this day again' }))
+    expect([field('mrp_ex_gst'), field('discount_pct'), field('base_price')]).toEqual(['200', '10', '212.40'])
+    // The cost stands for itself.
+    expect(Number(field('cost_price'))).toBe(95)
+    fireEvent.click(screen.getByRole('button', { name: 'Cost price' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Use the prices of this day again' }))
+    expect(Number(field('cost_price'))).toBe(90)
+  })
+
   it('saving a draft posts the form data with the draft intent and no price needed', async () => {
     const action = vi.fn().mockResolvedValue({ ok: true, redirectTo: '/admin/products' })
     render(<ProductForm {...base} action={action} draftId="d1" />)

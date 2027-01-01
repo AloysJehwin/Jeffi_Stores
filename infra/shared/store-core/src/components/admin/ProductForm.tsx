@@ -69,7 +69,8 @@ import { AiInsightsPanel, ExtraFieldsGroup, FaqEditor, type FaqRow } from './pro
 import MediaManager, { type MediaVariant } from './product-form/MediaManager'
 import { usePackageTypeOptions } from './product-form/usePackageTypeOptions'
 import ChannelsTab from './product-form/ChannelsTab'
-import PriceHistoryPanel from './product-form/PriceHistoryPanel'
+import PriceHistoryPanel, { type PricesThen } from './product-form/PriceHistoryPanel'
+import type { PriceKind } from '@/lib/catalog/price-versions-shared'
 import RibbonPanel from './product-form/RibbonPanel'
 import { isAxisKind } from '@/lib/channel-standard/axes'
 import type { FormPlace } from '@/lib/channel-standard/types'
@@ -1771,6 +1772,31 @@ export default function ProductForm({
     } else {
       setVariants(variants.filter((_, i) => i !== index))
     }
+  }
+
+  // The selling price is worked out from the MRP and the discount, so an earlier one comes back with both as they were.
+  function takePricesAgain(item: { variantId: string | null }, kind: PriceKind, then: PricesThen) {
+    const text = (v: number | null | undefined) => (v == null ? '' : String(Math.round(v * 100) / 100))
+    if (kind === 'cost') {
+      setCostPrice(text(then.cost?.value))
+      return
+    }
+    const row = item.variantId ? variants.find(v => v.id === item.variantId) : null
+    const list = text(then.mrp?.exTax ?? then.mrp?.value) || (row ? row.mrp_ex_gst : mrpExGst)
+    const sold = then.selling ? (then.selling.exTax ?? then.selling.value) : null
+    const listN = parseFloat(list)
+    const pct = then.discount?.value ?? (sold != null && listN > 0 ? Math.max(0, (1 - sold / listN) * 100) : 0)
+    const sale = listN > 0 ? text(listN * (1 - pct / 100)) : ''
+    const prices = { mrp_ex_gst: list, mrp: exToIncl(list, gstRate), discount_pct: text(pct), price_ex_gst: sale, price: exToIncl(sale, gstRate) }
+    if (item.variantId) {
+      setVariants(vs => vs.map(v => (v.id === item.variantId ? { ...v, ...prices } : v)))
+      return
+    }
+    setMrpExGst(prices.mrp_ex_gst)
+    setMrp(prices.mrp)
+    setDiscountPct(prices.discount_pct)
+    setSalePrice(prices.price_ex_gst)
+    setBasePrice(prices.price)
   }
 
   function updateVariant(index: number, field: keyof VariantRow, value: string | boolean) {
@@ -4638,7 +4664,14 @@ export default function ProductForm({
               </div>
             </section>
             <RibbonPanel product={product} onEdit={channelEdited} />
-            {productId && <PriceHistoryPanel productId={productId} active={shownTab === 'pricing'} />}
+            {productId && (
+              <PriceHistoryPanel
+                productId={productId}
+                active={shownTab === 'pricing'}
+                onUse={lock.readOnly ? undefined : takePricesAgain}
+                canUse={(i, kind) => (i.variantId ? !i.subVariantId && kind !== 'cost' && variants.some(v => v.id === i.variantId) : kind === 'cost' || !hasVariants)}
+              />
+            )}
           </div>
           <div data-pf-tab="media" role="tabpanel" hidden={shownTab !== 'media'}>
             {useMediaTab && productId ? (
