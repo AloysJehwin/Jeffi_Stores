@@ -1,37 +1,13 @@
 [
  {
-  "name": "j05-visits-7d-desk-1280",
+  "name": "j06-visits-30d-desk-1280",
   "path": "/products/00000000-0000-4000-9000-000000001301/analytics",
   "do": [
    {
     "wait": 5000
    },
    {
-    "tap": "7d"
-   },
-   {
-    "wait": 4000
-   },
-   {
-    "to": "css=:text-is(\"From view to order\")"
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "upper"
-   },
-   {
-    "to": "css=:text-is(\"View all (10) →\")"
-   },
-   {
-    "wait": 400
-   },
-   {
-    "shot": "middle"
-   },
-   {
-    "to": "css=:text-is(\"Cart adds\")"
+    "to": "css=:text-is(\"+7 more\")"
    },
    {
     "wait": 500
@@ -42,85 +18,7 @@
   ]
  },
  {
-  "name": "j05-visits-30d-desk-1280",
-  "path": "/products/00000000-0000-4000-9000-000000001301/analytics",
-  "do": [
-   {
-    "wait": 5000
-   },
-   {
-    "to": "css=:text-is(\"From view to order\")"
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "upper"
-   },
-   {
-    "to": "css=:text-is(\"View all (10) →\")"
-   },
-   {
-    "wait": 400
-   },
-   {
-    "shot": "middle"
-   },
-   {
-    "to": "css=:text-is(\"Cart adds\")"
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "lower"
-   }
-  ]
- },
- {
-  "name": "j05-visits-60d-desk-1280",
-  "path": "/products/00000000-0000-4000-9000-000000001301/analytics",
-  "do": [
-   {
-    "wait": 5000
-   },
-   {
-    "tap": "60d"
-   },
-   {
-    "wait": 4000
-   },
-   {
-    "to": "css=:text-is(\"From view to order\")"
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "upper"
-   },
-   {
-    "to": "css=:text-is(\"View all (10) →\")"
-   },
-   {
-    "wait": 400
-   },
-   {
-    "shot": "middle"
-   },
-   {
-    "to": "css=:text-is(\"Cart adds\")"
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "lower"
-   }
-  ]
- },
- {
-  "name": "j05-visits-90d-desk-1280",
+  "name": "j06-visits-90d-desk-1280",
   "path": "/products/00000000-0000-4000-9000-000000001301/analytics",
   "do": [
    {
@@ -133,49 +31,13 @@
     "wait": 4000
    },
    {
-    "to": "css=:text-is(\"From view to order\")"
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "upper"
-   },
-   {
-    "to": "css=:text-is(\"View all (10) →\")"
-   },
-   {
-    "wait": 400
-   },
-   {
-    "shot": "middle"
-   },
-   {
-    "to": "css=:text-is(\"Cart adds\")"
+    "to": "css=:text-is(\"+5 more\")"
    },
    {
     "wait": 500
    },
    {
     "shot": "lower"
-   }
-  ]
- },
- {
-  "name": "j05-visits-30d",
-  "path": "/products/00000000-0000-4000-9000-000000001301/analytics",
-  "do": [
-   {
-    "wait": 5000
-   },
-   {
-    "to": "css=:text-is(\"From view to order\")"
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "phone"
    }
   ]
  }
