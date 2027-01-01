@@ -2329,5 +2329,5 @@ ALTER TABLE ONLY public.entry_number_claims ADD CONSTRAINT entry_number_claims_p
 ALTER TABLE ONLY public.price_versions
     ADD CONSTRAINT price_versions_pkey PRIMARY KEY (id);
 
-ALTER TABLE public.price_versions ADD CONSTRAINT price_versions_kind_check CHECK (kind = ANY (ARRAY['selling','mrp','discount','cost','subscription','supplier_list','supplier_discount','supplier_cost','unit','service','channel']));
+ALTER TABLE public.price_versions ADD CONSTRAINT price_versions_kind_check CHECK (kind = ANY (ARRAY['selling','mrp','discount','cost','subscription','supplier_list','supplier_discount','supplier_cost','service','channel']));
 ALTER TABLE public.price_versions ADD CONSTRAINT price_versions_level_check CHECK (sub_variant_id IS NULL OR variant_id IS NOT NULL);

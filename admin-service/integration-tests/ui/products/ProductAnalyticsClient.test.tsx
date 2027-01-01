@@ -59,6 +59,14 @@ describe('ProductAnalyticsClient', () => {
     expect(within(dialog).getByText('7 orders · last 30 days')).toBeInTheDocument()
   })
 
+  it('has no breakdown for a product without options', () => {
+    const items = [{ key: 'product', name: 'Widget' }]
+    const only = { ...base.variantBreakdown[1], key: 'product' }
+    render(<ProductAnalyticsClient productId="p1" initial={{ ...base, price: { ...price, items, item: 'product' }, variantBreakdown: [only] }} />)
+    expect(screen.queryByText('Variant Breakdown')).toBeNull()
+    expect(screen.getByText('Recent Buyers')).toBeInTheDocument()
+  })
+
   it('shows empty-state copy when a card has no rows', () => {
     render(<ProductAnalyticsClient productId="p1" initial={{ ...base, referrers: [], recentBuyers: [], variantBreakdown: [] }} />)
     expect(screen.getByText('No referrer data yet.')).toBeInTheDocument()

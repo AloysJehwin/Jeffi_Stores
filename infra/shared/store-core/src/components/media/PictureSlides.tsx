@@ -15,7 +15,7 @@ export interface Slide {
 
 const MAX_DOTS = 8
 const arrow =
-  'absolute top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-border-default bg-surface-elevated text-foreground shadow-sm hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500'
+  'control-md control-icon absolute top-1/2 z-10 flex -translate-y-1/2 items-center justify-center !rounded-full border border-border-default bg-surface-elevated text-foreground shadow-sm hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500'
 
 /** One picture at a time in a frame: arrows at its sides, a dot for each at its foot. `className` sizes the frame, which
  * never takes its height from what it holds. */
@@ -47,7 +47,7 @@ export default function PictureSlides({ slides, className = 'aspect-square' }: {
         role="group"
         aria-roledescription="carousel"
         aria-label={cur.label}
-        className={`relative touch-pan-y overflow-hidden rounded-xl border border-border-default bg-surface-secondary ${className}`}
+        className={`relative touch-pan-y overflow-hidden rounded-xl border border-border-default bg-surface-elevated ${className}`}
         {...(many && { onKeyDown: onKey, onTouchStart: (e: TouchEvent) => void (from.current = cur.own ? null : e.touches[0].clientX), onTouchEnd })}
       >
         <div key={cur.key} className={`absolute inset-x-0 top-0 ${many && cur.own ? 'bottom-8' : 'bottom-0'}`}>

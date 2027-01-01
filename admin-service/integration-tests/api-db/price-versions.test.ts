@@ -114,34 +114,33 @@ describe.skipIf(!API_DB_ENABLED)('price versions (real DB)', () => {
     expect(JSON.stringify(hidden)).not.toContain(supplier)
   })
 
-  it('follows units, services, sales channels and subscription intervals, to the day they are removed', async () => {
+  it('follows services, sales channels and subscription intervals, to the day they are removed', async () => {
     const id = await product('rest')
-    const unit = (await one(`INSERT INTO product_units (product_id, unit, factor, price_override) VALUES ($1, 'pack', 20, 2000) RETURNING id`, [id])).id
     const addon = (await one(`INSERT INTO product_addons (product_id, kind, name, price) VALUES ($1, 'service', 'Fitting', 300) RETURNING id`, [id])).id
     await save([`INSERT INTO marketplace_listings (channel, product_id, our_sku, status, listed_price) VALUES ('flipkart', $1, $2, 'live', 150)`, [id, `pv-l-${tag}`]])
     await save([`UPDATE products SET subscription_prices = '{"monthly": 99}' WHERE id = $1`, [id]])
     await save(
-      [`UPDATE product_units SET price_override = 1900 WHERE id = $1`, [unit]],
       [`UPDATE product_addons SET price = 350 WHERE id = $1`, [addon]],
       [`UPDATE marketplace_listings SET listed_price = 155 WHERE product_id = $1`, [id]],
       [`UPDATE products SET subscription_prices = '{"monthly": 89}' WHERE id = $1`, [id]]
     )
-    expect(await line(id, 'unit')).toEqual([[2000, 1900]])
     expect(await line(id, 'service')).toEqual([[300, 350]])
     expect(await line(id, 'channel')).toEqual([[150, 155]])
     expect(await line(id, 'subscription')).toEqual([[99, 89]])
-    expect((await versions.getPriceVersions(id, { suppliers: true }))!.saves[0].changes).toHaveLength(4)
+    expect((await versions.getPriceVersions(id, { suppliers: true }))!.saves[0].changes).toHaveLength(3)
     // Replaced within one save at the same price: no version.
-    await save([`DELETE FROM product_units WHERE id = $1`, [unit]], [`INSERT INTO product_units (product_id, unit, factor, price_override) VALUES ($1, 'pack', 20, 1900)`, [id]])
-    expect(await line(id, 'unit')).toEqual([[2000, 1900]])
-    await save([`DELETE FROM product_units WHERE product_id = $1`, [id]], [`DELETE FROM product_addons WHERE id = $1`, [addon]])
-    expect(await line(id, 'unit')).toEqual([[2000, 1900, null]])
+    await save([`DELETE FROM product_addons WHERE id = $1`, [addon]], [`INSERT INTO product_addons (id, product_id, kind, name, price) VALUES ($1, $2, 'service', 'Fitting', 350)`, [addon, id]])
+    expect(await line(id, 'service')).toEqual([[300, 350]])
+    // A selling unit's own price is no price: no order uses it.
+    await save([`INSERT INTO product_units (product_id, unit, factor, price_override) VALUES ($1, 'pack', 20, 1900)`, [id]])
+    expect((await versions.getPriceVersions(id, { suppliers: true }))!.lines.map(l => l.kind)).not.toContain('unit')
+    await save([`DELETE FROM product_addons WHERE id = $1`, [addon]])
     expect(await line(id, 'service')).toEqual([[300, 350, null]])
   })
 
   it('deletes a product with all its prices', async () => {
     const id = await product('gone')
-    await save([`INSERT INTO product_units (product_id, unit, factor, price_override) VALUES ($1, 'pack', 5, 500)`, [id]])
+    await save([`INSERT INTO product_addons (product_id, kind, name, price) VALUES ($1, 'service', 'Fitting', 300)`, [id]])
     await save([`DELETE FROM products WHERE id = $1`, [id]])
     expect((await one(`SELECT count(*)::int AS n FROM price_versions WHERE product_id = $1`, [id])).n).toBe(0)
   })

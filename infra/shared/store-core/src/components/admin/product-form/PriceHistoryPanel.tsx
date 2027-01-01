@@ -108,9 +108,7 @@ export default function PriceHistoryPanel({
       ? form(`intervals.${l.scope}`)
       : l.kind === 'channel'
         ? (CHANNEL_LABEL[l.scope as keyof typeof CHANNEL_LABEL] ?? l.scopeName)
-        : l.kind === 'unit'
-          ? `${l.scopeName ?? ''} (${l.scope.split(':').pop()})`
-          : l.scopeName
+        : l.scopeName
   const show = (kind: PriceKind, v: number | null, currency: string | null) =>
     v == null ? t('ended') : isPercent(kind) ? `${Math.round(v * 100) / 100}%` : money(v, Math.round(v * 100) / 100 === v ? 2 : 4, currency ?? region?.currency)
   const moved = (kind: PriceKind, by: number | null) => {

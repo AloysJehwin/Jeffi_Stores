@@ -45,11 +45,12 @@ export default function ProductAnalyticsClient({ productId, initial }: { product
       </div>
 
       <GroupLabel title={t('products.analytics.groups.visits')} />
-      <div className="grid grid-cols-1 items-start gap-5 max-md:gap-4 lg:grid-cols-3">
-        <div className="min-w-0 lg:col-span-2">
+      {/* Both columns end on one line: the last card of the shorter one takes what is left. */}
+      <div className="grid grid-cols-1 gap-5 max-md:gap-4 lg:grid-cols-3">
+        <div className="flex min-w-0 flex-col lg:col-span-2 [&>:last-child]:grow">
           <TrafficCard key={data.days} series={data.timeSeries} period={cardPeriod} />
         </div>
-        <div className="min-w-0 space-y-5 max-md:space-y-4">
+        <div className="flex min-w-0 flex-col gap-5 max-md:gap-4 [&>:last-child]:grow">
           <FunnelCard totals={data.totals} period={cardPeriod} />
           <PreviewCard
             title={t('products.analytics.topReferrers')}
@@ -72,37 +73,35 @@ export default function ProductAnalyticsClient({ productId, initial }: { product
               </div>
             )}
           />
+          <PreviewCard
+            title={t('products.analytics.recentBuyers')}
+            rows={data.recentBuyers}
+            empty={t('products.analytics.noBuyers')}
+            summary={t('products.analytics.ordersSummary', { count: data.recentBuyers.length, days })}
+            preview={(rows, more) => (
+              <div className="space-y-2.5">
+                {rows.map((b, i) => (
+                  <BuyerRow key={`${b.orderNumber}-${b.createdAt}-${i}`} b={b} />
+                ))}
+                {more}
+              </div>
+            )}
+            full={rows => (
+              <div className="divide-y divide-border-default">
+                {rows.map((b, i) => (
+                  <BuyerRow key={`${b.orderNumber}-${b.createdAt}-${i}`} b={b} large />
+                ))}
+              </div>
+            )}
+          />
         </div>
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-5 max-md:gap-4 lg:grid-cols-3">
-        <div className="min-w-0 lg:col-span-2">
-          <Card flush title={t('products.analytics.variantBreakdown')}>
-            <VariantTable rows={data.variantBreakdown} money={!!data.profit} />
-          </Card>
-        </div>
-        <PreviewCard
-          title={t('products.analytics.recentBuyers')}
-          rows={data.recentBuyers}
-          empty={t('products.analytics.noBuyers')}
-          summary={t('products.analytics.ordersSummary', { count: data.recentBuyers.length, days })}
-          preview={(rows, more) => (
-            <div className="space-y-2.5">
-              {rows.map((b, i) => (
-                <BuyerRow key={`${b.orderNumber}-${b.createdAt}-${i}`} b={b} />
-              ))}
-              {more}
-            </div>
-          )}
-          full={rows => (
-            <div className="divide-y divide-border-default">
-              {rows.map((b, i) => (
-                <BuyerRow key={`${b.orderNumber}-${b.createdAt}-${i}`} b={b} large />
-              ))}
-            </div>
-          )}
-        />
-      </div>
+      {[...data.variantBreakdown, ...(data.price?.items ?? [])].some(v => v.key !== 'product') && (
+        <Card flush title={t('products.analytics.variantBreakdown')}>
+          <VariantTable rows={data.variantBreakdown} money={!!data.profit} />
+        </Card>
+      )}
     </div>
   )
 }

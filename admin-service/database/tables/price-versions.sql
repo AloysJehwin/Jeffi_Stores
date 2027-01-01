@@ -1,5 +1,5 @@
 -- admin-service: every version of every price of a product, its variants and sub-variants: selling price, MRP, discount, cost,
--- subscription, each supplier's list price, discount and buying price, selling units, services and sales channels.
+-- subscription, each supplier's list price, discount and buying price, services and sales channels. A selling unit costs its pieces; no order uses a price of its own.
 -- Rows are appended by the track_price_versions triggers, whoever changes the price. product_price_history stays beside it:
 -- that is the legal "prior price" (rule 4(13)) and holds the "from" price of a product with variants.
 

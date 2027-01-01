@@ -690,7 +690,6 @@
         "supplier_cost": "سعر الشراء",
         "supplier_list": "السعر المعلن للمورّد",
         "supplier_discount": "خصم المورّد",
-        "unit": "سعر وحدة البيع",
         "service": "سعر الخدمة",
         "subscription": "سعر الاشتراك",
         "channel": "السعر في قناة البيع"

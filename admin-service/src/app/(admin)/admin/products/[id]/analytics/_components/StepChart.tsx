@@ -28,11 +28,12 @@ const WIDE_ONLY = '[@container_(max-width:28rem)]:hidden'
 const TOP = 4
 const y = (share: number) => TOP + (1 - share) * (100 - TOP)
 
-/** The next number that reads round: 1, 2, 5 or 10 times a power of ten, 25 and 250 too; no less than 1 when `whole`. */
-function round(v: number, whole = false): number {
+/** The next number that reads round: 1, 2, 5 or 10 times a power of ten, 25 and 250 too (`close`: 15, 30 and 40 as well);
+ * no less than 1 when `whole`. */
+function round(v: number, whole = false, close = false): number {
   if (!(v > 0)) return 1
   const pow = 10 ** Math.floor(Math.log10(whole ? Math.max(1, v) : v))
-  return (pow >= 10 ? [1, 2, 2.5, 5] : [1, 2, 5]).map(s => s * pow).find(s => s >= v - 1e-9) ?? 10 * pow
+  return (pow < 10 ? [1, 2, 5] : close ? [1, 1.5, 2, 2.5, 3, 4, 5] : [1, 2, 2.5, 5]).map(s => s * pow).find(s => s >= v - 1e-9) ?? 10 * pow
 }
 
 /** The scale of the lines: around the prices there were, or from nothing up (`zero`). */
@@ -40,7 +41,7 @@ export function scaleOf(values: number[], zero: boolean): { base: number; step: 
   const high = Math.max(...values)
   const low = zero ? 0 : Math.min(...values)
   const air = zero ? 0 : (high - low || high * 0.2) / 4
-  let step = round((high - low + 2 * air) / ROWS)
+  let step = round((high - low + 2 * air) / ROWS, false, zero)
   let base = Math.max(0, Math.floor((low - air) / step) * step)
   while (base + ROWS * step < high) {
     step = round(step * 1.01)

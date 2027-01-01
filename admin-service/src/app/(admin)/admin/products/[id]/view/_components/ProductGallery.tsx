@@ -19,7 +19,7 @@ export function ProductGallery({ images, name, aspect = 'aspect-square' }: { ima
   const t = useTranslations('ui.media')
   if (!images.length) {
     return (
-      <div className={`flex items-center justify-center rounded-xl border border-border-default bg-surface-secondary ${aspect}`}>
+      <div className={`flex items-center justify-center rounded-xl border border-border-default bg-surface-elevated ${aspect}`}>
         <ImagePlaceholderIcon className="h-16 w-16 text-foreground-muted" strokeWidth={1} />
       </div>
     )

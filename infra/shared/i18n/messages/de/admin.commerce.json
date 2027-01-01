@@ -690,7 +690,6 @@
         "supplier_cost": "Einkaufspreis",
         "supplier_list": "Listenpreis des Lieferanten",
         "supplier_discount": "Rabatt des Lieferanten",
-        "unit": "Preis der Verkaufseinheit",
         "service": "Preis der Dienstleistung",
         "subscription": "Abopreis",
         "channel": "Preis im Verkaufskanal"
