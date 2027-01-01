@@ -1,181 +1,288 @@
 [
  {
-  "name": "m-controls",
-  "path": "/controls?made_by_us=true",
+  "name": "cs-amazon-follows",
+  "path": "/amazon?tab=products",
   "do": [
    {
     "wait": 5000
    },
    {
-    "shot": "filtered"
-   },
-   {
-    "tap": "css=main input[type=checkbox] >> nth=0"
-   },
-   {
-    "wait": 700
-   },
-   {
-    "to": "css=[data-tour=\"controls.operation\"]"
-   },
-   {
-    "tap": "css=[data-tour=\"controls.operation\"] button >> nth=0"
-   },
-   {
-    "wait": 900
-   },
-   {
-    "to": "css=[role=option]:has-text(\"Set Made by Us\")"
-   },
-   {
     "shot": "list"
-   },
-   {
-    "tap": "css=[role=option]:has-text(\"Set Made by Us\")"
-   },
-   {
-    "wait": 900
-   },
-   {
-    "to": "css=[data-tour=\"controls.operation\"]"
-   },
-   {
-    "shot": "chosen"
-   },
-   {
-    "tap": "css=[data-tour=\"controls.operation\"] button >> nth=1"
-   },
-   {
-    "wait": 700
-   },
-   {
-    "shot": "values"
    }
   ]
  },
  {
-  "name": "m-controls-desk-1280",
-  "path": "/controls?made_by_us=true",
+  "name": "cs-amazon-follows-1280",
+  "path": "/amazon?tab=products",
   "do": [
    {
     "wait": 5000
    },
    {
-    "shot": "filtered"
+    "shot": "list"
+   }
+  ]
+ },
+ {
+  "name": "cs-controls",
+  "path": "/settings/site-controls?tab=orders",
+  "do": [
+   {
+    "wait": 4500
    },
    {
-    "tap": "css=main input[type=checkbox] >> nth=0"
+    "to": "css=[role=switch][aria-label=\"Stock validation\"]"
    },
    {
-    "wait": 700
+    "shot": "on"
    },
    {
-    "to": "css=[data-tour=\"controls.operation\"]"
-   },
-   {
-    "tap": "css=[data-tour=\"controls.operation\"] button >> nth=0"
+    "tap": "css=[role=switch][aria-label=\"Stock validation\"]"
    },
    {
     "wait": 900
    },
    {
-    "to": "css=[role=option]:has-text(\"Set Made by Us\")"
+    "shot": "question"
+   },
+   {
+    "tap": "Switch off and save"
+   },
+   {
+    "wait": 2500
+   },
+   {
+    "to": "css=[role=switch][aria-label=\"Stock validation\"]"
+   },
+   {
+    "shot": "off"
+   }
+  ]
+ },
+ {
+  "name": "cs-amazon-own",
+  "path": "/amazon?tab=products",
+  "do": [
+   {
+    "wait": 5000
    },
    {
     "shot": "list"
    },
    {
-    "tap": "css=[role=option]:has-text(\"Set Made by Us\")"
+    "to": "css=:text-is(\"Test Masonry Drill Bit\")"
    },
    {
-    "wait": 900
+    "tap": "css=button:has-text(\"options\") >> nth=0"
    },
    {
-    "to": "css=[data-tour=\"controls.operation\"]"
+    "wait": 2500
    },
    {
-    "shot": "chosen"
+    "shot": "options"
+   }
+  ]
+ },
+ {
+  "name": "cs-amazon-bulk",
+  "path": "/amazon?tab=products",
+  "do": [
+   {
+    "wait": 5000
    },
    {
-    "tap": "css=[data-tour=\"controls.operation\"] button >> nth=1"
+    "tap": "css=main input[type=checkbox] >> nth=1"
    },
    {
     "wait": 700
    },
    {
-    "shot": "values"
-   }
-  ]
- },
- {
-  "name": "m-list",
-  "path": "/products?made_by_us=true",
-  "do": [
-   {
-    "wait": 4500
+    "tap": "Set listed stock"
    },
    {
-    "shot": "list"
-   }
-  ]
- },
- {
-  "name": "m-list-1280",
-  "path": "/products?made_by_us=true",
-  "do": [
-   {
-    "wait": 4500
+    "wait": 900
    },
    {
-    "shot": "list"
-   }
-  ]
- },
- {
-  "name": "m-view-variant",
-  "path": "/products/00000000-0000-4000-9000-000000001206/view",
-  "do": [
-   {
-    "wait": 4500
+    "type": "25",
+    "into": "role=textbox[name=\"Listed stock\"]"
    },
    {
-    "tap": "Supplier Details"
+    "wait": 300
+   },
+   {
+    "shot": "dialog"
+   },
+   {
+    "tap": "Save"
    },
    {
     "wait": 2500
    },
    {
-    "to": "css=:text-is(\"Made by us\")"
-   },
-   {
-    "wait": 400
-   },
-   {
-    "shot": "made"
+    "shot": "saved"
    }
   ]
  },
  {
-  "name": "m-view-variant-1280",
-  "path": "/products/00000000-0000-4000-9000-000000001206/view",
+  "name": "cs-flipkart-stock",
+  "path": "/flipkart?tab=inventory",
   "do": [
    {
     "wait": 4500
    },
    {
-    "tap": "Supplier Details"
+    "shot": "top"
+   }
+  ]
+ },
+ {
+  "name": "cs-amazon-orders",
+  "path": "/amazon?tab=orders",
+  "do": [
+   {
+    "wait": 4500
+   },
+   {
+    "to": "css=:text-is(\"Stock on Amazon\")"
+   },
+   {
+    "shot": "stock"
+   }
+  ]
+ },
+ {
+  "name": "cs-order-return",
+  "path": "/orders/00000000-0000-4000-9000-000000000344/view",
+  "do": [
+   {
+    "wait": 4500
+   },
+   {
+    "to": "css=:text-is(\"RET-TEST-000-0000001\")"
+   },
+   {
+    "shot": "return"
+   }
+  ]
+ },
+ {
+  "name": "cs-amazon-own-1280",
+  "path": "/amazon?tab=products",
+  "do": [
+   {
+    "wait": 5000
+   },
+   {
+    "shot": "list"
+   },
+   {
+    "to": "css=:text-is(\"Test Masonry Drill Bit\")"
+   },
+   {
+    "tap": "css=button:has-text(\"options\") >> nth=0"
    },
    {
     "wait": 2500
    },
    {
-    "to": "css=:text-is(\"Made by us\")"
+    "shot": "options"
+   }
+  ]
+ },
+ {
+  "name": "cs-amazon-bulk-1280",
+  "path": "/amazon?tab=products",
+  "do": [
+   {
+    "wait": 5000
    },
    {
-    "wait": 400
+    "tap": "css=main input[type=checkbox] >> nth=1"
    },
    {
-    "shot": "made"
+    "wait": 700
+   },
+   {
+    "tap": "Set listed stock"
+   },
+   {
+    "wait": 900
+   },
+   {
+    "type": "25",
+    "into": "role=textbox[name=\"Listed stock\"]"
+   },
+   {
+    "wait": 300
+   },
+   {
+    "shot": "dialog"
+   },
+   {
+    "tap": "Save"
+   },
+   {
+    "wait": 2500
+   },
+   {
+    "shot": "saved"
+   }
+  ]
+ },
+ {
+  "name": "cs-flipkart-stock-1280",
+  "path": "/flipkart?tab=inventory",
+  "do": [
+   {
+    "wait": 4500
+   },
+   {
+    "shot": "top"
+   }
+  ]
+ },
+ {
+  "name": "cs-amazon-orders-1280",
+  "path": "/amazon?tab=orders",
+  "do": [
+   {
+    "wait": 4500
+   },
+   {
+    "to": "css=:text-is(\"Stock on Amazon\")"
+   },
+   {
+    "shot": "stock"
+   }
+  ]
+ },
+ {
+  "name": "cs-order-return-1280",
+  "path": "/orders/00000000-0000-4000-9000-000000000344/view",
+  "do": [
+   {
+    "wait": 4500
+   },
+   {
+    "to": "css=:text-is(\"RET-TEST-000-0000001\")"
+   },
+   {
+    "shot": "return"
+   }
+  ]
+ },
+ {
+  "name": "cs-controls-1280",
+  "path": "/settings/site-controls?tab=orders",
+  "do": [
+   {
+    "wait": 4500
+   },
+   {
+    "to": "css=[role=switch][aria-label=\"Stock validation\"]"
+   },
+   {
+    "shot": "off"
    }
   ]
  }
