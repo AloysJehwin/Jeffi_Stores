@@ -117,10 +117,19 @@ it('puts a layer that fills the screen above the keyboard, keeps its chat at the
   screen.getByLabelText('Message').focus()
   high = 400
   await keyboard(300)
-  expect([chat.style.bottom, chat.style.maxHeight, log.scrollTop]).toEqual(['300px', '500px', 2000])
+  expect([chat.style.top, chat.style.bottom, chat.style.maxHeight, log.scrollTop]).toEqual(['', '300px', '500px', 2000])
+  // An iPhone pushes the page up for the field: the chat follows what can be seen, and comes back with it.
+  const pushed = async (by: number) => {
+    view.offsetTop = by
+    view.dispatchEvent(new Event('scroll'))
+    await frames()
+    return [chat.style.top, chat.style.bottom]
+  }
+  expect(await pushed(200)).toEqual(['200px', '100px'])
+  expect(await pushed(0)).toEqual(['', '300px'])
   screen.getByLabelText('Name').focus()
   await frames()
-  expect([chat.style.bottom, dialog.style.bottom]).toEqual(['', ''])
+  expect([chat.style.top, chat.style.bottom, dialog.style.bottom]).toEqual(['', '', ''])
 })
 
 it('does nothing for a mouse, a zoomed page or a tick box', async () => {
