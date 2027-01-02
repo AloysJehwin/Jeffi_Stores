@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ArrowRight, Check } from 'lucide-react'
+import { ArrowRight, Check, Store } from 'lucide-react'
 import { getTranslations } from 'next-intl/server'
 import { faqLd } from '@controller/lib/ecom/seo'
 import Link from '../EcomLink'
@@ -35,7 +35,7 @@ export function Section({ title, className = '', children }: { title: string; cl
   )
 }
 
-export async function Hero({ crumb, mark, title, headline, intro, demo }: { crumb?: string; mark?: ReactNode; title: string; headline?: string; intro: string; demo: string }) {
+export async function Hero({ crumb, mark, title, headline, intro, demo, channel }: { crumb?: string; mark?: ReactNode; title: string; headline?: string; intro: string; demo: string; channel?: string }) {
   const t = await getTranslations('controller.ecom')
   const { plans, matrix, fromInr } = await loadPlanFacts()
   const tag = appPlanTags(plans, matrix).marketplaces
@@ -62,7 +62,7 @@ export async function Hero({ crumb, mark, title, headline, intro, demo }: { crum
           </div>
           <p className="mt-3 text-sm text-foreground-muted">{[tag ? t('apps.detail.comesWith', { plan: tag }) : null, plansLine(t, fromInr)].filter(Boolean).join(' · ')}</p>
         </Reveal>
-        <Reveal delay={0.12} className="min-w-0"><AppDemo slug={demo} /></Reveal>
+        <Reveal delay={0.12} className="min-w-0"><AppDemo slug={demo} channel={channel} /></Reveal>
       </div>
     </section>
   )
@@ -100,6 +100,18 @@ export async function Channels({ without }: { without?: string }) {
           </Link>
         </StaggerItem>
       ))}
+      {without && (
+        <StaggerItem as="li">
+          <Link href="/sell" className={CARD}>
+            <span className="flex items-center gap-3">
+              <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-full org-ink-bg"><Store className="h-5 w-5" /></span>
+              <span className="min-w-0 break-words font-display text-xl font-medium">{t('sell.all')}</span>
+              <ArrowRight aria-hidden className="ms-auto h-4 w-4 shrink-0 text-foreground-muted rtl:-scale-x-100" />
+            </span>
+            <span className="mt-4 break-words text-foreground-secondary">{t('sell.title')}</span>
+          </Link>
+        </StaggerItem>
+      )}
     </Stagger>
   )
 }

@@ -10,7 +10,7 @@ export const SELL_TOPICS = [
   { slug: 'stock', demo: 'inventory', art: 'parcel' },
   { slug: 'orders', demo: 'orders', art: 'store' },
   { slug: 'listings', demo: 'field-maps', art: 'documents' },
-  { slug: 'profit', demo: 'payouts', art: 'wallet' },
+  { slug: 'profit', demo: 'profit', art: 'wallet' },
 ] as const
 export type SellTopic = (typeof SELL_TOPICS)[number]
 

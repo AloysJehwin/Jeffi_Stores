@@ -25,9 +25,9 @@ function OrderLines({ title, lines }: { title: string; lines: { order: GroupOrde
   return (
     <div>
       <p className="text-xs font-medium text-foreground-secondary">{title}</p>
-      <ul className="mt-1 max-h-52 divide-y divide-border-default overflow-y-auto rounded-lg border border-border-default text-sm">
+      <ul className="mt-1 grid max-h-52 grid-cols-1 divide-y sm:grid-cols-[max-content_minmax(0,1fr)] divide-border-default overflow-y-auto rounded-lg border border-border-default text-sm">
         {lines.map(({ order, note }) => (
-          <li key={order.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-3 py-2">
+          <li key={order.id} className="grid items-baseline gap-x-3 gap-y-0.5 px-3 py-2 sm:col-span-2 sm:grid-cols-subgrid">
             <Link href={ap(`/admin/orders/${order.id}/view`)} target="_blank" className="font-mono font-medium text-accent-500 hover:text-accent-600 max-md:hit-44 max-md:relative">
               <Ltr>#{order.order_number || order.id.slice(0, 8)}</Ltr>
             </Link>

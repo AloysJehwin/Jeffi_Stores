@@ -10,13 +10,15 @@ vi.mock('@controller/app/(ecom)/ecom/_sections/plan-facts', () => ({
 }))
 vi.mock('@controller/app/(ecom)/ecom/apps/_demos', async importOriginal => ({
   ...await importOriginal<typeof import('@controller/app/(ecom)/ecom/apps/_demos')>(),
-  default: ({ slug }: { slug: string }) => <p>{`demo ${slug}`}</p>,
+  default: ({ slug, channel }: { slug: string; channel?: string }) => <p>{`demo ${slug}${channel ? ` of ${channel}` : ''}`}</p>,
 }))
 
 import SellPage, { generateMetadata as hubMeta } from '@controller/app/(ecom)/ecom/sell/page'
 import SellDetailPage, { generateMetadata } from '@controller/app/(ecom)/ecom/sell/[page]/page'
 import { ChannelMark, Channels, Hero, Points, Section, SellEnd, Topics } from '@controller/app/(ecom)/ecom/sell/parts'
 import { SELL_CHANNELS, SELL_PATHS, SELL_TOPICS, sellChannel, sellChannelList } from '@controller/app/(ecom)/ecom/sell/pages'
+import MarketplacesDemo from '@controller/app/(ecom)/ecom/apps/_demos/MarketplacesDemo'
+import ProfitDemo from '@controller/app/(ecom)/ecom/apps/_demos/ProfitDemo'
 import { salesChannels } from '@/lib/marketplace/channels'
 import { hasDemo } from '@controller/app/(ecom)/ecom/apps/_demos'
 
@@ -46,15 +48,26 @@ describe('ecom /sell', () => {
   })
 
   it('opens with the way to start and the walkthrough', async () => {
-    render(await Hero({ crumb: 'Myntra', mark: <ChannelMark letters="M" color="#000" />, title: 'Sell on Myntra', headline: 'Fashion', intro: 'Every size', demo: 'marketplaces' }))
+    render(await Hero({ crumb: 'Myntra', mark: <ChannelMark letters="M" color="#000" />, title: 'Sell on Myntra', headline: 'Fashion', intro: 'Every size', demo: 'marketplaces', channel: 'Myntra' }))
     expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Sell on Myntra')
     expect(links()).toEqual(['/sell', '/signup', '/sell'])
-    expect(screen.getByText('demo marketplaces')).toBeTruthy()
+    expect(screen.getByText('demo marketplaces of Myntra')).toBeTruthy()
+  })
+
+  it('shows the marketplace of the page first, and what a sale leaves', () => {
+    const { container, unmount } = render(<MarketplacesDemo channel="eBay" />)
+    const text = container.textContent ?? ''
+    for (const c of sellChannelList()) expect(text).toContain(c.name)
+    expect(text.indexOf('eBay')).toBeLessThan(text.indexOf('Amazon'))
+    unmount()
+    render(<ProfitDemo />)
+    expect(screen.getByText('Cost price')).toBeTruthy()
+    expect(screen.getByText('Profit per unit')).toBeTruthy()
   })
 
   it('leads from one marketplace to the others, and from one topic to the others', async () => {
     const { unmount } = render(<Section title="Also sell on">{await Channels({ without: 'ebay' })}</Section>)
-    expect(links()).toEqual(['/sell/amazon', '/sell/flipkart', '/sell/myntra', '/sell/ajio', '/sell/jiomart'])
+    expect(links()).toEqual(['/sell/amazon', '/sell/flipkart', '/sell/myntra', '/sell/ajio', '/sell/jiomart', '/sell'])
     unmount()
     render(await Topics({ without: 'stock' }))
     expect(links()).toEqual(['/sell/orders', '/sell/listings', '/sell/profit'])

@@ -34,7 +34,7 @@ export default async function SellDetailPage({ params }: Props) {
     ]
     return (
       <div className="text-foreground">
-        <Hero crumb={channel.name} mark={<ChannelMark {...channel.mark} className="!h-14 !w-14 !text-xl" />} title={t('sell.sellOn', name)} headline={t(`${k}.headline`)} intro={t(`${k}.intro`)} demo="marketplaces" />
+        <Hero crumb={channel.name} mark={<ChannelMark {...channel.mark} className="!h-14 !w-14 !text-xl" />} title={t('sell.sellOn', name)} headline={t(`${k}.headline`)} intro={t(`${k}.intro`)} demo="marketplaces" channel={channel.name} />
         <Section title={t('sell.getTitle')}><Points items={[1, 2, 3, 4].map(n => t(`${k}.p${n}`))} /></Section>
         <Section title={t('sell.howTitle')}>
           <HowSteps steps={steps} />

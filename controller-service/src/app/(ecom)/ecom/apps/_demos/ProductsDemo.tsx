@@ -42,7 +42,7 @@ export default function ProductsDemo() {
                   <Typed text={name} run={beat >= 2} />
                 </p>
                 <Show when={beat >= 2} className="mt-2 flex flex-wrap gap-1.5">
-                  <Chip tone="rose">{category}</Chip>
+                  <Chip tone="blush">{category}</Chip>
                   <Chip>NS-HD-01 · {t('apps.words.auto')}</Chip>
                 </Show>
               </div>
@@ -111,7 +111,7 @@ export default function ProductsDemo() {
               </div>
               <p className="mt-3 max-w-xs text-xs text-foreground-secondary">{t('apps.demos.products.readyCopy', { count: 3 })}</p>
               <div className="mt-3 max-w-full"><Press icon={Rocket} label={t('apps.demos.products.publishProduct')} done={beat >= 4} doneLabel={t('apps.words.published')} /></div>
-              <Show when={beat >= 5} className="mt-2"><Chip tone="rose">{t('apps.demos.products.seeOnStorefront')}</Chip></Show>
+              <Show when={beat >= 5} className="mt-2"><Chip tone="blush">{t('apps.demos.products.seeOnStorefront')}</Chip></Show>
             </div>
           )}
 
