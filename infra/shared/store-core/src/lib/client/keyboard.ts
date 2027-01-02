@@ -28,17 +28,20 @@ export function watchKeyboard(): () => void {
   let tallest = Math.max(window.innerHeight, vv.height)
   let field: HTMLElement | null = null
   let height = 0
+  let offset = 0
+  let layer: HTMLElement | null = null
   let frame = 0
   const changed: [HTMLElement, string, string][] = []
   let chats: HTMLElement[] = []
 
   const style = (el: HTMLElement, values: Record<string, string>) => {
     for (const [k, v] of Object.entries(values)) {
-      changed.push([el, k, el.style.getPropertyValue(k)])
+      if (!changed.some(c => c[0] === el && c[1] === k)) changed.push([el, k, el.style.getPropertyValue(k)])
       el.style.setProperty(k, v)
     }
   }
   const reset = () => {
+    layer = null
     for (const [el, k, was] of changed.splice(0).reverse()) el.style.setProperty(k, was)
   }
 
@@ -69,18 +72,29 @@ export function watchKeyboard(): () => void {
     if (foot > top) move()
   }
 
+  /** The layer fills what can be seen. iPhones also push the page up for a field, and a layer fixed to its top with it. */
+  const place = () => {
+    offset = vv.offsetTop
+    if (!layer) return
+    const cover = Math.max(0, Math.round(window.innerHeight - vv.height - offset))
+    layer.style.setProperty('top', changed.find(c => c[0] === layer && c[1] === 'top')?.[2] ?? layer.style.top)
+    style(layer, { bottom: `${cover}px`, 'max-height': `${Math.round(vv.height)}px` })
+    if (layer.getBoundingClientRect().top < offset - 1) style(layer, { top: `${Math.round(offset)}px` })
+  }
+
   const fit = () => {
     const el = field
     if (!el?.isConnected) return
     const cover = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop))
     reset()
-    if (cover > 0) {
-      let layer: HTMLElement | null = null
-      for (let x = up(el, isFixed); x; x = up(x.parentElement, isFixed)) layer = x
+    if (window.innerHeight - vv.height > KEYBOARD) {
+      let outer: HTMLElement | null = null
+      for (let x = up(el, isFixed); x; x = up(x.parentElement, isFixed)) outer = x
       // The kit's dialogs stand above the keyboard by themselves (useKeyboardFit).
-      if (layer && !layer.closest('[data-keyboard-fit]') && layer.getBoundingClientRect().bottom > vv.offsetTop + vv.height)
-        style(layer, { bottom: `${cover}px`, 'max-height': `${Math.round(vv.height)}px` })
+      const box = outer && !outer.closest('[data-keyboard-fit]') ? outer.getBoundingClientRect() : null
+      if (box && box.bottom >= vv.offsetTop + vv.height - 1) layer = outer
     }
+    place()
     reveal(el, cover)
     for (const chat of chats) chat.scrollTop = chat.scrollHeight
   }
@@ -110,7 +124,10 @@ export function watchKeyboard(): () => void {
       return
     }
     // Only for a new field or a new height: whoever scrolls on while typing is left alone.
-    if (typing === field && Math.abs(vv.height - height) < 2) return
+    if (typing === field && Math.abs(vv.height - height) < 2) {
+      if (Math.abs(vv.offsetTop - offset) >= 1) place()
+      return
+    }
     field = typing
     height = vv.height
     document.documentElement.dataset.keyboard = ''
