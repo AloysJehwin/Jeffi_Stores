@@ -6,6 +6,7 @@ import { siteOrigin } from '@/app-shell/site-origin'
 import { ecomHref } from '@/lib/i18n/ecom-paths'
 import { APP_GROUPS } from '@controller/app/(ecom)/ecom/apps'
 import { TOOLS } from '@controller/app/(ecom)/ecom/tools/registry'
+import { SELL_PATHS } from '@controller/app/(ecom)/ecom/sell/pages'
 
 export const SITE_NAME = 'Jeffi Commerce'
 
@@ -33,9 +34,9 @@ export const SOCIAL_PROFILES: { key: string; label: string; url: string }[] = [
 ]
 export const socialProfiles = () => SOCIAL_PROFILES.filter(p => p.url.startsWith('https://'))
 
-/** The public pages (no language prefix): home, pricing, help, the apps index and every app, the tools hub and every tool. */
+/** The public pages (no language prefix): home, pricing, help, the apps index and every app, selling on marketplaces, the tools hub and every tool. */
 export function publicPaths(): string[] {
-  return ['/', '/pricing', '/help', '/partners', '/accessibility', '/apps', ...APP_GROUPS.flatMap(g => g.apps.map(a => `/apps/${a.slug}`)), '/tools', ...TOOLS.map(t => `/tools/${t.slug}`)]
+  return ['/', '/pricing', '/help', '/partners', '/accessibility', '/apps', ...APP_GROUPS.flatMap(g => g.apps.map(a => `/apps/${a.slug}`)), ...SELL_PATHS, '/tools', ...TOOLS.map(t => `/tools/${t.slug}`)]
 }
 
 /** The pages offered in the sitemap: the public ones that answer a search (not the accessibility statement). */

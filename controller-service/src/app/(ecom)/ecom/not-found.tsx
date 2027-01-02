@@ -16,6 +16,7 @@ export default async function EcomNotFound() {
   const links: [string, string, string?][] = [
     ['/pricing', t('site.nav.pricing')],
     ['/apps', t('site.footer.apps')],
+    ['/sell', t('sell.eyebrow'), INDIA_ONLY],
     ['/tools', t('site.footer.tools')],
     ...TOOLS.map(x => [`/tools/${x.slug}`, t(`tools.${x.key}.name`), isIndiaTool(x.key) ? INDIA_ONLY : undefined] as [string, string, string?]),
     ['/partners', t('site.footer.partners')],

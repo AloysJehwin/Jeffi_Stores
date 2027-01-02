@@ -124,9 +124,11 @@ export function ChoiceCards<T extends string>(props: {
   ariaLabel?: string
   columns?: string
   cardClassName?: string
+  /** Narrow cards keep the tick in the lower corner, so a long name has the whole line. */
+  mark?: 'top' | 'bottom'
   className?: string
 } & Selection<T>) {
-  const { options, ariaLabel, columns = 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3', cardClassName = 'p-4', className = '' } = props
+  const { options, ariaLabel, columns = 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3', cardClassName = 'p-4', mark = 'top', className = '' } = props
   const single = !props.multiple
   const { refs, onKeyDown } = useRoving(options, v => choose(props, v))
   const selectedIdx = options.findIndex(o => isOn(props, o.value))
@@ -145,11 +147,11 @@ export function ChoiceCards<T extends string>(props: {
             {o.content ?? (
               <>
                 {Icon && <Icon className="mb-2 h-5 w-5 text-foreground-secondary" />}
-                <div className="pe-6 text-sm font-semibold text-foreground">{o.label}</div>
-                {o.description && <div className="mt-1 text-xs text-foreground-secondary">{o.description}</div>}
+                <div className={`${mark === 'top' ? 'pe-6 ' : ''}text-sm font-semibold text-foreground`}>{o.label}</div>
+                {o.description && <div className={`mt-1 text-xs text-foreground-secondary${mark === 'bottom' ? ' pe-6' : ''}`}>{o.description}</div>}
               </>
             )}
-            {on && <SelectedMark className="absolute end-3 top-3" />}
+            {on && <SelectedMark className={`absolute end-3 ${mark === 'top' ? 'top-3' : 'bottom-3'}`} />}
           </button>
         )
       })}

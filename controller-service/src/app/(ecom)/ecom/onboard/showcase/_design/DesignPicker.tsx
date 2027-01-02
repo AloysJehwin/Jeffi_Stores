@@ -71,6 +71,7 @@ export default function DesignPicker({
           className="mt-3"
           columns="grid-cols-2"
           cardClassName="p-3"
+          mark="bottom"
           ariaLabel={t('showcase.design.designs')}
           value={trying ?? worn?.id ?? null}
           onChange={id => onTry(id === worn?.id ? null : id)}

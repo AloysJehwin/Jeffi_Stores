@@ -34,7 +34,7 @@ const ROWS: Record<string, string> = {
   'Activity log': 'activity',
   'API access for your tools': 'apiAccess',
   'Site builder & store controls': 'siteBuilder',
-  'Selling on Amazon, Flipkart, Myntra & AJIO': 'marketplaces',
+  'Selling on Amazon, Flipkart, Myntra, AJIO, JioMart & eBay': 'marketplaces',
   'Media drive': 'drive',
   Subscriptions: 'subscriptions',
   'Packing station & package catalogue': 'packing',

@@ -70,7 +70,7 @@ describe('ecom portal against the plans', () => {
     expect(COMPARISON_ROWS.filter(r => !abroad.includes(r)).map(r => r.label)).toEqual([
       'Cash on delivery',
       'Google/Amazon channel sync',
-      'Selling on Amazon, Flipkart, Myntra & AJIO',
+      'Selling on Amazon, Flipkart, Myntra, AJIO, JioMart & eBay',
       'Marketplace field maps & brand approvals',
       'Barcodes & GTIN sync from Amazon',
       'Subscriptions',
