@@ -46,20 +46,28 @@ export function watchKeyboard(): () => void {
   }
 
   /** Scrolls the field above whatever covers it; the area gets more room where it has come to its end. */
-  const reveal = (el: HTMLElement, cover: number) => {
+  const reveal = (el: HTMLElement) => {
     const area = up(el.parentElement, scrolls) ?? (document.scrollingElement as HTMLElement | null)
     if (!area) return
     const page = area === document.scrollingElement
     const box = page ? null : area.getBoundingClientRect()
     const top = Math.max(vv.offsetTop, box?.top ?? 0) + GAP
-    let foot = Math.min(vv.offsetTop + vv.height, box?.bottom ?? Infinity) - GAP
-    const move = () => {
+    const seen = vv.offsetTop + vv.height
+    let foot = Math.min(seen, box?.bottom ?? Infinity) - GAP
+    // What the keyboard covers of this area; nothing once its layer stands above it.
+    let cover = Math.max(0, Math.round((box?.bottom ?? window.innerHeight) - seen))
+    const move = (): void => {
       const r = el.getBoundingClientRect()
       // A field taller than the room shows its first lines.
       const by = r.height > foot - top ? r.top - top : r.bottom > foot ? r.bottom - foot : r.top < top ? r.top - top : 0
       if (!by) return
       const left = area.scrollHeight - area.clientHeight - area.scrollTop
-      if (by > left && cover > 0) style(area, { 'padding-bottom': `${parseFloat(getComputedStyle(area).paddingBottom || '0') + cover}px` })
+      if (by > left && cover > 0) {
+        style(area, { 'padding-bottom': `${parseFloat(getComputedStyle(area).paddingBottom || '0') + cover}px` })
+        cover = 0
+        // What is as high as the area has moved up with that already.
+        return move()
+      }
       area.scrollTop += by
     }
     move()
@@ -85,7 +93,6 @@ export function watchKeyboard(): () => void {
   const fit = () => {
     const el = field
     if (!el?.isConnected) return
-    const cover = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop))
     reset()
     if (window.innerHeight - vv.height > KEYBOARD) {
       let outer: HTMLElement | null = null
@@ -95,7 +102,7 @@ export function watchKeyboard(): () => void {
       if (box && box.bottom >= vv.offsetTop + vv.height - 1) layer = outer
     }
     place()
-    reveal(el, cover)
+    reveal(el)
     for (const chat of chats) chat.scrollTop = chat.scrollHeight
   }
 
