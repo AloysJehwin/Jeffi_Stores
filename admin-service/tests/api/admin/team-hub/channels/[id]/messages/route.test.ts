@@ -2,11 +2,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest, NextResponse } from 'next/server'
 
 vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn() }))
-vi.mock('@/lib/team-hub/messages', () => ({ listMessages: vi.fn(), postMessage: vi.fn() }))
+vi.mock('@/lib/team-hub/messages', () => ({ listMessages: vi.fn(), postMessage: vi.fn(), clearChannel: vi.fn() }))
 
-import { GET, POST } from '@admin/app/api/(admin)/admin/team-hub/channels/[id]/messages/route'
+import { DELETE, GET, POST } from '@admin/app/api/(admin)/admin/team-hub/channels/[id]/messages/route'
 import { requireAdminScope } from '@/lib/auth/jwt'
-import { listMessages, postMessage } from '@/lib/team-hub/messages'
+import { clearChannel, listMessages, postMessage } from '@/lib/team-hub/messages'
 
 const req = (url: string, init?: { method?: string; body?: unknown }) =>
   new NextRequest(`http://localhost/api/admin/team-hub/${url}`, { method: init?.method ?? 'GET', ...(init?.body !== undefined ? { body: JSON.stringify(init.body), headers: { 'content-type': 'application/json' } } : {}) })
@@ -77,5 +77,22 @@ describe('team-hub/channels/[id]/messages', () => {
 
   it('400s on a message over the limit', async () => {
     expect((await POST(req('channels/c1/messages', { method: 'POST', body: { body: 'x'.repeat(4001) } }), ctx)).status).toBe(400)
+  })
+
+  it('DELETE clears the member\'s own messages, or everyone\'s with the say an owner has', async () => {
+    const clear = (body: unknown) => DELETE(req('channels/c1/messages', { method: 'DELETE', body }), ctx)
+    expect((await clear({ what: 'mine' })).status).toBe(200)
+    expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'team_hub:write')
+    expect(clearChannel).toHaveBeenLastCalledWith('a1', 'c1', 'mine', undefined, false)
+    vi.mocked(requireAdminScope).mockResolvedValue({ adminId: 'a1', role: 'super_admin', scopes: [] } as any)
+    expect((await clear({ what: 'all' })).status).toBe(200)
+    expect(clearChannel).toHaveBeenLastCalledWith('a1', 'c1', 'all', undefined, true)
+  })
+
+  it('DELETE is gated and wants to know what to delete', async () => {
+    expect((await DELETE(req('channels/c1/messages', { method: 'DELETE', body: {} }), ctx)).status).toBe(400)
+    vi.mocked(requireAdminScope).mockResolvedValue(NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 }))
+    expect((await DELETE(req('channels/c1/messages', { method: 'DELETE', body: { what: 'all' } }), ctx)).status).toBe(403)
+    expect(clearChannel).not.toHaveBeenCalled()
   })
 })

@@ -7,7 +7,7 @@ import { useOlderHistory } from '@/components/chat/useOlderHistory'
 import { historyParams } from '@/lib/shared/chat-history'
 import Composer from './Composer'
 import DropZone from './DropZone'
-import MessageBubble, { mergeById, type ThreadMessage } from './MessageBubble'
+import MessageBubble, { afterClear, emptied, mergeById, type ThreadMessage } from './MessageBubble'
 import PaneHeader from './PaneHeader'
 import type { MemberLite, TeamBase } from './shared'
 import { MessageRowsSkeleton } from './TeamHubSkeletons'
@@ -93,7 +93,10 @@ export default function ThreadPanel({ apiBase, events, channelId, root: rootIn, 
           if (f.type === 'message' && f.message?.threadRootId === rootIn.id) setReplies(list => mergeById(list, [f.message]))
           else if (f.type === 'message_edited') patch(x => (x.id === f.message.id ? { ...x, ...f.message } : x))
           else if (f.type === 'message_deleted') patch(x => (x.id === f.messageId ? { ...x, body: '', attachments: [], records: [], deletedAt: new Date().toISOString() } : x))
-          else if (f.type === 'reaction') patch(x => (x.id === f.messageId ? { ...x, reactions: f.reactions } : x))
+          else if (f.type === 'cleared') {
+            setReplies(list => afterClear(list, f.authorId))
+            setRoot(x => afterClear([x], f.authorId)[0] ?? emptied(x))
+          } else if (f.type === 'reaction') patch(x => (x.id === f.messageId ? { ...x, reactions: f.reactions } : x))
         },
         s => s === 'open' && void load()
       ),

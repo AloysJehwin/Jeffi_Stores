@@ -225,3 +225,16 @@ export async function attachmentsFromInput(memberId: string, inputs: AttachmentI
     })
   )
 }
+
+/** Deletes the stored files of removed messages; a file another message still holds (a forwarded copy) stays. Best effort. */
+export async function dropTeamUploads(rows: { attachments?: TeamAttachment[] | null }[], s: TeamScope = ADMIN_TEAM_SCOPE): Promise<void> {
+  const keys = [...new Set(rows.flatMap(r => (r.attachments ?? []).map(a => a.key)).filter(k => k?.startsWith(`${s.uploadPrefix}/`)))]
+  if (!keys.length) return
+  try {
+    const held = await s.db.queryMany<{ key: string }>(`SELECT DISTINCT att->>'key' AS key FROM ${s.tables.messages} x, jsonb_array_elements(x.attachments) att WHERE att->>'key' = ANY($1::text[])`, [keys])
+    const { deleteObjectKey } = await import('@/lib/shared/s3')
+    await Promise.all(keys.filter(k => !held.some(h => h.key === k)).map(k => deleteObjectKey(k)))
+  } catch (err) {
+    console.error('[team-hub] stored files not deleted', (err as Error)?.message)
+  }
+}

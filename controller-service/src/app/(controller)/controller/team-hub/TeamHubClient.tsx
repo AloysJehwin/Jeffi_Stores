@@ -10,7 +10,8 @@ import { controllerTeamEvents } from './team-events'
 const VIEWS: TeamView[] = ['chat', 'meetings', 'members']
 const API_BASE = '/api/controller/team-hub'
 // The controller only gets the new uploads and voice notes; records, tasks, pins, forward, search and media are store-admin only.
-const FEATURES: TeamHubFeatures = { records: false, tasks: false, pins: false, forward: false, search: false, media: false }
+const FEATURES: TeamHubFeatures = { records: false, tasks: false, pins: false, forward: false, search: false, media: false, moderate: false }
+const MODERATOR: TeamHubFeatures = { ...FEATURES, moderate: true }
 
 export function viewFor(sp: URLSearchParams): TeamView {
   const v = sp.get('tab') as TeamView | null
@@ -18,7 +19,7 @@ export function viewFor(sp: URLSearchParams): TeamView {
 }
 
 // Chats (default), Meetings and People in one chat-app shell, like the store admin's Team hub.
-export default function TeamHubClient() {
+export default function TeamHubClient({ moderate = false }: { moderate?: boolean }) {
   const sp = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
@@ -34,5 +35,5 @@ export default function TeamHubClient() {
     [router, pathname]
   )
 
-  return <TeamHubApp apiBase={API_BASE} events={controllerTeamEvents} view={view} channelId={view === 'chat' ? sp.get('channel') : null} onNavigate={go} features={FEATURES} />
+  return <TeamHubApp apiBase={API_BASE} events={controllerTeamEvents} view={view} channelId={view === 'chat' ? sp.get('channel') : null} onNavigate={go} features={moderate ? MODERATOR : FEATURES} />
 }

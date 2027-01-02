@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { requireController } from '@/lib/controller-auth/gate'
-import { listMessages, postMessage } from '@controller/lib/team-hub'
+import { clearChannel, listMessages, postMessage } from '@controller/lib/team-hub'
 import { parseBody, teamError } from '@/lib/team-hub/api'
 
 export const dynamic = 'force-dynamic'
@@ -41,6 +41,23 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!body.ok) return body.res
   try {
     return NextResponse.json({ message: await postMessage(me.userId, id, body.data) }, { status: 201 })
+  } catch (err) {
+    return teamError(err, 'team-hub messages')
+  }
+}
+
+const Clear = z.object({ what: z.enum(['mine', 'all']) })
+
+/** Deletes the chat's content; the chat and its members stay. */
+export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const me = await requireController(request, 'collab:write')
+  if (me instanceof NextResponse) return me
+  const { id } = await params
+  const body = await parseBody(request, Clear)
+  if (!body.ok) return body.res
+  try {
+    await clearChannel(me.userId, id, body.data.what, me.role === 'administrator')
+    return NextResponse.json({ ok: true })
   } catch (err) {
     return teamError(err, 'team-hub messages')
   }
