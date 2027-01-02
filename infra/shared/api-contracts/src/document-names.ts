@@ -92,7 +92,18 @@ export const ruleOf = (names: DocumentNames, kind: NamedDocument): string => nam
 
 // Signs no file system or header takes. A value's spaces become hyphens, so the rule's own spaces stay readable.
 const clean = (s: string) => s.normalize('NFC').replace(/[\u0000-\u001f\u007f"*/:<>?\\|]+/g, '-')
-const value = (s: string | null | undefined) => clean((s ?? '').trim()).replace(/\s+/g, '-').replace(/-{2,}/g, '-').replace(/^[-.]+|[-.]+$/g, '')
+const SEPARATOR = /[\s._-]/
+
+/** Takes the signs off the end of a text (and off its start): a walk, since a pattern tied to the end goes quadratic on long runs. */
+function strip(s: string, sign: RegExp, start = true): string {
+  let from = 0
+  let to = s.length
+  while (start && from < to && sign.test(s[from])) from++
+  while (to > from && sign.test(s[to - 1])) to--
+  return s.slice(from, to)
+}
+
+const value = (s: string | null | undefined) => strip(clean((s ?? '').trim()).replace(/\s+/g, '-').replace(/-{2,}/g, '-'), /[-.]/)
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
@@ -124,11 +135,11 @@ export function documentFileName(names: DocumentNames, kind: NamedDocument, fact
     else if (values[part as NamePart]) {
       out += (out || /[^\s._-]/.test(gap) ? gap : '') + values[part as NamePart]
       gap = ''
-    } else gap = gap.replace(/[\s._-]+$/, '')
+    } else gap = strip(gap, SEPARATOR, false)
   }
   if (/[^\s._-]/.test(gap)) out += gap
   const mark = value(facts.mark)
-  const name = out.trim().replace(/^[.\s_-]+|[.\s_-]+$/g, '').slice(0, MAX_FILE_NAME - mark.length) || WORDS[kind]
+  const name = strip(out, SEPARATOR).slice(0, MAX_FILE_NAME - mark.length) || WORDS[kind]
   return `${name}${mark ? `-${mark}` : ''}.${ext.replace(/^\./, '')}`
 }
 
