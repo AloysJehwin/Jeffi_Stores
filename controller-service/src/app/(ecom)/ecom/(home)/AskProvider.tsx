@@ -14,11 +14,13 @@ const KEY = 'ecom-ask'
 
 interface Desk {
   signedIn: boolean
+  /** May click through the demo. */
+  demoOpen: boolean
   ask: (a: Ask) => void
   /** The question being answered on the page. */
   question: string | null
 }
-const Ctx = createContext<Desk>({ signedIn: false, ask: () => {}, question: null })
+const Ctx = createContext<Desk>({ signedIn: false, demoOpen: false, ask: () => {}, question: null })
 export const useAsk = () => useContext(Ctx)
 
 // Kept for the way through /signin, which is a page of its own.
@@ -36,7 +38,7 @@ function kept(): Ask | null {
   }
 }
 
-export default function AskProvider({ signedIn, children }: { signedIn: boolean; children: ReactNode }) {
+export default function AskProvider({ signedIn, demoOpen, children }: { signedIn: boolean; demoOpen: boolean; children: ReactNode }) {
   const t = useTranslations('controller.ecom')
   const { go } = useLeaveTo()
   const [pending, setPending] = useState<Ask | null>(null)
@@ -49,7 +51,7 @@ export default function AskProvider({ signedIn, children }: { signedIn: boolean;
 
   const ask = useCallback(
     (a: Ask) => {
-      if (!signedIn) {
+      if (!signedIn && !(demoOpen && a.card === 'demo')) {
         keep(inPage(a) ? a : null)
         return setPending(a)
       }
@@ -57,7 +59,7 @@ export default function AskProvider({ signedIn, children }: { signedIn: boolean;
       const { onboardQuery, returnTo } = askTarget(a)
       go(returnTo ?? `/onboard?${onboardQuery}`)
     },
-    [signedIn, show, go]
+    [signedIn, demoOpen, show, go]
   )
 
   // Back from signing in: what they asked for on this page is shown now.
@@ -70,7 +72,7 @@ export default function AskProvider({ signedIn, children }: { signedIn: boolean;
   }, [signedIn, show])
 
   return (
-    <Ctx.Provider value={{ signedIn, ask, question }}>
+    <Ctx.Provider value={{ signedIn, demoOpen, ask, question }}>
       {children}
       {pending && (
         <Dialog open onClose={() => setPending(null)} size="sm" title={t('site.home.v4.signIn.title')} description={t('site.home.v4.signIn.body')}>

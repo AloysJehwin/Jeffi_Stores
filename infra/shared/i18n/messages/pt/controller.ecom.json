@@ -760,7 +760,8 @@
         "demo": {
           "eyebrow": "Experimente",
           "title": "Uma loja e o painel dela, prontos para explorar",
-          "body": "Uma demonstração funcionando nesta página: a loja que seus clientes veem e o painel de onde você a administra. Nada para instalar, e entrar é grátis."
+          "body": "Uma demonstração funcionando nesta página: a loja que seus clientes veem e o painel de onde você a administra. Nada para instalar, e entrar é grátis.",
+          "bodyOpen": "Uma demonstração funcionando nesta página: a vitrine que seus clientes veem e o painel de onde você a administra. Nada para instalar, sem cadastro."
         }
       }
     },

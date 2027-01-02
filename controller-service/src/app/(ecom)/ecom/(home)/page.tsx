@@ -3,6 +3,7 @@ import { cookies, headers } from 'next/headers'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { asLocale, offeredLocales } from '@jeffi/i18n'
 import { OWNER_COOKIE, resolveOwnerSession } from '@/lib/auth/owner-session'
+import { ATTRIBUTION_COOKIE, byOurLink, decodeAttribution, parseAttribution } from '@controller/lib/attribution/capture'
 import { ecomMetadata, ecomOrigin, faqLd, organizationLd, websiteLd } from '@controller/lib/ecom/seo'
 import { intlSignupsEnabled } from '@controller/lib/region/intl-signups'
 import JsonLd from '../JsonLd'
@@ -89,9 +90,17 @@ async function signedIn(): Promise<boolean> {
   return !!(await resolveOwnerSession(jar.get(OWNER_COOKIE)?.value, signals as any).catch(() => null))
 }
 
+type Query = { country?: string } & Record<string, string | string[] | undefined>
+
+/** Came by our mail or film, now or on an earlier visit: the demo opens without a sign-in. */
+async function invited(query: Query): Promise<boolean> {
+  const earlier = (await cookies()).get(ATTRIBUTION_COOKIE)?.value
+  return byOurLink(parseAttribution(query)) || byOurLink(decodeAttribution(earlier))
+}
+
 // The desk first (type or pick, then sign in), and under it, in the order an owner asks: can I trust it, what is in it,
 // can I try it, how do I start, what does it cost, the questions. Tools, APIs and partners are in the footer and on /help.
-export default async function EcomLandingPage({ searchParams }: { searchParams: Promise<{ country?: string }> }) {
+export default async function EcomLandingPage({ searchParams }: { searchParams: Promise<Query> }) {
   const { plans, matrix, fromInr } = await loadPlanFacts()
   const t = await getTranslations('controller.ecom')
   const facts = plansLine(t, fromInr)
@@ -99,11 +108,13 @@ export default async function EcomLandingPage({ searchParams }: { searchParams: 
   const domain = domainAnswer(t, plans)
   const intlOpen = await intlSignupsEnabled()
   const pricingNote = fromInr ? t('site.faq.pricingNoteFrom', { price: fromLabel(t, fromInr) }) : t('site.faq.pricingNote')
+  const query = await searchParams
   const inside = await signedIn()
-  const showcasePrice = (await visitorPrices((await searchParams).country, locale)).showcase_site.text
+  const demoOpen = inside || (await invited(query))
+  const showcasePrice = (await visitorPrices(query.country, locale)).showcase_site.text
   const questions = faqs(t, domain, pricingNote, showcasePrice)
   return (
-    <AskProvider signedIn={inside}>
+    <AskProvider signedIn={inside} demoOpen={demoOpen}>
       <div className="bg-surface text-foreground relative isolate overflow-hidden">
         <JsonLd data={[organizationLd(origin), websiteLd(origin, locale), faqLd(questions)]} />
         <HomeDesk facts={facts} from={fromInr ? fromLabel(t, fromInr) : null} abroad={intlOpen} faqs={questions} />
@@ -113,7 +124,7 @@ export default async function EcomLandingPage({ searchParams }: { searchParams: 
           <Reveal>
             <Eyebrow>{t('site.home.v3.demo.eyebrow')}</Eyebrow>
             <Display className="mt-3 max-w-3xl text-3xl sm:text-4xl lg:text-5xl">{t('site.home.v3.demo.title')}</Display>
-            <p className="mt-4 max-w-2xl text-lg leading-relaxed text-foreground-secondary">{t('site.home.v3.demo.body')}</p>
+            <p className="mt-4 max-w-2xl text-lg leading-relaxed text-foreground-secondary">{demoOpen ? t('site.home.v3.demo.bodyOpen') : t('site.home.v3.demo.body')}</p>
           </Reveal>
           <div className="mt-8 sm:mt-10">
             <DemoGate>

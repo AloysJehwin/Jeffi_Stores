@@ -25,7 +25,11 @@ vi.mock('@controller/app/(ecom)/ecom/_sections/AppsGrid', () => ({ default: () =
 vi.mock('@controller/app/(ecom)/ecom/_sections/ApiServices', () => ({ default: () => null }))
 vi.mock('@controller/app/(ecom)/ecom/(home)/AskProvider', () => ({ default: () => null, useAsk: () => ({}) }))
 vi.mock('@controller/app/(ecom)/ecom/(home)/HomeDesk', () => ({ default: () => null }))
-vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined }), headers: async () => new Headers() }))
+const jar = vi.hoisted(() => ({ kept: {} as Record<string, string> }))
+vi.mock('next/headers', () => ({
+  cookies: async () => ({ get: (k: string) => (k in jar.kept ? { value: jar.kept[k] } : undefined) }),
+  headers: async () => new Headers(),
+}))
 const session = vi.hoisted(() => ({ resolveOwnerSession: vi.fn(async (): Promise<object | null> => null) }))
 vi.mock('@/lib/auth/owner-session', () => ({ OWNER_COOKIE: 'o', ...session }))
 vi.mock('@controller/app/(ecom)/ecom/(home)/Proof', () => ({ default: () => null }))
@@ -43,6 +47,8 @@ function propsOf(node: any, type: unknown): any {
   return node.type === type ? node.props : propsOf(node.props.children, type)
 }
 
+const textOf = (n: any): string => (Array.isArray(n) ? n.map(textOf).join(' ') : typeof n === 'string' ? n : n?.props ? textOf(n.props.children) : '')
+
 describe('the ecom first page', () => {
   it.each<[string, { country?: string }]>([
     ['₹200', {}],
@@ -59,5 +65,18 @@ describe('the ecom first page', () => {
     expect(await open()).toBe(false)
     session.resolveOwnerSession.mockResolvedValueOnce({ id: 'o-1' })
     expect(await open()).toBe(true)
+  })
+
+  it.each<[string, boolean, Record<string, string>, Record<string, string>]>([
+    ['our mail', true, { utm_source: 'jeffi_campaign', utm_medium: 'email' }, {}],
+    ['our film', true, { utm_source: 'youtube', utm_medium: 'social' }, {}],
+    ['our mail, on an earlier visit', true, {}, { utm_source: 'jeffi_campaign' }],
+    ['an ad', false, { utm_source: 'google', utm_medium: 'cpc' }, {}],
+    ['nothing of ours', false, {}, {}],
+  ])('came by %s: the demo without a sign-in is %s', async (_, open, query, earlier) => {
+    jar.kept = Object.keys(earlier).length ? { jeffi_attr: JSON.stringify({ utm: earlier, seenAt: '2026-12-31T07:00:00Z' }) } : {}
+    const page = await EcomLandingPage({ searchParams: Promise.resolve(query) })
+    expect(propsOf(page, AskProvider)).toMatchObject({ signedIn: false, demoOpen: open })
+    expect(textOf(page).includes('no sign-up')).toBe(open)
   })
 })

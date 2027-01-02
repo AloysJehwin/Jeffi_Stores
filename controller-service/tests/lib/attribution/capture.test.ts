@@ -2,12 +2,15 @@ import { describe, it, expect } from 'vitest'
 import {
   ATTRIBUTION_MAX_AGE_S,
   attributionCookieOptions,
+  byOurLink,
   decodeAttribution,
   encodeAttribution,
   hasClickId,
   mergeAttribution,
   parseAttribution,
 } from '@controller/lib/attribution/capture'
+import { withUtm } from '@controller/lib/ecom-campaigns/tracking'
+import { reminderUrl } from '@controller/lib/onboarding-reminders/content'
 
 const NOW = new Date('2026-11-24T10:00:00Z')
 
@@ -46,6 +49,20 @@ describe('mergeAttribution', () => {
     expect(hasClickId(click)).toBe(true)
     expect(hasClickId(utmOnly)).toBe(false)
     expect(hasClickId(null)).toBe(false)
+  })
+})
+
+describe('byOurLink', () => {
+  const came = (url: string) => byOurLink(parseAttribution(new URL(url).searchParams))
+
+  it('knows the links of our mails and posts, and no others', () => {
+    expect(came(withUtm('https://ecom.example/#demo-stage', 'Shops, day 2'))).toBe(true)
+    expect(came(withUtm('https://ecom.example/', 'Shops', 'whatsapp'))).toBe(true)
+    expect(came(reminderUrl(1))).toBe(true)
+    expect(came('https://ecom.example/?utm_source=facebook&utm_medium=social&utm_campaign=presenter-reel#demo-stage')).toBe(true)
+    expect(came('https://ecom.example/?utm_source=google&utm_medium=cpc&gclid=g1')).toBe(false)
+    expect(came('https://ecom.example/?ref=acme')).toBe(false)
+    expect(byOurLink(null)).toBe(false)
   })
 })
 

@@ -760,7 +760,8 @@
         "demo": {
           "eyebrow": "Ausprobieren",
           "title": "Ein Shop und seine Verwaltung zum Durchklicken",
-          "body": "Eine funktionierende Demo auf dieser Seite: der Shop, den Ihre Kunden sehen, und die Verwaltung dahinter. Nichts zu installieren, und die Anmeldung ist kostenlos."
+          "body": "Eine funktionierende Demo auf dieser Seite: der Shop, den Ihre Kunden sehen, und die Verwaltung dahinter. Nichts zu installieren, und die Anmeldung ist kostenlos.",
+          "bodyOpen": "Eine funktionierende Demo auf dieser Seite: der Shop, den Ihre Kunden sehen, und die Verwaltung, mit der Sie ihn führen. Nichts zu installieren, keine Anmeldung."
         }
       }
     },
