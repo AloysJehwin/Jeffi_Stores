@@ -15,7 +15,11 @@ export default async function seedTeam({ pool, extra }: Helpers) {
     if (me) await chat('', me, 2001)
   })
   await extra("a team chat in the controller", async () => {
-    const me = await first(`SELECT id FROM controller_users ORDER BY created_at LIMIT 1`)
+    // The member ui-kit/session.ts signs in later: the same address and the same onboarded state, so it keeps this row.
+    const email = 'uitest-controller@jeffi.test'
+    await pool.query(`INSERT INTO controller_users (email, name, role, status, email_verified_at, totp_step_at, recovery_codes_at, terms_accepted_at, onboarded_at)
+      VALUES ($1, 'UI test', 'administrator', 'active', now(), now(), now(), now(), now()) ON CONFLICT (email) DO NOTHING`, [email])
+    const me = (await pool.query(`SELECT id FROM controller_users WHERE email = $1`, [email])).rows[0]?.id as string | undefined
     if (me) await chat('ctl_', me, 2011)
   })
 }
