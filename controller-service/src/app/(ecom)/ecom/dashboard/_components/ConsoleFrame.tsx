@@ -3,23 +3,18 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Menu, X, LogOut } from 'lucide-react'
+import { ChevronDown, Menu, X, LogOut } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import PreferredLanguageField from '@/components/i18n/PreferredLanguageField'
-import { Zari } from '../../_ui/motion'
 import Ltr from '@/components/ui/Ltr'
 
 export function ConsoleBrand() {
   return (
-    <div className="mb-5">
-      <Link href="/" className="group flex min-w-0 items-center gap-2.5 px-2">
-        <span className="org-burgundy-bg inline-flex shrink-0 items-center justify-center w-8 h-8 rounded-full font-display font-black text-sm ring-1 ring-[var(--org-gold)] ring-offset-2 ring-offset-[var(--color-surface)] transition-transform duration-300 group-hover:scale-105 motion-reduce:transform-none">
-          J
-        </span>
-        <span className="min-w-0 truncate font-display font-black text-lg text-foreground leading-tight">Jeffi Commerce</span>
+    <div className="mb-7">
+      <Link href="/" className="flex min-w-0 items-center px-3">
+        <span className="min-w-0 truncate font-display font-black text-2xl text-foreground leading-tight">Jeffi Commerce</span>
       </Link>
-      <Zari className="mx-2 mt-4" />
     </div>
   )
 }
@@ -41,13 +36,13 @@ export function ConsoleOwner({ owner, language = false }: { owner: { email: stri
       <div className="flex items-center justify-between gap-2 px-1 pt-1">
         <div className="min-w-0">
           <div className="text-sm font-medium text-foreground truncate" title={owner.name || owner.email}>{owner.name || owner.email}</div>
-          {owner.name && <div className="text-xs text-foreground-muted truncate" title={owner.email}><Ltr>{owner.email}</Ltr></div>}
+          {owner.name && <div className="text-xs text-foreground-secondary truncate" title={owner.email}><Ltr>{owner.email}</Ltr></div>}
         </div>
         <button
           onClick={signOut}
           title={t('console.signOut')}
           aria-label={t('console.signOut')}
-          className="shrink-0 p-2 max-lg:p-3.5 rounded-full text-foreground-muted transition-colors ecom-hover hover:text-foreground"
+          className="shrink-0 p-2 max-lg:p-3.5 rounded-full text-foreground-secondary transition-colors ecom-hover hover:text-foreground"
         >
           <LogOut className="w-4 h-4" />
         </button>
@@ -61,18 +56,24 @@ export function ConsoleOwner({ owner, language = false }: { owner: { email: stri
 export default function ConsoleFrame({
   rail,
   title,
+  opener,
   trailing = <span className="w-9" />,
   topBarExtra,
   calm = false,
+  underBar = false,
   children,
 }: {
   rail: (close: () => void, drawer?: boolean) => ReactNode
   title: ReactNode
+  /** Under the site's own bar (`underBar`): what opens the rail, said in words, since that bar has the menu button. */
+  opener?: string
   trailing?: ReactNode
   /** Rendered inside the mobile top bar, e.g. an absolutely positioned progress strip. */
   topBarExtra?: ReactNode
   /** The dashboard: rows and sections are there at first paint (see ecom.css). */
   calm?: boolean
+  /** The site's own top bar stays above (onboarding): the rail starts below it, and leaves the brand to it. */
+  underBar?: boolean
   children: ReactNode
 }) {
   const t = useTranslations('controller.ecom')
@@ -89,22 +90,31 @@ export default function ConsoleFrame({
   }, [open])
 
   return (
-    <div className={`ecom-console ${calm ? 'ecom-calm ' : ''}min-h-screen lg:grid lg:grid-cols-[264px_1fr]`}>
-      <aside className="hidden lg:block sticky top-0 h-screen overflow-y-auto border-e border-border-default bg-surface p-5">{rail(close)}</aside>
+    <div className={`ecom-console ${calm ? 'ecom-calm ' : ''}${underBar ? 'min-h-[calc(100dvh-3.5rem)]' : 'min-h-screen'} lg:grid lg:grid-cols-[264px_1fr]`}>
+      <aside className={`hidden lg:block sticky ${underBar ? 'top-14 h-[calc(100dvh-3.5rem)]' : 'top-0 h-screen'} overflow-y-auto p-5`}>{rail(close)}</aside>
 
       {/* Mobile top bar + drawer */}
-      <div className="lg:hidden sticky top-0 z-30 flex items-center justify-between gap-2 h-14 px-4 border-b border-border-default bg-surface">
-        <button onClick={() => setOpen(true)} className="shrink-0 p-3 -ms-3 rounded-full ecom-hover" aria-label={t('console.openMenu')} aria-expanded={open}>
-          <Menu className="w-5 h-5" />
-        </button>
-        <span className="min-w-0 flex-1 truncate text-center font-display font-black text-foreground" title={typeof title === 'string' ? title : undefined}>{title}</span>
+      <div className="lg:hidden sticky top-0 z-30 flex items-center justify-between gap-2 h-14 px-4 bg-surface">
+        {opener ? (
+          <button onClick={() => setOpen(true)} aria-expanded={open} className="ecom-focus -ms-2 inline-flex min-h-11 max-md:min-h-control min-w-0 items-center gap-1.5 rounded-full px-2 text-base text-foreground ecom-hover">
+            <span className="min-w-0 truncate">{opener}</span>
+            <ChevronDown className="h-4 w-4 shrink-0 text-foreground-muted" aria-hidden />
+          </button>
+        ) : (
+          <>
+            <button onClick={() => setOpen(true)} className="shrink-0 p-3 -ms-3 rounded-full ecom-hover" aria-label={t('console.openMenu')} aria-expanded={open}>
+              <Menu className="w-5 h-5" />
+            </button>
+            <span className="min-w-0 flex-1 truncate text-center font-display font-black text-foreground" title={typeof title === 'string' ? title : undefined}>{title}</span>
+          </>
+        )}
         <span className="flex shrink-0 justify-end">{trailing}</span>
         {topBarExtra}
       </div>
       <AnimatePresence>
         {open && (
           <motion.div key="drawer" className="lg:hidden fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label={t('console.menuLabel')} exit={{ opacity: 1, transition: slide }}>
-            <motion.div className="absolute inset-0" style={{ background: 'rgb(36 20 24 / 0.4)' }} onClick={close} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={slide} />
+            <motion.div className="absolute inset-0" style={{ background: 'rgb(28 28 32 / 0.4)' }} onClick={close} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={slide} />
             <motion.aside className="absolute inset-y-0 start-0 w-[280px] max-w-[85vw] bg-surface p-5 shadow-2xl overflow-y-auto" initial={{ x: '-100%' }} animate={{ x: 0 }} exit={{ x: '-100%' }} transition={slide}>
               <button
                 onClick={close}

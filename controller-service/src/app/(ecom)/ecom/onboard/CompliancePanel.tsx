@@ -130,9 +130,9 @@ export function FileField({ id, label, fileName, onFile, onRemove }: { id: strin
     return (
       <div className="min-w-0">
         <span className={fieldLabel}>{label}</span>
-        <div className={`flex items-center gap-2 rounded-xl border border-[var(--org-sage-deep)] org-sage px-3 motion-safe:animate-fade-in ${fieldRow}`}>
-          <PopCheck className="h-4 w-4 bg-[var(--org-sage-deep)] text-white" iconClassName="h-2.5 w-2.5" />
-          <span className="min-w-0 flex-1 truncate text-sm org-sage-text" title={fileName}>{fileName}</span>
+        <div className={`flex items-center gap-2 rounded-xl border border-[var(--org-mint-deep)] org-mint px-3 motion-safe:animate-fade-in ${fieldRow}`}>
+          <PopCheck className="h-4 w-4 bg-[var(--org-mint-deep)] text-white" iconClassName="h-2.5 w-2.5" />
+          <span className="min-w-0 flex-1 truncate text-sm org-mint-text" title={fileName}>{fileName}</span>
           <button type="button" onClick={onRemove} className="shrink-0 text-xs text-foreground-muted hover:text-foreground max-md:relative max-md:hit-44">
             {tc('actions.remove')}
           </button>
@@ -207,11 +207,11 @@ function DocCard({ docId, value, onPatch }: { docId: string; value: ComplianceUp
   const found = started ? docProblem(doc, value, today) : null
   const problem = found && complianceText(found, t)
   return (
-    <div className="space-y-3 rounded-xl border border-border-default bg-surface p-4 motion-safe:animate-fade-in-up">
+    <div className="space-y-3 rounded-xl bg-surface p-4 motion-safe:animate-fade-in-up">
       <div className="break-words">
         <div className="flex flex-wrap items-baseline gap-x-2">
           <span className="text-sm font-semibold text-foreground">{doc.name}</span>
-          <span className="text-xs font-medium org-brown">{t('onboard.compliance.required')}</span>
+          <span className="text-xs font-medium org-ink-soft">{t('onboard.compliance.required')}</span>
         </div>
         <p className="mt-0.5 text-xs text-foreground-muted">
           {doc.authority} · {doc.who}

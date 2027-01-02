@@ -21,15 +21,15 @@ import Ltr from '@/components/ui/Ltr'
 const MAX_BYTES = 5 * 1024 * 1024
 const TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp']
 const ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp'
-const errCls = 'mt-1 text-xs org-burgundy-text [overflow-wrap:anywhere]'
+const errCls = 'mt-1 text-xs org-accent-text [overflow-wrap:anywhere]'
 const noteBox = 'mt-3 rounded-xl px-3.5 py-2.5 text-sm [overflow-wrap:anywhere]'
 
-type Tone = 'sage' | 'peach' | 'red' | 'muted'
+type Tone = 'mint' | 'blush' | 'red' | 'muted'
 
 const CHECK: Record<CheckStatus, { Icon: typeof CheckCircle2; cls: string }> = {
-  pass: { Icon: CheckCircle2, cls: 'org-sage-text' },
-  warn: { Icon: AlertTriangle, cls: 'org-brown' },
-  fail: { Icon: XCircle, cls: 'org-burgundy-text' },
+  pass: { Icon: CheckCircle2, cls: 'org-mint-text' },
+  warn: { Icon: AlertTriangle, cls: 'org-ink-soft' },
+  fail: { Icon: XCircle, cls: 'org-accent-text' },
   missing: { Icon: MinusCircle, cls: 'text-foreground-muted' },
 }
 
@@ -37,14 +37,14 @@ const DAY: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 
 
 /** `id` names the label: `business.docCard.pill.<id>`. */
 export function docPill(d: KybDocView): { id: string; tone: Tone; busy?: boolean } {
-  if (d.status === 'approved') return { id: 'approved', tone: 'sage' }
+  if (d.status === 'approved') return { id: 'approved', tone: 'mint' }
   if (d.status === 'rejected') return { id: 'rejected', tone: 'red' }
   if (d.status === 'expired') return { id: 'expired', tone: 'red' }
   if (d.analysisStatus === 'pending') return { id: 'checking', tone: 'muted', busy: true }
-  if (d.analysisStatus === 'failed') return { id: 'failed', tone: 'peach' }
+  if (d.analysisStatus === 'failed') return { id: 'failed', tone: 'blush' }
   const v = d.analysis?.verdict
-  if (!v) return { id: 'waiting', tone: 'peach' }
-  return { id: v, tone: v === 'verified' ? 'sage' : v === 'review' ? 'peach' : 'red' }
+  if (!v) return { id: 'waiting', tone: 'blush' }
+  return { id: v, tone: v === 'verified' ? 'mint' : v === 'review' ? 'blush' : 'red' }
 }
 
 // i18n-keys: controller.ecom.business.docs.*, controller.ecom.business.docCard.pill.*, controller.ecom.business.docCard.check.*, controller.ecom.business.apiError.*
@@ -182,7 +182,7 @@ export default function DocCard({
 
   return (
     // Only a file on record lifts: a transform would move the date picker of a card being filled in.
-    <motion.div id={id} data-card="" className={`rounded-xl border border-border-default bg-surface p-4 ${showForm || explaining ? '' : 'ecom-lift'}`}
+    <motion.div id={id} data-card="" className={`rounded-xl bg-surface p-4 ${showForm || explaining ? '' : 'ecom-lift'}`}
       initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
@@ -213,7 +213,7 @@ export default function DocCard({
         </div>
       </div>
 
-      {note && <p className="mt-2 text-sm org-burgundy-text">{note}</p>}
+      {note && <p className="mt-2 text-sm org-accent-text">{note}</p>}
 
       {settled && doc?.analysis && doc.analysis.checks.length > 0 && (
         <ul className="mt-3 space-y-1.5" aria-label={t('business.docCard.checksAria')}>
@@ -236,7 +236,7 @@ export default function DocCard({
       {stalled && doc?.analysisStatus === 'pending' && <p className="mt-2 text-xs text-foreground-muted">{t('business.docCard.slow')}</p>}
 
       {doc?.status === 'rejected' && (
-        <div className={`${noteBox} org-rose org-burgundy-text`}>
+        <div className={`${noteBox} org-blush org-accent-text`}>
           <span className="font-semibold">{t('business.docCard.whyRejected')} </span>
           {doc.reviewNote || t('business.docCard.uploadClear')}
         </div>

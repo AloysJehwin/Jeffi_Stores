@@ -14,7 +14,7 @@ function Lane({ from, at, warehouse, customer }: { from: number; at: number; war
   const reduce = useReducedMotion()
   const place = (v: number) => ({ left: `${v * 100}%` })
   return (
-    <div className="mb-3 rounded-3xl org-sand px-3 py-3">
+    <div className="mb-3 rounded-2xl org-mist px-3 py-3">
       <div aria-hidden className="relative mx-5 h-10">
         <span className="absolute inset-x-0 top-1/2 border-t-2 border-dashed border-border-secondary" />
         <motion.span className="absolute top-0 -ms-5 block h-10 w-10" initial={reduce ? false : place(from)} animate={place(at)} transition={{ duration: reduce ? 0 : 0.8, ease: EASE }}>
@@ -22,8 +22,8 @@ function Lane({ from, at, warehouse, customer }: { from: number; at: number; war
         </motion.span>
       </div>
       <div className="mt-1 flex justify-between gap-3 text-[11px] font-semibold text-foreground-secondary">
-        <span className="flex min-w-0 items-center gap-1" title={warehouse}><Warehouse className="h-3.5 w-3.5 shrink-0 org-burgundy-text" /><span className="truncate">{warehouse}</span></span>
-        <span className="flex min-w-0 items-center gap-1" title={customer}><UserRound className="h-3.5 w-3.5 shrink-0 org-burgundy-text" /><span className="truncate">{customer}</span></span>
+        <span className="flex min-w-0 items-center gap-1" title={warehouse}><Warehouse className="h-3.5 w-3.5 shrink-0 org-accent-text" /><span className="truncate">{warehouse}</span></span>
+        <span className="flex min-w-0 items-center gap-1" title={customer}><UserRound className="h-3.5 w-3.5 shrink-0 org-accent-text" /><span className="truncate">{customer}</span></span>
       </div>
     </div>
   )

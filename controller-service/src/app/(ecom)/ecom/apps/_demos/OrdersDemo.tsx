@@ -16,7 +16,7 @@ function Rail({ at, labels, title }: { at: number; labels: string[]; title: stri
       </div>
       <div className="mt-2 flex gap-1">
         {labels.map((label, i) => (
-          <span key={i} className="h-1.5 flex-1 overflow-hidden rounded-full org-sand">
+          <span key={i} className="h-1.5 flex-1 overflow-hidden rounded-full org-mist">
             <Thread to={i <= at ? 1 : 0} delay={i * 0.08} className="h-full" />
           </span>
         ))}
@@ -105,8 +105,8 @@ export default function OrdersDemo() {
           {step === 'ship' && (
             <>
               <Rail at={beat >= 2 ? 3 : 2} labels={labels} title={title} />
-              <div className="mb-3 rounded-2xl org-sand p-3">
-                <p className="text-[11px] uppercase tracking-widest text-foreground-muted">{t('apps.demos.motionA.courier')} · AWB</p>
+              <div className="mb-3 rounded-2xl org-mist p-3">
+                <p className="text-[11px] text-foreground-muted">{t('apps.demos.motionA.courier')} · AWB</p>
                 <p className="mt-1 font-display text-2xl font-black tabular-nums text-foreground"><Typed text="1349 2211 0087" run={beat >= 1} ms={50} /></p>
               </div>
               <Timeline items={shipping} done={Math.max(0, beat - 1)} />
@@ -118,7 +118,7 @@ export default function OrdersDemo() {
               <Rail at={4} labels={labels} title={title} />
               <div className="flex flex-col items-center pt-2 text-center">
                 <Stamp when={beat >= 1}>
-                  <span className="grid h-20 w-20 place-items-center rounded-full org-sage"><Home className="h-9 w-9 org-sage-text" /></span>
+                  <span className="grid h-20 w-20 place-items-center rounded-full org-mint"><Home className="h-9 w-9 org-mint-text" /></span>
                 </Stamp>
                 <h3 className="mt-4 font-display text-2xl font-black text-foreground">{t('apps.demos.orders.deliveredIn', { count: 2 })}</h3>
                 <Show when={beat >= 2}><p className="mt-2 max-w-xs text-sm text-foreground-secondary">{t('apps.demos.orders.signedAt', { address: '14 Kasturba Road' })}</p></Show>

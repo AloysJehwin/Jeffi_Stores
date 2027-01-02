@@ -48,17 +48,17 @@ import {
   rupees,
 } from './AdminViews'
 
-const PANEL = 'bg-surface-elevated rounded-xl border border-border-default'
+const PANEL = 'bg-surface-elevated rounded-xl'
 const BTN =
   'inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-control md:min-h-0 rounded-xl text-sm font-semibold text-white ecom-accent-bg disabled:opacity-40 disabled:cursor-not-allowed'
-const statusPill = (s: string) => STATUS_CLASSES[s] ?? 'org-rose org-burgundy-text'
+const statusPill = (s: string) => STATUS_CLASSES[s] ?? 'org-blush org-accent-text'
 const resolveOrder = (world: World): Order | null => world.order ?? world.orders[0] ?? null
 
 const HEALTH: Record<string, { tier: string; tone: string }> = {
-  VIP: { tier: 'healthy', tone: 'org-sage org-sage-text' },
-  Loyal: { tier: 'healthy', tone: 'org-sage org-sage-text' },
-  Repeat: { tier: 'at_risk', tone: 'org-rose org-burgundy-text' },
-  New: { tier: 'at_risk', tone: 'org-rose org-burgundy-text' },
+  VIP: { tier: 'healthy', tone: 'org-mint org-mint-text' },
+  Loyal: { tier: 'healthy', tone: 'org-mint org-mint-text' },
+  Repeat: { tier: 'at_risk', tone: 'org-blush org-accent-text' },
+  New: { tier: 'at_risk', tone: 'org-blush org-accent-text' },
 }
 const SHIP_STAGE: Record<string, string> = {
   pending: 'created',
@@ -154,9 +154,9 @@ function DashboardView({ reducedMotion }: { reducedMotion: boolean }) {
     { label: t('demo.dashboard.grossMargin'), node: '38%' },
   ]
   const attention = [
-    { label: t('demo.dashboard.pendingOver24h', { count: 1 }), tone: 'org-rose org-burgundy-text' },
-    { label: t('demo.dashboard.lowStock', { count: lowStock }), tone: 'bg-[var(--org-rose-deep)] text-[var(--org-burgundy-deep)]' },
-    { label: t('demo.dashboard.openReturn', { count: 1 }), tone: 'org-sand org-burgundy-text' },
+    { label: t('demo.dashboard.pendingOver24h', { count: 1 }), tone: 'org-blush org-accent-text' },
+    { label: t('demo.dashboard.lowStock', { count: lowStock }), tone: 'bg-[var(--org-blush-deep)] text-[var(--org-accent-deep)]' },
+    { label: t('demo.dashboard.openReturn', { count: 1 }), tone: 'org-mist org-accent-text' },
   ]
   return (
     <div className="h-full min-h-0 flex flex-col gap-2 sm:gap-3">
@@ -164,7 +164,7 @@ function DashboardView({ reducedMotion }: { reducedMotion: boolean }) {
         {cards.map(c => (
           <div
             key={c.label}
-            className="bg-surface-secondary rounded-xl border border-border-default p-2 sm:p-2.5 min-w-0 last:col-span-2 sm:last:col-span-1"
+            className="bg-surface-secondary rounded-xl p-2 sm:p-2.5 min-w-0 last:col-span-2 sm:last:col-span-1"
           >
             <p className="text-[11px] text-foreground-secondary">{c.label}</p>
             <p className="text-sm sm:text-base font-bold text-foreground mt-0.5 sm:mt-1 tabular-nums">{c.node}</p>
@@ -332,7 +332,7 @@ function DocsView() {
           </ul>
           <table className="hidden sm:table w-full text-sm">
             <thead>
-              <tr className="text-[11px] text-foreground-secondary uppercase tracking-wider border-b border-border-default">
+              <tr className="text-[11px] text-foreground-secondary border-b border-border-default">
                 <th className="text-start font-semibold py-1.5">{t('demo.cols.product')}</th>
                 {/* i18n-ignore: tax code */}
                 <th className="text-start font-semibold py-1.5">HSN/SAC</th>
@@ -363,11 +363,11 @@ function DocsView() {
           <div className="flex items-center gap-2 min-w-0">
             <Printer className="w-4 h-4 ecom-accent-text shrink-0" />
             <div className="min-w-0">
-              <p className="text-xs text-foreground-muted uppercase tracking-wider">{t('demo.docs.shippingLabel')}</p>
+              <p className="text-xs text-foreground-muted">{t('demo.docs.shippingLabel')}</p>
               <p className="text-sm font-semibold text-foreground">{t('demo.docs.to', { customer: order.customer })}</p>
             </div>
           </div>
-          <span className="rounded-lg border border-border-default px-2 py-1 font-mono text-[11px] font-semibold text-foreground">
+          <span className="rounded-lg bg-surface-elevated px-2 py-1 font-mono text-[11px] font-semibold text-foreground">
             AWB {order.awb}
           </span>
         </div>
@@ -397,7 +397,7 @@ function CampaignView() {
           <Kv label={t('demo.cols.status')} value={sent ? t('demo.campaign.active') : t('demo.campaign.paused')} />
         </div>
         {sent ? (
-          <div className="rounded-xl border border-border-default p-3">
+          <div className="rounded-xl bg-surface-elevated p-3">
             <p className="text-sm font-semibold text-foreground">{t('demo.campaign.sent')}</p>
             <div className="grid grid-cols-3 gap-3 mt-2 text-center">
               <Stat value={formatNumber(CAMPAIGN.reach)} label={t('demo.campaign.reach')} />
@@ -435,7 +435,7 @@ function CouponView() {
         </div>
         <Kv label={t('demo.coupon.minCart')} value={rupees(COUPON.minCart)} />
         {created ? (
-          <div className="rounded-xl border border-border-default p-3">
+          <div className="rounded-xl bg-surface-elevated p-3">
             <div className="flex items-center justify-between">
               <p className="text-sm font-semibold text-foreground">{t('demo.coupon.live', { code: COUPON.code })}</p>
               <p className="text-xs text-foreground-muted tabular-nums">
@@ -501,7 +501,7 @@ function CrmView() {
               head: t('demo.cols.segment'),
               align: 'right',
               cell: c => (
-                <span className="px-2 py-0.5 text-xs font-semibold rounded-full org-sand org-burgundy-text">
+                <span className="px-2 py-0.5 text-xs font-semibold rounded-full org-mist org-accent-text">
                   {/* i18n-keys: controller.ecom.demo.segment.* */}
                   {t(`demo.segment.${(c.tag as string).toLowerCase()}`)}
                 </span>
@@ -548,7 +548,7 @@ export default function AdminSurface() {
     >
       <div className="flex items-center justify-between gap-3 shrink-0 h-12">
         <div className="min-w-0">
-          <p className="text-xs text-foreground-muted uppercase tracking-widest">{t('demo.admin.storeAdmin')}</p>
+          <p className="text-xs text-foreground-muted">{t('demo.admin.storeAdmin')}</p>
           {/* i18n-keys: controller.ecom.demo.tabs.* */}
           <h3 className="text-base font-bold text-foreground mt-0.5 truncate">{t(`demo.tabs.${active.focus}`)}</h3>
         </div>

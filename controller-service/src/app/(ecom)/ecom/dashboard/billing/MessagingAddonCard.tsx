@@ -66,9 +66,9 @@ export default function MessagingAddonCard({ initial, tenantSlug }: { initial: M
     }
   }
 
-  const btn = 'ecom-focus inline-block max-md:inline-flex max-md:items-center max-md:justify-center max-w-full shrink-0 text-center px-4 py-2 max-md:py-1.5 max-md:min-h-control rounded-xl max-md:rounded-full text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
-  const primary = `${btn} border border-transparent ecom-accent-bg ecom-sheen`
-  const ghost = `${btn} border border-border-default text-foreground hover:bg-surface-secondary`
+  const btn = 'ecom-focus inline-block max-md:inline-flex max-md:items-center max-md:justify-center max-w-full shrink-0 text-center px-4 py-2 max-md:py-1.5 max-md:min-h-control rounded-full text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+  const primary = `${btn} border border-transparent ecom-accent-bg`
+  const ghost = `${btn} org-mist org-mist-hover text-foreground`
 
   const removeControl = confirming ? (
     <div className="flex flex-wrap items-center gap-3">
@@ -148,7 +148,7 @@ export default function MessagingAddonCard({ initial, tenantSlug }: { initial: M
 
   return (
     <div data-card="" className={cardCls}>
-      <h2 className="text-base font-semibold text-foreground mb-4">{TIER_LABEL.both}</h2>
+      <h2 className="text-lg font-medium text-foreground mb-4">{TIER_LABEL.both}</h2>
       {s.lineStatus === 'awaiting_payment' ? (
         <div className="flex flex-wrap items-center gap-4">
           <div className="min-w-0 flex-1 basis-48">
@@ -182,7 +182,7 @@ export default function MessagingAddonCard({ initial, tenantSlug }: { initial: M
               const ok = s.entitlement[ch] === 'ok'
               return (
                 <li key={ch} className="flex flex-wrap items-center gap-x-2 text-sm">
-                  <span className={`inline-block h-2 w-2 shrink-0 rounded-full ${ok ? 'bg-[var(--org-sage-deep)]' : 'bg-[var(--org-gold)]'}`} aria-hidden />
+                  <span className={`inline-block h-2 w-2 shrink-0 rounded-full ${ok ? 'bg-[var(--org-mint-deep)]' : 'bg-[var(--org-coral)]'}`} aria-hidden />
                   <span className="font-medium text-foreground">{CHANNEL_LABEL[ch]}</span>
                   <span className="text-foreground-muted">{ok ? t('billing.sms.numberAssigned') : t('billing.sms.waitingNumber')}</span>
                 </li>

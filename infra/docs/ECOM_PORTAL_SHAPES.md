@@ -1,9 +1,24 @@
 # Owner portal shapes
 
 How the owner portal (`controller-service/src/app/(ecom)/ecom`) draws its surfaces, so the same thing looks the same on
-every page. Colours, fonts, the sand, rose and sage tints and the gold thread are the theme and stay as they are; this is
-about corners, frames, space, type sizes, decoration, and the empty and loading states. Below 768 px
-[`MOBILE_UI.md`](MOBILE_UI.md) applies as well.
+every page. Below 768 px [`MOBILE_UI.md`](MOBILE_UI.md) applies as well.
+
+## The look: "Slash"
+
+- **Ground:** a pale lavender page (`bg-surface`) with one soft coral glow in the bottom corner (`.ecom-page`, on the
+  layout only). Cards are paler (`bg-surface-elevated`) and have **no frame and no shadow**: the step in tone is the edge.
+  Wells inside a card go back to `bg-surface`. Only what floats (menus, dialogs, pop-ups) has a shadow.
+- **One family,** the slab serif Aleo (`--font-ecom`), for everything; scripts it lacks use the reader's script font.
+  Titles are larger and closer set, never heavier (`font-display font-black` is weight 500 here, `font-semibold` 550).
+- **The mark "/"** (`Slash` in `_ui`, not read aloud) stands before a page title, a section title and the menu entry you
+  are at. Not on card titles, not in tables.
+- **Ink** (`ecom-accent-bg`, `--org-action`) for what you press: pill buttons and round icon buttons. **Orchid**
+  (`org-accent-*`) only for chosen, added, current and links; coral, mint and amber only as tints that mean a state.
+- **The menu** is words without icons; the entry you are at is larger.
+- **The focal card** of a page (`org-glow`: the overview's wallet, a balance, a plan) is a pale card with the glow in its
+  corner. One per page. The one dark surface is `org-band` (code samples, the plan to pick).
+- No small capitals, no threads or rules under titles, no gradients on buttons, no icon before every line.
+- Things we sell are drawn (`_ui/art.tsx`): flat shapes in the page's own colours.
 
 Two kinds of page:
 
@@ -21,18 +36,16 @@ Two kinds of page:
 | Inside a surface: wells, choice cards, previews, pictures, fields | `rounded-xl` |
 | Small marks inside: icon squares and thumbnails up to 40 px | `rounded-lg` |
 | Hairlines: progress tracks, skeleton lines, code, a text link's focus ring | `rounded` |
-| Public pages only: large feature panels (plan cards, sand panels, film frames) | `rounded-3xl` |
 
-No other corner: no `rounded-[2rem]` or other bracket values, no `rounded-md` or `rounded-sm`, no `rounded-3xl` on a
-work page. Drawn art keeps its own: blob shapes, and devices drawn in code (a phone, a browser window).
+No other corner: no `rounded-3xl`, no bracket values, no `rounded-md` or `rounded-sm`. Drawn art keeps its own: blob shapes, and devices drawn in code (a phone, a browser window).
 
 ## Surfaces
 
 - **One card.** `Card` in `dashboard/_components/Card.tsx`; a frame built by hand uses `cardCls` from
   `dashboard/_components/surface.ts`. A tile with one figure is a `StatTile` (`tileCls`).
 - **No card in a card.** Inside a card, group with space, a line (`border-t border-border-default pt-4`) or a well
-  (`wellCls`: a tint, no border). A choice card the owner picks keeps its border: it is a control.
-- **Card title**: `cardTitleCls`, 16 px semibold in the text colour, in sentence case. Labels over figures and columns
+  (`wellCls`: a tint, no border). A choice card the owner picks shows its choice with an ink outline and an orchid check.
+- **Card title**: `cardTitleCls`, 18 px in the text colour, in sentence case. Labels over figures and columns
   use `labelCls`. No small capitals with wide letter spacing on a work page: they pull Indian scripts apart and read
   slower.
 
@@ -40,7 +53,7 @@ work page. Drawn art keeps its own: blob shapes, and devices drawn in code (a ph
 
 | Between | Desktop | Phone |
 | --- | --- | --- |
-| Page header and content | 32 (`mb-8`) | 24 |
+| Page header and content | 36 (`mb-9`) | 24 |
 | Sections and cards of a page | 24 (`space-y-6`) | 16 |
 | Cards in a grid | 16 (`gap-4`) | 16 |
 | Figure tiles in a grid | 12 (`gap-3`) | 12 |
@@ -52,10 +65,10 @@ work page. Drawn art keeps its own: blob shapes, and devices drawn in code (a ph
 
 | Role | Class |
 | --- | --- |
-| Page title | `font-display text-2xl sm:text-3xl font-black` |
-| Card and section title | `text-base font-semibold text-foreground` |
+| Page title | `font-display text-[1.75rem] sm:text-5xl font-black`, with the mark |
+| Card title | `text-lg font-medium text-foreground` |
 | Body | `text-sm`; secondary lines `text-foreground-secondary` |
-| Labels, hints, dates | `text-xs text-foreground-muted`, sentence case |
+| Labels | `text-sm text-foreground-muted`, sentence case; hints and dates may be `text-xs` |
 | Figures | `font-display font-black tabular-nums` |
 
 Nothing under 11 px. Public pages keep their display sizes.
@@ -63,12 +76,12 @@ Nothing under 11 px. Public pages keep their display sizes.
 ## Page header
 
 `PageHeader`: the way back (`Overview / Finance`, a link), the title, one line on what the page is for, the page's
-actions at the end of the line, the gold thread under it. The way back is drawn only when it leads somewhere; a label
+actions at the end of the line. The way back is drawn only when it leads somewhere; a label
 above a title that only names the page again is not drawn.
 
 ## Empty and loading
 
-- Empty: `EmptyState` says what is missing, why, and the one next step, with the page's icon on a sand disc. Inside a
+- Empty: `EmptyState` says what is missing, why, and the one next step, with the page's icon on a pale disc. Inside a
   card it is `bare`.
 - Loading: every dashboard page that reads data on the server has a `loading.tsx` built from `Skeleton.tsx`, with the
   page's real header and card titles; only the data shimmers. No spinner for a page.
@@ -79,8 +92,8 @@ above a title that only names the page again is not drawn.
   `CountUp` draw at once; other motion keeps only its fade) and marks the frame `ecom-calm`, which turns off CSS rises.
   Nothing floats or rises. Hover and press feedback stay, under 250 ms.
 - Public pages and the wizard: things may rise into view once. `prefers-reduced-motion` turns all of it off.
-- Kept everywhere: the gold thread under a page title and on the accent tile, tints that mean a state (paid, waiting,
-  failed). Not in the dashboard: floating beads, dashed orbits, gradient fills, glow shadows.
+- Kept everywhere: tints that mean a state (paid, waiting, failed). Nowhere: floating beads, dashed orbits, gradient
+  fills, glow shadows.
 
 ## Words
 

@@ -48,7 +48,7 @@ export function IndiaBadge({ className = '' }: { className?: string }) {
   const abroad = useVisitorAbroad()
   if (!abroad) return null
   return (
-    <span title={t('tools.indiaBadgeHint')} className={`inline-flex items-center rounded-full org-gold-soft px-2.5 py-0.5 text-xs font-bold text-foreground ${className}`}>
+    <span title={t('tools.indiaBadgeHint')} className={`inline-flex items-center rounded-full org-mist px-2.5 py-0.5 text-xs font-bold text-foreground ${className}`}>
       {t('tools.indiaBadge')}
     </span>
   )

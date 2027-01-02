@@ -25,7 +25,7 @@ export default async function AppsIndexPage() {
     { value: APP_GROUPS.length, label: t('apps.index.statAreas') },
   ]
   return (
-    <div className="bg-surface text-foreground">
+    <div className="text-foreground">
       <section className="relative overflow-hidden">
         <div className="relative grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] items-center gap-10 px-4 sm:px-6 lg:px-12 pt-10 pb-10 sm:pt-20 sm:pb-16">
           <Reveal className="min-w-0">
@@ -38,12 +38,12 @@ export default async function AppsIndexPage() {
               {counts.map(c => (
                 <div key={c.label} className="flex min-w-0 flex-col-reverse break-words">
                   <dt className="text-sm text-foreground-secondary">{c.label}</dt>
-                  <dd className="font-display font-black text-4xl sm:text-5xl org-burgundy-text"><CountUp value={c.value} /></dd>
+                  <dd className="font-display font-black text-4xl sm:text-5xl text-foreground"><CountUp value={c.value} /></dd>
                 </div>
               ))}
             </dl>
             <div className="mt-7 sm:mt-9 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:gap-6">
-              <Pill href="/signup" className="ecom-sheen min-h-12 w-full sm:w-auto px-8 text-base">{t('apps.startStore')}</Pill>
+              <Pill href="/signup" className=" min-h-12 w-full sm:w-auto px-8 text-base">{t('apps.startStore')}</Pill>
               <Pill tone="ghost" href="/pricing" className="min-h-12 text-base">{t('apps.comparePlans')}</Pill>
             </div>
             <p className="mt-3 text-sm text-foreground-muted">{plansLine(t, fromInr)}</p>

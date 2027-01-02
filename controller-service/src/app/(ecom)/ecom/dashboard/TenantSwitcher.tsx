@@ -54,9 +54,9 @@ export default function TenantSwitcher({ items, value, disabled, onChange }: { i
         onClick={() => setOpen(o => !o)}
         onKeyDown={onKey}
         title={current.display_name}
-        className="org-square w-full flex items-center gap-3 rounded-xl border border-border-default bg-surface-elevated ps-3 pe-3 py-2.5 max-md:min-h-control text-start text-sm font-semibold text-foreground transition-colors enabled:hover:border-[var(--org-gold)] disabled:opacity-100"
+        className="org-square w-full flex items-center gap-3 rounded-xl bg-surface-elevated ps-3 pe-3 py-2.5 max-md:min-h-control text-start text-sm font-semibold text-foreground transition-colors enabled:hover:border-[var(--org-coral)] disabled:opacity-100"
       >
-        <span className="inline-flex shrink-0 items-center justify-center w-7 h-7 rounded-lg org-rose org-burgundy-text text-[13px] font-display font-black uppercase">{current.display_name.slice(0, 1)}</span>
+        <span className="inline-flex shrink-0 items-center justify-center w-7 h-7 rounded-lg org-blush org-accent-text text-[13px] font-display font-black uppercase">{current.display_name.slice(0, 1)}</span>
         <span className="flex-1 min-w-0">
           <span className="block truncate">{current.display_name}</span>
           <span className="block truncate text-[11px] font-normal text-foreground-muted">{label(current)}</span>
@@ -74,7 +74,7 @@ export default function TenantSwitcher({ items, value, disabled, onChange }: { i
           exit={{ opacity: 0, y: -6, scale: 0.98 }}
           transition={{ duration: reduce ? 0 : 0.18 }}
           style={{ transformOrigin: 'top' }}
-          className="max-h-[min(55vh,22rem)] w-full overflow-y-auto overscroll-contain rounded-xl border border-border-default bg-surface-elevated p-1 shadow-xl"
+          className="max-h-[min(55vh,22rem)] w-full overflow-y-auto overscroll-contain rounded-xl bg-surface-elevated p-1 shadow-xl"
         >
           {items.map((w, i) => {
             const active = w.slug === value
@@ -86,14 +86,14 @@ export default function TenantSwitcher({ items, value, disabled, onChange }: { i
                 onMouseEnter={() => setHi(i)}
                 onClick={() => pick(w.slug)}
                 title={w.display_name}
-                className={`flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 max-lg:min-h-11 text-sm transition-colors ${i === hi ? 'org-sand' : ''}`}
+                className={`flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 max-lg:min-h-11 text-sm transition-colors ${i === hi ? 'org-mist' : ''}`}
               >
-                <span className="inline-flex shrink-0 items-center justify-center w-7 h-7 rounded-lg org-rose org-burgundy-text text-[13px] font-display font-black uppercase">{w.display_name.slice(0, 1)}</span>
+                <span className="inline-flex shrink-0 items-center justify-center w-7 h-7 rounded-lg org-blush org-accent-text text-[13px] font-display font-black uppercase">{w.display_name.slice(0, 1)}</span>
                 <span className="flex-1 min-w-0">
                   <span className={`block truncate ${active ? 'font-semibold' : ''}`}>{w.display_name}</span>
                   <span className="block truncate text-[11px] text-foreground-muted">{label(w)}</span>
                 </span>
-                {active && <Check className="w-4 h-4 shrink-0 org-brown" />}
+                {active && <Check className="w-4 h-4 shrink-0 org-ink-soft" />}
               </li>
             )
           })}

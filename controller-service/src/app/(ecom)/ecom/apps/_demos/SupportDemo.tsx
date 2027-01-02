@@ -32,7 +32,7 @@ export default function SupportDemo() {
         <>
           <Rise show={b >= 1} y={-8} className="flex flex-wrap gap-1.5">
             {filters.map((f, i) => (
-              <span key={f} className={clsx('max-w-full truncate rounded-full px-3 py-1 text-xs font-medium', i === 0 ? 'org-burgundy-bg' : 'bg-surface-elevated text-foreground-secondary')}>{f}</span>
+              <span key={f} className={clsx('max-w-full truncate rounded-full px-3 py-1 text-xs font-medium', i === 0 ? 'org-ink-bg' : 'bg-surface-elevated text-foreground-secondary')}>{f}</span>
             ))}
           </Rise>
           {chats.map((c, i) => (
@@ -51,7 +51,7 @@ export default function SupportDemo() {
       {film.step === 'assistant' && (
         <>
           <Rise show={b >= 1} x={-24} y={0} className="max-w-[85%] self-start rounded-2xl rounded-es-sm p-3 text-sm bg-surface-elevated">{t('apps.demos.support.askWhere', { id: '#1043' })}</Rise>
-          <Rise show={b >= 2} x={24} y={0} className="max-w-[85%] self-end rounded-2xl rounded-ee-sm p-3 text-sm org-rose">
+          <Rise show={b >= 2} x={24} y={0} className="max-w-[85%] self-end rounded-2xl rounded-ee-sm p-3 text-sm org-blush">
             <p className="mb-0.5 text-[11px] font-semibold ecom-accent-text">{t('apps.demos.support.assistantAuto')}</p>
             {t('apps.demos.support.assistantAnswer')}
           </Rise>
@@ -71,7 +71,7 @@ export default function SupportDemo() {
           <Rise show={b >= 4}>
             <p className="mb-1 text-[11px] text-foreground-muted">{t('apps.demos.support.quickReplies')}</p>
             <div className="flex flex-wrap gap-1.5">
-              {quick.map(q => <span key={q} className="rounded-full px-2.5 py-1 text-xs font-semibold org-gold-soft">{q}</span>)}
+              {quick.map(q => <span key={q} className="rounded-full px-2.5 py-1 text-xs font-semibold org-amber-soft">{q}</span>)}
             </div>
           </Rise>
         </>
@@ -84,7 +84,7 @@ export default function SupportDemo() {
             <p className="text-sm font-semibold">Ananya Iyer</p>
             <p className="flex items-center justify-between gap-3 text-sm"><span>{t('apps.words.orderRef', { id: '#1043' })}</span><Chip side tone="ok">{t('apps.words.shipped')}</Chip></p>
           </Rise>
-          <Rise show={b >= 2} className="flex items-start gap-2 rounded-2xl p-3 text-sm org-gold-soft">
+          <Rise show={b >= 2} className="flex items-start gap-2 rounded-2xl p-3 text-sm org-amber-soft">
             <StickyNote aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
             <span className="min-w-0 break-words">{t('apps.demos.support.noteText')}</span>
           </Rise>

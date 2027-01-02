@@ -22,9 +22,9 @@ export async function generateMetadata() {
 
 // i18n-keys: controller.ecom.payouts.status.*
 const STATUS: Record<string, { key: string; color: string; dot: string }> = {
-  created: { key: 'payouts.status.created', color: 'org-gold-soft org-gold-text', dot: 'bg-[var(--org-gold)]' },
-  processed: { key: 'payouts.status.processed', color: 'org-sage org-sage-text', dot: 'bg-[var(--org-sage-deep)]' },
-  failed: { key: 'payouts.status.failed', color: 'org-rose org-burgundy-text', dot: 'bg-[var(--org-burgundy)]' },
+  created: { key: 'payouts.status.created', color: 'org-amber-soft org-amber-text', dot: 'bg-[var(--org-coral)]' },
+  processed: { key: 'payouts.status.processed', color: 'org-mint org-mint-text', dot: 'bg-[var(--org-mint-deep)]' },
+  failed: { key: 'payouts.status.failed', color: 'org-blush org-accent-text', dot: 'bg-[var(--org-accent)]' },
 }
 const STEPS = ['sale', 'split', 'bank'] as const
 
@@ -100,7 +100,7 @@ export default async function PayoutsPage() {
                 const status = p.status ? STATUS[p.status] : undefined
                 return {
                   key: p.id,
-                  dot: status?.dot ?? 'bg-[var(--org-gold)]',
+                  dot: status?.dot ?? 'bg-[var(--org-coral)]',
                   body: (
                     <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
                       <div className="min-w-0">
@@ -108,9 +108,9 @@ export default async function PayoutsPage() {
                         <p className="mt-0.5 break-all text-xs text-foreground-muted">{t('payouts.col.utr')}: <span className="font-mono">{p.utr || '-'}</span></p>
                       </div>
                       <div className="ms-auto text-end">
-                        <p className="font-display text-lg font-black tabular-nums org-sage-text">{fmt(Number(p.amount))}</p>
+                        <p className="font-display text-lg font-black tabular-nums text-foreground">{fmt(Number(p.amount))}</p>
                         <p className="text-xs tabular-nums text-foreground-muted">{t('payouts.col.fees')}: {fmt(Number(p.fees))}</p>
-                        {p.status && <span className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${status?.color ?? 'org-sand text-foreground-secondary'}`}>{status ? t(status.key) : p.status}</span>}
+                        {p.status && <span className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${status?.color ?? 'org-mist text-foreground-secondary'}`}>{status ? t(status.key) : p.status}</span>}
                       </div>
                     </div>
                   ),
@@ -124,8 +124,8 @@ export default async function PayoutsPage() {
             <ol className="grid gap-3 sm:grid-cols-3">
               {/* i18n-keys: controller.ecom.payouts.how.* */}
               {STEPS.map((step, i) => (
-                <Rise as="li" key={step} i={i * 3} listCard className="min-w-0 break-words rounded-2xl max-md:rounded-xl org-sand p-4">
-                  <span aria-hidden className="org-burgundy-bg flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold">{i + 1}</span>
+                <Rise as="li" key={step} i={i * 3} listCard className="min-w-0 break-words rounded-2xl max-md:rounded-xl org-mist p-4">
+                  <span aria-hidden className="org-accent-bg flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold">{i + 1}</span>
                   <p className="mt-3 text-sm font-semibold text-foreground">{t(`payouts.how.${step}Title`)}</p>
                   <p className="mt-1 text-xs text-foreground-secondary">{t(`payouts.how.${step}`)}</p>
                 </Rise>

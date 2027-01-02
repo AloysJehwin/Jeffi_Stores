@@ -18,7 +18,7 @@ export default function PurchaseOrdersDemo() {
   const mug = item('mugSet')
   const orders: { id: string; supplier: string; tone: Tone; status: string; sub: string }[] = [
     { id: 'PO-0031', supplier: 'Kiln & Co.', tone: 'warn', status: t('apps.demos.purchaseOrders.sent'), sub: t('apps.demos.purchaseOrders.daysLate', { count: 2 }) },
-    { id: 'PO-0030', supplier: 'Loomwell', tone: 'rose', status: t('apps.demos.purchaseOrders.partial'), sub: t('apps.demos.purchaseOrders.pctReceived', { pct: 60 }) },
+    { id: 'PO-0030', supplier: 'Loomwell', tone: 'blush', status: t('apps.demos.purchaseOrders.partial'), sub: t('apps.demos.purchaseOrders.pctReceived', { pct: 60 }) },
     { id: 'PO-0029', supplier: 'Halo Audio', tone: 'ok', status: t('apps.demos.purchaseOrders.received'), sub: rs(48200) },
   ]
   return (
@@ -64,7 +64,7 @@ export default function PurchaseOrdersDemo() {
                   </Show>
                 ))}
               </div>
-              <Show when={beat >= 4} className="mt-3"><Chip tone="rose">{t('apps.demos.purchaseOrders.overdue', { count: 1 })}</Chip></Show>
+              <Show when={beat >= 4} className="mt-3"><Chip tone="blush">{t('apps.demos.purchaseOrders.overdue', { count: 1 })}</Chip></Show>
             </>
           )}
 

@@ -91,7 +91,7 @@ export default function GoogleButton({
       <button
         onClick={() => start()}
         disabled={busy || leaving}
-        className="org-sand org-sand-hover w-full inline-flex items-center justify-center gap-2 rounded-full py-3 max-md:min-h-control max-md:py-1.5 text-sm font-semibold text-foreground transition-colors disabled:opacity-50"
+        className="org-mist org-mist-hover w-full inline-flex items-center justify-center gap-2 rounded-full py-3 max-md:min-h-control max-md:py-1.5 text-sm font-semibold text-foreground transition-colors disabled:opacity-50"
       >
         {busy || leaving ? (
           <Spinner />

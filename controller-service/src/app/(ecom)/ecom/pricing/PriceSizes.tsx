@@ -5,6 +5,7 @@ import { Reveal } from '../_ui/motion'
 import { presetLabel } from '../_compute/labels'
 import type { PresetKey } from '@/lib/compute/spec'
 import { bookAmount, bookMoney, type PlanPriceBook, type PriceInterval } from '@controller/lib/region/plan-price-book'
+import { Slash } from '../_ui'
 
 const ORDER: PresetKey[] = ['shared', 'basic', 'small', 'medium', 'large', 'xlarge']
 
@@ -34,7 +35,7 @@ export default function PriceSizes({ book, interval }: { book: PlanPriceBook; in
   return (
     <section className="mt-12 sm:mt-16" aria-labelledby="price-sizes">
       <Reveal>
-        <h2 id="price-sizes" className="font-display text-2xl font-black sm:text-3xl">{t('pricing.book.sizesTitle')}</h2>
+        <h2 id="price-sizes" className="font-display text-2xl font-black sm:text-3xl"><Slash />{t('pricing.book.sizesTitle')}</h2>
         <p className="mt-2 max-w-2xl text-sm text-foreground-secondary">
           {book.tax.shown ? t('pricing.book.sizesIntroTax', { tax: book.tax.name ?? '' }) : t('pricing.book.sizesIntro')}
         </p>
@@ -56,13 +57,13 @@ export default function PriceSizes({ book, interval }: { book: PlanPriceBook; in
         </ul>
       </div>
 
-      <div className="mt-6 hidden w-full rounded-3xl bg-surface-elevated md:block">
+      <div className="mt-6 hidden w-full rounded-2xl bg-surface-elevated md:block">
         <table className="w-full text-sm">
           <thead>
             <tr>
               <th className="rounded-ss-[2rem] bg-surface-secondary px-5 py-4 text-start font-semibold text-foreground">{t('pricing.book.sizeCol')}</th>
               {book.plans.map(p => (
-                <th key={p.slug} className="bg-surface-secondary px-4 py-4 text-center font-semibold text-foreground last:rounded-se-[2rem]">{p.name}</th>
+                <th key={p.slug} className="bg-surface-secondary px-4 py-4 text-center font-semibold text-foreground last:rounded-se-2xl">{p.name}</th>
               ))}
             </tr>
           </thead>

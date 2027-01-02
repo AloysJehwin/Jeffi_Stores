@@ -1,9 +1,9 @@
 import type { ShowcaseStatus } from '@/lib/showcase/types'
 
 const TONE: Record<ShowcaseStatus, string> = {
-  live: 'org-sage org-sage-text',
-  paused: 'org-peach text-foreground',
-  draft: 'org-sand text-foreground-secondary',
+  live: 'org-mint org-mint-text',
+  paused: 'org-blush text-foreground',
+  draft: 'org-mist text-foreground-secondary',
 }
 
 /** A site's status in a pill; a live one pulses. */

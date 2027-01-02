@@ -263,7 +263,7 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
     <div className="space-y-6 max-md:space-y-4">
       {/* A rejection's note stays on file; approved, it is settled. */}
       {kyb.reviewerNote && kyb.status !== 'approved' && (
-        <div className={`${noteCls} [overflow-wrap:anywhere] ${kyb.status === 'rejected' ? 'org-rose org-burgundy-text' : 'org-peach text-foreground'}`}>
+        <div className={`${noteCls} [overflow-wrap:anywhere] ${kyb.status === 'rejected' ? 'org-blush org-accent-text' : 'org-blush text-foreground'}`}>
           <span className="font-semibold">{t('business.reviewNote')} </span>
           <span className="whitespace-pre-line">{kyb.reviewerNote}</span>
         </div>
@@ -482,7 +482,7 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
                 {t('business.registration.intro')}
                 {!savedEntity && <> {t('business.registration.saveType')}</>}
               </p>
-              {regItem?.problem && (regItem.state === 'invalid' || regItem.state === 'rejected') && <p className="mt-1 text-sm org-burgundy-text [overflow-wrap:anywhere]">{regItem.problem}</p>}
+              {regItem?.problem && (regItem.state === 'invalid' || regItem.state === 'rejected') && <p className="mt-1 text-sm org-accent-text [overflow-wrap:anywhere]">{regItem.problem}</p>}
               <div className="mt-4 space-y-3">
                 {regCards}
                 {!regUsed && (

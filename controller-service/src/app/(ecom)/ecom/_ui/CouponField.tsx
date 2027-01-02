@@ -109,8 +109,8 @@ export default function CouponField({ from, kinds, onChange, className = '' }: {
       {here.length > 0 && (
         <ul className="mb-3 space-y-2">
           {here.map(c => (
-            <li key={c.claimId} className="flex items-start gap-2.5 rounded-2xl border border-dashed border-[var(--org-sage-deep)] px-3.5 py-2.5 text-sm">
-              <TicketPercent className="mt-0.5 h-4 w-4 shrink-0 text-[var(--org-sage-deep)]" aria-hidden />
+            <li key={c.claimId} className="flex items-start gap-2.5 rounded-2xl border border-dashed border-[var(--org-mint-deep)] px-3.5 py-2.5 text-sm">
+              <TicketPercent className="mt-0.5 h-4 w-4 shrink-0 text-[var(--org-mint-deep)]" aria-hidden />
               <span className="min-w-0 flex-1">
                 <bdi className="font-mono font-semibold text-foreground">{c.code}</bdi>
                 {c.gives.map((b, i) => (

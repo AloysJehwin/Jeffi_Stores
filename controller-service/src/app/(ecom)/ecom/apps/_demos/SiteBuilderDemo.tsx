@@ -8,7 +8,7 @@ import { CARD, Chip, Film, Press, Rise, Seal, Typed, useFilm } from './motion-b'
 
 function Toggle({ on }: { on: boolean }) {
   return (
-    <span aria-hidden className={clsx('relative h-5 w-9 shrink-0 rounded-full transition-colors duration-500', on ? 'org-burgundy-bg' : 'org-sand')}>
+    <span aria-hidden className={clsx('relative h-5 w-9 shrink-0 rounded-full transition-colors duration-500', on ? 'org-accent-bg' : 'org-mist')}>
       <span className={clsx('absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all duration-500', on ? 'start-[1.1rem]' : 'start-0.5')} />
     </span>
   )
@@ -35,7 +35,7 @@ export default function SiteBuilderDemo() {
         <>
           <div className="flex flex-wrap gap-1.5">
             {devices.map((d, i) => (
-              <span key={d} className={clsx('max-w-full truncate rounded-full px-3 py-1 text-xs font-medium', i === 0 ? 'org-burgundy-bg' : 'bg-surface-elevated text-foreground-secondary')}>{d}</span>
+              <span key={d} className={clsx('max-w-full truncate rounded-full px-3 py-1 text-xs font-medium', i === 0 ? 'org-ink-bg' : 'bg-surface-elevated text-foreground-secondary')}>{d}</span>
             ))}
           </div>
           {blocks.map((name, i) => (
@@ -56,11 +56,11 @@ export default function SiteBuilderDemo() {
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs text-foreground-muted">{t('apps.demos.siteBuilder.imageSide')}</span>
             {sides.map((s, i) => (
-              <span key={s} className={clsx('rounded-full px-3 py-1 text-xs font-medium transition-colors duration-500', i === 1 && b >= 2 ? 'org-burgundy-bg' : 'bg-surface-elevated text-foreground-secondary')}>{s}</span>
+              <span key={s} className={clsx('rounded-full px-3 py-1 text-xs font-medium transition-colors duration-500', i === 1 && b >= 2 ? 'org-ink-bg' : 'bg-surface-elevated text-foreground-secondary')}>{s}</span>
             ))}
           </div>
-          <Rise show={b >= 3} className="grid grid-cols-2 gap-3 rounded-2xl p-3 org-sand">
-            <span className={clsx('grid h-24 place-items-center rounded-xl org-rose', b >= 2 ? 'order-2' : 'order-1')}><ImageIcon aria-hidden className="h-8 w-8 ecom-accent-text" /></span>
+          <Rise show={b >= 3} className="grid grid-cols-2 gap-3 rounded-2xl p-3 org-mist">
+            <span className={clsx('grid h-24 place-items-center rounded-xl org-blush', b >= 2 ? 'order-2' : 'order-1')}><ImageIcon aria-hidden className="h-8 w-8 ecom-accent-text" /></span>
             <span className="order-1 min-w-0 self-center break-words font-display text-base font-black">{heading}</span>
           </Rise>
         </>

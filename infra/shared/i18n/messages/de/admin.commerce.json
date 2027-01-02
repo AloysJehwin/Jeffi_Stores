@@ -3233,6 +3233,37 @@
     }
   },
   "orders": {
+    "group": {
+      "shipThese": "Ihre Sendungen anlegen",
+      "shipDone": "{count, plural, =0 {Keine Sendung wurde angelegt.} one {{count} Sendung angelegt.} other {{count} Sendungen angelegt.}}",
+      "statusDone": "{count, plural, =0 {Keine Bestellung wurde geändert.} one {{count} Bestellung ist jetzt „{status}“.} other {{count} Bestellungen sind jetzt „{status}“.}}",
+      "notDone": "Nicht erledigt",
+      "notReached": "Vor dieser Bestellung angehalten",
+      "stop": "Anhalten",
+      "progress": "{done} von {count} erledigt",
+      "why": {
+        "batch": "Wählen Sie Chargen oder Seriennummern auf der Seite der Bestellung",
+        "payment": "Die Zahlung muss zuerst geklärt werden",
+        "shipped": "Hat schon eine Sendung",
+        "status": "Der Status passt nicht zu diesem Schritt",
+        "market": "Wird vom Marktplatz abgewickelt"
+      },
+      "leftOut": "Ausgelassen",
+      "shipCount": "{count, plural, one {{count} Sendung anlegen} other {{count} Sendungen anlegen}}",
+      "changeCount": "{count, plural, one {{count} Bestellung ändern} other {{count} Bestellungen ändern}}",
+      "shipNote": "Jede Bestellung wird nacheinander beim Versanddienst gebucht.",
+      "cancelNote": "Das lässt sich nicht rückgängig machen. Bezahlte Bestellungen müssen noch auf ihrer eigenen Seite erstattet werden.",
+      "codNote": "Nachnahme wird als kassiert vermerkt.",
+      "mailNote": "Kunden erhalten dieselben Nachrichten wie bei einer einzelnen Bestellung.",
+      "noNext": "Keine der markierten Bestellungen hat hier einen nächsten Schritt.",
+      "newStatus": "Neuer Status",
+      "option": "{status} ({count})",
+      "which": "Welche Bestellungen",
+      "shipTitle": "Sendungen für mehrere Bestellungen anlegen",
+      "statusTitle": "Status mehrerer Bestellungen ändern",
+      "createShipments": "Sendungen anlegen",
+      "changeStatus": "Status ändern"
+    },
     "status": {
       "pending": "Ausstehend",
       "confirmed": "Bestätigt",

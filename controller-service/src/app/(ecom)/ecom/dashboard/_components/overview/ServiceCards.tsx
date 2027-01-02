@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { FileText, Globe, MessageSquare, PanelsTopLeft, Store, Wallet, type LucideIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { hasService, type TenantRow } from '@/lib/tenant-registry'
@@ -8,7 +7,9 @@ import HostText from '../HostText'
 import { Money, fmtIn } from '../finance'
 import { CountUp, Stagger } from '../../../_ui/motion'
 import type { ShowcaseSummary, Usage } from './data'
+import type { ArtKind } from '../../../_ui/art'
 import ServiceTile from './ServiceTile'
+import { Slash } from '../../../_ui'
 
 // i18n-keys: controller.ecom.shared.serviceName.*
 // i18n-keys: controller.ecom.shared.serviceStatus.*
@@ -16,9 +17,9 @@ import ServiceTile from './ServiceTile'
 // i18n-keys: controller.ecom.overview.tenantStatus.*
 type Tone = 'live' | 'wait' | 'bad' | 'off'
 const TONE: Record<Tone, string> = {
-  live: 'org-sage org-sage-text',
-  wait: 'org-gold-soft org-gold-text',
-  bad: 'org-rose text-[var(--org-burgundy-deep)]',
+  live: 'org-mint org-mint-text',
+  wait: 'org-amber-soft org-amber-text',
+  bad: 'org-blush text-[var(--org-accent-deep)]',
   off: 'bg-surface-secondary text-foreground-muted',
 }
 const SERVICE_TONE: Record<ServiceState['status'], Tone> = { live: 'live', pending: 'wait', rejected: 'bad', off: 'off' }
@@ -26,7 +27,7 @@ const SERVICE_TONE: Record<ServiceState['status'], Tone> = { live: 'live', pendi
 interface ServiceCard {
   key: string
   name: string
-  icon: LucideIcon
+  art: ArtKind
   state?: { label: string; tone: Tone }
   value?: ReactNode
   detail?: ReactNode
@@ -58,7 +59,7 @@ export default function ServiceCards({ tenant, store, services, showcase, usage,
     ? {
         key: 'store',
         name: t('shared.serviceName.store'),
-        icon: Store,
+        art: 'store',
         state: store.live
           ? { label: t('shared.serviceStatus.live'), tone: 'live' }
           : store.building
@@ -71,7 +72,7 @@ export default function ServiceCards({ tenant, store, services, showcase, usage,
     : {
         key: 'store',
         name: t('shared.serviceName.store'),
-        icon: Store,
+        art: 'store',
         state: !tenant.store_request
           ? { label: t('shared.serviceStatus.off'), tone: 'off' }
           : tenant.store_request === 'provisioning'
@@ -85,7 +86,7 @@ export default function ServiceCards({ tenant, store, services, showcase, usage,
   const domainCard: ServiceCard | null = store && {
     key: 'domains',
     name: t('overview.links.domains'),
-    icon: Globe,
+    art: 'domain',
     state: { label: ownDomain ? t('overview.service.ownDomain') : t('overview.service.jeffiAddress'), tone: store.live ? 'live' : 'off' },
     value: <HostText className="text-base" host={ownDomain ?? subdomain} />,
     detail: ownDomain ? <HostText host={subdomain} /> : undefined,
@@ -97,7 +98,7 @@ export default function ServiceCards({ tenant, store, services, showcase, usage,
   const showcaseCard: ServiceCard = {
     key: 'showcase',
     name: t('shared.serviceName.showcase'),
-    icon: PanelsTopLeft,
+    art: 'showcase',
     state: !showcase
       ? undefined
       : showcase.live
@@ -118,7 +119,7 @@ export default function ServiceCards({ tenant, store, services, showcase, usage,
     return {
       key: s,
       name: t(`shared.serviceName.${s}`),
-      icon: s === 'messaging' ? MessageSquare : FileText,
+      art: s === 'messaging' ? 'messages' : 'documents',
       state: { label: t(`shared.serviceStatus.${status}`), tone: SERVICE_TONE[status] },
       value: count === null ? undefined : <CountUp value={count} />,
       detail:
@@ -136,7 +137,7 @@ export default function ServiceCards({ tenant, store, services, showcase, usage,
   const walletCard: ServiceCard = {
     key: 'wallet',
     name: t('overview.service.wallet'),
-    icon: Wallet,
+    art: 'wallet',
     state: wallet ? (funded ? { label: t('overview.service.funded'), tone: 'live' } : { label: t('overview.service.topUpNeeded'), tone: 'wait' }) : undefined,
     value: wallet ? <Money value={wallet.balance} currency={wallet.currency} /> : '—',
     detail: wallet && !wallet.unlimited && wallet.minBalance > 0 ? t('overview.service.minimum', { amount: fmtIn(wallet.minBalance, wallet.currency) }) : t('overview.service.walletLine'),
@@ -148,15 +149,15 @@ export default function ServiceCards({ tenant, store, services, showcase, usage,
 
   return (
     <section>
-      <h2 className="font-display text-xl font-black text-foreground sm:text-2xl">{t('overview.sections.services')}</h2>
+      <h2 className="font-display text-xl font-black text-foreground sm:text-2xl"><Slash />{t('overview.sections.services')}</h2>
       <p className="mb-4 mt-1 text-sm text-foreground-secondary">{t('overview.sections.servicesHint')}</p>
       <Stagger>
         <WidgetArea area="portal.overview.services" kind="blocks" cols={3} className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {cards.map(({ key, name, icon: Icon, state, value, detail, href, cta }) => (
+          {cards.map(({ key, name, art, state, value, detail, href, cta }) => (
             <ServiceTile
               key={key}
               title={name}
-              icon={<Icon className="org-burgundy-text h-5 w-5 shrink-0" aria-hidden />}
+              art={art}
               state={state && { label: state.label, className: TONE[state.tone] }}
               value={value}
               detail={detail}

@@ -9,7 +9,7 @@ function DemoSkeleton() {
   return (
     <div aria-hidden className="w-full">
       <div className="ecom-shimmer h-11 w-full rounded-full" />
-      <div className="ecom-shimmer mt-3 h-[360px] w-full rounded-2xl sm:h-[576px] sm:rounded-3xl" />
+      <div className="ecom-shimmer mt-3 h-[360px] w-full rounded-2xl sm:h-[576px] sm:rounded-2xl" />
       <div className="ecom-shimmer mt-4 h-11 w-full rounded-full" />
     </div>
   )
@@ -18,7 +18,7 @@ function DemoSkeleton() {
 const lazy = (load: () => Promise<{ default: ComponentType }>) => dynamic(load, { ssr: false, loading: DemoSkeleton })
 
 // slug → demo. Add a file in this folder + one line here to give an app its walkthrough.
-const DEMOS: Record<string, ComponentType> = {
+const DEMOS: Record<string, ComponentType<{ channel?: string }>> = {
   products: lazy(() => import('./ProductsDemo')),
   categories: lazy(() => import('./CategoriesDemo')),
   inventory: lazy(() => import('./InventoryDemo')),
@@ -77,26 +77,23 @@ const DEMOS: Record<string, ComponentType> = {
   'meta-ads': lazy(() => import('./MetaAdsDemo')),
   'marketplace-ads': lazy(() => import('./MarketplaceAdsDemo')),
   'site-builder': lazy(() => import('./SiteBuilderDemo')),
+  // No app of its own: the page /sell/profit.
+  profit: lazy(() => import('./ProfitDemo')),
 }
 
 export function hasDemo(slug: string) {
   return slug in DEMOS
 }
 
-/** The app's walkthrough in its gold-thread frame. */
-export default function AppDemo({ slug }: { slug: string }) {
+/** The app's walkthrough on a quiet ground. */
+export default function AppDemo({ slug, channel }: { slug: string; channel?: string }) {
   const t = useTranslations('controller.ecom')
   const Demo = DEMOS[slug]
   return (
-    <div
-      className="rounded-[1.75rem] p-[2px] motion-safe:[animation:ecom-zari_6s_linear_infinite] sm:rounded-[2.25rem]"
-      style={{ backgroundImage: 'linear-gradient(90deg, var(--org-gold), var(--org-gold-soft), var(--org-gold))', backgroundSize: '200% 100%' }}
-    >
-      <div className="rounded-[calc(1.75rem-2px)] org-sand p-3 sm:rounded-[calc(2.25rem-2px)] sm:p-6">
-        {Demo
-          ? <Demo />
-          : <p className="text-sm text-foreground-secondary py-12 sm:py-20 text-center">{t('apps.kit.comingSoon')}</p>}
-      </div>
+    <div className="org-mist rounded-2xl p-3 sm:p-6">
+      {Demo
+        ? <Demo channel={channel} />
+        : <p className="text-sm text-foreground-secondary py-12 sm:py-20 text-center">{t('apps.kit.comingSoon')}</p>}
     </div>
   )
 }

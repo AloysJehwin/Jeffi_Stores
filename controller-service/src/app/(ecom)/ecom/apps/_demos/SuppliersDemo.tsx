@@ -32,8 +32,8 @@ export default function SuppliersDemo() {
         <>
           {step === 'add' && (
             <div className="mx-auto max-w-md">
-              <div className="mb-3 flex items-center gap-3 rounded-3xl org-rose p-3">
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl org-burgundy-bg font-display text-sm font-black">K&amp;C</span>
+              <div className="mb-3 flex items-center gap-3 rounded-2xl org-blush p-3">
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl org-ink-bg font-display text-sm font-black">K&amp;C</span>
                 <div className="min-w-0">
                   <p className="text-[11px] text-foreground-muted">{t('apps.demos.suppliers.supplier')}</p>
                   <p className="break-words font-display text-lg font-black leading-tight text-foreground"><Typed text="Kiln & Co. Ceramics" run={beat >= 1} ms={40} /></p>
@@ -58,7 +58,7 @@ export default function SuppliersDemo() {
                   </Show>
                 ))}
               </div>
-              <Show when={beat >= 3} className="mt-3 flex items-baseline justify-between gap-3 rounded-2xl org-sand px-4 py-3">
+              <Show when={beat >= 3} className="mt-3 flex items-baseline justify-between gap-3 rounded-2xl org-mist px-4 py-3">
                 <span className="min-w-0 truncate text-sm font-semibold text-foreground-secondary">{t('apps.words.total')}</span>
                 <CountUp value={beat >= 3 ? total : 0} format="inr" className="shrink-0 font-display text-2xl font-black ecom-accent-text" />
               </Show>
@@ -67,7 +67,7 @@ export default function SuppliersDemo() {
 
           {step === 'grn' && (
             <>
-              <Show when={beat >= 1} x={-60} y={0} className="mb-3 flex items-start gap-3 rounded-3xl org-sand p-3">
+              <Show when={beat >= 1} x={-60} y={0} className="mb-3 flex items-start gap-3 rounded-2xl org-mist p-3">
                 <Tile kind="parcel" />
                 <div className="min-w-0">
                   <p className="font-display text-lg font-black leading-tight text-foreground">{t('apps.demos.suppliers.arrived')}</p>

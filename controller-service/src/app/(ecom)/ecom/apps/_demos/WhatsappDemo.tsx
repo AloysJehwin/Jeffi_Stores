@@ -40,7 +40,7 @@ export default function WhatsappDemo() {
         <>
           <Rise show={b >= 1} y={-8} className="flex flex-wrap gap-1.5">
             {filters.map((f, i) => (
-              <span key={f} className={clsx('max-w-full truncate rounded-full px-3 py-1 text-xs font-medium', i === 1 ? 'org-burgundy-bg' : 'bg-surface-elevated text-foreground-secondary')}>{f}</span>
+              <span key={f} className={clsx('max-w-full truncate rounded-full px-3 py-1 text-xs font-medium', i === 1 ? 'org-ink-bg' : 'bg-surface-elevated text-foreground-secondary')}>{f}</span>
             ))}
           </Rise>
           {chats.map((c, i) => (
@@ -65,11 +65,11 @@ export default function WhatsappDemo() {
             <Chip side tone="ok">{t('apps.demos.whatsapp.windowOpen', { time: '18:40' })}</Chip>
           </div>
           <Rise show={b >= 1} x={-24} y={0} className="max-w-[85%] self-start rounded-2xl rounded-es-sm p-3 text-sm bg-surface-elevated">{t('apps.demos.whatsapp.askPay')}</Rise>
-          <div className="max-w-[85%] self-end rounded-2xl rounded-ee-sm p-3 text-sm org-sage org-sage-text">
+          <div className="max-w-[85%] self-end rounded-2xl rounded-ee-sm p-3 text-sm org-mint org-mint-text">
             <Typed text={t('apps.demos.whatsapp.replyText')} on={b >= 2} />
           </div>
           <Rise show={b >= 3} className="flex flex-wrap gap-1.5">
-            {actions.map(a => <span key={a} className="rounded-full px-2.5 py-1 text-xs font-semibold org-gold-soft">{a}</span>)}
+            {actions.map(a => <span key={a} className="rounded-full px-2.5 py-1 text-xs font-semibold org-amber-soft">{a}</span>)}
           </Rise>
           <Rise show={b >= 4} y={6}><Chip tone="ok">{t('apps.demos.whatsapp.paymentSent')}</Chip></Rise>
         </>
@@ -77,7 +77,7 @@ export default function WhatsappDemo() {
 
       {film.step === 'template' && (
         <>
-          <Rise show={b >= 1} className="rounded-2xl p-3 text-sm org-peach org-brown">{t('apps.demos.whatsapp.windowClosed')}</Rise>
+          <Rise show={b >= 1} className="rounded-2xl p-3 text-sm org-blush org-ink-soft">{t('apps.demos.whatsapp.windowClosed')}</Rise>
           <Rise show={b >= 2} className={clsx(CARD, 'space-y-1')}>
             <p className="text-[11px] text-foreground-muted">{t('apps.demos.whatsapp.approvedTemplate')}</p>
             <p className="break-words text-sm">{t('apps.demos.whatsapp.templateText', { name: 'Ananya', id: '#1043' })}</p>

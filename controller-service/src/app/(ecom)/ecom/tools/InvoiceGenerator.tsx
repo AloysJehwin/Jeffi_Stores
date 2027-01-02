@@ -108,7 +108,7 @@ export default function InvoiceGenerator() {
             {items.map((it, idx) => {
               const n = idx + 1
               return (
-                <li key={it.id} data-list-card="" className="rounded-2xl border border-border-default p-4">
+                <li key={it.id} data-list-card="" className="rounded-2xl bg-surface p-4">
                   <div className="grid gap-3 sm:grid-cols-6">
                     <Field className="sm:col-span-3" label={`${t('tools.invoice.desc')} ${n}`}>
                       {p => <input {...p} className={inputCls} autoComplete="off" value={it.desc} onChange={e => setItem(it.id, { desc: e.target.value })} />}
@@ -127,7 +127,7 @@ export default function InvoiceGenerator() {
                     </Field>
                   </div>
                   {items.length > 1 && (
-                    <button type="button" onClick={() => setItems(l => l.filter(x => x.id !== it.id))} className="ecom-focus mt-2 min-h-11 max-md:min-h-control rounded-full px-3 text-sm font-semibold org-burgundy-text hover:underline">
+                    <button type="button" onClick={() => setItems(l => l.filter(x => x.id !== it.id))} className="ecom-focus mt-2 min-h-11 max-md:min-h-control rounded-full px-3 text-sm font-semibold org-accent-text hover:underline">
                       {t('tools.invoice.remove')} {n}
                     </button>
                   )}
@@ -153,7 +153,7 @@ export default function InvoiceGenerator() {
         </button>
       </div>
 
-      <section id="print-area" aria-label={t('tools.invoice.preview')} className="min-w-0 rounded-3xl border border-border-default bg-white p-5 text-black sm:p-8">
+      <section id="print-area" aria-label={t('tools.invoice.preview')} className="min-w-0 rounded-2xl bg-white p-5 text-black sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <h2 className="font-display text-2xl font-black">{t('tools.invoice.heading')}</h2>
           <div className="text-end text-sm">
@@ -164,7 +164,7 @@ export default function InvoiceGenerator() {
         <div className="mt-5 grid gap-5 text-sm sm:grid-cols-2">
           {([['tools.invoice.from', seller], ['tools.invoice.billTo', buyer]] as const).map(([k, p]) => (
             <div key={k} className="min-w-0 break-words">
-              <div className="text-xs font-bold uppercase tracking-widest text-gray-500">{t(k)}</div>
+              <div className="text-xs font-bold text-gray-500">{t(k)}</div>
               <div className="mt-1 font-semibold">{p.name || '-'}</div>
               <div className="whitespace-pre-line">{p.address}</div>
               {p.gstin && <div>GSTIN: {p.gstin}</div>}

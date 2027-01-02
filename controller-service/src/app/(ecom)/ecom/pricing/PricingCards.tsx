@@ -69,12 +69,12 @@ export function PlanPriceLine({
         </div>
       )}
       {yearly && book.yearlyMonths < 12 && (
-        <div className={`mt-0.5 text-xs font-semibold ${featured ? '' : 'org-sage-text'}`} style={featured ? { color: 'var(--org-gold-soft)' } : undefined}>
+        <div className={`mt-0.5 text-xs font-semibold ${featured ? '' : 'org-mint-text'}`} style={featured ? { color: 'var(--org-amber-soft)' } : undefined}>
           {t('pricing.book.yearDeal', { months: book.yearlyMonths })}
         </div>
       )}
       {offerLine && (
-        <div className="mt-1 text-xs font-semibold" style={featured ? { color: 'var(--org-gold-soft)' } : undefined} data-offer-line>
+        <div className="mt-1 text-xs font-semibold" style={featured ? { color: 'var(--org-amber-soft)' } : undefined} data-offer-line>
           {offerLine}
         </div>
       )}
@@ -91,7 +91,7 @@ export default function PricingCards({ book, yearOffers = {} }: { book: PlanPric
 
   return (
     <>
-      <div className="mb-6 flex flex-col items-center sm:mb-10">
+      <div className="mb-6 flex flex-col items-start sm:mb-8">
         <Segmented<PriceInterval>
           ariaLabel={t('pricing.intervalAria')}
           value={interval}
@@ -101,7 +101,7 @@ export default function PricingCards({ book, yearOffers = {} }: { book: PlanPric
             {
               value: 'yearly',
               label: t('pricing.yearly'),
-              count: saved > 0 ? <span className="rounded-full px-2 py-0.5 text-[11px] font-bold org-gold-soft org-gold-text md:text-[10px]">{t('pricing.book.saveMonths', { count: saved })}</span> : undefined,
+              count: saved > 0 ? <span className="rounded-full px-2 py-0.5 text-[11px] font-bold org-mint org-mint-text md:text-[10px]">{t('pricing.book.saveMonths', { count: saved })}</span> : undefined,
             },
           ]}
         />
@@ -114,9 +114,9 @@ export default function PricingCards({ book, yearOffers = {} }: { book: PlanPric
           const secondary = featured ? SOFT_WHITE : undefined
           return (
             <StaggerItem key={p.slug} className="flex min-w-0">
-              <div className={`ecom-lift relative flex min-w-0 flex-1 flex-col rounded-3xl p-6 sm:p-7 ${featured ? 'org-burgundy-bg' : 'org-sand'}`}>
+              <div className={`ecom-lift relative flex min-w-0 flex-1 flex-col rounded-2xl p-6 sm:p-7 ${featured ? 'org-band' : 'bg-surface-elevated'}`}>
                 {featured && (
-                  <span className="org-gold-soft absolute -top-3 start-6 rounded-full px-3 py-1 text-xs font-bold text-foreground shadow-sm sm:start-7">
+                  <span className="org-accent-bg absolute -top-3 start-6 rounded-full px-3 py-1 text-xs font-bold sm:start-7">
                     {t('pricing.mostPopular')}
                   </span>
                 )}
@@ -128,7 +128,7 @@ export default function PricingCards({ book, yearOffers = {} }: { book: PlanPric
                 <p className="mt-3 flex-1 text-sm text-foreground-secondary" style={secondary}>{BLURBS.has(p.slug) ? t(`pricing.blurb.${p.slug}`) : null}</p>
                 <Link
                   href={`/signup?plan=${p.slug}&interval=${interval}`}
-                  className={`ecom-sheen mt-6 flex min-h-[44px] items-center justify-center rounded-full px-4 py-2.5 text-center font-display text-sm font-bold transition-colors max-md:min-h-control max-md:py-2 ${featured ? 'bg-surface-elevated text-foreground' : 'ecom-accent-bg text-white'}`}
+                  className={` mt-6 flex min-h-[44px] items-center justify-center rounded-full px-4 py-2.5 text-center font-display text-sm font-bold transition-colors max-md:min-h-control max-md:py-2 ${featured ? 'bg-surface-elevated text-foreground' : 'ecom-accent-bg text-white'}`}
                 >
                   {t('pricing.choose', { plan: p.name })}
                 </Link>
@@ -138,7 +138,7 @@ export default function PricingCards({ book, yearOffers = {} }: { book: PlanPric
         })}
       </Stagger>
 
-      {yearly && <p className="mt-6 text-center text-sm text-foreground-muted">{t('pricing.billedAnnually')}</p>}
+      {yearly && <p className="mt-6 text-sm text-foreground-muted">{t('pricing.billedAnnually')}</p>}
 
       <PriceSizes book={book} interval={interval} />
     </>

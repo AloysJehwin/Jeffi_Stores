@@ -1,4 +1,134 @@
 {
+  "sell": {
+    "topics": {
+      "profit": {
+        "p4": "Angka GST siap untuk akuntan Anda",
+        "p3": "Laba Anda per produk dan per pesanan",
+        "p2": "Pembayaran dicocokkan dengan pesanannya",
+        "p1": "Biaya tiap marketplace di samping penjualannya",
+        "intro": "Komisi, ongkos kirim, GST, dan harga beli Anda, per pesanan dan per produk, di tiap kanal.",
+        "headline": "Ketahui sisa dari tiap penjualan",
+        "name": "Laba"
+      },
+      "listings": {
+        "p4": "Foto disesuaikan dengan ukuran tiap marketplace",
+        "p3": "Kolom yang kurang disebut sebelum listing dikirim",
+        "p2": "Nilai siap pakai untuk kolom umum",
+        "p1": "Kolom Anda di kiri, kolom marketplace di kanan",
+        "intro": "Tiap marketplace meminta kolom lain. Anda memetakan sekali per kategori, dan kekurangannya terlihat sebelum dikirim.",
+        "headline": "Tulis produk sekali, tayang di mana saja",
+        "name": "Listing"
+      },
+      "orders": {
+        "p4": "Tim Anda hanya melihat yang diperlukan",
+        "p3": "Retur pelanggan di satu tempat",
+        "p2": "Terima, kemas, dan kirim banyak pesanan sekaligus",
+        "p1": "Saring menurut kanal, status, atau tanggal",
+        "intro": "Pesanan marketplace dan pesanan Anda ada di daftar yang sama, masing-masing dengan nomor Anda sendiri.",
+        "headline": "Semua pesanan Anda, satu layar",
+        "name": "Satu daftar pesanan"
+      },
+      "stock": {
+        "p4": "Gudang, rak, dan batch ikut dihitung",
+        "p3": "Barang batal dan retur kembali ke stok",
+        "p2": "Cadangan per kanal agar tidak kelebihan jual",
+        "p1": "Tiap marketplace menerima angka baru setelah penjualan",
+        "intro": "Toko, kasir, dan tiap marketplace memakai stok yang sama. Penjualan di satu tempat menurunkan angka di semua tempat.",
+        "headline": "Jual barang terakhir sekali, bukan tiga kali",
+        "name": "Satu stok"
+      }
+    },
+    "channels": {
+      "ebay": {
+        "p4": "Data ekspor tersimpan di tiap pesanan",
+        "p3": "Nomor resi kurir Anda sampai ke pembeli",
+        "p2": "Hingga 24 foto per produk",
+        "p1": "Harga dalam mata uang tiap negara, menurut aturan Anda",
+        "connect": "Masuk dengan eBay dan pilih negara tujuan penjualan.",
+        "intro": "Jual di eBay dari India, dalam mata uang negaranya, dan kirim dengan kurir Anda sendiri.",
+        "headline": "Produk Anda, terjual ke seluruh dunia",
+        "line": "Jual ke luar negeri dari India, dalam mata uang pembeli"
+      },
+      "jiomart": {
+        "p4": "Retur dan pembayaran di samping milik toko Anda",
+        "p3": "Kurir JioMart atau kurir Anda, per pesanan",
+        "p2": "Harga dan stok keluar dari daftar produk Anda",
+        "p1": "Pesanan masuk sendiri",
+        "connect": "Hubungkan akun penjual JioMart Anda dan pilih merek yang disetujui.",
+        "intro": "Kirim harga dan stok dari produk yang sudah Anda punya, dan kirim pesanan JioMart seperti yang lain.",
+        "headline": "Jangkau pembeli JioMart dari stok Anda sendiri",
+        "line": "Harga, stok, dan pesanan JioMart"
+      },
+      "ajio": {
+        "p4": "Pesanan AJIO di daftar yang sama dengan lainnya",
+        "p3": "Nomor faktur AJIO tetap seperti dari AJIO",
+        "p2": "Berkas stok siap diunggah ke AJIO",
+        "p1": "Pesanan, retur, dan pembayaran dari laporan AJIO",
+        "connect": "Masukkan POB ID Anda. Lalu impor laporan yang Anda unduh dari AJIO Seller Central.",
+        "intro": "AJIO tidak menyediakan koneksi langsung bagi penjual. Anda membawa laporannya, Jeffi Commerce mengerjakan sisanya.",
+        "headline": "AJIO tanpa mengetik dua kali",
+        "line": "Laporan AJIO masuk, berkas stok Anda keluar"
+      },
+      "myntra": {
+        "p4": "Pembayaran dicocokkan dengan pesanannya",
+        "p3": "Retur diperiksa sebelum dijual lagi",
+        "p2": "Stok per ukuran dan warna, selalu angka sebenarnya",
+        "p1": "Pesanan masuk begitu Myntra mengirimnya",
+        "connect": "Masukkan ID merchant, kunci rahasia, dan kode toko dari Myntra.",
+        "intro": "Tiap ukuran punya stok sendiri. Pesanan datang dari Myntra, dan kurirnya mengambil yang sudah Anda kemas.",
+        "headline": "Fesyen di Myntra, tanpa spreadsheet",
+        "line": "Model, ukuran, dan retur Myntra terkendali"
+      },
+      "flipkart": {
+        "p4": "Hanya merek yang disetujui Flipkart untuk Anda yang dikirim",
+        "p3": "Stok dikirim setelah tiap penjualan, di mana pun terjual",
+        "p2": "Label dan manifes serah terima dari daftar yang sama",
+        "p1": "Terima, kemas, dan tandai siap banyak pesanan sekaligus",
+        "connect": "Hubungkan akun penjual Flipkart Anda dan masukkan ID lokasi.",
+        "intro": "Tandai pesanan, terima bersamaan, cetak label, dan serahkan paket dengan satu manifes.",
+        "headline": "Pesanan Flipkart, siap dalam hitungan menit",
+        "line": "Terima, kemas, dan serahkan pesanan Flipkart sekaligus"
+      },
+      "amazon": {
+        "p4": "Penyesuaian harga yang tidak pernah di bawah harga terendah Anda",
+        "p3": "Buy Box, penawaran pesaing, dan biaya tiap produk",
+        "p2": "Stok Anda dikirim ke Amazon, dengan cadangan yang Anda atur",
+        "p1": "Pesanan Amazon baru masuk sendiri ke daftar Anda",
+        "connect": "Masuk dengan Amazon dan izinkan aksesnya. Pesanan Anda menyusul sendiri.",
+        "intro": "Lihat pesanan, stok, biaya, dan Buy Box di samping toko Anda, dan biarkan harga bergerak hanya dalam batas Anda.",
+        "headline": "Bisnis Amazon.in Anda tanpa berpindah-pindah tab",
+        "line": "Pesanan, stok, Buy Box, dan biaya Amazon.in"
+      }
+    },
+    "faq": {
+      "a3": "Stok turun di satu tempat dan tiap marketplace menerima angka baru. Cadangan yang Anda atur menahan beberapa barang.",
+      "q3": "Apa yang terjadi saat barang terakhir terjual?",
+      "a2": "Harga toko Anda. Di Amazon harga bisa bergerak dalam batas yang Anda atur, dan untuk eBay Anda menambah persentase per negara.",
+      "q2": "Harga mana yang dipakai listing saya?",
+      "a1": "Ya. Pesanan dan pembayaran tetap antara Anda dan marketplace. Jeffi Commerce bekerja dengan akun Anda.",
+      "q1": "Apakah saya perlu akun penjual sendiri?"
+    },
+    "faqTitle": "Pertanyaan para penjual",
+    "cta": "Jual di mana saja dari satu tempat",
+    "otherTitle": "Jual juga di",
+    "need": "Anda memakai akun penjual sendiri di {channel}, dan {channel} menentukan merek yang boleh Anda jual. Jeffi Commerce adalah produk independen, tidak dijalankan atau didukung oleh {channel}.",
+    "step3Text": "Pesanan baru masuk ke daftar yang sama dengan pesanan toko Anda.",
+    "step3": "Jual dan kirim",
+    "step2Text": "Produk Anda menemukan listing-nya lewat SKU. Sisanya Anda cocokkan sekali.",
+    "step2": "Cocokkan produk Anda",
+    "step1Text": "Masukkan kunci akun penjual Anda sekali saja. Setiap marketplace punya panduannya sendiri.",
+    "step1": "Hubungkan akun penjual Anda",
+    "sellOn": "Jual di {channel}",
+    "howTitle": "Dari akun penjual ke pesanan pertama",
+    "getTitle": "Yang Anda dapatkan",
+    "all": "Semua marketplace",
+    "topicsTitle": "Yang tidak lagi Anda kerjakan dengan tangan",
+    "channelsTitle": "Pilih tempat Anda berjualan",
+    "metaTitle": "Jual di Amazon, Flipkart, Myntra, AJIO, JioMart, dan eBay dari satu tempat",
+    "intro": "Amazon, Flipkart, Myntra, AJIO, JioMart, dan eBay di samping toko Anda sendiri: satu daftar produk, satu stok, satu daftar pesanan.",
+    "title": "Semua marketplace. Satu admin.",
+    "eyebrow": "Jual di mana saja"
+  },
   "meta": {
     "description": "Luncurkan dan kelola toko online, situs Showcase, dan pesan bisnis Anda dengan Jeffi Commerce.",
     "homeTitle": "Buat toko online Anda di India",
@@ -645,6 +775,14 @@
       "offerAbroad": "Diskon (5%)"
     },
     "home": {
+      "offers": {
+        "server": "Sesuai ukuran toko Anda",
+        "domain": "Toko Anda dengan nama sendiri",
+        "documents": "Faktur, penawaran, dan label",
+        "messages": "Semua dari satu saldo",
+        "showcase": "Situs web untuk bisnis Anda",
+        "store": "Pembayaran, pengiriman, dan pajak sudah termasuk"
+      },
       "v4": {
         "answer": {
           "more": "Jawaban lainnya",
@@ -839,6 +977,8 @@
     "noAccountYet": "Tidak ada akun untuk <b>{email}</b>. Buat akun untuk melanjutkan."
   },
   "claim": {
+    "expiredHint": "Mintalah tautan baru kepada kami.",
+    "invalidHint": "Pastikan Anda membuka tautan secara lengkap.",
     "title": "Klaim situs Anda",
     "failedTitle": "Kami tidak dapat mengklaim situs ini",
     "tryAgain": "Terjadi kesalahan. Silakan coba lagi sebentar lagi.",
@@ -1049,7 +1189,7 @@
       "b2b": "Portal mitra B2B & permintaan penawaran harga",
       "activity": "Log aktivitas",
       "siteBuilder": "Pembuat situs & pengaturan toko",
-      "marketplaces": "Berjualan di Amazon, Flipkart, Myntra & AJIO",
+      "marketplaces": "Berjualan di Amazon, Flipkart, Myntra, AJIO, JioMart & eBay",
       "drive": "Penyimpanan media",
       "subscriptions": "Langganan",
       "packing": "Stasiun pengemasan & katalog paket",
@@ -3344,7 +3484,6 @@
       }
     },
     "store": {
-      "yourStore": "Toko Anda",
       "storeName": "Nama toko",
       "subdomain": "Subdomain",
       "reserved": "Subdomain ruang kerja Anda — sudah dipesan untuk toko Anda.",
@@ -5562,7 +5701,7 @@
       "finance": "Faktur GST, penyelesaian dana, laporan, dan pencairan dana dari catatan yang sama.",
       "marketing": "Ajak pembeli kembali dengan alur perjalanan, siaran pesan, postingan, dan penawaran.",
       "conversations": "Balas pelanggan melalui WhatsApp dan layanan dukungan, serta berkomunikasi dengan tim Anda di satu tempat.",
-      "channels": "Berjualan di Amazon, Flipkart, Myntra, dan AJIO, serta beriklan di Google, Meta, dan marketplace.",
+      "channels": "Berjualan di Amazon, Flipkart, Myntra, AJIO, JioMart, dan eBay, serta beriklan di Google, Meta, dan marketplace.",
       "b2b": "Setujui pembeli bisnis, tanggapi permintaan penawaran harga, dan berikan harga khusus untuk masing-masing.",
       "growth": "Lihat hal yang perlu ditangani, kenali pelanggan Anda, bagi pekerjaan, dan atur tampilan toko Anda."
     },
@@ -6274,8 +6413,8 @@
       },
       "marketplaces": {
         "name": "Marketplace",
-        "blurb": "Berjualan di Amazon, Flipkart, Myntra, AJIO",
-        "headline": "Satu katalog, empat marketplace",
+        "blurb": "Berjualan di Amazon, Flipkart, Myntra, AJIO, JioMart, eBay",
+        "headline": "Satu katalog, enam marketplace",
         "step1": "Petakan produk Anda",
         "step1Text": "Hubungkan setiap produk dengan SKU-nya di setiap marketplace; pemetaan kolom akan mengisi sisanya.",
         "step2": "Kelola pesanan",
@@ -8743,6 +8882,7 @@
     "emptyPayoutsBody": "Pencairan dana yang dicatat oleh Jeffi akan muncul di sini."
   },
   "notFound": {
+    "inside": "Halaman ini sudah dipindahkan atau tidak pernah ada. Menu tetap berfungsi.",
     "title": "Halaman tidak ditemukan",
     "body": "Halaman ini telah dipindahkan atau tidak pernah ada. Berikut beberapa halaman yang bisa Anda kunjungi.",
     "home": "Buka halaman beranda"

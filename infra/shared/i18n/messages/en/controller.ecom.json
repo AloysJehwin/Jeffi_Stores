@@ -1,4 +1,134 @@
 {
+  "sell": {
+    "topics": {
+      "profit": {
+        "p4": "GST figures ready for your accountant",
+        "p3": "Your profit per product and per order",
+        "p2": "Payouts matched to their orders",
+        "p1": "Fees of each marketplace next to the sale",
+        "intro": "Commission, shipping, GST and your buying price, per order and per product, on every channel.",
+        "headline": "Know what each sale leaves you",
+        "name": "Profit"
+      },
+      "listings": {
+        "p4": "Pictures brought to each marketplace’s size",
+        "p3": "Missing fields are named before a listing is sent",
+        "p2": "Ready-made defaults for the common fields",
+        "p1": "Your fields on the left, the marketplace’s on the right",
+        "intro": "Each marketplace asks for other fields. You map yours once per category, and the gaps show before you send.",
+        "headline": "Describe a product once, list it everywhere",
+        "name": "Listings"
+      },
+      "orders": {
+        "p4": "Your team sees only what it needs",
+        "p3": "Customers’ returns in one place",
+        "p2": "Accept, pack and ship many orders at once",
+        "p1": "Filter by channel, status or date",
+        "intro": "Marketplace orders and your own stand in the same list, each with your own order number.",
+        "headline": "All your orders, one screen",
+        "name": "One order list"
+      },
+      "stock": {
+        "p4": "Warehouses, shelves and batches are counted too",
+        "p3": "Cancelled and returned pieces go back into stock",
+        "p2": "A buffer per channel against overselling",
+        "p1": "Each marketplace gets the new number after a sale",
+        "intro": "Your store, your counter and every marketplace draw from the same stock. A sale in one place lowers the number in all.",
+        "headline": "Sell the last piece once, not three times",
+        "name": "One stock"
+      }
+    },
+    "channels": {
+      "ebay": {
+        "p4": "Export details kept with each order",
+        "p3": "Your courier’s tracking number goes to the buyer",
+        "p2": "Up to 24 pictures for each product",
+        "p1": "Prices in each country’s currency, by a rule you set",
+        "connect": "Sign in with eBay and choose the countries you want to sell in.",
+        "intro": "List on eBay from India, in the currency of the country, and ship with your own courier.",
+        "headline": "Your products, sold around the world",
+        "line": "Sell abroad from India, in the buyer’s currency"
+      },
+      "jiomart": {
+        "p4": "Returns and payouts next to those of your store",
+        "p3": "JioMart’s courier or your own, order by order",
+        "p2": "Prices and stock go out from your product list",
+        "p1": "Orders come in by themselves",
+        "connect": "Link your JioMart seller account and choose the brands it has approved.",
+        "intro": "Send prices and stock from the products you already have, and ship JioMart orders like any other.",
+        "headline": "Reach JioMart’s shoppers from your own stock",
+        "line": "Prices, stock and orders of JioMart"
+      },
+      "ajio": {
+        "p4": "AJIO orders in the same list as all the others",
+        "p3": "AJIO’s invoice numbers stay as AJIO gave them",
+        "p2": "A stock file ready to upload to AJIO",
+        "p1": "Orders, returns and payouts from AJIO’s own reports",
+        "connect": "Enter your POB ID. Then import the reports you download from AJIO Seller Central.",
+        "intro": "AJIO offers sellers no live connection. So you bring in its reports, and Jeffi Commerce does the rest.",
+        "headline": "AJIO without typing anything twice",
+        "line": "AJIO’s reports in, your stock file out"
+      },
+      "myntra": {
+        "p4": "Payouts matched to the orders they belong to",
+        "p3": "Returns are checked before the piece goes back on sale",
+        "p2": "Stock per size and colour, always the real number",
+        "p1": "Orders arrive as soon as Myntra sends them",
+        "connect": "Enter the merchant ID, secret key and store codes Myntra gave you.",
+        "intro": "Every size is its own piece of stock. Orders come in from Myntra, and its courier picks up what you packed.",
+        "headline": "Fashion on Myntra, without the spreadsheets",
+        "line": "Styles, sizes and returns of Myntra under control"
+      },
+      "flipkart": {
+        "p4": "Only brands Flipkart has approved for you are sent",
+        "p3": "Stock goes out after each sale, wherever it was sold",
+        "p2": "Labels and the handover manifest from the same list",
+        "p1": "Accept, pack and mark many orders ready at once",
+        "connect": "Link your Flipkart seller account and enter your location ID.",
+        "intro": "Tick the orders, accept them together, print the labels and hand over the parcels with one manifest.",
+        "headline": "Flipkart orders, packed in minutes",
+        "line": "Accept, pack and hand over Flipkart orders in one go"
+      },
+      "amazon": {
+        "p4": "A repricer that never goes below your lowest price",
+        "p3": "Buy Box, rival offers and fees for every product",
+        "p2": "Your stock goes to Amazon, with the buffer you set",
+        "p1": "New Amazon orders arrive in your order list by themselves",
+        "connect": "Sign in with Amazon and allow the access. Your orders follow on their own.",
+        "intro": "See orders, stock, fees and the Buy Box next to your own store, and let prices move only within the limits you set.",
+        "headline": "Your Amazon.in business without the tab jumping",
+        "line": "Orders, stock, Buy Box and fees of Amazon.in"
+      }
+    },
+    "faq": {
+      "a3": "The stock goes down in one place and each marketplace gets the new number. A buffer you set holds a few pieces back.",
+      "q3": "What happens when the last piece is sold?",
+      "a2": "Your store’s price. On Amazon it can move within limits you set, and for eBay you add a percentage per country.",
+      "q2": "Which price do my listings get?",
+      "a1": "Yes. Your orders and payouts stay between you and the marketplace. Jeffi Commerce works with your accounts.",
+      "q1": "Do I need my own seller accounts?"
+    },
+    "faqTitle": "Questions sellers ask",
+    "cta": "Sell everywhere from one place",
+    "otherTitle": "Also sell on",
+    "need": "You use your own seller account with {channel}, and {channel} decides which brands you may sell. Jeffi Commerce is an independent product, not run or endorsed by {channel}.",
+    "step3Text": "New orders stand in one list with the orders of your own store.",
+    "step3": "Sell and ship",
+    "step2Text": "Your products find their listings by SKU. What is left you match once.",
+    "step2": "Match your products",
+    "step1Text": "Enter the keys of your seller account once. Each marketplace has its own guide.",
+    "step1": "Connect your seller account",
+    "sellOn": "Sell on {channel}",
+    "howTitle": "From seller account to first order",
+    "getTitle": "What you get",
+    "all": "All marketplaces",
+    "topicsTitle": "What you stop doing by hand",
+    "channelsTitle": "Choose where you sell",
+    "metaTitle": "Sell on Amazon, Flipkart, Myntra, AJIO, JioMart and eBay from one place",
+    "intro": "Amazon, Flipkart, Myntra, AJIO, JioMart and eBay next to your own store: one product list, one stock, one list of orders.",
+    "title": "Every marketplace. One admin.",
+    "eyebrow": "Sell everywhere"
+  },
   "meta": {
     "description": "Launch and run your online store, Showcase site and business messaging with Jeffi Commerce.",
     "homeTitle": "Create your online store in India",
@@ -645,6 +775,14 @@
       "offerAbroad": "Discount (5%)"
     },
     "home": {
+      "offers": {
+        "server": "Sized for your store",
+        "domain": "Your shop under your own name",
+        "documents": "Invoices, quotations and labels",
+        "messages": "All from one balance",
+        "showcase": "A website for your business",
+        "store": "Payments, delivery and tax built in"
+      },
       "v4": {
         "answer": {
           "more": "More answers",
@@ -839,6 +977,8 @@
     "noAccountYet": "No account found for <b>{email}</b>. Create one to continue."
   },
   "claim": {
+    "expiredHint": "Ask us for a new one.",
+    "invalidHint": "Check that you opened the whole link.",
     "title": "Claim your site",
     "failedTitle": "We couldn't claim this site",
     "tryAgain": "Something went wrong. Please try again in a moment.",
@@ -1049,7 +1189,7 @@
       "b2b": "B2B partner portal & RFQs",
       "activity": "Activity log",
       "siteBuilder": "Site builder & store controls",
-      "marketplaces": "Selling on Amazon, Flipkart, Myntra & AJIO",
+      "marketplaces": "Selling on Amazon, Flipkart, Myntra, AJIO, JioMart & eBay",
       "drive": "Media drive",
       "subscriptions": "Subscriptions",
       "packing": "Packing station & package catalogue",
@@ -3344,7 +3484,6 @@
       }
     },
     "store": {
-      "yourStore": "Your store",
       "storeName": "Store name",
       "subdomain": "Subdomain",
       "reserved": "Your workspace's subdomain — already reserved for your store.",
@@ -5562,7 +5701,7 @@
       "finance": "GST invoices, settlements, reports and payouts from the same records.",
       "marketing": "Bring shoppers back with journeys, broadcasts, posts and offers.",
       "conversations": "Answer customers on WhatsApp and support, and talk to your team in one place.",
-      "channels": "Sell on Amazon, Flipkart, Myntra and AJIO, and advertise on Google, Meta and marketplaces.",
+      "channels": "Sell on Amazon, Flipkart, Myntra, AJIO, JioMart and eBay, and advertise on Google, Meta and marketplaces.",
       "b2b": "Approve business buyers, answer RFQs and give each one their price.",
       "growth": "See what needs attention, know your customers, share the work and shape your store."
     },
@@ -6274,8 +6413,8 @@
       },
       "marketplaces": {
         "name": "Marketplaces",
-        "blurb": "Sell on Amazon, Flipkart, Myntra, AJIO",
-        "headline": "One catalogue, four marketplaces",
+        "blurb": "Sell on Amazon, Flipkart, Myntra, AJIO, JioMart, eBay",
+        "headline": "One catalogue, six marketplaces",
         "step1": "Map your products",
         "step1Text": "Link each product to its SKU on every marketplace; field maps fill in the rest.",
         "step2": "Handle orders",
@@ -8743,6 +8882,7 @@
     "emptyPayoutsBody": "Payouts recorded by Jeffi will appear here."
   },
   "notFound": {
+    "inside": "This page has moved or never existed. The menu still works.",
     "title": "Page not found",
     "body": "This page has moved or never existed. These are good places to start.",
     "home": "Go to the home page"

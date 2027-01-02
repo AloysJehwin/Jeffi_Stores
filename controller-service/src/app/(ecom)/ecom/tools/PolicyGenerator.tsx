@@ -99,7 +99,7 @@ export default function PolicyGenerator() {
           onChange={v => setDoc(v)}
           options={[{ value: 'returns', label: t('tools.policy.docReturns') }, { value: 'shipping', label: t('tools.policy.docShipping') }, { value: 'privacy', label: t('tools.policy.docPrivacy') }]}
         />
-        <p className="mt-3 rounded-2xl org-gold-soft px-4 py-3 text-sm text-foreground-secondary">{t('tools.policy.notLegal')}</p>
+        <p className="mt-3 rounded-2xl org-mist px-4 py-3 text-sm text-foreground-secondary">{t('tools.policy.notLegal')}</p>
         <pre tabIndex={0} aria-label={t('tools.policy.previewLabel')} className="mt-4 max-h-[28rem] overflow-auto whitespace-pre-wrap break-words rounded-2xl bg-surface-secondary p-4 font-sans text-sm leading-relaxed text-foreground">{text}</pre>
         <div className="mt-4 flex flex-wrap gap-3">
           <button type="button" onClick={copy} className={primaryBtn}>{t('tools.policy.copy')}</button>

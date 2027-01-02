@@ -11,13 +11,15 @@ import { faqs } from '../_sections/faq-items'
 import DemoStage from '../_demo/DemoStage'
 import HowItWorks from '../_sections/HowItWorks'
 import Faq from '../_sections/Faq'
+import { INDIA_ONLY } from '../tools/registry'
+import { Channels, Section as SellSection } from '../sell/parts'
 import AppsGrid from '../_sections/AppsGrid'
 import ApiServices from '../_sections/ApiServices'
 import { domainAnswer, fromLabel, loadPlanFacts, plansLine } from '../_sections/plan-facts'
-import { Display, Eyebrow, Pill } from '../_ui'
+import { Display, Eyebrow, Pill, Slash } from '../_ui'
 import { visitorPrices } from '../_ui/page-prices'
 import { ShowcaseOffer } from '../_ui/ShowcaseOffer'
-import { CountUp, Reveal, Stagger, StaggerItem, Zari } from '../_ui/motion'
+import { CountUp, Reveal, Stagger, StaggerItem } from '../_ui/motion'
 import { APP_GROUPS, appPlanTags } from '../apps'
 import AskProvider from './AskProvider'
 import DemoGate from './DemoGate'
@@ -34,7 +36,7 @@ export async function generateMetadata() {
 // Our own shop: the root domain whose ecom. host this is.
 const ownShopUrl = (origin: string) => origin.replace('://ecom.', '://')
 
-// The burgundy band: the lowest plan price before GST and what the platform holds, all counted from live data (plans) and the app list.
+// The dark band: the lowest plan price before GST and what the platform holds, all counted from live data (plans) and the app list.
 function PricingTeaser({ fromInr, plans }: { fromInr: number | null; plans: number }) {
   const t = useTranslations('controller.ecom')
   const apps = APP_GROUPS.flatMap(g => g.apps).length
@@ -44,14 +46,14 @@ function PricingTeaser({ fromInr, plans }: { fromInr: number | null; plans: numb
     { label: t('site.home.v2.bandGroups'), value: APP_GROUPS.length },
   ]
   return (
-    <section className="org-band-burgundy relative isolate w-full overflow-hidden px-4 sm:px-6 lg:px-12 py-14 sm:py-24">
+    <section className="w-full px-4 sm:px-6 lg:px-12 py-14 sm:py-24">
       <Reveal>
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--org-gold)]">{t('site.home.v2.bandEyebrow')}</p>
-        <h2 className="mt-3 max-w-3xl font-display font-black text-3xl sm:text-4xl lg:text-5xl leading-[1.05] tracking-tight">{t('site.home.v2.bandTitle')}</h2>
+        <p className="text-base text-foreground-muted">{t('site.home.v2.bandEyebrow')}</p>
+        <h2 className="mt-3 max-w-3xl font-display font-black text-3xl sm:text-5xl leading-[1.05]"><Slash />{t('site.home.v2.bandTitle')}</h2>
       </Reveal>
       <div className="mt-10 flex flex-col gap-10 lg:flex-row lg:items-end lg:justify-between">
         <Reveal className="min-w-0 max-w-full" delay={0.1}>
-          <p className="text-base opacity-80">{fromInr ? t('site.home.v2.bandFrom') : t('site.home.pricing')}</p>
+          <p className="text-base text-foreground-muted">{fromInr ? t('site.home.v2.bandFrom') : t('site.home.pricing')}</p>
           <div className="mt-2 font-display font-black text-5xl sm:text-6xl lg:text-7xl leading-none break-words">
             {fromInr ? (
               <>
@@ -62,20 +64,20 @@ function PricingTeaser({ fromInr, plans }: { fromInr: number | null; plans: numb
               t('site.home.paidPlans')
             )}
           </div>
-          <p className="mt-4 sm:mt-5 text-base sm:text-lg opacity-80 max-w-2xl">{t('site.home.teaserBody')}</p>
+          <p className="mt-4 sm:mt-5 text-base sm:text-lg text-foreground-secondary max-w-2xl">{t('site.home.teaserBody')}</p>
           <div className="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:gap-4">
-            <Pill href="/signup" tone="gold" className="w-full sm:w-auto px-8 py-4 text-base">{t('site.home.startStore')}</Pill>
-            <Pill href="/pricing" tone="onBand" className="w-full sm:w-auto px-8 py-4 text-base">{t('site.home.comparePlans')}</Pill>
+            <Pill href="/signup" className="w-full sm:w-auto px-8 py-4 text-base">{t('site.home.startStore')}</Pill>
+            <Pill href="/pricing" tone="mist" className="w-full sm:w-auto px-8 py-4 text-base">{t('site.home.comparePlans')}</Pill>
           </div>
-          <ShowcaseOffer onBand className="mt-5" />
+          <ShowcaseOffer className="mt-5" />
         </Reveal>
         <Stagger className="grid shrink-0 grid-cols-3 gap-3 sm:gap-4 lg:w-[28rem]">
           {stats.map(s => (
-            <StaggerItem key={s.label} className="min-w-0 rounded-3xl border border-[rgb(243_228_204/0.2)] p-4 sm:p-5">
-              <div className="font-display font-black text-4xl sm:text-5xl leading-none text-[var(--org-gold)]">
+            <StaggerItem key={s.label} className="min-w-0 rounded-2xl bg-surface-elevated p-4 sm:p-5">
+              <div className="font-display font-black text-4xl sm:text-5xl leading-none">
                 <CountUp value={s.value} />
               </div>
-              <div className="mt-2 text-xs sm:text-sm opacity-80 break-words">{s.label}</div>
+              <div className="mt-2 text-sm text-foreground-muted break-words">{s.label}</div>
             </StaggerItem>
           ))}
         </Stagger>
@@ -115,15 +117,19 @@ export default async function EcomLandingPage({ searchParams }: { searchParams: 
   const questions = faqs(t, domain, pricingNote, showcasePrice)
   return (
     <AskProvider signedIn={inside} demoOpen={demoOpen}>
-      <div className="bg-surface text-foreground relative isolate overflow-hidden">
+      <div className="text-foreground relative isolate overflow-hidden">
         <JsonLd data={[organizationLd(origin), websiteLd(origin, locale), faqLd(questions)]} />
         <HomeDesk facts={facts} from={fromInr ? fromLabel(t, fromInr) : null} abroad={intlOpen} faqs={questions} />
         <Proof storeUrl={ownShopUrl(origin)} languages={offeredLocales().length} />
         <AppsGrid tags={appPlanTags(plans, matrix)} />
+        <SellSection title={t('sell.title')} className={INDIA_ONLY}>
+          <p className="-mt-2 mb-6 max-w-2xl text-lg text-foreground-secondary sm:-mt-4 sm:mb-8">{t('sell.intro')}</p>
+          <Channels />
+        </SellSection>
         <section id="demo-stage" className="w-full scroll-mt-24 px-4 pb-14 sm:px-6 sm:pb-20 lg:px-12">
           <Reveal>
             <Eyebrow>{t('site.home.v3.demo.eyebrow')}</Eyebrow>
-            <Display className="mt-3 max-w-3xl text-3xl sm:text-4xl lg:text-5xl">{t('site.home.v3.demo.title')}</Display>
+            <Display className="mt-3 max-w-3xl text-3xl sm:text-5xl">{t('site.home.v3.demo.title')}</Display>
             <p className="mt-4 max-w-2xl text-lg leading-relaxed text-foreground-secondary">{demoOpen ? t('site.home.v3.demo.bodyOpen') : t('site.home.v3.demo.body')}</p>
           </Reveal>
           <div className="mt-8 sm:mt-10">
@@ -132,7 +138,6 @@ export default async function EcomLandingPage({ searchParams }: { searchParams: 
             </DemoGate>
           </div>
         </section>
-        <Zari className="mx-4 sm:mx-6 lg:mx-12" />
         <HowItWorks fromInr={fromInr} />
         <PricingTeaser fromInr={fromInr} plans={plans.length} />
         <ApiServices />

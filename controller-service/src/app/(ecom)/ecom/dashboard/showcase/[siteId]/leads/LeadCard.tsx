@@ -13,7 +13,7 @@ import { useStoreZone } from '@controller/components/ecom/StoreRegion'
 const WHEN: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }
 const EASE = [0.2, 0.7, 0.2, 1] as const
 
-const chip = 'inline-flex max-w-full items-center gap-1.5 rounded-full border border-border-default px-3 py-1 text-xs font-medium text-foreground hover:bg-surface-secondary max-md:min-h-control'
+const chip = 'inline-flex max-w-full items-center gap-1.5 rounded-full bg-surface-elevated px-3 py-1 text-xs font-medium text-foreground hover:bg-surface-secondary max-md:min-h-control'
 
 type Props = { lead: ShowcaseLead; index: number; open: boolean; busy: boolean; marking: boolean; onToggle: () => void; onMark: () => void }
 
@@ -32,13 +32,13 @@ export default function LeadCard({ lead: l, index, open, busy, marking, onToggle
       initial={reduce ? false : { opacity: 0, x: -28 }}
       animate={{ opacity: 1, x: 0, transition: { duration: 0.45, delay: reduce ? 0 : Math.min(index, 8) * 0.07, ease: EASE } }}
       exit={{ opacity: 0, x: 28, transition: { duration: reduce ? 0 : 0.2 } }}
-      className="relative overflow-hidden rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated p-5"
-      style={l.readAt ? undefined : { borderColor: 'var(--org-burgundy)' }}
+      className="relative overflow-hidden rounded-2xl max-md:rounded-xl bg-surface-elevated p-5"
+      style={l.readAt ? undefined : { borderColor: 'var(--org-accent)' }}
     >
       {!l.readAt && <span aria-hidden className="absolute inset-y-0 start-0 w-1.5 ecom-accent-bg" />}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
-          <span aria-hidden className={`hidden h-10 w-10 shrink-0 items-center justify-center rounded-full font-display text-base font-black sm:inline-flex ${l.readAt ? 'org-sand text-foreground-secondary' : 'org-rose org-burgundy-text'}`}>
+          <span aria-hidden className={`hidden h-10 w-10 shrink-0 items-center justify-center rounded-full font-display text-base font-black sm:inline-flex ${l.readAt ? 'org-mist text-foreground-secondary' : 'org-blush org-accent-text'}`}>
             {l.name.trim().charAt(0).toUpperCase()}
           </span>
           <div className="min-w-0">
@@ -57,7 +57,7 @@ export default function LeadCard({ lead: l, index, open, busy, marking, onToggle
             type="button"
             onClick={onMark}
             disabled={busy}
-            className="inline-flex h-control min-w-0 items-center justify-center rounded-full border border-border-default px-3 text-xs font-semibold text-foreground-secondary hover:bg-surface-secondary hover:text-foreground disabled:opacity-50"
+            className="inline-flex h-control min-w-0 items-center justify-center rounded-full bg-surface-elevated px-3 text-xs font-semibold text-foreground-secondary hover:bg-surface-secondary hover:text-foreground disabled:opacity-50"
           >
             {marking ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Truncate>{l.readAt ? t('showcase.leads.reopen') : t('showcase.leads.markHandled')}</Truncate>}
           </button>
@@ -83,7 +83,7 @@ export default function LeadCard({ lead: l, index, open, busy, marking, onToggle
             transition={{ duration: reduce ? 0 : 0.35, ease: EASE }}
             className="overflow-hidden"
           >
-            {l.message && <p className="mt-3 whitespace-pre-wrap break-words rounded-2xl max-md:rounded-xl org-sand px-4 py-3 text-sm text-foreground">{l.message}</p>}
+            {l.message && <p className="mt-3 whitespace-pre-wrap break-words rounded-2xl max-md:rounded-xl org-mist px-4 py-3 text-sm text-foreground">{l.message}</p>}
             <div className="mt-4 flex flex-wrap gap-2">
               {tel && (
                 <a href={tel} className={chip}>

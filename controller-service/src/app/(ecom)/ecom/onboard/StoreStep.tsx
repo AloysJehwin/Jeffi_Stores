@@ -134,7 +134,7 @@ export default function StoreStep({
         </Rise>
       )}
       <Rise i={0}>
-        <Card title={t('onboard.store.yourStore')}>
+        <Card title={t('showcase.details')}>
           <div className="space-y-5">
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
               <div>
@@ -172,7 +172,7 @@ export default function StoreStep({
                     <span className="text-center text-xs text-foreground-muted">{logoBusy ? t('onboard.upload.uploading') : t('onboard.store.uploadLogo')}</span>
                   )}
                   {logo.url && <span className="text-[11px] text-foreground-muted">{logoBusy ? t('onboard.upload.uploading') : t('onboard.store.change')}</span>}
-                  {logo.url && !logoBusy && <PopCheck className="absolute end-2 top-2 h-5 w-5 bg-[var(--org-sage-deep)] text-white" />}
+                  {logo.url && !logoBusy && <PopCheck className="absolute end-2 top-2 h-5 w-5 bg-[var(--org-mint-deep)] text-white" />}
                   <input
                     type="file"
                     accept=".png,.jpg,.jpeg,.webp"
@@ -273,7 +273,7 @@ export default function StoreStep({
                   {t('onboard.store.whatsapp')} {optional}
                 </label>
                 {c.whatsappSame ? (
-                  <div className={`flex min-w-0 items-center rounded-xl border border-border-default org-chrome px-3.5 text-sm text-foreground-secondary ${fieldRow}`}>
+                  <div className={`flex min-w-0 items-center rounded-xl org-chrome px-3.5 text-sm text-foreground-secondary ${fieldRow}`}>
                     <span className="truncate">{c.phone || t('onboard.store.sameAsNumber')}</span>
                   </div>
                 ) : (
@@ -404,7 +404,7 @@ export default function StoreStep({
             {region ? t('onboard.intl.ownDomainBody') : t('onboard.store.ownDomainBody')}
           </p>
           {domainPick ? (
-            <div className="flex flex-wrap items-center gap-3 rounded-xl org-sand px-4 py-3 motion-safe:animate-fade-in">
+            <div className="flex flex-wrap items-center gap-3 rounded-xl org-mist px-4 py-3 motion-safe:animate-fade-in">
               <span className="min-w-0 w-full break-all font-mono text-sm text-foreground sm:w-auto sm:flex-1">{domainPick.name}</span>
               <span className="text-sm text-foreground">{t('onboard.store.pricePerYear', { price: formatPlatformMoney(domainPick.priceInr, { fractionDigits: 0 }) })}</span>
               <button type="button" onClick={() => onDomainPick(null)} className={`${ghostBtn} ms-auto shrink-0 sm:ms-0`}>

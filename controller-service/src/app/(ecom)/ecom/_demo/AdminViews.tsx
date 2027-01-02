@@ -30,7 +30,7 @@ import {
 } from './data'
 import Ltr from '@/components/ui/Ltr'
 
-const PANEL = 'bg-surface-elevated rounded-xl border border-border-default'
+const PANEL = 'bg-surface-elevated rounded-xl'
 const BTN =
   'inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-control md:min-h-0 rounded-xl text-sm font-semibold text-white ecom-accent-bg disabled:opacity-40 disabled:cursor-not-allowed'
 export const rupees = (n: number) => '₹' + formatNumber(Math.round(n))
@@ -41,26 +41,26 @@ const STOCK_KEY: Record<string, string> = {
   'Out of Stock': 'outOfStock',
 }
 const STOCK_TONE: Record<string, string> = {
-  'In Stock': 'org-sage org-sage-text',
-  'Low Stock': 'org-rose org-burgundy-text',
-  'Out of Stock': 'bg-[var(--org-rose-deep)] text-[var(--org-burgundy-deep)]',
+  'In Stock': 'org-mint org-mint-text',
+  'Low Stock': 'org-blush org-accent-text',
+  'Out of Stock': 'bg-[var(--org-blush-deep)] text-[var(--org-accent-deep)]',
 }
 const AGE_TONE: Record<string, string> = {
-  paid: 'org-sage org-sage-text',
-  partial: 'org-rose org-burgundy-text',
-  overdue: 'bg-[var(--org-rose-deep)] text-[var(--org-burgundy-deep)]',
+  paid: 'org-mint org-mint-text',
+  partial: 'org-blush org-accent-text',
+  overdue: 'bg-[var(--org-blush-deep)] text-[var(--org-accent-deep)]',
 }
 const STAGE_TONE: Record<string, string> = {
-  pending_approval: 'org-rose org-burgundy-text',
-  approved: 'org-sand org-burgundy-text',
-  received: 'org-sand org-burgundy-text',
-  completed: 'org-sage org-sage-text',
-  negotiating: 'org-rose org-burgundy-text',
-  offer_accepted: 'org-sand org-burgundy-text',
-  converted: 'org-sage org-sage-text',
-  draft: 'org-rose org-burgundy-text',
-  final: 'org-sage org-sage-text',
-  sent: 'org-sand org-burgundy-text',
+  pending_approval: 'org-blush org-accent-text',
+  approved: 'org-mist org-accent-text',
+  received: 'org-mist org-accent-text',
+  completed: 'org-mint org-mint-text',
+  negotiating: 'org-blush org-accent-text',
+  offer_accepted: 'org-mist org-accent-text',
+  converted: 'org-mint org-mint-text',
+  draft: 'org-blush org-accent-text',
+  final: 'org-mint org-mint-text',
+  sent: 'org-mist org-accent-text',
 }
 
 function Chip({ label, tone }: { label: string; tone: string }) {
@@ -89,7 +89,7 @@ export function Kv({
   className?: string
 }) {
   return (
-    <div className={clsx('bg-surface-secondary rounded-xl border border-border-default p-3 min-w-0', className)}>
+    <div className={clsx('bg-surface-secondary rounded-xl p-3 min-w-0', className)}>
       <p className="text-xs text-foreground-muted">{label}</p>
       <p
         className={clsx('text-sm text-foreground mt-0.5 break-words', strong ? 'font-bold tracking-wide' : 'font-medium')}
@@ -148,7 +148,7 @@ export function DataTable({
       </ul>
       <table className="hidden sm:table w-full text-sm">
         <thead>
-          <tr className="text-xs text-foreground-secondary uppercase tracking-wider border-b border-border-default">
+          <tr className="text-xs text-foreground-secondary border-b border-border-default">
             {cols.map(c => (
               <th key={c.head} className={clsx('font-semibold py-1.5', AL[c.align ?? 'left'])}>
                 {c.head}
@@ -180,7 +180,7 @@ function Steps({ steps, idx }: { steps: string[]; idx: number }) {
           <span
             className={clsx(
               'w-2 h-2 rounded-full',
-              i <= idx ? 'ecom-accent-bg' : 'bg-surface-secondary border border-border-default'
+              i <= idx ? 'ecom-accent-bg' : 'bg-surface-secondary'
             )}
           />
           <span className={i <= idx ? 'text-foreground font-medium' : 'text-foreground-muted'}>
@@ -202,7 +202,7 @@ export function InventoryView() {
       <Head
         icon={<Boxes className="w-4 h-4" />}
         title={t('demo.tabs.inventory')}
-        right={<Chip label={t('demo.inventory.needAttention', { count: low })} tone="org-rose org-burgundy-text" />}
+        right={<Chip label={t('demo.inventory.needAttention', { count: low })} tone="org-blush org-accent-text" />}
       />
       <div className="mt-3 flex-1 min-h-0 overflow-hidden flex flex-col">
         <DataTable
@@ -342,7 +342,7 @@ export function GrnView() {
         />
       </div>
       {received ? (
-        <p className="text-sm org-sage-text font-medium mt-2 shrink-0">{t('demo.grn.restored')}</p>
+        <p className="text-sm org-mint-text font-medium mt-2 shrink-0">{t('demo.grn.restored')}</p>
       ) : (
         <button className={clsx(BTN, 'self-stretch sm:self-start mt-3 shrink-0')} onClick={actions.receiveGoods}>
           <PackageCheck className="w-4 h-4" /> {t('demo.grn.receive')}
@@ -395,7 +395,7 @@ export function SettlementView() {
           <Wallet className="w-4 h-4" /> {t('demo.settlement.settle')}
         </button>
       ) : (
-        <p className="text-sm org-sage-text font-medium mt-3 shrink-0">{t('demo.settlement.settledToBank')}</p>
+        <p className="text-sm org-mint-text font-medium mt-3 shrink-0">{t('demo.settlement.settledToBank')}</p>
       )}
     </div>
   )
@@ -428,7 +428,7 @@ export function GstInvoiceView() {
     <div className={clsx(PANEL, 'h-full min-h-0 p-3 sm:p-4 flex flex-col')}>
       <div className="flex items-start justify-between gap-3 shrink-0">
         <div>
-          <p className="text-xs text-foreground-muted uppercase tracking-wider">{t('demo.gst.taxInvoice')}</p>
+          <p className="text-xs text-foreground-muted">{t('demo.gst.taxInvoice')}</p>
           <p className="text-sm font-semibold text-foreground mt-0.5"><Ltr>{inv.number}</Ltr></p>
         </div>
         <ReceiptText className="w-5 h-5 ecom-accent-text" />
@@ -534,7 +534,7 @@ export function ReturnView() {
           <RotateCcw className="w-4 h-4" /> {t('demo.returns.advance')}
         </button>
       ) : (
-        <p className="text-sm org-sage-text font-medium mt-3 shrink-0">{t('demo.returns.completed')}</p>
+        <p className="text-sm org-mint-text font-medium mt-3 shrink-0">{t('demo.returns.completed')}</p>
       )}
     </div>
   )
@@ -662,7 +662,7 @@ export function RfqView() {
           <Handshake className="w-4 h-4" /> {t('demo.rfq.advance')}
         </button>
       ) : (
-        <p className="text-sm org-sage-text font-medium mt-3 shrink-0">{t('demo.rfq.converted')}</p>
+        <p className="text-sm org-mint-text font-medium mt-3 shrink-0">{t('demo.rfq.converted')}</p>
       )}
     </div>
   )

@@ -71,7 +71,7 @@ export default function InvoicesDemo() {
               <div className="relative w-full max-w-xs rounded-2xl bg-surface-elevated p-4 text-start">
                 <b className="font-display text-lg font-black">{t('apps.demos.invoices.invoiceNo', { id: 'INV-0042' })}</b>
                 <p className="mt-1 text-sm text-foreground-secondary">{t('apps.demos.invoices.amendNote')}</p>
-                <Stamp when={beat >= 4} className="absolute -end-2 -top-3"><span className="rounded-full org-burgundy-bg px-3 py-1 text-xs font-bold">{t('apps.demos.invoices.amended')}</span></Stamp>
+                <Stamp when={beat >= 4} className="absolute -end-2 -top-3"><span className="rounded-full org-ink-bg px-3 py-1 text-xs font-bold">{t('apps.demos.invoices.amended')}</span></Stamp>
               </div>
               <Show when={beat >= 1}><Press icon={FilePen} label={t('apps.demos.invoices.amend')} done={beat >= 2} doneLabel={t('apps.demos.invoices.draftReady')} /></Show>
               <Show when={beat >= 3}><Press label={t('apps.demos.invoices.publishAmendment')} done={beat >= 4} doneLabel={t('apps.demos.invoices.published')} /></Show>

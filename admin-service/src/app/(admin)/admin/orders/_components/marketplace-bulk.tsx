@@ -77,12 +77,13 @@ export function useMarketplaceBulk(): BulkAction<Row>[] {
     if (failed) toast.warning(t('orders.bulk.labelsPartial', { count: list.length - failed, failed }))
   }
 
+  const when = (rows: Row[]) => rows.some(mp)
   const icon = (I: typeof Check) => <I className="h-3.5 w-3.5" />
   return [
-    { key: 'mp-accept', label: t('orders.bulk.accept.label'), icon: icon(Check), scope: 'orders:write', onRun: rows => act('accept', rows) },
-    { key: 'mp-pack', label: t('orders.bulk.pack.label'), icon: icon(Package), scope: 'orders:write', onRun: rows => act('pack', rows) },
-    { key: 'mp-rtd', label: t('orders.bulk.readyToDispatch.label'), icon: icon(Truck), scope: 'orders:write', onRun: rows => act('ready_to_dispatch', rows) },
-    { key: 'mp-labels', label: t('orders.bulk.labels'), icon: icon(Tag), onRun: rows => labels(rows) },
-    { key: 'mp-manifest', label: t('orders.bulk.createManifest'), icon: icon(ClipboardList), scope: 'orders:write', onRun: rows => manifest(rows) },
+    { key: 'mp-accept', label: t('orders.bulk.accept.label'), icon: icon(Check), when, scope: 'orders:write', onRun: rows => act('accept', rows) },
+    { key: 'mp-pack', label: t('orders.bulk.pack.label'), icon: icon(Package), when, scope: 'orders:write', onRun: rows => act('pack', rows) },
+    { key: 'mp-rtd', label: t('orders.bulk.readyToDispatch.label'), icon: icon(Truck), when, scope: 'orders:write', onRun: rows => act('ready_to_dispatch', rows) },
+    { key: 'mp-labels', label: t('orders.bulk.labels'), icon: icon(Tag), when, onRun: rows => labels(rows) },
+    { key: 'mp-manifest', label: t('orders.bulk.createManifest'), icon: icon(ClipboardList), when, scope: 'orders:write', onRun: rows => manifest(rows) },
   ]
 }

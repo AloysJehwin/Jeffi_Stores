@@ -17,11 +17,11 @@ export default function RouteLine({ open, labels }: { open: boolean; labels: [st
   return (
     <div className="org-frame rounded-2xl max-md:rounded-xl px-2 py-3">
       <svg viewBox="0 0 320 72" className="mx-auto block h-auto w-full max-w-xl" aria-hidden>
-        <path d={PATH} fill="none" stroke="var(--org-sand-deep)" strokeWidth="2" strokeDasharray="4 6" strokeLinecap="round" />
+        <path d={PATH} fill="none" stroke="var(--org-mist-deep)" strokeWidth="2" strokeDasharray="4 6" strokeLinecap="round" />
         <motion.path
           d={PATH}
           fill="none"
-          stroke="var(--org-burgundy)"
+          stroke="var(--org-accent)"
           strokeWidth="2.5"
           strokeLinecap="round"
           initial={reduce ? false : { pathLength: 0 }}
@@ -29,14 +29,14 @@ export default function RouteLine({ open, labels }: { open: boolean; labels: [st
           transition={{ duration: 1.6, ease: [0.2, 0.7, 0.2, 1] }}
         />
         {open && !reduce && (
-          <circle r="4" fill="var(--org-gold)">
+          <circle r="4" fill="var(--org-coral)">
             <animateMotion dur="4s" repeatCount="indefinite" path={PATH} />
           </circle>
         )}
         {STOPS.map(({ x, Icon }, i) => (
           <g key={x}>
-            <circle cx={x} cy={36} r={17} fill="var(--color-surface-elevated)" stroke={open || i === 0 ? 'var(--org-gold)' : 'var(--org-sand-deep)'} strokeWidth="2" />
-            <Icon x={x - 9} y={27} width={18} height={18} color="var(--org-burgundy)" />
+            <circle cx={x} cy={36} r={17} fill="var(--color-surface-elevated)" stroke={open || i === 0 ? 'var(--org-coral)' : 'var(--org-mist-deep)'} strokeWidth="2" />
+            <Icon x={x - 9} y={27} width={18} height={18} color="var(--org-accent)" />
           </g>
         ))}
       </svg>

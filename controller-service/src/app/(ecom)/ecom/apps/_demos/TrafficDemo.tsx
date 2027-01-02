@@ -7,7 +7,7 @@ import { Users, Globe, FileText, Target } from 'lucide-react'
 import { useSampleDate, type DemoStep } from './kit'
 import { CARD, EASE, Film, Legend, LineChart, Meter, Mini, Num, Rise, useFilm } from './motion-b'
 
-const FUNNEL = ['var(--org-burgundy)', 'var(--org-burgundy-bright)', 'var(--org-gold)', 'var(--org-gold-deep)']
+const FUNNEL = ['var(--org-accent)', 'var(--org-accent-bright)', 'var(--org-coral)', 'var(--org-amber-deep)']
 
 export default function TrafficDemo() {
   const t = useTranslations('controller.ecom')
@@ -41,9 +41,9 @@ export default function TrafficDemo() {
           <LineChart
             on={b >= 1}
             labels={[7, 8, 9, 10, 11, 12, 13].map(d => sampleDate(10, d, { weekday: 'narrow' }))}
-            series={[{ values: [1010, 1180, 1090, 1360, 1330, 1656, 1284], tone: 'burgundy' }, { values: [860, 940, 1000, 1060, 1140, 1290, 1190], tone: 'gold' }]}
+            series={[{ values: [1010, 1180, 1090, 1360, 1330, 1656, 1284], tone: 'accent' }, { values: [860, 940, 1000, 1060, 1140, 1290, 1190], tone: 'amber' }]}
           />
-          <Legend items={[{ label: t('apps.words.days', { count: 7 }), tone: 'burgundy' }, { label: t('apps.demos.traffic.lastWeek'), tone: 'gold' }]} />
+          <Legend items={[{ label: t('apps.words.days', { count: 7 }), tone: 'accent' }, { label: t('apps.demos.traffic.lastWeek'), tone: 'amber' }]} />
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <Mini label={t('apps.words.today')} value={<Num on={b >= 2} value={1284} format="number" />} accent />
             <Mini label={t('apps.words.days', { count: 7 })} value={<Num on={b >= 2} value={8910} format="number" />} />

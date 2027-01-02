@@ -27,11 +27,11 @@ export default function AgentDemo() {
     <Film film={film} caption={t('apps.demos.agent.caption')}>
       {film.step === 'ask' && (
         <div className="flex max-w-lg flex-col gap-3">
-          <Rise show={b >= 1} x={24} y={0} className={clsx(BUBBLE, 'ms-8 org-rose sm:ms-16')}>{t('apps.demos.agent.request')}</Rise>
+          <Rise show={b >= 1} x={24} y={0} className={clsx(BUBBLE, 'ms-8 org-blush sm:ms-16')}>{t('apps.demos.agent.request')}</Rise>
           {b === 2 && (
             <div aria-hidden className={clsx(BUBBLE, 'flex gap-1.5 self-start bg-surface-elevated')}>
               {[0, 1, 2].map(i => (
-                <motion.span key={i} className="h-2 w-2 rounded-full org-burgundy-bg" animate={{ opacity: [0.25, 1, 0.25] }} transition={{ duration: 0.9, delay: i * 0.18, repeat: Infinity }} />
+                <motion.span key={i} className="h-2 w-2 rounded-full org-ink-bg" animate={{ opacity: [0.25, 1, 0.25] }} transition={{ duration: 0.9, delay: i * 0.18, repeat: Infinity }} />
               ))}
             </div>
           )}
@@ -42,7 +42,7 @@ export default function AgentDemo() {
 
       {film.step === 'plan' && plan.map((p, i) => (
         <Rise key={p} show={b >= i + 1} x={-24} y={0} className={clsx(CARD, 'flex items-center gap-3 text-sm')}>
-          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold org-gold-soft">{i + 1}</span>
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold org-amber-soft">{i + 1}</span>
           <span className="min-w-0 break-words">{p}</span>
         </Rise>
       ))}
@@ -61,7 +61,7 @@ export default function AgentDemo() {
         <>
           <Rise show={b >= 1} className={clsx(BUBBLE, 'bg-surface-elevated')}><Typed text={t('apps.demos.agent.summary')} on={b >= 1} /></Rise>
           {drafts.map(([po, items], i) => (
-            <Rise key={po} show={b >= i + 2} x={24} y={0} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3 text-sm org-sand">
+            <Rise key={po} show={b >= i + 2} x={24} y={0} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3 text-sm org-mist">
               <span className="min-w-0 break-words">
                 <b className="block">{po}</b>
                 <span className="text-foreground-secondary">{items}</span>

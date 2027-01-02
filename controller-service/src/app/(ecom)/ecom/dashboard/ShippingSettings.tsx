@@ -110,12 +110,12 @@ export default function ShippingSettings({ tenantId, webhookUrl }: { tenantId: s
         <div className="mt-6 border-t border-border-default/60 pt-4">
           <h3 className="text-sm font-semibold text-foreground">{t('delivery.settings.webhook')}</h3>
           <p className="mt-1 text-sm text-foreground-secondary">{t('delivery.settings.webhookNote')}</p>
-          <p className="mt-2 break-all font-mono text-xs text-foreground">{webhookUrl}</p>
+          <p className="mt-2 break-all font-mono ecom-code text-xs text-foreground">{webhookUrl}</p>
           <p className="mt-1 text-xs text-foreground-muted">{data.webhookTokenSet ? t('delivery.settings.tokenSet') : t('delivery.settings.tokenNone')}</p>
           {token && (
             <div className="mt-2">
               <p className="text-xs text-foreground-secondary">{t('delivery.settings.tokenOnce')}</p>
-              <p className="mt-1 break-all font-mono text-xs text-foreground">{token}</p>
+              <p className="mt-1 break-all font-mono ecom-code text-xs text-foreground">{token}</p>
             </div>
           )}
           <button type="button" onClick={() => save({ generateWebhookToken: true })} disabled={busy} className={`${secondaryBtn} mt-3`}>

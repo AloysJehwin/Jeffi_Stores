@@ -3,7 +3,10 @@
 // The server's check (lib/auth/social/account.ts).
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-const FIELD = 'w-full rounded-xl bg-surface-elevated px-4 py-3 max-md:h-control text-foreground ecom-field border-transparent'
+/** The card a sign-in form stands on. */
+export const authCard = 'mx-auto w-full max-w-md rounded-2xl bg-surface-elevated p-5 sm:p-9'
+
+const FIELD = 'w-full rounded-xl bg-surface px-4 py-3 max-md:h-control text-foreground ecom-field border-border-default'
 // 16 px on phones: a smaller field makes iOS zoom in.
 export const INPUT = `${FIELD} text-[16px] sm:text-sm`
 export const CODE_INPUT = `${FIELD} tracking-[0.4em] text-center text-lg`
@@ -41,7 +44,7 @@ export function Label({ htmlFor, children }: { htmlFor: string; children: React.
 export function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null
   return (
-    <p id={id} role="alert" className="mt-1 text-xs text-[var(--org-burgundy-deep)]">
+    <p id={id} role="alert" className="mt-1 text-xs text-[var(--org-accent-deep)]">
       {message}
     </p>
   )

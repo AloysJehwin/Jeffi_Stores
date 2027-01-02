@@ -51,10 +51,10 @@ export default function CrmDemo() {
             </div>
           </div>
           <div className="relative space-y-1.5 ps-6 sm:space-y-2">
-            <span aria-hidden className="absolute bottom-3 start-2 top-3 w-px" style={{ background: 'var(--org-gold)' }} />
+            <span aria-hidden className="absolute bottom-3 start-2 top-3 w-px" style={{ background: 'var(--org-coral)' }} />
             {events.map((e, i) => (
               <Rise key={e.when} show={b >= i + 1} x={-16} y={0} className="relative">
-                <span aria-hidden className="absolute -start-5 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full org-burgundy-bg" />
+                <span aria-hidden className="absolute -start-5 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full org-ink-bg" />
                 <div className={clsx(CARD, '!py-1.5')}>
                   <p className="break-words text-xs sm:text-sm">{e.text}</p>
                   <p className="text-[11px] text-foreground-muted">{e.when}</p>
@@ -69,13 +69,13 @@ export default function CrmDemo() {
         <>
           <div className="relative h-36 w-36 shrink-0 self-center">
             <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden>
-              <circle cx={60} cy={60} r={50} fill="none" stroke="var(--org-sand)" strokeWidth={10} />
+              <circle cx={60} cy={60} r={50} fill="none" stroke="var(--org-mist)" strokeWidth={10} />
               <motion.circle
                 cx={60}
                 cy={60}
                 r={50}
                 fill="none"
-                stroke="var(--org-burgundy)"
+                stroke="var(--org-accent)"
                 strokeWidth={10}
                 strokeLinecap="round"
                 initial={film.still ? false : { pathLength: 0 }}
@@ -113,7 +113,7 @@ export default function CrmDemo() {
             const Icon = j.icon
             return (
               <Rise key={j.text} show={b >= i + 1} x={-24} y={0} className={clsx(CARD, 'flex items-center gap-3 text-sm')}>
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full org-rose"><Icon aria-hidden className="h-4 w-4 ecom-accent-text" /></span>
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full org-blush"><Icon aria-hidden className="h-4 w-4 ecom-accent-text" /></span>
                 <span className="min-w-0 break-words">{j.text}</span>
               </Rise>
             )

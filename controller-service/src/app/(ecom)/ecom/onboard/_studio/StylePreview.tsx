@@ -116,7 +116,7 @@ export function StylePicker({ value, onChange, storeName }: { value: string | nu
       {href && <link rel="stylesheet" href={href} />}
       <div role="radiogroup" aria-label={t('studio.stylePicker.label')} className="grid grid-cols-2 gap-3 md:grid-cols-3">
         <button type="button" role="radio" aria-checked={value === null} onClick={() => onChange(null)} className={`${choiceCardCls(value === null)} ecom-lift relative flex min-h-[9.5rem] min-w-0 flex-col items-start justify-between p-4 text-start`}>
-          <Sparkles className="h-5 w-5 org-brown" />
+          <Sparkles className="h-5 w-5 org-ink-soft" />
           <span>
             <span className="block text-sm font-semibold text-foreground">{t('studio.stylePicker.aiChoose')}</span>
             <span className="mt-0.5 block text-xs text-foreground-secondary">{t('studio.stylePicker.aiChooseHint')}</span>
@@ -153,7 +153,7 @@ export function ReferenceStrip({ references }: { references: BriefReference[] })
   if (!references.length) return null
   const href = fontsLink(references.flatMap(r => [r.fonts.display, r.fonts.body].filter((f): f is string => !!f)))
   return (
-    <div className="mt-4 rounded-2xl border border-border-default bg-surface-elevated p-4">
+    <div className="mt-4 rounded-2xl bg-surface-elevated p-4">
       {href && <link rel="stylesheet" href={href} />}
       <div className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('studio.references.title')}</div>
       <ul className="mt-2 space-y-3">

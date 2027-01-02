@@ -45,11 +45,11 @@ export function FaqList({ items }: { items: { q: string; a: string }[] }) {
   const [open, setOpen] = useState<number | null>(null)
   const reduce = useReducedMotion()
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
+    <div className="grid gap-2.5">
       {items.map(({ q, a }, i) => {
         const isOpen = open === i
         return (
-          <div key={q} className="rounded-3xl org-sand">
+          <div key={q} className="min-w-0 rounded-2xl bg-surface-elevated">
             <h3>
               <button
                 type="button"
@@ -72,7 +72,7 @@ export function FaqList({ items }: { items: { q: string; a: string }[] }) {
                   transition={{ duration: reduce ? 0 : 0.35, ease: EASE }}
                   className="overflow-hidden"
                 >
-                  <p className="px-5 pb-5 text-sm text-foreground-secondary sm:px-8">{a}</p>
+                  <p className="max-w-4xl px-5 pb-5 text-foreground-secondary sm:px-8 sm:pb-6">{a}</p>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -88,20 +88,20 @@ export function ShowcaseArt() {
   const reduce = useReducedMotion()
   return (
     <svg aria-hidden viewBox="0 0 160 100" className="h-24 w-40" fill="none">
-      <rect x="6" y="6" width="148" height="88" rx="14" fill="var(--org-sand)" />
-      <rect x="6" y="6" width="148" height="18" rx="9" fill="var(--org-burgundy)" />
-      <circle cx="18" cy="15" r="3" fill="var(--org-gold-soft)" />
-      <circle cx="28" cy="15" r="3" fill="var(--org-gold-soft)" />
+      <rect x="6" y="6" width="148" height="88" rx="14" fill="var(--org-mist)" />
+      <rect x="6" y="6" width="148" height="18" rx="9" fill="var(--org-accent)" />
+      <circle cx="18" cy="15" r="3" fill="var(--org-mist)" />
+      <circle cx="28" cy="15" r="3" fill="var(--org-mist)" />
       <motion.rect
-        x="16" y="34" width="60" height="50" rx="8" fill="var(--org-gold-soft)"
+        x="16" y="34" width="60" height="50" rx="8" fill="var(--org-mist)"
         animate={reduce ? undefined : { y: [34, 30, 34] }}
         transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
       />
-      <rect x="86" y="36" width="56" height="7" rx="3.5" fill="var(--org-burgundy)" />
-      <rect x="86" y="50" width="44" height="5" rx="2.5" fill="var(--org-rose-deep)" />
-      <rect x="86" y="60" width="50" height="5" rx="2.5" fill="var(--org-rose-deep)" />
+      <rect x="86" y="36" width="56" height="7" rx="3.5" fill="var(--org-accent)" />
+      <rect x="86" y="50" width="44" height="5" rx="2.5" fill="var(--org-blush-deep)" />
+      <rect x="86" y="60" width="50" height="5" rx="2.5" fill="var(--org-blush-deep)" />
       <motion.rect
-        x="86" y="72" width="30" height="12" rx="6" fill="var(--org-gold)"
+        x="86" y="72" width="30" height="12" rx="6" fill="var(--org-coral)"
         animate={reduce ? undefined : { opacity: [1, 0.6, 1] }}
         transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
       />
@@ -116,21 +116,21 @@ export function ApiArt() {
   return (
     <svg aria-hidden viewBox="0 0 160 100" className="h-24 w-40" fill="none">
       <motion.g {...bob(0)}>
-        <rect x="8" y="10" width="74" height="26" rx="13" fill="var(--org-burgundy)" />
-        <rect x="20" y="20" width="40" height="5" rx="2.5" fill="var(--org-gold-soft)" />
+        <rect x="8" y="10" width="74" height="26" rx="13" fill="var(--org-accent)" />
+        <rect x="20" y="20" width="40" height="5" rx="2.5" fill="var(--org-mist)" />
       </motion.g>
       <motion.g {...bob(0.8)}>
-        <rect x="52" y="44" width="70" height="24" rx="12" fill="var(--org-gold-soft)" />
-        <rect x="64" y="54" width="36" height="5" rx="2.5" fill="var(--org-burgundy)" />
+        <rect x="52" y="44" width="70" height="24" rx="12" fill="var(--org-mist)" />
+        <rect x="64" y="54" width="36" height="5" rx="2.5" fill="var(--org-accent)" />
       </motion.g>
       <motion.g {...bob(1.6)}>
-        <rect x="110" y="8" width="42" height="56" rx="8" fill="var(--org-sand)" />
-        <rect x="118" y="18" width="26" height="4" rx="2" fill="var(--org-burgundy)" />
-        <rect x="118" y="28" width="20" height="4" rx="2" fill="var(--org-rose-deep)" />
-        <rect x="118" y="38" width="24" height="4" rx="2" fill="var(--org-rose-deep)" />
-        <circle cx="140" cy="54" r="5" fill="var(--org-gold)" />
+        <rect x="110" y="8" width="42" height="56" rx="8" fill="var(--org-mist)" />
+        <rect x="118" y="18" width="26" height="4" rx="2" fill="var(--org-accent)" />
+        <rect x="118" y="28" width="20" height="4" rx="2" fill="var(--org-blush-deep)" />
+        <rect x="118" y="38" width="24" height="4" rx="2" fill="var(--org-blush-deep)" />
+        <circle cx="140" cy="54" r="5" fill="var(--org-coral)" />
       </motion.g>
-      <path d="M10 88h140" stroke="var(--org-gold)" strokeWidth="1.5" strokeLinecap="round" />
+      <path d="M10 88h140" stroke="var(--org-coral)" strokeWidth="1.5" strokeLinecap="round" />
     </svg>
   )
 }

@@ -22,8 +22,7 @@ function BulkButton<T>({ a, rows, done }: { a: BulkAction<T>; rows: T[]; done: (
         if (message && !(await confirm({ message, variant: a.danger ? 'danger' : 'default' }))) return
         setBusy(true)
         try {
-          await a.onRun(rows)
-          done()
+          if ((await a.onRun(rows)) !== false) done()
         } finally {
           setBusy(false)
         }
@@ -37,7 +36,8 @@ function BulkButton<T>({ a, rows, done }: { a: BulkAction<T>; rows: T[]; done: (
 }
 
 /** The ticked rows' bar: how many (those the actions get), the bulk actions, Clear. `below` (phones): after the list,
- *  stuck to the bottom of the screen and clear of the assistant's button, so a first tick never moves the cards. */
+ *  stuck to the bottom of the screen and clear of the assistant's button, so a first tick never moves the cards; its
+ *  actions are one row that scrolls sideways, so the bar stays two lines high. */
 export function SelectionBar<T>({ actions, rows, total, clear, below }: {
   actions: BulkAction<T>[]
   /** The ticked rows the actions get. */
@@ -54,9 +54,11 @@ export function SelectionBar<T>({ actions, rows, total, clear, below }: {
       <span className="font-medium text-foreground">
         {t.rich('table.selected', { count: rows.length, total, m: c => <span className="font-normal text-foreground-muted">{c}</span> })}
       </span>
-      {actions.map(a => (
-        <BulkButton key={a.key} a={a} rows={rows} done={clear} />
-      ))}
+      <div className={below ? 'order-last flex w-full gap-2 overflow-x-auto [scrollbar-width:none] [&>button]:shrink-0' : 'contents'}>
+        {actions.filter(a => !a.when || a.when(rows)).map(a => (
+          <BulkButton key={a.key} a={a} rows={rows} done={clear} />
+        ))}
+      </div>
       <button type="button" onClick={clear} className={`ms-auto text-xs text-foreground-muted hover:text-foreground ${below ? 'relative hit-44' : ''}`}>
         {t('table.clearSelection')}
       </button>

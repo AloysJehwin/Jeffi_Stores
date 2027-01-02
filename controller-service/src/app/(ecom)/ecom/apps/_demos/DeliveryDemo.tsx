@@ -13,16 +13,16 @@ function Route({ from, at }: { from: number; at: number }) {
   const reduce = useReducedMotion()
   const to = (stop: number) => ({ x: STOPS[stop][0], y: STOPS[stop][1] })
   return (
-    <svg viewBox="0 0 300 112" aria-hidden className="mx-auto mb-3 w-full max-w-md rounded-3xl org-sand">
+    <svg viewBox="0 0 300 112" aria-hidden className="mx-auto mb-3 w-full max-w-md rounded-2xl org-mist">
       {STOPS.slice(1).map(([x, y], i) => (
         <g key={i} strokeWidth="3.5" strokeLinecap="round">
-          <line x1={STOPS[i][0]} y1={STOPS[i][1]} x2={x} y2={y} stroke="var(--org-sand-deep)" strokeDasharray="2 8" />
+          <line x1={STOPS[i][0]} y1={STOPS[i][1]} x2={x} y2={y} stroke="var(--org-mist-deep)" strokeDasharray="2 8" />
           <motion.line
             x1={STOPS[i][0]}
             y1={STOPS[i][1]}
             x2={x}
             y2={y}
-            stroke="var(--org-burgundy)"
+            stroke="var(--org-accent)"
             initial={reduce ? false : { pathLength: i < from ? 1 : 0, opacity: i < from ? 1 : 0 }}
             animate={{ pathLength: i < at ? 1 : 0, opacity: i < at ? 1 : 0 }}
             transition={{ duration: reduce ? 0 : 0.55, ease: 'linear' }}
@@ -30,11 +30,11 @@ function Route({ from, at }: { from: number; at: number }) {
         </g>
       ))}
       {STOPS.map(([x, y], i) => (
-        <circle key={i} cx={x} cy={y} r="5" strokeWidth="2.5" stroke="var(--org-burgundy)" fill={i <= at ? 'var(--org-burgundy)' : 'var(--color-surface-elevated)'} />
+        <circle key={i} cx={x} cy={y} r="5" strokeWidth="2.5" stroke="var(--org-accent)" fill={i <= at ? 'var(--org-accent)' : 'var(--color-surface-elevated)'} />
       ))}
       <motion.g initial={reduce ? false : to(from)} animate={to(at)} transition={{ duration: reduce ? 0 : 0.55, ease: 'linear' }}>
-        <rect x="-12" y="-27" width="24" height="20" rx="4" fill="var(--org-gold)" />
-        <path d="M0 -27v20M-12 -19h24" stroke="var(--org-burgundy)" strokeWidth="2.5" />
+        <rect x="-12" y="-27" width="24" height="20" rx="4" fill="var(--org-coral)" />
+        <path d="M0 -27v20M-12 -19h24" stroke="var(--org-accent)" strokeWidth="2.5" />
       </motion.g>
       <g fontSize="10" fontWeight="600" fill="var(--color-foreground-muted)" textAnchor="middle">
         <text x="30" y="108">Chennai</text>
@@ -75,7 +75,7 @@ export default function DeliveryDemo() {
                 <p className="mx-auto mt-2 max-w-xs text-sm text-foreground-secondary">{t('apps.demos.delivery.createCopy')}</p>
                 <div className="mt-3 flex justify-center gap-1.5">
                   {['Delhivery', 'Shiprocket'].map((c, i) => (
-                    <span key={c} className={`rounded-full px-3 py-1 text-xs font-medium ${i === 0 ? 'org-burgundy-bg' : 'bg-surface-elevated text-foreground-secondary'}`}>{c}</span>
+                    <span key={c} className={`rounded-full px-3 py-1 text-xs font-medium ${i === 0 ? 'org-ink-bg' : 'bg-surface-elevated text-foreground-secondary'}`}>{c}</span>
                   ))}
                 </div>
                 <div className="mt-3"><Press icon={Truck} label={t('apps.demos.delivery.stepCreate')} done={beat >= 2} doneLabel="AWB 1349 2211 0087" /></div>

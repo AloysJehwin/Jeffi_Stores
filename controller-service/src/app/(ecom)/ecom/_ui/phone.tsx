@@ -20,7 +20,7 @@ export function PhoneInput({ inputClassName, ...props }: Omit<PhoneInputProps, '
           options={countries.map(c => ({ value: c.iso, label: `${c.iso} +${c.code}`, hint: nameOf(c) }))} />
       )}
       lengthError={(c, name) => c.len && (
-        <p className="mt-1 text-[11px] org-burgundy-text">
+        <p className="mt-1 text-[11px] org-accent-text">
           {t('phone.lengthError', { name, len: c.len.map(String).reduce((a, b) => t('phone.or', { a, b })), code: c.code })}
         </p>
       )}

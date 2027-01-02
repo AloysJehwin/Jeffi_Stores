@@ -25,7 +25,7 @@ export default function HowItWorks({ fromInr }: { fromInr: number | null }) {
     <section className="w-full px-4 sm:px-6 lg:px-12 py-14 sm:py-24">
       <Reveal>
         <Eyebrow>{t('site.how.eyebrow')}</Eyebrow>
-        <Display className="mt-3 text-3xl sm:text-4xl lg:text-5xl">{t('site.home.v2.howTitle')}</Display>
+        <Display className="mt-3 text-3xl sm:text-5xl">{t('site.home.v2.howTitle')}</Display>
       </Reveal>
       <Timeline steps={steps(t, fromInr)} />
     </section>

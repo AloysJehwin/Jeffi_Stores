@@ -12,12 +12,12 @@ export interface QuickAction {
 export default function QuickActions({ title, items }: { title: string; items: QuickAction[] }) {
   return (
     <nav aria-label={title}>
-      <h2 className="mb-3 text-base font-semibold text-foreground">{title}</h2>
+      <h2 className="mb-3 text-lg font-medium text-foreground">{title}</h2>
       <Stagger as="ul" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {items.map(({ href, label, hint, icon: Icon }) => (
           <StaggerItem as="li" key={href} className="min-w-0">
-            <Link href={href} className="ecom-lift ecom-focus group flex h-full items-center gap-3 rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated p-4">
-              <span aria-hidden className="org-rose org-burgundy-text grid h-11 w-11 shrink-0 place-items-center rounded-xl">
+            <Link href={href} className="ecom-lift ecom-focus group flex h-full items-center gap-3 rounded-2xl max-md:rounded-xl bg-surface-elevated p-4">
+              <span aria-hidden className="org-ink-bg grid h-10 w-10 shrink-0 place-items-center rounded-full">
                 <Icon className="h-5 w-5" />
               </span>
               <span className="min-w-0 flex-1 break-words">

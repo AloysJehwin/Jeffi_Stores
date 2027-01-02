@@ -39,8 +39,8 @@ export default async function PartnerPage() {
     <>
       <PageHeader eyebrow={t('partnerConsole.eyebrow')} title={t('partnerConsole.title')} description={t('partnerConsole.description')} />
       <div className="space-y-6 max-md:space-y-4">
-        {partner.status === 'paused' && <p role="status" className="rounded-2xl max-md:rounded-xl org-gold-soft px-5 py-3 text-sm">{t('partnerConsole.paused')}</p>}
-        <Card zari>
+        {partner.status === 'paused' && <p role="status" className="rounded-2xl max-md:rounded-xl org-amber-soft px-5 py-3 text-sm">{t('partnerConsole.paused')}</p>}
+        <Card>
           <ReferClient link={link} waHref={waHref} />
         </Card>
         <Card title={t('partnerConsole.termsTitle')}>

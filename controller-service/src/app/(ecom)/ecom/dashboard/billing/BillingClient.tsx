@@ -27,9 +27,9 @@ interface Plan {
 }
 
 const GREY = 'bg-surface-secondary text-foreground-muted'
-const WAIT = 'org-gold-soft org-gold-text'
-const SAGE = 'org-sage org-sage-text'
-const RED = 'org-rose org-burgundy-text'
+const WAIT = 'org-amber-soft org-amber-text'
+const SAGE = 'org-mint org-mint-text'
+const RED = 'org-blush org-accent-text'
 
 type T = ReturnType<typeof useTranslations>
 
@@ -89,8 +89,8 @@ function lineNote(t: T, locale: string, l: OverviewLine): string | null {
 }
 
 const pill = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium'
-const btn = 'inline-block max-md:inline-flex max-md:items-center max-md:justify-center max-w-full shrink-0 text-center px-4 py-2 max-md:py-1.5 max-md:min-h-control rounded-xl max-md:rounded-full text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
-const primary = `${btn} border border-transparent ecom-accent-bg ecom-sheen ${focusRing}`
+const btn = 'inline-block max-md:inline-flex max-md:items-center max-md:justify-center max-w-full shrink-0 text-center px-4 py-2 max-md:py-1.5 max-md:min-h-control rounded-full text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+const primary = `${btn} border border-transparent ecom-accent-bg ${focusRing}`
 const notice = 'mt-4 flex flex-wrap items-center gap-3 rounded-xl px-4 py-3 text-sm'
 const box = cardCls
 // Wraps the action under the text rather than squeezing the text beside it.
@@ -297,17 +297,17 @@ export default function BillingClient({
                 <div className="font-display text-3xl font-black [overflow-wrap:anywhere]">{isStore ? plan?.name ?? tenant.plan ?? '—' : 'Showcase'}</div>
                 <span className={`${pill} ${status?.color ?? GREY}`}>{status?.label ?? idleLabel}</span>
               </div>
-              <div className="mt-1 text-sm opacity-75">{yearly ? t('billing.current.yearly') : t('billing.current.monthly')}</div>
+              <div className="mt-1 text-sm text-foreground-muted">{yearly ? t('billing.current.yearly') : t('billing.current.monthly')}</div>
             </div>
             {heroPrice != null && (
               <div className="min-w-0 sm:text-end">
                 <div className={heroFigure}>{heroOwn ? <bdi>{heroOwn}</bdi> : <Money value={heroPrice} whole />}</div>
-                <div className="mt-1 text-xs opacity-75">{india ? t('billing.hero.perMonth') : t('billing.hero.perMonthAbroad')}</div>
+                <div className="mt-1 text-xs text-foreground-muted">{india ? t('billing.hero.perMonth') : t('billing.hero.perMonthAbroad')}</div>
               </div>
             )}
           </div>
           {tenant.pending_plan && (
-            <div className="mt-4 text-sm opacity-90">
+            <div className="mt-4 text-sm text-foreground-secondary">
               {/* i18n-keys: controller.ecom.billing.current.* */}
               {t.rich(interval ? 'billing.current.movesToInterval' : 'billing.current.movesTo', {
                 plan: planName(tenant.pending_plan),
@@ -322,9 +322,9 @@ export default function BillingClient({
                 <HeroStat label={t('billing.current.nextCharge')}>
                   <span className="font-sans text-base font-semibold">{t('billing.current.amountOn', { amount: rupees(current.amountPaise, current.currency, locale), date: fmtDate(nextCharge, locale) })}</span>
                   {overview?.nextCoupon && (
-                    <span className="mt-0.5 block text-xs opacity-75">{t('coupons.bill.nextBack', { amount: rupees(overview.nextCoupon.paise, overview.currency, locale), codes: overview.nextCoupon.codes.join(', ') })}</span>
+                    <span className="mt-0.5 block text-xs text-foreground-muted">{t('coupons.bill.nextBack', { amount: rupees(overview.nextCoupon.paise, overview.currency, locale), codes: overview.nextCoupon.codes.join(', ') })}</span>
                   )}
-                  {current.prepaid && <span className="mt-0.5 block text-xs opacity-75">{t('coupons.bill.paidUntil', { code: current.prepaid.code, date: fmtDate(current.prepaid.until, locale) })}</span>}
+                  {current.prepaid && <span className="mt-0.5 block text-xs text-foreground-muted">{t('coupons.bill.paidUntil', { code: current.prepaid.code, date: fmtDate(current.prepaid.until, locale) })}</span>}
                 </HeroStat>
               )}
               {current?.paymentMethod && (
@@ -339,15 +339,15 @@ export default function BillingClient({
 
       <div data-card="" className={`${box} empty:hidden [&>*:first-child]:mt-0`}>
         {closesAt && (
-          <div className={`${notice} org-rose org-burgundy-text`}>
+          <div className={`${notice} org-blush org-accent-text`}>
             <p className={noticeText}>{t.rich('billing.close.notice', { date: fmtDate(closesAt, locale), strong })}</p>
-            <button onClick={keepStore} disabled={busy !== null} className={`${btn} border border-transparent org-burgundy-bg ecom-sheen ${focusRing}`}>
+            <button onClick={keepStore} disabled={busy !== null} className={`${btn} border border-transparent ecom-accent-bg ${focusRing}`}>
               {t('billing.close.keep')}
             </button>
           </div>
         )}
         {current?.status === 'created' && current.checkoutUrl && (
-          <div className={`${notice} org-peach`}>
+          <div className={`${notice} org-blush`}>
             <p className={noticeText}>{t('billing.notice.approveToStart')}</p>
             <a href={current.checkoutUrl} className={primary}>
               {t('billing.approvePayment')}
@@ -355,29 +355,29 @@ export default function BillingClient({
           </div>
         )}
         {current?.status === 'pending' && (
-          <div className={`${notice} org-peach`}>
+          <div className={`${notice} org-blush`}>
             <p className={noticeText}>{t.rich('billing.notice.paymentDue', { strong })}</p>
             {current.checkoutUrl && (
-              <a href={current.checkoutUrl} className={`${btn} border border-border-default text-foreground hover:bg-surface-secondary ${focusRing}`}>
+              <a href={current.checkoutUrl} className={`${btn} org-mist org-mist-hover text-foreground ${focusRing}`}>
                 {t('billing.updateMethod')}
               </a>
             )}
           </div>
         )}
         {current?.status === 'halted' && (
-          <div className={`${notice} org-rose org-burgundy-text`}>
+          <div className={`${notice} org-blush org-accent-text`}>
             <p className={noticeText}>
               {current.graceUntil
                 ? t.rich('billing.notice.haltedGrace', { date: fmtDate(current.graceUntil, locale), strong })
                 : t.rich('billing.notice.halted', { strong })}
             </p>
-            <button onClick={payNow} disabled={busy !== null} className={`${btn} border border-transparent org-burgundy-bg ecom-sheen ${focusRing}`}>
+            <button onClick={payNow} disabled={busy !== null} className={`${btn} border border-transparent ecom-accent-bg ${focusRing}`}>
               {busy === 'pay' ? t('billing.opening') : t('billing.payNow')}
             </button>
           </div>
         )}
         {pending?.checkoutUrl && (
-          <div className={`${notice} org-peach`}>
+          <div className={`${notice} org-blush`}>
             <p className={noticeText}>
               {/* i18n-keys: controller.ecom.billing.notice.* */}
               {t.rich(pendingKey, {
@@ -393,7 +393,7 @@ export default function BillingClient({
           </div>
         )}
         {overview && overview.legacy > 0 && (
-          <div className={`${notice} org-peach`}>
+          <div className={`${notice} org-blush`}>
             <p className={noticeText}>{t('billing.notice.legacy', { count: overview.legacy })}</p>
             <Link href={`/dashboard/billing/subscribe?tenant=${encodeURIComponent(tenant.slug)}`} className={primary}>
               {t('billing.setUp')}
@@ -450,7 +450,7 @@ export default function BillingClient({
       {(period || storage) && (
         <WidgetArea area="portal.billing.usage" kind="blocks" cols={1} className="max-md:space-y-4">
           <div key="usage" data-card="" className={box}>
-            <h2 className="mb-4 text-base font-semibold text-foreground">{t('billing.usage.title')}</h2>
+            <h2 className="mb-4 text-lg font-medium text-foreground">{t('billing.usage.title')}</h2>
             <div className="space-y-5 max-md:space-y-4">
               {period && <Meter label={t('billing.usage.cycle')} detail={t('billing.usage.daysLeft', { count: period.left })} pct={((period.days - period.left) / period.days) * 100} />}
               {storage && <Meter label={t('billing.usage.storage')} detail={t('billing.usage.storageDetail', { used: storage.usedGb.toFixed(2), cap: storage.capGb })} pct={(storage.usedGb / storage.capGb) * 100} />}
@@ -462,13 +462,13 @@ export default function BillingClient({
       {children}
 
       {closing && (
-        <div className="rounded-2xl max-md:rounded-xl border border-[var(--org-rose-deep)] bg-surface-elevated p-6 max-md:p-4">
-          <h2 className="org-burgundy-text text-base font-semibold mb-2">{closing.title}</h2>
+        <div className="rounded-2xl max-md:rounded-xl bg-surface-elevated p-6 max-md:p-4">
+          <h2 className="org-accent-text text-lg font-medium mb-2">{closing.title}</h2>
           <p className="text-sm text-foreground-muted mb-4">{closing.text}</p>
           {!confirmCancel ? (
             <button
               onClick={() => setConfirmCancel(true)}
-              className={`org-burgundy-text px-5 py-2.5 max-md:py-1.5 max-md:min-h-control rounded-xl max-md:rounded-full border border-[var(--org-rose-deep)] hover:bg-[var(--org-rose)] text-sm font-semibold transition-colors ${focusRing}`}
+              className={`org-accent-text px-5 py-2.5 max-md:py-1.5 max-md:min-h-control rounded-full bg-surface-elevated hover:bg-[var(--org-blush)] text-sm font-semibold transition-colors ${focusRing}`}
             >
               {closing.title}
             </button>
@@ -478,14 +478,14 @@ export default function BillingClient({
               <button
                 onClick={closing.run}
                 disabled={busy !== null}
-                className={`org-burgundy-bg border border-transparent px-4 py-2 max-md:py-1.5 max-md:min-h-control rounded-xl max-md:rounded-full hover:opacity-90 disabled:opacity-40 text-sm font-semibold transition-opacity ${focusRing}`}
+                className={`ecom-accent-bg rounded-full border border-transparent px-4 py-2 max-md:py-1.5 max-md:min-h-control text-sm font-semibold transition-colors ${focusRing}`}
               >
                 {busy === 'cancel' && !canCloseOptional ? t('billing.cancel.cancelling') : closing.yes}
               </button>
               <button
                 onClick={() => setConfirmCancel(false)}
                 disabled={busy !== null}
-                className="px-4 py-2 max-md:py-1.5 max-md:min-h-control rounded-xl max-md:rounded-full border border-border-default text-foreground-muted hover:bg-surface-secondary text-sm font-medium transition-colors"
+                className="px-4 py-2 max-md:py-1.5 max-md:min-h-control rounded-full bg-surface-elevated text-foreground-muted hover:bg-surface-secondary text-sm font-medium transition-colors"
               >
                 {closing.keep}
               </button>

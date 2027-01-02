@@ -5,7 +5,6 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { motion, useReducedMotion } from 'motion/react'
 import { ArrowRight, Check } from 'lucide-react'
-import { Zari } from '../../_ui/motion'
 import { CHANNEL_ICON, MESSAGING_POINT_KEYS, WhatsAppPreview } from '../../_ui/service-previews'
 
 const CHANNELS = [['whatsapp', 'WhatsApp'], ['sms', 'SMS']] as const
@@ -25,8 +24,7 @@ export default function MessagingHero({ storeName }: { storeName?: string }) {
   const arrived = reduce || typed === channel
 
   return (
-    <section className="org-band-burgundy overflow-hidden rounded-2xl max-md:rounded-xl">
-      <Zari />
+    <section className="org-glow overflow-hidden rounded-2xl max-md:rounded-xl">
       <div className="grid grid-cols-1 gap-8 p-5 max-md:p-4 sm:p-8 md:grid-cols-[minmax(0,1fr)_20rem] md:items-center">
         <div className="min-w-0">
           <h2 className="font-display text-2xl font-black leading-tight [overflow-wrap:anywhere] sm:text-3xl">{t('site.api.messagingTitle')}</h2>
@@ -38,20 +36,20 @@ export default function MessagingHero({ storeName }: { storeName?: string }) {
               </li>
             ))}
           </ul>
-          <Link href="/dashboard/api-keys" className="ecom-sheen mt-6 inline-flex min-h-11 max-md:min-h-control max-w-full items-center gap-2 rounded-full border border-current px-5 text-sm font-semibold ecom-focus">
+          <Link href="/dashboard/api-keys" className=" mt-6 inline-flex min-h-11 max-md:min-h-control max-w-full items-center gap-2 rounded-full border border-current px-5 text-sm font-semibold ecom-focus">
             <span className="truncate">{t('site.api.getKey')}</span>
             <ArrowRight aria-hidden className="h-4 w-4 shrink-0" />
           </Link>
         </div>
 
         <div className="mx-auto w-full min-w-0 max-w-[20rem]">
-          <div className="rounded-[2.25rem] border border-[var(--org-gold)] bg-surface-elevated p-2.5 text-foreground shadow-2xl">
-            <div aria-hidden className="mx-auto mb-2.5 h-1.5 w-16 rounded-full org-sand" />
-            <div className="flex min-h-[19.5rem] flex-col justify-end overflow-hidden rounded-[1.75rem] org-sand p-2" aria-hidden>
+          <div className="rounded-[2.25rem] bg-surface-elevated p-2.5 text-foreground">
+            <div aria-hidden className="mx-auto mb-2.5 h-1.5 w-16 rounded-full org-mist" />
+            <div className="flex min-h-[19.5rem] flex-col justify-end overflow-hidden rounded-[1.75rem] org-mist p-2" aria-hidden>
               {!arrived ? (
                 <div className="flex w-fit items-center gap-1 rounded-2xl max-md:rounded-xl rounded-es-sm bg-surface-elevated px-3.5 py-3">
                   {[0, 1, 2].map(i => (
-                    <motion.span key={i} className="h-1.5 w-1.5 rounded-full bg-[var(--org-burgundy)]"
+                    <motion.span key={i} className="h-1.5 w-1.5 rounded-full bg-[var(--org-accent)]"
                       animate={{ y: [0, -4, 0] }} transition={{ duration: 0.6, delay: i * 0.12, repeat: Infinity }} />
                   ))}
                 </div>
@@ -59,7 +57,7 @@ export default function MessagingHero({ storeName }: { storeName?: string }) {
                 <motion.div key={channel} initial={reduce ? false : { opacity: 0, y: 16, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }}
                   transition={{ duration: 0.5, ease: EASE }}>
                   {channel === 'whatsapp' ? <WhatsAppPreview /> : (
-                    <div className="max-w-[15rem] rounded-2xl max-md:rounded-xl rounded-es-sm bg-surface-elevated px-3.5 py-3 text-[13px] leading-snug shadow-sm [overflow-wrap:anywhere]">
+                    <div className="max-w-[15rem] rounded-2xl max-md:rounded-xl rounded-es-sm bg-surface-elevated px-3.5 py-3 text-[13px] leading-snug [overflow-wrap:anywhere]">
                       {t('messaging.hero.smsText', { code: '4821', store: storeName || t('messaging.thisStore') })}
                     </div>
                   )}
@@ -73,8 +71,8 @@ export default function MessagingHero({ storeName }: { storeName?: string }) {
               const on = channel === key
               return (
                 <button key={key} type="button" aria-pressed={on} onClick={() => setChannel(key)}
-                  className={`inline-flex min-h-11 max-md:min-h-control items-center gap-1.5 rounded-full border border-current px-4 text-xs font-semibold ecom-focus ${on ? 'bg-[var(--org-band-text)]' : ''}`}>
-                  <span className={`inline-flex items-center gap-1.5 ${on ? 'text-[var(--org-band)]' : ''}`}>
+                  className={`inline-flex min-h-11 max-md:min-h-control items-center gap-1.5 rounded-full px-4 text-sm font-semibold ecom-focus ${on ? 'ecom-sel' : 'org-mist org-mist-hover'}`}>
+                  <span className={`inline-flex items-center gap-1.5`}>
                     <Icon aria-hidden className="h-4 w-4" />
                     {label}
                   </span>
@@ -82,7 +80,7 @@ export default function MessagingHero({ storeName }: { storeName?: string }) {
               )
             })}
           </div>
-          <p className="mt-2 text-center text-[11px] opacity-70">{t('messaging.hero.sample')}</p>
+          <p className="mt-2 text-center text-xs text-foreground-muted">{t('messaging.hero.sample')}</p>
         </div>
       </div>
     </section>

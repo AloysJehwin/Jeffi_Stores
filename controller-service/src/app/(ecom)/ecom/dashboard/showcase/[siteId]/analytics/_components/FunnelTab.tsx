@@ -50,11 +50,11 @@ export default function FunnelTab({ data }: { data: ShowcaseFunnel }) {
                 {i > 0 && (
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 py-1.5 ps-5 text-xs">
                     {s.dropOff > 0 ? (
-                      <span className="org-burgundy-text font-medium">
+                      <span className="org-accent-text font-medium">
                         {t('showcase.analytics.funnel.dropped', { count: count(s.dropOff), share: pct(s.stepRate == null ? null : 1 - s.stepRate, 0) })}
                       </span>
                     ) : (
-                      <span className="org-sage-text font-medium">{t('showcase.analytics.funnel.noDrop')}</span>
+                      <span className="org-mint-text font-medium">{t('showcase.analytics.funnel.noDrop')}</span>
                     )}
                     <span className="text-foreground-muted">
                       {t('showcase.analytics.funnel.stepBefore', { step: pct(s.stepRate, 1), before: pct(s.prevStepRate, 1) })}
@@ -62,8 +62,8 @@ export default function FunnelTab({ data }: { data: ShowcaseFunnel }) {
                     <PointChange cur={s.stepRate} prev={s.prevStepRate} />
                   </div>
                 )}
-                <div className="rounded-lg border border-border-default overflow-hidden">
-                  <div className="flex flex-wrap items-center gap-3 px-4 py-3 org-sand">
+                <div className="rounded-lg bg-surface overflow-hidden">
+                  <div className="flex flex-wrap items-center gap-3 px-4 py-3 org-mist">
                     <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: COLORS[i] }} />
                     {/* i18n-keys: controller.ecom.showcase.analytics.funnel.steps.* */}
                     <span className="text-sm font-semibold text-foreground flex-1 min-w-[140px]">{STEPS.includes(s.key) ? t(`showcase.analytics.funnel.steps.${s.key}`) : s.label}</span>

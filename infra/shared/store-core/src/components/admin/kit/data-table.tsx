@@ -61,7 +61,10 @@ export interface BulkAction<T> {
   danger?: boolean
   confirm?: string | ((rows: T[]) => string)
   scope?: string
-  onRun: (rows: T[]) => void | Promise<void>
+  /** Offered only for ticked rows it fits. */
+  when?: (rows: T[]) => boolean
+  /** False keeps the ticks (nothing was done). */
+  onRun: (rows: T[]) => void | boolean | Promise<void | boolean>
 }
 
 export interface DataTableProps<T> {
@@ -111,8 +114,9 @@ export interface DataTableProps<T> {
   /** Without a `mobileCard`: build the card from the columns (first column heads it). */
   autoCards?: boolean
   tickCards?: boolean // tick boxes beside a `mobileCard` too, when selectable
-  /** Replace the mobile rendering entirely (an existing MobileList). A function gets the loaded rows. */
-  mobile?: ReactNode | ((rows: T[]) => ReactNode)
+  /** Replace the mobile rendering entirely (an existing MobileList). A function gets the loaded rows, and `tick`, which
+   *  puts a row's tick box beside its card. */
+  mobile?: ReactNode | ((rows: T[], tick: (r: T, card: ReactNode) => ReactNode) => ReactNode)
   loading?: boolean
   error?: string | null
   empty?: string | EmptyStateProps
@@ -392,7 +396,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
             <SortBar cols={sortCols} sort={sortKey} dir={listSort.dir} onChange={listSort.set} count={countLine} chips={chips} busy={waiting} />
             <OwnColumnLines lines={ownCols.lines} card={card}>
               {typeof mobile === 'function'
-                ? mobile(visible)
+                ? mobile(visible, (r, c) => (selectable ? <TickCard key={rowKey(r)} on={selected.has(rowKey(r))} onToggle={() => toggleRow(rowKey(r))}>{c}</TickCard> : c))
                 : (mobile ??
                   visible.map(r => {
                     const k = rowKey(r)

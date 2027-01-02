@@ -63,7 +63,7 @@ export default function Note({ id, children, className = '' }: { id: string; chi
   }
 
   return (
-    <div role="note" className={`${noteCls} org-sand flex items-start gap-2 text-foreground ${className}`}>
+    <div role="note" className={`${noteCls} org-mist flex items-start gap-2 text-foreground ${className}`}>
       <div className="min-w-0 flex-1 break-words">
         <p ref={text} className={open ? '' : 'line-clamp-2'}>{children}</p>
         {long && !open && (

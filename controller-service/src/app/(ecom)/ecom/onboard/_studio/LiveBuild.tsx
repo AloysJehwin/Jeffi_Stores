@@ -15,7 +15,7 @@ export interface LiveBuild {
   page?: { key: string; label: string; section?: { index: number; total: number; label: string } }
 }
 
-export const PROGRESS_FILL = 'linear-gradient(calc(90deg * var(--forward, 1)), var(--org-burgundy), var(--org-gold))'
+export const PROGRESS_FILL = 'var(--org-accent)'
 const CHROME = new Set(['store:header', 'store:footer', 'store:announcement'])
 
 /** The pages being designed now (none once built); older progress names only the latest page. */
@@ -70,14 +70,14 @@ export function LiveBuildLine({ live, className = '' }: { live: LiveBuild; class
   return (
     <div className={`min-w-0 ${className}`}>
       <p className="flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground" aria-live="polite">
-        <Loader2 className="h-4 w-4 shrink-0 animate-spin org-burgundy-text" aria-hidden />
+        <Loader2 className="h-4 w-4 shrink-0 animate-spin org-accent-text" aria-hidden />
         <span className="min-w-0">{t('studio.build.buildingTitle', { built: live.built, total: live.total })}</span>
       </p>
       {designing && (
         <p className="mt-0.5 ps-6 text-xs text-foreground-secondary [overflow-wrap:anywhere]">{designing}</p>
       )}
       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-secondary" aria-hidden>
-        <div className="h-full rounded-full transition-[width] duration-700" style={{ backgroundImage: PROGRESS_FILL, width: `${Math.max(4, Math.min(1, share) * 100)}%` }} />
+        <div className="h-full rounded-full transition-[width] duration-700" style={{ background: PROGRESS_FILL, width: `${Math.max(4, Math.min(1, share) * 100)}%` }} />
       </div>
     </div>
   )

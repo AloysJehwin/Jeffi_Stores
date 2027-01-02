@@ -33,11 +33,11 @@ export default function OffersDemo() {
         <>
           {step === 'create' && (
             <div className="mx-auto max-w-sm">
-              <div className="relative rounded-3xl org-band-burgundy p-6">
-                <p className="text-[11px] uppercase tracking-widest">{t('apps.demos.offers.offer')}</p>
+              <div className="relative rounded-2xl org-glow p-6">
+                <p className="text-[11px]">{t('apps.demos.offers.offer')}</p>
                 <p className="mt-1 min-h-8 font-display text-2xl font-black"><Typed text={t('apps.demos.offers.offerName')} run={beat >= 1} ms={45} /></p>
                 <Stamp when={beat >= 2} className="mt-3">
-                  <span className="block break-words font-display text-4xl font-black" style={{ color: 'var(--org-gold)' }}>{t('apps.words.pctOff', { pct: '20%' })}</span>
+                  <span className="block break-words font-display text-4xl font-black" style={{ color: 'var(--color-foreground-muted)' }}>{t('apps.words.pctOff', { pct: '20%' })}</span>
                 </Stamp>
               </div>
               <Show when={beat >= 3} className="mt-3 grid grid-cols-2 gap-2">
@@ -52,7 +52,7 @@ export default function OffersDemo() {
 
           {step === 'pick' && (
             <>
-              <Head title={t('apps.demos.offers.productsInOffer')} right={<Chip tone="rose">{t('apps.demos.offers.productCount', { count: Math.min(beat, 3) })}</Chip>} />
+              <Head title={t('apps.demos.offers.productsInOffer')} right={<Chip tone="blush">{t('apps.demos.offers.productCount', { count: Math.min(beat, 3) })}</Chip>} />
               <div className="space-y-2">
                 {ITEMS.map((i, n) => {
                   const on = beat > n
@@ -67,9 +67,9 @@ export default function OffersDemo() {
           {step === 'schedule' && (
             <div className="mx-auto max-w-sm text-center">
               <h3 className="font-display text-2xl font-black text-foreground">{range}</h3>
-              <div aria-hidden className="mt-3 grid grid-cols-7 gap-1 rounded-3xl org-sand p-3 text-[11px] tabular-nums">
+              <div aria-hidden className="mt-3 grid grid-cols-7 gap-1 rounded-2xl org-mist p-3 text-[11px] tabular-nums">
                 {DAYS.map(d => (
-                  <span key={d} className={clsx('grid h-6 place-items-center rounded-lg transition-colors duration-500', d >= 12 && d < 12 + beat * 7 ? 'org-burgundy-bg font-bold' : 'bg-surface-elevated text-foreground-muted')}>
+                  <span key={d} className={clsx('grid h-6 place-items-center rounded-lg transition-colors duration-500', d >= 12 && d < 12 + beat * 7 ? 'org-ink-bg font-bold' : 'bg-surface-elevated text-foreground-muted')}>
                     {d}
                   </span>
                 ))}
@@ -82,10 +82,10 @@ export default function OffersDemo() {
           {step === 'live' && (
             <div className="grid grid-cols-3 gap-2 pt-1 sm:gap-3">
               {ITEMS.map((i, n) => (
-                <Show key={i.item} when={beat > n} y={20} className="relative min-w-0 rounded-2xl org-sand p-2 sm:p-3">
-                  <div className="grid aspect-square place-items-center rounded-xl org-rose"><Art kind={i.item} className="h-3/4 w-3/4" /></div>
+                <Show key={i.item} when={beat > n} y={20} className="relative min-w-0 rounded-2xl org-mist p-2 sm:p-3">
+                  <div className="grid aspect-square place-items-center rounded-xl org-blush"><Art kind={i.item} className="h-3/4 w-3/4" /></div>
                   <Stamp when={beat > n + 1} className="absolute -top-1 start-0">
-                    <span className="block rounded-full org-burgundy-bg px-2 py-0.5 text-[10px] font-bold leading-tight sm:text-xs">−20%</span>
+                    <span className="block rounded-full org-ink-bg px-2 py-0.5 text-[10px] font-bold leading-tight sm:text-xs">−20%</span>
                   </Stamp>
                   <p className="mt-2 line-clamp-2 min-h-8 break-words text-xs font-medium leading-snug text-foreground">{item(i.item)}</p>
                   <CountUp value={beat > n + 1 ? sale(i.price) : i.price} format="inr" duration={0.6} className="block text-sm font-bold ecom-accent-text" />

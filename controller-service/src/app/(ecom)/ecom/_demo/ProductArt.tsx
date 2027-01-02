@@ -13,15 +13,15 @@ export function categoryTint(category: string): string {
     case 'Electronics':
       return ACCENT
     case 'Fashion':
-      return 'var(--org-sage-deep)'
+      return 'var(--org-mint-deep)'
     case 'Kitchen':
-      return 'var(--org-burgundy-deep)'
+      return 'var(--org-accent-deep)'
     case 'Sports':
-      return 'var(--org-gold-deep)'
+      return 'var(--org-amber-deep)'
     case 'Home':
-      return 'var(--org-burgundy-bright)'
+      return 'var(--org-accent-bright)'
     case 'Beauty':
-      return 'var(--org-gold)'
+      return 'var(--org-coral)'
     default:
       return ACCENT
   }

@@ -54,7 +54,7 @@ export default function GstCalculator() {
           )}
           <p className="mt-3 text-xs text-foreground-muted">
             {t('tools.gst.rateNote')}{' '}
-            <a href={FINDER} target="_blank" rel="noopener noreferrer" className="org-burgundy-text underline">{t('tools.gst.finderLink')}</a>
+            <a href={FINDER} target="_blank" rel="noopener noreferrer" className="org-accent-text underline">{t('tools.gst.finderLink')}</a>
           </p>
         </div>
         <div>

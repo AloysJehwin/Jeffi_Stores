@@ -9,7 +9,7 @@ const isLink = (a: unknown): a is { href: string; label: string } => !!a && type
 /** The page's icon on a sand disc. Decorative. */
 function Art({ icon: Icon }: { icon: LucideIcon }) {
   return (
-    <span aria-hidden className="org-sand org-burgundy-text mb-4 inline-flex h-12 w-12 items-center justify-center rounded-full">
+    <span aria-hidden className="org-mist org-accent-text mb-4 inline-flex h-12 w-12 items-center justify-center rounded-full">
       <Icon className="h-5 w-5" />
     </span>
   )
@@ -41,7 +41,7 @@ export function EmptyState({
       {action && (
         <div className="mt-5 max-w-full">
           {link ? (
-            <Link href={link.href} title={link.label} className={`${primaryBtn} ecom-sheen max-w-full max-md:min-h-control`}>
+            <Link href={link.href} title={link.label} className={`${primaryBtn} max-w-full max-md:min-h-control`}>
               <span className="min-w-0 truncate">{link.label}</span>
             </Link>
           ) : (

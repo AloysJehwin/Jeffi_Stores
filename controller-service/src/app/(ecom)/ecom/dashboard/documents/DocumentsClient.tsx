@@ -62,7 +62,7 @@ function DocumentList({ prices }: { prices: Record<string, number> }) {
   const { items: docs, page, hasNext, go } = useCursorPages<Doc>('/api/ecom/svc/documents/documents')
   const headers = DOCUMENT_COLUMNS.map(c => (c ? t(`documents.columns.${c}`) : ''))
   const typeName = (v: string) => (isDocumentType(v) ? t(`documents.typeNames.${v}`) : v.replace('_', ' '))
-  const link = 'inline-flex min-h-11 max-md:min-h-control items-center gap-1 rounded-full px-2 font-semibold org-brown hover:underline ecom-focus'
+  const link = 'inline-flex min-h-11 max-md:min-h-control items-center gap-1 rounded-full px-2 font-semibold org-ink-soft hover:underline ecom-focus'
   return (
     <>
     <DocumentsHero />
@@ -88,13 +88,13 @@ function DocumentList({ prices }: { prices: Record<string, number> }) {
               <div className="-ms-2 mt-1 flex flex-wrap items-center gap-1 text-xs">
                 <a href={d.view_url} target="_blank" rel="noreferrer" className={link}>{t('documents.view')}</a>
                 <PdfLink href={d.pdf_url} className={link} />
-                <CopyButton iconOnly value={d.view_url} label={t('documents.copyLink')} copiedLabel={t('apiKeys.copied')} className="org-brown ecom-hover" />
+                <CopyButton iconOnly value={d.view_url} label={t('documents.copyLink')} copiedLabel={t('apiKeys.copied')} className="org-ink-soft ecom-hover" />
               </div>
             </li>
           ))}
         </ul>
         ) : (
-        <div className="-mx-6 -mb-6 max-md:-mx-4 max-md:-mb-4 overflow-x-auto rounded-b-2xl"><table className="w-full text-sm min-w-[760px]"><thead className="org-sand text-foreground-secondary"><tr>{headers.map((h, i) => <th key={DOCUMENT_COLUMNS[i]} className="px-6 py-2 text-start text-xs font-semibold">{h}</th>)}</tr></thead>
+        <div className="-mx-6 -mb-6 max-md:-mx-4 max-md:-mb-4 overflow-x-auto rounded-b-2xl"><table className="w-full text-sm min-w-[760px]"><thead className="org-mist text-foreground-secondary"><tr>{headers.map((h, i) => <th key={DOCUMENT_COLUMNS[i]} className="px-6 py-2 text-start text-xs font-semibold">{h}</th>)}</tr></thead>
           <tbody className="divide-y divide-border-default">{docs.map((d, i) => (
             <motion.tr key={d.id} className="ecom-hover" initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, delay: Math.min(i, 10) * 0.07, ease: [0.2, 0.7, 0.2, 1] }}>
@@ -108,7 +108,7 @@ function DocumentList({ prices }: { prices: Record<string, number> }) {
                 <div className="flex items-center justify-end gap-1">
                   <a href={d.view_url} target="_blank" rel="noreferrer" className={link}>{t('documents.view')}</a>
                   <PdfLink href={d.pdf_url} className={link} />
-                  <CopyButton iconOnly value={d.view_url} label={t('documents.copyLink')} copiedLabel={t('apiKeys.copied')} className="org-brown ecom-hover" />
+                  <CopyButton iconOnly value={d.view_url} label={t('documents.copyLink')} copiedLabel={t('apiKeys.copied')} className="org-ink-soft ecom-hover" />
                 </div>
               </td>
             </motion.tr>

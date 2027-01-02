@@ -6,8 +6,8 @@ import EcomLink from './EcomLink'
 export default function CouponNote({ code, linked }: { code: string; linked: boolean }) {
   const t = useTranslations('controller.ecom')
   return (
-    <p className="org-sand flex items-center justify-center gap-2 px-4 py-2.5 text-sm text-foreground">
-      <TicketPercent className="h-4 w-4 shrink-0 org-sage-text" aria-hidden />
+    <p className="org-mist flex items-center justify-center gap-2 px-4 py-2.5 text-sm text-foreground">
+      <TicketPercent className="h-4 w-4 shrink-0 org-mint-text" aria-hidden />
       <span className="min-w-0 break-words">
         {t.rich('coupons.link.waiting', {
           code,

@@ -1,4 +1,134 @@
 {
+  "sell": {
+    "topics": {
+      "profit": {
+        "p4": "Les chiffres GST prêts pour votre comptable",
+        "p3": "Votre marge par produit et par commande",
+        "p2": "Les versements rapprochés de leurs commandes",
+        "p1": "Les frais de chaque place de marché à côté de la vente",
+        "intro": "Commission, livraison, GST et prix d’achat, par commande et par produit, sur chaque canal.",
+        "headline": "Sachez ce que chaque vente vous laisse",
+        "name": "Marge"
+      },
+      "listings": {
+        "p4": "Des photos à la taille de chaque place de marché",
+        "p3": "Les champs manquants sont nommés avant l’envoi",
+        "p2": "Des valeurs toutes prêtes pour les champs courants",
+        "p1": "Vos champs à gauche, ceux de la place de marché à droite",
+        "intro": "Chaque place de marché demande d’autres champs. Vous les associez une fois par catégorie et voyez les manques avant l’envoi.",
+        "headline": "Décrivez un produit une fois, publiez-le partout",
+        "name": "Annonces"
+      },
+      "orders": {
+        "p4": "Votre équipe ne voit que ce qu’il lui faut",
+        "p3": "Les retours des clients au même endroit",
+        "p2": "Acceptez, emballez et expédiez plusieurs commandes à la fois",
+        "p1": "Filtrez par canal, statut ou date",
+        "intro": "Les commandes des places de marché et les vôtres sont dans la même liste, chacune avec votre propre numéro.",
+        "headline": "Toutes vos commandes, un seul écran",
+        "name": "Une liste de commandes"
+      },
+      "stock": {
+        "p4": "Entrepôts, rayons et lots sont comptés aussi",
+        "p3": "Les pièces annulées ou retournées reviennent en stock",
+        "p2": "Une réserve par canal contre la survente",
+        "p1": "Chaque place de marché reçoit le nouveau chiffre après une vente",
+        "intro": "Votre boutique, votre comptoir et chaque place de marché puisent dans le même stock. Une vente quelque part baisse le chiffre partout.",
+        "headline": "Vendez la dernière pièce une fois, pas trois",
+        "name": "Un seul stock"
+      }
+    },
+    "channels": {
+      "ebay": {
+        "p4": "Les données d’exportation restent avec chaque commande",
+        "p3": "Le numéro de suivi de votre transporteur va à l’acheteur",
+        "p2": "Jusqu’à 24 photos par produit",
+        "p1": "Des prix dans la devise de chaque pays, selon votre règle",
+        "connect": "Connectez-vous avec eBay et choisissez les pays où vous voulez vendre.",
+        "intro": "Vendez sur eBay depuis l’Inde, dans la devise du pays, et expédiez avec votre propre transporteur.",
+        "headline": "Vos produits, vendus dans le monde entier",
+        "line": "Vendez à l’étranger depuis l’Inde, dans la devise de l’acheteur"
+      },
+      "jiomart": {
+        "p4": "Retours et versements à côté de ceux de votre boutique",
+        "p3": "Le transporteur de JioMart ou le vôtre, commande par commande",
+        "p2": "Prix et stock partent de votre liste de produits",
+        "p1": "Les commandes arrivent toutes seules",
+        "connect": "Reliez votre compte vendeur JioMart et choisissez les marques approuvées.",
+        "intro": "Envoyez prix et stock des produits que vous avez déjà, et expédiez les commandes JioMart comme les autres.",
+        "headline": "Touchez les acheteurs de JioMart avec votre propre stock",
+        "line": "Prix, stock et commandes de JioMart"
+      },
+      "ajio": {
+        "p4": "Les commandes AJIO dans la même liste que les autres",
+        "p3": "Les numéros de facture d’AJIO restent tels quels",
+        "p2": "Un fichier de stock prêt à déposer chez AJIO",
+        "p1": "Commandes, retours et versements tirés des rapports d’AJIO",
+        "connect": "Saisissez votre POB ID. Importez ensuite les rapports téléchargés depuis AJIO Seller Central.",
+        "intro": "AJIO n’offre pas de connexion directe aux vendeurs. Vous apportez ses rapports, Jeffi Commerce fait le reste.",
+        "headline": "AJIO sans rien saisir deux fois",
+        "line": "Les rapports AJIO entrent, votre fichier de stock sort"
+      },
+      "myntra": {
+        "p4": "Les versements rapprochés de leurs commandes",
+        "p3": "Les retours sont contrôlés avant la remise en vente",
+        "p2": "Le stock par taille et couleur, toujours le vrai chiffre",
+        "p1": "Les commandes arrivent dès que Myntra les envoie",
+        "connect": "Saisissez l’identifiant marchand, la clé secrète et les codes magasin fournis par Myntra.",
+        "intro": "Chaque taille a son propre stock. Les commandes arrivent de Myntra, et son transporteur prend ce que vous avez emballé.",
+        "headline": "La mode sur Myntra, sans tableurs",
+        "line": "Styles, tailles et retours Myntra bien tenus"
+      },
+      "flipkart": {
+        "p4": "Seules les marques approuvées pour vous par Flipkart sont envoyées",
+        "p3": "Le stock part après chaque vente, où qu’elle ait lieu",
+        "p2": "Étiquettes et bordereau de remise depuis la même liste",
+        "p1": "Acceptez, emballez et marquez prêtes plusieurs commandes à la fois",
+        "connect": "Reliez votre compte vendeur Flipkart et saisissez votre identifiant de lieu.",
+        "intro": "Cochez les commandes, acceptez-les ensemble, imprimez les étiquettes et remettez les colis avec un seul bordereau.",
+        "headline": "Des commandes Flipkart prêtes en quelques minutes",
+        "line": "Acceptez, emballez et remettez les commandes Flipkart en une fois"
+      },
+      "amazon": {
+        "p4": "Un ajustement des prix qui ne descend jamais sous votre minimum",
+        "p3": "Buy Box, offres concurrentes et frais de chaque produit",
+        "p2": "Votre stock part vers Amazon, avec la réserve que vous fixez",
+        "p1": "Les nouvelles commandes Amazon arrivent seules dans votre liste",
+        "connect": "Connectez-vous avec Amazon et autorisez l’accès. Vos commandes suivent toutes seules.",
+        "intro": "Voyez commandes, stock, frais et Buy Box à côté de votre boutique, et laissez les prix bouger dans vos limites seulement.",
+        "headline": "Votre activité Amazon.in sans passer d’un onglet à l’autre",
+        "line": "Commandes, stock, Buy Box et frais d’Amazon.in"
+      }
+    },
+    "faq": {
+      "a3": "Le stock baisse à un seul endroit et chaque place de marché reçoit le nouveau chiffre. Une réserve que vous fixez garde quelques pièces.",
+      "q3": "Que se passe-t-il quand la dernière pièce est vendue ?",
+      "a2": "Le prix de votre boutique. Sur Amazon, il peut bouger dans les limites que vous fixez ; pour eBay, vous ajoutez un pourcentage par pays.",
+      "q2": "Quel prix ont mes annonces ?",
+      "a1": "Oui. Vos commandes et vos versements restent entre vous et la place de marché. Jeffi Commerce travaille avec vos comptes.",
+      "q1": "Me faut-il mes propres comptes vendeur ?"
+    },
+    "faqTitle": "Les questions des vendeurs",
+    "cta": "Vendez partout depuis un seul endroit",
+    "otherTitle": "Vendez aussi sur",
+    "need": "Vous utilisez votre propre compte vendeur sur {channel}, et {channel} décide des marques que vous pouvez vendre. Jeffi Commerce est un produit indépendant, ni géré ni approuvé par {channel}.",
+    "step3Text": "Les nouvelles commandes arrivent dans la même liste que celles de votre boutique.",
+    "step3": "Vendez et expédiez",
+    "step2Text": "Vos produits trouvent leurs annonces par SKU. Vous associez le reste une seule fois.",
+    "step2": "Associez vos produits",
+    "step1Text": "Saisissez une fois les clés de votre compte vendeur. Chaque place de marché a son guide.",
+    "step1": "Reliez votre compte vendeur",
+    "sellOn": "Vendre sur {channel}",
+    "howTitle": "Du compte vendeur à la première commande",
+    "getTitle": "Ce que vous obtenez",
+    "all": "Toutes les places de marché",
+    "topicsTitle": "Ce que vous ne faites plus à la main",
+    "channelsTitle": "Choisissez où vendre",
+    "metaTitle": "Vendez sur Amazon, Flipkart, Myntra, AJIO, JioMart et eBay depuis un seul endroit",
+    "intro": "Amazon, Flipkart, Myntra, AJIO, JioMart et eBay à côté de votre propre boutique : une liste de produits, un stock, une liste de commandes.",
+    "title": "Toutes les places de marché. Un seul espace.",
+    "eyebrow": "Vendre partout"
+  },
   "meta": {
     "description": "Lancez et gérez votre boutique en ligne, votre site Showcase et votre messagerie professionnelle avec Jeffi Commerce.",
     "homeTitle": "Créez votre boutique en ligne en Inde",
@@ -645,6 +775,14 @@
       "offerAbroad": "Remise (5 %)"
     },
     "home": {
+      "offers": {
+        "server": "À la taille de votre boutique",
+        "domain": "Votre boutique sous votre propre nom",
+        "documents": "Factures, devis et étiquettes",
+        "messages": "Tout depuis un seul solde",
+        "showcase": "Un site pour votre entreprise",
+        "store": "Paiements, livraison et taxes inclus"
+      },
       "v4": {
         "answer": {
           "more": "Plus de réponses",
@@ -839,6 +977,8 @@
     "noAccountYet": "Aucun compte trouvé pour <b>{email}</b>. Créez-en un pour continuer."
   },
   "claim": {
+    "expiredHint": "Demandez-nous-en un nouveau.",
+    "invalidHint": "Vérifiez que vous avez ouvert le lien en entier.",
     "title": "Réclamer votre site",
     "failedTitle": "Nous n'avons pas pu réclamer ce site",
     "tryAgain": "Une erreur s'est produite. Veuillez réessayer dans un instant.",
@@ -1049,7 +1189,7 @@
       "b2b": "Portail partenaires B2B et demandes de devis",
       "activity": "Journal d’activité",
       "siteBuilder": "Créateur de site et paramètres de la boutique",
-      "marketplaces": "Vente sur Amazon, Flipkart, Myntra et AJIO",
+      "marketplaces": "Vente sur Amazon, Flipkart, Myntra, AJIO, JioMart et eBay",
       "drive": "Espace de stockage des médias",
       "subscriptions": "Abonnements",
       "packing": "Poste d'emballage et catalogue de colis",
@@ -3344,7 +3484,6 @@
       }
     },
     "store": {
-      "yourStore": "Votre boutique",
       "storeName": "Nom de la boutique",
       "subdomain": "Sous-domaine",
       "reserved": "Le sous-domaine de votre espace de travail, déjà réservé pour votre boutique.",
@@ -5562,7 +5701,7 @@
       "finance": "Factures GST, relevés de règlement, rapports et versements à partir des mêmes données.",
       "marketing": "Faites revenir vos clients grâce aux parcours, diffusions, publications et offres.",
       "conversations": "Répondez à vos clients sur WhatsApp et via le support, et échangez avec votre équipe au même endroit.",
-      "channels": "Vendez sur Amazon, Flipkart, Myntra et AJIO, et faites de la publicité sur Google, Meta et les places de marché.",
+      "channels": "Vendez sur Amazon, Flipkart, Myntra, AJIO, JioMart et eBay, et faites de la publicité sur Google, Meta et les places de marché.",
       "b2b": "Validez les acheteurs professionnels, répondez aux demandes de devis et attribuez à chacun son prix.",
       "growth": "Repérez ce qui demande votre attention, connaissez vos clients, répartissez le travail et personnalisez votre boutique."
     },
@@ -6274,8 +6413,8 @@
       },
       "marketplaces": {
         "name": "Marketplaces",
-        "blurb": "Vendez sur Amazon, Flipkart, Myntra, AJIO",
-        "headline": "Un catalogue, quatre places de marché",
+        "blurb": "Vendez sur Amazon, Flipkart, Myntra, AJIO, JioMart, eBay",
+        "headline": "Un catalogue, six places de marché",
         "step1": "Associez vos produits",
         "step1Text": "Associez chaque produit à son SKU sur chaque place de marché ; les correspondances de champs complètent le reste.",
         "step2": "Gérez les commandes",
@@ -8743,6 +8882,7 @@
     "emptyPayoutsBody": "Les versements enregistrés par Jeffi apparaîtront ici."
   },
   "notFound": {
+    "inside": "Cette page a été déplacée ou n'a jamais existé. Le menu fonctionne toujours.",
     "title": "Page introuvable",
     "body": "Cette page a été déplacée ou n'a jamais existé. Voici quelques pages utiles pour commencer.",
     "home": "Aller à la page d'accueil"

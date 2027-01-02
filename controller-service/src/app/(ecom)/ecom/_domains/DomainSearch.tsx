@@ -44,7 +44,7 @@ export default function DomainSearch({ onPick, picked, pickLabel, abroad = false
   }
 
   const row = (r: SearchResult) => (
-    <li key={r.domain} className={`flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 ${picked === r.domain ? 'org-sand rounded-xl px-3 -mx-3' : ''}`}>
+    <li key={r.domain} className={`flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 ${picked === r.domain ? 'org-mist rounded-xl px-3 -mx-3' : ''}`}>
       <span className={`min-w-0 flex-1 break-all font-mono text-sm ${r.available ? 'text-foreground' : 'text-foreground-muted line-through'}`}><Ltr>{r.domain}</Ltr></span>
       {r.available ? (
         <>
@@ -52,7 +52,7 @@ export default function DomainSearch({ onPick, picked, pickLabel, abroad = false
             <span className="font-semibold">{inr(r.priceInr)}</span>
             <span className="text-foreground-muted">{t('domains.search.perYear')}</span>
           </span>
-          <button type="button" onClick={() => onPick(r)} className={`${pickBtn} ${picked === r.domain ? 'org-sand-hover text-foreground border border-border-default' : 'ecom-accent-bg text-white'}`}>
+          <button type="button" onClick={() => onPick(r)} className={`${pickBtn} ${picked === r.domain ? 'org-mist-hover text-foreground' : 'ecom-accent-bg text-white'}`}>
             {picked === r.domain ? t('domains.search.chosen') : (pickLabel ?? t('domains.search.choose'))}
           </button>
         </>
@@ -71,7 +71,7 @@ export default function DomainSearch({ onPick, picked, pickLabel, abroad = false
           {busy ? t('domains.search.searching') : t('domains.search.button')}
         </button>
       </form>
-      {error && <p className="text-sm text-[#8a2e1f]">{error}</p>}
+      {error && <p className="text-sm text-red-700">{error}</p>}
       {results && (
         <div>
           {results.length === 0 ? (
@@ -81,7 +81,7 @@ export default function DomainSearch({ onPick, picked, pickLabel, abroad = false
           )}
           {suggestions.length > 0 && (
             <>
-              <div className="mt-3 text-xs uppercase tracking-widest text-foreground-muted">{t('domains.search.otherIdeas')}</div>
+              <div className="mt-3 text-xs text-foreground-muted">{t('domains.search.otherIdeas')}</div>
               <ul className="divide-y divide-border-default/60">{suggestions.map(row)}</ul>
             </>
           )}

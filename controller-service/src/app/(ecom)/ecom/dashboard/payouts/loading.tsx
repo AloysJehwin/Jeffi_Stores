@@ -9,7 +9,7 @@ export default function Loading() {
       <div className="space-y-6 max-md:space-y-4">
         <section data-card="" className={cardCls}>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-semibold text-foreground">{t('payouts.account')}</h2>
+            <h2 className="text-lg font-medium text-foreground">{t('payouts.account')}</h2>
             <PillLoading className="w-24" />
           </div>
           <LinesLoading lines={2} />

@@ -13,8 +13,8 @@ import { ITEM_TONE } from './KybChecklist'
 
 // The Business verification page's sections and fields (India's and a store abroad's), and the KYB view it keeps fresh.
 
-export const errCls = 'mt-1 text-xs org-burgundy-text [overflow-wrap:anywhere]'
-const lockedInput = 'w-full cursor-not-allowed rounded-xl border border-border-default bg-surface-secondary px-3.5 py-2.5 max-md:h-control text-[16px] text-foreground-secondary focus:outline-none sm:text-sm'
+export const errCls = 'mt-1 text-xs org-accent-text [overflow-wrap:anywhere]'
+const lockedInput = 'w-full cursor-not-allowed rounded-xl bg-surface-secondary px-3.5 py-2.5 max-md:h-control text-[16px] text-foreground-secondary focus:outline-none sm:text-sm'
 const POLL_MS = 3000
 const MAX_POLLS = 60
 
@@ -28,16 +28,16 @@ export function Block({ id, order, title, item, description, children }: { id: s
   // Only a problem to fix: what is still to do is the section itself.
   const fix = item?.problem && (item.state === 'invalid' || item.state === 'rejected')
   return (
-    <motion.section id={id} data-card="" aria-labelledby={`${id}-title`} className="scroll-mt-24 rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated p-5 max-md:p-4 sm:p-6"
+    <motion.section id={id} data-card="" aria-labelledby={`${id}-title`} className="scroll-mt-24 rounded-2xl max-md:rounded-xl bg-surface-elevated p-5 max-md:p-4 sm:p-6"
       initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: order * 0.07, ease: [0.2, 0.7, 0.2, 1] }}>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <h2 id={`${id}-title`} className="text-base font-semibold text-foreground">
+        <h2 id={`${id}-title`} className="text-lg font-medium text-foreground">
           {title}
         </h2>
         {tone && <Badge tone={tone}>{t(`business.badge.${item!.state}`)}</Badge>}
       </div>
       {description && <p className="mt-2 max-w-2xl text-sm text-foreground-secondary">{description}</p>}
-      {fix && <p className="mt-2 text-sm org-burgundy-text [overflow-wrap:anywhere]">{item!.problem}</p>}
+      {fix && <p className="mt-2 text-sm org-accent-text [overflow-wrap:anywhere]">{item!.problem}</p>}
       <div className="mt-5">{children}</div>
     </motion.section>
   )
@@ -109,7 +109,7 @@ export function SaveRow({ dirty, busy, onSave, error, label }: { dirty: boolean;
         {busy ? t('business.saving') : (label ?? t('business.save'))}
       </button>
       {dirty && !busy && <span className="text-xs text-foreground-muted">{t('business.unsaved')}</span>}
-      {error && <p className="w-full text-sm org-burgundy-text [overflow-wrap:anywhere]">{error}</p>}
+      {error && <p className="w-full text-sm org-accent-text [overflow-wrap:anywhere]">{error}</p>}
     </div>
   )
 }

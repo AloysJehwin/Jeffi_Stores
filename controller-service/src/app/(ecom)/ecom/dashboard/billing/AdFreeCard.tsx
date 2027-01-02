@@ -55,9 +55,9 @@ export default function AdFreeCard({ initial, tenantSlug }: { initial: AdFreeSta
     }
   }
 
-  const btn = 'ecom-focus inline-block max-md:inline-flex max-md:items-center max-md:justify-center max-w-full shrink-0 text-center px-4 py-2 max-md:py-1.5 max-md:min-h-control rounded-xl max-md:rounded-full text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
-  const primary = `${btn} border border-transparent ecom-accent-bg ecom-sheen`
-  const ghost = `${btn} border border-border-default text-foreground hover:bg-surface-secondary`
+  const btn = 'ecom-focus inline-block max-md:inline-flex max-md:items-center max-md:justify-center max-w-full shrink-0 text-center px-4 py-2 max-md:py-1.5 max-md:min-h-control rounded-full text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+  const primary = `${btn} border border-transparent ecom-accent-bg`
+  const ghost = `${btn} org-mist org-mist-hover text-foreground`
   const price = t('billing.priceMonth', { amount: inr(s.priceInr) })
   // On phones the button keeps to one line: the price stands in the text above it.
   const label = (full: string, short: string) => (
@@ -180,7 +180,7 @@ export default function AdFreeCard({ initial, tenantSlug }: { initial: AdFreeSta
 
   return (
     <div data-card="" className={cardCls}>
-      <h2 className="text-base font-semibold text-foreground mb-4">{t('billing.adFree.heading')}</h2>
+      <h2 className="text-lg font-medium text-foreground mb-4">{t('billing.adFree.heading')}</h2>
       {body}
     </div>
   )

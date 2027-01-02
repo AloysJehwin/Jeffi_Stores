@@ -31,7 +31,7 @@ const SPARKS = Array.from({ length: 12 }, (_, i) => {
   const dist = 46 + (i % 3) * 16
   return { x: Math.cos(angle) * dist, y: Math.sin(angle) * dist, size: i % 3 === 0 ? 7 : 5, delay: 0.25 + (i % 4) * 0.04, star: i % 3 === 0 }
 })
-const SPARK_COLORS = ['var(--org-burgundy)', 'var(--org-gold)', 'var(--org-sage-deep)', 'var(--org-rose-deep)']
+const SPARK_COLORS = ['var(--org-accent)', 'var(--org-coral)', 'var(--org-mint-deep)', 'var(--org-blush-deep)']
 
 function recall(key: string): string | null {
   try {
@@ -195,7 +195,7 @@ export default function GiftCard({ seen, onSeen }: { seen: boolean; onSeen: () =
           transition={reduce ? { duration: 0.2 } : { type: 'spring', stiffness: 260, damping: 18 }}
           className="fixed z-50 bottom-4 end-4 start-4 sm:start-auto sm:bottom-6 sm:end-6 sm:w-[22rem] pb-[env(safe-area-inset-bottom)] max-md:static max-md:mb-4 max-md:pb-0"
         >
-          <div className={`relative overflow-visible rounded-3xl max-md:rounded-2xl border border-[var(--org-apricot)] bg-surface-elevated shadow-[0_18px_50px_-12px_rgb(42_16_22/0.35)] ${phone ? 'py-2.5 ps-4 pe-12' : 'p-5 pe-11'}`}>
+          <div className={`relative overflow-visible rounded-2xl max-md:rounded-2xl bg-surface-elevated shadow-[0_18px_50px_-12px_rgb(28_28_32/0.35)] ${phone ? 'py-2.5 ps-4 pe-12' : 'p-5 pe-11'}`}>
             <button
               ref={close}
               type="button"
@@ -224,11 +224,11 @@ export default function GiftCard({ seen, onSeen }: { seen: boolean; onSeen: () =
             <div className="flex items-start gap-4">
               <div className="relative shrink-0">
                 <motion.span
-                  className="org-peach relative z-10 inline-flex h-12 w-12 items-center justify-center rounded-2xl"
+                  className="org-blush relative z-10 inline-flex h-12 w-12 items-center justify-center rounded-2xl"
                   animate={reduce ? undefined : { rotate: [0, -12, 10, -6, 0], scale: [1, 1.08, 1] }}
                   transition={reduce ? undefined : { delay: 0.35, duration: 0.8, ease: 'easeInOut' }}
                 >
-                  <Gift className="h-6 w-6 org-brown" />
+                  <Gift className="h-6 w-6 org-ink-soft" />
                 </motion.span>
                 {!reduce &&
                   SPARKS.map((s, i) => (
@@ -244,7 +244,7 @@ export default function GiftCard({ seen, onSeen }: { seen: boolean; onSeen: () =
                   ))}
               </div>
               <div className="min-w-0">
-                <div className="org-brown text-[11px] font-bold uppercase tracking-[0.18em]">{heading}</div>
+                <div className="org-ink-soft text-[11px] font-bold">{heading}</div>
                 <p className="mt-1 break-words font-display text-lg font-black leading-snug text-foreground">{title}</p>
                 <p className="mt-1.5 break-words text-sm text-foreground-secondary">{body}</p>
                 {failure}
@@ -254,7 +254,7 @@ export default function GiftCard({ seen, onSeen }: { seen: boolean; onSeen: () =
                       {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />} {t('studio.gift.take')}
                     </button>
                   )}
-                  <button ref={later} type="button" onClick={() => setOpen(false)} className="ecom-focus text-sm font-semibold org-brown hover:underline">
+                  <button ref={later} type="button" onClick={() => setOpen(false)} className="ecom-focus text-sm font-semibold org-ink-soft hover:underline">
                     {offering ? t('billing.notNow') : t('studio.gift.gotIt')}
                   </button>
                 </div>
@@ -287,7 +287,7 @@ export function FreeChip({ free, pay }: { free: 'available' | 'resume' | 'used' 
             : t('studio.gift.freeUsed')
   const Icon = pay === 'paid' ? BadgePercent : Gift
   return (
-    <span title={label} className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${done ? 'bg-surface-secondary text-foreground-muted' : 'org-peach org-brown'}`}>
+    <span title={label} className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${done ? 'bg-surface-secondary text-foreground-muted' : 'org-blush org-ink-soft'}`}>
       <Icon className="h-3.5 w-3.5 shrink-0" />
       <span className="truncate">{label}</span>
     </span>

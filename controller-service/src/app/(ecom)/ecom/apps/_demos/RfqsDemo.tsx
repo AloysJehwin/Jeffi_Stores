@@ -12,8 +12,8 @@ const AGREED = 2700
 
 function Dots({ mine }: { mine: boolean }) {
   return (
-    <div aria-hidden className={clsx('flex w-14 justify-center gap-1 rounded-2xl py-3', mine ? 'ms-auto org-rose' : 'org-sand')}>
-      {[0, 1, 2].map(i => <span key={i} className="h-1.5 w-1.5 animate-pulse rounded-full" style={{ background: 'var(--org-burgundy)', animationDelay: `${i * 160}ms` }} />)}
+    <div aria-hidden className={clsx('flex w-14 justify-center gap-1 rounded-2xl py-3', mine ? 'ms-auto org-blush' : 'org-mist')}>
+      {[0, 1, 2].map(i => <span key={i} className="h-1.5 w-1.5 animate-pulse rounded-full" style={{ background: 'var(--org-accent)', animationDelay: `${i * 160}ms` }} />)}
     </div>
   )
 }
@@ -39,11 +39,11 @@ export default function RfqsDemo() {
         <>
           {step === 'receive' && (
             <div className="mx-auto max-w-sm">
-              <Show when={beat >= 1} y={-30} className="flex items-center gap-3 rounded-2xl org-burgundy-bg px-4 py-3">
+              <Show when={beat >= 1} y={-30} className="flex items-center gap-3 rounded-2xl org-ink-bg px-4 py-3">
                 <Inbox className="h-5 w-5 shrink-0" />
                 <span className="min-w-0 break-words text-sm font-semibold">{t('apps.demos.rfqs.newRequest')}</span>
               </Show>
-              <Show when={beat >= 2} y={20} className="mt-3 rounded-3xl org-sand p-4">
+              <Show when={beat >= 2} y={20} className="mt-3 rounded-2xl org-mist p-4">
                 <div className="flex items-center gap-3">
                   <Tile kind="lamp" />
                   <div className="min-w-0">
@@ -67,7 +67,7 @@ export default function RfqsDemo() {
                 if (beat === m.at - 1 && i > 0) return <Dots key={m.at} mine={m.mine} />
                 return (
                   <Show key={m.at} when={beat >= m.at} x={m.mine ? 24 : -24} y={0}>
-                    <div className={clsx('rounded-2xl px-4 py-3 text-foreground', m.mine ? 'ms-8 rounded-ee-md org-rose' : 'me-8 rounded-es-md org-sand')}>
+                    <div className={clsx('rounded-2xl px-4 py-3 text-foreground', m.mine ? 'ms-8 rounded-ee-md org-blush' : 'me-8 rounded-es-md org-mist')}>
                       <p className="text-[11px] text-foreground-muted">{m.mine ? t('apps.words.you') : 'Blue Door Studio'}</p>
                       {m.text}
                     </div>
@@ -91,11 +91,11 @@ export default function RfqsDemo() {
             <div className="flex h-full flex-col justify-center">
               <div className="mx-auto w-full max-w-sm">
                 <Row title="RFQ-012 · Blue Door Studio" sub={`${QTY} × ${rs(AGREED)}`} right={<Chip tone="ok">{t('apps.words.accepted')}</Chip>} />
-                <Show when={beat >= 1} y={-10} className="my-2 flex justify-center"><ArrowDown aria-hidden className="h-6 w-6 org-gold-text" /></Show>
+                <Show when={beat >= 1} y={-10} className="my-2 flex justify-center"><ArrowDown aria-hidden className="h-6 w-6 org-amber-text" /></Show>
                 <Show when={beat >= 2} y={-20} className="rounded-2xl border-2 border-border-secondary">
                   <Row lead={<Tile kind="lamp" />} title={t('apps.words.orderRef', { id: '#1061' })} sub="Blue Door Studio" right={<b className="text-sm tabular-nums text-foreground">{rs(total)}</b>} />
                 </Show>
-                <Show when={beat >= 3} className="mt-3 text-center"><Chip tone="rose">{t('apps.demos.rfqs.convertedFrom', { id: 'RFQ-012' })}</Chip></Show>
+                <Show when={beat >= 3} className="mt-3 text-center"><Chip tone="blush">{t('apps.demos.rfqs.convertedFrom', { id: 'RFQ-012' })}</Chip></Show>
               </div>
             </div>
           )}

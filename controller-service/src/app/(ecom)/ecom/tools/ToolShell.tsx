@@ -6,9 +6,9 @@ import Link from '../EcomLink'
 import JsonLd from '../JsonLd'
 import CtaBand from '../apps/CtaBand'
 import { FaqList } from '../pricing/PricingMotion'
-import { Eyebrow } from '../_ui'
+import { Eyebrow, Slash } from '../_ui'
 import { SHOWCASE_SIGNUP, ShowcaseOffer } from '../_ui/ShowcaseOffer'
-import { Reveal, Zari } from '../_ui/motion'
+import { Reveal } from '../_ui/motion'
 import { INDIA_ONLY, TOOLS, isIndiaTool, type ToolKey } from './registry'
 import { IndiaBadge } from '../_visitor/Visitor'
 
@@ -37,26 +37,25 @@ export default async function ToolShell({ toolKey, children }: { toolKey: ToolKe
         <div className="w-full px-4 sm:px-6 lg:px-12 pt-10 pb-6 sm:pt-16 sm:pb-8">
           <Reveal>
             <Eyebrow><Link href="/tools" className="hover:underline">{t('tools.eyebrow')}</Link></Eyebrow>
-            <h1 className="mt-3 font-display font-black text-4xl sm:text-5xl lg:text-6xl tracking-tight break-words">{t(`tools.${toolKey}.title`)}</h1>
+            <h1 className="mt-3 font-display font-black text-[2.5rem] leading-[1.03] sm:text-6xl break-words"><Slash />{t(`tools.${toolKey}.title`)}</h1>
             {isIndiaTool(toolKey) && <IndiaBadge className="mt-3" />}
             <p className="mt-4 text-lg text-foreground-secondary max-w-2xl">{t(`tools.${toolKey}.lead`)}</p>
             <p className="mt-3 text-xs text-foreground-muted">{t('tools.privacyNote')}</p>
           </Reveal>
         </div>
-        <Zari />
       </section>
 
       <section className="w-full px-4 sm:px-6 lg:px-12 py-8 sm:py-12">{children}</section>
 
       <section className="w-full px-4 sm:px-6 lg:px-12 pb-12 sm:pb-16">
         <div className="max-w-3xl">
-          <h2 className="font-display font-black text-2xl sm:text-3xl">{t('tools.aboutTitle')}</h2>
+          <h2 className="font-display font-black text-3xl sm:text-4xl"><Slash />{t('tools.aboutTitle')}</h2>
           {[1, 2, 3].map(n => <p key={n} className="mt-4 text-foreground-secondary leading-relaxed">{t(`tools.${toolKey}.explain${n}`)}</p>)}
         </div>
       </section>
 
       <section className="w-full px-4 sm:px-6 lg:px-12 pb-12 sm:pb-16">
-        <h2 className="font-display font-black text-2xl sm:text-3xl mb-6 sm:mb-8">{t('tools.faqTitle')}</h2>
+        <h2 className="font-display font-black text-3xl sm:text-4xl mb-6 sm:mb-8"><Slash />{t('tools.faqTitle')}</h2>
         <FaqList items={faqItems} />
       </section>
 
@@ -65,7 +64,7 @@ export default async function ToolShell({ toolKey, children }: { toolKey: ToolKe
         <ul className="mt-3 flex flex-wrap gap-2">
           {others.map(o => (
             <li key={o.slug} className={isIndiaTool(o.key) ? INDIA_ONLY : undefined}>
-              <Link href={`/tools/${o.slug}`} className="inline-flex min-h-11 max-md:min-h-control items-center rounded-full org-sand org-sand-hover px-4 py-2 text-sm font-semibold ecom-focus">{t(`tools.${o.key}.name`)}</Link>
+              <Link href={`/tools/${o.slug}`} className="inline-flex min-h-11 max-md:min-h-control items-center rounded-full org-mist org-mist-hover px-4 py-2 text-sm font-semibold ecom-focus">{t(`tools.${o.key}.name`)}</Link>
             </li>
           ))}
         </ul>
@@ -77,7 +76,7 @@ export default async function ToolShell({ toolKey, children }: { toolKey: ToolKe
         note={t('tools.cta.note')}
         primary={{ href: `/signup?${tags}`, label: t('tools.cta.button') }}
         secondary={{ href: '/tools', label: t('tools.cta.all') }}
-        after={<ShowcaseOffer onBand href={`${SHOWCASE_SIGNUP}&${tags}`} />}
+        after={<ShowcaseOffer href={`${SHOWCASE_SIGNUP}&${tags}`} />}
       />
     </div>
   )

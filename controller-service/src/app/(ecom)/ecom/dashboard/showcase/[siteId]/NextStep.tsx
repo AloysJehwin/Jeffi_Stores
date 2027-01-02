@@ -11,9 +11,9 @@ import { billMonth, showcaseDay, type PricedSite } from '../hosting-text'
 import { stepPays, type NextKind } from '../next-step'
 
 // The band's buttons, as on the Overview's greeting band.
-const BTN = 'inline-flex min-h-11 max-md:min-h-control max-w-full items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 focus-visible:[outline-color:var(--org-gold)] max-md:w-full'
-const PRIMARY = `${BTN} ecom-sheen bg-[var(--org-band-text)] text-[var(--org-band)]`
-const edge = 'rgb(201 162 78 / 0.35)'
+const BTN = 'inline-flex min-h-11 max-md:min-h-control max-w-full items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60  max-md:w-full'
+const PRIMARY = `${BTN} ecom-accent-bg`
+const edge = 'var(--color-border)'
 
 export type HostingAct = 'publish' | 'autopay' | 'renew_on' | 'resume'
 
@@ -123,22 +123,22 @@ export default function NextStep({ s, kind, busy, onAct, editHref, subscribeHref
 
   return (
     <div id="next-step" tabIndex={-1} className="min-w-0 scroll-mt-24 outline-none">
-      <h2 className="break-words font-display text-xl font-black leading-tight text-[var(--org-band-text)] [text-wrap:balance] sm:text-2xl">{title}</h2>
-      {body && <p className="mt-2 break-words text-sm text-[var(--org-sand)] [text-wrap:pretty]">{body}</p>}
+      <h2 className="break-words font-display text-xl font-black leading-tight text-foreground [text-wrap:balance] sm:text-2xl">{title}</h2>
+      {body && <p className="mt-2 break-words text-sm text-foreground-secondary [text-wrap:pretty]">{body}</p>}
       {offerLanguages && (
-        <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm text-[var(--org-band-text)]" style={{ borderColor: edge }}>
-          <input type="checkbox" checked={langs} onChange={e => setLangs(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--org-gold)]" />
+        <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm text-foreground" style={{ borderColor: edge }}>
+          <input type="checkbox" checked={langs} onChange={e => setLangs(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0" />
           <span className="min-w-0 break-words">
             <span className="font-semibold">{t('showcase.next.languages', { price: languages!.price.text })}</span>
             {/* The languages are named in their card below: a phone keeps the step short. */}
-            <span className="mt-0.5 block text-xs text-[var(--org-sand)] max-md:hidden">{t('showcase.next.languagesHint', { languages: languages!.names })}</span>
+            <span className="mt-0.5 block text-xs text-foreground-secondary max-md:hidden">{t('showcase.next.languagesHint', { languages: languages!.names })}</span>
           </span>
         </label>
       )}
       {action && (
         <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
           {action}
-          {stepPays(kind) && monthly && <span className="text-sm font-semibold tabular-nums text-[var(--org-band-text)] max-md:w-full max-md:text-center">{t('showcase.next.price', { price: monthly })}</span>}
+          {stepPays(kind) && monthly && <span className="text-sm font-semibold tabular-nums text-foreground max-md:w-full max-md:text-center">{t('showcase.next.price', { price: monthly })}</span>}
         </div>
       )}
     </div>

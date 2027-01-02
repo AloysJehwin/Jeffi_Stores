@@ -127,26 +127,26 @@ export default function AppIcon({ name, className = '' }: { name: string; classN
   return <Icon className={className} aria-hidden />
 }
 
-export type MedallionTone = 'burgundy' | 'gold' | 'rose' | 'sage'
+export type MedallionTone = 'accent' | 'amber' | 'blush' | 'mint'
 
 export const GROUP_TONE: Record<string, MedallionTone> = {
-  catalogue: 'burgundy',
-  sales: 'gold',
-  fulfilment: 'sage',
-  finance: 'burgundy',
-  marketing: 'rose',
-  b2b: 'gold',
-  growth: 'burgundy',
-  stock: 'sage',
-  conversations: 'rose',
-  channels: 'gold',
+  catalogue: 'accent',
+  sales: 'amber',
+  fulfilment: 'mint',
+  finance: 'accent',
+  marketing: 'blush',
+  b2b: 'amber',
+  growth: 'accent',
+  stock: 'mint',
+  conversations: 'blush',
+  channels: 'amber',
 }
 
 const TONES: Record<MedallionTone, string> = {
-  burgundy: 'org-burgundy-bg',
-  gold: 'org-gold-soft org-gold-text',
-  rose: 'org-rose org-burgundy-text',
-  sage: 'org-sage org-sage-text',
+  accent: 'org-ink-bg',
+  amber: 'org-mist text-foreground',
+  blush: 'org-blush org-accent-text',
+  mint: 'org-mint org-mint-text',
 }
 
 const SIZES = {
@@ -155,12 +155,11 @@ const SIZES = {
   lg: ['w-16 h-16 sm:w-20 sm:h-20', 'w-7 h-7 sm:w-9 sm:h-9'],
 }
 
-/** The app's icon on a round seal with a thin gold ring. */
-export function Medallion({ name, tone = 'burgundy', size = 'md', className = '' }: { name: string; tone?: MedallionTone; size?: keyof typeof SIZES; className?: string }) {
+/** The app's icon on a round disc. */
+export function Medallion({ name, tone = 'accent', size = 'md', className = '' }: { name: string; tone?: MedallionTone; size?: keyof typeof SIZES; className?: string }) {
   const [box, icon] = SIZES[size]
   return (
     <span aria-hidden className={`relative inline-grid shrink-0 place-items-center rounded-full ${box} ${TONES[tone]} ${className}`}>
-      <span className={`absolute rounded-full border border-[var(--org-gold)] ${size === 'sm' ? '-inset-0.5' : '-inset-1'}`} />
       <AppIcon name={name} className={icon} />
     </span>
   )
@@ -168,5 +167,5 @@ export function Medallion({ name, tone = 'burgundy', size = 'md', className = ''
 
 /** The lowest plan an app needs ("Grow+"), from appPlanTags. */
 export function PlanTag({ label }: { label: string }) {
-  return <span title={label} className="inline-block max-w-[9rem] shrink-0 truncate rounded-full border border-[var(--org-gold)] bg-surface-elevated px-2 py-0.5 text-[11px] font-semibold leading-4 text-foreground-secondary">{label}</span>
+  return <span title={label} className="inline-block max-w-[9rem] shrink-0 truncate rounded-full bg-surface px-2 py-0.5 text-[11px] font-semibold leading-4 text-foreground-secondary">{label}</span>
 }

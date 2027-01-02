@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import Link from './EcomLink'
 import { CheckMark } from './Shapes'
-import { Reveal, Stagger, StaggerItem, Zari } from './_ui/motion'
+import { Reveal, Stagger, StaggerItem } from './_ui/motion'
+import { Slash } from './_ui'
 import { ByVisitor } from './_visitor/Visitor'
 
 // i18n-keys: controller.ecom.auth.split.*
@@ -13,38 +14,31 @@ export const authPoints = (t: (key: string) => string): ReactNode[] => [
   t('auth.split.live'),
 ]
 
-/** The sign-in and sign-up art panel: a burgundy band with the value points. */
+/** The sign-in and sign-up art panel: the value points beside the form, with the glow under them. */
 export default function AuthArt({ title, points, footnote, link = true }: { title: string; points: ReactNode[]; footnote: string; link?: boolean }) {
-  const brand = (
-    <>
-      <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[var(--org-gold)] text-[var(--org-band)]">J</span>
-      Jeffi Commerce
-    </>
-  )
   return (
-    <div className="org-band-burgundy relative hidden lg:flex flex-col justify-between overflow-hidden p-12">
+    <div className="relative hidden lg:flex flex-col justify-between overflow-hidden p-12">
       {link ? (
-        <Link href="/" className="relative flex items-center gap-2 font-display font-black text-xl">{brand}</Link>
+        <Link href="/" className="relative flex items-center gap-2 font-display font-black text-2xl">Jeffi Commerce</Link>
       ) : (
-        <span className="relative flex items-center gap-2 font-display font-black text-xl">{brand}</span>
+        <span className="relative flex items-center gap-2 font-display font-black text-2xl">Jeffi Commerce</span>
       )}
       <div className="relative">
         <Reveal>
-          <h2 className="font-display font-black text-4xl xl:text-5xl leading-[1.05] break-words">{title}</h2>
-          <Zari className="mt-6 max-w-xs" />
+          <h2 className="font-display font-black text-5xl xl:text-6xl leading-[1.03] break-words"><Slash />{title}</h2>
         </Reveal>
         <Stagger as="ul" className="mt-8 space-y-3">
           {points.map((p, i) => (
-            <StaggerItem as="li" key={i} className="flex min-w-0 items-center gap-3 opacity-90">
-              <span className="inline-flex shrink-0 items-center justify-center w-5 h-5 rounded-full bg-[var(--org-gold)]">
-                <CheckMark className="w-3 h-3 text-[var(--org-band)]" />
+            <StaggerItem as="li" key={i} className="flex min-w-0 items-center gap-3 text-lg">
+              <span className="inline-flex shrink-0 items-center justify-center w-6 h-6 rounded-full org-accent-bg">
+                <CheckMark className="w-3.5 h-3.5" />
               </span>
               <span className="min-w-0 break-words">{p}</span>
             </StaggerItem>
           ))}
         </Stagger>
       </div>
-      <p className="relative min-w-0 break-words text-sm opacity-70">{footnote}</p>
+      <p className="relative min-w-0 break-words text-sm text-foreground-muted">{footnote}</p>
     </div>
   )
 }
