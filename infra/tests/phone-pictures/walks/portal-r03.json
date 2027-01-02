@@ -1,0 +1,149 @@
+[
+ {
+  "name": "setup-showcase",
+  "path": "/onboard/showcase",
+  "do": [
+   {
+    "wait": 1800
+   },
+   {
+    "shot": "top"
+   },
+   {
+    "tap": "css=.ecom-console button[aria-expanded]"
+   },
+   {
+    "wait": 700
+   },
+   {
+    "shot": "menu"
+   }
+  ]
+ },
+ {
+  "name": "setup-showcase-900",
+  "path": "/onboard/showcase",
+  "do": [
+   {
+    "wait": 1800
+   },
+   {
+    "shot": "top"
+   },
+   {
+    "key": "End"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "end"
+   }
+  ]
+ },
+ {
+  "name": "setup-showcase-1280",
+  "path": "/onboard/showcase",
+  "do": [
+   {
+    "wait": 1800
+   },
+   {
+    "shot": "top"
+   },
+   {
+    "key": "End"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "end"
+   }
+  ]
+ },
+ {
+  "name": "setup",
+  "path": "/onboard",
+  "do": [
+   {
+    "wait": 1800
+   },
+   {
+    "shot": "top"
+   },
+   {
+    "tap": "css=.ecom-console button[aria-expanded]"
+   },
+   {
+    "wait": 700
+   },
+   {
+    "shot": "menu"
+   }
+  ]
+ },
+ {
+  "name": "setup-1280",
+  "path": "/onboard",
+  "do": [
+   {
+    "wait": 1800
+   },
+   {
+    "shot": "top"
+   },
+   {
+    "key": "End"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "end"
+   }
+  ]
+ },
+ {
+  "name": "dash",
+  "path": "/dashboard",
+  "do": [
+   {
+    "wait": 1800
+   },
+   {
+    "shot": "top"
+   },
+   {
+    "tap": "css=.ecom-console button[aria-expanded]"
+   },
+   {
+    "wait": 700
+   },
+   {
+    "shot": "menu"
+   }
+  ]
+ },
+ {
+  "name": "dash-1280",
+  "path": "/dashboard",
+  "do": [
+   {
+    "wait": 1800
+   },
+   {
+    "shot": "top"
+   },
+   {
+    "key": "End"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "end"
+   }
+  ]
+ }
+]
