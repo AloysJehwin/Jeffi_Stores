@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest'
 import { describeResult } from '@/lib/admin-agent/a2ui/confirmation'
 import { isA2uiBlock, type A2uiComponent } from '@/lib/admin-agent/a2ui/protocol'
-import { RENDER_UI_TOOL, renderUiTool } from '@/lib/admin-agent/a2ui/render-ui'
+import { RENDER_UI_MORE_TOOL, RENDER_UI_TOOL, renderUiTools } from '@/lib/admin-agent/a2ui/render-ui'
 import { checkedBlocks, previewBlocks } from '@/lib/admin-agent/a2ui/server'
 import { drawnAbroad, drawnIn, fmtMoney } from '@/lib/admin-agent/format'
 import { countryLocale } from '@/lib/ai/prompt-locale'
@@ -85,12 +85,12 @@ describe('outcomes and the render_ui tool abroad', () => {
   })
 
   it("keeps India's tool and words, and tells a German store its sign and Tax ID", () => {
-    expect(renderUiTool(countryLocale('IN'))).toBe(RENDER_UI_TOOL)
-    const abroad = renderUiTool(countryLocale('DE')).function.description
+    expect(renderUiTools(countryLocale('IN'))).toEqual([RENDER_UI_TOOL, RENDER_UI_MORE_TOOL])
+    const abroad = renderUiTools(countryLocale('DE')).map(t => t.function.description).join('\n')
     expect(abroad).toContain('€')
     expect(abroad).toContain('Tax ID')
     expect(abroad).not.toMatch(/₹|GSTIN|Indian mobile/)
     expect(abroad).not.toContain('Delhivery')
-    expect(RENDER_UI_TOOL.function.description).toContain('"detail":"Via Delhivery"')
+    expect(RENDER_UI_MORE_TOOL.function.description).toContain('"detail":"Via Delhivery"')
   })
 })

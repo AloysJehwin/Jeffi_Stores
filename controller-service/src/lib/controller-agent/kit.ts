@@ -64,6 +64,8 @@ export const CONTROLLER_KIT: AgentKit = {
   coreTools: new Set(CONTROLLER_TOOLS.map(t => t.name)),
   toolGroups: [],
   claudePrompt: async () => systemPrompt(),
+  // Few enough to describe them all; only the drawing tool's longer manual waits.
+  toolLoading: { loaded: new Set([...CONTROLLER_TOOLS.map(t => t.name), 'render_ui']), areaOf: () => 'drawing', notes: () => ({}) },
   plainPrompt: async () => systemPrompt(),
   loadHistory,
   saveReply: (actor, conversationId, reply) => saveReply(actor.adminId, conversationId, reply),

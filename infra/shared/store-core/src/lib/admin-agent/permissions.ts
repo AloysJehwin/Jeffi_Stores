@@ -259,6 +259,8 @@ const AREA_LABELS: Record<string, string> = {
 const INDIA_AREAS = ['delhivery', 'gst', 'enquiries']
 
 const areaOf = (scope: string) => scope.split(':')[0]
+/** The area a tool belongs to, as the model's list of its tools groups them. */
+export const toolArea = (name: string): string => (TOOL_SCOPES[name] === 'owner' ? 'owner' : TOOL_SCOPES[name] ? areaOf(TOOL_SCOPES[name]).replace(/_/g, ' ') : 'other')
 const areaLabel = (scope: string) => AREA_LABELS[areaOf(scope)] ?? areaOf(scope).replace(/_/g, ' ')
 
 function requirementLabel(required: string): string {
