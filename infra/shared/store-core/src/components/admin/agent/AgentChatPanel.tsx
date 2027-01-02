@@ -150,6 +150,7 @@ export default function AgentChatPanel({ chat, variant, showHistory, onConversat
         <div className={`relative flex min-h-0 flex-col ${home && !started ? 'h-0 flex-none' : 'flex-1'}`}>
           <div
             ref={scrollRef}
+            data-chat-log=""
             className={
               home
                 ? `min-h-0 ${started ? 'flex-1 overflow-y-auto px-4 py-3 space-y-3' : 'h-0 flex-none overflow-hidden'}`

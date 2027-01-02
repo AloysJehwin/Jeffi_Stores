@@ -26,7 +26,9 @@ export default function AnalyticsClient() {
   const { t } = useWidgetText()
   const confirm = useConfirm()
   const toast = useActionToast()
+  // Only the first address counts: picking a dashboard writes it there, and that is no reason to load again.
   const params = useSearchParams()
+  const [linked] = useState(() => params.get('d'))
   // Your own dashboards need only Dashboard access; sharing one needs dashboard:write.
   const canShare = useCanWrite('dashboard')
   const [list, setList] = useState<DashboardDoc[] | null>(null)
@@ -36,15 +38,19 @@ export default function AnalyticsClient() {
   // Opens the dashboard's settings: the header's "…" row on phones (DashboardView keeps its own button from md up).
   const customise = useRef<(() => void) | null>(null)
 
+  // Counts what changed the list: an answer asked for before that is old and left alone.
+  const turn = useRef(0)
   const load = useCallback(async () => {
+    const mine = ++turn.current
     const { ok, data } = await api<{ dashboards: DashboardDoc[] }>(BASE)
+    if (mine !== turn.current) return
     if (!ok) return setError(data.error ?? t('api.loadFailed'))
     setList(data.dashboards)
     setSelected((cur) => {
-      const want = cur ?? params.get('d') ?? (typeof window !== 'undefined' ? localStorage.getItem(LAST_KEY) : null)
+      const want = cur ?? linked ?? (typeof window !== 'undefined' ? localStorage.getItem(LAST_KEY) : null)
       return data.dashboards.some((d) => d.id === want) ? want : (data.dashboards[0]?.id ?? null)
     })
-  }, [params, t])
+  }, [linked, t])
 
   useEffect(() => {
     load()
@@ -65,9 +71,12 @@ export default function AnalyticsClient() {
   const current = list?.find((d) => d.id === selected) ?? null
   const replace = (doc: DashboardDoc) => setList((l) => (l ? l.map((d) => (d.id === doc.id ? doc : d)) : l))
   const added = (doc: DashboardDoc) => {
+    turn.current++
     setList((l) => [doc, ...(l ?? [])])
     setSelected(doc.id)
     setDialog(null)
+    // Made before the first list was here: that answer is dropped, so ask again for the others.
+    if (!list) load()
   }
 
   const duplicate = async () => {
@@ -80,6 +89,7 @@ export default function AnalyticsClient() {
     if (!current || !(await confirm({ title: t('deleteTitle'), message: t('deleteConfirm', { name: current.name }), confirmLabel: t('delete'), variant: 'danger' }))) return
     const { ok, data } = await api(`${BASE}/${current.id}`, { method: 'DELETE' })
     if (!ok) return toast.error(data.error ?? t('api.saveFailed'))
+    turn.current++
     const rest = (list ?? []).filter((d) => d.id !== current.id)
     setList(rest)
     setSelected(rest[0]?.id ?? null)

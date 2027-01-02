@@ -265,6 +265,7 @@
     "moreFor": "Mais ações: {name}"
   },
   "table": {
+    "holdToSelect": "Toque e mantenha pressionado um item para selecioná-lo.",
     "all": "Todos",
     "selectRow": "Selecionar linha",
     "empty": "Nada aqui ainda.",

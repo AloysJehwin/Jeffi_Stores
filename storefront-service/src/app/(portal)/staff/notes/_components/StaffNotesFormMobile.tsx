@@ -95,7 +95,7 @@ export default function StaffNotesFormMobile({
 
       {d.error && <p className="mt-4 text-sm text-red-600">{d.error}</p>}
 
-      <div className="fixed bottom-0 inset-x-0 z-40 px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] bg-surface border-t border-border-default">
+      <div data-foot-bar="" className="fixed bottom-0 inset-x-0 z-40 px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] bg-surface border-t border-border-default">
         <button
           type="button"
           onClick={d.submit}

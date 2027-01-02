@@ -361,7 +361,7 @@ export default function ProductsTableClient({
         pageSize={pageSize}
         pageHref={pageHrefFrom(pageUrls)}
         onRowClick={setSelected}
-        mobile={rows => <ProductsMobileList products={rows} featuredCount={featuredCount} backUrl={backUrl} isSuperAdmin={isSuperAdmin} canWrite={canWrite} />}
+        mobile={(rows, tick) => <ProductsMobileList tick={tick} products={rows} featuredCount={featuredCount} backUrl={backUrl} isSuperAdmin={isSuperAdmin} canWrite={canWrite} />}
         empty={{ title: t('products.table.emptyTitle'), body: t('products.table.emptyBody') }}
         rowActions={product => [
           {

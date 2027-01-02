@@ -287,8 +287,6 @@ export function OptionList({
 export function ProductCard({
   channel,
   row,
-  picked,
-  onPick,
   toggle,
   onSend,
   stock,
@@ -297,9 +295,6 @@ export function ProductCard({
 }: {
   channel: ProductChannel
   row: RowProps
-  picked: boolean
-  /** Missing for who may only look. */
-  onPick?: () => void
   toggle: ReactNode
   /** Something of it waits to be sent, or to go off sale. */
   onSend?: { label: string; run: () => void; busy: boolean }
@@ -314,11 +309,6 @@ export function ProductCard({
   const { p } = row
   const own = useColumnCard(ownId)
   const lines = useOwnColumnLines(ownId)
-  const pick = onPick && (
-    <label className="relative hit-44 mt-3 inline-flex shrink-0">
-      <input type="checkbox" checked={picked} onChange={onPick} aria-label={t('pick.product', { product: p.name })} />
-    </label>
-  )
   const send = onSend && (
     <button type="button" onClick={onSend.run} disabled={onSend.busy} className="control-md w-full border border-border-default text-foreground disabled:opacity-50">
       <Send className="h-4 w-4" aria-hidden />
@@ -330,7 +320,6 @@ export function ProductCard({
     return (
       <div data-list-card="" className="space-y-2 rounded-xl border border-border-default bg-surface-elevated p-3 max-md:p-4">
         <div className="flex items-start gap-3">
-          {pick}
           <div className="min-w-0 flex-1">{own}</div>
         </div>
         {send}
@@ -340,7 +329,6 @@ export function ProductCard({
   return (
     <div data-list-card="" className="space-y-2 rounded-xl border border-border-default bg-surface-elevated p-3 max-md:p-4">
       <div className="flex items-start gap-3">
-        {pick}
         <div className="min-w-0 flex-1">
           <Head p={p}>
             <p className="mt-1 text-xs text-foreground-secondary">

@@ -193,6 +193,7 @@ export default function GiftCard({ seen, onSeen }: { seen: boolean; onSeen: () =
           animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1, rotate: 0 }}
           exit={reduce ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.94 }}
           transition={reduce ? { duration: 0.2 } : { type: 'spring', stiffness: 260, damping: 18 }}
+          data-foot-bar=""
           className="fixed z-50 bottom-4 end-4 start-4 sm:start-auto sm:bottom-6 sm:end-6 sm:w-[22rem] pb-[env(safe-area-inset-bottom)] max-md:static max-md:mb-4 max-md:pb-0"
         >
           <div className={`relative overflow-visible rounded-2xl max-md:rounded-2xl bg-surface-elevated shadow-[0_18px_50px_-12px_rgb(28_28_32/0.35)] ${phone ? 'py-2.5 ps-4 pe-12' : 'p-5 pe-11'}`}>

@@ -298,7 +298,6 @@ export function DraftsTable({ type, scope, onChanged, showType, rowExtra, rowNot
         sortNs={SORT_NS}
         bare
         selectable={canAct}
-        tickCards
         bulkActions={canAct ? bulk : undefined}
         mobileCard={r => (
           <div data-list-card="" className="space-y-2 rounded-xl border border-border-default bg-surface-elevated px-3 py-2.5">

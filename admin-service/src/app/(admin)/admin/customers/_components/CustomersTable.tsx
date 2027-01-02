@@ -279,7 +279,7 @@ export default function CustomersTable({
         pageSize={pageSize}
         pageHref={pageHref}
         onRowClick={setOpen}
-        mobile={rows => <CustomersMobileList customers={rows} backUrl={backUrl} />}
+        mobile={(rows, tick) => <CustomersMobileList customers={rows} backUrl={backUrl} tick={tick} />}
         empty={{ title: t('customers.list.empty'), body: t('customers.list.emptyBody') }}
         rowActions={c => [{ key: 'view', kind: 'view', label: t('customers.list.view'), href: viewHref(c) }]}
       />

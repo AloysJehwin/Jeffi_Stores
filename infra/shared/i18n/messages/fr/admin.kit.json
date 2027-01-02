@@ -265,6 +265,7 @@
     "moreFor": "Plus d’actions : {name}"
   },
   "table": {
+    "holdToSelect": "Appuyez longuement sur une entrée pour la sélectionner.",
     "all": "Tout afficher",
     "selectRow": "Sélectionner la ligne",
     "empty": "Rien pour l’instant.",

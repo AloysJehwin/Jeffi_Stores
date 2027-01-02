@@ -1252,7 +1252,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
 
         {/* Sticky save/cancel bar */}
         {editing && (
-          <div className="fixed bottom-0 start-0 end-0 z-30 bg-surface-elevated border-t border-border-default px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] flex items-center gap-3 shadow-lg">
+          <div data-foot-bar="" className="fixed bottom-0 start-0 end-0 z-30 bg-surface-elevated border-t border-border-default px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] flex items-center gap-3 shadow-lg">
             {saveError && <p className="min-w-0 text-xs text-red-600 dark:text-red-400 flex-1">{saveError}</p>}
             {!saveError && (
               <span className="min-w-0 flex-1 text-xs text-foreground-muted">{t('quote.saveBar.review')}</span>

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react'
+import { act, render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }))
@@ -45,7 +45,9 @@ const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
   if (url === '/api/admin/analytics/dashboards' && method === 'GET') return json({ dashboards })
   if (url === '/api/admin/analytics/dashboards' && method === 'POST') {
     const body = JSON.parse(String(init?.body))
-    return json({ dashboard: doc({ id: '22222222-2222-4222-8222-222222222222', name: body.name, layout: { v: 1, widgets: [] } }) }, 201)
+    const made = doc({ id: '22222222-2222-4222-8222-222222222222', name: body.name, layout: { v: 1, widgets: [] } })
+    dashboards = [made, ...dashboards]
+    return json({ dashboard: made }, 201)
   }
   if (url.startsWith('/api/admin/analytics/dashboards/') && method === 'DELETE') return json({ ok: true })
   if (url.startsWith('/api/admin/analytics/dashboards/') && method === 'PATCH') return json({ dashboard: doc(JSON.parse(String(init?.body))) })
@@ -77,6 +79,23 @@ describe('AnalyticsClient', () => {
     const post = fetchMock.mock.calls.find(([u, i]) => u === '/api/admin/analytics/dashboards' && i?.method === 'POST')!
     expect(JSON.parse(String(post[1]?.body))).toEqual({ name: 'Fulfilment', template: 'fulfilment' })
     expect(await screen.findByText('This dashboard is empty. Use Customise dashboard to add widgets.')).toBeTruthy()
+  })
+
+  it('keeps a new dashboard when the list asked for before it answers late', async () => {
+    dashboards = [doc({ name: 'Older' })]
+    let answer = () => {}
+    fetchMock.mockImplementationOnce(() => new Promise<Response>(r => (answer = () => r(json({ dashboards: [doc({ name: 'Older' })] })))))
+    render(<AnalyticsClient />)
+    fireEvent.click(screen.getAllByRole('button', { name: 'New dashboard' })[0])
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }))
+    const empty = 'This dashboard is empty. Use Customise dashboard to add widgets.'
+    expect(await screen.findByText(empty)).toBeTruthy()
+    await act(async () => answer())
+    await act(() => new Promise<void>(r => setTimeout(r, 50)))
+    expect(screen.getByText(empty)).toBeTruthy()
+    // The one from before is there as well, without a reload of the page.
+    fireEvent.click(screen.getByLabelText('Dashboard'))
+    expect(await screen.findByText('Older')).toBeTruthy()
   })
 
   it('describes the templates without courier returns and GST for a store abroad', async () => {

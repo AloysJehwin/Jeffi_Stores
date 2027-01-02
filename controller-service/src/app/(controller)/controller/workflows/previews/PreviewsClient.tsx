@@ -120,8 +120,6 @@ export default function PreviewsClient() {
           <MobilePickCard
             name={p.name || '-'}
             badge={state(p)}
-            picked={picked.has(p.id)}
-            onPick={canWrite ? () => setPicked(old => new Set(old.has(p.id) ? [...old].filter(k => k !== p.id) : [...old, p.id])) : undefined}
             onOpen={() => setShown(p)}
           >
             <span className="block">{about(p)}</span>

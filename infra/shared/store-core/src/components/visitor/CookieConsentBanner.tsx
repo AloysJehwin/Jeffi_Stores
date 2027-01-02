@@ -57,6 +57,7 @@ export default function CookieConsentBanner({ plainPrivacyLink = false }: { plai
       onKeyDown={e => {
         if (e.key === 'Escape' && readConsent()) setOpen(false)
       }}
+      data-foot-bar=""
       className="fixed inset-x-0 bottom-0 z-[90] p-3 sm:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pointer-events-none"
     >
       <div className="ui-raised pointer-events-auto mx-auto max-w-3xl max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain bg-surface-elevated border border-border-default rounded-2xl shadow-2xl p-4 sm:p-5">
