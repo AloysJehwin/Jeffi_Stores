@@ -131,7 +131,7 @@ export default function AccountClient(props: { email: string; emailVerified: boo
       <Hero email={props.email} done={Number(emailVerified) + Number(!!phone && phoneVerified)} />
 
       <Reveal delay={0.08}>
-        <Card title={t('account.mobile')} action={<Smartphone className="org-amber-text h-4 w-4" aria-hidden />}>
+        <Card title={t('account.mobile')} action={<Smartphone className="h-4 w-4 text-foreground-muted" aria-hidden />}>
           <div className="space-y-4">
             <Contact value={phone ?? t('account.noNumber')} status={phone ? <Status ok={phoneVerified} /> : null} />
             {props.abroad && <p className="text-xs text-foreground-muted">{t('auth.indiaOnly')}</p>}
@@ -165,7 +165,7 @@ export default function AccountClient(props: { email: string; emailVerified: boo
       </Reveal>
 
       <Reveal delay={0.16}>
-        <Card title={t('account.email')} action={<Mail className="org-amber-text h-4 w-4" aria-hidden />}>
+        <Card title={t('account.email')} action={<Mail className="h-4 w-4 text-foreground-muted" aria-hidden />}>
           <div className="space-y-4">
             <Contact value={props.email} status={<Status ok={emailVerified} />} />
             {!emailVerified && emailStep === null && (
@@ -186,7 +186,7 @@ export default function AccountClient(props: { email: string; emailVerified: boo
       </Reveal>
 
       <Reveal delay={0.24}>
-        <Card title={t('account.whatsapp.title')} action={<MessageCircle className="org-amber-text h-4 w-4" aria-hidden />}>
+        <Card title={t('account.whatsapp.title')} action={<MessageCircle className="h-4 w-4 text-foreground-muted" aria-hidden />}>
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0 space-y-1">
               <p className="text-sm text-foreground-secondary">{t('account.whatsapp.body')}</p>
@@ -198,7 +198,7 @@ export default function AccountClient(props: { email: string; emailVerified: boo
       </Reveal>
 
       <Reveal delay={0.32}>
-        <Card title={tc('language')} action={<Languages className="org-amber-text h-4 w-4" aria-hidden />}>
+        <Card title={tc('language')} action={<Languages className="h-4 w-4 text-foreground-muted" aria-hidden />}>
           <PreferredLanguageField />
         </Card>
       </Reveal>

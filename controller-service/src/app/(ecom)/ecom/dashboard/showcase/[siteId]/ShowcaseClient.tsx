@@ -322,7 +322,7 @@ export default function ShowcaseClient({
                   </div>
                   {!draft && (
                     <div className="flex flex-wrap items-center gap-4 border-t border-border-default pt-4">
-                      <span aria-hidden className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full org-amber-soft org-amber-text max-md:hidden">
+                      <span aria-hidden className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full org-ink-bg max-md:hidden">
                         <BarChart3 className="h-5 w-5" />
                       </span>
                       <p className={rowText}>{t('showcase.site.visitorsBody')}</p>

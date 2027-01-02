@@ -10,7 +10,7 @@ export default function SecureFrame({ children }: { children: ReactNode }) {
       <div className="flex flex-col items-center text-center">
         <span aria-hidden className="relative flex h-14 w-14 items-center justify-center">
           <span className="absolute inset-0 rounded-full border-2 border-[var(--org-coral)] opacity-50 [animation-duration:3s] motion-safe:animate-ping" />
-          <span className="org-amber-soft absolute inset-0 rounded-full" />
+          <span className="bg-surface-elevated absolute inset-0 rounded-full" />
           <ShieldCheck className="org-accent-text relative h-6 w-6" />
         </span>
         <p className="mt-3 text-sm font-semibold text-foreground">{t('wallet.secure.title')}</p>

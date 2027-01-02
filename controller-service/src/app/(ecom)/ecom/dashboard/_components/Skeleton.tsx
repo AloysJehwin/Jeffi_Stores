@@ -34,7 +34,7 @@ export function ConsoleHeaderLoading({ eyebrow, title, description, actions }: {
           {eyebrow && (
             <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1 break-words text-sm text-foreground-muted">
               <span>{t('console.nav.overview')}</span>
-              <span aria-hidden className="org-amber-text">/</span>
+              <span aria-hidden className="text-foreground-muted">/</span>
               <span>{eyebrow}</span>
             </div>
           )}

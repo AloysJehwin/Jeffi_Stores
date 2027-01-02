@@ -61,7 +61,7 @@ export default function UpgradeOffer({ plans, onHide }: { plans: StorePlanOffer[
           <ul className="mt-3 grid gap-2 text-sm text-foreground sm:grid-cols-2">
             {POINTS.map(p => (
               <li key={p} className="flex min-w-0 gap-2">
-                <Check className="mt-0.5 h-4 w-4 shrink-0 org-amber-text" aria-hidden />
+                <Check className="mt-0.5 h-4 w-4 shrink-0 org-accent-text" aria-hidden />
                 <span className="min-w-0 break-words">{t(`showcase.upgrade.points.${p}`)}</span>
               </li>
             ))}

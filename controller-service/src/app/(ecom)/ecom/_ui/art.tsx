@@ -85,6 +85,16 @@ const ART = {
       <polygon points="129,68.7 143,62.3 143,86 129,92.4" fill={CORAL} opacity=".82" />
     </>
   ),
+  wallet: (
+    <>
+      <rect x="28" y="40" width="144" height="96" rx="14" fill={INK} />
+      <rect x="44" y="22" width="104" height="40" rx="8" fill={CORAL} />
+      <rect x="52" y="30" width="104" height="40" rx="8" fill={MINT} />
+      <path d="M28 62h144v60a14 14 0 0 1-14 14H42a14 14 0 0 1-14-14Z" fill={INK} />
+      <rect x="128" y="84" width="52" height="30" rx="15" fill={SOFT} />
+      <circle cx="144" cy="99" r="6" fill={PAPER} />
+    </>
+  ),
 } satisfies Record<string, ReactNode>
 
 export type ArtKind = keyof typeof ART

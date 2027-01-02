@@ -37,7 +37,7 @@ export default function DocumentsHero() {
 
         <div className="mx-auto w-full min-w-0 max-w-[20rem] px-4">
           <div className="group relative py-8">
-            <div aria-hidden className={`${SHEET} org-amber-soft ${open ? '-translate-x-4 -rotate-[9deg]' : '-rotate-3 group-hover:-translate-x-4 group-hover:-rotate-[9deg]'}`} />
+            <div aria-hidden className={`${SHEET} org-mist ${open ? '-translate-x-4 -rotate-[9deg]' : '-rotate-3 group-hover:-translate-x-4 group-hover:-rotate-[9deg]'}`} />
             <div aria-hidden className={`${SHEET} org-blush ${open ? 'translate-x-4 rotate-[9deg]' : 'rotate-3 group-hover:translate-x-4 group-hover:rotate-[9deg]'}`} />
             <InvoicePreview currency={india ? undefined : currency} className={`relative transition-transform duration-500 motion-reduce:transition-none ${open ? '-translate-y-2' : 'group-hover:-translate-y-2'}`} />
             <button type="button" aria-pressed={open} aria-label={t('documents.fanOut')} onClick={() => setOpen(v => !v)} className="absolute inset-0 rounded-2xl max-md:rounded-xl ecom-focus" />

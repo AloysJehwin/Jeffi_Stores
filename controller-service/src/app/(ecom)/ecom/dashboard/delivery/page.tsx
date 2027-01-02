@@ -53,7 +53,7 @@ export default async function DeliveryPage() {
             {HOW.map((step, i) => (
               <StaggerItem as="li" key={step} className="flex min-w-0">
                 <div data-list-card="" className="w-full min-w-0 rounded-2xl max-md:rounded-xl bg-surface p-4">
-                  <span className="org-amber-soft org-amber-text inline-flex h-8 w-8 items-center justify-center rounded-full font-display text-sm font-black">{i + 1}</span>
+                  <span className="org-ink-bg inline-flex h-8 w-8 items-center justify-center rounded-full font-display text-sm font-black">{i + 1}</span>
                   <p className="mt-3 break-words text-sm text-foreground-secondary">{t(`delivery.how.${step}`)}</p>
                 </div>
               </StaggerItem>

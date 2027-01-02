@@ -1,7 +1,8 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Check, FileText, MessageSquare } from 'lucide-react'
+import { Check } from 'lucide-react'
+import { Art } from '../../_ui/art'
 import { DOCUMENT_POINT_KEYS, DOCUMENT_POINT_KEYS_ABROAD, MESSAGING_POINT_KEYS } from '../../_ui/service-previews'
 import { ConsoleLoading, PillLoading, Sk } from '../_components/Skeleton'
 import { useIndiaStore } from '@controller/components/ecom/StoreRegion'
@@ -9,8 +10,8 @@ import { useIndiaStore } from '@controller/components/ecom/StoreRegion'
 // i18n-keys: controller.ecom.services.cards.*
 // i18n-keys: controller.ecom.site.apiPoints.*
 const CARDS = [
-  { id: 'messaging', icon: MessageSquare, points: MESSAGING_POINT_KEYS, prices: 4 },
-  { id: 'documents', icon: FileText, points: DOCUMENT_POINT_KEYS, prices: 6 },
+  { id: 'messaging', points: MESSAGING_POINT_KEYS, prices: 4 },
+  { id: 'documents', points: DOCUMENT_POINT_KEYS, prices: 6 },
 ] as const
 
 export default function Loading() {
@@ -26,16 +27,16 @@ export default function Loading() {
           <section key={c.id} className="flex min-w-0 flex-col rounded-2xl max-md:rounded-xl bg-surface-elevated p-5 max-md:p-4 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
               <div className="flex min-w-0 items-center gap-3">
-                <span className="org-accent-bg inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full"><c.icon className="h-5 w-5" /></span>
+                <span className="w-20 shrink-0"><Art kind={c.id === 'messaging' ? 'messages' : 'documents'} /></span>
                 <div className="min-w-0">
-                  <h2 className="font-display text-lg font-black text-foreground">{t(`services.cards.${c.id}.title`)}</h2>
+                  <h2 className="font-display text-xl font-black text-foreground">{t(`services.cards.${c.id}.title`)}</h2>
                   <p className="text-sm text-foreground-secondary">{c.id === 'documents' && !india ? t('services.cards.documents.blurbAbroad') : t(`services.cards.${c.id}.blurb`)}</p>
                 </div>
               </div>
               <PillLoading className="w-24" />
             </div>
             <ul className="mt-5 space-y-2 text-sm text-foreground-secondary">
-              {(c.id === 'documents' && !india ? DOCUMENT_POINT_KEYS_ABROAD : c.points).map(key => <li key={key} className="flex gap-2"><Check className="org-amber-text mt-0.5 h-4 w-4 shrink-0" />{t(key)}</li>)}
+              {(c.id === 'documents' && !india ? DOCUMENT_POINT_KEYS_ABROAD : c.points).map(key => <li key={key} className="flex gap-2"><Check className="org-accent-text mt-0.5 h-4 w-4 shrink-0" />{t(key)}</li>)}
             </ul>
             <Sk className="mt-5 h-48 w-full rounded-2xl max-md:rounded-xl" />
             <div className="mt-5 flex flex-wrap gap-2">

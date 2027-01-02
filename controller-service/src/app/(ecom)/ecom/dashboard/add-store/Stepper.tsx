@@ -10,7 +10,7 @@ export type Step = { id: string; title: string; body?: ReactNode; more?: ReactNo
 
 function Node({ n, done, now }: { n: number; done: boolean; now: boolean }) {
   return (
-    <span className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ${done ? 'org-accent-bg' : now ? 'org-amber-soft org-amber-text ring-2 ring-[color:var(--org-coral)]' : 'org-mist text-foreground-muted'}`}>
+    <span className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ${done ? 'org-accent-bg' : now ? 'org-ink-bg' : 'org-mist text-foreground-muted'}`}>
       {done ? <Check className="h-4 w-4" aria-hidden /> : n}
     </span>
   )
@@ -46,7 +46,7 @@ export default function Stepper({ steps, at, label, children }: { steps: Step[];
                 initial={reduce ? false : { opacity: 0, x: -16 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.45, delay: i * 0.09, ease: EASE }}
-                className={`rounded-2xl max-md:rounded-xl border bg-surface-elevated ${isOpen ? 'border-[color:var(--org-coral)]' : 'border-border-default'}`}
+                className={`rounded-2xl max-md:rounded-xl bg-surface-elevated`}
               >
                 <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? -1 : i)} className="flex w-full min-w-0 items-center gap-3 rounded-2xl max-md:rounded-xl px-4 py-3 text-start">
                   <Node n={i + 1} done={i < at} now={i === at} />
@@ -57,7 +57,7 @@ export default function Stepper({ steps, at, label, children }: { steps: Step[];
                 <AnimatePresence initial={false}>
                   {isOpen && s.more && (
                     <motion.div key="more" initial={reduce ? false : { height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }} transition={{ duration: 0.35, ease: EASE }} className="overflow-hidden">
-                      <div className="org-amber-soft mx-4 mb-3 break-words rounded-xl px-3 py-2 text-xs text-foreground sm:ms-[3.75rem]">{s.more}</div>
+                      <div className="org-mist mx-4 mb-3 break-words rounded-xl px-3 py-2 text-xs text-foreground sm:ms-[3.75rem]">{s.more}</div>
                     </motion.div>
                   )}
                 </AnimatePresence>
