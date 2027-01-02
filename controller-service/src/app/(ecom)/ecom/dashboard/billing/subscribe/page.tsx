@@ -84,7 +84,7 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
         <MoneyHero>
           <HeroLabel>{india ? t('billing.monthlyTotal') : t('billing.monthlyTotalAbroad')}</HeroLabel>
           <p className={`mt-2 ${heroFigure}`}>{cur === 'INR' ? <Money value={quote.monthlyPaise / 100} whole /> : <bdi>{rupees(quote.monthlyPaise, cur, locale)}</bdi>}</p>
-          {yearly && <p className="mt-2 text-sm opacity-75">{t('billing.billedYear', { amount: rupees(quote.cyclePaise, cur, locale) })}</p>}
+          {yearly && <p className="mt-2 text-sm text-foreground-muted">{t('billing.billedYear', { amount: rupees(quote.cyclePaise, cur, locale) })}</p>}
         </MoneyHero>
         <Card title={t('billing.subscribe.onSubscription')}>
           <ul className="-my-3 divide-y divide-border-default">

@@ -14,16 +14,13 @@ import type { NextKind } from '../next-step'
 import NextStep, { type NextStepProps } from './NextStep'
 
 const DAY = 86_400_000
-// Gold and white washes: opacity modifiers on the palette tokens emit no CSS.
-const edge = 'var(--color-border)'
 const wash = 'var(--color-surface)'
 
-/** A figure on the band. Drawn bottom up: what comes first in the markup sits lowest. */
+/** A figure on the focal card. Drawn bottom up: what comes first in the markup sits lowest. */
 function Stat({ label, value, format, sub }: { label: string; value: number; format?: 'inr'; sub?: ReactNode }) {
   const { look, attrs } = useOwnCard()
-  // On the dark band a tint is a deeper wash of the colour, not the light card tint.
-  const box: CSSProperties = look?.tint && look.color ? { borderColor: look.color, background: `color-mix(in srgb, ${look.color} 25%, transparent)` } : { borderColor: edge, background: wash }
-  const cls = 'flex min-w-0 flex-col-reverse justify-end rounded-xl border p-3 sm:p-4'
+  const box: CSSProperties = look?.tint && look.color ? { background: `color-mix(in srgb, ${look.color} 18%, transparent)` } : { background: wash }
+  const cls = 'flex min-w-0 flex-col-reverse justify-end rounded-xl p-3 sm:p-4'
   const inner = (
     <>
       {look?.after}

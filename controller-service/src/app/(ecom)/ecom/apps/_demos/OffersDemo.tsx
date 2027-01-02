@@ -33,7 +33,7 @@ export default function OffersDemo() {
         <>
           {step === 'create' && (
             <div className="mx-auto max-w-sm">
-              <div className="relative rounded-3xl org-glow p-6">
+              <div className="relative rounded-2xl org-glow p-6">
                 <p className="text-[11px]st">{t('apps.demos.offers.offer')}</p>
                 <p className="mt-1 min-h-8 font-display text-2xl font-black"><Typed text={t('apps.demos.offers.offerName')} run={beat >= 1} ms={45} /></p>
                 <Stamp when={beat >= 2} className="mt-3">
@@ -67,7 +67,7 @@ export default function OffersDemo() {
           {step === 'schedule' && (
             <div className="mx-auto max-w-sm text-center">
               <h3 className="font-display text-2xl font-black text-foreground">{range}</h3>
-              <div aria-hidden className="mt-3 grid grid-cols-7 gap-1 rounded-3xl org-mist p-3 text-[11px] tabular-nums">
+              <div aria-hidden className="mt-3 grid grid-cols-7 gap-1 rounded-2xl org-mist p-3 text-[11px] tabular-nums">
                 {DAYS.map(d => (
                   <span key={d} className={clsx('grid h-6 place-items-center rounded-lg transition-colors duration-500', d >= 12 && d < 12 + beat * 7 ? 'org-accent-bg font-bold' : 'bg-surface-elevated text-foreground-muted')}>
                     {d}

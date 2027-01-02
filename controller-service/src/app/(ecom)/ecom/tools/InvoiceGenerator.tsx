@@ -153,7 +153,7 @@ export default function InvoiceGenerator() {
         </button>
       </div>
 
-      <section id="print-area" aria-label={t('tools.invoice.preview')} className="min-w-0 rounded-3xl bg-white p-5 text-black sm:p-8">
+      <section id="print-area" aria-label={t('tools.invoice.preview')} className="min-w-0 rounded-2xl bg-white p-5 text-black sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <h2 className="font-display text-2xl font-black">{t('tools.invoice.heading')}</h2>
           <div className="text-end text-sm">

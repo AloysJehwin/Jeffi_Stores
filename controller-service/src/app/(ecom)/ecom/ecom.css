@@ -68,12 +68,12 @@
 }
 /* The page's one glow, in the bottom corner. On the page only: dialogs wear .ecom-scope too. */
 .ecom-page {
-  background-image: radial-gradient(min(60rem, 92vw) 38rem at 0% 100%, #ff9fae 0%, #ffc8d5 32%, #f4edf1 62%, rgb(229 231 246 / 0) 100%);
+  background-image: radial-gradient(min(60rem, 92vw) 38rem at 0% 100%, #ffabb8 0%, #ffccd8 32%, #f4edf1 62%, rgb(229 231 246 / 0) 100%);
   background-repeat: no-repeat;
 }
 
 /* One family for everything; titles are larger and closer set, not heavier. */
-.ecom-scope .font-display { font-family: inherit; }
+.ecom-scope :is(.font-display, .font-sans) { font-family: inherit; }
 .ecom-scope .font-display.font-black { font-weight: 500; letter-spacing: -0.025em; }
 .ecom-scope :is(.font-semibold, .font-bold) { font-weight: 550; }
 .ecom-scope .tracking-tight { letter-spacing: -0.02em; }

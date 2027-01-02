@@ -143,7 +143,7 @@ export const GROUP_TONE: Record<string, MedallionTone> = {
 }
 
 const TONES: Record<MedallionTone, string> = {
-  accent: 'org-accent-bg',
+  accent: 'bg-[var(--org-action)] text-white',
   amber: 'org-amber-soft org-amber-text',
   blush: 'org-blush org-accent-text',
   mint: 'org-mint org-mint-text',
@@ -155,12 +155,11 @@ const SIZES = {
   lg: ['w-16 h-16 sm:w-20 sm:h-20', 'w-7 h-7 sm:w-9 sm:h-9'],
 }
 
-/** The app's icon on a round seal with a thin ring. */
+/** The app's icon on a round disc. */
 export function Medallion({ name, tone = 'accent', size = 'md', className = '' }: { name: string; tone?: MedallionTone; size?: keyof typeof SIZES; className?: string }) {
   const [box, icon] = SIZES[size]
   return (
     <span aria-hidden className={`relative inline-grid shrink-0 place-items-center rounded-full ${box} ${TONES[tone]} ${className}`}>
-      <span className={`absolute rounded-full border border-[var(--org-coral)] ${size === 'sm' ? '-inset-0.5' : '-inset-1'}`} />
       <AppIcon name={name} className={icon} />
     </span>
   )

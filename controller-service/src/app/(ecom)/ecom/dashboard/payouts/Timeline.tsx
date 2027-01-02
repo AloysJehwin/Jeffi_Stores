@@ -12,7 +12,7 @@ export default function Timeline({ items }: { items: { key: string; dot: string;
       <motion.span
         aria-hidden
         className="absolute bottom-2 start-[5px] top-2 w-0.5 origin-top rounded-full"
-        style={{ background: 'linear-gradient(180deg, var(--org-coral), var(--org-accent))' }}
+        style={{ background: 'var(--org-accent)' }}
         initial={{ scaleY: 0 }}
         animate={{ scaleY: 1 }}
         transition={reduce ? { duration: 0 } : { duration: Math.min(1.4, 0.4 + items.length * 0.08), ease: [0.2, 0.7, 0.2, 1] }}

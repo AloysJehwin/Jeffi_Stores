@@ -39,7 +39,7 @@ export default function CategoriesDemo() {
                   </span>
                 </div>
               </div>
-              <Show when={beat >= 5} className="grid place-items-center content-center rounded-3xl org-blush p-4 text-center">
+              <Show when={beat >= 5} className="grid place-items-center content-center rounded-2xl org-blush p-4 text-center">
                 <Folder className="h-8 w-8 org-accent-text sm:h-14 sm:w-14" />
                 <p className="mt-1 font-display text-lg font-black text-foreground">{cat('audio')}</p>
                 <p className="font-mono text-xs text-foreground-secondary">/audio</p>

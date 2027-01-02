@@ -18,14 +18,14 @@ export default function Faq({ domainAnswer, pricingNote, showcasePrice }: { doma
     <section className="w-full px-4 sm:px-6 lg:px-12 py-12 sm:py-20">
       <Reveal>
         <Eyebrow>{t('site.faq.eyebrow')}</Eyebrow>
-        <Display className="mt-3 text-3xl sm:text-4xl lg:text-5xl max-w-xl">{t('site.faq.title')}</Display>
+        <Display className="mt-3 text-3xl sm:text-5xl max-w-xl">{t('site.faq.title')}</Display>
       </Reveal>
-      <div className="mt-8 sm:mt-10 space-y-3">
+      <div className="mt-8 sm:mt-10 grid gap-2.5">
         {FAQS.map((item, i) => {
           const isOpen = open === i
           return (
             <Reveal key={item.q} delay={Math.min(i, 5) * 0.05}>
-              <div className={clsx('rounded-3xl overflow-hidden transition-colors duration-300', isOpen ? 'bg-surface-elevated' : 'org-mist border border-transparent')}>
+              <div className={"overflow-hidden rounded-2xl bg-surface-elevated"}>
                 <button
                   type="button"
                   aria-expanded={isOpen}
@@ -33,7 +33,7 @@ export default function Faq({ domainAnswer, pricingNote, showcasePrice }: { doma
                   className="org-square flex w-full items-center justify-between gap-4 px-5 py-4 sm:px-8 sm:py-5 text-start"
                 >
                   <span className="min-w-0 font-display font-black text-lg text-foreground">{item.q}</span>
-                  <ChevronDown aria-hidden className={clsx('h-5 w-5 shrink-0 org-accent-text transition-transform duration-300', isOpen && 'rotate-180')} />
+                  <ChevronDown aria-hidden className={clsx('h-5 w-5 shrink-0 text-foreground transition-transform duration-300', isOpen && 'rotate-180')} />
                 </button>
                 <AnimatePresence initial={false}>
                   {isOpen && (

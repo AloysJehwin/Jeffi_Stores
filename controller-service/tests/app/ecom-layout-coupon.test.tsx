@@ -5,7 +5,7 @@ vi.mock('next/headers', () => ({
   cookies: async () => ({ get: (name: string) => (m.cookies[name] ? { value: m.cookies[name] } : undefined) }),
   headers: async () => new Headers(),
 }))
-vi.mock('next/font/google', () => ({ Fraunces: () => ({ variable: 'font' }), Instrument_Sans: () => ({ variable: 'text' }) }))
+vi.mock('next/font/google', () => ({ Aleo: () => ({ variable: 'font' }) }))
 vi.mock('next-intl/server', () => ({ getTranslations: async () => (key: string) => key }))
 vi.mock('@/components/i18n/IntlProvider', () => ({ default: () => null }))
 vi.mock('@/lib/auth/owner-session', () => ({ OWNER_COOKIE: 'owner_sid', resolveOwnerSession: async () => m.owner }))

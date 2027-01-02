@@ -278,7 +278,7 @@ export function Table({ cols, rows }: { cols: string[]; rows: ReactNode[][] }) {
 export function Stat({ label, value, tone }: { label: string; value: ReactNode; tone?: 'accent' }) {
   return (
     <div className="min-w-0 rounded-2xl org-mist p-3 sm:p-4">
-      <div className="break-words text-[11px]r text-foreground-muted sm:tracking-widest">{label}</div>
+      <div className="break-words text-[11px] text-foreground-muted sm:tracking-widest">{label}</div>
       <div className={clsx('mt-1 break-words font-display font-black text-xl tabular-nums sm:text-2xl', tone === 'accent' ? 'ecom-accent-text' : 'text-foreground')}>{value}</div>
     </div>
   )

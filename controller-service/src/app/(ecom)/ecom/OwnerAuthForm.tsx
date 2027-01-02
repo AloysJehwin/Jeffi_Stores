@@ -174,14 +174,14 @@ export default function OwnerAuthForm({
   }
 
   return (
-    <div className="w-full max-w-sm mx-auto md:[--ecom-control-h:2.75rem]">
+    <div className="w-full md:[--ecom-control-h:2.75rem]">
       {!framed && (
         <>
-          <h1 className="font-display font-black text-3xl sm:text-4xl text-foreground text-center sm:text-start">
+          <h1 className="font-display font-black text-3xl sm:text-5xl leading-[1.05] text-foreground">
             <Slash />
             {mode === 'signin' ? t('auth.welcomeBack') : showcase ? t('auth.showcaseTitle') : t('auth.createTitle')}
           </h1>
-          <p className="text-sm text-foreground-muted mt-2 text-center sm:text-start">
+          <p className="text-sm text-foreground-muted mt-3">
             {mode === 'signin' ? t('auth.signinSubtitle') : showcase ? t('auth.showcaseSubtitle', { days: SHOWCASE_TRIAL_DAYS }) : t('auth.signupSubtitle')}
           </p>
         </>
@@ -331,7 +331,7 @@ export default function OwnerAuthForm({
         </>
       )}
 
-      <p className="mt-6 text-center text-sm text-foreground-muted">
+      <p className="mt-6 text-sm text-foreground-muted">
         {mode === 'signup' ? t('auth.haveAccount') : t('auth.newHere')}{' '}
         <a
           href={localize(authHref(mode === 'signup' ? '/signin' : '/signup', onboardQuery, returnTo))}

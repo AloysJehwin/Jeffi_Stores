@@ -6,6 +6,7 @@ import { OWNER_COOKIE, resolveOwnerSession } from '@/lib/auth/owner-session'
 import { listPlans } from '@/lib/tenant-registry'
 import OwnerAuthForm from './OwnerAuthForm'
 import LinkChoice from './_auth/LinkChoice'
+import { authCard } from './_auth/parts'
 import { CheckMark } from './Shapes'
 import AuthArt, { authPoints } from './AuthArt'
 import { typedAbout, typedStoreName } from './_ui/store-name'
@@ -68,14 +69,10 @@ export default async function AuthSplit({
       <AuthArt title={t('auth.split.title')} points={points} footnote={t('auth.split.footnote')} />
 
       {/* Form panel */}
-      <div className="flex flex-col justify-center px-4 py-10 sm:px-12 sm:py-12 bg-surface">
+      <div className="flex flex-col justify-center px-4 py-10 sm:px-12 sm:py-12">
+        <div className={authCard}>
         {/* mobile brand */}
-        <Link href="/" className="lg:hidden flex items-center gap-2 font-display font-black text-xl text-foreground mb-8 self-center max-md:relative max-md:hit-44">
-          <span className="ecom-accent-bg inline-flex items-center justify-center w-8 h-8 rounded-full text-white text-sm font-display font-black">
-            J
-          </span>
-          Jeffi Commerce
-        </Link>
+        <Link href="/" className="mx-auto mb-6 w-full max-w-md font-display text-2xl font-black text-foreground max-md:relative max-md:hit-44 lg:hidden">Jeffi Commerce</Link>
         {otherAccount && link ? (
           <LinkChoice last4={link.phone.slice(-4)} stay={home} />
         ) : (
@@ -87,15 +84,16 @@ export default async function AuthSplit({
             linkEnded={mode === 'signin' && !!k && !link}
           />
         )}
-        <div className="lg:hidden mt-10 w-full max-w-sm mx-auto rounded-3xl org-mist p-5">
+        </div>
+        <div className="mx-auto mt-8 w-full max-w-md px-1 lg:hidden">
           <p className="font-display font-black text-lg leading-snug text-foreground">
             {t('auth.split.title')}
           </p>
           <ul className="mt-4 space-y-2.5">
             {points.map((p, i) => (
               <li key={i} className="flex items-start gap-3 text-sm text-foreground-secondary">
-                <span className="mt-0.5 inline-flex shrink-0 items-center justify-center w-5 h-5 rounded-full org-mint">
-                  <CheckMark className="w-3 h-3 org-mint-text" />
+                <span className="mt-0.5 inline-flex shrink-0 items-center justify-center w-5 h-5 rounded-full org-accent-bg">
+                  <CheckMark className="w-3 h-3" />
                 </span>
                 <span className="min-w-0">{p}</span>
               </li>

@@ -47,7 +47,7 @@ function PricingTeaser({ fromInr, plans }: { fromInr: number | null; plans: numb
     <section className="w-full px-4 sm:px-6 lg:px-12 py-14 sm:py-24">
       <Reveal>
         <p className="text-base text-foreground-muted">{t('site.home.v2.bandEyebrow')}</p>
-        <h2 className="mt-3 max-w-3xl font-display font-black text-3xl sm:text-4xl lg:text-5xl leading-[1.05]"><Slash />{t('site.home.v2.bandTitle')}</h2>
+        <h2 className="mt-3 max-w-3xl font-display font-black text-3xl sm:text-5xl leading-[1.05]"><Slash />{t('site.home.v2.bandTitle')}</h2>
       </Reveal>
       <div className="mt-10 flex flex-col gap-10 lg:flex-row lg:items-end lg:justify-between">
         <Reveal className="min-w-0 max-w-full" delay={0.1}>
@@ -71,7 +71,7 @@ function PricingTeaser({ fromInr, plans }: { fromInr: number | null; plans: numb
         </Reveal>
         <Stagger className="grid shrink-0 grid-cols-3 gap-3 sm:gap-4 lg:w-[28rem]">
           {stats.map(s => (
-            <StaggerItem key={s.label} className="min-w-0 rounded-3xl bg-surface-elevated p-4 sm:p-5">
+            <StaggerItem key={s.label} className="min-w-0 rounded-2xl bg-surface-elevated p-4 sm:p-5">
               <div className="font-display font-black text-4xl sm:text-5xl leading-none">
                 <CountUp value={s.value} />
               </div>
@@ -123,7 +123,7 @@ export default async function EcomLandingPage({ searchParams }: { searchParams: 
         <section id="demo-stage" className="w-full scroll-mt-24 px-4 pb-14 sm:px-6 sm:pb-20 lg:px-12">
           <Reveal>
             <Eyebrow>{t('site.home.v3.demo.eyebrow')}</Eyebrow>
-            <Display className="mt-3 max-w-3xl text-3xl sm:text-4xl lg:text-5xl">{t('site.home.v3.demo.title')}</Display>
+            <Display className="mt-3 max-w-3xl text-3xl sm:text-5xl">{t('site.home.v3.demo.title')}</Display>
             <p className="mt-4 max-w-2xl text-lg leading-relaxed text-foreground-secondary">{demoOpen ? t('site.home.v3.demo.bodyOpen') : t('site.home.v3.demo.body')}</p>
           </Reveal>
           <div className="mt-8 sm:mt-10">

@@ -30,7 +30,7 @@ export default async function EcomHelpPage({ searchParams }: { searchParams: Pro
     <div className="text-foreground">
       <header className={`${pad} pt-10 pb-8 sm:pt-16 sm:pb-12`}>
         <Eyebrow>{t('help.navLabel')}</Eyebrow>
-        <Display as="h1" className="mt-3 max-w-3xl text-4xl sm:text-5xl lg:text-6xl">{t('help.title')}</Display>
+        <Display as="h1" className="mt-3 max-w-3xl text-[2.5rem] sm:text-6xl lg:text-7xl">{t('help.title')}</Display>
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-foreground-secondary">{t('help.body')}</p>
       </header>
 
@@ -58,7 +58,7 @@ export default async function EcomHelpPage({ searchParams }: { searchParams: Pro
 
       {DEMO_VIDEOS_READY && (
         <section id="films" aria-labelledby="help-films" className={`${pad} scroll-mt-24 pt-14 sm:pt-20`}>
-          <h2 id="help-films" className="font-display text-2xl font-black text-foreground sm:text-3xl"><Slash />{t('help.films.title')}</h2>
+          <h2 id="help-films" className="font-display text-3xl font-black text-foreground sm:text-5xl"><Slash />{t('help.films.title')}</h2>
           <p className="mt-2 max-w-2xl text-foreground-secondary">{t('help.films.body')}</p>
           <div className="mt-6">
             <FilmSound>
@@ -73,8 +73,8 @@ export default async function EcomHelpPage({ searchParams }: { searchParams: Pro
       </div>
 
       <section aria-labelledby="help-more" className={`${pad} pb-14 sm:pb-20`}>
-        <h2 id="help-more" className="font-display text-2xl font-black text-foreground sm:text-3xl"><Slash />{t('help.more.title')}</h2>
-        <ul className="mt-6 grid gap-6 border-t border-border-default pt-6 sm:grid-cols-3 sm:gap-8">
+        <h2 id="help-more" className="font-display text-3xl font-black text-foreground sm:text-5xl"><Slash />{t('help.more.title')}</h2>
+        <ul className="mt-6 grid gap-6 sm:grid-cols-3 sm:gap-8">
           <More href="/tools" title={t('site.footer.tools')} text={t('help.more.tools')} />
           <More href="/#apis" title={t('site.nav.apis')} text={t('help.more.apis')} />
           <More href="/partners" title={t('site.footer.partners')} text={t('help.more.partners')} />
@@ -86,8 +86,8 @@ export default async function EcomHelpPage({ searchParams }: { searchParams: Pro
 
 function Way({ icon, title, text, children }: { icon: ReactNode; title: string; text: string; children: ReactNode }) {
   return (
-    <li className="org-mist flex min-w-0 flex-col rounded-3xl p-6">
-      <span className="org-accent-text inline-flex h-10 w-10 items-center justify-center rounded-full bg-surface-elevated">{icon}</span>
+    <li className="flex min-w-0 flex-col rounded-2xl bg-surface-elevated p-6">
+      <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[var(--org-action)] text-white">{icon}</span>
       <h2 className="mt-4 font-display text-xl font-black text-foreground">{title}</h2>
       <p className="mt-2 flex-1 text-sm leading-relaxed text-foreground-secondary">{text}</p>
       <div className="mt-4 flex flex-col items-start gap-2">{children}</div>

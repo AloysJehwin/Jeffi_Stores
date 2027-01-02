@@ -26,7 +26,7 @@ export default function Timeline({ steps }: { steps: TimelineStep[] }) {
       <div aria-hidden className="absolute start-6 top-6 bottom-6 w-px bg-border-default md:hidden">
         <motion.div className="h-full w-full origin-top bg-[var(--org-action)]" style={{ scaleY: full ?? draw }} />
       </div>
-      <div aria-hidden className="absolute left-[12.5%] right-[12.5%] top-7 hidden h-px bg-border-default md:block">
+      <div aria-hidden className="absolute start-7 end-[20%] top-7 hidden h-px bg-border-default md:block">
         <motion.div className="h-full w-full origin-left rtl:origin-right bg-[var(--org-action)]" style={{ scaleX: full ?? draw }} />
       </div>
       {steps.map((s, i) => {
@@ -35,7 +35,7 @@ export default function Timeline({ steps }: { steps: TimelineStep[] }) {
         return (
           <motion.li
             key={s.n}
-            className="relative flex items-start gap-5 md:flex-col md:items-center md:text-center"
+            className="relative flex items-start gap-5 md:flex-col"
             initial={reduce ? false : { opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.4 }}

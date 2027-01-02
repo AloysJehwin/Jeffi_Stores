@@ -297,17 +297,17 @@ export default function BillingClient({
                 <div className="font-display text-3xl font-black [overflow-wrap:anywhere]">{isStore ? plan?.name ?? tenant.plan ?? '—' : 'Showcase'}</div>
                 <span className={`${pill} ${status?.color ?? GREY}`}>{status?.label ?? idleLabel}</span>
               </div>
-              <div className="mt-1 text-sm opacity-75">{yearly ? t('billing.current.yearly') : t('billing.current.monthly')}</div>
+              <div className="mt-1 text-sm text-foreground-muted">{yearly ? t('billing.current.yearly') : t('billing.current.monthly')}</div>
             </div>
             {heroPrice != null && (
               <div className="min-w-0 sm:text-end">
                 <div className={heroFigure}>{heroOwn ? <bdi>{heroOwn}</bdi> : <Money value={heroPrice} whole />}</div>
-                <div className="mt-1 text-xs opacity-75">{india ? t('billing.hero.perMonth') : t('billing.hero.perMonthAbroad')}</div>
+                <div className="mt-1 text-xs text-foreground-muted">{india ? t('billing.hero.perMonth') : t('billing.hero.perMonthAbroad')}</div>
               </div>
             )}
           </div>
           {tenant.pending_plan && (
-            <div className="mt-4 text-sm opacity-90">
+            <div className="mt-4 text-sm text-foreground-secondary">
               {/* i18n-keys: controller.ecom.billing.current.* */}
               {t.rich(interval ? 'billing.current.movesToInterval' : 'billing.current.movesTo', {
                 plan: planName(tenant.pending_plan),
@@ -322,9 +322,9 @@ export default function BillingClient({
                 <HeroStat label={t('billing.current.nextCharge')}>
                   <span className="font-sans text-base font-semibold">{t('billing.current.amountOn', { amount: rupees(current.amountPaise, current.currency, locale), date: fmtDate(nextCharge, locale) })}</span>
                   {overview?.nextCoupon && (
-                    <span className="mt-0.5 block text-xs opacity-75">{t('coupons.bill.nextBack', { amount: rupees(overview.nextCoupon.paise, overview.currency, locale), codes: overview.nextCoupon.codes.join(', ') })}</span>
+                    <span className="mt-0.5 block text-xs text-foreground-muted">{t('coupons.bill.nextBack', { amount: rupees(overview.nextCoupon.paise, overview.currency, locale), codes: overview.nextCoupon.codes.join(', ') })}</span>
                   )}
-                  {current.prepaid && <span className="mt-0.5 block text-xs opacity-75">{t('coupons.bill.paidUntil', { code: current.prepaid.code, date: fmtDate(current.prepaid.until, locale) })}</span>}
+                  {current.prepaid && <span className="mt-0.5 block text-xs text-foreground-muted">{t('coupons.bill.paidUntil', { code: current.prepaid.code, date: fmtDate(current.prepaid.until, locale) })}</span>}
                 </HeroStat>
               )}
               {current?.paymentMethod && (

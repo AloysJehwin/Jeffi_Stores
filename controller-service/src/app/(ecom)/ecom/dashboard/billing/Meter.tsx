@@ -15,7 +15,7 @@ export default function Meter({ label, detail, pct }: { label: string; detail: s
       <div role="meter" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={100} aria-valuetext={detail} className="org-mist mt-2 h-2 overflow-hidden rounded-full">
         <motion.div
           className="h-full rounded-full"
-          style={{ background: 'linear-gradient(90deg, var(--org-accent-deep), var(--org-accent-bright))' }}
+          style={{ background: 'var(--org-action)' }}
           initial={{ width: 0 }}
           animate={{ width: `${value}%` }}
           transition={reduce ? { duration: 0 } : { duration: 0.8, ease: [0.2, 0.7, 0.2, 1] }}

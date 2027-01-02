@@ -13,7 +13,7 @@ function Route({ from, at }: { from: number; at: number }) {
   const reduce = useReducedMotion()
   const to = (stop: number) => ({ x: STOPS[stop][0], y: STOPS[stop][1] })
   return (
-    <svg viewBox="0 0 300 112" aria-hidden className="mx-auto mb-3 w-full max-w-md rounded-3xl org-mist">
+    <svg viewBox="0 0 300 112" aria-hidden className="mx-auto mb-3 w-full max-w-md rounded-2xl org-mist">
       {STOPS.slice(1).map(([x, y], i) => (
         <g key={i} strokeWidth="3.5" strokeLinecap="round">
           <line x1={STOPS[i][0]} y1={STOPS[i][1]} x2={x} y2={y} stroke="var(--org-mist-deep)" strokeDasharray="2 8" />

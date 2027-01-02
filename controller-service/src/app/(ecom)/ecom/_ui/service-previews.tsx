@@ -20,9 +20,9 @@ const still = 'motion-reduce:!transform-none motion-reduce:!opacity-100'
 export function WhatsAppPreview({ className = '' }: { className?: string }) {
   const t = useTranslations('controller.ecom')
   return (
-    <div className={`rounded-3xl org-mist p-3 ${className}`} aria-hidden>
+    <div className={`rounded-2xl org-mist p-3 ${className}`} aria-hidden>
       <Reveal className={`max-w-[17rem] rounded-2xl rounded-ss-sm bg-surface-elevated p-1.5 ${still}`} y={14}>
-        <div className="relative h-28 overflow-hidden rounded-xl" style={{ background: 'linear-gradient(135deg, var(--org-accent), var(--org-coral) 60%, var(--org-amber-soft))' }}>
+        <div className="relative h-28 overflow-hidden rounded-xl" style={{ background: 'var(--org-blush-deep)' }}>
           <div title={t('site.preview.drill')} className="absolute bottom-2 start-2 max-w-[calc(100%-1rem)] truncate rounded-lg bg-surface-elevated px-2 py-0.5 text-[10px] font-bold text-foreground">{t('site.preview.drill')}</div>
         </div>
         <div className="break-words px-2 pb-1 pt-2 text-[12.5px] leading-snug text-foreground">
@@ -52,7 +52,7 @@ export function InvoicePreview({ className = '', currency }: { className?: strin
         <div className="min-w-0 break-words"><div className="text-[9px] opacity-70">Nova Retail</div><div className="font-display text-base font-black">{abroad ? t('site.api.invoice') : t('site.preview.taxInvoice')}</div></div>
         <div className="shrink-0 text-end text-[10px] leading-tight opacity-80">INV/2026/0148<br />{formatDate('2026-10-14T12:00:00+05:30', locale)}</div>
       </div>
-      <div className="grid grid-cols-[minmax(0,1fr)_2rem_4.5rem] gap-x-2 border-b border-border-default pb-1 text-[9px] font-boldr text-foreground-muted">
+      <div className="grid grid-cols-[minmax(0,1fr)_2rem_4.5rem] gap-x-2 border-b border-border-default pb-1 text-[9px] font-bold text-foreground-muted">
         <span className="truncate">{t('site.preview.item')}</span><span className="truncate text-end">{t('site.preview.qty')}</span><span className="truncate text-end">{t('site.preview.amount')}</span>
       </div>
       <Stagger>

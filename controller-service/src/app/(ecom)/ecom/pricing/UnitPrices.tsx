@@ -38,7 +38,7 @@ export default async function UnitPrices({ book }: { book: PlanPriceBook }) {
       </span>
     </li>
   )
-  const card = 'min-w-0 rounded-3xl bg-surface-elevated p-5 sm:p-6'
+  const card = 'min-w-0 rounded-2xl bg-surface-elevated p-5 sm:p-6'
   const head = 'text-xs font-semiboldst text-foreground-muted'
 
   return (

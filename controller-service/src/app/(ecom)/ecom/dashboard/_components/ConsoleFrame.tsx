@@ -36,13 +36,13 @@ export function ConsoleOwner({ owner, language = false }: { owner: { email: stri
       <div className="flex items-center justify-between gap-2 px-1 pt-1">
         <div className="min-w-0">
           <div className="text-sm font-medium text-foreground truncate" title={owner.name || owner.email}>{owner.name || owner.email}</div>
-          {owner.name && <div className="text-xs text-foreground-muted truncate" title={owner.email}><Ltr>{owner.email}</Ltr></div>}
+          {owner.name && <div className="text-xs text-foreground-secondary truncate" title={owner.email}><Ltr>{owner.email}</Ltr></div>}
         </div>
         <button
           onClick={signOut}
           title={t('console.signOut')}
           aria-label={t('console.signOut')}
-          className="shrink-0 p-2 max-lg:p-3.5 rounded-full text-foreground-muted transition-colors ecom-hover hover:text-foreground"
+          className="shrink-0 p-2 max-lg:p-3.5 rounded-full text-foreground-secondary transition-colors ecom-hover hover:text-foreground"
         >
           <LogOut className="w-4 h-4" />
         </button>

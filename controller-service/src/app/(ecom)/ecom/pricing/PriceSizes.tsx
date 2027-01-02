@@ -57,7 +57,7 @@ export default function PriceSizes({ book, interval }: { book: PlanPriceBook; in
         </ul>
       </div>
 
-      <div className="mt-6 hidden w-full rounded-3xl bg-surface-elevated md:block">
+      <div className="mt-6 hidden w-full rounded-2xl bg-surface-elevated md:block">
         <table className="w-full text-sm">
           <thead>
             <tr>

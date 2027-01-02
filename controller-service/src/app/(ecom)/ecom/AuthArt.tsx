@@ -17,7 +17,7 @@ export const authPoints = (t: (key: string) => string): ReactNode[] => [
 /** The sign-in and sign-up art panel: the value points beside the form, with the glow under them. */
 export default function AuthArt({ title, points, footnote, link = true }: { title: string; points: ReactNode[]; footnote: string; link?: boolean }) {
   return (
-    <div className="org-glow relative hidden lg:flex flex-col justify-between overflow-hidden p-12">
+    <div className="relative hidden lg:flex flex-col justify-between overflow-hidden p-12">
       {link ? (
         <Link href="/" className="relative flex items-center gap-2 font-display font-black text-2xl">Jeffi Commerce</Link>
       ) : (

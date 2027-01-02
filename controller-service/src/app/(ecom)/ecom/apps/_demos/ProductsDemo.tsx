@@ -34,7 +34,7 @@ export default function ProductsDemo() {
         <>
           {step === 'details' && (
             <div className="grid grid-cols-[6rem_minmax(0,1fr)] content-start gap-3 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-x-5">
-              <Show when={beat >= 1} className="grid h-24 place-items-center rounded-3xl org-blush sm:row-span-3 sm:h-60">
+              <Show when={beat >= 1} className="grid h-24 place-items-center rounded-2xl org-blush sm:row-span-3 sm:h-60">
                 <Art kind="headphones" className="h-16 w-16 sm:h-36 sm:w-36" />
               </Show>
               <div className="min-w-0 self-center sm:self-start">
@@ -117,7 +117,7 @@ export default function ProductsDemo() {
 
           {step === 'live' && (
             <div className="grid h-full grid-cols-1 place-items-center">
-              <div className="w-full max-w-xs overflow-hidden rounded-3xl org-mist">
+              <div className="w-full max-w-xs overflow-hidden rounded-2xl org-mist">
                 <div className="relative grid aspect-[16/10] place-items-center org-blush">
                   <Art kind="headphones" className="h-28 w-28" />
                   <span className="absolute end-3 top-3 grid h-10 w-10 place-items-center rounded-full bg-surface-elevated">

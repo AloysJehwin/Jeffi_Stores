@@ -43,7 +43,7 @@ export default function MessagingHero({ storeName }: { storeName?: string }) {
         </div>
 
         <div className="mx-auto w-full min-w-0 max-w-[20rem]">
-          <div className="rounded-[2.25rem] bg-surface-elevated p-2.5 text-foreground shadow-2xl">
+          <div className="rounded-[2.25rem] bg-surface-elevated p-2.5 text-foreground">
             <div aria-hidden className="mx-auto mb-2.5 h-1.5 w-16 rounded-full org-mist" />
             <div className="flex min-h-[19.5rem] flex-col justify-end overflow-hidden rounded-[1.75rem] org-mist p-2" aria-hidden>
               {!arrived ? (

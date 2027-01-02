@@ -20,7 +20,7 @@ function SketchPage() {
     <div aria-hidden className="relative min-w-0">
       <span className="org-amber-soft absolute -start-3 -top-3 h-16 w-16 rounded-full" />
       <span className="org-blush absolute -bottom-4 end-4 h-24 w-24 rounded-full" />
-      <div className="org-chrome relative overflow-hidden rounded-2xl max-md:rounded-xl shadow-xl shadow-black/10">
+      <div className="org-chrome relative overflow-hidden rounded-2xl max-md:rounded-xl">
         <div className="flex h-8 items-center gap-1.5 px-3">
           <span className="h-2 w-2 rounded-full" style={{ background: 'var(--org-accent)' }} />
           <span className="h-2 w-2 rounded-full" style={{ background: 'var(--org-coral)' }} />

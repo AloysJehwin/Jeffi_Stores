@@ -25,8 +25,8 @@ export default function LinkChoice({ last4, stay }: { last4: string; stay: strin
   }
 
   return (
-    <div className="w-full max-w-sm mx-auto">
-      <h1 className="font-display font-black text-3xl sm:text-4xl text-foreground text-center sm:text-start"><Slash />{t('auth.welcomeBack')}</h1>
+    <div className="w-full">
+      <h1 className="font-display font-black text-3xl sm:text-5xl leading-[1.05] text-foreground"><Slash />{t('auth.welcomeBack')}</h1>
       <p role="status" className="mt-6 rounded-xl org-mist px-4 py-3 text-sm text-foreground">
         {t('auth.linkOtherNumber', { last4 })}
       </p>

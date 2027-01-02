@@ -30,7 +30,7 @@ export default function Stepper({ steps, at, label, children }: { steps: Step[];
       <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={Math.min(at + 1, steps.length)} className="org-mist h-2 overflow-hidden rounded-full">
         <motion.div
           className="h-full rounded-full"
-          style={{ background: 'linear-gradient(90deg, var(--org-accent), var(--org-coral))' }}
+          style={{ background: 'var(--org-accent)' }}
           initial={reduce ? false : { width: '0%' }}
           animate={{ width: `${share * 100}%` }}
           transition={{ duration: 0.9, ease: EASE }}

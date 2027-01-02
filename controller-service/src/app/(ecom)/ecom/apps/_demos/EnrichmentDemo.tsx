@@ -52,7 +52,7 @@ export default function EnrichmentDemo() {
             <>
               <Head title={t('apps.demos.enrichment.enriching', { count: ITEMS.length })} right={<Sparkle when={beat >= 6} className="h-6 w-6" />} />
               <Bar pct={Math.min(100, (beat / 6) * 100)} className="mb-3" />
-              <div className="relative rounded-3xl org-mist p-3">
+              <div className="relative rounded-2xl org-mist p-3">
                 <Sparkle when={beat >= 6} className="absolute -top-0.5 end-0 h-7 w-7" />
                 <p className="mb-2 flex min-w-0 items-center gap-2 pe-8 text-sm font-semibold text-foreground"><Tile kind="throw" /><span className="min-w-0 truncate">{item('throw')}</span></p>
                 <div className="space-y-2">

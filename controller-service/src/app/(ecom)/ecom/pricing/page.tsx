@@ -219,7 +219,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
 
       {/* What every plan includes */}
       <section className="w-full px-4 sm:px-6 lg:px-12 pb-12 sm:pb-16">
-        <Reveal className="rounded-3xl org-amber-soft px-5 py-6 sm:px-8">
+        <Reveal className="rounded-2xl org-amber-soft px-5 py-6 sm:px-8">
           <h2 className="font-display font-black text-xl sm:text-2xl"><Slash />{t('pricing.includes.title')}</h2>
           <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {(['storefront', 'server', 'gst', 'cancel'] as const).map(k => (
@@ -293,7 +293,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
             </div>
           ))}
         </div>
-        <div className="hidden md:block w-full rounded-3xl bg-surface-elevated">
+        <div className="hidden md:block w-full rounded-2xl bg-surface-elevated">
           <table className="w-full text-sm">
             <thead>
               <tr>
@@ -408,7 +408,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
             },
           ].map(({ title, art, copy, price, usd, costs, cta, href, tone }) => (
             <StaggerItem key={title} className="flex min-w-0">
-              <div className={`ecom-lift min-w-0 flex-1 rounded-3xl p-6 sm:p-8 flex flex-col ${tone}`}>
+              <div className={`ecom-lift min-w-0 flex-1 rounded-2xl p-6 sm:p-8 flex flex-col ${tone}`}>
                 {art}
                 <h3 className="mt-4 font-display font-black text-2xl">{title}</h3>
                 <p className="mt-2 text-sm text-foreground-secondary flex-1">{copy}</p>

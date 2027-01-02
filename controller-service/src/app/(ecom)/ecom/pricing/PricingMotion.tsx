@@ -49,7 +49,7 @@ export function FaqList({ items }: { items: { q: string; a: string }[] }) {
       {items.map(({ q, a }, i) => {
         const isOpen = open === i
         return (
-          <div key={q} className="rounded-3xl org-mist">
+          <div key={q} className="rounded-2xl org-mist">
             <h3>
               <button
                 type="button"

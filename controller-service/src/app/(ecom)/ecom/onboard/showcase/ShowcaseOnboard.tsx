@@ -113,7 +113,7 @@ export default function ShowcaseOnboard({
       <div ref={top} className="w-full min-w-0 scroll-mt-24">
         <StepSlide index={published ? steps.length : step}>
           {published ? (
-            <section className="org-glow relative mx-auto max-w-2xl overflow-hidden rounded-[2rem] px-5 max-md:px-4 py-12 text-center sm:px-10">
+            <section className="org-glow relative mx-auto max-w-2xl overflow-hidden rounded-2xl px-5 max-md:px-4 py-12 text-center sm:px-10">
               <div className="flex flex-col items-center">
                 <DrawCheck />
                 <h1 className="mt-4 max-w-full break-words font-display text-3xl font-black text-foreground"><Slash />{published.first ? t('showcase.site.nowLive') : t('showcase.onboard.changesLive')}</h1>

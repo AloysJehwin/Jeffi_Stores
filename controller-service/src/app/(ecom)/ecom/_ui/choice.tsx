@@ -76,7 +76,7 @@ export function Segmented<T extends string>({ options, value, onChange, ariaLabe
   // Phones: options inside a 3 px track, so the bar has the height of every other control (infra/docs/MOBILE_UI.md).
   const pad = size === 'sm' ? 'px-3 py-1.5 text-xs max-md:min-h-segment max-md:py-0.5' : 'px-4 py-1.5 text-sm max-md:min-h-segment max-md:py-0.5 max-sm:px-3'
   const fit = wrap === 'fill' ? 'max-sm:min-w-0 max-sm:flex-1 max-sm:basis-0 max-sm:shrink max-sm:justify-center max-sm:whitespace-normal max-sm:text-center max-sm:leading-tight' : ''
-  const track = wrap === 'fill' ? 'max-sm:flex max-sm:w-full' : wrap === 'rows' ? 'max-sm:flex-wrap max-sm:rounded-3xl' : ''
+  const track = wrap === 'fill' ? 'max-sm:flex max-sm:w-full' : wrap === 'rows' ? 'max-sm:flex-wrap max-sm:rounded-2xl' : ''
   return (
     <div role="tablist" aria-label={ariaLabel}
       className={`ecom-scroll-x inline-flex max-w-full snap-x gap-0.5 overflow-x-auto rounded-full org-mist p-1 max-md:p-[3px] ${track} ${className}`}>

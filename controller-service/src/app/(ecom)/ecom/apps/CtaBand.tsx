@@ -16,11 +16,11 @@ export default function CtaBand({ title, body, note, primary, secondary, after }
 }) {
   return (
     <section className="w-full px-4 sm:px-6 lg:px-12 py-10 sm:py-16">
-      <Reveal className="org-glow relative overflow-hidden rounded-3xl px-5 py-12 sm:px-10 sm:py-20 text-center">
-        <h2 className="relative mx-auto max-w-2xl font-display font-black text-3xl sm:text-5xl leading-[1.1] tracking-tight break-words"><Slash />{title}</h2>
-        <p className="relative mx-auto mt-4 max-w-xl break-words text-base sm:text-lg text-foreground-secondary">{body}</p>
+      <Reveal className="org-glow relative overflow-hidden rounded-2xl px-5 py-8 sm:px-10 sm:py-14">
+        <h2 className="max-w-3xl font-display font-black text-3xl sm:text-5xl leading-[1.1] tracking-tight break-words"><Slash />{title}</h2>
+        <p className="mt-4 max-w-2xl break-words text-base sm:text-lg text-foreground-secondary">{body}</p>
         <p className="relative mt-2 break-words text-sm text-foreground-muted">{note}</p>
-        <div className="relative mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:justify-center">
+        <div className="relative mt-8 flex flex-col items-stretch gap-3 sm:flex-row">
           <Link href={primary.href} className={`${button} ecom-accent-bg text-white`}>{primary.label}</Link>
           <Link href={secondary.href} className={`${button} org-mist org-mist-hover text-foreground`}>{secondary.label}</Link>
         </div>

@@ -77,7 +77,7 @@ export default function HomeDesk({ facts, from, abroad, faqs }: { facts: string;
               e.preventDefault()
               send(text)
             }}
-            className="ecom-field mt-7 flex w-full max-w-xl items-end gap-2 rounded-[1.75rem] !border-transparent bg-surface-elevated py-2 pe-2 ps-3 lg:max-w-none"
+            className="ecom-field mt-7 flex w-full max-w-xl items-end gap-2 rounded-2xl !border-transparent bg-surface-elevated py-2 pe-2 ps-3 lg:max-w-none"
           >
             <input type="hidden" name="service" value="store" />
             <label htmlFor="desk-ask" className="sr-only">
@@ -96,7 +96,7 @@ export default function HomeDesk({ facts, from, abroad, faqs }: { facts: string;
               placeholder={t('site.home.v4.ask.placeholder')}
               className="ecom-bare block min-w-0 flex-1 resize-none border-0 bg-transparent px-2 py-1 text-[16px] leading-relaxed text-foreground outline-none placeholder:text-foreground-muted"
             />
-            <button type="submit" aria-label={t('site.home.v4.ask.send')} className="ecom-accent-bg ecom-focus hit-44 relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full">
+            <button type="submit" aria-label={t('site.home.v4.ask.send')} className="ecom-accent-bg ecom-focus hit-44 relative inline-flex h-11 max-md:h-control w-11 max-md:w-control shrink-0 items-center justify-center rounded-full">
               <ArrowRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
             </button>
           </form>

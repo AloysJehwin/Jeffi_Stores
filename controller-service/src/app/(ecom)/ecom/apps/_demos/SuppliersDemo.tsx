@@ -32,7 +32,7 @@ export default function SuppliersDemo() {
         <>
           {step === 'add' && (
             <div className="mx-auto max-w-md">
-              <div className="mb-3 flex items-center gap-3 rounded-3xl org-blush p-3">
+              <div className="mb-3 flex items-center gap-3 rounded-2xl org-blush p-3">
                 <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl org-accent-bg font-display text-sm font-black">K&amp;C</span>
                 <div className="min-w-0">
                   <p className="text-[11px] text-foreground-muted">{t('apps.demos.suppliers.supplier')}</p>
@@ -67,7 +67,7 @@ export default function SuppliersDemo() {
 
           {step === 'grn' && (
             <>
-              <Show when={beat >= 1} x={-60} y={0} className="mb-3 flex items-start gap-3 rounded-3xl org-mist p-3">
+              <Show when={beat >= 1} x={-60} y={0} className="mb-3 flex items-start gap-3 rounded-2xl org-mist p-3">
                 <Tile kind="parcel" />
                 <div className="min-w-0">
                   <p className="font-display text-lg font-black leading-tight text-foreground">{t('apps.demos.suppliers.arrived')}</p>

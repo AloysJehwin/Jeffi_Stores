@@ -26,7 +26,7 @@ export default function ReviewsDemo() {
           {step === 'request' && (
             <div className="flex h-full flex-col items-center justify-center text-center">
               <h3 className="font-display text-xl font-black text-foreground">{t('apps.demos.reviews.deliveredTitle', { id: '#1043', count: 3 })}</h3>
-              <Show when={beat >= 1} x={-40} y={0} className="mt-4 w-full max-w-xs rounded-3xl rounded-es-md org-mist p-4 text-start">
+              <Show when={beat >= 1} x={-40} y={0} className="mt-4 w-full max-w-xs rounded-2xl rounded-es-md org-mist p-4 text-start">
                 <p className="text-xs font-semibold org-accent-text">Nova Shop</p>
                 <p className="mt-1 text-sm text-foreground">{t('apps.demos.reviews.requestCopy')}</p>
                 <div className="mt-3 flex items-center gap-3"><Tile kind="headphones" /><Stars n={0} className="h-5 w-5" /></div>
@@ -38,7 +38,7 @@ export default function ReviewsDemo() {
 
           {step === 'rate' && (
             <div className="grid h-full grid-cols-1 place-items-center">
-              <div className="w-full max-w-sm rounded-3xl org-mist p-6 text-center">
+              <div className="w-full max-w-sm rounded-2xl org-mist p-6 text-center">
                 <p className="text-xs text-foreground-muted">Ananya Iyer · {product}</p>
                 <div className="mt-4"><Stars n={Math.min(beat, 5)} className="h-9 w-9" /></div>
                 <p className="mt-4 min-h-16 text-sm text-foreground"><Typed text={t('apps.demos.reviews.quote')} run={beat >= 5} ms={20} /></p>
@@ -76,7 +76,7 @@ export default function ReviewsDemo() {
                 <Tile kind="headphones" />
                 <p className="min-w-0 break-words font-display text-xl font-black leading-tight text-foreground">{product}</p>
               </div>
-              <div className="mt-3 flex items-center gap-4 rounded-3xl org-mist p-4">
+              <div className="mt-3 flex items-center gap-4 rounded-2xl org-mist p-4">
                 <div className="shrink-0 text-center">
                   <CountUp value={beat >= 1 ? 4.8 : 0} decimals={1} className="font-display text-4xl font-black ecom-accent-text" />
                   <div><Stars n={beat >= 1 ? 5 : 0} className="h-3.5 w-3.5" /></div>
