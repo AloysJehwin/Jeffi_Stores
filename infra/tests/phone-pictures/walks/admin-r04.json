@@ -1,0 +1,146 @@
+[
+ {
+  "name": "r04-orders",
+  "path": "/orders",
+  "do": [
+   {
+    "wait": 3500
+   },
+   {
+    "shot": "list"
+   },
+   {
+    "tap": "css=:nth-match(input[type=checkbox]:visible, 1)"
+   },
+   {
+    "wait": 300
+   },
+   {
+    "tap": "css=:nth-match(input[type=checkbox]:visible, 2)"
+   },
+   {
+    "wait": 300
+   },
+   {
+    "tap": "css=:nth-match(input[type=checkbox]:visible, 3)"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "ticked"
+   },
+   {
+    "tap": "Change status"
+   },
+   {
+    "wait": 700
+   },
+   {
+    "shot": "status"
+   }
+  ]
+ },
+ {
+  "name": "r04-orders-ship",
+  "path": "/orders",
+  "do": [
+   {
+    "wait": 3500
+   },
+   {
+    "tap": "css=:nth-match(input[type=checkbox]:visible, 1)"
+   },
+   {
+    "wait": 300
+   },
+   {
+    "tap": "css=:nth-match(input[type=checkbox]:visible, 2)"
+   },
+   {
+    "wait": 300
+   },
+   {
+    "tap": "Create shipments"
+   },
+   {
+    "wait": 1200
+   },
+   {
+    "shot": "ship"
+   }
+  ]
+ },
+ {
+  "name": "r04-orders-1280",
+  "path": "/orders",
+  "do": [
+   {
+    "wait": 3500
+   },
+   {
+    "shot": "list"
+   },
+   {
+    "tap": "css=:nth-match(input[type=checkbox]:visible, 2)"
+   },
+   {
+    "wait": 300
+   },
+   {
+    "tap": "css=:nth-match(input[type=checkbox]:visible, 3)"
+   },
+   {
+    "wait": 300
+   },
+   {
+    "tap": "css=:nth-match(input[type=checkbox]:visible, 4)"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "ticked"
+   },
+   {
+    "tap": "Change status"
+   },
+   {
+    "wait": 700
+   },
+   {
+    "shot": "status"
+   }
+  ]
+ },
+ {
+  "name": "r04-orders-ship-1280",
+  "path": "/orders",
+  "do": [
+   {
+    "wait": 3500
+   },
+   {
+    "tap": "css=:nth-match(input[type=checkbox]:visible, 2)"
+   },
+   {
+    "wait": 300
+   },
+   {
+    "tap": "css=:nth-match(input[type=checkbox]:visible, 3)"
+   },
+   {
+    "wait": 300
+   },
+   {
+    "tap": "Create shipments"
+   },
+   {
+    "wait": 1200
+   },
+   {
+    "shot": "ship"
+   }
+  ]
+ }
+]
