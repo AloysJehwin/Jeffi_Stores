@@ -1,15 +1,12 @@
 'use client'
 
 import { useEffect, useState, type RefObject } from 'react'
+import { KEYBOARD, TYPED } from '@/lib/client/keyboard'
 
 // Phones: a sheet stands above the on-screen keyboard while a field in it is typed in, so its main button stays in
 // sight (infra/docs/MOBILE_UI.md, dialogs). The browser shrinks only what can be seen, not the page the sheet is fixed to.
 
 const PHONE = '(max-width: 767.98px)'
-/** Less than this between the foot of the page and what can be seen is a browser bar, not a keyboard. */
-const KEYBOARD = 120
-const TYPED = 'input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), textarea, select, [contenteditable="true"]'
-
 export interface KeyboardFit {
   /** How far the keyboard reaches over the foot of the page. */
   bottom: number

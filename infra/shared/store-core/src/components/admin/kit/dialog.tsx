@@ -130,6 +130,7 @@ export function Dialog({ open, onClose, title, description, size = 'md', footer,
     <OnePopupScope value={one}>
     <div
       className={`fixed inset-0 ${zIndex} flex items-end justify-center md:items-center md:p-4${portalScope()}`}
+      data-keyboard-fit=""
       style={overStyle(fit)}
       role="dialog"
       aria-modal="true"
@@ -276,6 +277,7 @@ export function Sheet({ open, onClose, title, description, footer, children }: S
     <OnePopupScope value={one}>
     <div
       className={`fixed inset-0 z-[1000] flex items-end justify-center md:items-center md:p-4${portalScope()}`}
+      data-keyboard-fit=""
       style={overStyle(fit)}
       role="dialog"
       aria-modal="true"

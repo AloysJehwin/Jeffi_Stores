@@ -174,6 +174,7 @@ export default function PreviewBar({ token, name, lang, dir, words, menu, fillin
         lang={lang}
         dir={dir}
         data-preview-bar=""
+        data-foot-bar=""
         className="fixed inset-x-0 bottom-0 z-[90] border-t border-border-secondary bg-surface-elevated px-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 text-foreground shadow-[0_-6px_24px_rgba(0,0,0,0.12)]"
       >
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-2">

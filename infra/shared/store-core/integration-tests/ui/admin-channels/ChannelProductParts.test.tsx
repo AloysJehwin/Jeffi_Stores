@@ -33,7 +33,7 @@ describe('where a product stands on a channel', () => {
     const unit = { variant_id: 'v1', sub_variant_id: null, option: 'Red', sub_option: null, sku: 'BX-R', price: 1, stock: 7, listed_stock: 7, stock_status: 'In Stock', listed: true, state: 'live' as const, reason: null, still: false, theirs: false }
     routeFetch([['/products/p2', res({ units: [unit] })]])
     render(
-      <ProductCard channel="amazon" row={{ p, open: true, onOpen: vi.fn() }} picked={false} toggle={null}>
+      <ProductCard channel="amazon" row={{ p, open: true, onOpen: vi.fn() }} toggle={null}>
         <OptionList channel="amazon" p={p} version={0} canWrite onSwitch={vi.fn()} />
       </ProductCard>
     )

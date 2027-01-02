@@ -412,6 +412,12 @@ body:has([data-footer-strip]) {
   padding-bottom: 0;
 }
 
+/* While the phone's keyboard is open (lib/client/keyboard.ts) the bars at the foot of the page leave their room to the
+   field being typed in, unless it is in the bar. */
+html[data-keyboard] :is([data-bottom-bar], [data-foot-bar]):not(:focus-within) {
+  display: none;
+}
+
 /* The storefront footer makes room for a fixed bottom bar only while one is on screen. */
 body:has([data-bottom-bar]) [data-footer-strip] {
   padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));

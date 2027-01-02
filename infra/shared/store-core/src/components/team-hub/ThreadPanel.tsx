@@ -124,7 +124,7 @@ export default function ThreadPanel({ apiBase, events, channelId, root: rootIn, 
     <DropZone className="h-full min-h-0" onFiles={files => setIncoming({ files })}>
     <div className="flex h-full min-h-0 flex-col bg-surface">
       <PaneHeader title="Thread" subtitle={`On ${root.authorName}'s message`} onClose={onClose} closeLabel="Close thread" />
-      <div ref={box} className="min-h-0 flex-1 overflow-y-auto bg-surface-secondary px-3 pb-3 pt-1">
+      <div ref={box} data-chat-log="" className="min-h-0 flex-1 overflow-y-auto bg-surface-secondary px-3 pb-3 pt-1">
         <MessageBubble m={root} me={me} members={members} first showName onReact={(id, e) => void react(id, e)} onEdit={edit} onDelete={id => void remove(id)} />
         <div className="my-3 flex items-center gap-2 text-[11px] font-medium text-foreground-muted">
           <span>{count ? `${count} ${count === 1 ? 'reply' : 'replies'}` : 'No replies yet'}</span>

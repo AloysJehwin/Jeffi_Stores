@@ -74,7 +74,7 @@ export default function ChatPanel({ onSend, running, onClose }: { onSend: (chat:
         <button type="button" data-testid="chat-new-session" aria-label={IT.chatNewSession} title={IT.chatNewSession} className={iconBtn} onClick={newSession}><RefreshCw size={16} aria-hidden /></button>
         <button type="button" data-testid="chat-close" aria-label={IT.chatClose} title={IT.chatClose} className={iconBtn} onClick={onClose}><X size={16} aria-hidden /></button>
       </header>
-      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-3 py-2" aria-live="polite">
+      <div data-chat-log="" className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-3 py-2" aria-live="polite">
         {!messages.length && !sending && <p className="m-auto text-center text-xs text-foreground-muted">{IT.chatEmpty}</p>}
         {messages.map(m => (
           <div key={m.id} data-testid="chat-message" data-role={m.role} className={`max-w-[85%] whitespace-pre-wrap break-words rounded-lg px-3 py-1.5 text-sm ${bubbleCls[m.role]}`}>{m.text}</div>
