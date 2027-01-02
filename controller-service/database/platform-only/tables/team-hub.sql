@@ -80,3 +80,17 @@ CREATE TABLE IF NOT EXISTS public.ctl_team_google_accounts (
     connected_at timestamp with time zone DEFAULT now() NOT NULL,
     last_error text
 );
+
+-- The team's own Slack workspace (Team & access -> Slack), one row. The bot token is encrypted (lib/crypto/token-cipher)
+-- and never leaves the server; channel_id is where "Send to Slack" goes unless another is picked.
+CREATE TABLE IF NOT EXISTS public.team_slack_connection (
+    id smallint DEFAULT 1 NOT NULL,
+    token_enc text NOT NULL,
+    workspace_id text NOT NULL,
+    workspace_name text,
+    bot_name text,
+    channel_id text,
+    channel_name text,
+    connected_by uuid,                                    -- controller_users
+    connected_at timestamp with time zone DEFAULT now() NOT NULL
+);

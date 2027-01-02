@@ -7,6 +7,7 @@ export const TEAM_TABS = [
   { id: 'dev-credentials', label: 'Dev credentials', href: '/team/dev-credentials' },
   { id: 'roles', label: 'Roles', href: '/team?tab=roles' },
   { id: 'connectors', label: 'Connectors', href: '/team?tab=connectors' },
+  { id: 'slack', label: 'Slack', href: '/team?tab=slack' },
   { id: 'sign-in', label: 'Sign-in policy', href: '/team?tab=sign-in' },
 ] as const
 

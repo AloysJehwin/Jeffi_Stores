@@ -9,6 +9,7 @@ import { PageIconLinks } from '@/components/admin/kit/page-icon'
 import ThemeToggle from '@/components/ThemeToggle'
 import { AdminScopesProvider } from '@/contexts/AdminScopesContext'
 import { ShareProvider } from '@/components/admin/share/ShareProvider'
+import SlackButton from '@controller/components/slack/SlackButton'
 import { AdminHostProvider } from '@/contexts/AdminHostContext'
 import AnchorProvider from '@/components/admin/anchors/AnchorProvider'
 import { AdminAgentProvider } from '@/contexts/AdminAgentContext'
@@ -106,6 +107,7 @@ export default function ControllerShell({
                   <p className="truncate text-[10px] text-white/60 capitalize">{roleLabel ?? role}</p>
                 </Link>
               </div>
+              <SlackButton variant="bar" />
               <ThemeToggle variant="admin" />
               {logoutForm}
             </div>

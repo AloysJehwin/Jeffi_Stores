@@ -110,6 +110,7 @@ export function Kpi({
       </div>
       <div className="[container-type:inline-size]">
         <p
+          data-fact-value=""
           className={`${text} font-bold ${lead} tabular-nums ${figure ? 'whitespace-nowrap' : '[overflow-wrap:anywhere]'} ${highlight ? 'text-accent-500' : 'text-foreground'}`}
           style={{ ...(figure && figureFit(value)), ...(look?.color && { color: look.color }) }}
         >
@@ -130,11 +131,11 @@ export function Kpi({
     </>
   )
   return href ? (
-    <Link href={href} {...cardProps(slot)} data-list-card="" className={cls} style={tintOf(look)}>
+    <Link href={href} {...cardProps(slot)} data-list-card="" data-fact={label} className={cls} style={tintOf(look)}>
       {inner}
     </Link>
   ) : (
-    <div {...cardProps(slot)} data-list-card="" className={cls} style={tintOf(look)}>{inner}</div>
+    <div {...cardProps(slot)} data-list-card="" data-fact={label} className={cls} style={tintOf(look)}>{inner}</div>
   )
 }
 

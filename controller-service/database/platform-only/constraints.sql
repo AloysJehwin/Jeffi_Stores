@@ -95,6 +95,8 @@ ALTER TABLE ONLY public.ctl_team_channel_members ADD CONSTRAINT ctl_team_channel
 ALTER TABLE ONLY public.ctl_team_messages ADD CONSTRAINT ctl_team_messages_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.ctl_team_meetings ADD CONSTRAINT ctl_team_meetings_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.ctl_team_meetings ADD CONSTRAINT ctl_team_meetings_status_check CHECK (status IN ('scheduled','cancelled'));
+ALTER TABLE ONLY public.team_slack_connection ADD CONSTRAINT team_slack_connection_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.team_slack_connection ADD CONSTRAINT team_slack_connection_one_row_check CHECK (id = 1);
 ALTER TABLE ONLY public.ctl_team_meetings ADD CONSTRAINT ctl_team_meetings_range_check CHECK (ends_at > starts_at);
 ALTER TABLE ONLY public.ctl_team_meeting_attendees ADD CONSTRAINT ctl_team_meeting_attendees_pkey PRIMARY KEY (meeting_id, email);
 ALTER TABLE ONLY public.ctl_team_google_accounts ADD CONSTRAINT ctl_team_google_accounts_pkey PRIMARY KEY (admin_id);

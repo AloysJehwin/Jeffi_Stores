@@ -36,19 +36,19 @@ export function MiniStat({ label, value, tone, href, sub }: { label: string; val
     <>
       <span title={label} className="text-xs text-foreground-muted min-w-0 truncate">{label}</span>
       <span className="text-end shrink-0">
-        <span className={`text-sm font-bold tabular-nums ${tone || 'text-foreground'}`}>{value}</span>
+        <span data-fact-value="" className={`text-sm font-bold tabular-nums ${tone || 'text-foreground'}`}>{value}</span>
         {sub && <span className="block text-[11px] leading-tight text-foreground-muted tabular-nums">{sub}</span>}
       </span>
     </>
   )
   if (href) {
     return (
-      <Link href={href} className="flex items-center justify-between gap-3 rounded-md px-1 -mx-1 py-1 max-md:min-h-control whitespace-nowrap hover:bg-surface-secondary transition-colors">
+      <Link href={href} data-fact={label} className="flex items-center justify-between gap-3 rounded-md px-1 -mx-1 py-1 max-md:min-h-control whitespace-nowrap hover:bg-surface-secondary transition-colors">
         {inner}
       </Link>
     )
   }
-  return <div className="flex items-center justify-between gap-3 py-1">{inner}</div>
+  return <div data-fact={label} className="flex items-center justify-between gap-3 py-1">{inner}</div>
 }
 
 /** Small KPI tile for a 2-up grid inside a card. */
@@ -76,7 +76,7 @@ export function CompactStat({
         <p title={label} className="min-w-0 line-clamp-2 break-words text-[11px] uppercase tracking-wide text-foreground-muted font-medium">{label}</p>
         {pct !== undefined && <PctBadge value={pct ?? null} invert={invert} />}
       </div>
-      <p className={`text-lg font-bold tabular-nums leading-tight mt-1 [overflow-wrap:anywhere] ${tone || 'text-foreground'}`}>{value}</p>
+      <p data-fact-value="" className={`text-lg font-bold tabular-nums leading-tight mt-1 [overflow-wrap:anywhere] ${tone || 'text-foreground'}`}>{value}</p>
       {sub && <p title={sub} className="text-[11px] text-foreground-muted mt-0.5 truncate">{sub}</p>}
     </>
   )
@@ -84,11 +84,11 @@ export function CompactStat({
   const cls = 'rounded-lg bg-surface-secondary/60 px-3 py-2.5 min-w-0'
   if (href)
     return (
-      <Link href={href} className={`${cls} block hover:bg-surface-secondary transition-colors`}>
+      <Link href={href} data-fact={label} className={`${cls} block hover:bg-surface-secondary transition-colors`}>
         {inner}
       </Link>
     )
-  return <div className={cls}>{inner}</div>
+  return <div data-fact={label} className={cls}>{inner}</div>
 }
 
 /** Linked rows with a primary line, optional secondary line, badge and value. */
