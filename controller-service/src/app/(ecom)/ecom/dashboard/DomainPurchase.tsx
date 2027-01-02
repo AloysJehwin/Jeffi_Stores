@@ -172,7 +172,7 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
 
   return (
     <section data-card="" className={cardCls}>
-      <h2 className="mb-1 text-base font-semibold text-foreground">{t('domains.buy.title')}</h2>
+      <h2 className="mb-1 text-lg font-medium text-foreground">{t('domains.buy.title')}</h2>
       {siteId ? (
         <p className="mb-4 text-sm text-foreground-secondary">
           {t.rich('domains.buy.siteIntro', { mono })}
@@ -316,7 +316,7 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
               initial={reduce ? false : { opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, ease: [0.2, 0.7, 0.2, 1] }}
-              className="space-y-5 max-md:space-y-4 rounded-2xl max-md:rounded-xl border border-[color:var(--org-coral)] bg-surface p-4 sm:p-5"
+              className="space-y-5 max-md:space-y-4 rounded-2xl max-md:rounded-xl bg-surface p-4 sm:p-5"
             >
               <div>
                 <div className="font-mono text-lg text-foreground break-all"><Ltr>{picked.domain}</Ltr></div>

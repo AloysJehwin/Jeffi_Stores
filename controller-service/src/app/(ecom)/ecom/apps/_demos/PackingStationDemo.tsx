@@ -64,7 +64,7 @@ export default function PackingStationDemo() {
               <div className="grid grid-cols-4 gap-2">
                 {BOXES.map((b, i) => (
                   <Show key={b} when={beat >= 1} y={8} delay={i * 0.08}>
-                    <div className={`rounded-xl px-2 py-3 text-center text-xs font-semibold ${i === 0 && beat >= 2 ? 'org-accent-bg' : 'bg-surface-elevated text-foreground'}`}>{t(`apps.demos.packingStation.kind.${b}`)}</div>
+                    <div className={`rounded-xl px-2 py-3 text-center text-xs font-semibold ${i === 0 && beat >= 2 ? 'org-ink-bg' : 'bg-surface-elevated text-foreground'}`}>{t(`apps.demos.packingStation.kind.${b}`)}</div>
                   </Show>
                 ))}
               </div>

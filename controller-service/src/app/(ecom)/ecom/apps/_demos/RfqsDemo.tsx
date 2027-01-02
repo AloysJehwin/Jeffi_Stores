@@ -39,11 +39,11 @@ export default function RfqsDemo() {
         <>
           {step === 'receive' && (
             <div className="mx-auto max-w-sm">
-              <Show when={beat >= 1} y={-30} className="flex items-center gap-3 rounded-2xl org-accent-bg px-4 py-3">
+              <Show when={beat >= 1} y={-30} className="flex items-center gap-3 rounded-2xl org-ink-bg px-4 py-3">
                 <Inbox className="h-5 w-5 shrink-0" />
                 <span className="min-w-0 break-words text-sm font-semibold">{t('apps.demos.rfqs.newRequest')}</span>
               </Show>
-              <Show when={beat >= 2} y={20} className="mt-3 rounded-3xl org-mist p-4">
+              <Show when={beat >= 2} y={20} className="mt-3 rounded-2xl org-mist p-4">
                 <div className="flex items-center gap-3">
                   <Tile kind="lamp" />
                   <div className="min-w-0">

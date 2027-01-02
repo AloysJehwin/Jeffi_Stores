@@ -29,7 +29,7 @@
   /* tints */
   --org-blush: #f7dbe7;
   --org-blush-deep: #f0c2d5;
-  --org-coral: #e3b341;
+  --org-coral: #ff8da0;
   --org-amber-soft: #f6ebc8;
   --org-amber-deep: #6b4e0c;
   --org-mint: #cdeadd;
@@ -51,7 +51,7 @@
   --chart-1: var(--org-accent);
   --chart-2: var(--org-coral);
   --chart-3: #2f8f6b;
-  --chart-4: #f28a9b;
+  --chart-4: #e3b341;
   --chart-5: var(--org-band);
   --chart-6: #5b60c9;
   --chart-7: #c4643a;
@@ -68,15 +68,23 @@
 }
 /* The page's one glow, in the bottom corner. On the page only: dialogs wear .ecom-scope too. */
 .ecom-page {
-  background-image: radial-gradient(min(60rem, 92vw) 38rem at 0% 100%, #ff9fae 0%, #ffc8d5 32%, #f4edf1 62%, rgb(229 231 246 / 0) 100%);
+  background-image: radial-gradient(min(60rem, 92vw) 38rem at 0% 100%, #ffabb8 0%, #ffccd8 32%, #f4edf1 62%, rgb(229 231 246 / 0) 100%);
   background-repeat: no-repeat;
 }
 
 /* One family for everything; titles are larger and closer set, not heavier. */
-.ecom-scope .font-display { font-family: inherit; }
+.ecom-scope :is(.font-display, .font-sans) { font-family: inherit; }
 .ecom-scope .font-display.font-black { font-weight: 500; letter-spacing: -0.025em; }
 .ecom-scope :is(.font-semibold, .font-bold) { font-weight: 550; }
 .ecom-scope .tracking-tight { letter-spacing: -0.02em; }
+/* Addresses, numbers and names wear the page's letters too; keys and records to copy (.ecom-code) keep even widths. */
+.ecom-scope .font-mono:not(.ecom-code) { font-family: inherit; font-variant-numeric: lining-nums tabular-nums; }
+/* Parts shared with the admin (kit cards, pay cards): sentence case, no frames, round buttons. */
+.ecom-scope :is(h2, h3, p).uppercase.tracking-wide { text-transform: none; letter-spacing: 0; }
+.ecom-scope :is(h2, h3).uppercase.tracking-wide { font-size: 1.125rem; line-height: 1.5rem; font-weight: 500; }
+.ecom-scope .bg-surface-elevated.border-border-default:not(input, textarea, select, button, .ecom-field) { border-color: transparent; }
+.ecom-scope .ui-card { border-radius: 1rem; }
+.ecom-scope .ui-btn:not([class*='w-control']) { border-radius: 9999px; }
 /* The mark before a title and before the place you are at (_ui Slash). */
 .ecom-slash { margin-inline-end: 0.22em; font-weight: 400; }
 .ecom-scope .ecom-bare:focus { border-color: transparent; box-shadow: none; }
@@ -172,6 +180,13 @@
 .ecom-scope button:not(.org-square):not([class*='rounded']) { border-radius: 9999px; }
 .ecom-scope input:not([type='checkbox']):not([type='radio']), .ecom-scope select, .ecom-scope textarea, .ecom-scope [data-datepicker-trigger] { border-radius: 0.75rem; }
 
+/* Every field is filled the same, on the page, in a card and in a well. */
+.ecom-scope input:where(:not([type]), [type='text'], [type='search'], [type='email'], [type='url'], [type='tel'], [type='number'], [type='password']):not(.ecom-bare, .bg-transparent, :disabled),
+.ecom-scope textarea:not(.ecom-bare, .bg-transparent, :disabled),
+.ecom-scope select:not(:disabled),
+.ecom-scope button[role='combobox']:not(:disabled),
+.ecom-scope [data-datepicker-trigger]:not(:disabled) { background-color: var(--org-frame); }
+
 /* Every single-line field is one height, whatever padding its classes carry: typed inputs (the phone number too), select
    triggers and date-picker triggers (.field-xs ones stay compact, as in the admin). Textareas still grow with their rows.
    .ecom-control (fieldRow in onboard/ui) gives a button or box that sits in a row with fields the same height. */
@@ -195,7 +210,7 @@ html:has(.ecom-scope) body {
 }
 
 /* Selects and calendars (portalled into .ecom-scope): rounded organic popovers. */
-.ecom-scope button[role='combobox'] { border-radius: 0.75rem; background-color: var(--color-surface-elevated); }
+.ecom-scope button[role='combobox'] { border-radius: 0.75rem; }
 .ecom-scope button[role='combobox'][aria-expanded='true'],
 .ecom-scope button[role='combobox']:focus-visible { outline: none; border-color: var(--org-accent) !important; box-shadow: var(--focus-halo) !important; }
 .ecom-scope [data-adminselect-dropdown] [role='option'] { color: var(--color-foreground) !important; background-color: transparent !important; }
@@ -227,12 +242,17 @@ html:has(.ecom-scope) body {
    .ecom-live-dot   a soft pulse for "live" / "running" markers
    .ecom-lift       cards that rise a little under the pointer */
 .org-accent-bg { background-color: var(--org-accent); color: #fff; }
+.org-ink-bg { background-color: var(--org-action); color: #fff; }
 .org-accent-text { color: var(--org-accent); }
 .org-blush { background-color: var(--org-blush); }
 .org-amber-soft { background-color: var(--org-amber-soft); }
 .org-amber-text { color: var(--org-amber-deep); }
-/* A dark band with the page's glow in its corner. */
-.org-band-glow { background: radial-gradient(46rem 24rem at 0% 110%, rgb(255 138 156 / 0.55) 0%, rgb(150 42 139 / 0.28) 42%, rgb(28 28 32 / 0) 100%), var(--org-band); color: var(--org-band-text); }
+/* The focal card of a page: a pale card with the page's glow in its own corner. */
+.org-glow { background: radial-gradient(30rem 15rem at 0% 115%, #ffc0cb 0%, #ffd9e2 38%, rgb(242 244 253 / 0) 100%), var(--color-surface-elevated); color: var(--color-foreground); }
+/* A card to choose from: paler than the page, darker than the card it may stand in. */
+.ecom-choice { background-color: var(--color-surface-elevated); }
+.bg-surface-elevated .ecom-choice { background-color: var(--color-surface); }
+.ecom-choice:hover:not(:disabled) { background-color: var(--org-mist); }
 
 @keyframes ecom-float { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -10px, 0); } }
 .ecom-float { animation: ecom-float 7s ease-in-out infinite; }
@@ -249,7 +269,8 @@ html:has(.ecom-scope) body {
 @keyframes ecom-live { 0% { box-shadow: 0 0 0 0 rgb(150 42 139 / 0.45); } 70% { box-shadow: 0 0 0 8px rgb(150 42 139 / 0); } 100% { box-shadow: 0 0 0 0 rgb(150 42 139 / 0); } }
 .ecom-live-dot { display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 9999px; background-color: var(--org-accent); animation: ecom-live 2s ease-out infinite; }
 .ecom-lift { transition: transform .25s cubic-bezier(.2, .7, .2, 1), background-color .25s; }
-.ecom-lift:hover { transform: translateY(-3px); background-color: var(--org-frame); }
+.ecom-lift:hover { transform: translateY(-3px); }
+.ecom-lift:hover:not(.org-band, .org-glow, .org-accent-bg, .org-ink-bg) { background-color: var(--org-frame); }
 @media (prefers-reduced-motion: reduce) {
   .ecom-float, .ecom-float-slow, .ecom-marquee, .ecom-shimmer, .ecom-live-dot { animation: none; }
   .ecom-lift, .ecom-lift:hover { transition: none; transform: none; }

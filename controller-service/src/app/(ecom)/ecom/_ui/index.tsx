@@ -32,8 +32,8 @@ export function Pill({ tone = 'solid', href, className = '', children, ...rest }
 }
 
 export function SandCard({ children, className = '', tone = 'mist' }: { children: ReactNode; className?: string; tone?: 'mist' | 'blush' | 'accent' }) {
-  const bg = tone === 'blush' ? 'org-blush' : tone === 'accent' ? 'ecom-accent-bg text-white' : 'org-mist'
-  return <div className={`rounded-3xl p-7 ${bg} ${className}`}>{children}</div>
+  const bg = tone === 'blush' ? 'org-blush' : tone === 'accent' ? 'ecom-accent-bg text-white' : 'bg-surface-elevated'
+  return <div className={`rounded-2xl p-7 ${bg} ${className}`}>{children}</div>
 }
 
 export function Dot({ tone = 'mint', className = '' }: { tone?: 'mint' | 'accent' | 'blush'; className?: string }) {

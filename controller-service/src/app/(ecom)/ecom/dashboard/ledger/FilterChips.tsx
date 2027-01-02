@@ -35,7 +35,7 @@ export default function FilterChips({ label, base, active, options }: {
             }}
             className={`ecom-focus relative isolate inline-flex min-h-control max-w-full shrink-0 items-center whitespace-nowrap rounded-full px-4 text-sm font-semibold transition-colors md:min-h-9 ${on ? 'text-white' : 'text-foreground-secondary hover:text-foreground'}`}
           >
-            {on && <motion.span aria-hidden layoutId={`${id}-chip`} transition={reduce ? { duration: 0 } : { duration: 0.35, ease: [0.2, 0.7, 0.2, 1] }} className="org-accent-bg absolute inset-0 -z-10 rounded-full" />}
+            {on && <motion.span aria-hidden layoutId={`${id}-chip`} transition={reduce ? { duration: 0 } : { duration: 0.35, ease: [0.2, 0.7, 0.2, 1] }} className="ecom-accent-bg absolute inset-0 -z-10 rounded-full" />}
             <span className="min-w-0 truncate">{o.label}</span>
           </Link>
         )

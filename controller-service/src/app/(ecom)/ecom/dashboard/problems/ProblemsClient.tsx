@@ -149,7 +149,7 @@ function Problem({ incident: i, onChanged }: { incident: OwnerIncident; onChange
   return (
     <Card>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <h2 className="min-w-0 break-words text-base font-semibold text-foreground" dir="auto">
+        <h2 className="min-w-0 break-words text-lg font-medium text-foreground" dir="auto">
           <span className="text-foreground-muted">#{i.number}</span> {i.title}
         </h2>
         <Badge tone={TONE[i.status]}>{t(`problems.status.${i.status}`)}</Badge>

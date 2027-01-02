@@ -44,7 +44,7 @@ export default function TeamDemo() {
           </div>
           <div className="flex flex-wrap gap-2">
             {[t('apps.demos.team.operations'), t('apps.demos.team.support')].map((role, i) => (
-              <span key={role} title={role} className={clsx('max-w-full truncate rounded-full px-4 py-2 text-sm font-semibold transition-colors duration-500', i === 0 && b >= 2 ? 'org-accent-bg' : 'bg-surface-elevated')}>{role}</span>
+              <span key={role} title={role} className={clsx('max-w-full truncate rounded-full px-4 py-2 text-sm font-semibold transition-colors duration-500', i === 0 && b >= 2 ? 'org-ink-bg' : 'bg-surface-elevated')}>{role}</span>
             ))}
           </div>
           <Press pressed={b >= 3} done={b >= 4} label={t('apps.demos.team.sendInvite')} doneLabel={t('apps.demos.team.invited')} onClick={film.finish} />

@@ -13,7 +13,7 @@ function Route({ from, at }: { from: number; at: number }) {
   const reduce = useReducedMotion()
   const to = (stop: number) => ({ x: STOPS[stop][0], y: STOPS[stop][1] })
   return (
-    <svg viewBox="0 0 300 112" aria-hidden className="mx-auto mb-3 w-full max-w-md rounded-3xl org-mist">
+    <svg viewBox="0 0 300 112" aria-hidden className="mx-auto mb-3 w-full max-w-md rounded-2xl org-mist">
       {STOPS.slice(1).map(([x, y], i) => (
         <g key={i} strokeWidth="3.5" strokeLinecap="round">
           <line x1={STOPS[i][0]} y1={STOPS[i][1]} x2={x} y2={y} stroke="var(--org-mist-deep)" strokeDasharray="2 8" />
@@ -75,7 +75,7 @@ export default function DeliveryDemo() {
                 <p className="mx-auto mt-2 max-w-xs text-sm text-foreground-secondary">{t('apps.demos.delivery.createCopy')}</p>
                 <div className="mt-3 flex justify-center gap-1.5">
                   {['Delhivery', 'Shiprocket'].map((c, i) => (
-                    <span key={c} className={`rounded-full px-3 py-1 text-xs font-medium ${i === 0 ? 'org-accent-bg' : 'bg-surface-elevated text-foreground-secondary'}`}>{c}</span>
+                    <span key={c} className={`rounded-full px-3 py-1 text-xs font-medium ${i === 0 ? 'org-ink-bg' : 'bg-surface-elevated text-foreground-secondary'}`}>{c}</span>
                   ))}
                 </div>
                 <div className="mt-3"><Press icon={Truck} label={t('apps.demos.delivery.stepCreate')} done={beat >= 2} doneLabel="AWB 1349 2211 0087" /></div>

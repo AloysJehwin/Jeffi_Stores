@@ -40,7 +40,7 @@ export default function WhatsappDemo() {
         <>
           <Rise show={b >= 1} y={-8} className="flex flex-wrap gap-1.5">
             {filters.map((f, i) => (
-              <span key={f} className={clsx('max-w-full truncate rounded-full px-3 py-1 text-xs font-medium', i === 1 ? 'org-accent-bg' : 'bg-surface-elevated text-foreground-secondary')}>{f}</span>
+              <span key={f} className={clsx('max-w-full truncate rounded-full px-3 py-1 text-xs font-medium', i === 1 ? 'org-ink-bg' : 'bg-surface-elevated text-foreground-secondary')}>{f}</span>
             ))}
           </Rise>
           {chats.map((c, i) => (

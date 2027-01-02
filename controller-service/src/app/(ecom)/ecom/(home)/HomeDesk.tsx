@@ -77,7 +77,7 @@ export default function HomeDesk({ facts, from, abroad, faqs }: { facts: string;
               e.preventDefault()
               send(text)
             }}
-            className="ecom-field mt-7 flex w-full max-w-xl items-end gap-2 rounded-[1.75rem] !border-transparent bg-surface-elevated py-2 pe-2 ps-3 lg:max-w-none"
+            className="ecom-field mt-7 flex w-full max-w-xl items-end gap-2 rounded-2xl !border-transparent bg-surface-elevated py-2 pe-2 ps-3 lg:max-w-none"
           >
             <input type="hidden" name="service" value="store" />
             <label htmlFor="desk-ask" className="sr-only">
@@ -96,7 +96,7 @@ export default function HomeDesk({ facts, from, abroad, faqs }: { facts: string;
               placeholder={t('site.home.v4.ask.placeholder')}
               className="ecom-bare block min-w-0 flex-1 resize-none border-0 bg-transparent px-2 py-1 text-[16px] leading-relaxed text-foreground outline-none placeholder:text-foreground-muted"
             />
-            <button type="submit" aria-label={t('site.home.v4.ask.send')} className="ecom-accent-bg ecom-focus hit-44 relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full">
+            <button type="submit" aria-label={t('site.home.v4.ask.send')} className="ecom-accent-bg ecom-focus hit-44 relative inline-flex h-11 max-md:h-control w-11 max-md:w-control shrink-0 items-center justify-center rounded-full">
               <ArrowRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
             </button>
           </form>
@@ -139,7 +139,7 @@ export default function HomeDesk({ facts, from, abroad, faqs }: { facts: string;
               <button type="button" onClick={() => ask({ card: o.card })} className="org-square ecom-focus group block w-full rounded-2xl text-start">
                 <span className={`relative flex items-center justify-center rounded-2xl bg-surface-elevated transition-colors group-hover:bg-[var(--org-frame)] ${o.shape}`}>
                   <Art kind={o.art} className="max-w-[15rem]" />
-                  <span aria-hidden className="absolute end-3 top-3 grid h-10 w-10 place-items-center rounded-full bg-[var(--org-action)] text-white transition-colors group-hover:bg-[var(--org-accent)] max-md:end-2 max-md:top-2 max-md:h-9 max-md:w-9">
+                  <span aria-hidden className="absolute end-3 top-3 grid h-10 w-10 place-items-center rounded-full org-ink-bg transition-colors group-hover:bg-[var(--org-accent)] max-md:end-2 max-md:top-2 max-md:h-9 max-md:w-9">
                     <Plus className="h-5 w-5" strokeWidth={1.75} />
                   </span>
                 </span>

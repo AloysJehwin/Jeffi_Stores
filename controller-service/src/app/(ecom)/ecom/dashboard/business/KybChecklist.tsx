@@ -206,7 +206,7 @@ export function VerificationChecklist({ kyb, services, showcase = false }: { kyb
   const t = useTranslations('controller.ecom')
   return (
     <section aria-labelledby="kyb-checklist-title" data-card="" className="overflow-hidden rounded-2xl max-md:rounded-xl bg-surface-elevated p-5 max-md:p-4 sm:p-6">
-      <h2 id="kyb-checklist-title" className="text-base font-semibold text-foreground">
+      <h2 id="kyb-checklist-title" className="text-lg font-medium text-foreground">
         {t('business.checklist.title')}
       </h2>
       <p className="mb-4 mt-2 max-w-2xl text-sm text-foreground-secondary">

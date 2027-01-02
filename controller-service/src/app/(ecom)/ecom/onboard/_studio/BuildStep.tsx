@@ -757,7 +757,7 @@ export default function BuildStep({
       </div>
       {building && (
         <div className="mb-4 h-1.5 overflow-hidden rounded-full bg-surface-secondary" aria-hidden>
-          <div className="h-full rounded-full transition-[width] duration-700" style={{ backgroundImage: PROGRESS_FILL, width: `${Math.max(4, (pageSec ? pageSec.index / Math.max(1, pageSec.total) : built / Math.max(1, total)) * 100)}%` }} />
+          <div className="h-full rounded-full transition-[width] duration-700" style={{ background: PROGRESS_FILL, width: `${Math.max(4, (pageSec ? pageSec.index / Math.max(1, pageSec.total) : built / Math.max(1, total)) * 100)}%` }} />
         </div>
       )}
 

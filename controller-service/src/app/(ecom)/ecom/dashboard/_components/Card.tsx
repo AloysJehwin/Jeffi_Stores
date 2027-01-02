@@ -39,10 +39,10 @@ export function Row({ label, value, mono = false }: { label: string; value: Reac
   )
 }
 
-/** The console's one KPI tile (Overview, Ledger, Wallet): a label over a figure. The accent one is the figure to read first. */
+/** The console's one KPI tile (Overview, Ledger, Wallet): a label over a figure. The accent one, the figure to read first, has the glow. */
 export function StatTile({ label, value, accent = false, sub, className = '' }: { label: string; value: ReactNode; accent?: boolean; sub?: ReactNode; className?: string }) {
   const { look, attrs } = useOwnCard()
-  const cls = `${tileCls} ${className}`
+  const cls = `${tileCls} ${accent ? 'org-glow' : ''} ${className}`
   const inner = (
     <>
       <div className={`${labelCls} mb-2 break-words`}>
@@ -50,7 +50,7 @@ export function StatTile({ label, value, accent = false, sub, className = '' }: 
         {label}
         <LookNote look={look} />
       </div>
-      <div className={`font-display ${valueSize(look, 'text-base min-[400px]:text-lg sm:text-2xl 2xl:text-3xl', 'text-sm min-[400px]:text-base sm:text-xl', 'text-lg min-[400px]:text-xl sm:text-3xl 2xl:text-4xl')} font-black tabular-nums [overflow-wrap:anywhere] ${accent ? 'ecom-accent-text' : 'text-foreground'}`} style={valueStyle(look)}>
+      <div className={`font-display ${valueSize(look, 'text-base min-[400px]:text-lg sm:text-2xl 2xl:text-3xl', 'text-sm min-[400px]:text-base sm:text-xl', 'text-lg min-[400px]:text-xl sm:text-3xl 2xl:text-4xl')} font-black tabular-nums [overflow-wrap:anywhere] text-foreground`} style={valueStyle(look)}>
         {value}
       </div>
       {sub && !look?.hideSub && <div className="mt-1 break-words text-xs text-foreground-muted">{sub}</div>}

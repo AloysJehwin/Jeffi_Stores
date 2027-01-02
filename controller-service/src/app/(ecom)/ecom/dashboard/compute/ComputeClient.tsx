@@ -157,7 +157,7 @@ export default function ComputeClient({
         <MoneyHero key="running">
           <HeroLabel as="h2">{t('compute.running')}</HeroLabel>
           <div className="mt-3 font-display text-3xl font-black [overflow-wrap:anywhere]">{planName(planSlug)}</div>
-          <p className="mt-1 break-words text-sm opacity-75">{summary(t, current)}</p>
+          <p className="mt-1 break-words text-sm text-foreground-muted">{summary(t, current)}</p>
           <HeroStats>
             <HeroStat label={t('compute.row.billing')}>
               <span className="font-sans text-base font-semibold capitalize">{intervalWord(billingInterval)}</span>
@@ -180,7 +180,7 @@ export default function ComputeClient({
           </HeroStats>
           {change && (
             <p className="mt-4 text-sm [overflow-wrap:anywhere]">
-              <span className="opacity-75">{t('compute.row.change')}: </span>
+              <span className="text-foreground-muted">{t('compute.row.change')}: </span>
               <span className={change.status === 'failed' ? 'org-blush org-accent-text rounded px-1.5' : undefined}>
                 {statusLabel(change.status)}: {summary(t, change.desired)}
                 {change.error ? ` (${change.error})` : ''}
@@ -210,7 +210,7 @@ export default function ComputeClient({
                 {total != null && (
                   <div aria-live="polite" className="min-w-0">
                     <p className={label}>{t('compute.live.title')}</p>
-                    <p className="org-accent-text mt-2 font-display text-3xl font-black tabular-nums [overflow-wrap:anywhere] min-[400px]:text-4xl">{ownTotal != null ? <bdi>{inOwn(ownTotal)}</bdi> : <CountUp value={total} format="inr" duration={0.6} />}</p>
+                    <p className="mt-2 font-display text-3xl text-foreground font-black tabular-nums [overflow-wrap:anywhere] min-[400px]:text-4xl">{ownTotal != null ? <bdi>{inOwn(ownTotal)}</bdi> : <CountUp value={total} format="inr" duration={0.6} />}</p>
                     <p className="text-xs text-foreground-muted">
                       {india ? t('compute.live.perMonth') : t('compute.live.perMonthAbroad')}
                       {interval === 'yearly' && ` · ${t('compute.live.yearly', { price: ownTotal != null ? inOwn((Math.round(ownTotal * unit) * yearlyMonths) / unit) : inr(total * yearlyMonths) })}`}

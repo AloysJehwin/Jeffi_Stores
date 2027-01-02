@@ -106,10 +106,10 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                         </span>
                       </div>
                       <dl className="mt-2 space-y-1 text-sm">
-                        <CardFigure label={t('transactions.col.share')} className="font-semibold org-mint-text">{fmt(Number(tx.tenant_share), tx.currency)}</CardFigure>
+                        <CardFigure label={t('transactions.col.share')} className="font-semibold text-foreground">{fmt(Number(tx.tenant_share), tx.currency)}</CardFigure>
                         <CardFigure label={t('transactions.col.gross')} className="text-foreground">{fmt(Number(tx.gross_amount), tx.currency)}</CardFigure>
-                        <CardFigure label={t('transactions.col.commission')} className="org-accent-text">{fmt(Number(tx.platform_commission), tx.currency)}</CardFigure>
-                        <CardFigure label={t('transactions.col.gatewayFee')} className="org-accent-text">{fmt(Number(tx.gateway_fee), tx.currency)}</CardFigure>
+                        <CardFigure label={t('transactions.col.commission')} className="text-foreground-secondary">{fmt(Number(tx.platform_commission), tx.currency)}</CardFigure>
+                        <CardFigure label={t('transactions.col.gatewayFee')} className="text-foreground-secondary">{fmt(Number(tx.gateway_fee), tx.currency)}</CardFigure>
                         {tx.payout_at && (
                           <CardFigure label={t('transactions.col.paidOut')} className="text-foreground-secondary">{fmtDate(tx.payout_at, locale, timeZone)}</CardFigure>
                         )}
@@ -120,7 +120,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                   cardsTotal={
                     <>
                       <span className="font-semibold text-foreground-secondary">{t('transactions.totals')}</span>
-                      <span className="font-bold tabular-nums org-mint-text">{fmt(filtered.tenantShare)}</span>
+                      <span className="font-bold tabular-nums text-foreground">{fmt(filtered.tenantShare)}</span>
                       <span className="w-full text-xs text-foreground-muted tabular-nums">{t('transactions.col.gross')} {fmt(filtered.gross)} · {t('transactions.col.commission')} {fmt(filtered.commission)} · {t('transactions.col.gatewayFee')} {fmt(filtered.fees)}</span>
                     </>
                   }
@@ -130,9 +130,9 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                     <tr>
                       <td className="px-4 py-3 font-semibold text-foreground-secondary" colSpan={2}>{t('transactions.totals')}</td>
                       <td className={`${num} font-bold`}>{fmt(filtered.gross)}</td>
-                      <td className={`${num} font-bold org-mint-text`}>{fmt(filtered.tenantShare)}</td>
-                      <td className={`${num} font-bold org-accent-text`}>{fmt(filtered.commission)}</td>
-                      <td className={`${num} font-bold org-accent-text`}>{fmt(filtered.fees)}</td>
+                      <td className={`${num} font-bold text-foreground`}>{fmt(filtered.tenantShare)}</td>
+                      <td className={`${num} font-bold text-foreground-secondary`}>{fmt(filtered.commission)}</td>
+                      <td className={`${num} font-bold text-foreground-secondary`}>{fmt(filtered.fees)}</td>
                       <td colSpan={3} />
                     </tr>
                   }
@@ -144,9 +144,9 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-foreground-secondary">{fmtDate(tx.occurred_at, locale, timeZone)}</td>
                       <td className={`${num} font-medium`}>{fmt(Number(tx.gross_amount), tx.currency)}</td>
-                      <td className={`${num} font-semibold org-mint-text`}>{fmt(Number(tx.tenant_share), tx.currency)}</td>
-                      <td className={`${num} org-accent-text`}>{fmt(Number(tx.platform_commission), tx.currency)}</td>
-                      <td className={`${num} org-accent-text`}>{fmt(Number(tx.gateway_fee), tx.currency)}</td>
+                      <td className={`${num} font-semibold text-foreground`}>{fmt(Number(tx.tenant_share), tx.currency)}</td>
+                      <td className={`${num} text-foreground-secondary`}>{fmt(Number(tx.platform_commission), tx.currency)}</td>
+                      <td className={`${num} text-foreground-secondary`}>{fmt(Number(tx.gateway_fee), tx.currency)}</td>
                       <td className="px-4 py-3 text-foreground-secondary">{paidWith(t, tx)}</td>
                       <td className="px-4 py-3">
                         <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS[tx.status]?.color ?? 'org-mist text-foreground-secondary'}`}>

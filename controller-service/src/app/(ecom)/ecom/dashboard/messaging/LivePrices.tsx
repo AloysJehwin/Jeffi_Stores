@@ -17,7 +17,7 @@ export default function LivePrices({ title, items, notes, columns = 'grid-cols-2
   return (
     <section {...attrs} data-card="" className={cardCls}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-semibold text-foreground">
+        <h2 className="text-lg font-medium text-foreground">
           {title}
           <LookNote look={look} />
         </h2>

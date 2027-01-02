@@ -69,7 +69,7 @@ export default function DomainClient({
         <Reveal delay={0.07}>
           <section className="overflow-hidden rounded-2xl max-md:rounded-xl bg-surface-elevated text-sm">
             <div className="p-5 max-md:p-4 sm:p-8">
-              <h2 className="mb-3 text-base font-semibold text-foreground">{t('domains.contact.address')}</h2>
+              <h2 className="mb-3 text-lg font-medium text-foreground">{t('domains.contact.address')}</h2>
               {customDomain ? (
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center gap-2 text-lg">

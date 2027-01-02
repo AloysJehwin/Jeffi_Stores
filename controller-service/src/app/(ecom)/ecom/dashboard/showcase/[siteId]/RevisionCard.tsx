@@ -80,7 +80,7 @@ export default function RevisionCard({ siteId, tenantSlug, initial }: { siteId: 
   return (
     <Card title={t('heading')}>
       <div className="flex flex-wrap items-start gap-4">
-        <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full org-amber-soft ecom-accent-text">
+        <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full org-ink-bg">
           {building ? <Loader2 className="h-5 w-5 animate-spin" /> : <Sparkles className="h-5 w-5" />}
         </span>
         <div className="min-w-[min(100%,16rem)] flex-1 space-y-1">

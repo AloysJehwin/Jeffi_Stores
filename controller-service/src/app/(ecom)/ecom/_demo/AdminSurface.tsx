@@ -332,7 +332,7 @@ function DocsView() {
           </ul>
           <table className="hidden sm:table w-full text-sm">
             <thead>
-              <tr className="text-[11px] text-foreground-secondaryr border-b border-border-default">
+              <tr className="text-[11px] text-foreground-secondary border-b border-border-default">
                 <th className="text-start font-semibold py-1.5">{t('demo.cols.product')}</th>
                 {/* i18n-ignore: tax code */}
                 <th className="text-start font-semibold py-1.5">HSN/SAC</th>
@@ -363,7 +363,7 @@ function DocsView() {
           <div className="flex items-center gap-2 min-w-0">
             <Printer className="w-4 h-4 ecom-accent-text shrink-0" />
             <div className="min-w-0">
-              <p className="text-xs text-foreground-mutedr">{t('demo.docs.shippingLabel')}</p>
+              <p className="text-xs text-foreground-muted">{t('demo.docs.shippingLabel')}</p>
               <p className="text-sm font-semibold text-foreground">{t('demo.docs.to', { customer: order.customer })}</p>
             </div>
           </div>

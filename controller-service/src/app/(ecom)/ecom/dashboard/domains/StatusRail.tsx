@@ -45,7 +45,7 @@ export default function StatusRail({ steps, at, busy = false, className = '' }: 
               initial={reduce ? false : { scale: 0.6, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ duration: 0.35, delay, ease: EASE }}
-              className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${done ? 'org-accent-bg' : now ? 'org-amber-soft org-amber-text ring-1 ring-[color:var(--org-coral)]' : 'org-mist text-foreground-muted'}`}
+              className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${done ? 'org-accent-bg' : now ? 'org-ink-bg' : 'org-mist text-foreground-muted'}`}
             >
               {done ? <Check className="h-3.5 w-3.5" aria-hidden /> : now ? <Waiting className={`h-3.5 w-3.5 ${busy ? 'animate-spin' : ''}`} aria-hidden /> : <span className="text-[10px] font-semibold">{i + 1}</span>}
             </motion.span>

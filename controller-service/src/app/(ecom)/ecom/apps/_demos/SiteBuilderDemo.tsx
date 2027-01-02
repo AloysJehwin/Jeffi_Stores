@@ -35,7 +35,7 @@ export default function SiteBuilderDemo() {
         <>
           <div className="flex flex-wrap gap-1.5">
             {devices.map((d, i) => (
-              <span key={d} className={clsx('max-w-full truncate rounded-full px-3 py-1 text-xs font-medium', i === 0 ? 'org-accent-bg' : 'bg-surface-elevated text-foreground-secondary')}>{d}</span>
+              <span key={d} className={clsx('max-w-full truncate rounded-full px-3 py-1 text-xs font-medium', i === 0 ? 'org-ink-bg' : 'bg-surface-elevated text-foreground-secondary')}>{d}</span>
             ))}
           </div>
           {blocks.map((name, i) => (
@@ -56,7 +56,7 @@ export default function SiteBuilderDemo() {
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs text-foreground-muted">{t('apps.demos.siteBuilder.imageSide')}</span>
             {sides.map((s, i) => (
-              <span key={s} className={clsx('rounded-full px-3 py-1 text-xs font-medium transition-colors duration-500', i === 1 && b >= 2 ? 'org-accent-bg' : 'bg-surface-elevated text-foreground-secondary')}>{s}</span>
+              <span key={s} className={clsx('rounded-full px-3 py-1 text-xs font-medium transition-colors duration-500', i === 1 && b >= 2 ? 'org-ink-bg' : 'bg-surface-elevated text-foreground-secondary')}>{s}</span>
             ))}
           </div>
           <Rise show={b >= 3} className="grid grid-cols-2 gap-3 rounded-2xl p-3 org-mist">

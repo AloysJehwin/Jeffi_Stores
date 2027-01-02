@@ -127,7 +127,7 @@ export default function NextStep({ s, kind, busy, onAct, editHref, subscribeHref
       {body && <p className="mt-2 break-words text-sm text-foreground-secondary [text-wrap:pretty]">{body}</p>}
       {offerLanguages && (
         <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm text-foreground" style={{ borderColor: edge }}>
-          <input type="checkbox" checked={langs} onChange={e => setLangs(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--org-coral)]" />
+          <input type="checkbox" checked={langs} onChange={e => setLangs(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0" />
           <span className="min-w-0 break-words">
             <span className="font-semibold">{t('showcase.next.languages', { price: languages!.price.text })}</span>
             {/* The languages are named in their card below: a phone keeps the step short. */}

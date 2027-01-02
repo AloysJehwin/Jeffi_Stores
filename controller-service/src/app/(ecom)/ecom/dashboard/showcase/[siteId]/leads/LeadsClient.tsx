@@ -77,7 +77,7 @@ export default function LeadsClient({ initial, pageSize, siteId, tenantSlug }: {
   const summary = [
     { id: 'toAnswer', key: 'to_answer', value: page.unread, tone: 'org-blush org-accent-text' },
     { id: 'answered', key: 'answered', value: Math.max(0, page.total - page.unread), tone: 'org-mint org-mint-text' },
-    { id: 'total', key: 'total', value: page.total, tone: 'org-amber-soft org-amber-text' },
+    { id: 'total', key: 'total', value: page.total, tone: 'org-mist text-foreground' },
   ]
 
   return (

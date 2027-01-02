@@ -134,7 +134,7 @@ export default function ServicesOnboard({ services, ownerName, onBack, onStore }
 
       {/* The form asks for a PAN, an Indian state and a PIN: a visitor from elsewhere hears so before filling it in. */}
       {abroad && (
-        <div role="note" className={`${noteCls} org-blush mb-6 text-foreground`}>
+        <div role="note" className={`${noteCls} bg-surface-elevated mb-6 text-foreground`}>
           <p>{t('onboard.services.abroadNote')}</p>
           {onStore && (
             <button type="button" onClick={onStore} className={`${secondaryBtn} mt-3`}>

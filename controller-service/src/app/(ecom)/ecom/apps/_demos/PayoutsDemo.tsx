@@ -38,7 +38,7 @@ export default function PayoutsDemo() {
   return (
     <Film film={film} caption={t('apps.demos.payouts.caption')}>
       {film.step === 'bank' && (
-        <Rise y={24} className="w-full max-w-sm shrink-0 self-center rounded-3xl p-5 org-glow">
+        <Rise y={24} className="w-full max-w-sm shrink-0 self-center rounded-2xl p-5 org-glow">
           <div className="mt-3 flex items-center justify-between gap-3">
             <span className="font-display text-lg font-black">Teak Bank</span>
             <span aria-hidden className="h-7 w-10 shrink-0 rounded-lg" style={WARM} />
@@ -89,7 +89,7 @@ export default function PayoutsDemo() {
           ))}
           <Rise show={b >= 1} delay={0.2}>
             <Week day={i => ({
-              className: i < 5 ? 'org-accent-bg' : 'org-mist',
+              className: i < 5 ? 'org-ink-bg' : 'org-mist',
               below: i < 5 ? <Banknote aria-hidden className="h-4 w-4" /> : undefined,
             })} />
           </Rise>

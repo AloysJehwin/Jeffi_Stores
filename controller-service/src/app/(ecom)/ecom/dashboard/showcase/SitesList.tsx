@@ -66,9 +66,9 @@ export default function SitesList({ sites, tenantSlug, revisions = {} }: { sites
         return (
           <Reveal as="li" key={s.id} delay={Math.min(i, 5) * 0.07} className="min-w-0">
             <article className={`ecom-lift h-full overflow-hidden rounded-2xl max-md:rounded-xl bg-surface-elevated ${solo ? 'xl:grid xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]' : 'flex flex-col'}`}>
-              <div className="org-amber-soft flex flex-col justify-center p-4 sm:p-6">
+              <div className="org-mist flex flex-col justify-center p-4 sm:p-6">
                 <Tilt>
-                  <div className="org-chrome relative overflow-hidden rounded-2xl max-md:rounded-xl shadow-lg shadow-black/10">
+                  <div className="org-chrome relative overflow-hidden rounded-2xl max-md:rounded-xl">
                     <div aria-hidden className="flex h-7 items-center gap-1.5 px-3">
                       <span className="h-2 w-2 rounded-full" style={{ background: 'var(--org-accent)' }} />
                       <span className="h-2 w-2 rounded-full" style={{ background: 'var(--org-coral)' }} />

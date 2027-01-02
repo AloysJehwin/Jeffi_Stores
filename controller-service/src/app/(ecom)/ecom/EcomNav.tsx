@@ -84,7 +84,7 @@ export default function EcomNav({ owner }: { owner: { email: string; name: strin
                 onFocus={() => setHover(l.href)}
                 onBlur={() => setHover(null)}
                 aria-current={l.active ? 'page' : undefined}
-                className={`relative inline-flex h-9 items-center rounded-full px-4 transition-colors max-md:hit-44 ${pillOn === l.href ? 'text-white' : 'text-foreground'}`}
+                className={`relative inline-flex h-9 max-md:h-control items-center rounded-full px-4 transition-colors max-md:hit-44 ${pillOn === l.href ? 'text-white' : 'text-foreground'}`}
               >
                 {pillOn === l.href && (
                   <motion.span

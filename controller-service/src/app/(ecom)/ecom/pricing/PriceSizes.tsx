@@ -57,13 +57,13 @@ export default function PriceSizes({ book, interval }: { book: PlanPriceBook; in
         </ul>
       </div>
 
-      <div className="mt-6 hidden w-full rounded-3xl bg-surface-elevated md:block">
+      <div className="mt-6 hidden w-full rounded-2xl bg-surface-elevated md:block">
         <table className="w-full text-sm">
           <thead>
             <tr>
               <th className="rounded-ss-[2rem] bg-surface-secondary px-5 py-4 text-start font-semibold text-foreground">{t('pricing.book.sizeCol')}</th>
               {book.plans.map(p => (
-                <th key={p.slug} className="bg-surface-secondary px-4 py-4 text-center font-semibold text-foreground last:rounded-se-[2rem]">{p.name}</th>
+                <th key={p.slug} className="bg-surface-secondary px-4 py-4 text-center font-semibold text-foreground last:rounded-se-2xl">{p.name}</th>
               ))}
             </tr>
           </thead>

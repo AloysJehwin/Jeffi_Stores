@@ -68,7 +68,7 @@ export default function MailerDemo() {
           <Week day={i => ({
             className: i === 4 && b >= 1 ? 'org-blush ecom-accent-text' : 'bg-surface-elevated',
             below: i === 4 ? (
-              <Rise show={b >= 2} y={-20} className="grid h-8 w-8 max-w-full place-items-center rounded-lg org-accent-bg"><Mail aria-hidden className="h-4 w-4" /></Rise>
+              <Rise show={b >= 2} y={-20} className="grid h-8 w-8 max-w-full place-items-center rounded-lg org-ink-bg"><Mail aria-hidden className="h-4 w-4" /></Rise>
             ) : undefined,
           })} />
           <Press pressed={b >= 2} done={b >= 3} label={t('apps.demos.mailer.scheduleFor', { when: friday })} doneLabel={t('apps.words.scheduled')} onClick={film.finish} />

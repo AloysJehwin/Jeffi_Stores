@@ -33,13 +33,13 @@ export default function CategoriesDemo() {
                   <span className="min-w-0 text-xs font-medium text-foreground-secondary">{t('apps.demos.categories.visible')}</span>
                   <span className="flex shrink-0 items-center gap-2">
                     {beat >= 4 && <span className="text-xs font-semibold org-mint-text">{t('apps.demos.categories.yes')}</span>}
-                    <span aria-hidden className={clsx('flex h-6 w-11 rounded-full p-0.5 transition-colors duration-300', beat >= 4 ? 'org-accent-bg' : 'org-mist')}>
+                    <span aria-hidden className={clsx('flex h-6 w-11 rounded-full p-0.5 transition-colors duration-300', beat >= 4 ? 'org-ink-bg' : 'org-mist')}>
                       <span className={clsx('h-5 w-5 rounded-full bg-surface-elevated shadow transition-transform duration-300', beat >= 4 && 'translate-x-5 rtl:-translate-x-5')} />
                     </span>
                   </span>
                 </div>
               </div>
-              <Show when={beat >= 5} className="grid place-items-center content-center rounded-3xl org-blush p-4 text-center">
+              <Show when={beat >= 5} className="grid place-items-center content-center rounded-2xl org-blush p-4 text-center">
                 <Folder className="h-8 w-8 org-accent-text sm:h-14 sm:w-14" />
                 <p className="mt-1 font-display text-lg font-black text-foreground">{cat('audio')}</p>
                 <p className="font-mono text-xs text-foreground-secondary">/audio</p>

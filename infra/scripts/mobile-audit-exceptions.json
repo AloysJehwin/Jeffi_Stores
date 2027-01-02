@@ -94,26 +94,26 @@
     {
       "rule": "radius",
       "path": "^/(accessibility|apps(/[^/]+)?|partners|pricing|signin|signup|tools(/[^/]+)?)?$",
-      "at": "org-mist|org-chrome|org-accent-bg|ecom-zari|rounded-3xl sm:rounded-\\[2rem\\]|rounded-3xl border border-border-default|rounded-2xl bg-surface-elevated divide-y|rounded-full border border-\\[var\\(--org-amber\\)\\]",
-      "reason": "the public ecom pages (ecom.jeffistores.in) keep their own look on phones: cards, plans and tool panels with 16 to 32 px corners, a pill badge and the round plan switch"
+      "at": "org-mist|org-chrome|org-accent-bg|rounded-2xl|rounded-full border border-\\[var\\(--org-amber\\)\\]",
+      "reason": "the public ecom pages (ecom.jeffistores.in) keep their own look on phones: cards, plans and tool panels with 16 px corners, a pill badge and the round plan switch"
     },
     {
       "rule": "pad",
       "path": "^/(accessibility|apps(/[^/]+)?|partners|pricing|signin|signup|tools(/[^/]+)?)?$",
-      "at": "org-mist|org-chrome|org-accent-bg|ecom-zari|rounded-3xl sm:rounded-\\[2rem\\]|rounded-3xl border border-border-default|rounded-2xl bg-surface-elevated divide-y|rounded-full border border-\\[var\\(--org-amber\\)\\]",
-      "reason": "the public ecom pages (ecom.jeffistores.in) keep their own look on phones: 20 to 28 px inside cards, plans and tool panels; the badge, the plan switch and the 2 px zari frame are no cards"
+      "at": "org-mist|org-chrome|org-accent-bg|rounded-2xl|rounded-full border border-\\[var\\(--org-amber\\)\\]",
+      "reason": "the public ecom pages (ecom.jeffistores.in) keep their own look on phones: 20 to 28 px inside cards, plans and tool panels; the badge and the plan switch are no cards"
     },
     {
       "rule": "gap",
       "path": "^/(accessibility|apps(/[^/]+)?|partners|pricing|signin|signup|tools(/[^/]+)?)?$",
-      "at": "org-mist|org-chrome|org-accent-bg|ecom-zari|rounded-3xl sm:rounded-\\[2rem\\]|rounded-3xl border border-border-default|rounded-2xl bg-surface-elevated divide-y|rounded-full border border-\\[var\\(--org-amber\\)\\]",
+      "at": "org-mist|org-chrome|org-accent-bg|rounded-2xl|rounded-full border border-\\[var\\(--org-amber\\)\\]",
       "reason": "the public ecom pages (ecom.jeffistores.in) keep their own look on phones: 24 or 32 px between large cards (a tool's form and its result, the plans, the feature cards)"
     },
     {
       "rule": "nested",
       "path": "^/(apps(/[^/]+)?)?$",
-      "at": "org-chrome|ecom-zari",
-      "reason": "a picture of the product: the demo store in its browser frame (home) and the app walkthrough in its zari frame (apps pages) are one picture, the cards inside are the demo's own"
+      "at": "org-chrome",
+      "reason": "a picture of the product: the demo store in its browser frame (home) and the app walkthrough (apps pages) are one picture, the cards inside are the demo's own"
     },
     {
       "rule": "nested",

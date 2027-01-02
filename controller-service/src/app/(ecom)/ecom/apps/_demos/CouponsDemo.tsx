@@ -13,7 +13,7 @@ const SAVED = Math.round(CART * 0.15)
 function Ticket({ typing, off, note }: { typing: boolean; off: string; note: string }) {
   const notch = <span aria-hidden className="absolute top-1/2 h-6 w-6 -translate-y-1/2 rounded-full org-frame" />
   return (
-    <div className="relative rounded-3xl org-glow px-6 py-5 text-center">
+    <div className="relative rounded-2xl org-glow px-6 py-5 text-center">
       <span className="absolute -start-3 inset-y-0 w-6">{notch}</span>
       <span className="absolute -end-3 inset-y-0 w-6">{notch}</span>
       <p className="font-mono text-2xl font-black tracking-[0.2em] sm:text-3xl"><Typed text={CODE} run={typing} ms={70} /></p>
@@ -78,12 +78,12 @@ export default function CouponsDemo() {
 
           {step === 'live' && (
             <div className="mx-auto max-w-sm">
-              <Show when={beat >= 1} y={-30} className="flex items-center justify-between gap-2 rounded-2xl org-accent-bg px-4 py-3">
+              <Show when={beat >= 1} y={-30} className="flex items-center justify-between gap-2 rounded-2xl org-ink-bg px-4 py-3">
                 <span className="min-w-0 truncate text-sm font-bold" title={`${CODE} · ${off}`}>{CODE} · {off}</span>
                 <span className="inline-flex max-w-[45%] shrink-0 items-center gap-2 text-xs font-semibold"><span className="h-2 w-2 shrink-0 rounded-full" style={{ background: 'var(--org-coral)' }} /><span className="truncate">{t('apps.demos.coupons.live')}</span></span>
               </Show>
               <p className="mt-2 text-xs text-foreground-secondary">{t('apps.demos.coupons.liveCopy')}</p>
-              <div className="mt-3 space-y-2 rounded-3xl org-mist p-4 text-sm">
+              <div className="mt-3 space-y-2 rounded-2xl org-mist p-4 text-sm">
                 <p className="flex justify-between gap-3"><span className="min-w-0 truncate text-foreground-secondary">{t('apps.demos.coupons.cartTotal')}</span><span className="shrink-0 tabular-nums">{rs(CART)}</span></p>
                 <Show when={beat >= 2} x={24} y={0}>
                   <p className="flex justify-between gap-3 font-semibold org-mint-text"><span className="min-w-0 truncate">{t('apps.demos.coupons.applied', { code: CODE })}</span><span className="shrink-0 tabular-nums">−{rs(SAVED)}</span></p>

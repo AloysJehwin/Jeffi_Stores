@@ -152,13 +152,13 @@ function OnFileRow({ d, today, index, open, onOpen, onClose, onSave }: { d: Lice
     d.reviewedAt && (status === 'approved' || status === 'rejected')
       ? ` · ${t(status === 'rejected' ? 'licences.decidedRejected' : 'licences.decidedApproved', { date: dayOf(d.reviewedAt, locale, zone) })}`
       : ''
-  const edge = status === 'rejected' || status === 'expired' ? 'border-[color:var(--org-accent)]' : soon ? 'border-[color:var(--org-coral)]' : 'border-border-default'
+  const edge = status === 'rejected' || status === 'expired' ? 'border-[color:var(--org-accent)]' : soon ? 'border-[color:var(--org-coral)]' : 'border-transparent'
   return (
     <Reveal as="li" delay={Math.min(index, 5) * 0.07} y={12}>
       <div data-list-card="" className={`ecom-lift rounded-2xl max-md:rounded-xl border bg-surface p-4 ${edge}`}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 grow basis-60 items-start gap-3">
-            <span className="org-amber-soft org-amber-text hidden h-10 w-10 shrink-0 items-center justify-center rounded-full sm:inline-flex">
+            <span className="org-ink-bg hidden h-10 w-10 shrink-0 items-center justify-center rounded-full sm:inline-flex">
               <BadgeCheck className="h-5 w-5" aria-hidden />
             </span>
             <div className="min-w-0 flex-1">

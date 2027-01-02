@@ -31,8 +31,8 @@ export default function ServiceNotOn({ service, state }: { service: ApiService; 
       </Reveal>
       <Stagger as="ul" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {(service === 'messaging' ? MESSAGING_POINT_KEYS : india ? DOCUMENT_POINT_KEYS : DOCUMENT_POINT_KEYS_ABROAD).map(key => (
-          <StaggerItem as="li" key={key} className="flex min-w-0 gap-2 rounded-2xl max-md:rounded-xl org-amber-soft px-4 py-3 text-sm text-foreground">
-            <Check className="org-amber-text mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          <StaggerItem as="li" key={key} className="flex min-w-0 gap-2 rounded-2xl max-md:rounded-xl bg-surface-elevated px-4 py-3 text-sm text-foreground">
+            <Check className="org-accent-text mt-0.5 h-4 w-4 shrink-0" aria-hidden />
             <span className="min-w-0 break-words">{t(key)}</span>
           </StaggerItem>
         ))}

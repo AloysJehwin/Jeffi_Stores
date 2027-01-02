@@ -19,7 +19,7 @@ export default function Working({ stage, code }: { stage: CustomStage; code: str
   return (
     <Card title={t(`working.${stage}`)}>
       <div className="flex items-start gap-4">
-        <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full org-amber-soft ecom-accent-text">
+        <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full org-ink-bg">
           <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
         </span>
         <div className="min-w-0 flex-1 space-y-1 text-sm text-foreground-secondary" role="status">

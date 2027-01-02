@@ -95,7 +95,7 @@ export default function InventoryDemo() {
           {step === 'adjust' && (
             <>
               <Head title={t('apps.demos.inventory.adjustTitle', { product: mug })} />
-              <div className="mb-3 flex items-center justify-center gap-5 rounded-3xl org-mist py-3">
+              <div className="mb-3 flex items-center justify-center gap-5 rounded-2xl org-mist py-3">
                 <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-elevated text-lg font-bold">−</span>
                 <CountUp value={3 + Math.min(beat, 2)} duration={0.4} className="w-14 text-center font-display text-4xl font-black text-foreground" />
                 <Press label="+" round tick={Math.min(beat, 2)} />
@@ -134,7 +134,7 @@ export default function InventoryDemo() {
 
           {step === 'reorder' && (
             <div className="flex h-full flex-col items-center justify-center">
-              <Show when={beat >= 1} className="w-full max-w-sm rounded-3xl org-mist p-4">
+              <Show when={beat >= 1} className="w-full max-w-sm rounded-2xl org-mist p-4">
                 <div className="flex items-start gap-3">
                   <Tile kind="mugSet" />
                   <div className="min-w-0">

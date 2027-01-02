@@ -42,7 +42,7 @@ export default function MarketplacesDemo() {
         <>
           <div className="flex flex-wrap gap-1.5">
             {buckets.map((label, i) => (
-              <span key={label} className={clsx('max-w-full truncate rounded-full px-3 py-1 text-xs font-medium transition-colors duration-500', i === active && b >= 1 ? 'org-accent-bg' : 'bg-surface-elevated text-foreground-secondary')}>{label}</span>
+              <span key={label} className={clsx('max-w-full truncate rounded-full px-3 py-1 text-xs font-medium transition-colors duration-500', i === active && b >= 1 ? 'org-ink-bg' : 'bg-surface-elevated text-foreground-secondary')}>{label}</span>
             ))}
           </div>
           <Rise show={b >= 1} className={clsx(CARD, 'space-y-1.5')}>

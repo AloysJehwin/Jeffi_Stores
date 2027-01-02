@@ -76,7 +76,7 @@ export default function LabelsDemo() {
                 <p className="text-center font-mono text-sm text-foreground">{AWB}</p>
                 <p className="text-xs text-foreground-secondary">{to}</p>
                 <Stamp when={beat >= 2} className="absolute -top-3 end-0">
-                  <span className="grid h-14 w-14 place-items-center rounded-full org-accent-bg"><ScanLine className="h-7 w-7" /></span>
+                  <span className="grid h-14 w-14 place-items-center rounded-full org-ink-bg"><ScanLine className="h-7 w-7" /></span>
                 </Stamp>
               </div>
               <Show when={beat >= 3} className="mt-4"><Chip tone="ok">{t('apps.demos.labels.scanned', { time: '15:40' })}</Chip></Show>

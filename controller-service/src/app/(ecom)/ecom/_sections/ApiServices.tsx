@@ -18,7 +18,7 @@ export default async function ApiServices() {
     <section id="apis" className="w-full px-4 sm:px-6 lg:px-12 py-12 sm:py-24 max-sm:scroll-mt-16">
       <Reveal>
         <Eyebrow>{t('site.api.eyebrow')}</Eyebrow>
-        <Display className="mt-3 max-w-3xl text-3xl sm:text-4xl lg:text-5xl">{t('site.api.title')}</Display>
+        <Display className="mt-3 max-w-3xl text-3xl sm:text-5xl">{t('site.api.title')}</Display>
         <p className="mt-4 max-w-2xl text-foreground-secondary">
           {t('site.api.body')}
         </p>
@@ -27,7 +27,7 @@ export default async function ApiServices() {
 
       <Stagger className="mt-8 sm:mt-12 grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
         <StaggerItem className="flex min-w-0"><SandCard className="ecom-lift flex min-w-0 flex-1 flex-col max-sm:p-5">
-          <div className="text-xs font-bold org-ink-soft">{t('site.api.messagingEyebrow')}</div>
+          <div className="text-sm text-foreground-muted">{t('site.api.messagingEyebrow')}</div>
           <h3 className="mt-2 font-display text-xl sm:text-2xl font-black text-foreground">{t('site.api.messagingTitle')}</h3>
           <Points items={MESSAGING_POINT_KEYS} />
           <WhatsAppPreview className="mt-6" />
@@ -38,7 +38,7 @@ export default async function ApiServices() {
           />
         </SandCard></StaggerItem>
         <StaggerItem className="flex min-w-0"><SandCard className="ecom-lift flex min-w-0 flex-1 flex-col max-sm:p-5">
-          <div className="text-xs font-bold org-ink-soft">{t('site.api.documentsEyebrow')}</div>
+          <div className="text-sm text-foreground-muted">{t('site.api.documentsEyebrow')}</div>
           <h3 className="mt-2 font-display text-xl sm:text-2xl font-black text-foreground">{t('site.api.documentsTitle')}</h3>
           <Points items={DOCUMENT_POINT_KEYS} />
           <InvoicePreview className="mt-6" />
@@ -69,7 +69,7 @@ function Prices({ items, footnote, note }: { items: [string, number][]; footnote
     <div className="mt-auto pt-6">
       <dl className="grid grid-cols-2 gap-2">
         {items.map(([label, n]) => (
-          <div key={label} className="min-w-0 rounded-2xl bg-surface-elevated px-3 py-2.5">
+          <div key={label} className="min-w-0 rounded-xl bg-surface px-3 py-2.5">
             <dd className="font-display text-lg font-black text-foreground"><CountUp value={n} format="inr" decimals={n % 1 ? 2 : 0} /></dd>
             <dt className="truncate text-xs text-foreground-secondary">{label}</dt>
           </div>

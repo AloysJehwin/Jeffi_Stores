@@ -51,7 +51,7 @@ export default function KeyCard({ k, index, totalRequests, onRevoke }: { k: Key;
           <div className={label}>{t('apiKeys.columns.key')}</div>
           <div className="relative isolate mt-1 flex items-center gap-1 overflow-hidden rounded-xl org-mist ps-3 pe-1">
             <Sweep />
-            <span className="flex min-w-0 flex-1 items-baseline gap-1 py-2 font-mono text-xs">
+            <span className="flex min-w-0 flex-1 items-baseline gap-1 py-2 font-mono ecom-code text-xs">
               <code className="truncate">{k.key_prefix}…</code>
               <span aria-hidden className="min-w-0 overflow-hidden whitespace-nowrap tracking-widest text-foreground-muted">••••••••••••</span>
             </span>

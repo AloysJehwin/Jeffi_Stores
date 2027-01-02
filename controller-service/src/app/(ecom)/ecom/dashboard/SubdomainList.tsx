@@ -69,7 +69,7 @@ export default function SubdomainList({ slug, plan, rdsReady }: { slug: string; 
         <span aria-hidden className="org-mist h-1.5 min-w-0 flex-1 overflow-hidden rounded-full">
           <motion.span
             className="block h-full origin-left rtl:origin-right rounded-full"
-            style={{ background: 'linear-gradient(calc(90deg * var(--forward, 1)), var(--org-accent), var(--org-coral))', width: `${(live / subdomains.length) * 100}%` }}
+            style={{ background: 'var(--org-accent)', width: `${(live / subdomains.length) * 100}%` }}
             initial={reduce ? false : { scaleX: 0 }}
             animate={{ scaleX: 1 }}
             transition={{ duration: 0.8, ease: [0.2, 0.7, 0.2, 1] }}

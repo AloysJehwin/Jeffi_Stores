@@ -90,7 +90,7 @@ describe('the pricing page', () => {
     expect(s.faq.some(f => /12 months for the price of 10/.test(f.a))).toBe(true)
     expect(s.ld.at(-1)).toMatchObject({ currency: 'INR', taxIncluded: true, plans: [{ name: 'Grow', monthly: 1180 }, { name: 'Scale', monthly: 2950 }] })
     // A phone gets a smaller title that wraps, so the plans start higher up.
-    expect(screen.getByRole('heading', { level: 1 }).className).toMatch(/break-words.*(^| )text-4xl /)
+    expect(screen.getByRole('heading', { level: 1 }).className).toMatch(/break-words.* text-\[2\.5rem\] /)
   })
 
   it('shows a country’s prices when sign-ups from abroad are open to it, with the country picker and no GST', async () => {

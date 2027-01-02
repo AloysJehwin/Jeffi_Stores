@@ -78,7 +78,7 @@ export default function CampaignsDemo() {
         <>
           <h3 className="break-words font-display text-lg font-black">{t('apps.demos.campaigns.sendTo', { count: 412 })}</h3>
           <div aria-hidden className="relative h-44 shrink-0">
-            <span className="absolute left-1/2 top-1/2 grid h-14 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full org-accent-bg"><Send className="h-6 w-6" /></span>
+            <span className="absolute left-1/2 top-1/2 grid h-14 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full org-ink-bg"><Send className="h-6 w-6" /></span>
             {FAN.map((p, i) => {
               const Icon = i % 2 ? MessageCircle : Mail
               return (

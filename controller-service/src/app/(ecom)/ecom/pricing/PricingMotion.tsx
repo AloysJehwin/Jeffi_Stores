@@ -49,7 +49,7 @@ export function FaqList({ items }: { items: { q: string; a: string }[] }) {
       {items.map(({ q, a }, i) => {
         const isOpen = open === i
         return (
-          <div key={q} className="rounded-3xl org-mist">
+          <div key={q} className="rounded-2xl org-mist">
             <h3>
               <button
                 type="button"
@@ -90,10 +90,10 @@ export function ShowcaseArt() {
     <svg aria-hidden viewBox="0 0 160 100" className="h-24 w-40" fill="none">
       <rect x="6" y="6" width="148" height="88" rx="14" fill="var(--org-mist)" />
       <rect x="6" y="6" width="148" height="18" rx="9" fill="var(--org-accent)" />
-      <circle cx="18" cy="15" r="3" fill="var(--org-amber-soft)" />
-      <circle cx="28" cy="15" r="3" fill="var(--org-amber-soft)" />
+      <circle cx="18" cy="15" r="3" fill="var(--org-mist)" />
+      <circle cx="28" cy="15" r="3" fill="var(--org-mist)" />
       <motion.rect
-        x="16" y="34" width="60" height="50" rx="8" fill="var(--org-amber-soft)"
+        x="16" y="34" width="60" height="50" rx="8" fill="var(--org-mist)"
         animate={reduce ? undefined : { y: [34, 30, 34] }}
         transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
       />
@@ -117,10 +117,10 @@ export function ApiArt() {
     <svg aria-hidden viewBox="0 0 160 100" className="h-24 w-40" fill="none">
       <motion.g {...bob(0)}>
         <rect x="8" y="10" width="74" height="26" rx="13" fill="var(--org-accent)" />
-        <rect x="20" y="20" width="40" height="5" rx="2.5" fill="var(--org-amber-soft)" />
+        <rect x="20" y="20" width="40" height="5" rx="2.5" fill="var(--org-mist)" />
       </motion.g>
       <motion.g {...bob(0.8)}>
-        <rect x="52" y="44" width="70" height="24" rx="12" fill="var(--org-amber-soft)" />
+        <rect x="52" y="44" width="70" height="24" rx="12" fill="var(--org-mist)" />
         <rect x="64" y="54" width="36" height="5" rx="2.5" fill="var(--org-accent)" />
       </motion.g>
       <motion.g {...bob(1.6)}>

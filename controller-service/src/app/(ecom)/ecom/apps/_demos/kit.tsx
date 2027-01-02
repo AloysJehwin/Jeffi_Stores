@@ -102,7 +102,7 @@ export function AppDemoShell({
                 active ? 'text-white' : done ? 'ecom-accent-text hover:bg-[var(--org-mist-deep)]' : 'text-foreground-secondary hover:bg-[var(--org-mist-deep)] hover:text-foreground'
               )}
             >
-              {active && <motion.span aria-hidden layoutId={`demo-step-${uid}`} className="absolute inset-0 rounded-full org-accent-bg" transition={{ duration: reduce ? 0 : 0.35, ease: [0.2, 0.7, 0.2, 1] }} />}
+              {active && <motion.span aria-hidden layoutId={`demo-step-${uid}`} className="absolute inset-0 rounded-full org-ink-bg" transition={{ duration: reduce ? 0 : 0.35, ease: [0.2, 0.7, 0.2, 1] }} />}
               <span className="relative z-10 inline-flex items-center gap-2 whitespace-nowrap">
                 {done ? <Check className="w-3.5 h-3.5" /> : <Icon className="w-3.5 h-3.5" />}
                 {s.label}
@@ -278,7 +278,7 @@ export function Table({ cols, rows }: { cols: string[]; rows: ReactNode[][] }) {
 export function Stat({ label, value, tone }: { label: string; value: ReactNode; tone?: 'accent' }) {
   return (
     <div className="min-w-0 rounded-2xl org-mist p-3 sm:p-4">
-      <div className="break-words text-[11px]r text-foreground-muted sm:tracking-widest">{label}</div>
+      <div className="break-words text-[11px] text-foreground-muted sm:tracking-widest">{label}</div>
       <div className={clsx('mt-1 break-words font-display font-black text-xl tabular-nums sm:text-2xl', tone === 'accent' ? 'ecom-accent-text' : 'text-foreground')}>{value}</div>
     </div>
   )

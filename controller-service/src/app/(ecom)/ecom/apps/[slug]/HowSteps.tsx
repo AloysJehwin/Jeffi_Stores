@@ -18,17 +18,17 @@ export default function HowSteps({ steps }: { steps: { title: string; text: stri
     <motion.div initial={reduce ? false : 'hidden'} whileInView="shown" viewport={{ once: true, amount: 0.3 }}>
       <ol className="grid grid-cols-1 gap-8 md:grid-cols-3 md:gap-6">
         {steps.map((s, i) => (
-          <li key={s.title} className="relative flex gap-4 md:flex-col md:items-center md:text-center">
+          <li key={s.title} className="relative flex gap-4 md:flex-col">
             {i < steps.length - 1 && (
               <>
                 <motion.span aria-hidden custom={i} variants={down} className={`absolute start-6 top-12 -bottom-8 w-px origin-top bg-[var(--color-border-secondary)] md:hidden ${still}`} />
-                <motion.span aria-hidden custom={i} variants={across} className={`absolute top-6 hidden h-px origin-left rtl:origin-right bg-[var(--color-border-secondary)] md:block md:start-[calc(50%+1.5rem)] md:w-[calc(100%-1.5rem)] ${still}`} />
+                <motion.span aria-hidden custom={i} variants={across} className={`absolute top-6 hidden h-px origin-left rtl:origin-right bg-[var(--color-border-secondary)] md:block md:start-12 md:w-[calc(100%-1.5rem)] ${still}`} />
               </>
             )}
-            <motion.span custom={i} variants={seal} className={`grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[var(--org-action)] text-white font-display text-lg font-black ${still}`}>
+            <motion.span custom={i} variants={seal} className={`grid h-12 w-12 shrink-0 place-items-center rounded-full org-ink-bg font-display text-lg font-black ${still}`}>
               {i + 1}
             </motion.span>
-            <motion.div custom={i} variants={seal} className={`min-w-0 break-words md:w-full md:max-w-xs ${still}`}>
+            <motion.div custom={i} variants={seal} className={`min-w-0 break-words md:w-full md:max-w-sm ${still}`}>
               <h3 className="font-display text-xl font-black text-foreground">{s.title}</h3>
               <p className="mt-1.5 text-sm sm:text-base text-foreground-secondary">{s.text}</p>
             </motion.div>

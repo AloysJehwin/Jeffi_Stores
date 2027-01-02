@@ -63,14 +63,14 @@ export default function QuotationsDemo() {
             <div className="flex h-full flex-col items-center justify-center text-center">
               <div className="relative w-40">
                 <div aria-hidden className="space-y-2 rounded-2xl bg-surface-elevated p-4 shadow-lg">
-                  <span className="block h-2.5 w-1/2 rounded-full org-accent-bg" />
+                  <span className="block h-2.5 w-1/2 rounded-full org-ink-bg" />
                   <span className="block h-1.5 rounded-full org-mist" />
                   <span className="block h-1.5 rounded-full org-mist" />
                   <span className="block h-1.5 w-3/4 rounded-full org-mist" />
                   <span className="ms-auto block h-2.5 w-1/3 rounded-full org-amber-soft" />
                 </div>
                 <Show when={beat >= 2} x={-90} y={40} className="absolute -end-5 -top-4">
-                  <span className="grid h-11 w-11 place-items-center rounded-full org-accent-bg"><Send className="h-5 w-5" /></span>
+                  <span className="grid h-11 w-11 place-items-center rounded-full org-ink-bg"><Send className="h-5 w-5" /></span>
                 </Show>
               </div>
               <h3 className="mt-4 font-display text-xl font-black text-foreground">{t('apps.demos.quotations.sendTitle')}</h3>
@@ -82,7 +82,7 @@ export default function QuotationsDemo() {
 
           {step === 'accept' && (
             <div className="grid h-full grid-cols-1 place-items-center">
-              <div className="w-full max-w-sm rounded-3xl org-mist p-6 text-center">
+              <div className="w-full max-w-sm rounded-2xl org-mist p-6 text-center">
                 <p className="text-xsst text-foreground-muted">{t('apps.demos.quotations.response')}</p>
                 <Stamp when={beat >= 1} className="mt-5">
                   <span className="block rounded-2xl border-4 border-double ecom-accent-border break-words px-6 py-2 font-display text-2xl font-black org-accent-text">{t('apps.words.accepted')}</span>
