@@ -82,6 +82,12 @@ describe('SlackButton', () => {
     expect((await screen.findByRole('link', { name: 'Connect Slack' })).getAttribute('href')).toBe('/team?tab=slack')
   })
 
+  it('names a detail page without a main heading after its card, not after the site', async () => {
+    render(<div className="admin-shell"><main><section><h2>Welcome calls</h2></section></main><SlackButton variant="bar" /></div>)
+    fireEvent.click(screen.getByRole('button', { name: 'Send to Slack' }))
+    expect(await screen.findByTitle('Welcome calls')).toBeTruthy()
+  })
+
   it('stays away from people who may not write in Team hub', () => {
     h.scopes = []
     page(<SlackButton />)

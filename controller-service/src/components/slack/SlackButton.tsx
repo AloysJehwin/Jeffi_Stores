@@ -47,10 +47,11 @@ export default function SlackButton({ title, variant = 'page' }: { title?: strin
     if (!open) {
       const shell = document.querySelector('.admin-shell main')
       const main = btn.current?.closest('[data-share-root]') ?? shell
-      const h1 = shell?.querySelector('h1')
+      // A detail page may have only its card's heading.
+      const heading = shell?.querySelector('h1') ?? shell?.querySelector('h2')
       const { pathname, search } = window.location
       setPage({
-        title: (title || (h1 && textOf(h1)) || document.title || pathname).slice(0, 300),
+        title: (title || (heading && textOf(heading)) || document.title || pathname).slice(0, 300),
         path: `${pathname}${search}`,
         details: main && !LINK_ONLY.some(p => pathname === p || pathname.startsWith(`${p}/`)) ? readPage(main) : [],
       })
