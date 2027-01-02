@@ -72,6 +72,31 @@ it('leaves a field alone that is in sight, and whoever scrolls on while typing',
   expect(area.scrollTop).toBe(400)
 })
 
+it('makes room once in a frame fixed to the screen, whose chat is as high as the frame', async () => {
+  render(
+    <>
+      <KeyboardRoom />
+      <div data-testid="frame" style={{ position: 'fixed' }}>
+        <main style={{ overflowY: 'auto' }}>
+          <textarea aria-label="Message" />
+        </main>
+      </div>
+    </>
+  )
+  const frame = screen.getByTestId('frame')
+  const area = screen.getByRole('main')
+  const field = screen.getByLabelText('Message')
+  const px = (v: string) => parseFloat(v || '0')
+  const foot = () => HIGH - px(frame.style.bottom)
+  frame.getBoundingClientRect = () => ({ top: 0, bottom: foot(), height: foot() }) as DOMRect
+  area.getBoundingClientRect = () => ({ top: 48, bottom: foot(), height: foot() - 48 }) as DOMRect
+  // The line stands 4 above the foot, closer than the gap a field is given elsewhere.
+  box(field, () => foot() - px(area.style.paddingBottom) - 40, 36)
+  field.focus()
+  await keyboard(300)
+  expect([frame.style.bottom, area.style.paddingBottom, field.getBoundingClientRect().bottom]).toEqual(['300px', '', 496])
+})
+
 it('needs no extra room where the page itself got shorter (Android)', async () => {
   const { area, field } = page(700, 2000)
   field.focus()
