@@ -54,6 +54,8 @@ for (const app of apps) {
     viewport: { width: W, height: 812 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, userAgent: UA,
     locale: 'en-IN', timezoneId: 'Asia/Kolkata', storageState: app === 'documents' ? undefined : `infra/tests/ui-output/${app.replace('-abroad', '')}-state.json`,
   })
+  // A made-up Slack workspace: the window with its channels, and nothing leaves the machine.
+  await context.route(/\/api\/controller\/team-hub\/slack(\?|$)/, r => (r.request().method() === 'GET' ? r.fulfill({ json: { status: { connected: true, team: 'Test workspace', channel: { id: 'C1', name: 'test-alerts' } }, channels: [{ id: 'C1', name: 'test-alerts', private: false }, { id: 'C2', name: 'test-team', private: true }] } }) : r.abort()))
   // The admin's first-visit tour would cover half the page.
   await context.route(/\/api\/admin\/tours(\?|$)/, r => (r.request().method() === 'GET' ? r.fulfill({ json: { progress: {}, autoStart: false } }) : r.continue()))
   const walks = (process.env.WALKS || app).split(',').filter(n => n === app || n.startsWith(`${app}-r`)).flatMap(n => JSON.parse(fs.readFileSync(path.join(here, 'walks', `${n}.json`), 'utf8'))).map(w => walksOf(JSON.stringify([w]))[0])

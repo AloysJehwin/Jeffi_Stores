@@ -1,39 +1,5 @@
 [
  {
-  "name": "slack-tab",
-  "path": "/team?tab=slack",
-  "do": [
-   {
-    "wait": 1200
-   },
-   {
-    "shot": "top"
-   },
-   {
-    "tap": "Send to Slack",
-    "maybe": true
-   },
-   {
-    "wait": 900
-   },
-   {
-    "shot": "slack"
-   }
-  ]
- },
- {
-  "name": "slack-tab-1280",
-  "path": "/team?tab=slack",
-  "do": [
-   {
-    "wait": 1200
-   },
-   {
-    "shot": "top"
-   }
-  ]
- },
- {
   "name": "execution",
   "path": "/workflows/executions/00000000-0000-4000-9000-000000000303",
   "do": [
@@ -41,14 +7,10 @@
     "wait": 1500
    },
    {
-    "shot": "top"
+    "tap": "Send to Slack"
    },
    {
-    "tap": "Send to Slack",
-    "maybe": true
-   },
-   {
-    "wait": 900
+    "wait": 1200
    },
    {
     "shot": "slack"
@@ -63,14 +25,10 @@
     "wait": 1500
    },
    {
-    "shot": "top"
+    "tap": "Send to Slack"
    },
    {
-    "tap": "Send to Slack",
-    "maybe": true
-   },
-   {
-    "wait": 900
+    "wait": 1200
    },
    {
     "shot": "slack"
@@ -86,6 +44,30 @@
    },
    {
     "shot": "chat"
+   },
+   {
+    "tap": "Conversation info"
+   },
+   {
+    "wait": 900
+   },
+   {
+    "shot": "info"
+   },
+   {
+    "to": "Delete chat content"
+   },
+   {
+    "shot": "info-end"
+   },
+   {
+    "tap": "Delete chat content"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "delete"
    }
   ]
  }

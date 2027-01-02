@@ -1,20 +1,56 @@
 [
  {
   "name": "wa-order",
-  "path": "/orders/00000000-0000-4000-9000-000000000344/view",
+  "path": "/orders/00000000-0000-4000-9000-000000000041/view",
   "do": [
    {
     "wait": 1500
    },
    {
-    "shot": "top"
+    "tap": "More actions",
+    "maybe": true
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "menu"
    },
    {
     "tap": "Text on WhatsApp",
     "maybe": true
    },
    {
-    "wait": 1200
+    "wait": 1800
+   },
+   {
+    "shot": "text"
+   }
+  ]
+ },
+ {
+  "name": "wa-order-1280",
+  "path": "/orders/00000000-0000-4000-9000-000000000041/view",
+  "do": [
+   {
+    "wait": 1500
+   },
+   {
+    "tap": "More actions",
+    "maybe": true
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "menu"
+   },
+   {
+    "tap": "Text on WhatsApp",
+    "maybe": true
+   },
+   {
+    "wait": 1800
    },
    {
     "shot": "text"
@@ -29,14 +65,21 @@
     "wait": 1500
    },
    {
-    "shot": "top"
+    "tap": "More actions",
+    "maybe": true
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "menu"
    },
    {
     "tap": "Text on WhatsApp",
     "maybe": true
    },
    {
-    "wait": 1200
+    "wait": 1800
    },
    {
     "shot": "text"
@@ -51,14 +94,21 @@
     "wait": 1500
    },
    {
-    "shot": "top"
+    "tap": "More actions",
+    "maybe": true
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "menu"
    },
    {
     "tap": "Text on WhatsApp",
     "maybe": true
    },
    {
-    "wait": 1200
+    "wait": 1800
    },
    {
     "shot": "text"
@@ -73,14 +123,50 @@
     "wait": 1500
    },
    {
-    "shot": "top"
+    "tap": "More actions",
+    "maybe": true
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "menu"
    },
    {
     "tap": "Text on WhatsApp",
     "maybe": true
    },
    {
-    "wait": 1200
+    "wait": 1800
+   },
+   {
+    "shot": "text"
+   }
+  ]
+ },
+ {
+  "name": "wa-quotation",
+  "path": "/quotations/00000000-0000-4000-9000-000000001035",
+  "do": [
+   {
+    "wait": 1500
+   },
+   {
+    "tap": "More actions",
+    "maybe": true
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "menu"
+   },
+   {
+    "tap": "Text on WhatsApp",
+    "maybe": true
+   },
+   {
+    "wait": 1800
    },
    {
     "shot": "text"
@@ -98,21 +184,22 @@
     "shot": "chat"
    },
    {
-    "tap": "Test dispatch team",
-    "maybe": true
+    "tap": "Conversation info"
    },
    {
-    "wait": 700
-   },
-   {
-    "to": "Delete chat content"
+    "wait": 900
    },
    {
     "shot": "info"
    },
    {
-    "tap": "Delete chat content",
-    "maybe": true
+    "to": "Delete chat content"
+   },
+   {
+    "shot": "info-end"
+   },
+   {
+    "tap": "Delete chat content"
    },
    {
     "wait": 500
@@ -131,6 +218,30 @@
    },
    {
     "shot": "chat"
+   },
+   {
+    "tap": "Conversation info"
+   },
+   {
+    "wait": 900
+   },
+   {
+    "shot": "info"
+   },
+   {
+    "to": "Delete chat content"
+   },
+   {
+    "shot": "info-end"
+   },
+   {
+    "tap": "Delete chat content"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "delete"
    }
   ]
  }
