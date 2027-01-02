@@ -60,6 +60,7 @@ describe('page texts from the segment layouts', () => {
     ['controls: the package types of the bulk change', Controls, 'admin.commerce.productForm.packageTypes'],
     ['mailer: its loading screen', Mailer, 'admin.marketing.messaging'],
     ['orders: the promise of a fast delivery', Orders, 'checkout.speed'],
+    ['orders: who sent a marketplace order back', Orders, 'admin.marketing.marketplace.returns.badges'],
     ['suppliers: the bar over picked products', Suppliers, 'admin.marketing.channelProducts.pick'],
   ])('%s', (_name, Layout, group) => {
     expect(node(english, group)).toBeTypeOf('object')
