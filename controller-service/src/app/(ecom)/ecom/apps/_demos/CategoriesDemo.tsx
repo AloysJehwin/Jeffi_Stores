@@ -33,7 +33,7 @@ export default function CategoriesDemo() {
                   <span className="min-w-0 text-xs font-medium text-foreground-secondary">{t('apps.demos.categories.visible')}</span>
                   <span className="flex shrink-0 items-center gap-2">
                     {beat >= 4 && <span className="text-xs font-semibold org-mint-text">{t('apps.demos.categories.yes')}</span>}
-                    <span aria-hidden className={clsx('flex h-6 w-11 rounded-full p-0.5 transition-colors duration-300', beat >= 4 ? 'org-accent-bg' : 'org-mist')}>
+                    <span aria-hidden className={clsx('flex h-6 w-11 rounded-full p-0.5 transition-colors duration-300', beat >= 4 ? 'org-ink-bg' : 'org-mist')}>
                       <span className={clsx('h-5 w-5 rounded-full bg-surface-elevated shadow transition-transform duration-300', beat >= 4 && 'translate-x-5 rtl:-translate-x-5')} />
                     </span>
                   </span>

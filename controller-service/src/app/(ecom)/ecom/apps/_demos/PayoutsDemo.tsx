@@ -89,7 +89,7 @@ export default function PayoutsDemo() {
           ))}
           <Rise show={b >= 1} delay={0.2}>
             <Week day={i => ({
-              className: i < 5 ? 'org-accent-bg' : 'org-mist',
+              className: i < 5 ? 'org-ink-bg' : 'org-mist',
               below: i < 5 ? <Banknote aria-hidden className="h-4 w-4" /> : undefined,
             })} />
           </Rise>

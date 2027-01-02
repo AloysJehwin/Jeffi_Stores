@@ -72,7 +72,7 @@ export default function SocialDemo() {
             className: i === 5 && b >= 1 ? 'org-blush ecom-accent-text' : 'bg-surface-elevated',
             below: i === 5 ? (
               <Rise show={b >= 2} y={-24} className="flex max-w-full flex-col items-center gap-1">
-                <span className="grid h-8 w-8 place-items-center rounded-lg org-accent-bg"><ImagePlus aria-hidden className="h-4 w-4" /></span>
+                <span className="grid h-8 w-8 place-items-center rounded-lg org-ink-bg"><ImagePlus aria-hidden className="h-4 w-4" /></span>
                 <span className="text-[10px] tabular-nums">19:00</span>
               </Rise>
             ) : undefined,

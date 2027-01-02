@@ -78,7 +78,7 @@ export default function CouponsDemo() {
 
           {step === 'live' && (
             <div className="mx-auto max-w-sm">
-              <Show when={beat >= 1} y={-30} className="flex items-center justify-between gap-2 rounded-2xl org-accent-bg px-4 py-3">
+              <Show when={beat >= 1} y={-30} className="flex items-center justify-between gap-2 rounded-2xl org-ink-bg px-4 py-3">
                 <span className="min-w-0 truncate text-sm font-bold" title={`${CODE} · ${off}`}>{CODE} · {off}</span>
                 <span className="inline-flex max-w-[45%] shrink-0 items-center gap-2 text-xs font-semibold"><span className="h-2 w-2 shrink-0 rounded-full" style={{ background: 'var(--org-coral)' }} /><span className="truncate">{t('apps.demos.coupons.live')}</span></span>
               </Show>

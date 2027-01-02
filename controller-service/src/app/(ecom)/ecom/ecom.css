@@ -227,6 +227,7 @@ html:has(.ecom-scope) body {
    .ecom-live-dot   a soft pulse for "live" / "running" markers
    .ecom-lift       cards that rise a little under the pointer */
 .org-accent-bg { background-color: var(--org-accent); color: #fff; }
+.org-ink-bg { background-color: var(--org-action); color: #fff; }
 .org-accent-text { color: var(--org-accent); }
 .org-blush { background-color: var(--org-blush); }
 .org-amber-soft { background-color: var(--org-amber-soft); }

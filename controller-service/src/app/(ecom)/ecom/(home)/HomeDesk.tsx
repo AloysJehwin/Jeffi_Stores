@@ -139,7 +139,7 @@ export default function HomeDesk({ facts, from, abroad, faqs }: { facts: string;
               <button type="button" onClick={() => ask({ card: o.card })} className="org-square ecom-focus group block w-full rounded-2xl text-start">
                 <span className={`relative flex items-center justify-center rounded-2xl bg-surface-elevated transition-colors group-hover:bg-[var(--org-frame)] ${o.shape}`}>
                   <Art kind={o.art} className="max-w-[15rem]" />
-                  <span aria-hidden className="absolute end-3 top-3 grid h-10 w-10 place-items-center rounded-full bg-[var(--org-action)] text-white transition-colors group-hover:bg-[var(--org-accent)] max-md:end-2 max-md:top-2 max-md:h-9 max-md:w-9">
+                  <span aria-hidden className="absolute end-3 top-3 grid h-10 w-10 place-items-center rounded-full org-ink-bg transition-colors group-hover:bg-[var(--org-accent)] max-md:end-2 max-md:top-2 max-md:h-9 max-md:w-9">
                     <Plus className="h-5 w-5" strokeWidth={1.75} />
                   </span>
                 </span>

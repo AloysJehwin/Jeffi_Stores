@@ -143,7 +143,7 @@ export const GROUP_TONE: Record<string, MedallionTone> = {
 }
 
 const TONES: Record<MedallionTone, string> = {
-  accent: 'bg-[var(--org-action)] text-white',
+  accent: 'org-ink-bg',
   amber: 'org-amber-soft org-amber-text',
   blush: 'org-blush org-accent-text',
   mint: 'org-mint org-mint-text',

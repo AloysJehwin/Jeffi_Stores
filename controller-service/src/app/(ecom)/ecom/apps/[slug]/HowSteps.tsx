@@ -25,7 +25,7 @@ export default function HowSteps({ steps }: { steps: { title: string; text: stri
                 <motion.span aria-hidden custom={i} variants={across} className={`absolute top-6 hidden h-px origin-left rtl:origin-right bg-[var(--color-border-secondary)] md:block md:start-12 md:w-[calc(100%-1.5rem)] ${still}`} />
               </>
             )}
-            <motion.span custom={i} variants={seal} className={`grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[var(--org-action)] text-white font-display text-lg font-black ${still}`}>
+            <motion.span custom={i} variants={seal} className={`grid h-12 w-12 shrink-0 place-items-center rounded-full org-ink-bg font-display text-lg font-black ${still}`}>
               {i + 1}
             </motion.span>
             <motion.div custom={i} variants={seal} className={`min-w-0 break-words md:w-full md:max-w-sm ${still}`}>

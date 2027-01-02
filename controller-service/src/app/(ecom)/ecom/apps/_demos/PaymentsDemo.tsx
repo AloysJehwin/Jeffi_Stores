@@ -33,7 +33,7 @@ export default function PaymentsDemo() {
             <p className="font-display text-xl font-black">{t('apps.demos.payments.pay', { amount: rs(2499) })}</p>
             <div className="grid grid-cols-2 gap-2">
               {methods.map((m, i) => (
-                <span key={m} className={clsx('flex min-w-0 items-center justify-center rounded-full px-2 py-2 text-center text-xs transition-colors duration-500 sm:px-3 sm:text-sm', i === 0 && b >= 1 ? 'org-accent-bg' : 'bg-surface-elevated')}>
+                <span key={m} className={clsx('flex min-w-0 items-center justify-center rounded-full px-2 py-2 text-center text-xs transition-colors duration-500 sm:px-3 sm:text-sm', i === 0 && b >= 1 ? 'org-ink-bg' : 'bg-surface-elevated')}>
                   <span className="line-clamp-2 min-w-0 break-words" title={m}>{m}</span>
                 </span>
               ))}

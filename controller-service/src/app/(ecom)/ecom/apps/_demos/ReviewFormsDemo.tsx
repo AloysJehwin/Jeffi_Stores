@@ -28,7 +28,7 @@ export default function ReviewFormsDemo() {
         <>
           <div className="flex flex-wrap gap-2">
             {kinds.map((k, i) => (
-              <span key={k.id} className={clsx('max-w-full truncate rounded-full px-4 py-2 text-sm font-semibold transition-colors duration-500', i === 0 && b >= 1 ? 'org-accent-bg' : 'bg-surface-elevated')}>{k.label}</span>
+              <span key={k.id} className={clsx('max-w-full truncate rounded-full px-4 py-2 text-sm font-semibold transition-colors duration-500', i === 0 && b >= 1 ? 'org-ink-bg' : 'bg-surface-elevated')}>{k.label}</span>
             ))}
           </div>
           <Rise show={b >= 1}><p className="text-sm text-foreground-secondary">{kinds[0].text}</p></Rise>

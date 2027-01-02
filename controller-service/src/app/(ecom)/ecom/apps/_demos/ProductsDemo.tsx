@@ -123,7 +123,7 @@ export default function ProductsDemo() {
                   <span className="absolute end-3 top-3 grid h-10 w-10 place-items-center rounded-full bg-surface-elevated">
                     <ShoppingCart className="h-4 w-4 text-foreground" />
                     <Stamp when={beat >= 3} tilt={0} className="absolute -end-1 -top-1">
-                      <span className="grid h-5 w-5 place-items-center rounded-full org-accent-bg text-[11px] font-bold">1</span>
+                      <span className="grid h-5 w-5 place-items-center rounded-full org-ink-bg text-[11px] font-bold">1</span>
                     </Stamp>
                   </span>
                 </div>

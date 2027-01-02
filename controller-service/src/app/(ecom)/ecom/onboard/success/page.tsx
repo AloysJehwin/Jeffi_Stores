@@ -119,7 +119,7 @@ export default async function OnboardSuccessPage({ searchParams }: { searchParam
         <Stagger as="ol" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {NEXT.map(({ id, icon: Icon }) => (
             <StaggerItem as="li" key={id} className="min-w-0 rounded-2xl max-md:rounded-xl bg-surface-elevated p-5 max-md:p-4">
-              <span className="grid h-10 w-10 place-items-center rounded-full bg-[var(--org-action)] text-white">
+              <span className="grid h-10 w-10 place-items-center rounded-full org-ink-bg">
                 <Icon className="h-5 w-5" />
               </span>
               <h3 className="mt-3 font-display text-lg font-black break-words text-foreground">{t(`onboard.success.next.${id}.title`)}</h3>

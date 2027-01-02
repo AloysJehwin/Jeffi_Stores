@@ -75,7 +75,7 @@ export default function DeliveryDemo() {
                 <p className="mx-auto mt-2 max-w-xs text-sm text-foreground-secondary">{t('apps.demos.delivery.createCopy')}</p>
                 <div className="mt-3 flex justify-center gap-1.5">
                   {['Delhivery', 'Shiprocket'].map((c, i) => (
-                    <span key={c} className={`rounded-full px-3 py-1 text-xs font-medium ${i === 0 ? 'org-accent-bg' : 'bg-surface-elevated text-foreground-secondary'}`}>{c}</span>
+                    <span key={c} className={`rounded-full px-3 py-1 text-xs font-medium ${i === 0 ? 'org-ink-bg' : 'bg-surface-elevated text-foreground-secondary'}`}>{c}</span>
                   ))}
                 </div>
                 <div className="mt-3"><Press icon={Truck} label={t('apps.demos.delivery.stepCreate')} done={beat >= 2} doneLabel="AWB 1349 2211 0087" /></div>

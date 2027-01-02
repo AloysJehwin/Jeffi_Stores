@@ -88,7 +88,7 @@ export default function CashSaleDemo() {
                   const Icon = m.icon
                   const chosen = i === 0 && beat >= 1
                   return (
-                    <span key={m.label} className={clsx('grid min-w-0 grid-cols-1 content-start justify-items-center gap-1 rounded-2xl px-1.5 py-3 text-xs font-semibold transition-colors duration-300', chosen ? 'org-accent-bg' : 'org-mist text-foreground')}>
+                    <span key={m.label} className={clsx('grid min-w-0 grid-cols-1 content-start justify-items-center gap-1 rounded-2xl px-1.5 py-3 text-xs font-semibold transition-colors duration-300', chosen ? 'org-ink-bg' : 'org-mist text-foreground')}>
                       <Icon className="h-6 w-6 shrink-0" />
                       <span className="max-w-full break-words" title={m.label}>{m.label}</span>
                     </span>
