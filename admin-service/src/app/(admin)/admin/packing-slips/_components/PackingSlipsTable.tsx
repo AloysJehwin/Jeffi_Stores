@@ -126,8 +126,9 @@ export default function PackingSlipsTable({ list, filtered, selected, onSelect, 
       selectAllLabel={t('packingSlips.selectAll')}
       rowAside={documents}
       actionsLabel={t('packingSlips.documents')}
-      mobile={rows => (
+      mobile={(rows, tick) => (
         <PackingSlipsMobileList
+          tick={tick}
           orders={rows}
           statusColors={statusColors}
           statusLabel={statusLabel}

@@ -20,7 +20,7 @@ import { useOrderMoney } from './order-money'
 interface Props {
   orders: any[]
   backUrl: string
-  /** Puts an order's tick box beside its card. */
+  /** Lets an order's card be held to pick it. */
   tick?: (order: any, card: React.ReactNode) => React.ReactNode
 }
 

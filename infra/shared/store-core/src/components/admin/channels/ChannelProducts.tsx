@@ -289,8 +289,6 @@ export default function ChannelProducts({ channel, tab }: { channel: ProductChan
             <ProductCard
               channel={channel}
               row={row(p)}
-              picked={selected.has(p.id)}
-              onPick={canWrite ? () => pick(flip(selected, p.id)) : undefined}
               toggle={toggle(p)}
               onSend={label ? { label, run: () => act.current.send(p), busy: busy.has(`send ${p.id}`) } : undefined}
               stock={listedStock(p)}

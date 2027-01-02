@@ -33,6 +33,8 @@ interface Props {
   setLabel: string | null
   setReady: (order: Order) => boolean
   onDownload: (order: Order, docs: DocKey[] | 'set') => void
+  /** Lets an order's card be held to pick it. */
+  tick?: (order: Order, card: React.ReactNode) => React.ReactNode
 }
 
 export default function PackingSlipsMobileList({
@@ -45,6 +47,7 @@ export default function PackingSlipsMobileList({
   setLabel,
   setReady,
   onDownload,
+  tick = (_, card) => card,
 }: Props) {
   const ap = useAp()
   const t = useTranslations('admin.commerce')
@@ -89,7 +92,7 @@ export default function PackingSlipsMobileList({
 
   return (
     <>
-      {orders.map(order => (
+      {orders.map(order => tick(order,
         <MobileListCard
           key={order.id}
           ownId={order.id}
@@ -98,18 +101,6 @@ export default function PackingSlipsMobileList({
           href={ap(`/admin/orders/${order.id}/view`)}
           name={`#${order.order_number}`}
           onTap={() => setSelected(order)}
-          // Above the card's link, and kept when the person chose the columns.
-          lead={
-            <label className="relative hit-44 flex">
-              <input
-                type="checkbox"
-                checked={selectedIds.has(order.id)}
-                onChange={() => onToggleOne(order.id)}
-                className="mt-0.5 rounded border-border-default accent-secondary-500"
-                aria-label={t('packingSlips.mobile.selectOrder', { number: order.order_number })}
-              />
-            </label>
-          }
         >
           <div className="space-y-1">
             <div className="flex items-center justify-between gap-2">

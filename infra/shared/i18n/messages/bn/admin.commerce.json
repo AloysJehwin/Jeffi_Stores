@@ -7947,7 +7947,6 @@
       "deselect": "বাল্ক বাছাই থেকে সরান",
       "select": "বাল্ক ডাউনলোডের জন্য বাছুন",
       "openOrder": "অর্ডার {number} খুলুন",
-      "selectOrder": "অর্ডার {number} বাছুন",
       "actions": "অ্যাকশন"
     },
     "docs": {

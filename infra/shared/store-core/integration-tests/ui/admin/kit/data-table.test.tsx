@@ -146,27 +146,20 @@ describe('DataTable (client mode)', () => {
     expect(screen.queryByRole('table')).toBeNull()
   })
 
-  it("puts a tick box beside its own phone cards when rows can be ticked, and none beside a list's own", () => {
+  it('lets every phone card of a selectable list be picked: its own, the list\'s own and a whole phone list\'s', () => {
     media(false)
-    const onChange = vi.fn()
-    const { unmount } = render(<DataTable rows={rows} cols={cols} rowKey={r => r.id} autoCards selectable selection={{ selected: new Set(['2']), onChange }} />)
-    const boxes = screen.getAllByRole('checkbox', { name: 'Select row' })
-    expect(boxes.map(b => (b as HTMLInputElement).checked)).toEqual([false, true, false])
-    fireEvent.click(boxes[0])
-    expect([...onChange.mock.calls[0][0]].sort()).toEqual(['1', '2'])
-    unmount()
-    render(<DataTable rows={rows} cols={cols} rowKey={r => r.id} selectable mobileCard={r => <article>{`card ${r.name}`}</article>} />)
-    expect(screen.getByText('card Alpha')).toBeInTheDocument()
+    const card = (r: (typeof rows)[number]) => <article>{`card ${r.name}`}</article>
+    for (const cards of [{ autoCards: true }, { mobileCard: card }, { mobile: (list: typeof rows, tick: (r: (typeof rows)[number], c: React.ReactNode) => React.ReactNode) => list.map(r => tick(r, card(r))) }]) {
+      const onChange = vi.fn()
+      const { unmount } = render(<DataTable rows={rows} cols={cols} rowKey={r => r.id} {...cards} selectable selection={{ selected: new Set(['2']), onChange }} />)
+      const boxes = screen.getAllByRole('checkbox', { name: 'Select row' })
+      expect(boxes.map(b => (b as HTMLInputElement).checked)).toEqual([false, true, false])
+      fireEvent.click(boxes[0])
+      expect([...onChange.mock.calls[0][0]].sort()).toEqual(['1', '2'])
+      unmount()
+    }
+    render(<DataTable rows={rows} cols={cols} rowKey={r => r.id} mobileCard={card} />)
     expect(screen.queryByRole('checkbox')).toBeNull()
-  })
-
-  it('tickCards puts a tick box beside a list\'s own phone cards too', () => {
-    media(false)
-    const onChange = vi.fn()
-    render(<DataTable rows={rows} cols={cols} rowKey={r => r.id} selectable tickCards selection={{ selected: new Set(), onChange }} mobileCard={r => <article>{`card ${r.name}`}</article>} />)
-    expect(screen.getByText('card Alpha')).toBeInTheDocument()
-    fireEvent.click(screen.getAllByRole('checkbox', { name: 'Select row' })[2])
-    expect([...onChange.mock.calls[0][0]]).toEqual(['3'])
   })
 
   // globals.css turns list cards in a card into rows with a line under all but the last.
@@ -184,7 +177,7 @@ describe('DataTable (client mode)', () => {
     const found: string[] = []
     css.root.walkDecls(/^(padding-left|margin-top)$/, d => {
       const { selector } = d.parent as postcss.Rule
-      if (selector.startsWith('[data-')) found.push(`${selector.split(' ')[0]}${selector.endsWith('>[data-list-card]') ? ' row' : ''} ${d.prop}: ${d.value}`)
+      if (selector.startsWith('[data-')) found.push(`${selector.split(' ')[0]}${selector.endsWith('>:is([data-list-card],[data-tick-card])') ? ' row' : ''} ${d.prop}: ${d.value}`)
     })
     expect(found.sort()).toEqual(['[data-card] row margin-top: 0px', '[data-flush] padding-left: 1rem'])
   })

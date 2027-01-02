@@ -9,7 +9,8 @@ import { InfiniteFooter, useReveal, useServerPages, type InfiniteControl, type L
 import { Pager, usePagedRows, EMBEDDED_PAGE_SIZE, type PagerControl } from './pager'
 import { SortArrow, SortBar, useListSort, type SortType } from './list-sort'
 import { StackedCard, flushInset, flushToolbarInset } from './stacked-card'
-import { ChosenCard, ColumnCard, TickCard, type CardHead } from './column-card'
+import { ChosenCard, ColumnCard, type CardHead } from './column-card'
+import { PickHint, TickCard } from './tick-card'
 import { useExportRows } from '@/components/admin/export/export-rows'
 import { ListBusy } from './list-busy'
 import { LoadingTable } from './skeleton'
@@ -113,9 +114,8 @@ export interface DataTableProps<T> {
   mobileCard?: (r: T) => ReactNode
   /** Without a `mobileCard`: build the card from the columns (first column heads it). */
   autoCards?: boolean
-  tickCards?: boolean // tick boxes beside a `mobileCard` too, when selectable
   /** Replace the mobile rendering entirely (an existing MobileList). A function gets the loaded rows, and `tick`, which
-   *  puts a row's tick box beside its card. */
+   *  lets a selectable row's card be held to pick it. */
   mobile?: ReactNode | ((rows: T[], tick: (r: T, card: ReactNode) => ReactNode) => ReactNode)
   loading?: boolean
   error?: string | null
@@ -330,6 +330,8 @@ export function DataTable<T>(props: DataTableProps<T>) {
         return keep.length === prev.size ? prev : new Set(keep)
       })
   }, [ownTicks, loading, loadedRows, rowKey])
+  const tick = (r: T, card: ReactNode) =>
+    selectable ? <TickCard key={rowKey(r)} on={selected.has(rowKey(r))} picking={selected.size > 0} onToggle={() => toggleRow(rowKey(r))}>{card}</TickCard> : card
   // With `all` ticked an export takes every row that matches, not only the loaded ones.
   useExportRows(props.exportKey, keys, selectable && !props.selection?.all ? [...selected] : undefined)
   const emptyProps: EmptyStateProps = typeof empty === 'string' ? { title: empty } : (empty ?? { title: t('table.empty') })
@@ -392,22 +394,11 @@ export function DataTable<T>(props: DataTableProps<T>) {
     body = (
       <>
         {(mobile || mobileCard) && wide !== true && (
-          <div className={`space-y-3 ${lg ? 'lg:hidden' : 'md:hidden'} ${bare && mobileCard && !mobile ? `${flushInset} max-md:[[data-card]_&>[data-list-card]]:!mt-0` : ''}`}>
+          <div className={`space-y-3 ${lg ? 'lg:hidden' : 'md:hidden'} ${bare && mobileCard && !mobile ? `${flushInset} max-md:[[data-card]_&>:is([data-list-card],[data-tick-card])]:!mt-0` : ''}`}>
             <SortBar cols={sortCols} sort={sortKey} dir={listSort.dir} onChange={listSort.set} count={countLine} chips={chips} busy={waiting} />
+            {selectable && <PickHint />}
             <OwnColumnLines lines={ownCols.lines} card={card}>
-              {typeof mobile === 'function'
-                ? mobile(visible, (r, c) => (selectable ? <TickCard key={rowKey(r)} on={selected.has(rowKey(r))} onToggle={() => toggleRow(rowKey(r))}>{c}</TickCard> : c))
-                : (mobile ??
-                  visible.map(r => {
-                    const k = rowKey(r)
-                    return selectable && (mobileCard === autoCard || props.tickCards) ? (
-                      <TickCard key={k} on={selected.has(k)} onToggle={() => toggleRow(k)}>
-                        <MobileCardRow r={r} render={mobileCard!} />
-                      </TickCard>
-                    ) : (
-                      <MobileCardRow key={k} r={r} render={mobileCard!} />
-                    )
-                  }))}
+              {typeof mobile === 'function' ? mobile(visible, tick) : (mobile ?? visible.map(r => tick(r, <MobileCardRow key={rowKey(r)} r={r} render={mobileCard!} />)))}
             </OwnColumnLines>
           </div>
         )}

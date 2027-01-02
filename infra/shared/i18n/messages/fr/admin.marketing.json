@@ -4981,7 +4981,6 @@
       "export": "Le prochain export dans l'onglet Annonces contient ce qui est nouveau."
     },
     "pick": {
-      "product": "Sélectionner {product}",
       "matching": "Sélectionner les {count} qui correspondent aux filtres",
       "all": "Les {count} qui correspondent aux filtres sont sélectionnés",
       "on": "Mettre en vente sur {channel}",

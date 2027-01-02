@@ -4981,7 +4981,6 @@
       "export": "The next export in the tab Listings has what is new."
     },
     "pick": {
-      "product": "Select {product}",
       "matching": "Select all {count} that match the filters",
       "all": "All {count} that match the filters are selected",
       "on": "List on {channel}",
