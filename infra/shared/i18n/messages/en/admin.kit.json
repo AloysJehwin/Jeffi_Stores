@@ -265,6 +265,7 @@
     "moreFor": "More actions: {name}"
   },
   "table": {
+    "holdToSelect": "Press and hold an entry to select it.",
     "all": "All",
     "selectRow": "Select row",
     "empty": "Nothing here yet.",

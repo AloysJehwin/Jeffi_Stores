@@ -21,6 +21,8 @@ interface Props {
   backUrl: string
   isSuperAdmin: boolean
   canWrite: boolean
+  /** Lets a product's card be held to pick it. */
+  tick?: (product: any, card: React.ReactNode) => React.ReactNode
 }
 
 export default function ProductsMobileList({
@@ -29,6 +31,7 @@ export default function ProductsMobileList({
   backUrl,
   isSuperAdmin,
   canWrite,
+  tick = (_, card) => card,
 }: Props) {
   const ap = useAp()
   const t = useTranslations('admin.commerce')
@@ -167,7 +170,8 @@ export default function ProductsMobileList({
     <div className="space-y-3">
       {products.map(raw => {
         const product = merge(raw)
-        return (
+        return tick(
+          raw,
           <MobileListCard
             key={product.id}
             ownId={product.id}

@@ -85,16 +85,3 @@ export function ChosenCard<T>({ r, cols, all, head, onClick, footer }: { r: T; c
     </div>
   )
 }
-
-/** A table's own phone card while its rows can be ticked: the box beside it. */
-export function TickCard({ on, onToggle, children }: { on: boolean; onToggle: () => void; children: ReactNode }) {
-  const t = useTranslations('admin.kit')
-  return (
-    <div className="flex items-start gap-1">
-      <label className="flex h-control w-8 shrink-0 cursor-pointer items-center justify-center">
-        <input type="checkbox" aria-label={t('table.selectRow')} checked={on} onChange={onToggle} />
-      </label>
-      <div className="min-w-0 flex-1">{children}</div>
-    </div>
-  )
-}

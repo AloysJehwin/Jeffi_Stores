@@ -7947,7 +7947,6 @@
       "deselect": "बल्क से हटाएँ",
       "select": "बल्क डाउनलोड के लिए चुनें",
       "openOrder": "ऑर्डर {number} खोलें",
-      "selectOrder": "ऑर्डर {number} चुनें",
       "actions": "कार्रवाई"
     },
     "docs": {

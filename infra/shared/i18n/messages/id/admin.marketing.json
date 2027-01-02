@@ -4981,7 +4981,6 @@
       "export": "Ekspor berikutnya di tab Daftar produk memuat yang baru."
     },
     "pick": {
-      "product": "Pilih {product}",
       "matching": "Pilih semua {count} yang sesuai dengan filter",
       "all": "Semua {count} yang sesuai dengan filter sudah dipilih",
       "on": "Tayangkan di {channel}",

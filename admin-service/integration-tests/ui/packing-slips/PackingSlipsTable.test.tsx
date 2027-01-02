@@ -140,10 +140,10 @@ describe('PackingSlipsTable', () => {
     const card = document.querySelector('[data-own-card]') as HTMLElement
     expect(card).toBeTruthy()
     expect(card.querySelector('[data-own-field="created_at"]')).toBeTruthy()
-    const tick = screen.getByRole('checkbox', { name: 'Select order ORD-1' })
+    const tick = screen.getByRole('checkbox', { name: 'Select row' })
     expect(tick).toBeChecked()
     fireEvent.click(tick)
-    expect(onToggleOne).toHaveBeenCalledWith('o1')
+    expect(onSelect).toHaveBeenLastCalledWith(new Set())
   })
 
   it("hands the export the shown columns under the export's own names", () => {

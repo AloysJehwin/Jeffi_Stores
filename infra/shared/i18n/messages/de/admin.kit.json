@@ -265,6 +265,7 @@
     "moreFor": "Weitere Aktionen: {name}"
   },
   "table": {
+    "holdToSelect": "Halten Sie einen Eintrag gedrückt, um ihn auszuwählen.",
     "all": "Alle",
     "selectRow": "Zeile auswählen",
     "empty": "Hier ist noch nichts.",

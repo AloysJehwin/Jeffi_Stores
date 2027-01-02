@@ -4981,7 +4981,6 @@
       "export": "Der nächste Export im Tab „Listings“ enthält alle Neuerungen."
     },
     "pick": {
-      "product": "{product} auswählen",
       "matching": "Alle {count} auswählen, die den Filtern entsprechen",
       "all": "Alle {count}, die den Filtern entsprechen, sind ausgewählt",
       "on": "Auf {channel} listen",

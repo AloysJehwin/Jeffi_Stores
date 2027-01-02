@@ -16,6 +16,8 @@ import Ltr from '@/components/ui/Ltr'
 interface Props {
   customers: any[]
   backUrl: string
+  /** Lets a customer's card be held to pick it. */
+  tick?: (customer: any, card: React.ReactNode) => React.ReactNode
 }
 
 function healthBarColor(score: number | null | undefined) {
@@ -39,7 +41,7 @@ const BizChip = ({ c, short }: { c: any; short?: boolean }) => {
   ) : null
 }
 
-export default function CustomersMobileList({ customers, backUrl }: Props) {
+export default function CustomersMobileList({ customers, backUrl, tick = (_, card) => card }: Props) {
   const ap = useAp()
   const t = useTranslations('admin.customers')
   const sf = useStoreFormatters()
@@ -68,7 +70,8 @@ export default function CustomersMobileList({ customers, backUrl }: Props) {
         <>
           {customers.map((customer: any) => {
             const score = customer.health_score
-            return (
+            return tick(
+              customer,
               <MobileListCard
                 key={customer.id}
                 ownId={customer.id}

@@ -159,8 +159,6 @@ export default function ShopsClient({ states }: {
           <MobilePickCard
             name={s.name}
             badge={way(s)}
-            picked={picked.has(s.id)}
-            onPick={canWrite ? () => setPicked(old => new Set(old.has(s.id) ? [...old].filter(id => id !== s.id) : [...old, s.id])) : undefined}
             onOpen={() => setShown(s)}
           >
             <span className="block">{[trade(s), shopPlace(s)].filter(Boolean).join(' · ')}</span>
