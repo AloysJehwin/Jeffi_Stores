@@ -22,8 +22,7 @@ function BulkButton<T>({ a, rows, done }: { a: BulkAction<T>; rows: T[]; done: (
         if (message && !(await confirm({ message, variant: a.danger ? 'danger' : 'default' }))) return
         setBusy(true)
         try {
-          await a.onRun(rows)
-          done()
+          if ((await a.onRun(rows)) !== false) done()
         } finally {
           setBusy(false)
         }
@@ -54,7 +53,7 @@ export function SelectionBar<T>({ actions, rows, total, clear, below }: {
       <span className="font-medium text-foreground">
         {t.rich('table.selected', { count: rows.length, total, m: c => <span className="font-normal text-foreground-muted">{c}</span> })}
       </span>
-      {actions.map(a => (
+      {actions.filter(a => !a.when || a.when(rows)).map(a => (
         <BulkButton key={a.key} a={a} rows={rows} done={clear} />
       ))}
       <button type="button" onClick={clear} className={`ms-auto text-xs text-foreground-muted hover:text-foreground ${below ? 'relative hit-44' : ''}`}>

@@ -21,6 +21,7 @@ import { regionFields } from '@/lib/filters/region'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { MARKETPLACE_SOURCES } from '@/lib/marketplace/sources'
+import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import RevenueTrendChart from '@/components/admin/RevenueTrendChart'
 import { Kpi, ListFilters, PageBody, PageHeader, PrimarySlot, SplitRow, TabActionsHost, TabLinks } from '@/components/admin/kit'
 import { LoadingChart, LoadingKpis, LoadingTable } from '@/components/admin/kit/skeleton'
@@ -89,7 +90,7 @@ async function OrdersListContent({ resolvedSearchParams }: { resolvedSearchParam
   const sort = sp(resolvedSearchParams, 'sort')
   const dir = sp(resolvedSearchParams, 'dir') as 'asc' | 'desc' | undefined
 
-  const { orders, total } = await queryOrders(normalizeQuery(ORDERS_ENTITY, resolvedSearchParams), { page, limit: PAGE_SIZE, sort, dir })
+  const [{ orders, total }, flags] = await Promise.all([queryOrders(normalizeQuery(ORDERS_ENTITY, resolvedSearchParams), { page, limit: PAGE_SIZE, sort, dir }), getFeatureFlags()])
   // Captures only serializable values: the server encrypts them into the action's reference.
   async function loadPage(p: number) {
     'use server'
@@ -110,7 +111,7 @@ async function OrdersListContent({ resolvedSearchParams }: { resolvedSearchParam
   const buildUrl = (p: number) => ap(`/admin/orders${listParams(p) ? `?${listParams(p)}` : ''}`, host)
   const currentListUrl = `/admin/orders${listParams(page) ? `?${listParams(page)}` : ''}`
 
-  return <OrdersTable orders={orders ?? []} total={total} page={page} pageSize={PAGE_SIZE} backUrl={currentListUrl} pageUrls={pageUrls(buildUrl)} loadPage={loadPage} />
+  return <OrdersTable orders={orders ?? []} total={total} page={page} pageSize={PAGE_SIZE} backUrl={currentListUrl} pageUrls={pageUrls(buildUrl)} loadPage={loadPage} checksBatches={flags.inventoryValidationEnabled} />
 }
 
 export default async function OrdersPage({ searchParams }: { searchParams: Promise<SP> }) {

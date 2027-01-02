@@ -3233,6 +3233,37 @@
     }
   },
   "orders": {
+    "group": {
+      "shipThese": "Criar os envios deles",
+      "shipDone": "{count, plural, =0 {Nenhum envio foi criado.} one {{count} envio criado.} other {{count} envios criados.}}",
+      "statusDone": "{count, plural, =0 {Nenhum pedido foi alterado.} one {{count} pedido está agora em “{status}”.} other {{count} pedidos estão agora em “{status}”.}}",
+      "notDone": "Por fazer",
+      "notReached": "Parado antes deste pedido",
+      "stop": "Parar",
+      "progress": "{done} de {count} feitos",
+      "why": {
+        "batch": "Escolha os lotes ou números de série na página do pedido",
+        "payment": "Primeiro é preciso resolver o pagamento",
+        "shipped": "Já tem um envio",
+        "status": "O estado não serve para este passo",
+        "market": "É tratado pelo seu marketplace"
+      },
+      "leftOut": "Ficam de fora",
+      "shipCount": "{count, plural, one {Criar {count} envio} other {Criar {count} envios}}",
+      "changeCount": "{count, plural, one {Alterar {count} pedido} other {Alterar {count} pedidos}}",
+      "shipNote": "Cada pedido é reservado na transportadora, um após o outro.",
+      "cancelNote": "Não é possível desfazer. Os pedidos pagos ainda precisam do reembolso, na página de cada pedido.",
+      "codNote": "O pagamento na entrega fica marcado como recebido.",
+      "mailNote": "Os clientes recebem as mesmas mensagens de quando altera um só pedido.",
+      "noNext": "Nenhum dos pedidos marcados tem aqui um passo seguinte.",
+      "newStatus": "Novo estado",
+      "option": "{status} ({count})",
+      "which": "Quais pedidos",
+      "shipTitle": "Criar envios para vários pedidos",
+      "statusTitle": "Alterar o estado de vários pedidos",
+      "createShipments": "Criar envios",
+      "changeStatus": "Alterar estado"
+    },
     "status": {
       "pending": "Pendente",
       "confirmed": "Confirmado",
