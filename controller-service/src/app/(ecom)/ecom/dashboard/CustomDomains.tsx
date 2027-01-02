@@ -55,12 +55,12 @@ function DnsRecord({ type, name, value, note }: { type: string; name: string; va
   }
   return (
     <li className="flex items-start gap-3 rounded-xl /60 bg-surface-elevated px-3 py-2.5 text-xs">
-      <span className="org-mist shrink-0 rounded-lg px-1.5 py-0.5 font-mono font-semibold text-foreground">{type}</span>
+      <span className="org-mist shrink-0 rounded-lg px-1.5 py-0.5 font-mono ecom-code font-semibold text-foreground">{type}</span>
       <dl className="grid min-w-0 flex-1 grid-cols-1 gap-x-3 gap-y-0.5 sm:grid-cols-[auto_minmax(0,1fr)]">
         <dt className="text-foreground-muted">{t('domains.records.name')}</dt>
-        <dd className="min-w-0 break-all font-mono text-foreground">{name}</dd>
+        <dd className="min-w-0 break-all font-mono ecom-code text-foreground">{name}</dd>
         <dt className="text-foreground-muted">{t('domains.records.value')}</dt>
-        <dd className="min-w-0 break-all font-mono text-foreground">
+        <dd className="min-w-0 break-all font-mono ecom-code text-foreground">
           {value}
           {note && <span className="mt-0.5 block break-words font-sans text-foreground-secondary">{note}</span>}
         </dd>

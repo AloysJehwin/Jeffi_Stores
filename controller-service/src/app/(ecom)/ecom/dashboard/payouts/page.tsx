@@ -108,7 +108,7 @@ export default async function PayoutsPage() {
                         <p className="mt-0.5 break-all text-xs text-foreground-muted">{t('payouts.col.utr')}: <span className="font-mono">{p.utr || '-'}</span></p>
                       </div>
                       <div className="ms-auto text-end">
-                        <p className="font-display text-lg font-black tabular-nums org-mint-text">{fmt(Number(p.amount))}</p>
+                        <p className="font-display text-lg font-black tabular-nums text-foreground">{fmt(Number(p.amount))}</p>
                         <p className="text-xs tabular-nums text-foreground-muted">{t('payouts.col.fees')}: {fmt(Number(p.fees))}</p>
                         {p.status && <span className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${status?.color ?? 'org-mist text-foreground-secondary'}`}>{status ? t(status.key) : p.status}</span>}
                       </div>

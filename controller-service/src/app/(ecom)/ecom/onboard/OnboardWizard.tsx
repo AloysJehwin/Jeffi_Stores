@@ -1147,7 +1147,7 @@ export default function OnboardWizard({
                           type="button"
                           aria-pressed={on}
                           onClick={() => setAddonIds(on ? addonIds.filter(x => x !== a.id) : [...addonIds, a.id])}
-                          className={`ecom-lift ecom-focus relative flex min-w-0 flex-col justify-start rounded-2xl border p-5 text-start max-md:rounded-xl ${on ? 'border-[var(--sel-bg)] bg-[var(--org-frame)] shadow-[0_0_0_1px_var(--sel-bg)]' : 'border-transparent bg-surface'}`}
+                          className={`ecom-lift ecom-focus relative flex min-w-0 flex-col justify-start rounded-2xl border p-5 text-start max-md:rounded-xl ${on ? 'border-[var(--sel-bg)] bg-[var(--org-frame)] shadow-[0_0_0_1px_var(--sel-bg)]' : 'ecom-choice border-transparent'}`}
                         >
                           <span className="block break-words pe-8 text-sm font-semibold text-foreground">{ADDON_INFO[a.id].name}</span>
                           {/* i18n-keys: controller.ecom.onboard.wizard.addon.* */}
@@ -1641,7 +1641,7 @@ export default function OnboardWizard({
             </Card>
           )}
 
-          {key === 'site' && siteBack && <p className={`${noteCls} org-blush text-foreground`}>{t('onboard.wizard.restore.siteBack')}</p>}
+          {key === 'site' && siteBack && <p className={`${noteCls} bg-surface-elevated text-foreground`}>{t('onboard.wizard.restore.siteBack')}</p>}
           {key === 'site' && !siteBack && (
             <SiteStudio
               mode={siteMode}

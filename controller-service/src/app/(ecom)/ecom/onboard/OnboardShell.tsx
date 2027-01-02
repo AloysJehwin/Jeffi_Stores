@@ -190,8 +190,7 @@ export default function OnboardShell({
         </div>
       }
     >
-      {/* Chosen cards and chips are orchid throughout onboarding; `contents` adds no box. */}
-      <div className="contents [--sel-bg:var(--org-accent)] [--sel-fg:#fff]">{children}</div>
+      {children}
     </ConsoleFrame>
   )
 }

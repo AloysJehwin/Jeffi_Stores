@@ -38,7 +38,7 @@ export default async function AppsIndexPage() {
               {counts.map(c => (
                 <div key={c.label} className="flex min-w-0 flex-col-reverse break-words">
                   <dt className="text-sm text-foreground-secondary">{c.label}</dt>
-                  <dd className="font-display font-black text-4xl sm:text-5xl org-accent-text"><CountUp value={c.value} /></dd>
+                  <dd className="font-display font-black text-4xl sm:text-5xl text-foreground"><CountUp value={c.value} /></dd>
                 </div>
               ))}
             </dl>

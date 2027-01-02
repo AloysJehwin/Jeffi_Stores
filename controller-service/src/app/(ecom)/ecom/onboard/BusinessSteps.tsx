@@ -387,7 +387,7 @@ export function GstStep({ value: k, onChange, renderDoc }: StepProps) {
         </Rise>
       )}
 
-      <div className={`${noteCls} org-blush`}>
+      <div className={`${noteCls} bg-surface-elevated`}>
         {t('onboard.business.reviewNote', { reviewTime: t('shared.reviewTime') })}
       </div>
     </div>

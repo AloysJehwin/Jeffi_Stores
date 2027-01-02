@@ -384,7 +384,7 @@ export default function SiteStudio({
         <div ref={studio} className="scroll-mt-20">
         <Card className="max-sm:px-4">
           {aiDown && !showGallery && (
-            <p role="status" className={`${noteCls} org-blush mb-5 flex items-center gap-2 text-foreground`}>
+            <p role="status" className={`${noteCls} bg-surface-elevated mb-5 flex items-center gap-2 text-foreground`}>
               <CloudOff className="h-4 w-4 shrink-0 org-ink-soft" aria-hidden /> {paidWaits ? t('studio.site.paidAiOut') : t('studio.site.aiChangesDown')}
             </p>
           )}

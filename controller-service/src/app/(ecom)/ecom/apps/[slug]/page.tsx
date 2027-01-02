@@ -83,7 +83,7 @@ export default async function AppDetailPage({ params }: { params: Promise<{ slug
               <Medallion name={app.icon} size="lg" tone={GROUP_TONE[app.group] === 'amber' ? 'amber' : 'accent'} />
               <Eyebrow className="mt-6">{group}</Eyebrow>
               <Display as="h1" className="mt-2 text-[2.5rem] sm:text-6xl">{name}</Display>
-              <p className="mt-4 break-words font-display text-xl sm:text-2xl font-bold leading-snug org-accent-text">{t(`apps.items.${key}.headline`)}</p>
+              <p className="mt-4 break-words font-display text-xl sm:text-2xl font-medium leading-snug text-foreground">{t(`apps.items.${key}.headline`)}</p>
               <p className="mt-3 break-words text-base sm:text-lg text-foreground-secondary">{t(`apps.items.${key}.blurb`)}</p>
               {planNote && (
                 <p className="mt-4 inline-flex max-w-full items-center gap-2 rounded-full org-mint px-4 py-1.5 text-sm font-semibold org-mint-text max-sm:rounded-2xl">

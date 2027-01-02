@@ -210,7 +210,7 @@ export default function ComputeClient({
                 {total != null && (
                   <div aria-live="polite" className="min-w-0">
                     <p className={label}>{t('compute.live.title')}</p>
-                    <p className="org-accent-text mt-2 font-display text-3xl font-black tabular-nums [overflow-wrap:anywhere] min-[400px]:text-4xl">{ownTotal != null ? <bdi>{inOwn(ownTotal)}</bdi> : <CountUp value={total} format="inr" duration={0.6} />}</p>
+                    <p className="mt-2 font-display text-3xl text-foreground font-black tabular-nums [overflow-wrap:anywhere] min-[400px]:text-4xl">{ownTotal != null ? <bdi>{inOwn(ownTotal)}</bdi> : <CountUp value={total} format="inr" duration={0.6} />}</p>
                     <p className="text-xs text-foreground-muted">
                       {india ? t('compute.live.perMonth') : t('compute.live.perMonthAbroad')}
                       {interval === 'yearly' && ` · ${t('compute.live.yearly', { price: ownTotal != null ? inOwn((Math.round(ownTotal * unit) * yearlyMonths) / unit) : inr(total * yearlyMonths) })}`}

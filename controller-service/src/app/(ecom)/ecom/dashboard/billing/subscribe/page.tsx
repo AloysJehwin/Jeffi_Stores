@@ -112,7 +112,7 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
               t.rich('billing.subscribe.walletUsage', { b: strong }),
             ].filter(Boolean).map((step, i) => (
               <Rise as="li" key={i} i={i} className="flex gap-3">
-                <span aria-hidden className="org-blush org-accent-text flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums">{i + 1}</span>
+                <span aria-hidden className="org-ink-bg flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums">{i + 1}</span>
                 <span className="min-w-0 flex-1">{step}</span>
               </Rise>
             ))}

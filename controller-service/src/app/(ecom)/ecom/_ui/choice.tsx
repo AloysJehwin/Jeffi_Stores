@@ -10,7 +10,7 @@ export const focusRing = 'ecom-focus'
 export const fieldCls = 'ecom-field border-border-default'
 export const currentRowCls = 'ecom-current'
 export const choiceCardCls = (on: boolean, radius = 'rounded-2xl') =>
-  `org-square relative ${radius} border text-start transition-colors ${focusRing} ${on ? 'border-[var(--sel-bg)] bg-[var(--org-frame)] shadow-[0_0_0_1px_var(--sel-bg)]' : 'border-transparent bg-surface-elevated hover:bg-[var(--org-frame)]'}`
+  `org-square relative ${radius} border text-start transition-colors ${focusRing} ${on ? 'border-[var(--sel-bg)] bg-[var(--org-frame)] shadow-[0_0_0_1px_var(--sel-bg)]' : 'ecom-choice border-transparent'}`
 
 export function SelectedMark({ className = '' }: { className?: string }) {
   return (
