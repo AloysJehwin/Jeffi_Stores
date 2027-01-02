@@ -78,9 +78,10 @@ export default function OnboardShell({
   const at = Math.min(current, total - 1)
   const grow = reduce ? { duration: 0 } : { duration: 0.6, ease: EASE }
 
-  const rail = (close: () => void) => (
+  const rail = (close: () => void, drawer = false) => (
     <div className="flex flex-col h-full">
-      <ConsoleBrand />
+      {/* Beside the page the site's top bar has the brand; the drawer covers that bar. */}
+      {drawer && <ConsoleBrand />}
 
       {/* Sits where the dashboard's store switcher does. */}
       <div className="relative mb-6 flex items-center gap-3 overflow-hidden rounded-xl border border-border-default bg-surface-elevated px-3 py-2.5">
@@ -90,7 +91,7 @@ export default function OnboardShell({
         </span>
         <span className="flex-1 min-w-0">
           <span className="block truncate text-sm font-semibold text-foreground" title={heading}>{heading}</span>
-          {subheading && <span className="block truncate text-[11px] text-foreground-muted" title={subheading}>{subheading}</span>}
+          {subheading && subheading !== heading && <span className="block truncate text-[11px] text-foreground-muted" title={subheading}>{subheading}</span>}
         </span>
       </div>
 
@@ -170,6 +171,7 @@ export default function OnboardShell({
 
   return (
     <ConsoleFrame
+      underBar
       rail={rail}
       title={current >= total ? heading : steps[at].label}
       trailing={
