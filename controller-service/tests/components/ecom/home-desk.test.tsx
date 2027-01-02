@@ -18,8 +18,8 @@ import DemoGate from '@controller/app/(ecom)/ecom/(home)/DemoGate'
 import HomeDesk from '@controller/app/(ecom)/ecom/(home)/HomeDesk'
 
 const FAQS = [{ q: 'Which payment methods are supported?', a: 'Cards, UPI and Cash on Delivery.' }]
-const page = (signedIn: boolean) => (
-  <AskProvider signedIn={signedIn}>
+const page = (signedIn: boolean, demoOpen = signedIn) => (
+  <AskProvider signedIn={signedIn} demoOpen={demoOpen}>
     <HomeDesk facts="Plans from ₹499/mo" from="₹499/mo" abroad={false} faqs={FAQS} />
     <section id="demo-stage">
       <DemoGate>
@@ -85,6 +85,18 @@ describe('a visitor', () => {
     render(page(false))
     type('   ')
     expect(screen.queryByTestId('sign-in')).toBeNull()
+  })
+
+  it('who came by a link of ours clicks through the demo, and signs in for the rest', () => {
+    render(page(false, true))
+    expect(screen.queryByText('Sign in to try the demo')).toBeNull()
+    expect(screen.getByText('the demo').closest('[inert]')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /^One order, all the way/ }))
+    type('show me the demo')
+    expect(scroll).toHaveBeenCalledTimes(2)
+    expect(screen.queryByTestId('sign-in')).toBeNull()
+    type('Handmade sarees')
+    expect(screen.getByTestId('sign-in')).toBeTruthy()
   })
 
   it('has the question answered on the page once signed in', () => {
