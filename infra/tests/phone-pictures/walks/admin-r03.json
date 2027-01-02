@@ -7,7 +7,7 @@
     "wait": 1800
    },
    {
-    "to": "Names of downloaded files"
+    "to": "File name: All documents"
    },
    {
     "wait": 400
@@ -16,7 +16,7 @@
     "shot": "card"
    },
    {
-    "to": "Lists and reports"
+    "to": "File name: Lists and reports"
    },
    {
     "shot": "card-end"
@@ -49,7 +49,7 @@
     "wait": 1800
    },
    {
-    "to": "Names of downloaded files"
+    "to": "File name: All documents"
    },
    {
     "tap": "File name: All documents"
@@ -70,7 +70,7 @@
     "wait": 1800
    },
    {
-    "to": "Names of downloaded files"
+    "to": "File name: All documents"
    },
    {
     "wait": 400
@@ -79,7 +79,7 @@
     "shot": "card"
    },
    {
-    "to": "Lists and reports"
+    "to": "File name: Lists and reports"
    },
    {
     "shot": "card-end"
@@ -112,7 +112,7 @@
     "wait": 1800
    },
    {
-    "to": "Names of downloaded files"
+    "to": "File name: All documents"
    },
    {
     "tap": "File name: All documents"
