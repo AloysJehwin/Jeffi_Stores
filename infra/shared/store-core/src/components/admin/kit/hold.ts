@@ -30,19 +30,19 @@ export function useHold(find: (area: HTMLElement, target: EventTarget | null) =>
     if (!p) return
     cancel()
     // The finger is still down: neither the click its lifting makes nor the browser's own menu belongs to anybody,
-    // least of all to a pop-up's backdrop.
+    // least of all to a pop-up's backdrop. On the window: React listens on the document, and was there first.
     const swallow = (e: Event) => {
       e.preventDefault()
       e.stopPropagation()
     }
-    document.addEventListener('click', swallow, true)
-    document.addEventListener('contextmenu', swallow, true)
+    window.addEventListener('click', swallow, true)
+    window.addEventListener('contextmenu', swallow, true)
     const lifted = () => {
       document.removeEventListener('pointerup', lifted, true)
       document.removeEventListener('pointercancel', lifted, true)
       setTimeout(() => {
-        document.removeEventListener('click', swallow, true)
-        document.removeEventListener('contextmenu', swallow, true)
+        window.removeEventListener('click', swallow, true)
+        window.removeEventListener('contextmenu', swallow, true)
       }, 350)
     }
     document.addEventListener('pointerup', lifted, true)

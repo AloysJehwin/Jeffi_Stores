@@ -59,6 +59,17 @@ describe('TickCard', () => {
     expect(opened).toHaveBeenLastCalledWith('Bolt')
   })
 
+  it('keeps the click of the lifting finger from listeners on the document too: there React listens on our pages', () => {
+    const heard = vi.fn()
+    document.addEventListener('click', heard, true)
+    render(<List />)
+    hold(card('Anvil'))
+    expect(heard).not.toHaveBeenCalled()
+    fireEvent.click(card('Bolt'))
+    expect(heard).toHaveBeenCalledTimes(1)
+    document.removeEventListener('click', heard, true)
+  })
+
   it('takes neither a scroll nor a short press for a hold, nor a press in a field', () => {
     render(<List />)
     press(card('Anvil'))
