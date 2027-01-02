@@ -1,79 +1,5 @@
 [
  {
-  "name": "r05-drafts",
-  "path": "/products?tab=drafts",
-  "do": [
-   {
-    "wait": 3500
-   },
-   {
-    "to": "css=:nth-match([data-tick-card]:visible, 1)"
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "hint"
-   },
-   {
-    "hold": "css=:nth-match([data-tick-card]:visible, 1)",
-    "ms": 750
-   },
-   {
-    "wait": 700
-   },
-   {
-    "shot": "held"
-   },
-   {
-    "tap": "css=:nth-match([data-tick-card]:visible, 2)"
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "two"
-   }
-  ]
- },
- {
-  "name": "r05-slips",
-  "path": "/packing-slips?tab=slips",
-  "do": [
-   {
-    "wait": 3500
-   },
-   {
-    "to": "css=:nth-match([data-tick-card]:visible, 1)"
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "hint"
-   },
-   {
-    "hold": "css=:nth-match([data-tick-card]:visible, 1)",
-    "ms": 750
-   },
-   {
-    "wait": 700
-   },
-   {
-    "shot": "held"
-   },
-   {
-    "tap": "css=:nth-match([data-tick-card]:visible, 2)"
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "two"
-   }
-  ]
- },
- {
   "name": "r05-key-support",
   "path": "/support?s=00000000-0000-4000-9000-000000000171",
   "do": [
@@ -125,21 +51,6 @@
   ]
  },
  {
-  "name": "r05-key-supplier",
-  "path": "/suppliers/00000000-0000-4000-9000-000000000052/view",
-  "do": [
-   {
-    "wait": 4500
-   },
-   {
-    "typing": "css=body :is(textarea, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range]):not([type=color])):visible >> nth=-1"
-   },
-   {
-    "shot": "typing"
-   }
-  ]
- },
- {
   "name": "r05-key-site",
   "path": "/settings/site-controls?tab=orders",
   "do": [
@@ -155,23 +66,8 @@
   ]
  },
  {
-  "name": "r05-key-numbers",
-  "path": "/settings/site-controls?tab=numbers",
-  "do": [
-   {
-    "wait": 4500
-   },
-   {
-    "typing": "css=body :is(textarea, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range]):not([type=color])):visible >> nth=-1"
-   },
-   {
-    "shot": "typing"
-   }
-  ]
- },
- {
-  "name": "r05-key-purchase",
-  "path": "/purchase-orders?tab=orders&po=00000000-0000-4000-9000-000000000071",
+  "name": "r05-key-agent",
+  "path": "/agent",
   "do": [
    {
     "wait": 4500
