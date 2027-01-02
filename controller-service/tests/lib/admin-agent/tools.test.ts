@@ -836,6 +836,12 @@ describe('admin-agent/tools', () => {
       expect(mockPgClient.release).toHaveBeenCalled()
     })
 
+    it('caps the rows without breaking a statement that has its own LIMIT', async () => {
+      mockPgClient.query.mockReset().mockResolvedValue({ rows: [], rowCount: 0, fields: [] })
+      await tool().handler({ sql: 'SELECT id FROM orders ORDER BY created_at DESC LIMIT 5;' })
+      expect(mockPgClient.query.mock.calls[2][0]).toBe('SELECT * FROM (SELECT id FROM orders ORDER BY created_at DESC LIMIT 5\n) AS q LIMIT 100')
+    })
+
     it('rejects SQL with embedded semicolons', async () => {
       await expect(tool().handler({ sql: 'SELECT 1; SELECT 2' })).rejects.toThrow()
     })

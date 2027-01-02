@@ -164,7 +164,7 @@ export default function HomeDesk({ facts, from, abroad, faqs }: { facts: string;
                   autoComplete="organization"
                   placeholder={t('site.home.v3.start.placeholder')}
                   dir="auto"
-                  className="ecom-field h-11 min-w-0 flex-[1_1_12rem] rounded-full bg-surface px-4 text-[16px] text-foreground placeholder:text-foreground-muted max-md:h-control"
+                  className="ecom-field h-11 min-w-0 flex-[1_1_12rem] text-ellipsis rounded-full bg-surface px-4 text-[16px] text-foreground placeholder:text-foreground-muted max-md:h-control md:px-3 md:text-sm"
                 />
                 <button type="submit" className="ecom-accent-bg ecom-focus inline-flex h-11 items-center justify-center rounded-full px-5 text-sm font-semibold max-md:h-control">
                   {t('site.home.v4.preview.button')}

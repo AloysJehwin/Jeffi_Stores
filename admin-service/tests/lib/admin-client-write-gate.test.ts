@@ -51,7 +51,7 @@ const ALLOWED_WITHOUT_CLIENT_GATE = new Set([
   'admin-service/src/app/(admin)/admin/tasks/_components/settings/NotificationSettings.tsx',
   'admin-service/src/app/(admin)/admin/tasks/_components/issue/WatchersReminders.tsx',
   // An enquiry's answer by WhatsApp or mail and its reminder: EnquiryAsk and EnquiryWork open them only with
-  // useCanWrite('whatsapp' | 'mailer' | 'tasks') beside enquiries; TextOnWhatsAppButton gates the first on an order.
+  // useCanWrite('customers' | 'mailer' | 'tasks') beside enquiries; TextOnWhatsAppButton gates the first on a record.
   'infra/shared/store-core/src/components/admin/whatsapp/WhatsAppTextDialog.tsx',
   'admin-service/src/app/(admin)/admin/enquiries/[id]/_components/MailBuyerDialog.tsx',
   'admin-service/src/app/(admin)/admin/enquiries/[id]/_components/RemindDialog.tsx',

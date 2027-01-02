@@ -10,6 +10,7 @@ import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ap } from '@/lib/shared/admin-path'
 import ShareMenu from '@/components/admin/share/ShareMenu'
+import TextOnWhatsAppButton from '@/components/admin/whatsapp/TextOnWhatsAppButton'
 import { Tabs } from '@/components/admin/kit/core'
 import { DetailHeader } from '@/components/admin/kit/actions'
 import { Card, Field, Fields, PageBody } from '@/components/admin/kit/layout'
@@ -217,6 +218,7 @@ export default function SupplierDetailClient({
         actions={
           <>
             <ShareMenu record={{ kind: 'supplier', id: s.id }} title={s.name} />
+            {s.phone && <TextOnWhatsAppButton kind="supplier" id={s.id} />}
             {canInventoryWrite && startDraftAction ? (
               <form action={startDraftAction}>
                 <button

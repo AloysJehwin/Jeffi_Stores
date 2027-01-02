@@ -13,6 +13,7 @@ import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { storeFile } from '@/lib/drive/files'
 import { supportFolder } from '@/lib/drive/folders'
 import { closeSession, createSession, openContactSession, openSessionFor, updateSession, type SessionRow } from '@/lib/support/sessions'
+import { openWhatsAppChat } from '@/lib/support/inbox/chat'
 import { messageIdByProviderSid, postMessage, setReactions, type AttachmentInput } from '@/lib/support/messages'
 import { updateWaChat } from '@/lib/whatsapp/chats'
 import { settleCustomerLang } from '@/lib/support/translate'
@@ -247,17 +248,19 @@ async function reopen(s: SessionRow): Promise<SessionRow> {
   return (await queryOne<SessionRow>(`SELECT * FROM support_sessions WHERE id = $1`, [s.id]).catch(() => null)) ?? { ...s, status: 'open' }
 }
 
-/** The customer's open chat on a store's own number (else their latest one, reopened), or a new one that staff answer (handler human). */
+/** The contact's chat on the WhatsApp page: their open one, else their latest one reopened. */
+async function pageSession(userId: string | null, last10: string): Promise<SessionRow | null> {
+  if (!last10) return null
+  const open = await openWhatsAppChat(last10, userId, true)
+  if (open) return open
+  const prev = await latestMetaSession(userId, last10)
+  return prev ? reopen(prev) : null
+}
+
+/** The customer's chat on a store's own number, or a new one that staff answer (handler human). */
 async function metaSession(p: { userId: string | null; last10: string; phone: string; name?: string | null }): Promise<{ session: SessionRow; created: boolean }> {
-  let found = p.userId ? await openSessionFor(p.userId) : p.last10 ? await openContactSession(p.last10) : null
-  if (!found) {
-    const prev = await latestMetaSession(p.userId, p.last10)
-    if (prev) found = await reopen(prev)
-  }
-  if (found) {
-    const session = found.wa_provider === 'meta' ? found : (await updateSession(found.id, { wa_provider: 'meta' })) ?? found
-    return { session, created: false }
-  }
+  const found = await pageSession(p.userId, p.last10)
+  if (found) return { session: found, created: false }
   const session = await createSession({ userId: p.userId, channel: 'whatsapp', handler: 'human', contactPhone: p.phone, contactName: p.name?.slice(0, 120) || null, waAudience: 'customer', waProvider: 'meta' })
   return { session, created: true }
 }
@@ -291,10 +294,13 @@ export async function handleInboundWhatsApp(m: InboundWhatsApp): Promise<{ sessi
     userId,
   })
 
+  // The store's own linked number is the WhatsApp page's alone: its chats stay there, and STOP is a message to staff,
+  // not an opt-out of what the admin sends.
+  const page = m.provider === 'meta'
   const cmd = m.text.trim().toUpperCase()
   // "Cancel" from someone with orders or an open question means their order, not our messages.
-  const cancelIsStop = cmd === 'CANCEL' && !(await hasOrdersOrQuestions(userId, last10))
-  if (!m.media.length && (STOP_CMDS.has(cmd) || START_CMDS.has(cmd) || cancelIsStop)) {
+  const cancelIsStop = !page && cmd === 'CANCEL' && !(await hasOrdersOrQuestions(userId, last10))
+  if (!page && !m.media.length && (STOP_CMDS.has(cmd) || START_CMDS.has(cmd) || cancelIsStop)) {
     const stop = STOP_CMDS.has(cmd) || cancelIsStop
     if (userId) {
       await query(
@@ -319,29 +325,24 @@ export async function handleInboundWhatsApp(m: InboundWhatsApp): Promise<{ sessi
 
   // Replies go out from the number they last wrote to.
   const audience = m.audience ?? 'customer'
-  let session = userId ? await openSessionFor(userId) : last10 ? await openContactSession(last10) : null
-  if (!session && m.provider === 'meta') {
-    const prev = await latestMetaSession(userId, last10)
-    if (prev) session = await reopen(prev)
-  }
+  let session = page ? await pageSession(userId, last10) : userId ? await openSessionFor(userId) : last10 ? await openContactSession(last10) : null
   const isNew = !session
   if (!session) {
     session = await createSession({
       userId,
       channel: 'whatsapp',
       // A store's own number: staff answer, the AI only suggests (lib/support/wa-ai).
-      handler: m.provider === 'meta' ? 'human' : undefined,
+      handler: page ? 'human' : undefined,
       contactPhone: customerNumber,
       contactName: m.profileName?.slice(0, 120) || null,
       waAudience: audience,
-      waProvider: m.provider === 'meta' ? 'meta' : null,
+      waProvider: page ? 'meta' : null,
     })
     if (userId) logActivity({ userId, kind: 'support_session_started', referenceId: session.id, referenceType: 'support_sessions', summary: 'Started a support chat on WhatsApp' }).catch(() => {})
   } else {
     const set: Record<string, unknown> = {}
     if (!session.contact_phone) set.contact_phone = customerNumber
     if ((session.wa_audience ?? 'customer') !== audience) set.wa_audience = audience
-    if (m.provider === 'meta' && session.wa_provider !== 'meta') set.wa_provider = 'meta'
     if (Object.keys(set).length) session = (await updateSession(session.id, set)) ?? session
   }
 

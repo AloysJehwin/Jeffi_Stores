@@ -1,8 +1,7 @@
 import 'server-only'
-import { query, queryMany } from '@/lib/shared/db'
+import { queryMany } from '@/lib/shared/db'
 import { hasScope, isPlatformAdmin } from '@/lib/auth/scopes'
 import { messagingTenant, serviceToken } from '@/lib/messaging/library'
-import { STORE_WHATSAPP_KEY } from '@/lib/catalog/store-socials'
 import type { WhatsAppConnection } from '@/lib/support/inbox-types'
 import {
   MetaGraphError, REDIRECT_MISMATCH, debugToken, exchangeSignupCode, getBusinessProfile, getPhoneNumber, listPhoneNumbers, metaWhatsAppEnv, registerNumber, startAppSync,
@@ -196,12 +195,6 @@ export async function connectWhatsApp(i: ConnectInput): Promise<WhatsAppConnecti
         ...(renew ? { sync_contacts: old!.sync_contacts ?? null, sync_history: old!.sync_history ?? null } : {}),
       },
     })
-
-    await query(
-      `INSERT INTO site_settings (key, value, updated_at) VALUES ($1, $2, NOW())
-       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW() WHERE COALESCE(site_settings.value, '') = ''`,
-      [STORE_WHATSAPP_KEY, display]
-    ).catch(() => {})
 
     if (i.mode === 'coexistence' && !renew) {
       const sync: Record<string, string> = {}

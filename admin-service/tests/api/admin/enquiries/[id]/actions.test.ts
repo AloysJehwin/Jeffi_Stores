@@ -26,7 +26,7 @@ import { QuoteDraftError } from '@/lib/support/wa-ai/quote-draft'
 import { InboxError } from '@/lib/support/inbox/errors'
 
 const ID = '6f1d2c3b-0000-4000-8000-000000000001'
-const ALL = ['enquiries:write', 'quotations:write', 'whatsapp:write', 'mailer:write', 'tasks:write']
+const ALL = ['enquiries:write', 'quotations:write', 'customers:read', 'customers:write', 'mailer:write', 'tasks:write']
 const as = (scopes: string[]) => m.requireAdminScope.mockResolvedValue({ adminId: 'a1', role: 'moderator', scopes })
 const ctx = (id = ID) => ({ params: Promise.resolve({ id }) })
 const req = (body?: unknown) => new NextRequest('https://admin.jeffistores.in/api/admin/enquiries/x/y', { method: body === undefined ? 'GET' : 'POST', body: body === undefined ? undefined : JSON.stringify(body) })

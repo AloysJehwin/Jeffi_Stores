@@ -12,6 +12,7 @@ import { Card } from '@/components/admin/kit/layout'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import IconButton from '@/components/ui/IconButton'
+import SlackButton from '@controller/components/slack/SlackButton'
 import Popover from '@/components/ui/Popover'
 import { OPEN_RUN_STATUSES, type WorkflowRunLogRow } from '@controller/lib/outreach/workflows/types'
 import { maskPhone, withPhone } from '@controller/app/(controller)/controller/workflows/shared'
@@ -201,6 +202,7 @@ export default function RunPage({ runId }: { runId: string }) {
           }
           actions={
             <>
+              <SlackButton title={`${d.workflow?.name ?? tr('run')}: ${rt.status(run.status)}`} />
               <IconButton icon={RefreshCw} label={tp('refresh')} onClick={load} />
               {(notice?.kind === 'held' || notice?.kind === 'paused') && <IconButton icon={Play} label={tp('notice.tryNow')} busy={trying} onClick={tryNow} />}
               <IconButton icon={RotateCcw} label={tp('rerun')} onClick={() => rerun({})} />

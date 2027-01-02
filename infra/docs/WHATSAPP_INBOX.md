@@ -93,9 +93,9 @@ messaging-service. Locally they go in each service's `.env.local.overrides`.
    - **Keep the WhatsApp Business app** on the number (coexistence): scan the QR in the app. Contacts and up to six
      months of chat history are imported; messages sent from the phone show as "WhatsApp app".
    - **A number not on WhatsApp**: verify it by OTP in the popup, then set a 6-digit two-step PIN.
-2. Jeffi subscribes to the number's webhooks, saves it as the store's customer WhatsApp number (replacing a number
-   Jeffi assigned, after a warning), shows "Chat on WhatsApp" on the storefront support page, invoices and quotations,
-   and submits the utility templates to the store's own WABA for Meta approval.
+2. Jeffi subscribes to the number's webhooks and submits the utility templates to the store's own WABA for Meta
+   approval. Nothing else changes: the store's public WhatsApp number (Site controls) and the number the admin sends
+   from stay as they were.
 3. The page becomes the chat client. The header shows the business photo, name, number and quality; its settings drawer
    has unlink, template resubmit, profile refresh and the AI settings.
 
@@ -122,7 +122,26 @@ messaging-service. Locally they go in each service's `.env.local.overrides`.
 - **Reminders** per chat (1 h / 3 h / tomorrow 10:00 / custom): a bell notification to the assigned staff member.
 - **Info pane:** the contact, labels, assignment, reminder, the customer's orders, quotations, invoices, payments and
   dues with one-click actions (convert an accepted quotation, payment link, UPI QR, documents), notes, AI history.
-- Read-only members see chats but get no composer or actions. Support shows "Open in WhatsApp" for these chats.
+- Read-only members see chats but get no composer or actions.
+
+### The page stands alone
+
+The linked number belongs to this page only. Everything else in the admin (Support, campaigns, order messages, the
+WhatsApp assistant, "Text on WhatsApp" and "Send on WhatsApp") uses the admin's own number (Settings › Numbers,
+audience `customer`), and its chats are in Support.
+
+- A message that comes in on the linked number opens or continues a chat of this page (`wa_provider = 'meta'`); one on
+  the admin's number never does, whoever wrote it. `NOT_WA_PAGE` (`lib/support/sessions.ts`) keeps every other lookup
+  away from these chats.
+- STOP and START on the linked number are plain messages to the staff; they change no opt-out.
+- An answer on one side never settles a question asked on the other (`askedOnSide`, `lib/replies/context.ts`).
+- The page may read the store's records (orders, quotations, customers, labels, translation) to help the staff answer.
+
+"Text on WhatsApp" is on the pages of orders, invoices, quotations, purchase orders, quote requests, subscriptions,
+customers, business customers, suppliers and enquiries: `GET/POST /api/admin/support/text/[kind]/[id]`
+(`lib/support/text/`), which needs `customers:read` / `customers:write` and the record's own read scope. Outside the
+24-hour window it offers the templates that fit the record (`TEXT_TEMPLATES`: `chat/order`, `chat/invoice`,
+`chat/quotation`, `chat/purchase_order`, `chat/supplier`, `chat/start`, `chat/followup`).
 
 ### In-chat actions (staff-driven)
 
@@ -178,7 +197,7 @@ Base `/api/admin/whatsapp` (`whatsapp:read`; writes `whatsapp:write`; a chat rou
 | `POST chats/:id/sell`, `GET chats/:id/sell/order`, `GET/POST chats/:id/documents` | sell from the chat (preview, create, cash, QR-first), one order's action details, receipts / packing slips / e-invoice / e-way bill / POs |
 | `GET/POST chats/:id/statement`, `POST chats/:id/coupon`, `GET chats/:id/rewards` | dues view and statement, personal coupon, loyalty / referral / game links |
 | `POST chats/:id/interactive` | reply buttons or a list message |
-| `GET agents`, `GET products`, `POST new-chat`, `POST send-document`, `GET stream` | team list, product search, start a chat, "Send on WhatsApp" from order/quotation/invoice pages, live events |
+| `GET agents`, `GET products`, `POST new-chat`, `GET stream` | team list, product search, start a chat, live events |
 
 messaging-service: `POST /wa/meta/templates/sync`, `GET /wa/meta/templates`, `GET /wa/inbox-templates`.
 Webhook: `GET/POST /api/webhooks/meta-whatsapp` (controller; listed in `service-routing.ts` PLATFORM_WEBHOOKS).

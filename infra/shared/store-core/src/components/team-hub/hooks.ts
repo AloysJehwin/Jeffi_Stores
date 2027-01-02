@@ -12,6 +12,7 @@ export interface ChannelRow {
   unread: number
   muted?: boolean
   members?: { adminId: string; name: string }[]
+  role?: 'owner' | 'member'
   lastMessage: { body: string; authorName: string; createdAt: string } | null
   lastMessageAt?: string | null
 }
@@ -105,7 +106,7 @@ export function useTeamChannels(apiBase: string, events: TeamEvents, enabled = t
     if (!enabled) return
     void load()
     return events(
-      f => (f.type === 'message' || f.type === 'channel' || f.type === 'read' || f.type === 'message_deleted') && void load(),
+      f => (f.type === 'message' || f.type === 'channel' || f.type === 'read' || f.type === 'message_deleted' || f.type === 'cleared') && void load(),
       s => s === 'open' && void load()
     )
   }, [events, load, enabled])
@@ -156,9 +157,11 @@ export interface TeamHubFeatures {
   forward: boolean
   search: boolean
   media: boolean
+  /** The viewer may delete anyone's messages (the store's owner, a controller administrator). */
+  moderate: boolean
 }
 
-export const ALL_FEATURES: TeamHubFeatures = { records: true, tasks: true, pins: true, forward: true, search: true, media: true }
+export const ALL_FEATURES: TeamHubFeatures = { records: true, tasks: true, pins: true, forward: true, search: true, media: true, moderate: false }
 
 export const TeamFeaturesContext = createContext<TeamHubFeatures>(ALL_FEATURES)
 export const useTeamFeatures = () => useContext(TeamFeaturesContext)

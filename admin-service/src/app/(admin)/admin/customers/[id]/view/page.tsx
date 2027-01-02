@@ -28,6 +28,7 @@ import { headers } from 'next/headers'
 import { getCustomerById } from '@/lib/queries'
 import { ap } from '@/lib/shared/admin-path'
 import ShareMenu from '@/components/admin/share/ShareMenu'
+import TextOnWhatsAppButton from '@/components/admin/whatsapp/TextOnWhatsAppButton'
 import { isFulfilledStatus } from '@/lib/orders/fulfilled-status'
 import { getHost } from '@/lib/tenancy/get-host'
 import { hasScope } from '@/lib/auth/scopes'
@@ -445,7 +446,12 @@ export default async function CustomerDetailPage({
               ))}
             </>
           }
-          actions={<ShareMenu record={{ kind: 'customer', id: customer.id }} title={fullName} />}
+          actions={
+            <>
+              <ShareMenu record={{ kind: 'customer', id: customer.id }} title={fullName} />
+              {customer.phone && <TextOnWhatsAppButton kind="customer" id={customer.id} />}
+            </>
+          }
           subtitle={customer.email}
           identifiers={customer.phone ? [{ label: t('customers.field.phone'), value: india ? `+91 ${customer.phone}` : customer.phone, copy: true }] : undefined}
         />

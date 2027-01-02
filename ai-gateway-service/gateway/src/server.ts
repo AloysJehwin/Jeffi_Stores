@@ -5,6 +5,7 @@ import { CONFIG, RAZER_MODEL, RETIRED_MODEL_VARS, claudeModelFor } from './confi
 import { authorized } from './auth'
 import { ollamaCapabilities, ollamaChat, ollamaEmbed, ollamaInstalledModels, ollamaPool } from './providers/ollama'
 import { startUsdInrRefresh } from './fx'
+import { plainChat } from './providers/plain'
 import { anthropicAvailable, anthropicChat, anthropicConfigured, anthropicModels, anthropicVision } from './providers/anthropic'
 import { runVision, runOcr, parseOcrRequest, OcrError, OCR_MAX_BASE64, OCR_MODEL, ocrStatus, startOcrProbe, ocrProbe, type OcrHealth } from './providers/paddleocr'
 import { parseTranslateRequest, runTranslate, translateProbe, TranslateError, TRANSLATE_MAX_CHARS } from './providers/mt'
@@ -342,7 +343,8 @@ async function chatAnthropic(req: AiChatRequest, emit?: Emit, signal?: AbortSign
   }
 }
 
-async function chatAzure(req: AiChatRequest, emit?: Emit, signal?: AbortSignal): Promise<AiChatResponse> {
+async function chatAzure(asked: AiChatRequest, emit?: Emit, signal?: AbortSignal): Promise<AiChatResponse> {
+  const req = plainChat(asked)
   const start = Date.now()
   const model = azureProvider.chatModel(req.models?.azure)
   const hit = await cached(req, model, 'azure', start)
@@ -356,7 +358,8 @@ async function chatAzure(req: AiChatRequest, emit?: Emit, signal?: AbortSignal):
 }
 
 // A custom provider from the registry: its adapter answers, with the same two-tier cache (keyed by slug and model).
-async function chatCustom(slug: string, req: AiChatRequest, emit?: Emit, signal?: AbortSignal, cap: 'text' | 'enrich' = 'text'): Promise<AiChatResponse> {
+async function chatCustom(slug: string, asked: AiChatRequest, emit?: Emit, signal?: AbortSignal, cap: 'text' | 'enrich' = 'text'): Promise<AiChatResponse> {
+  const req = plainChat(asked)
   const start = Date.now()
   const cp = registry.custom(slug)
   const model = registry.pickModel(slug, cap, req.models?.[slug])
@@ -372,7 +375,8 @@ async function chatCustom(slug: string, req: AiChatRequest, emit?: Emit, signal?
   }
 }
 
-async function chatRazer(req: AiChatRequest, emit?: Emit): Promise<AiChatResponse> {
+async function chatRazer(asked: AiChatRequest, emit?: Emit): Promise<AiChatResponse> {
+  const req = plainChat(asked)
   const start = Date.now()
   const refusal = razerRefusal(req, razerCaps.list())
   if (refusal) throw new NotConfiguredError(refusal)

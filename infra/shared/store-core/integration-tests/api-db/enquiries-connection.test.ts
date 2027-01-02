@@ -87,6 +87,8 @@ describe.skipIf(!API_DB_ENABLED)('connected enquiry sources (real DB)', () => {
       const saved = await connection.saveSource('indiamart', { crm_key: ` ${KEY} ` })
       expect(saved).toMatchObject({ ok: true, test: { state: 'read', read: 1, added: 1, problem: null } })
       expect(h.calls[0].searchParams.get('glusr_crm_key')).toBe(KEY)
+      // The sample lead has a fixed date: it counts as this week's whenever the test runs.
+      await db.query(`UPDATE channel_enquiries SET received_at = now()`)
       const s = await connection.sourceStatus('indiamart', true)
       expect(s.fields[0]).toMatchObject({ set: true, value: null })
       expect(s.counts).toEqual({ total: 1, fresh: 0, week: 1 })

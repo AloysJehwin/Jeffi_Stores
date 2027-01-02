@@ -4,7 +4,7 @@ import { parseMentions } from './mentions'
 import { kindArticle, kindLabel, requireReadable } from './records'
 import { ADMIN_TEAM_SCOPE, type TeamScope } from './scope'
 import { TeamHubError, type AttachmentInput, type RecordRef, type TeamAttachment, type TeamMessage, type TeamViewer } from './types'
-import { attachmentsFromInput, MAX_ATTACHMENTS, normalizeAttachment, signAttachment, storedAttachment } from './uploads'
+import { attachmentsFromInput, dropTeamUploads, MAX_ATTACHMENTS, normalizeAttachment, signAttachment, storedAttachment } from './uploads'
 
 export const MAX_BODY = 4000
 export { MAX_ATTACHMENTS }
@@ -56,7 +56,7 @@ export async function listMessages(
   channelId: string,
   opts: { before?: string; after?: string; around?: string; limit?: number; threadRootId?: string } = {},
   s: TeamScope = ADMIN_TEAM_SCOPE
-): Promise<{ messages: TeamMessage[]; hasMore: boolean; hasNewer: boolean; nextCursor: string | null }> {
+): Promise<{ messages: TeamMessage[]; hasMore: boolean; hasNewer: boolean; nextCursor: string | null; gone?: boolean }> {
   await requireMember(channelId, adminId, s)
   const limit = Math.min(Math.max(opts.limit ?? PAGE, 1), 100)
   const params: unknown[] = [channelId]
@@ -90,6 +90,8 @@ export async function listMessages(
   if (opts.after) cursor('>', opts.after)
   params.push(limit + 1)
   const rows = await s.db.queryMany(`${selectSql(s)} WHERE ${where} ORDER BY x.created_at ${forward ? 'ASC' : 'DESC'}, x.id ${forward ? 'ASC' : 'DESC'} LIMIT $${params.length}`, params)
+  // The message to catch up from was deleted with the chat's content: the reader starts over.
+  if (opts.after && !rows.length && !(await s.db.queryOne(`SELECT 1 FROM ${s.tables.messages} WHERE id = $1`, [opts.after]))) return { messages: [], hasMore: false, hasNewer: false, nextCursor: null, gone: true }
   const hasMore = rows.length > limit
   const page = rows.slice(0, limit).map(toMessage)
   if (!forward) page.reverse()
@@ -177,7 +179,7 @@ export async function postMessage(
 }
 
 async function ownMessage(adminId: string, messageId: string, s: TeamScope) {
-  const r = await s.db.queryOne<{ channel_id: string; author_id: string | null; deleted_at: string | null }>(`SELECT channel_id, author_id, deleted_at FROM ${s.tables.messages} WHERE id = $1`, [messageId])
+  const r = await s.db.queryOne<{ channel_id: string; author_id: string | null; deleted_at: string | null; attachments: TeamAttachment[] }>(`SELECT channel_id, author_id, deleted_at, attachments FROM ${s.tables.messages} WHERE id = $1`, [messageId])
   if (!r) throw new TeamHubError(404, 'Message not found')
   await requireMember(r.channel_id, adminId, s)
   if (r.deleted_at) throw new TeamHubError(404, 'Message not found')
@@ -197,11 +199,35 @@ export async function editMessage(adminId: string, messageId: string, bodyIn: st
   return message
 }
 
-export async function deleteMessage(adminId: string, messageId: string, s: TeamScope = ADMIN_TEAM_SCOPE): Promise<void> {
+const EMPTIED = `deleted_at = now(), body = '', mentions = '{}'::uuid[], attachments = '[]'::jsonb, records = '[]'::jsonb, reactions = '{}'::jsonb, pinned_at = NULL, pinned_by = NULL`
+
+/** `moderator`: the store's owner or a controller administrator, who may delete anyone's messages in their chats. */
+export async function deleteMessage(adminId: string, messageId: string, s: TeamScope = ADMIN_TEAM_SCOPE, moderator = false): Promise<void> {
   const r = await ownMessage(adminId, messageId, s)
-  if (r.author_id !== adminId) throw new TeamHubError(403, 'You can only delete your own messages')
-  await s.db.query(`UPDATE ${s.tables.messages} SET deleted_at = now(), body = '', attachments = '[]'::jsonb, records = '[]'::jsonb, reactions = '{}'::jsonb, pinned_at = NULL, pinned_by = NULL WHERE id = $1`, [messageId])
+  if (r.author_id !== adminId && !moderator) {
+    const m = await requireMember(r.channel_id, adminId, s)
+    if (m.kind !== 'group' || m.role !== 'owner') throw new TeamHubError(403, 'You can only delete your own messages')
+  }
+  await s.db.query(`UPDATE ${s.tables.messages} SET ${EMPTIED} WHERE id = $1`, [messageId])
+  await dropTeamUploads([r], s)
   await publishScoped(s, await channelMemberIds(r.channel_id, s), { type: 'message_deleted', channelId: r.channel_id, messageId })
+}
+
+/** Deletes a chat's content for good, its members stay: everyone's messages and files, or only the member's own. */
+export async function clearChannel(adminId: string, channelId: string, what: 'mine' | 'all', s: TeamScope = ADMIN_TEAM_SCOPE, moderator = false): Promise<void> {
+  const m = await requireMember(channelId, adminId, s)
+  const all = what === 'all'
+  if (all && !moderator && !(m.kind === 'group' && m.role === 'owner')) throw new TeamHubError(403, "Only the group's owner or an account owner can delete everyone's messages")
+  const t = s.tables.messages
+  const mine = `x.channel_id = $1${all ? '' : ' AND x.author_id = $2'}`
+  const params = all ? [channelId] : [channelId, adminId]
+  const files = await s.db.queryMany<{ attachments: TeamAttachment[] }>(`SELECT x.attachments FROM ${t} x WHERE ${mine} AND x.attachments <> '[]'::jsonb`, params)
+  // Replies go with the message they hang under, so one that others replied to is emptied and keeps its place.
+  if (!all)
+    await s.db.query(`UPDATE ${t} x SET ${EMPTIED} WHERE ${mine} AND x.deleted_at IS NULL AND EXISTS (SELECT 1 FROM ${t} r WHERE r.thread_root_id = x.id AND r.author_id IS DISTINCT FROM $2)`, params)
+  await s.db.query(`DELETE FROM ${t} x WHERE ${mine}${all ? '' : ` AND NOT EXISTS (SELECT 1 FROM ${t} r WHERE r.thread_root_id = x.id AND r.author_id IS DISTINCT FROM $2)`}`, params)
+  await dropTeamUploads(files, s)
+  await publishScoped(s, await channelMemberIds(channelId, s), { type: 'cleared', channelId, authorId: all ? null : adminId })
 }
 
 export async function toggleReaction(adminId: string, messageId: string, emojiIn: string, s: TeamScope = ADMIN_TEAM_SCOPE): Promise<Record<string, string[]>> {

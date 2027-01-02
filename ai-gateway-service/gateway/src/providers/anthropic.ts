@@ -15,6 +15,7 @@ import {
 type MessageParam = Anthropic.Beta.Messages.BetaMessageParam
 type ContentBlockParam = Anthropic.Beta.Messages.BetaContentBlockParam
 type Tool = Anthropic.Beta.Messages.BetaTool
+type TextBlock = Anthropic.Beta.Messages.BetaTextBlockParam
 type Message = Anthropic.Beta.Messages.BetaMessage
 type Params = Anthropic.Beta.Messages.MessageCreateParamsNonStreaming
 
@@ -94,8 +95,11 @@ function requireClient(req: { anthropicIdentity?: AnthropicIdentity; cacheNamesp
 
 const JSON_ONLY = 'Respond with a single valid JSON value only: no prose, no markdown code fences.'
 
-export function toAnthropic(req: AiChatRequest): { system: string; messages: MessageParam[]; tools?: Tool[] } {
+export function toAnthropic(req: AiChatRequest): { system: string; systemParts: string[]; messages: MessageParam[]; tools?: Tool[]; stable?: TextBlock } {
   const system: string[] = []
+  const deferred = new Set(req.tools?.filter(t => t.deferred).map(t => t.function.name))
+  // The newest user text up to where this turn's own context starts.
+  let stable: TextBlock | undefined
   const out: MessageParam[] = []
   let pending: string[] = []
   let gen = 0
@@ -121,14 +125,24 @@ export function toAnthropic(req: AiChatRequest): { system: string; messages: Mes
       continue
     }
     if (m.role === 'user') {
-      if (m.content.trim()) userBlocks().push({ type: 'text', text: m.content })
+      const at = m.stableChars ?? 0
+      const split = at > 0 && !!m.content.slice(0, at).trim() && !!m.content.slice(at).trim()
+      if (split) {
+        stable = { type: 'text', text: m.content.slice(0, at) }
+        userBlocks().push(stable, { type: 'text', text: m.content.slice(at) })
+      } else if (m.content.trim()) userBlocks().push({ type: 'text', text: m.content })
       continue
     }
     if (m.role === 'tool') {
       const id = m.tool_call_id && pending.includes(m.tool_call_id) ? m.tool_call_id : pending[0]
       if (id) {
         pending = pending.filter(p => p !== id)
-        userBlocks().push({ type: 'tool_result', tool_use_id: id, content: m.content || '(empty)' })
+        // A result that loads tools holds their references alone (Anthropic's custom tool search).
+        const refs = m.toolReferences?.filter(n => deferred.has(n)) ?? []
+        userBlocks().push({
+          type: 'tool_result', tool_use_id: id,
+          content: refs.length ? refs.map(n => ({ type: 'tool_reference' as const, tool_name: n })) : m.content || '(empty)',
+        })
       } else if (m.content) {
         userBlocks().push({ type: 'text', text: `Tool result:\n${m.content}` })
       }
@@ -166,7 +180,7 @@ export function toAnthropic(req: AiChatRequest): { system: string; messages: Mes
 
   if (req.jsonMode) system.push(JSON_ONLY)
   const tools = req.tools?.length ? req.tools.map(toTool) : undefined
-  return { system: system.join('\n\n'), messages: out, tools }
+  return { system: system.join('\n\n'), systemParts: system, messages: out, tools, stable }
 }
 
 function replayable(m: AiChatMessage): ContentBlockParam[] | null {
@@ -185,24 +199,46 @@ function toTool(t: AiToolDef): Tool {
     name: t.function.name,
     description: t.function.description,
     input_schema: { ...schema, type: 'object' } as Tool['input_schema'],
+    ...(t.deferred ? { defer_loading: true } : {}),
   }
 }
 
-function buildParams(req: AiChatRequest): Params {
+const MAX_BREAKPOINTS = 4
+const CACHE = { type: 'ephemeral' as const }
+
+/** The request as Claude gets it. Cached: the tools and system prompt (its first part alone too, which callers keep the
+ *  same for every store), the newest user text before this turn's own context, and, in a conversation, everything so
+ *  far. A single question is never written to the cache as a whole: nothing would read it, and a write costs 25% more. */
+export function buildParams(req: AiChatRequest): Params {
   const { model, effort } = claudeModelFor(req)
-  const { system, messages, tools } = toAnthropic(req)
-  // Cache the stable prefix: last tool (covers all tools) and the system prompt, plus the
-  // automatic breakpoint on the conversation so a tool loop reuses the previous turns.
-  if (tools?.length) tools[tools.length - 1] = { ...tools[tools.length - 1], cache_control: { type: 'ephemeral' } }
+  const { systemParts, messages, tools, stable } = toAnthropic(req)
+  const conversation = !!tools?.length || messages.some(m => m.role === 'assistant')
   const params: Params = {
     model,
     max_tokens: Math.max(req.maxTokens ?? 0, CONFIG.anthropicMinMaxTokens),
     messages,
     output_config: { effort },
-    cache_control: { type: 'ephemeral' },
   }
-  if (system) params.system = [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }]
-  if (tools?.length) params.tools = tools
+  let left = MAX_BREAKPOINTS
+  if (conversation) {
+    params.cache_control = CACHE
+    left--
+    if (stable) {
+      stable.cache_control = CACHE
+      left--
+    }
+  }
+  if (systemParts.length) {
+    const marked = new Set([systemParts.length - 1, 0].slice(0, left))
+    left -= marked.size
+    params.system = systemParts.map((text, i) => ({ type: 'text' as const, text, ...(marked.has(i) ? { cache_control: CACHE } : {}) }))
+  }
+  if (tools?.length) {
+    // A deferred tool is no part of the prompt's start and may not carry a breakpoint.
+    const last = tools.reduce((at, t, i) => (t.defer_loading ? at : i), -1)
+    if (left > 0 && last >= 0) tools[last] = { ...tools[last], cache_control: CACHE }
+    params.tools = tools
+  }
   // Refusal fallback (routes by refusal category); Haiku has none.
   if (CONFIG.anthropicFallbacks && /^claude-(sonnet|opus)-5-5/.test(model)) {
     params.betas = ['server-side-fallback-2026-07-01']

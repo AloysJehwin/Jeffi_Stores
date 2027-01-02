@@ -162,6 +162,15 @@ Where the settings live: `infra/scripts/team-access-secret.sh` writes them to `j
 `jeffi/local` (the `jeffi-developers` group reads it); `store-secret-exclude.txt` keeps `TEAM_*` out of the store secret.
 A connector can be configured locally yet act only from the pod (its note says so); live calls are off locally anyway.
 
+## Slack
+
+The team's own workspace, connected once on the Slack tab (`/team?tab=slack`, `lib/slack`, table `team_slack_connection`, one row).
+
+- **Connect:** the tab opens Slack's "create an app" page with the name and the four permissions filled in (`chat:write`, `chat:write.public`, `channels:read`, `groups:read`). Install it, paste the bot token (`xoxb-…`). It is stored encrypted and never returned. `team:write`.
+- **Send to Slack:** the Slack button in the top bar is on every page, and beside the buttons of a workflow's execution and run. It sends the page's title, a note, a link back and, unless switched off, what the page shows: figures, fields, tables (20 rows each) and error notes, read from the page itself (`components/slack/page-details.ts`), so nothing goes along that the member does not see. Needs `collab:write`. Forms, dialogs and anything under `data-share-skip` stay out; Dev credentials, Platform apps and Providers send only their link; anything that looks like a credential is blanked on the server.
+- A new tile or list shows up there by itself when it uses the kit (`Kpi`, `MiniStat`, `CompactStat`, `Field`, `Table`); a tile of its own needs `data-fact="<label>"` and `data-fact-value`.
+- Connecting, disconnecting, changing the channel and every message sent are in the audit log.
+
 ## Role-driven access (provisioning)
 
 Design: `infra/docs/plans/TEAM_ACCESS_PROVISIONING_PLAN.md`. Code: `controller-service/src/lib/team-access/provisioning/`.

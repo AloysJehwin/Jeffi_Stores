@@ -1,6 +1,7 @@
 import { Suspense } from 'react'
 import { TeamHubAppSkeleton } from '@/components/team-hub/TeamHubSkeletons'
 import { getAdminSession } from '@/lib/auth/admin-auth'
+import { isStoreOwner } from '@/lib/auth/scopes'
 import TeamHubTabs from './TeamHubTabs'
 
 export const dynamic = 'force-dynamic'
@@ -12,7 +13,7 @@ export default async function TeamHubPage() {
   return (
     <div className="h-full min-h-0">
       <Suspense fallback={<TeamHubAppSkeleton />}>
-        <TeamHubTabs review={!!session?.review} />
+        <TeamHubTabs review={!!session?.review} moderate={!!session && isStoreOwner(session.role)} />
       </Suspense>
     </div>
   )

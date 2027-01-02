@@ -760,7 +760,8 @@
         "demo": {
           "eyebrow": "Coba",
           "title": "Toko dan admin-nya, siap dijelajahi",
-          "body": "Demo yang berfungsi di halaman ini: toko yang dilihat pelanggan dan admin tempat Anda mengelolanya. Tidak perlu memasang apa pun, dan masuk gratis."
+          "body": "Demo yang berfungsi di halaman ini: toko yang dilihat pelanggan dan admin tempat Anda mengelolanya. Tidak perlu memasang apa pun, dan masuk gratis.",
+          "bodyOpen": "Demo yang berjalan di halaman ini: etalase yang dilihat pelanggan Anda dan admin tempat Anda mengelolanya. Tanpa instalasi, tanpa daftar."
         }
       }
     },

@@ -170,7 +170,12 @@ export default function AgentChatPanel({ chat, variant, showHistory, onConversat
         {readOnly ? (
           <ReadOnlyBar chat={chat} page={page} />
         ) : home ? (
-          <div data-tour="home.agent" className="shrink-0 px-3 max-md:px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1 md:order-1 md:px-0 md:pb-0 md:pt-0">
+          <div
+            data-tour="home.agent"
+            className={`shrink-0 px-3 max-md:px-4 pt-1 md:order-1 md:px-0 md:pt-0 ${
+              started ? 'pb-[max(1.25rem,env(safe-area-inset-bottom))] md:pb-8' : 'pb-[max(0.75rem,env(safe-area-inset-bottom))] md:pb-0'
+            }`}
+          >
             <Composer chat={chat} inputRef={inputRef} page={false} hero={started ? 'compact' : 'full'} placeholder={placeholder} />
           </div>
         ) : (
@@ -534,22 +539,25 @@ function fmtK(n?: number): string {
 
 function ToolTimeline({ items, live }: { items: TimelineItem[]; live: boolean }) {
   const t = useTranslations('admin.core')
-  const [open, setOpen] = useState(live)
-  useEffect(() => setOpen(live), [live])
+  const [open, setOpen] = useState(false)
   const steps = items.filter((i): i is { kind: 'tool'; step: ToolStep } => i.kind === 'tool')
   const ms = steps.reduce((a, s) => a + (s.step.durationMs || 0), 0)
   const errors = steps.filter(s => s.step.status === 'error').length
+  const running = live ? steps.findLast(s => s.step.status === 'running' || s.step.status === 'pending')?.step.name : undefined
   return (
     <div className="text-[11px] mb-1">
       <button
+        type="button"
+        aria-expanded={open}
         onClick={() => setOpen(o => !o)}
         className="flex max-w-full flex-wrap items-center gap-1 text-start text-foreground-muted hover:text-foreground max-md:py-2"
       >
         <ChevronRight className={`w-3 h-3 shrink-0 transition-transform ${open ? 'rotate-90' : ''}`} />
-        <Wrench className="w-3 h-3 shrink-0" />
+        {running ? <Loader2 className="w-3 h-3 shrink-0 animate-spin" /> : <Wrench className="w-3 h-3 shrink-0" />}
         {t('agent.meta.toolCalls', { count: steps.length })}
         {ms > 0 && ` · ${(ms / 1000).toFixed(1)}s`}
         {errors > 0 && <span className="text-red-500"> · {t('agent.meta.failed', { count: errors })}</span>}
+        {running && !open && <span className="min-w-0 truncate font-mono">{running}</span>}
       </button>
       {open && (
         <ol className="mt-1 ms-1 min-w-0 border-s border-border-default ps-2 space-y-1">
@@ -742,7 +750,7 @@ export function Composer({
 
   return (
     <div
-      className={`border-t border-border-default ${page ? 'p-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] shrink-0' : 'p-2'} flex flex-col gap-2`}
+      className={`border-t border-border-default ${page ? 'p-3 pb-[max(1rem,env(safe-area-inset-bottom))] shrink-0' : 'p-2 pb-3'} flex flex-col gap-2`}
     >
       <QueuedMessages chat={chat} />
       {attachment}

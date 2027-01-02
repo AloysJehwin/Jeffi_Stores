@@ -248,6 +248,24 @@ Providers:
   `api-subscription-key`). Its gateway cost is Sarvam's pay-as-you-go list price in INR: ₹0.49 per audio minute, Bulbul
   v3 ₹3 and v4 Flash ₹2 per 1,000 characters.
 
+### What a Claude call costs
+
+Claude bills every token of the request on each call; a cached start costs 5% of that (Sonnet, Opus 5.5), writing it
+125%. So what is sent stays small and its start stays the same (`gateway/src/providers/anthropic.ts`):
+
+- **Tools on demand.** A tool with `deferred: true` is not in the prompt. A tool result with `toolReferences` loads it
+  for the rest of the conversation without touching the cached start. The admin assistant describes its everyday tools
+  and lists the others by name in `find_tools` (`lib/admin-agent/tool-loading.ts` in store-core). A new tool is listed
+  there by itself; add it to `LOADED_TOOLS` only when most conversations use it, and put instructions that only
+  concern it into `toolNotes` (`store-prompt.ts`), not into the system prompt.
+- **System prompt in parts.** Send the words every store shares as the first system message and the store's own as the
+  next: the first part is cached once for all stores.
+- **`stableChars`** on a user message marks where this turn's own context (page note, looked-up records) starts, so the
+  next turn finds the conversation up to there in the cache.
+- **A single question** (no tools, no earlier answer) is not written to the cache as a whole; only its system prompt is.
+
+Other providers get the described tools and plain messages (`providers/plain.ts`).
+
 ### Model per provider
 
 Every AI request may carry `models: { <provider>: <model id> }` (chat, stream, vision, images, video, transcribe,

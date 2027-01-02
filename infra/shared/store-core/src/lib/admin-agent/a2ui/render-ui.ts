@@ -48,18 +48,17 @@ interface Words {
   carrier: string
 }
 
+/** The blocks render_ui_more describes; render_ui draws them all the same. */
+const MORE_TYPES = ['heading', 'text', 'kv_pairs', 'link_button', 'image_card', 'code_block', 'tabs', 'media', 'gallery', 'timeline', 'checklist', 'quantities', 'date_range', 'compare']
+
 const describe = (w: Words) =>
   'Show interactive UI to the admin below your reply (drawn with A2UI components). ' +
   'Use this for any list or record instead of markdown tables or long bullet lists. Pass "blocks" (preferred). Block shapes:\n' +
-  '- {"type":"heading","value":"Title","level":2}\n' +
-  '- {"type":"text","value":"...","weight":"normal|bold|muted"}\n' +
-  '- {"type":"kv_pairs","pairs":[{"key":"Status","value":"Active"}]}\n' +
   '- {"type":"table","headers":["Col1","Col2"],"rows":[["a","b"]]}\n' +
   '- {"type":"product_grid","products":[{"id":"<uuid>","name":"Name","sku":"SKU","price":1234,"stock_status":"In Stock","inventory_qty":5,"image_url":"..."}]}\n' +
   '- {"type":"order_list","orders":[{"id":"<uuid>","order_number":"ORD-001","status":"shipped","total":5000,"created_at":"...","customer_name":"..."}]}\n' +
   '- {"type":"customer_list","customers":[{"id":"<uuid>","email":"x@y.com","name":"Name","total_orders":3,"lifetime_value":12000}]}\n' +
   '- {"type":"callout","tone":"info|warn|error|success","title":"...","message":"..."}\n' +
-  '- {"type":"link_button","label":"Open orders","href":"/admin/orders"}\n' +
   '- {"type":"card", ...} for ONE record or summary of anything else (invoice, quotation, coupon, campaign, supplier, ' +
   'an order or customer in detail, KPIs). Every key except title is optional: ' +
   '{"type":"card","title":"INV-0042","subtitle":"Acme Traders","eyebrow":"Invoice","icon":"invoice",' +
@@ -81,6 +80,20 @@ const describe = (w: Words) =>
   'to collect several details before proposing a change; the answers return as the admin\'s next message. ' +
   'inputs: text|long_text|number|email|phone|checkbox|choice|multi_choice|date|time|datetime|slider (slider takes min, max); "value" prefills; ' +
   `number takes min, max; text, long_text, email, phone take min_length, max_length; text, number, email, phone take "pattern" (a simple regex, no lookbehind or backreferences); phone is checked as ${w.phone}.\n` +
+  `table, order_list, customer_list and product_grid rows may carry "details":{"pairs":[{"key":"${w.taxId}","value":"..."}]} (table: a "details" array parallel to "rows", each may add "entity"), shown in a Details popup.\n` +
+  `IDs must be real UUIDs from tool output (they become links). Numbers raw: price 1234, not "${w.sign}1,234". ` +
+  'Web URLs are dropped unless a tool returned them. More blocks are in render_ui_more: ' + MORE_TYPES.join(', ') + '.'
+
+const INDIA_WORDS: Words = { sign: currencySymbol(INDIA_REGION.currency), code: INDIA_REGION.currency, money: 'inr', phone: 'an Indian mobile', taxId: 'GSTIN', carrier: 'Delhivery' }
+const DESCRIPTION = describe(INDIA_WORDS)
+
+// The rest of the blocks and free surfaces, read only when an answer needs one.
+const describeMore = (w: Words) =>
+  'render_ui with the rest of its blocks and with surfaces of your own. Same rules and the same "blocks" input; the everyday blocks work here too. More block shapes:\n' +
+  '- {"type":"heading","value":"Title","level":2}\n' +
+  '- {"type":"text","value":"...","weight":"normal|bold|muted"}\n' +
+  '- {"type":"kv_pairs","pairs":[{"key":"Status","value":"Active"}]}\n' +
+  '- {"type":"link_button","label":"Open orders","href":"/admin/orders"}\n' +
   '- {"type":"checklist","title":"Pack order ORD-7","intent":"Packing","items":[{"label":"Invoice inside","checked":true},{"label":"Fragile tape"}]} for ticks the admin confirms; ticked and unticked return as the next message.\n' +
   '- {"type":"quantities","title":"Restock","intent":"Restock quantities","items":[{"label":"Drill 13mm","sublabel":"SKU-1","entity":{"kind":"product","id":"<uuid>"},"value":20,"min":0,"max":500,"unit":"pcs"}]} to adjust a number per row before you propose a change (a slider when max is 50 or less); the numbers return as the next message and nothing is written.\n' +
   '- {"type":"date_range","title":"Sales report","intent":"Report period","from":"2026-11-01","to":"2026-11-30","presets":["7d","30d","90d"],"filters":[{"label":"Channel","options":["Store","Amazon"]}]} to pick a period (presets: Nd|Nw|Nm, or {"label":"..."}) and optional filters for a report.\n' +
@@ -89,9 +102,6 @@ const describe = (w: Words) =>
   '- {"type":"gallery","title":"Photos","images":[{"url":"https://...","caption":"Front","entity":{"kind":"product","id":"<uuid>"}}]} for images a tool returned; tapping one opens it large.\n' +
   `- {"type":"timeline","title":"Order history","events":[{"at":"2026-11-02T10:30:00Z","title":"Shipped","detail":"Via ${w.carrier}","tone":"success","icon":"shipment"}]} for what happened, in order (status history, scans, sends).\n` +
   '- {"type":"compare","items":[<card without "type">, ...]} for two to four records side by side.\n' +
-  `table, order_list, customer_list and product_grid rows may carry "details":{"pairs":[{"key":"${w.taxId}","value":"..."}]} (table: a "details" array parallel to "rows", each may add "entity"), shown in a Details popup.\n` +
-  `IDs must be real UUIDs from tool output (they become links). Numbers raw: price 1234, not "${w.sign}1,234". ` +
-  'Web URLs are dropped unless a tool returned them.\n' +
   'Only for a layout the blocks cannot express, pass "surface" instead: an A2UI v1.0 basic-catalog surface ' +
   '{"components":[{"id":"root","component":"Column","children":["t"]},{"id":"t","component":"Text","text":{"@path":"/title"}}],' +
   '"data":{"title":"..."},"data_from":{"result":"<tool name>"}}. Exactly one component has id "root"; every id referenced must exist and every component be used. ' +
@@ -101,24 +111,32 @@ const describe = (w: Words) =>
   'ChoicePicker{label?,options:[{label,value}],value}, Slider{label?,min?,max,value}, DateTimeInput{label?,value,enableDate?,enableTime?}. ' +
   `A value may be {"@path":"/key"} or {"@call":"formatCurrency","args":{"value":{"@path":"total"},"currency":"${w.code}"}}. ` +
   'Button action: {"event":{"name":"send_message","context":{"text":"..."}}} or {"functionCall":{"@call":"openUrl","args":{"url":"/admin/..."}}}. ' +
-  '"data_from" fills /result with that tool\'s result from this turn, so you never retype rows.'
+  '"data_from" fills /result with that tool\'s result from this turn, so you never retype rows; lists of records are arrays of objects there, whatever you were shown.'
 
-const INDIA_WORDS: Words = { sign: currencySymbol(INDIA_REGION.currency), code: INDIA_REGION.currency, money: 'inr', phone: 'an Indian mobile', taxId: 'GSTIN', carrier: 'Delhivery' }
-const DESCRIPTION = describe(INDIA_WORDS)
+const BLOCKS = {
+  type: 'array',
+  description: 'Blocks to render, in order.',
+  items: { type: 'object', properties: { type: { type: 'string', enum: UI_BLOCK_TYPES } }, required: ['type'] },
+}
 
 export const RENDER_UI_TOOL: AiToolDef = {
   type: 'function',
   function: {
     name: 'render_ui',
     description: DESCRIPTION,
+    parameters: { type: 'object', properties: { blocks: BLOCKS } },
+  },
+}
+
+export const RENDER_UI_MORE_TOOL: AiToolDef = {
+  type: 'function',
+  function: {
+    name: 'render_ui_more',
+    description: describeMore(INDIA_WORDS),
     parameters: {
       type: 'object',
       properties: {
-        blocks: {
-          type: 'array',
-          description: 'Blocks to render, in order.',
-          items: { type: 'object', properties: { type: { type: 'string', enum: UI_BLOCK_TYPES } }, required: ['type'] },
-        },
+        blocks: BLOCKS,
         surface: {
           type: 'object',
           description: 'An A2UI surface of your own, instead of blocks.',
@@ -129,11 +147,15 @@ export const RENDER_UI_TOOL: AiToolDef = {
   },
 }
 
-/** render_ui as the store's assistant has it: abroad, amounts in the store's currency and phones in international form. */
-export function renderUiTool(loc: Pick<PromptLocale, 'isIndia' | 'currency' | 'sign'>): AiToolDef {
-  if (loc.isIndia) return RENDER_UI_TOOL
-  const description = describe({ sign: loc.sign, code: loc.currency, money: 'money', phone: 'a phone number with + and its country code', taxId: 'Tax ID', carrier: 'the carrier' })
-  return { ...RENDER_UI_TOOL, function: { ...RENDER_UI_TOOL.function, description } }
+/** Both names draw; the second only carries more of the manual. */
+export const isRenderUi = (name: string): boolean => name === 'render_ui' || name === 'render_ui_more'
+
+/** The drawing tools as the store's assistant has them: abroad, amounts in the store's currency and phones in international form. */
+export function renderUiTools(loc: Pick<PromptLocale, 'isIndia' | 'currency' | 'sign'>): AiToolDef[] {
+  if (loc.isIndia) return [RENDER_UI_TOOL, RENDER_UI_MORE_TOOL]
+  const w: Words = { sign: loc.sign, code: loc.currency, money: 'money', phone: 'a phone number with + and its country code', taxId: 'Tax ID', carrier: 'the carrier' }
+  const as = (t: AiToolDef, description: string): AiToolDef => ({ ...t, function: { ...t.function, description } })
+  return [as(RENDER_UI_TOOL, describe(w)), as(RENDER_UI_MORE_TOOL, describeMore(w))]
 }
 
 export interface RenderContext {

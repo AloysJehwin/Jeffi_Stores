@@ -10,8 +10,7 @@ import { Dialog } from '@/components/admin/kit/dialog'
 import { FormButton, FormField, TextArea } from '@/components/admin/kit/form'
 import TemplatePicker from '@/components/admin/support/TemplatePicker'
 import { firstNameOf } from '@/components/admin/support/templates'
-import OpsApiScope from '@/components/admin/whatsapp/app/thread/OpsApiScope'
-import { OPEN_TEMPLATE, type PhoneChatInfo } from '@/lib/whatsapp/order-chat-types'
+import type { PhoneChatInfo } from '@/lib/support/text/types'
 import Ltr from '@/components/ui/Ltr'
 
 const linkCls = 'font-medium text-accent-600 dark:text-accent-400 hover:underline'
@@ -29,17 +28,19 @@ interface Props<I extends PhoneChatInfo> {
   /** GET answers the chat's state, POST sends. */
   url: string
   title: string
-  describe: (info: I) => string
+  describe: (info: I) => string | undefined
   /** The editable first message. */
   draft: (info: I) => string
-  /** What the opening template says it is about. */
+  /** What a general template says it is about ({{2}}). */
   topic: (info: I) => string
+  /** The values of the record's own templates, by slug. */
+  fill?: (info: I, slug: string) => Record<string, string> | null
   words: WhatsAppTextWords
 }
 
-/** Texts one person from the store's own linked WhatsApp number, in that number's chat (the WhatsApp page). Free text
+/** Texts one person from the number the admin sends from, in their Support chat (never the WhatsApp page). Free text
  *  while the 24 h window is open, else an approved template opens the conversation. */
-export default function WhatsAppTextDialog<I extends PhoneChatInfo>({ open, onClose, url, title, describe, draft, topic, words }: Props<I>) {
+export default function WhatsAppTextDialog<I extends PhoneChatInfo>({ open, onClose, url, title, describe, draft, topic, fill, words }: Props<I>) {
   const t = useTranslations('admin.customers')
   const toast = useActionToast()
   const router = useRouter()
@@ -131,7 +132,7 @@ export default function WhatsAppTextDialog<I extends PhoneChatInfo>({ open, onCl
               <span className="tabular-nums"><Ltr>{info.customer.phone}</Ltr></span>
             </dd>
             <dt className="text-foreground-muted">{t('waApp.orderChat.from')}</dt>
-            <dd className="text-foreground">{t('waApp.orderChat.fromLinked')}</dd>
+            <dd className="text-foreground">{t('waApp.orderChat.fromStore')}</dd>
             <dt className="text-foreground-muted">{t('waApp.orderChat.chat')}</dt>
             <dd className="text-foreground">
               {info.chat ? (
@@ -162,16 +163,15 @@ export default function WhatsAppTextDialog<I extends PhoneChatInfo>({ open, onCl
             <div className="space-y-2">
               <p className="text-xs font-medium text-foreground-secondary">{t('waApp.orderChat.templateIntro')}</p>
               {!info.template?.approved && <p className="text-xs text-amber-700 dark:text-amber-400">{t('waApp.orderChat.templateMissing')}</p>}
-              <OpsApiScope>
-                <TemplatePicker
-                  menu="down"
-                  initialSlug={OPEN_TEMPLATE}
-                  initialValues={{ '1': firstNameOf(info.customer.name), '2': topic(info) }}
-                  customerName={info.customer.name}
-                  onSend={(slug, variables) => post({ template: { slug, variables }, ...(text.trim() ? { text } : {}) })}
-                  className="border-t-0 bg-transparent px-0"
-                />
-              </OpsApiScope>
+              <TemplatePicker
+                menu="down"
+                only={info.templates}
+                initialSlug={info.template?.slug}
+                fill={slug => fill?.(info, slug) ?? { '1': firstNameOf(info.customer.name), '2': topic(info) }}
+                customerName={info.customer.name}
+                onSend={(slug, variables) => post({ template: { slug, variables }, ...(text.trim() ? { text } : {}) })}
+                className="border-t-0 bg-transparent px-0"
+              />
             </div>
           )}
         </div>
@@ -188,7 +188,7 @@ function NotReady({ info, noPhone }: { info: PhoneChatInfo; noPhone: string }) {
       <p className="text-foreground [overflow-wrap:anywhere]">{info.state === 'no_phone' ? noPhone : t(`waApp.orderChat.state.${info.state}`)}</p>
       {info.setupHref && (
         <a href={ap(info.setupHref)} className={linkCls}>
-          {info.state === 'off' ? t('waApp.orderChat.openSiteControls') : t('waApp.orderChat.linkNumber')}
+          {info.state === 'off' ? t('waApp.orderChat.openSiteControls') : t('waApp.orderChat.openNumbers')}
         </a>
       )}
     </div>

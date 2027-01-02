@@ -10,6 +10,11 @@ export interface AiChatMessage {
   /** Provider-native assistant content (e.g. Claude thinking + tool_use blocks), replayed verbatim
    *  when the next request goes to the same provider; ignored by any other provider. */
   providerState?: ProviderState
+  /** User: the first characters that later turns send again as they are; what follows (page note, looked-up records)
+   *  belongs to this turn alone. Claude's prompt cache ends there. */
+  stableChars?: number
+  /** Tool result: the `deferred` tools it loads. Claude gets their definitions, other providers the text. */
+  toolReferences?: string[]
 }
 
 export interface ProviderState {
@@ -24,6 +29,8 @@ export interface AiToolDef {
     description: string
     parameters: Record<string, unknown>
   }
+  /** Left out of Claude's prompt until a tool result names it in `toolReferences`; other providers never get it. */
+  deferred?: boolean
 }
 
 /** Text providers the gateway can route chat to ('razer' = the Ollama pool, 'azure' = an Azure OpenAI chat deployment),

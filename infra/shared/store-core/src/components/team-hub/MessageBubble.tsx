@@ -45,6 +45,14 @@ export interface ThreadMessage {
 // Emoji as escapes: the repo keeps literal emoji out of source.
 export const QUICK = ['\u{1F44D}', '\u2705', '\u2764\uFE0F', '\u{1F389}']
 
+const EMPTIED = { body: '', attachments: [], records: [], reactions: {}, pinnedAt: null, pinnedBy: null }
+
+/** A message after it was deleted. */
+export const emptied = (m: ThreadMessage): ThreadMessage => ({ ...m, ...EMPTIED, deletedAt: new Date().toISOString() })
+
+/** The list after a chat's content was deleted: nothing left, or without one member's messages (one with replies keeps its place). */
+export const afterClear = (list: ThreadMessage[], authorId: string | null): ThreadMessage[] => (authorId ? list.flatMap(m => (m.authorId !== authorId ? [m] : m.replyCount ? [emptied(m)] : [])) : [])
+
 export function mergeById(list: ThreadMessage[], add: ThreadMessage[]): ThreadMessage[] {
   const map = new Map(list.map(m => [m.id, m]))
   for (const m of add) map.set(m.id, m)
@@ -209,7 +217,7 @@ export default function MessageBubble({ m, me, members, first, showName, onReact
     ...(features.forward && onForward ? [{ label: 'Forward', aria: 'Forward message', icon: <CornerUpRight className="h-4 w-4" aria-hidden />, run: () => onForward(m) }] : []),
     ...(features.tasks && onTask ? [{ label: 'Make task', aria: 'Make task', icon: <ListChecks className="h-4 w-4" aria-hidden />, run: () => onTask(m) }] : []),
     ...(mine && onEdit ? [{ label: 'Edit', aria: 'Edit message', icon: <Pencil className="h-4 w-4" aria-hidden />, run: () => { setDraft(m.body); setEditing(true) } }] : []),
-    ...(mine && onDelete ? [{ label: 'Delete', aria: 'Delete message', danger: true, icon: <Trash2 className="h-4 w-4" aria-hidden />, run: () => onDelete(m.id) }] : []),
+    ...((mine || features.moderate) && onDelete ? [{ label: 'Delete', aria: 'Delete message', danger: true, icon: <Trash2 className="h-4 w-4" aria-hidden />, run: () => onDelete(m.id) }] : []),
   ]
 
   return (

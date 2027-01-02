@@ -1,6 +1,7 @@
 'use client'
 
 import ShareMenu from '@/components/admin/share/ShareMenu'
+import TextOnWhatsAppButton from '@/components/admin/whatsapp/TextOnWhatsAppButton'
 import { useState, useEffect, useRef, useCallback, type ReactNode } from 'react'
 import Link from 'next/link'
 import { CheckCircle2, FileOutput, FileText, Receipt, X } from 'lucide-react'
@@ -538,6 +539,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
           actions={
             <>
               <ShareMenu record={{ kind: 'rfq', id: rfq.id }} title={rfq.rfq_number} />
+              {rfq.phone && <TextOnWhatsAppButton kind="rfq" id={rfq.id} />}
               {rfq.status === 'pending' && (
                 <RequireWrite scope="business_rfqs:write">
                   <button onClick={() => setShowRejectForm(s => !s)} className={`control-md border border-red-500/40 font-semibold text-red-600 hover:bg-red-500/10 dark:text-red-400 ${phoneIcon}`}>

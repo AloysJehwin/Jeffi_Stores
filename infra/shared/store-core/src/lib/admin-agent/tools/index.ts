@@ -691,7 +691,8 @@ export const TOOLS: ToolDef[] = [
       if (SQL_DML_RE.test(raw)) throw new Error('write/DDL keywords are forbidden')
       if (SQL_BLOCKLIST_RE.test(raw)) throw new Error('query references a forbidden table or column')
 
-      const guarded = `${raw} LIMIT 100`
+      // Wrapped, so a statement with its own LIMIT or a closing comment stays valid.
+      const guarded = `SELECT * FROM (${raw}\n) AS q LIMIT 100`
       const client = await getClient()
       try {
         await client.query('BEGIN READ ONLY')

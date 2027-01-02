@@ -764,6 +764,22 @@ export const CATALOG: TemplateSeed[] = [
   wa('chat/start', 'Inbox: start a chat', 'transactional',
     "Hi {{1}}, we have an update for you about {{2}}. Reply to this message to continue the conversation.\n— from {{brand_name}} team", 'UTILITY',
     { '1': 'Priya', '2': 'your order' }, ['inbox']),
+  // "Text on WhatsApp" on a record, from the store's sending number (lib/support/text). {{1}} name, {{2}} number, {{3}} total.
+  wa('chat/order', 'Inbox: about an order', 'transactional',
+    "Hi {{1}}, we are writing about your order {{2}} for {{3}}. Reply to this message and we will help you right here.\n— from {{brand_name}} team", 'UTILITY',
+    { '1': 'Priya', '2': 'JS-10234', '3': 'Rs. 2,499' }, ['inbox']),
+  wa('chat/invoice', 'Inbox: about an invoice', 'transactional',
+    "Hi {{1}}, we are writing about your invoice {{2}} for {{3}}. Reply to this message if you have any question about it.\n— from {{brand_name}} team", 'UTILITY',
+    { '1': 'Priya', '2': 'INV-1042', '3': 'Rs. 2,499' }, ['inbox']),
+  wa('chat/quotation', 'Inbox: about a quotation', 'transactional',
+    "Hi {{1}}, we are writing about your quotation {{2}} for {{3}}. Reply to this message to accept it or to ask for a change.\n— from {{brand_name}} team", 'UTILITY',
+    { '1': 'Priya', '2': 'QT-218', '3': 'Rs. 24,990' }, ['inbox']),
+  wa('chat/purchase_order', 'Inbox: about a purchase order', 'transactional',
+    "Hi {{1}}, we are writing about our purchase order {{2}} for {{3}}. Reply to this message to confirm it or to ask us a question.\n— from {{brand_name}} team", 'UTILITY',
+    { '1': 'Ravi', '2': 'PO-0071', '3': 'Rs. 24,990' }, ['inbox']),
+  wa('chat/supplier', 'Inbox: write to a supplier', 'transactional',
+    "Hi {{1}}, we have a question for you about {{2}}. Reply to this message to continue the conversation.\n— from {{brand_name}} team", 'UTILITY',
+    { '1': 'Ravi', '2': 'our orders with you' }, ['inbox']),
   // Workflow samples: controller lib/outreach/workflows/templates/*.json. Everything tagged workflows or outreach is UTILITY.
   // English only, not yet approved by Meta. Workflow sends cannot pass button_url, so a link from a trigger input rides in the
   // body ({{n}}); the owner/* link buttons are sent by agents.

@@ -760,7 +760,8 @@
         "demo": {
           "eyebrow": "Essayez",
           "title": "Une boutique et son administration, prêtes à parcourir",
-          "body": "Une démo qui fonctionne sur cette page : la boutique que voient vos clients et l’administration d’où vous la gérez. Rien à installer, et la connexion est gratuite."
+          "body": "Une démo qui fonctionne sur cette page : la boutique que voient vos clients et l’administration d’où vous la gérez. Rien à installer, et la connexion est gratuite.",
+          "bodyOpen": "Une démo qui fonctionne sur cette page : la boutique que voient vos clients et l’administration d’où vous la gérez. Rien à installer, sans inscription."
         }
       }
     },

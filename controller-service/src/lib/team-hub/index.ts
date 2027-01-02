@@ -25,7 +25,8 @@ export const removeMember = (channelId: string, actor: string, target: string) =
 export const listMessages = (id: string, channelId: string, opts: Parameters<typeof messages.listMessages>[2]) => messages.listMessages(id, channelId, opts, S)
 export const postMessage = (id: string, channelId: string, input: Parameters<typeof messages.postMessage>[2]) => messages.postMessage(id, channelId, input, S)
 export const editMessage = (id: string, messageId: string, body: string) => messages.editMessage(id, messageId, body, S)
-export const deleteMessage = (id: string, messageId: string) => messages.deleteMessage(id, messageId, S)
+export const deleteMessage = (id: string, messageId: string, moderator: boolean) => messages.deleteMessage(id, messageId, S, moderator)
+export const clearChannel = (id: string, channelId: string, what: 'mine' | 'all', moderator: boolean) => messages.clearChannel(id, channelId, what, S, moderator)
 export const toggleReaction = (id: string, messageId: string, emoji: string) => messages.toggleReaction(id, messageId, emoji, S)
 export const markRead = (id: string, channelId: string) => messages.markRead(id, channelId, S)
 

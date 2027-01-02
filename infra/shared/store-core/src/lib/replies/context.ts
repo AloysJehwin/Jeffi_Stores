@@ -119,6 +119,22 @@ export async function contextBySend(s: { providerSid?: string | null; emailMessa
   )
 }
 
+/** Of these questions, the ones asked on this side: the WhatsApp page's own number, or everything else (the admin's
+ *  number, mail, the website). An answer on one side never settles what the other asked. */
+export async function askedOnSide(contexts: ReplyContextRow[], page: boolean): Promise<ReplyContextRow[]> {
+  if (!contexts.length) return contexts
+  const rows = await queryMany<{ id: string; page: boolean; other: boolean }>(
+    `SELECT x.context_id::text AS id, bool_or(s.id IS NOT NULL) AS page, bool_or(s.id IS NULL) AS other
+       FROM reply_context_sends x
+       LEFT JOIN support_messages m ON m.provider_sid = x.provider_sid
+       LEFT JOIN support_sessions s ON s.id = m.session_id AND s.channel = 'whatsapp' AND s.wa_provider = 'meta'
+      WHERE x.context_id = ANY($1::uuid[]) GROUP BY x.context_id`,
+    [contexts.map(c => c.id)]
+  )
+  const by = new Map(rows.map(r => [r.id, r]))
+  return contexts.filter(c => (page ? !!by.get(c.id)?.page : by.get(c.id)?.other ?? true))
+}
+
 /** A customer's open questions, newest first (support threads excluded). */
 export async function openContextsFor(who: { userId?: string | null; phone?: string | null; email?: string | null }): Promise<ReplyContextRow[]> {
   const phone = who.phone ? who.phone.replace(/\D/g, '').slice(-10) : null
