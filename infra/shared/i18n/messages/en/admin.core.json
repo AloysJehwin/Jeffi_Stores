@@ -4866,7 +4866,7 @@
       "saved": "Saved. New downloads take this name.",
       "same": "As all documents",
       "own": "Own name",
-      "description": "How the file is named when a document is downloaded, for example an invoice, a packing slip or a shipping label: one name for all, or an own one per kind.",
+      "description": "How the file is named when a document is downloaded, for example an invoice, a packing slip or a shipping label: one name for all documents, or a separate one for each kind.",
       "title": "Names of downloaded files"
     },
     "title": "Site Controls",
