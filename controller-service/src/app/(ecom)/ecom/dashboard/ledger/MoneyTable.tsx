@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { fmt } from '../_components/finance'
 
 export const ROW = 'border-t border-border-default'
-/** Credit sage, debit burgundy. */
+/** Credit mint, debit orchid. */
 export const tone = (n: number) => (n >= 0 ? 'org-mint-text' : 'org-accent-text')
 export const toneFill = (n: number) => (n >= 0 ? 'org-mint org-mint-text' : 'org-blush org-accent-text')
 export const signed = (n: number) => `${n >= 0 ? '+' : '−'}${fmt(n)}`

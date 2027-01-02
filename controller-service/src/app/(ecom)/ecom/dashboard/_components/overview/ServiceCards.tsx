@@ -9,6 +9,7 @@ import { Money, fmtIn } from '../finance'
 import { CountUp, Stagger } from '../../../_ui/motion'
 import type { ShowcaseSummary, Usage } from './data'
 import ServiceTile from './ServiceTile'
+import { Slash } from '../../../_ui'
 
 // i18n-keys: controller.ecom.shared.serviceName.*
 // i18n-keys: controller.ecom.shared.serviceStatus.*
@@ -148,7 +149,7 @@ export default function ServiceCards({ tenant, store, services, showcase, usage,
 
   return (
     <section>
-      <h2 className="font-display text-xl font-black text-foreground sm:text-2xl">{t('overview.sections.services')}</h2>
+      <h2 className="font-display text-xl font-black text-foreground sm:text-2xl"><Slash />{t('overview.sections.services')}</h2>
       <p className="mb-4 mt-1 text-sm text-foreground-secondary">{t('overview.sections.servicesHint')}</p>
       <Stagger>
         <WidgetArea area="portal.overview.services" kind="blocks" cols={3} className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">

@@ -20,6 +20,7 @@ import CustomDesignOffer from '../../dashboard/showcase/[siteId]/custom/CustomDe
 import PublishPanel, { type Published } from './_builder/PublishPanel'
 import { detailsProblem } from './_builder/model'
 import { useShowcaseDetails } from './_builder/useShowcaseDetails'
+import { Slash } from '../../_ui'
 
 // The Showcase signup: Details (the business, how people reach it, what the page shows), then the site (a ready-made
 // design worn at once over those details, changed in the design step) and Publish. Everything autosaves to the draft
@@ -115,7 +116,7 @@ export default function ShowcaseOnboard({
             <section className="org-glow relative mx-auto max-w-2xl overflow-hidden rounded-[2rem] px-5 max-md:px-4 py-12 text-center sm:px-10">
               <div className="flex flex-col items-center">
                 <DrawCheck />
-                <h1 className="mt-4 max-w-full break-words font-display text-3xl font-black text-foreground">{published.first ? t('showcase.site.nowLive') : t('showcase.onboard.changesLive')}</h1>
+                <h1 className="mt-4 max-w-full break-words font-display text-3xl font-black text-foreground"><Slash />{published.first ? t('showcase.site.nowLive') : t('showcase.onboard.changesLive')}</h1>
                 <p className="mt-2 max-w-full break-words text-sm">
                   {published.first ? (
                     t.rich('showcase.onboard.shareIt', { url: published.url.replace(/^https?:\/\//, ''), site: chunks => publishedLink(published.url, chunks) })

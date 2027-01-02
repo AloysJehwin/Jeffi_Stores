@@ -367,7 +367,7 @@ function DocsView() {
               <p className="text-sm font-semibold text-foreground">{t('demo.docs.to', { customer: order.customer })}</p>
             </div>
           </div>
-          <span className="rounded-lg border border-border-default px-2 py-1 font-mono text-[11px] font-semibold text-foreground">
+          <span className="rounded-lg bg-surface-elevated px-2 py-1 font-mono text-[11px] font-semibold text-foreground">
             AWB {order.awb}
           </span>
         </div>
@@ -397,7 +397,7 @@ function CampaignView() {
           <Kv label={t('demo.cols.status')} value={sent ? t('demo.campaign.active') : t('demo.campaign.paused')} />
         </div>
         {sent ? (
-          <div className="rounded-xl border border-border-default p-3">
+          <div className="rounded-xl bg-surface-elevated p-3">
             <p className="text-sm font-semibold text-foreground">{t('demo.campaign.sent')}</p>
             <div className="grid grid-cols-3 gap-3 mt-2 text-center">
               <Stat value={formatNumber(CAMPAIGN.reach)} label={t('demo.campaign.reach')} />
@@ -435,7 +435,7 @@ function CouponView() {
         </div>
         <Kv label={t('demo.coupon.minCart')} value={rupees(COUPON.minCart)} />
         {created ? (
-          <div className="rounded-xl border border-border-default p-3">
+          <div className="rounded-xl bg-surface-elevated p-3">
             <div className="flex items-center justify-between">
               <p className="text-sm font-semibold text-foreground">{t('demo.coupon.live', { code: COUPON.code })}</p>
               <p className="text-xs text-foreground-muted tabular-nums">

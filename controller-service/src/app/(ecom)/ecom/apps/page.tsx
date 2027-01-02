@@ -25,7 +25,7 @@ export default async function AppsIndexPage() {
     { value: APP_GROUPS.length, label: t('apps.index.statAreas') },
   ]
   return (
-    <div className="bg-surface text-foreground">
+    <div className="text-foreground">
       <section className="relative overflow-hidden">
         <div className="relative grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] items-center gap-10 px-4 sm:px-6 lg:px-12 pt-10 pb-10 sm:pt-20 sm:pb-16">
           <Reveal className="min-w-0">

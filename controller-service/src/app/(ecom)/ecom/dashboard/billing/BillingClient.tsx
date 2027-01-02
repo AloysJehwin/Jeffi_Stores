@@ -358,7 +358,7 @@ export default function BillingClient({
           <div className={`${notice} org-blush`}>
             <p className={noticeText}>{t.rich('billing.notice.paymentDue', { strong })}</p>
             {current.checkoutUrl && (
-              <a href={current.checkoutUrl} className={`${btn} border border-border-default text-foreground hover:bg-surface-secondary ${focusRing}`}>
+              <a href={current.checkoutUrl} className={`${btn} org-mist org-mist-hover text-foreground ${focusRing}`}>
                 {t('billing.updateMethod')}
               </a>
             )}

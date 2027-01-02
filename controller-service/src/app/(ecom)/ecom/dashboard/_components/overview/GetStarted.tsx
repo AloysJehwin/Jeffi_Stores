@@ -107,7 +107,7 @@ export default function GetStarted({ steps }: { steps: Step[] }) {
                 <span
                   aria-hidden
                   className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-semibold ${
-                    i === next ? 'ecom-accent-bg text-white' : 'border border-border-default text-foreground-muted'
+                    i === next ? 'ecom-accent-bg text-white' : 'org-mist text-foreground'
                   }`}
                 >
                   {i + 1}

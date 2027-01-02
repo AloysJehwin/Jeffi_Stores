@@ -62,7 +62,7 @@ export default function FunnelTab({ data }: { data: ShowcaseFunnel }) {
                     <PointChange cur={s.stepRate} prev={s.prevStepRate} />
                   </div>
                 )}
-                <div className="rounded-lg border border-border-default overflow-hidden">
+                <div className="rounded-lg bg-surface overflow-hidden">
                   <div className="flex flex-wrap items-center gap-3 px-4 py-3 org-mist">
                     <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: COLORS[i] }} />
                     {/* i18n-keys: controller.ecom.showcase.analytics.funnel.steps.* */}

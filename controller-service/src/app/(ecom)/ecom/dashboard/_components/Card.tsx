@@ -39,7 +39,7 @@ export function Row({ label, value, mono = false }: { label: string; value: Reac
   )
 }
 
-/** The console's one KPI tile (Overview, Ledger, Wallet): a label over a figure. The accent one carries the gold thread. */
+/** The console's one KPI tile (Overview, Ledger, Wallet): a label over a figure. The accent one is the figure to read first. */
 export function StatTile({ label, value, accent = false, sub, className = '' }: { label: string; value: ReactNode; accent?: boolean; sub?: ReactNode; className?: string }) {
   const { look, attrs } = useOwnCard()
   const cls = `${tileCls} ${className}`

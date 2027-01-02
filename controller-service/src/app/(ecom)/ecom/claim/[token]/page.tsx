@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { OWNER_COOKIE, resolveOwnerSession } from '@/lib/auth/owner-session'
 import { peekClaim, redeemClaim, type ClaimPeek } from '@controller/lib/outreach/claim'
+import { Slash } from '../../_ui'
 
 export const dynamic = 'force-dynamic'
 export async function generateMetadata(): Promise<Metadata> {
@@ -20,7 +21,7 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
   return (
     <div className="relative isolate overflow-hidden">
       <div className="mx-auto flex min-h-[70vh] w-full max-w-md min-w-0 flex-col justify-center px-4 py-12">
-        <h1 className="font-display text-3xl font-black text-foreground break-words sm:text-4xl">{title}</h1>
+        <h1 className="font-display text-3xl font-black text-foreground break-words sm:text-4xl"><Slash />{title}</h1>
         <div className="mt-4 min-w-0 space-y-5 break-words text-foreground-secondary">{children}</div>
       </div>
     </div>

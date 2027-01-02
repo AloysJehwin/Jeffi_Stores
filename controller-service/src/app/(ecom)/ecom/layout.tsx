@@ -51,7 +51,7 @@ export default async function EcomLayout({ children }: { children: React.ReactNo
 
   return (
     <IntlProvider namespaces={['controller.ecom', 'storefront.consent']}>
-      <div className={`ecom-scope ${slab.variable} min-h-screen bg-surface flex flex-col`}>
+      <div className={`ecom-scope ecom-page ${slab.variable} flex min-h-screen flex-col`}>
         <a href="#main-content" className="skip-link">{tc('skipToContent')}</a>
         <AttributionCapture />
         <CouponLink code={coupon} signedIn={!!owner} />

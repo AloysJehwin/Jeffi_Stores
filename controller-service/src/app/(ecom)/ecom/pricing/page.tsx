@@ -28,7 +28,7 @@ import CountryPicker from './CountryPicker'
 import { Usd, UsdPrices } from './UsdPrices'
 import { ApiArt, FaqList, ScrollItem, ScrollRow, ShowcaseArt } from './PricingMotion'
 import { Reveal, Stagger, StaggerItem } from '../_ui/motion'
-import { Eyebrow } from '../_ui'
+import { Eyebrow, Slash } from '../_ui'
 import { pagePrices } from '../_ui/page-prices'
 import { SHOWCASE_SIGNUP } from '../_ui/ShowcaseOffer'
 import { visitorCountry } from '../_visitor/country'
@@ -186,7 +186,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
         <div className="w-full px-4 sm:px-6 lg:px-12 pt-8 pb-6 sm:pt-20 sm:pb-10">
           <Reveal>
             <Eyebrow>{t('pricing.heroEyebrow')}</Eyebrow>
-            <h1 className="mt-3 break-words font-display font-black text-4xl sm:text-5xl lg:text-7xl tracking-tight">{t('pricing.title')}</h1>
+            <h1 className="mt-3 break-words font-display font-black text-4xl sm:text-5xl lg:text-7xl tracking-tight"><Slash />{t('pricing.title')}</h1>
             <p className="mt-3 sm:mt-5 text-base sm:text-lg text-foreground-secondary max-w-2xl">
               {t('pricing.intro')}
             </p>
@@ -220,7 +220,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
       {/* What every plan includes */}
       <section className="w-full px-4 sm:px-6 lg:px-12 pb-12 sm:pb-16">
         <Reveal className="rounded-3xl org-amber-soft px-5 py-6 sm:px-8">
-          <h2 className="font-display font-black text-xl sm:text-2xl">{t('pricing.includes.title')}</h2>
+          <h2 className="font-display font-black text-xl sm:text-2xl"><Slash />{t('pricing.includes.title')}</h2>
           <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {(['storefront', 'server', 'gst', 'cancel'] as const).map(k => (
               <li key={k} className="flex gap-2 text-sm text-foreground-secondary">
@@ -234,7 +234,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
 
       {/* Detailed comparison table */}
       <section className="w-full px-4 sm:px-6 lg:px-12 pb-16 sm:pb-24">
-        <Reveal><h2 className="font-display font-black text-3xl lg:text-4xl mb-6 sm:mb-10">{t('pricing.compare')}</h2></Reveal>
+        <Reveal><h2 className="font-display font-black text-3xl lg:text-4xl mb-6 sm:mb-10"><Slash />{t('pricing.compare')}</h2></Reveal>
         <div className="md:hidden">
           <div style={cols} className="sticky top-14 z-10 grid rounded-2xl bg-surface-secondary px-2 py-2.5">
             {ordered.map(p => (
@@ -382,7 +382,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
       {/* The products that don't need a store */}
       <section className="w-full px-4 sm:px-6 lg:px-12 pb-16 sm:pb-24">
         <Reveal>
-          <h2 className="font-display font-black text-3xl lg:text-4xl">{t('pricing.noStore.title')}</h2>
+          <h2 className="font-display font-black text-3xl lg:text-4xl"><Slash />{t('pricing.noStore.title')}</h2>
           <p className="mt-3 text-foreground-secondary max-w-2xl">{t('pricing.noStore.body')}</p>
         </Reveal>
         <Stagger className="mt-6 sm:mt-10 grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-5">
@@ -444,7 +444,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
 
       {/* FAQ */}
       <section className="w-full px-4 sm:px-6 lg:px-12 pb-16 sm:pb-24 pt-4 sm:pt-8">
-        <Reveal><h2 className="font-display font-black text-3xl lg:text-4xl mb-6 sm:mb-10">{t('pricing.faq.title')}</h2></Reveal>
+        <Reveal><h2 className="font-display font-black text-3xl lg:text-4xl mb-6 sm:mb-10"><Slash />{t('pricing.faq.title')}</h2></Reveal>
         <FaqList items={faqItems} />
       </section>
     </div>

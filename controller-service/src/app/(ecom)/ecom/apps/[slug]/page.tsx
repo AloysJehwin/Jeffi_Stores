@@ -69,7 +69,7 @@ export default async function AppDetailPage({ params }: { params: Promise<{ slug
   const tools = toolsForApp(app.slug)
 
   return (
-    <div className="bg-surface text-foreground">
+    <div className="text-foreground">
       <section className="relative overflow-hidden">
         <div className="relative w-full px-4 sm:px-6 lg:px-12 pt-6 pb-12 sm:pt-10 sm:pb-16">
           <nav className="mb-6 sm:mb-8 text-sm text-foreground-muted">

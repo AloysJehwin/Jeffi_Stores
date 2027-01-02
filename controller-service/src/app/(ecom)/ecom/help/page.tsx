@@ -7,7 +7,7 @@ import Faq from '../_sections/Faq'
 import { domainAnswer, fromLabel, loadPlanFacts } from '../_sections/plan-facts'
 import { FilmRow, FilmSound } from '../_demo/DemoVideos'
 import { DEMO_VIDEOS_READY, FEATURE_FILMS, HERO_FILM } from '../_demo/demo-videos'
-import { Display, Eyebrow } from '../_ui'
+import { Display, Eyebrow, Slash } from '../_ui'
 import { SUPPORT_EMAIL } from '../_ui/contact'
 import { visitorPrices } from '../_ui/page-prices'
 
@@ -27,7 +27,7 @@ export default async function EcomHelpPage({ searchParams }: { searchParams: Pro
   const [t, { plans, fromInr }, prices] = await Promise.all([getTranslations('controller.ecom'), loadPlanFacts(), visitorPrices(country, locale)])
   const pricingNote = fromInr ? t('site.faq.pricingNoteFrom', { price: fromLabel(t, fromInr) }) : t('site.faq.pricingNote')
   return (
-    <div className="bg-surface text-foreground">
+    <div className="text-foreground">
       <header className={`${pad} pt-10 pb-8 sm:pt-16 sm:pb-12`}>
         <Eyebrow>{t('help.navLabel')}</Eyebrow>
         <Display as="h1" className="mt-3 max-w-3xl text-4xl sm:text-5xl lg:text-6xl">{t('help.title')}</Display>
@@ -58,7 +58,7 @@ export default async function EcomHelpPage({ searchParams }: { searchParams: Pro
 
       {DEMO_VIDEOS_READY && (
         <section id="films" aria-labelledby="help-films" className={`${pad} scroll-mt-24 pt-14 sm:pt-20`}>
-          <h2 id="help-films" className="font-display text-2xl font-black text-foreground sm:text-3xl">{t('help.films.title')}</h2>
+          <h2 id="help-films" className="font-display text-2xl font-black text-foreground sm:text-3xl"><Slash />{t('help.films.title')}</h2>
           <p className="mt-2 max-w-2xl text-foreground-secondary">{t('help.films.body')}</p>
           <div className="mt-6">
             <FilmSound>
@@ -73,7 +73,7 @@ export default async function EcomHelpPage({ searchParams }: { searchParams: Pro
       </div>
 
       <section aria-labelledby="help-more" className={`${pad} pb-14 sm:pb-20`}>
-        <h2 id="help-more" className="font-display text-2xl font-black text-foreground sm:text-3xl">{t('help.more.title')}</h2>
+        <h2 id="help-more" className="font-display text-2xl font-black text-foreground sm:text-3xl"><Slash />{t('help.more.title')}</h2>
         <ul className="mt-6 grid gap-6 border-t border-border-default pt-6 sm:grid-cols-3 sm:gap-8">
           <More href="/tools" title={t('site.footer.tools')} text={t('help.more.tools')} />
           <More href="/#apis" title={t('site.nav.apis')} text={t('help.more.apis')} />

@@ -15,6 +15,7 @@ import GoogleButton from './_auth/GoogleButton'
 import PhoneSteps, { type PhoneTarget } from './_auth/PhoneSteps'
 import TermsBox, { NewAccount } from './_auth/TermsBox'
 import { afterAuth, authHref, CODE_INPUT, EMAIL_RE, FieldError, identify, indiaCoded, indianMobile, INPUT, Label, PRIMARY, QUIET, Spinner } from './_auth/parts'
+import { Slash } from './_ui'
 
 // OTP + Google auth form for ecom owners: one field takes the email or the mobile number and works out which it is.
 // mode 'signup' also asks for a name and the terms. Only a proven email learns whether an account exists: where the
@@ -177,6 +178,7 @@ export default function OwnerAuthForm({
       {!framed && (
         <>
           <h1 className="font-display font-black text-3xl sm:text-4xl text-foreground text-center sm:text-start">
+            <Slash />
             {mode === 'signin' ? t('auth.welcomeBack') : showcase ? t('auth.showcaseTitle') : t('auth.createTitle')}
           </h1>
           <p className="text-sm text-foreground-muted mt-2 text-center sm:text-start">

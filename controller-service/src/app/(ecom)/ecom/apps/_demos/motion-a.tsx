@@ -176,7 +176,7 @@ export function Bar({ pct, color = 'var(--org-accent)', className }: { pct: numb
   )
 }
 
-/** A row that breathes burgundy while it needs attention. */
+/** A row that breathes orchid while it needs attention. */
 export function Alarm({ on, children, className }: { on: boolean; children: ReactNode; className?: string }) {
   const reduce = useReducedMotion()
   return (
@@ -410,22 +410,22 @@ export function useSample() {
 
 const INK = 'var(--color-foreground)'
 const WINE = 'var(--org-accent)'
-const GOLD = 'var(--org-coral)'
+const WARM = 'var(--org-coral)'
 const BLUSH = 'var(--org-blush-deep)'
 const PAPER = 'var(--color-surface-elevated)'
 
 const ART: Record<ItemKey | 'parcel', ReactNode> = {
   headphones: <><path d="M10 28v-4a14 14 0 0 1 28 0v4" fill="none" stroke={INK} strokeWidth="3" strokeLinecap="round" /><rect x="7" y="26" width="9" height="14" rx="4" fill={WINE} /><rect x="32" y="26" width="9" height="14" rx="4" fill={WINE} /></>,
-  monitors: <><rect x="8" y="9" width="14" height="30" rx="3" fill={WINE} /><rect x="26" y="9" width="14" height="30" rx="3" fill={WINE} /><circle cx="15" cy="30" r="4.5" fill={GOLD} /><circle cx="33" cy="30" r="4.5" fill={GOLD} /><circle cx="15" cy="17" r="2.5" fill={PAPER} /><circle cx="33" cy="17" r="2.5" fill={PAPER} /></>,
-  earbuds: <><circle cx="15" cy="17" r="7" fill={WINE} /><rect x="17" y="19" width="5" height="20" rx="2.5" fill={WINE} /><circle cx="33" cy="17" r="7" fill={WINE} /><rect x="26" y="19" width="5" height="20" rx="2.5" fill={WINE} /><circle cx="15" cy="17" r="2.5" fill={GOLD} /><circle cx="33" cy="17" r="2.5" fill={GOLD} /></>,
-  lamp: <><path d="M17 9h14l7 17H10z" fill={GOLD} /><path d="M24 26v12" stroke={INK} strokeWidth="3" /><path d="M15 40h18" stroke={WINE} strokeWidth="4" strokeLinecap="round" /></>,
-  mugSet: <><path d="M11 14h22v18a7 7 0 0 1-7 7h-8a7 7 0 0 1-7-7z" fill={WINE} /><path d="M33 20h2a5.5 5.5 0 0 1 0 11h-2" fill="none" stroke={WINE} strokeWidth="3" /><path d="M11 23h22" stroke={GOLD} strokeWidth="2.5" /></>,
+  monitors: <><rect x="8" y="9" width="14" height="30" rx="3" fill={WINE} /><rect x="26" y="9" width="14" height="30" rx="3" fill={WINE} /><circle cx="15" cy="30" r="4.5" fill={WARM} /><circle cx="33" cy="30" r="4.5" fill={WARM} /><circle cx="15" cy="17" r="2.5" fill={PAPER} /><circle cx="33" cy="17" r="2.5" fill={PAPER} /></>,
+  earbuds: <><circle cx="15" cy="17" r="7" fill={WINE} /><rect x="17" y="19" width="5" height="20" rx="2.5" fill={WINE} /><circle cx="33" cy="17" r="7" fill={WINE} /><rect x="26" y="19" width="5" height="20" rx="2.5" fill={WINE} /><circle cx="15" cy="17" r="2.5" fill={WARM} /><circle cx="33" cy="17" r="2.5" fill={WARM} /></>,
+  lamp: <><path d="M17 9h14l7 17H10z" fill={WARM} /><path d="M24 26v12" stroke={INK} strokeWidth="3" /><path d="M15 40h18" stroke={WINE} strokeWidth="4" strokeLinecap="round" /></>,
+  mugSet: <><path d="M11 14h22v18a7 7 0 0 1-7 7h-8a7 7 0 0 1-7-7z" fill={WINE} /><path d="M33 20h2a5.5 5.5 0 0 1 0 11h-2" fill="none" stroke={WINE} strokeWidth="3" /><path d="M11 23h22" stroke={WARM} strokeWidth="2.5" /></>,
   throw: <><rect x="8" y="11" width="32" height="24" rx="4" fill={BLUSH} /><path d="M8 19h32M8 26h32" stroke={WINE} strokeWidth="2.5" /><path d="M12 35v5M18 35v5M24 35v5M30 35v5M36 35v5" stroke={WINE} strokeWidth="2" strokeLinecap="round" /></>,
-  tray: <><path d="M6 19h36l-4 16H10z" fill={GOLD} /><path d="M6 19h36" stroke={WINE} strokeWidth="4" strokeLinecap="round" /><path d="M18 25h12" stroke={PAPER} strokeWidth="3" strokeLinecap="round" /></>,
-  napkins: <><rect x="9" y="19" width="30" height="19" rx="3" fill={BLUSH} /><rect x="12" y="13" width="30" height="19" rx="3" fill={WINE} /><path d="M16 18h22" stroke={GOLD} strokeWidth="2" /></>,
-  rug: <><rect x="9" y="12" width="30" height="24" rx="2" fill={GOLD} /><rect x="15" y="18" width="18" height="12" fill={WINE} /><path d="M5 15h4M5 21h4M5 27h4M5 33h4M39 15h4M39 21h4M39 27h4M39 33h4" stroke={INK} strokeWidth="2" strokeLinecap="round" /></>,
+  tray: <><path d="M6 19h36l-4 16H10z" fill={WARM} /><path d="M6 19h36" stroke={WINE} strokeWidth="4" strokeLinecap="round" /><path d="M18 25h12" stroke={PAPER} strokeWidth="3" strokeLinecap="round" /></>,
+  napkins: <><rect x="9" y="19" width="30" height="19" rx="3" fill={BLUSH} /><rect x="12" y="13" width="30" height="19" rx="3" fill={WINE} /><path d="M16 18h22" stroke={WARM} strokeWidth="2" /></>,
+  rug: <><rect x="9" y="12" width="30" height="24" rx="2" fill={WARM} /><rect x="15" y="18" width="18" height="12" fill={WINE} /><path d="M5 15h4M5 21h4M5 27h4M5 33h4M39 15h4M39 21h4M39 27h4M39 33h4" stroke={INK} strokeWidth="2" strokeLinecap="round" /></>,
   plate: <><circle cx="24" cy="24" r="17" fill={BLUSH} /><circle cx="24" cy="24" r="10" fill={PAPER} /><circle cx="24" cy="24" r="17" fill="none" stroke={WINE} strokeWidth="2.5" /></>,
-  parcel: <><rect x="7" y="13" width="34" height="27" rx="4" fill={GOLD} /><path d="M7 22h34" stroke={WINE} strokeWidth="2" /><rect x="20" y="13" width="8" height="27" fill={WINE} /></>,
+  parcel: <><rect x="7" y="13" width="34" height="27" rx="4" fill={WARM} /><path d="M7 22h34" stroke={WINE} strokeWidth="2" /><rect x="20" y="13" width="8" height="27" fill={WINE} /></>,
 }
 
 export function Art({ kind, className }: { kind: ItemKey | 'parcel'; className?: string }) {

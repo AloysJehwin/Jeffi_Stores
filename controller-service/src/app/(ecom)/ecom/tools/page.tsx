@@ -21,7 +21,7 @@ export default async function ToolsHubPage() {
         <div className="w-full px-4 sm:px-6 lg:px-12 pt-12 pb-8 sm:pt-20 sm:pb-10">
           <Reveal>
             <Eyebrow>{t('tools.eyebrow')}</Eyebrow>
-            <h1 className="mt-3 font-display font-black text-5xl lg:text-7xl tracking-tight">{t('tools.title')}</h1>
+            <h1 className="mt-3 font-display font-black text-5xl lg:text-7xl tracking-tight"><Slash />{t('tools.title')}</h1>
             <p className="mt-4 sm:mt-5 text-lg text-foreground-secondary max-w-2xl">{t('tools.intro')}</p>
             <p className="mt-3 text-xs text-foreground-muted">{t('tools.privacyNote')}</p>
           </Reveal>

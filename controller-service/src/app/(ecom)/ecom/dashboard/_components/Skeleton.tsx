@@ -1,6 +1,7 @@
 import type { ComponentType, ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { cardCls, cardTitleCls } from './surface'
+import { Slash } from '../../_ui'
 
 // Page-shaped loading pieces in the console's own frame (PageHeader, Card, sand tables): real headings,
 // labels and column names at once, shimmer only where data goes. Server-safe.
@@ -37,7 +38,7 @@ export function ConsoleHeaderLoading({ eyebrow, title, description, actions }: {
               <span>{eyebrow}</span>
             </div>
           )}
-          {title ? <h1 className="font-display text-2xl sm:text-3xl font-black text-foreground leading-tight break-words">{title}</h1> : <Sk className="my-1 h-8 w-64 max-w-full" />}
+          {title ? <h1 className="font-display text-[1.75rem] sm:text-5xl font-black text-foreground leading-[1.05] break-words"><Slash />{title}</h1> : <Sk className="my-1 h-8 w-64 max-w-full" />}
           {description && <p className="text-sm text-foreground-secondary mt-2 max-w-2xl">{description}</p>}
         </div>
         {actions && <div className="flex max-w-full flex-wrap items-center gap-2 flex-shrink-0">{actions}</div>}

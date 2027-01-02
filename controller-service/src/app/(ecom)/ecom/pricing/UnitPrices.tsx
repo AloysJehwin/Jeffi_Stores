@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server'
 import { Reveal } from '../_ui/motion'
 import { bookMoney, type PlanPriceBook, type UnitId, type UnitPrice } from '@controller/lib/region/plan-price-book'
+import { Slash } from '../_ui'
 
 const GROUPS: { key: 'messages' | 'documents' | 'ai'; ids: UnitId[] }[] = [
   { key: 'messages', ids: ['sms', 'whatsapp', 'email'] },
@@ -43,7 +44,7 @@ export default async function UnitPrices({ book }: { book: PlanPriceBook }) {
   return (
     <section className="w-full px-4 pb-16 sm:px-6 sm:pb-24 lg:px-12" aria-labelledby="unit-prices">
       <Reveal>
-        <h2 id="unit-prices" className="font-display text-3xl font-black lg:text-4xl">{t('pricing.book.unitsTitle')}</h2>
+        <h2 id="unit-prices" className="font-display text-3xl font-black lg:text-4xl"><Slash />{t('pricing.book.unitsTitle')}</h2>
         <p className="mt-3 max-w-2xl text-foreground-secondary">{t('pricing.book.unitsIntro')}</p>
       </Reveal>
       <div className="mt-6 grid grid-cols-1 gap-5 sm:mt-10 md:grid-cols-3">

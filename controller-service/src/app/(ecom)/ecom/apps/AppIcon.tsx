@@ -155,7 +155,7 @@ const SIZES = {
   lg: ['w-16 h-16 sm:w-20 sm:h-20', 'w-7 h-7 sm:w-9 sm:h-9'],
 }
 
-/** The app's icon on a round seal with a thin gold ring. */
+/** The app's icon on a round seal with a thin ring. */
 export function Medallion({ name, tone = 'accent', size = 'md', className = '' }: { name: string; tone?: MedallionTone; size?: keyof typeof SIZES; className?: string }) {
   const [box, icon] = SIZES[size]
   return (

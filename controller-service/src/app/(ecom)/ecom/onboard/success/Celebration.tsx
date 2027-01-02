@@ -3,7 +3,7 @@
 import { motion, useReducedMotion } from 'motion/react'
 import { EASE } from '../fx'
 
-/** A gold ring, then a check, each drawing itself once. */
+/** A ring, then a check, each drawing itself once. */
 export function DrawCheck() {
   const reduce = useReducedMotion()
   const draw = (delay: number, duration: number) => ({

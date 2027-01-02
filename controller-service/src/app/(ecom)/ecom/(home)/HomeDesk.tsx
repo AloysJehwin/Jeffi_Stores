@@ -61,7 +61,7 @@ export default function HomeDesk({ facts, from, abroad, faqs }: { facts: string;
 
   return (
     <>
-      <section className="grid w-full gap-x-6 gap-y-11 px-4 pb-14 pt-8 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,9fr)] lg:px-10 lg:pb-20 lg:pt-16 xl:grid-cols-[minmax(0,5fr)_minmax(0,11fr)]">
+      <section className="grid w-full gap-x-6 gap-y-11 px-4 pb-14 pt-8 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,9fr)] lg:px-12 lg:pb-20 lg:pt-16 xl:grid-cols-[minmax(0,5fr)_minmax(0,11fr)]">
         <div className="flex min-w-0 flex-col items-start lg:pe-4">
           {abroad && <p className="mb-5 inline-flex max-w-full rounded-full bg-surface-elevated px-4 py-1.5 text-sm text-foreground-secondary">{t('site.home.v2.heroChipAbroad')}</p>}
           <Display as="h1" className="text-[clamp(2.5rem,12vw,3.75rem)] !leading-[1.02] !tracking-[-0.035em]">
@@ -151,7 +151,7 @@ export default function HomeDesk({ facts, from, abroad, faqs }: { facts: string;
         </ul>
       </section>
 
-      <section className="w-full px-4 pb-14 sm:px-6 sm:pb-20 lg:px-10">
+      <section className="w-full px-4 pb-14 sm:px-6 sm:pb-20 lg:px-12">
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="min-w-0 rounded-2xl bg-surface-elevated p-4 sm:p-6">
             <h2 className="font-display text-xl font-black text-foreground">{t('site.home.v4.preview.title')}</h2>

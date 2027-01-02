@@ -108,7 +108,7 @@ export default function InvoiceGenerator() {
             {items.map((it, idx) => {
               const n = idx + 1
               return (
-                <li key={it.id} data-list-card="" className="rounded-2xl border border-border-default p-4">
+                <li key={it.id} data-list-card="" className="rounded-2xl bg-surface p-4">
                   <div className="grid gap-3 sm:grid-cols-6">
                     <Field className="sm:col-span-3" label={`${t('tools.invoice.desc')} ${n}`}>
                       {p => <input {...p} className={inputCls} autoComplete="off" value={it.desc} onChange={e => setItem(it.id, { desc: e.target.value })} />}
@@ -153,7 +153,7 @@ export default function InvoiceGenerator() {
         </button>
       </div>
 
-      <section id="print-area" aria-label={t('tools.invoice.preview')} className="min-w-0 rounded-3xl border border-border-default bg-white p-5 text-black sm:p-8">
+      <section id="print-area" aria-label={t('tools.invoice.preview')} className="min-w-0 rounded-3xl bg-white p-5 text-black sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <h2 className="font-display text-2xl font-black">{t('tools.invoice.heading')}</h2>
           <div className="text-end text-sm">

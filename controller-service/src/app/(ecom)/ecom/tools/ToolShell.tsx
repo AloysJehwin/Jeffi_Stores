@@ -6,7 +6,7 @@ import Link from '../EcomLink'
 import JsonLd from '../JsonLd'
 import CtaBand from '../apps/CtaBand'
 import { FaqList } from '../pricing/PricingMotion'
-import { Eyebrow } from '../_ui'
+import { Eyebrow, Slash } from '../_ui'
 import { SHOWCASE_SIGNUP, ShowcaseOffer } from '../_ui/ShowcaseOffer'
 import { Reveal } from '../_ui/motion'
 import { INDIA_ONLY, TOOLS, isIndiaTool, type ToolKey } from './registry'
@@ -37,7 +37,7 @@ export default async function ToolShell({ toolKey, children }: { toolKey: ToolKe
         <div className="w-full px-4 sm:px-6 lg:px-12 pt-10 pb-6 sm:pt-16 sm:pb-8">
           <Reveal>
             <Eyebrow><Link href="/tools" className="hover:underline">{t('tools.eyebrow')}</Link></Eyebrow>
-            <h1 className="mt-3 font-display font-black text-4xl sm:text-5xl lg:text-6xl tracking-tight break-words">{t(`tools.${toolKey}.title`)}</h1>
+            <h1 className="mt-3 font-display font-black text-4xl sm:text-5xl lg:text-6xl tracking-tight break-words"><Slash />{t(`tools.${toolKey}.title`)}</h1>
             {isIndiaTool(toolKey) && <IndiaBadge className="mt-3" />}
             <p className="mt-4 text-lg text-foreground-secondary max-w-2xl">{t(`tools.${toolKey}.lead`)}</p>
             <p className="mt-3 text-xs text-foreground-muted">{t('tools.privacyNote')}</p>
@@ -49,13 +49,13 @@ export default async function ToolShell({ toolKey, children }: { toolKey: ToolKe
 
       <section className="w-full px-4 sm:px-6 lg:px-12 pb-12 sm:pb-16">
         <div className="max-w-3xl">
-          <h2 className="font-display font-black text-2xl sm:text-3xl">{t('tools.aboutTitle')}</h2>
+          <h2 className="font-display font-black text-2xl sm:text-3xl"><Slash />{t('tools.aboutTitle')}</h2>
           {[1, 2, 3].map(n => <p key={n} className="mt-4 text-foreground-secondary leading-relaxed">{t(`tools.${toolKey}.explain${n}`)}</p>)}
         </div>
       </section>
 
       <section className="w-full px-4 sm:px-6 lg:px-12 pb-12 sm:pb-16">
-        <h2 className="font-display font-black text-2xl sm:text-3xl mb-6 sm:mb-8">{t('tools.faqTitle')}</h2>
+        <h2 className="font-display font-black text-2xl sm:text-3xl mb-6 sm:mb-8"><Slash />{t('tools.faqTitle')}</h2>
         <FaqList items={faqItems} />
       </section>
 

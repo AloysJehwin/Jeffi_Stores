@@ -57,7 +57,7 @@ export default function KeepOnline({
       <p className="mt-1 text-sm text-foreground-secondary">{lead} {t('keepOnline.choose')}</p>
 
       <div className={`mt-5 grid gap-4 ${plans?.length ? 'md:grid-cols-2' : ''}`}>
-        <div className="flex flex-col rounded-xl border border-border-default p-4 sm:p-5">
+        <div className="flex flex-col rounded-xl bg-surface p-4 sm:p-5">
           <h3 className="text-sm font-semibold text-foreground">{t('keepOnline.keep')}</h3>
           <p className="mt-1 font-display text-2xl font-black text-foreground">{monthly}</p>
           <ul className="mt-3 flex-1 space-y-2 text-sm text-foreground-secondary">
@@ -80,7 +80,7 @@ export default function KeepOnline({
         </div>
 
         {!!plans?.length && (
-          <div className="flex flex-col rounded-xl border border-border-default p-4 sm:p-5">
+          <div className="flex flex-col rounded-xl bg-surface p-4 sm:p-5">
             <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
               <Store className="h-4 w-4 text-foreground-muted" aria-hidden /> {t('keepOnline.upgrade')}
             </h3>
@@ -90,7 +90,7 @@ export default function KeepOnline({
                 <li key={p.slug}>
                   <Link
                     href={storeOnboardHref(p.slug)}
-                    className="flex items-center justify-between gap-3 rounded-lg border border-border-default px-3.5 py-2.5 max-md:min-h-control text-sm transition-colors hover:bg-surface-secondary"
+                    className="flex items-center justify-between gap-3 rounded-lg org-mist px-3.5 py-2.5 max-md:min-h-control text-sm transition-colors hover:bg-surface-secondary"
                   >
                     <span className="min-w-0 font-semibold text-foreground">{p.name}</span>
                     <span className="flex shrink-0 items-center gap-1.5 text-foreground-secondary">

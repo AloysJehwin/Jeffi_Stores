@@ -246,7 +246,7 @@ export default function PlayDialog({ target, prices, seller, onClose }: {
                   hint={prices.media != null ? t('play.mediaHint', { price: fmt(prices.media) }) : t('play.mediaHintSmallFee')}>
                   <div className="flex gap-2">
                     <input className={`${input} min-w-0 flex-1`} value={mediaUrl} onChange={e => { setMediaUrl(e.target.value); setMediaNote(null) }} placeholder={t('play.mediaPlaceholder')} />
-                    <label className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-border-default px-3 text-xs font-semibold text-foreground ecom-hover ${uploading ? 'pointer-events-none opacity-50' : ''}`}>
+                    <label className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full org-mist org-mist-hover px-3 text-xs font-semibold text-foreground ecom-hover ${uploading ? 'pointer-events-none opacity-50' : ''}`}>
                       {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />} {uploading ? t('play.uploading') : t('play.upload')}
                       <input type="file" hidden accept="image/*,video/mp4,application/pdf" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) uploadMedia(f) }} />
                     </label>

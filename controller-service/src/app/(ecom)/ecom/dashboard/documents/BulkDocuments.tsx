@@ -196,7 +196,7 @@ export default function BulkDocuments({ seller, prices, balance, wallet }: { sel
               <AIEnrichButton placement="inline" fieldLabel={t('documents.bulk.jobNameAi')} value={reference} onChange={v => setReference(v.slice(0, 120))} scope="mailer:write" endpoint={ECOM_ENRICH_ENDPOINT} format="plain" maxLength={120} write context={`A short internal name for a bulk document render job (${parsed?.docs.length ?? 0} documents of type ${type}).`} /></div>
           </label>
           {parsed!.docs.length > 0 && (
-            <div className="overflow-x-auto rounded-lg border border-border-default">
+            <div className="overflow-x-auto rounded-lg bg-surface">
               <table className="w-full text-xs">
                 <thead className="org-mist text-foreground-secondary"><tr>{(['reference', 'type', 'buyer', 'items', 'total'] as const).map(h => <th key={h} className="px-3 py-1.5 text-start font-semibold">{t(`documents.bulk.headers.${h}`)}</th>)}</tr></thead>
                 <tbody className="divide-y divide-border-default">

@@ -83,14 +83,14 @@ export default function ShipmentMap({ stage, timeline, awb, reduced }: ShipmentM
           <span className="text-xs font-medium text-foreground-muted">Surface Express</span>
         </div>
         {awb ? (
-          <span className="rounded-lg border border-border-default bg-white px-2 py-1 font-mono text-[11px] font-semibold text-foreground-secondary">
+          <span className="rounded-lg bg-surface-elevated px-2 py-1 font-mono text-[11px] font-semibold text-foreground-secondary">
             AWB {awb}
           </span>
         ) : null}
       </div>
 
       <div className="mt-3 grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)_auto] gap-2 sm:grid-rows-none sm:grid-cols-[1.4fr_1fr] sm:gap-4">
-        <div className="relative min-h-0 overflow-hidden rounded-xl border border-border-default bg-gradient-to-br from-slate-50 to-white">
+        <div className="relative min-h-0 overflow-hidden rounded-xl bg-surface-elevated">
           <svg
             viewBox="0 0 400 200"
             preserveAspectRatio="xMidYMid meet"

@@ -6,7 +6,7 @@ import { Check, Clock, Loader2 } from 'lucide-react'
 const EASE = [0.2, 0.7, 0.2, 1] as const
 
 /**
- * A domain's checks as a rail: passed steps fill in one after another, the one being worked on is gold (spinning while
+ * A domain's checks as a rail: passed steps fill in one after another, the one being worked on is amber (spinning while
  * `busy`), and once every step has passed the last one pulses. Down the side on a phone, across from sm up.
  */
 export default function StatusRail({ steps, at, busy = false, className = '' }: {

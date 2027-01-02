@@ -147,7 +147,7 @@ export function Meter({ label, value, pct, on, delay = 0, gold }: { label: React
 
 const LINE = { accent: 'var(--org-accent)', amber: 'var(--org-coral)' }
 
-/** Lines that draw themselves left to right; the first gets a soft burgundy wash. Same height at any width. */
+/** Lines that draw themselves left to right; the first gets a soft wash. Same height at any width. */
 export function LineChart({ series, on, labels }: { series: { values: number[]; tone: keyof typeof LINE }[]; on: boolean; labels?: string[] }) {
   const reduce = useReducedMotion()
   const W = 320

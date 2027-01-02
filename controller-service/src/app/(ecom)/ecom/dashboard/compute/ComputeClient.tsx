@@ -245,7 +245,7 @@ export default function ComputeClient({
             </div>
 
             {changed && (
-              <div className="space-y-3 rounded-2xl max-md:rounded-xl border border-border-default p-4">
+              <div className="space-y-3 rounded-2xl max-md:rounded-xl bg-surface p-4">
                 <p className="text-sm font-medium text-foreground">{t('compute.diff.title')}</p>
                 {planChanged && (
                   <div className="text-sm text-foreground-secondary">

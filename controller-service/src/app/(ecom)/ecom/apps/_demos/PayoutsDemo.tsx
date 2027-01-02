@@ -7,7 +7,7 @@ import { Landmark, ShieldCheck, CalendarClock, Banknote } from 'lucide-react'
 import { useSampleDate, rs, type DemoStep } from './kit'
 import { CARD, EASE, Chip, Film, Num, Press, Rise, Typed, Week, useFilm } from './motion-b'
 
-const GOLD = { background: 'var(--org-coral)' }
+const WARM = { background: 'var(--org-coral)' }
 
 export default function PayoutsDemo() {
   const t = useTranslations('controller.ecom')
@@ -41,7 +41,7 @@ export default function PayoutsDemo() {
         <Rise y={24} className="w-full max-w-sm shrink-0 self-center rounded-3xl p-5 org-glow">
           <div className="mt-3 flex items-center justify-between gap-3">
             <span className="font-display text-lg font-black">Teak Bank</span>
-            <span aria-hidden className="h-7 w-10 shrink-0 rounded-lg" style={GOLD} />
+            <span aria-hidden className="h-7 w-10 shrink-0 rounded-lg" style={WARM} />
           </div>
           <dl className="mt-4 space-y-3">
             {account.map((a, i) => (
@@ -61,10 +61,10 @@ export default function PayoutsDemo() {
           <div className="flex items-center gap-2 py-3">
             <span className={clsx(CARD, 'max-w-[38%] shrink-0 truncate text-xs font-semibold')} title={t('apps.demos.payouts.yourStore')}>{t('apps.demos.payouts.yourStore')}</span>
             <div className="relative mx-4 h-8 min-w-0 flex-1">
-              <span aria-hidden className="absolute inset-x-0 top-1/2 h-px" style={GOLD} />
+              <span aria-hidden className="absolute inset-x-0 top-1/2 h-px" style={WARM} />
               <motion.span
                 className="absolute top-1/2 grid h-8 w-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-xs font-bold"
-                style={GOLD}
+                style={WARM}
                 initial={film.still ? false : { left: '0%' }}
                 animate={{ left: b >= 2 ? '100%' : '0%' }}
                 transition={{ duration: 1, ease: EASE }}
@@ -104,12 +104,12 @@ export default function PayoutsDemo() {
               <p className="text-sm font-bold tabular-nums">{rs(2450)}</p>
             </div>
             <div aria-hidden className="relative mx-2 h-6 min-w-0 flex-1">
-              <span className="absolute inset-x-0 top-1/2 h-px" style={GOLD} />
+              <span className="absolute inset-x-0 top-1/2 h-px" style={WARM} />
               {film.live && b >= 1 && [0, 1, 2].map(i => (
                 <motion.span
                   key={i}
                   className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full"
-                  style={GOLD}
+                  style={WARM}
                   initial={{ left: '0%', opacity: 0 }}
                   animate={{ left: ['0%', '100%'], opacity: [0, 1, 1, 0] }}
                   transition={{ duration: 1.5, delay: i * 0.5, repeat: Infinity, ease: 'linear' }}

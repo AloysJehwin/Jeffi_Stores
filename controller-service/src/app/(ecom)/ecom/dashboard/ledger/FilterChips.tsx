@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { motion, useReducedMotion } from 'motion/react'
 import { useListLinkBusy } from '@/components/admin/kit/list-busy'
 
-/** Filters as ?show= links; the burgundy pill slides to the one pressed without waiting for the page. */
+/** Filters as ?show= links; the dark pill slides to the one pressed without waiting for the page. */
 export default function FilterChips({ label, base, active, options }: {
   label: string
   base: string

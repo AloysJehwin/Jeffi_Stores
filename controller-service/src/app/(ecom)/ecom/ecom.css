@@ -63,17 +63,20 @@
   --chart-heat: var(--org-accent);
 
   background-color: var(--color-surface);
-  background-image: radial-gradient(min(60rem, 92vw) 38rem at 0% 100%, #ff9fae 0%, #ffc8d5 32%, #f4edf1 62%, rgb(229 231 246 / 0) 100%);
-  background-repeat: no-repeat;
   color: var(--color-foreground);
   font-family: var(--font-ecom, ui-serif), var(--font-script, ui-sans-serif), Rockwell, Georgia, serif;
 }
-[dir='rtl'] .ecom-scope, .ecom-scope[dir='rtl'] { background-position: 0 0; }
+/* The page's one glow, in the bottom corner. On the page only: dialogs wear .ecom-scope too. */
+.ecom-page {
+  background-image: radial-gradient(min(60rem, 92vw) 38rem at 0% 100%, #ff9fae 0%, #ffc8d5 32%, #f4edf1 62%, rgb(229 231 246 / 0) 100%);
+  background-repeat: no-repeat;
+}
 
 /* One family for everything; titles are larger and closer set, not heavier. */
 .ecom-scope .font-display { font-family: inherit; }
 .ecom-scope .font-display.font-black { font-weight: 500; letter-spacing: -0.025em; }
-.ecom-scope :is(a, button).font-display.font-bold { font-weight: 600; letter-spacing: normal; }
+.ecom-scope :is(.font-semibold, .font-bold) { font-weight: 550; }
+.ecom-scope .tracking-tight { letter-spacing: -0.02em; }
 /* The mark before a title and before the place you are at (_ui Slash). */
 .ecom-slash { margin-inline-end: 0.22em; font-weight: 400; }
 .ecom-scope .ecom-bare:focus { border-color: transparent; box-shadow: none; }

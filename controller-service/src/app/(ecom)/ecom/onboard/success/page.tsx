@@ -16,6 +16,7 @@ import { DrawCheck } from './Celebration'
 import OnboardShell from '../OnboardShell'
 import { Stagger, StaggerItem } from '../../_ui/motion'
 import { localizeSteps, statusSteps } from '../steps'
+import { Slash } from '../../_ui'
 
 export const dynamic = 'force-dynamic'
 
@@ -99,7 +100,7 @@ export default async function OnboardSuccessPage({ searchParams }: { searchParam
           <div className="mx-auto flex max-w-xl flex-col items-center">
             <DrawCheck />
             <div className="mt-5 text-xs font-bold text-[var(--org-amber-soft)]">{t('onboard.success.eyebrow')}</div>
-            <h1 className="mt-2 max-w-full font-display text-3xl font-black leading-tight break-words text-foreground sm:text-5xl">{t('onboard.success.title')}</h1>
+            <h1 className="mt-2 max-w-full font-display text-3xl font-black leading-tight break-words text-foreground sm:text-5xl"><Slash />{t('onboard.success.title')}</h1>
             <p className="mt-4 max-w-full text-sm break-words sm:text-base">
               {tenantSlug
                 ? t.rich('onboard.success.settingUpHost', {

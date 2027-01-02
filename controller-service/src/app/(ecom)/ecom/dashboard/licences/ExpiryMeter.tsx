@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { motion, useReducedMotion } from 'motion/react'
 
-/** How much of the coming year a licence still covers: fills on arrival, gold inside the reminder window, burgundy once lapsed. */
+/** How much of the coming year a licence still covers: fills on arrival, amber inside the reminder window, orchid once lapsed. */
 export default function ExpiryMeter({ left, soon, lapsed }: { left: number; soon: number; lapsed: boolean }) {
   const t = useTranslations('controller.ecom')
   const reduce = useReducedMotion()

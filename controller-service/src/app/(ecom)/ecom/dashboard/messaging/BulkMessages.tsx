@@ -128,7 +128,7 @@ export default function BulkMessages({ prices, balance, wallet }: { prices: Reco
         <div>
           <div className="mb-2 text-sm font-semibold">{t('messaging.bulk.template')}</div>
           {tpl ? (
-            <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border-default px-3 py-2">
+            <div className="flex flex-wrap items-center gap-3 rounded-lg bg-surface px-3 py-2">
               <span className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">{tpl.name}</span><span className="min-w-0 font-mono text-xs text-foreground-muted [overflow-wrap:anywhere]">{tpl.slug}</span>
               <button type="button" onClick={() => { setTpl(null); setFile(null) }} className="ms-auto min-h-11 max-md:min-h-control rounded-full px-3 text-xs font-semibold org-ink-soft ecom-focus">{t('messaging.bulk.change')}</button>
             </div>

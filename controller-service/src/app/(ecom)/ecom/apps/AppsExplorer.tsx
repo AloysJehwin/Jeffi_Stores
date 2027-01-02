@@ -9,6 +9,7 @@ import { ArrowRight } from 'lucide-react'
 import { APP_COUNT, APP_GROUPS, appKey } from '@controller/app/(ecom)/ecom/apps'
 import { Stagger, StaggerItem } from '@controller/app/(ecom)/ecom/_ui/motion'
 import { Medallion, PlanTag, GROUP_TONE } from './AppIcon'
+import { Slash } from '../_ui'
 
 // i18n-keys: controller.ecom.apps.groups.*
 // i18n-keys: controller.ecom.apps.groupIntro.*
@@ -82,7 +83,7 @@ export default function AppsExplorer({ tags }: { tags: Record<string, string> })
             <section key={g.group} id={g.group} className="scroll-mt-36">
               <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
                 <div className="min-w-0">
-                  <h2 className="break-words font-display font-black text-3xl sm:text-4xl tracking-tight text-foreground">{t(`apps.groups.${g.group}`)}</h2>
+                  <h2 className="break-words font-display font-black text-3xl sm:text-4xl tracking-tight text-foreground"><Slash />{t(`apps.groups.${g.group}`)}</h2>
                   <p className="mt-2 max-w-2xl break-words text-foreground-secondary">{t(`apps.groupIntro.${g.group}`)}</p>
                 </div>
                 <span className="text-sm text-foreground-muted">{t('apps.appCount', { count: g.apps.length })}</span>

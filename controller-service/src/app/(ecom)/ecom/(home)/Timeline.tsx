@@ -24,10 +24,10 @@ export default function Timeline({ steps }: { steps: TimelineStep[] }) {
   return (
     <ol ref={ref} className="relative mt-10 grid grid-cols-1 gap-10 sm:mt-14 md:grid-cols-4 md:gap-6">
       <div aria-hidden className="absolute start-6 top-6 bottom-6 w-px bg-border-default md:hidden">
-        <motion.div className="h-full w-full origin-top bg-[var(--org-coral)]" style={{ scaleY: full ?? draw }} />
+        <motion.div className="h-full w-full origin-top bg-[var(--org-action)]" style={{ scaleY: full ?? draw }} />
       </div>
       <div aria-hidden className="absolute left-[12.5%] right-[12.5%] top-7 hidden h-px bg-border-default md:block">
-        <motion.div className="h-full w-full origin-left rtl:origin-right bg-[var(--org-coral)]" style={{ scaleX: full ?? draw }} />
+        <motion.div className="h-full w-full origin-left rtl:origin-right bg-[var(--org-action)]" style={{ scaleX: full ?? draw }} />
       </div>
       {steps.map((s, i) => {
         const Icon = ICONS[s.icon] ?? Rocket
@@ -42,10 +42,10 @@ export default function Timeline({ steps }: { steps: TimelineStep[] }) {
             transition={{ duration: 0.6, delay: i * 0.08, ease: EASE }}
           >
             <span
-              className={`relative z-10 inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full ring-4 ring-[var(--color-surface)] md:h-14 md:w-14 ${last ? 'ecom-accent-bg' : 'org-accent-bg'}`}
+              className={`relative z-10 inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full ring-4 ring-[var(--color-surface)] md:h-14 md:w-14 ${last ? 'org-accent-bg' : 'ecom-accent-bg'}`}
             >
               <Icon className="h-5 w-5" aria-hidden />
-              <span className="absolute -top-1 -end-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-[var(--org-coral)] text-[11px] font-black text-[var(--org-band)]">{s.n}</span>
+              <span className="absolute -top-1 -end-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-surface-elevated text-[11px] text-foreground">{s.n}</span>
             </span>
             <div className="min-w-0 break-words md:mt-5">
               <h3 className="font-display font-black text-xl text-foreground">{s.title}</h3>

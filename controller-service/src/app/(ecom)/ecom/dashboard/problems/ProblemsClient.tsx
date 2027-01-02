@@ -170,7 +170,7 @@ function Problem({ incident: i, onChanged }: { incident: OwnerIncident; onChange
       {i.additions.length > 0 && (
         <ul className="mt-3 space-y-2" aria-label={t('problems.additions')}>
           {i.additions.map(a => (
-            <li key={a.id} className="space-y-1.5 rounded-xl border border-border-default px-4 py-3 text-sm">
+            <li key={a.id} className="space-y-1.5 rounded-xl bg-surface px-4 py-3 text-sm">
               <p className="text-xs text-foreground-muted">{t('problems.addedOn', { date: when(a.at) })}</p>
               {a.file && <MediaPreview url={fileUrl(i.id, a.id)} name={a.file.name} mime={a.file.mime} size={a.file.size} label={kindText(a.file.mime)} openLabel={t('problems.openFile', { name: a.file.name })} />}
               {a.body && (

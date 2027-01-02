@@ -3,7 +3,7 @@ import { ecomMetadata, faqLd } from '@controller/lib/ecom/seo'
 import { partnerTerms } from '@controller/lib/partners/config'
 import JsonLd from '../JsonLd'
 import { FaqList } from '../pricing/PricingMotion'
-import { Eyebrow, NumberBadge, Pill, SandCard } from '../_ui'
+import { Eyebrow, NumberBadge, Pill, SandCard, Slash } from '../_ui'
 import { Reveal } from '../_ui/motion'
 import ApplyClient from './ApplyClient'
 
@@ -37,7 +37,7 @@ export default async function PartnersPage() {
         <div className="w-full px-4 sm:px-6 lg:px-12 pt-10 pb-8 sm:pt-16 sm:pb-12">
           <Reveal>
             <Eyebrow>{t('partners.eyebrow')}</Eyebrow>
-            <h1 className="mt-3 max-w-3xl font-display font-black text-4xl sm:text-5xl lg:text-6xl tracking-tight break-words">{t('partners.title')}</h1>
+            <h1 className="mt-3 max-w-3xl font-display font-black text-4xl sm:text-5xl lg:text-6xl tracking-tight break-words"><Slash />{t('partners.title')}</h1>
             <p className="mt-4 max-w-2xl text-lg text-foreground-secondary">{t('partners.lead', terms)}</p>
             <Pill href="#apply" className="mt-6 min-h-11 max-md:min-h-control">{t('partners.cta')}</Pill>
           </Reveal>
@@ -45,7 +45,7 @@ export default async function PartnersPage() {
       </section>
 
       <section className="w-full px-4 sm:px-6 lg:px-12 py-10 sm:py-14">
-        <h2 className="font-display font-black text-2xl sm:text-3xl mb-6">{t('partners.forTitle')}</h2>
+        <h2 className="font-display font-black text-2xl sm:text-3xl mb-6"><Slash />{t('partners.forTitle')}</h2>
         <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {FOR.map(k => (
             <li key={k}>
@@ -59,7 +59,7 @@ export default async function PartnersPage() {
       </section>
 
       <section className="w-full px-4 sm:px-6 lg:px-12 pb-10 sm:pb-14">
-        <h2 className="font-display font-black text-2xl sm:text-3xl mb-6">{t('partners.getTitle')}</h2>
+        <h2 className="font-display font-black text-2xl sm:text-3xl mb-6"><Slash />{t('partners.getTitle')}</h2>
         <ul className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {GET.map(k => (
             <li key={k} className="min-w-0 rounded-3xl bg-surface-elevated p-5 sm:p-6">
@@ -71,7 +71,7 @@ export default async function PartnersPage() {
       </section>
 
       <section className="w-full px-4 sm:px-6 lg:px-12 pb-10 sm:pb-14">
-        <h2 className="font-display font-black text-2xl sm:text-3xl mb-6">{t('partners.stepsTitle')}</h2>
+        <h2 className="font-display font-black text-2xl sm:text-3xl mb-6"><Slash />{t('partners.stepsTitle')}</h2>
         <ol className="grid grid-cols-1 gap-6 md:grid-cols-3">
           {STEPS.map((k, i) => (
             <li key={k} className="flex min-w-0 items-start gap-4">
@@ -86,13 +86,13 @@ export default async function PartnersPage() {
       </section>
 
       <section className="w-full px-4 sm:px-6 lg:px-12 pb-10 sm:pb-14">
-        <h2 className="font-display font-black text-2xl sm:text-3xl mb-6">{t('partners.faqTitle')}</h2>
+        <h2 className="font-display font-black text-2xl sm:text-3xl mb-6"><Slash />{t('partners.faqTitle')}</h2>
         <FaqList items={faqItems} />
       </section>
 
       <section id="apply" className="w-full scroll-mt-20 px-4 sm:px-6 lg:px-12 pb-14 sm:pb-20">
         <div className="mx-auto max-w-3xl">
-          <h2 className="font-display font-black text-2xl sm:text-3xl">{t('partners.form.title')}</h2>
+          <h2 className="font-display font-black text-2xl sm:text-3xl"><Slash />{t('partners.form.title')}</h2>
           <p className="mt-2 mb-6 text-foreground-secondary">{t('partners.form.intro')}</p>
           <ApplyClient />
         </div>
