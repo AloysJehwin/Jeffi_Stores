@@ -79,6 +79,19 @@ async function step(page, s) {
     await t.tap({ timeout: 6000 }).catch(() => t.click({ timeout: 6000 }))
   }
   else if (s.hold) await hold(page, await find(page, s.hold), s.ms)
+  else if (s.typing) {
+    // A keyboard the browser here doesn't have: what can be seen gets 300 shorter, the page stays (an iPhone), and a grey field stands where it would be.
+    const t = await find(page, s.typing)
+    await t.focus({ timeout: 5000 })
+    await page.evaluate(() => {
+      const vv = window.visualViewport
+      Object.defineProperty(vv, 'height', { configurable: true, get: () => window.innerHeight - 300 })
+      const k = document.body.appendChild(document.createElement('div'))
+      k.style.cssText = 'position:fixed;inset:auto 0 0 0;height:300px;background:#9aa0a6;z-index:2147483647;pointer-events:none'
+      vv.dispatchEvent(new Event('resize'))
+    })
+    await sleep(500)
+  }
   else throw new Error(`unknown step ${JSON.stringify(s)}`)
   await page.waitForLoadState('networkidle', { timeout: 4000 }).catch(() => {})
   await sleep(450) // a sheet's way up

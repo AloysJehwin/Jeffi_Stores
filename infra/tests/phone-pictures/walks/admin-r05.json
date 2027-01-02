@@ -89,116 +89,14 @@
   ]
  },
  {
-  "name": "r05-products",
-  "path": "/products?tab=list",
-  "do": [
-   {
-    "wait": 3500
-   },
-   {
-    "to": "css=:nth-match([data-tick-card]:visible, 1)"
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "hint"
-   },
-   {
-    "hold": "css=:nth-match([data-tick-card]:visible, 1)",
-    "ms": 750
-   },
-   {
-    "wait": 700
-   },
-   {
-    "shot": "held"
-   },
-   {
-    "tap": "css=:nth-match([data-tick-card]:visible, 2)"
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "two"
-   }
-  ]
- },
- {
   "name": "r05-packing",
   "path": "/packing-slips",
   "do": [
    {
-    "wait": 3500
+    "wait": 4000
    },
    {
-    "to": "css=:nth-match([data-tick-card]:visible, 1)"
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "hint"
-   },
-   {
-    "hold": "css=:nth-match([data-tick-card]:visible, 1)",
-    "ms": 750
-   },
-   {
-    "wait": 700
-   },
-   {
-    "shot": "held"
-   },
-   {
-    "tap": "css=:nth-match([data-tick-card]:visible, 2)"
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "two"
-   }
-  ]
- },
- {
-  "name": "r05-amazon",
-  "path": "/amazon?tab=products",
-  "do": [
-   {
-    "wait": 3500
-   },
-   {
-    "wait": 1500
-   },
-   {
-    "to": "css=:nth-match([data-tick-card]:visible, 1)"
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "hint"
-   },
-   {
-    "hold": "css=:nth-match([data-tick-card]:visible, 1)",
-    "ms": 750
-   },
-   {
-    "wait": 700
-   },
-   {
-    "shot": "held"
-   },
-   {
-    "tap": "css=:nth-match([data-tick-card]:visible, 2)"
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "two"
+    "shot": "page"
    }
   ]
  },
@@ -236,6 +134,156 @@
    },
    {
     "shot": "two"
+   }
+  ]
+ },
+ {
+  "name": "r05-key-customer",
+  "path": "/customers?tab=list",
+  "do": [
+   {
+    "wait": 4000
+   },
+   {
+    "typing": "css=main :is(textarea, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range])):visible >> nth=-1"
+   },
+   {
+    "shot": "typing"
+   }
+  ]
+ },
+ {
+  "name": "r05-key-product",
+  "path": "/products/add",
+  "do": [
+   {
+    "wait": 4000
+   },
+   {
+    "typing": "css=main :is(textarea, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range])):visible >> nth=-1"
+   },
+   {
+    "shot": "typing"
+   }
+  ]
+ },
+ {
+  "name": "r05-key-coupon",
+  "path": "/coupons/add",
+  "do": [
+   {
+    "wait": 4000
+   },
+   {
+    "typing": "css=main :is(textarea, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range])):visible >> nth=-1"
+   },
+   {
+    "shot": "typing"
+   }
+  ]
+ },
+ {
+  "name": "r05-key-support",
+  "path": "/support",
+  "do": [
+   {
+    "wait": 4000
+   },
+   {
+    "typing": "css=main :is(textarea, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range])):visible >> nth=-1"
+   },
+   {
+    "shot": "typing"
+   }
+  ]
+ },
+ {
+  "name": "r05-key-teamhub",
+  "path": "/team-hub",
+  "do": [
+   {
+    "wait": 4000
+   },
+   {
+    "typing": "css=main :is(textarea, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range])):visible >> nth=-1"
+   },
+   {
+    "shot": "typing"
+   }
+  ]
+ },
+ {
+  "name": "r05-key-agent",
+  "path": "/agent",
+  "do": [
+   {
+    "wait": 4000
+   },
+   {
+    "typing": "css=main :is(textarea, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range])):visible >> nth=-1"
+   },
+   {
+    "shot": "typing"
+   }
+  ]
+ },
+ {
+  "name": "r05-key-sale",
+  "path": "/cash-sale",
+  "do": [
+   {
+    "wait": 4000
+   },
+   {
+    "typing": "css=main :is(textarea, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range])):visible >> nth=-1"
+   },
+   {
+    "shot": "typing"
+   }
+  ]
+ },
+ {
+  "name": "r05-key-controls",
+  "path": "/controls",
+  "do": [
+   {
+    "wait": 4000
+   },
+   {
+    "typing": "css=main :is(textarea, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range])):visible >> nth=-1"
+   },
+   {
+    "shot": "typing"
+   }
+  ]
+ },
+ {
+  "name": "r05-key-supplier",
+  "path": "/suppliers/add",
+  "do": [
+   {
+    "wait": 4000
+   },
+   {
+    "typing": "css=main :is(textarea, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range])):visible >> nth=-1"
+   },
+   {
+    "shot": "typing"
+   }
+  ]
+ },
+ {
+  "name": "r05-key-brand",
+  "path": "/brands/add",
+  "do": [
+   {
+    "wait": 4000
+   },
+   {
+    "typing": "css=main :is(textarea, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range])):visible >> nth=-1"
+   },
+   {
+    "shot": "typing"
    }
   ]
  }

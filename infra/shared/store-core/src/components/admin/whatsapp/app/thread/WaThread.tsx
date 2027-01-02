@@ -255,7 +255,7 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
       {searching && <ThreadSearch chatId={chat.id} onPick={id => void jump(id)} onClose={() => setSearching(false)} />}
 
       <div className="relative flex-1 min-h-0">
-        <div ref={scroller} onScroll={onScroll} data-content="" className="h-full overflow-y-auto px-2 sm:px-4 py-3 space-y-1.5" aria-label={t('waThread.thread.messages')}>
+        <div ref={scroller} onScroll={onScroll} data-content="" data-chat-log="" className="h-full overflow-y-auto px-2 sm:px-4 py-3 space-y-1.5" aria-label={t('waThread.thread.messages')}>
           {!m.loading && <OlderHistory {...history} hasMore={m.hasMore} />}
           {m.loading && (
             <p className="text-center text-xs text-foreground-muted py-6 flex items-center justify-center gap-2">

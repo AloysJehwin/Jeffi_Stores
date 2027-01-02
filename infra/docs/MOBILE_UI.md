@@ -109,6 +109,17 @@ behind "…"; under the search, the support inbox's views and channels share one
 A note the assistant leaves at a handover takes two lines, opens with "More" and closes with "×", for this staff member
 and this handover on every device; the full text stays in the details.
 
+### The on-screen keyboard
+
+What is typed in stays above the keyboard on every page, without work in the page (`lib/client/keyboard.ts`, mounted by
+`KeyboardRoom` in the root layout). Android shrinks the page (`interactiveWidget`), on iPhones the field's layer and
+scroll area get the room, and the field is scrolled clear of bars that stick to the foot.
+
+- a bar fixed to the foot of the page carries `data-bottom-bar` or `data-foot-bar`: it goes while somebody types,
+  unless the field is in it;
+- a chat's message list is a `role="log"` or carries `data-chat-log`: one that shows its newest message keeps showing it;
+- a layer's height is in `dvh`, never `vh` or `h-screen`.
+
 ### Notes
 
 Every coloured note is `ClosableNote` (`components/ui`): two lines at most, "More" for the rest, "×" to close. A closed

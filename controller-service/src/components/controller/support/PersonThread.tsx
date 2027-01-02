@@ -261,7 +261,7 @@ export default function PersonThread({
       />
 
       <div className="relative flex min-h-0 flex-1 flex-col">
-        <div ref={threadRef} aria-label={t('support.conversation.messages')} className="min-h-0 flex-1 space-y-1.5 overflow-y-auto px-2 py-3 sm:px-4">
+        <div ref={threadRef} data-chat-log="" aria-label={t('support.conversation.messages')} className="min-h-0 flex-1 space-y-1.5 overflow-y-auto px-2 py-3 sm:px-4">
           {loadError && (
             <p role="alert" className="py-2 text-center text-xs text-red-600 dark:text-red-400">
               {loadError}

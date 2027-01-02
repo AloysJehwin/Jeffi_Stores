@@ -37,6 +37,7 @@ import { resolveRequestTenantId } from '@/lib/tenancy/request-tenant'
 import { schemes } from '@jeffi/design-tokens'
 import IntlProvider from '@/components/i18n/IntlProvider'
 import FaultWatch from '@/components/shared/fault/FaultWatch'
+import KeyboardRoom from '@/components/ui/KeyboardRoom'
 import { requestLocale } from '@/lib/i18n/server'
 import { getAppRegion } from '@/lib/i18n/store-formatters'
 import { deliveryIsExtra } from '@/lib/shipping/zones-load'
@@ -95,6 +96,8 @@ export const viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
+  // Android: the page shrinks for the on-screen keyboard instead of lying under it (iPhones: KeyboardRoom).
+  interactiveWidget: 'resizes-content' as const,
   // The browser chrome matches the header surface in each scheme.
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: schemes.light.surfaceElevated },
@@ -353,6 +356,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {themedStore && <NavigationProgress />}
         <IntlProvider>
         <FaultWatch />
+        <KeyboardRoom />
         <ConditionalLayout
           initialStoreConfig={initialStoreConfig}
           isFormsSubdomain={isFormsSubdomain}
