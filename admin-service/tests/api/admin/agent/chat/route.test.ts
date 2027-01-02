@@ -6,6 +6,7 @@ import { NextRequest } from 'next/server'
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
 vi.mock('@/lib/admin-agent/permissions', () => ({
+  toolArea: () => 'other',
   toolAllowed: () => true,
   describeActorCapabilities: () => 'Role: super_admin',
 }))
