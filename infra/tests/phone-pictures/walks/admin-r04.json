@@ -7,6 +7,12 @@
     "wait": 3500
    },
    {
+    "tap": "All orders"
+   },
+   {
+    "wait": 2500
+   },
+   {
     "shot": "list"
    },
    {
@@ -49,6 +55,12 @@
     "wait": 3500
    },
    {
+    "tap": "All orders"
+   },
+   {
+    "wait": 2500
+   },
+   {
     "tap": "css=:nth-match(input[type=checkbox]:visible, 1)"
    },
    {
@@ -77,6 +89,12 @@
   "do": [
    {
     "wait": 3500
+   },
+   {
+    "tap": "All orders"
+   },
+   {
+    "wait": 2500
    },
    {
     "shot": "list"
@@ -119,6 +137,12 @@
   "do": [
    {
     "wait": 3500
+   },
+   {
+    "tap": "All orders"
+   },
+   {
+    "wait": 2500
    },
    {
     "tap": "css=:nth-match(input[type=checkbox]:visible, 2)"
