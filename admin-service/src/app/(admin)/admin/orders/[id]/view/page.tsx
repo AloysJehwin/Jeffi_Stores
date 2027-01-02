@@ -460,7 +460,7 @@ export default async function OrderDetailsPage({
               canGenerateInvoice && <GenerateInvoiceButton orderId={order.id} />
             ))}
           {showRetryEmailButton && <RetryPaymentEmailButton orderId={order.id} />}
-          {!order.original_order_id && (order.customer_phone || order.users?.phone) && <TextOnWhatsAppButton orderId={order.id} className={pill} />}
+          {!order.original_order_id && (order.customer_phone || order.users?.phone) && <TextOnWhatsAppButton kind="order" id={order.id} className={pill} />}
         </>
       }
     />

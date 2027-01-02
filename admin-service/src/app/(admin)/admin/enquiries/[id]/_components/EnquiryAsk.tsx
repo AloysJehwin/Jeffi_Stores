@@ -29,7 +29,7 @@ export function answerDraft(t: T, b: { name: string | null; source: string; prod
 /** What the buyer wrote, and the ways to answer. */
 export default function EnquiryAsk({ e, canWrite, onSent }: { e: EnquiryDetail; canWrite: boolean; onSent: () => void }) {
   const t = useTranslations('admin.customers')
-  const canWhatsApp = useCanWrite('whatsapp') && canWrite
+  const canWhatsApp = useCanWrite('customers') && canWrite
   const canMail = useCanWrite('mailer') && canWrite
   const [open, setOpen] = useState<'whatsapp' | 'mail' | null>(null)
   const source = sourceName(e.source)

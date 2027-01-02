@@ -56,7 +56,8 @@ describe('connectWhatsApp', () => {
       config: { access_token: 'biz-token', phone_number_id: '8001', waba_id: '9001', mode: 'coexistence' },
       extraMeta: expect.objectContaining({ phone_number_id: '8001', waba_id: '9001', verified_name: 'Halo Audio', quality: 'GREEN', mode: 'coexistence', about: 'Hardware, since 1990', profile_picture_url: 'https://pps.whatsapp.net/p.jpg', token_expires_at: new Date(1_800_000_000_000).toISOString() }),
     }))
-    expect(query).toHaveBeenCalledWith(expect.stringContaining('site_settings'), ['business_whatsapp', '919800000000'])
+    // The shop's public WhatsApp number stays what Site controls says: linking is for the WhatsApp page alone.
+    expect(vi.mocked(query).mock.calls.some(c => String(c[0]).includes('site_settings'))).toBe(false)
     expect(g.startAppSync).toHaveBeenCalledWith('8001', 'biz-token', 'smb_app_state_sync')
     expect(g.startAppSync).toHaveBeenCalledWith('8001', 'biz-token', 'history')
     expect(s.updateSenderMeta).toHaveBeenCalledWith(T, 'whatsapp', 'inbox', { sync_contacts: 'requested', sync_history: 'requested' })

@@ -27,7 +27,7 @@ describe('inbox template set', () => {
     expect(own.filter(s => s.startsWith('support/'))).toEqual(['support/help_start'])
   })
 
-  it.each(['invoice/document', 'quotation/document', 'order/document', 'payment/request', 'chat/followup', 'chat/start'])('%s passes the Meta checks', slug => {
+  it.each(['invoice/document', 'quotation/document', 'order/document', 'payment/request', 'chat/followup', 'chat/start', 'chat/order', 'chat/invoice', 'chat/quotation', 'chat/purchase_order', 'chat/supplier'])('%s passes the Meta checks', slug => {
     const t = entry(slug)
     expect(validateForMeta(t.body, t.blocks, metaSamples(t.body, t.blocks))).toEqual([])
     expect(t.body.endsWith('\n— from {{brand_name}} team')).toBe(true)

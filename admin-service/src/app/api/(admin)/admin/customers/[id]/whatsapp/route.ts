@@ -51,6 +51,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
        WHERE m.channel = 'whatsapp'
          AND (regexp_replace(m.to_number, '\\D', '', 'g') LIKE '%' || $1
               OR regexp_replace(m.from_number, '\\D', '', 'g') LIKE '%' || $1)
+         AND NOT EXISTS (SELECT 1 FROM support_messages sm JOIN support_sessions ss ON ss.id = sm.session_id
+                          WHERE sm.provider_sid = m.provider_sid AND ss.channel = 'whatsapp' AND ss.wa_provider = 'meta')
          ${page.before ? `AND (${at}, m.id) < (SELECT COALESCE(c.sent_at, 'epoch'::timestamptz), c.id FROM message_logs c WHERE c.id = $2)` : ''}
        ORDER BY ${at} DESC, m.id DESC
        LIMIT ${page.limit + 1}`,

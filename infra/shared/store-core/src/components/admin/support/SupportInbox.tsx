@@ -1,10 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Bot, MessageCircle, MessagesSquare, Plus, Search, UserRound, X } from 'lucide-react'
+import { Bot, MessagesSquare, Plus, Search, UserRound, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { ap } from '@/lib/shared/admin-path'
-import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
 import PresenceBadge from '@/components/chat/PresenceBadge'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { ChatAppShell, ChatEmptyState, ChatListHeader } from '@/components/admin/chat-app/ChatAppShell'
@@ -47,35 +46,6 @@ const chip = (on: boolean) => `h-7 shrink-0 whitespace-nowrap rounded-full px-3 
 
 const WIDE = '(min-width: 1400px)'
 const isWide = () => typeof window !== 'undefined' && !!window.matchMedia?.(WIDE).matches
-
-/** A small link in the list header when the store has its own WhatsApp number linked: those chats live on the WhatsApp page. */
-function WhatsAppPageLink() {
-  const t = useTranslations('admin.customers')
-  const allowed = useHasScope('whatsapp:read')
-  const [linked, setLinked] = useState(false)
-  useEffect(() => {
-    if (!allowed) return
-    let dead = false
-    fetch('/api/admin/whatsapp', { cache: 'no-store' })
-      .then(r => (r.ok ? r.json() : null))
-      .then(d => !dead && setLinked(!!d?.connection?.connected))
-      .catch(() => {})
-    return () => {
-      dead = true
-    }
-  }, [allowed])
-  if (!allowed || !linked) return null
-  return (
-    <a
-      href={ap('/admin/whatsapp')}
-      aria-label={t('support.inbox.openWhatsApp')}
-      title={t('support.inbox.openWhatsAppTitle')}
-      className="flex h-control w-8 shrink-0 items-center justify-center rounded-full text-primary-600 hover:bg-surface-secondary max-md:relative max-md:hit-44 dark:text-primary-400"
-    >
-      <MessageCircle className="h-5 w-5" />
-    </a>
-  )
-}
 
 /** The support inbox: every conversation, the ones needing a person first, and the open one beside it. */
 export default function SupportInbox({ initialId, initialFilter, me }: { initialId?: string | null; initialFilter?: Filter | null; me: string | null }) {
@@ -247,7 +217,6 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
         }
         actions={
           <>
-            {isIndia && <WhatsAppPageLink />}
             <ExportButton exportKey="support.tickets" query={`q=${encodeURIComponent(q.trim())}`} filters={{ views: [filter], channels: channel ? [channel] : Object.keys(CHANNEL_LABEL) }} />
           </>
         }

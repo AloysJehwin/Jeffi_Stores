@@ -30,7 +30,7 @@ const enquiry = (over: Partial<EnquiryDetail> = {}): EnquiryDetail => ({
   product: null, customer: null, quotation: null, order: null, others: [], orders: null, ...over,
 })
 const PEOPLE = [{ id: 'a1', name: 'Asha' }, { id: 'a2', name: 'Vikram' }]
-const ALL = ['enquiries:read', 'enquiries:write', 'quotations:read', 'quotations:write', 'whatsapp:read', 'whatsapp:write', 'mailer:write', 'tasks:write', 'customers:read', 'products:read', 'orders:read']
+const ALL = ['enquiries:read', 'enquiries:write', 'quotations:read', 'quotations:write', 'mailer:write', 'tasks:write', 'customers:read', 'customers:write', 'products:read', 'orders:read']
 
 const fetchMock = vi.fn()
 const answer = (body: unknown, ok = true) => ({ ok, status: ok ? 200 : 400, json: async () => body })

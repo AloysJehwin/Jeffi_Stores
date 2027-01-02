@@ -4,8 +4,6 @@ import { phone10 } from '@/lib/orders/by-phone'
 import { sendByTemplate } from '@/lib/shared/send-by-template'
 import { normalizeWhatsAppPhone } from '@/lib/shared/whatsapp'
 import { getWhatsAppProvider } from '@/lib/shared/messaging'
-import { getTenantSender } from '@/lib/messaging/tenant-senders'
-import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { chatAudience } from '@/lib/whatsapp/scope'
 import { createSession, type SessionRow } from '../sessions'
 import { postMessage } from '../messages'
@@ -20,13 +18,13 @@ import { listInboxTemplates } from './templates'
 const OFF = 'WhatsApp is switched off for this store (Site Controls)'
 
 /** The open WhatsApp chat for a phone (its account's, else a contact's), or a new one that staff answer. `via`: the
- *  number it is on: the store's own inbox (WhatsApp page), its customer-facing number (Support), or auto (the inbox
- *  when the store linked one). */
-export async function findOrCreateWhatsAppChat(input: { phone: string; name?: string | null; via?: 'inbox' | 'customer' | 'auto' }): Promise<{ session: SessionRow; created: boolean }> {
+ *  number it is on: what the admin sends from (Support; everything outside the WhatsApp page), or the store's own
+ *  linked number (inbox: only the WhatsApp page asks for it). */
+export async function findOrCreateWhatsAppChat(input: { phone: string; name?: string | null; via?: 'inbox' | 'customer' }): Promise<{ session: SessionRow; created: boolean }> {
   const e164 = normalizeWhatsAppPhone(input.phone)
   const p10 = phone10(e164)
   if (!e164 || p10.length < 10) throw new InboxError('Enter a valid phone number', 422)
-  const inbox = input.via === 'inbox' || (input.via !== 'customer' && !!(await getTenantSender(await billingTenantId(), 'whatsapp', 'inbox').catch(() => null)))
+  const inbox = input.via === 'inbox'
   const provider = await getWhatsAppProvider(inbox ? 'inbox' : 'customer')
   if (!provider.configured) throw new InboxError(inbox ? 'Link your WhatsApp number in Conversations > WhatsApp first' : 'WhatsApp is not set up for this store yet', 409)
   const userId = await findUserByPhone(p10)

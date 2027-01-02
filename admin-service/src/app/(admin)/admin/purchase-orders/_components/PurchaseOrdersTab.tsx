@@ -15,6 +15,7 @@ import { useConfirm } from '@/contexts/ConfirmContext'
 import DatePicker from '@/components/ui/DatePicker'
 import { ap } from '@/lib/shared/admin-path'
 import ShareMenu from '@/components/admin/share/ShareMenu'
+import TextOnWhatsAppButton from '@/components/admin/whatsapp/TextOnWhatsAppButton'
 import { NumberExplainButton } from '@/components/admin/site-controls/numbering/NumberExplain'
 import { generateSerialNumber, generateLotNumber, generateSerialRun } from '@/lib/catalog/selling-unit'
 import CopySku from '@/components/ui/CopySku'
@@ -1266,6 +1267,7 @@ export default function PurchaseOrdersTab({ initialPO, onOneOpen }: { initialPO?
           <>
             <NumberExplainButton number={viewPO.po.po_number || ''} />
             <ShareMenu record={{ kind: 'purchase_order', id: viewPO.po.id }} title={viewPO.po.po_number} />
+            <TextOnWhatsAppButton kind="purchase_order" id={viewPO.po.id} />
             {viewPO.po.view_token && (
               <a
                 href={documentUrlForLocation('purchaseorder', window.location, viewPO.po.view_token)}

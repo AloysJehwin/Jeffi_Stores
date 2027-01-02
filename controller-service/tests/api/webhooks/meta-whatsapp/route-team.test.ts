@@ -8,7 +8,6 @@ vi.mock('@/lib/tenancy/tenant-context', () => ({ runWithTenantContext: vi.fn() }
 vi.mock('@/lib/messaging/tenant-senders', () => ({
   PLATFORM_TENANT_ID: '00000000-0000-0000-0000-000000000000',
   findMetaSender: vi.fn(),
-  hasOwnAudienceSender: vi.fn(),
   updateSenderMeta: vi.fn(),
 }))
 vi.mock('@/lib/support/wa-ai', () => ({ onInboxMessage: vi.fn() }))

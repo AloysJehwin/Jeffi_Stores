@@ -10,6 +10,7 @@ import { Check, Download, ExternalLink, Pencil, QrCode } from 'lucide-react'
 import CopySku from '@/components/ui/CopySku'
 import { ap } from '@/lib/shared/admin-path'
 import ShareMenu from '@/components/admin/share/ShareMenu'
+import TextOnWhatsAppButton from '@/components/admin/whatsapp/TextOnWhatsAppButton'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
@@ -285,6 +286,7 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
                 <ShareMenu record={{ kind: 'invoice', id: o.id }} title={o.invoice_number || undefined} />
                 {o.status === 'draft' && canWrite && <ActionButton action={{ label: finalizing ? t('invoices.form.finalizing') : t('invoices.detail.finalizeInvoice'), busy: finalizing, onClick: finalizeInvoice }} variant="primary" />}
                 {o.status !== 'draft' && <SendOnWhatsAppButton doc="invoice" id={o.id} scope="invoices" />}
+                {o.customer_phone && <TextOnWhatsAppButton kind="invoice" id={o.id} />}
                 {!o.ajio_invoice && (
                   <a href={`/api/orders/${o.id}/invoice`} target="_blank" rel="noopener noreferrer" aria-label={t('invoices.detail.downloadPdf')} title={t('invoices.detail.downloadPdf')} className={`control-md bg-accent-500 font-medium text-white hover:bg-accent-600 ${phoneIcon}`}>
                     <Download className="h-4 w-4" />

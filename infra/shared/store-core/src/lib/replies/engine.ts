@@ -8,7 +8,8 @@ import { translateOne } from '@/lib/support/translate'
 import { yesNo } from '@/lib/support/agent/actions'
 import type { SessionRow } from '@/lib/support/sessions'
 import type { ConfirmPayload, SupportMessage } from '@/lib/support/types'
-import { contextBySend, contextByToken, markAnswered, openContextsFor } from './context'
+import { isMetaWaChat } from '@/lib/whatsapp/scope'
+import { askedOnSide, contextBySend, contextByToken, markAnswered, openContextsFor } from './context'
 import { readReply, type Candidate } from './read'
 import { decideOutcome } from './policy'
 import { scenarioFor } from './scenarios'
@@ -114,7 +115,7 @@ interface Matched extends Candidate {
 async function candidatesFor(r: IncomingReply): Promise<Matched[]> {
   const direct = r.token ? await contextByToken(r.token) : r.repliedToSid || r.emailRefs?.length ? await contextBySend({ providerSid: r.repliedToSid, emailMessageIds: r.emailRefs }) : null
   const usable = (c: ReplyContextRow | null) => !!c && c.status === 'open' && new Date(c.expires_at).getTime() > Date.now() && c.scenario !== 'support' && belongs(c, r)
-  const contexts = usable(direct) ? [direct!] : await openContextsFor({ userId: r.userId, phone: r.phone, email: r.email })
+  const contexts = usable(direct) ? [direct!] : await askedOnSide(await openContextsFor({ userId: r.userId, phone: r.phone, email: r.email }), isMetaWaChat(r.session))
   const out: Matched[] = []
   for (const ctx of contexts) {
     const scenario = scenarioFor(ctx.scenario)

@@ -52,7 +52,7 @@ export interface SessionRow {
   reminded_at?: string | null
 }
 
-/** WhatsApp chats on the store's own Meta number live on the WhatsApp page; Support lists the rest. */
+/** WhatsApp chats on the store's own linked number live on the WhatsApp page and nowhere else; Support has the rest. */
 export const NOT_WA_PAGE = `(s.channel IS DISTINCT FROM 'whatsapp' OR s.wa_provider IS DISTINCT FROM 'meta')`
 
 const iso = (v: unknown): string | null => (v ? new Date(v as string).toISOString() : null)
@@ -121,20 +121,20 @@ export async function getSessionDto(id: string): Promise<SupportSession | null> 
   return r ? (await withVisitorPresence([toSessionDto(r)]))[0] : null
 }
 
-/** The customer's open chat, if any. */
+/** The customer's open Support chat, if any. A chat of the WhatsApp page is never one: that number is the store's own. */
 export async function openSessionFor(userId: string): Promise<SessionRow | null> {
   return queryOne<SessionRow>(
-    `SELECT * FROM support_sessions WHERE user_id = $1 AND status = 'open' ORDER BY created_at DESC LIMIT 1`,
+    `SELECT s.* FROM support_sessions s WHERE s.user_id = $1 AND s.status = 'open' AND ${NOT_WA_PAGE} ORDER BY s.created_at DESC LIMIT 1`,
     [userId]
   )
 }
 
-/** The open WhatsApp chat for a number with no account (matched on its last 10 digits). */
+/** The open Support chat for a number with no account (matched on its last 10 digits); not the WhatsApp page's. */
 export async function openContactSession(phone10: string): Promise<SessionRow | null> {
   return queryOne<SessionRow>(
-    `SELECT * FROM support_sessions
-      WHERE user_id IS NULL AND status = 'open' AND right(regexp_replace(contact_phone, '\\D', '', 'g'), 10) = $1
-      ORDER BY created_at DESC LIMIT 1`,
+    `SELECT s.* FROM support_sessions s
+      WHERE s.user_id IS NULL AND s.status = 'open' AND ${NOT_WA_PAGE} AND right(regexp_replace(s.contact_phone, '\\D', '', 'g'), 10) = $1
+      ORDER BY s.created_at DESC LIMIT 1`,
     [phone10]
   )
 }

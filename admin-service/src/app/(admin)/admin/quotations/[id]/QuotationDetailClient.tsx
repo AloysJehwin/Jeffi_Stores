@@ -9,6 +9,7 @@ import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { addressInOneLine } from '@/lib/site/address-lines'
 import { ap } from '@/lib/shared/admin-path'
 import ShareMenu from '@/components/admin/share/ShareMenu'
+import TextOnWhatsAppButton from '@/components/admin/whatsapp/TextOnWhatsAppButton'
 import { NumberExplainButton } from '@/components/admin/site-controls/numbering/NumberExplain'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -144,6 +145,7 @@ export default function QuotationDetailClient({ id }: { id: string }) {
               <ShareMenu record={{ kind: 'quotation', id: q.id }} title={q.quote_number} />
               {q.status === 'draft' && q.from_rfq && canWrite && <ActionButton variant="primary" action={{ label: finalizing ? t('quotations.detail.finalizing') : t('quotations.detail.finalizeQuotation'), busy: finalizing, onClick: finalize }} />}
               {q.status !== 'draft' && <SendOnWhatsAppButton doc="quotation" id={q.id} scope="quotations" />}
+              {(q.consignee_phone || q.buyer_phone) && <TextOnWhatsAppButton kind="quotation" id={q.id} />}
               <a href={`/api/admin/quotations/${q.id}/pdf`} target="_blank" rel="noopener noreferrer" aria-label={t('quotations.downloadPdf')} title={t('quotations.downloadPdf')} className={`control-md bg-accent-500 font-medium text-white hover:bg-accent-600 ${phoneIcon}`}>
                 <Download className="h-4 w-4" />
                 {t('quotations.downloadPdf')}

@@ -3,11 +3,10 @@ import { cloudErrorText, cloudInboundMedia, cloudWebhookChanges, type CloudInbou
 import { query } from '@/lib/shared/db'
 import { lookupTenantContextById } from '@/lib/tenant-registry/host-resolution'
 import { runWithTenantContext } from '@/lib/tenancy/tenant-context'
-import { findMetaSender, hasOwnAudienceSender, updateSenderMeta, PLATFORM_TENANT_ID, type TenantSender } from '@/lib/messaging/tenant-senders'
+import { findMetaSender, updateSenderMeta, PLATFORM_TENANT_ID, type TenantSender } from '@/lib/messaging/tenant-senders'
 import { onInboxMessage } from '@/lib/support/wa-ai'
 import { editMessageByProviderSid, revokeMessageByProviderSid } from '@/lib/support/messages'
 import { applyDeliveryStatus } from '@controller/lib/shared/messaging/delivery-status'
-import { routeAdminWhatsApp } from '@controller/lib/admin-agent/whatsapp'
 import { cloudMessagePayloads, cloudMessageText, handleInboundWhatsApp, handleWhatsAppEcho, handleWhatsAppReaction, importWhatsAppHistory, type InboundMedia } from '@controller/lib/support/inbound'
 import { contactsFromCloud, locationFromCloud } from '@controller/lib/outreach/reply-media'
 
@@ -124,7 +123,6 @@ async function onMessages(value: Value, sender: MetaSender): Promise<void> {
     await applyDeliveryStatus({ providerSid: st.id, status: st.status, provider: 'meta', error })
   }
   if (!value.messages?.length) return
-  const separateAdminNumber = await hasOwnAudienceSender(sender.tenantId, 'whatsapp', 'admin')
   for (const m of value.messages) {
     if (m.type === 'reaction') {
       await handleWhatsAppReaction({ targetSid: m.reaction?.message_id, emoji: m.reaction?.emoji, side: 'customer' }).catch(err => console.error('[meta-whatsapp] reaction failed', err instanceof Error ? err.message : err))
@@ -145,8 +143,7 @@ async function onMessages(value: Value, sender: MetaSender): Promise<void> {
       const text = cloudMessageText(m)
       const media = mediaOf(m)
       const repliedToSid = m.context?.id ?? null
-      // Same rules as the Twilio webhook: an admin's verified mobile reaches the assistant on a shared number.
-      if (await routeAdminWhatsApp({ providerSid: m.id, from, to: sender.sender, text, hasMedia: media.length > 0, repliedToSid, receivedOn: 'customer', separateAdminNumber })) continue
+      // The WhatsApp page's chats and nothing else: staff writing to this number are customers of it, never the admin assistant.
       const r = await handleInboundWhatsApp({ provider: 'meta', providerSid: m.id, from, to: sender.sender, text, profileName, media, audience: 'customer', replyToSid: repliedToSid, payloads: cloudMessagePayloads(m) })
       if (r) await onInboxMessage(r.session, r.message, { repliedToSid, phone: from, provider: 'meta' })
     } catch (err) {

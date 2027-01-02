@@ -41,6 +41,10 @@ interface Props {
   className?: string
   /** Where the list comes from; default the store's own (`<ops base>/templates`). */
   source?: string
+  /** Only these, in this order (the ones that fit the record it is opened on). */
+  only?: readonly string[]
+  /** The values a template starts with when it is picked; default {{1}} = the first name. */
+  fill?: (slug: string) => Record<string, string>
   /** Leaves out templates still waiting for approval. */
   approvedOnly?: boolean
   /** Why an approved template can't be sent here (shown on it, and it can't be picked); null when it can. */
@@ -54,7 +58,7 @@ interface Props {
 const humanise = (v: string) => v.replace(/[_.]+/g, ' ').replace(/^\w/, c => c.toUpperCase())
 
 /** Inline template chooser: a searchable attached list, a body preview with an input per placeholder, Send. */
-export default function TemplatePicker({ onSend, customerName, blocked, intro, menu = 'up', initialSlug, initialValues, className = '', source, approvedOnly, unavailable, lead, bare }: Props) {
+export default function TemplatePicker({ onSend, customerName, blocked, intro, menu = 'up', initialSlug, initialValues, className = '', source, only, fill, approvedOnly, unavailable, lead, bare }: Props) {
   const t = useTranslations('admin.customers')
   const { cfg } = useOpsApi()
   const src = source ?? `${cfg.base}/templates`
@@ -86,7 +90,7 @@ export default function TemplatePicker({ onSend, customerName, blocked, intro, m
     if (!tpl) return
     setSlug(tpl.slug)
     setLeadOn(false)
-    setValues(initialValues ?? {})
+    setValues(initialValues ?? fill?.(tpl.slug) ?? {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [list, initialSlug])
 
@@ -99,8 +103,10 @@ export default function TemplatePicker({ onSend, customerName, blocked, intro, m
   const n = q.trim().toLowerCase()
   const filtered = useMemo(() => {
     // The free-text entry stands for its template: not listed twice.
-    return (list?.templates ?? []).filter(tpl => tpl.slug !== lead?.previewSlug && (!approvedOnly || tpl.approved) && (!n || tpl.name.toLowerCase().includes(n) || tpl.body.toLowerCase().includes(n)))
-  }, [list, n, approvedOnly, lead?.previewSlug])
+    const all = list?.templates ?? []
+    const offered = only ? only.flatMap(s => all.find(x => x.slug === s) ?? []) : all
+    return offered.filter(tpl => tpl.slug !== lead?.previewSlug && (!approvedOnly || tpl.approved) && (!n || tpl.name.toLowerCase().includes(n) || tpl.body.toLowerCase().includes(n)))
+  }, [list, n, approvedOnly, only, lead?.previewSlug])
   const leadShown = !!lead && (!n || lead.name.toLowerCase().includes(n) || lead.hint.toLowerCase().includes(n))
   const leadTpl = lead?.previewSlug ? list?.templates.find(x => x.slug === lead.previewSlug) ?? null : null
 
@@ -109,7 +115,7 @@ export default function TemplatePicker({ onSend, customerName, blocked, intro, m
     setSlug(tpl.slug)
     setLeadOn(false)
     const first = bodyTokens(tpl.body)[0]
-    setValues(first ? { [first]: firstNameOf(customerName) } : {})
+    setValues(fill ? fill(tpl.slug) : first ? { [first]: firstNameOf(customerName) } : {})
     setOpen(false)
     setQ('')
   }
