@@ -62,7 +62,7 @@ export default function WarehousesDemo() {
               <Show when={beat >= 2} className="mt-2"><Row title={t('apps.demos.warehouses.majority')} sub={t('apps.demos.warehouses.majorityHint')} /></Show>
               <div className="mt-3 space-y-1.5">
                 {rules.map((r, i) => (
-                  <Show key={r} when={beat >= 3} delay={i * 0.12} x={-12} y={0}><span className="flex items-center gap-2 text-sm"><b className="grid h-6 w-6 place-items-center rounded-full org-sand text-xs">{i + 1}</b>{r}</span></Show>
+                  <Show key={r} when={beat >= 3} delay={i * 0.12} x={-12} y={0}><span className="flex items-center gap-2 text-sm"><b className="grid h-6 w-6 place-items-center rounded-full org-mist text-xs">{i + 1}</b>{r}</span></Show>
                 ))}
               </div>
               <Show when={beat >= 4} className="mt-3"><Chip tone="ok">{t('apps.demos.warehouses.fallback')}</Chip></Show>

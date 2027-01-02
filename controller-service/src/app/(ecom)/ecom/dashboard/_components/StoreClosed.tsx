@@ -8,9 +8,9 @@ import { Badge, primaryBtn, secondaryBtn } from '../../onboard/ui'
 const KEPT = ['database', 'media', 'config'] as const
 
 /** Title and badge for a stopped or closed store; `t` is a controller.ecom translator. */
-export function outcomeHeading(t: ReturnType<typeof useTranslations>, o: SetupOutcome): { title: string; badge: string; tone: 'peach' | 'muted' } {
+export function outcomeHeading(t: ReturnType<typeof useTranslations>, o: SetupOutcome): { title: string; badge: string; tone: 'blush' | 'muted' } {
   const title = o.wentLive ? t('console.closed.closedTitle') : t('console.closed.stoppedTitle')
-  if (o.state === 'archived') return { title, badge: t('console.closed.dataKept'), tone: 'peach' }
+  if (o.state === 'archived') return { title, badge: t('console.closed.dataKept'), tone: 'blush' }
   return { title, badge: o.wentLive ? t('console.closed.badgeClosed') : t('console.closed.badgeStopped'), tone: 'muted' }
 }
 

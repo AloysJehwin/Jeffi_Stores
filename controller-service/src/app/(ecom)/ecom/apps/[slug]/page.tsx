@@ -9,7 +9,7 @@ import { Medallion, GROUP_TONE } from '@controller/app/(ecom)/ecom/apps/AppIcon'
 import CtaBand from '@controller/app/(ecom)/ecom/apps/CtaBand'
 import AppDemo from '@controller/app/(ecom)/ecom/apps/_demos'
 import { Eyebrow, Display, Pill } from '@controller/app/(ecom)/ecom/_ui'
-import { Reveal, Stagger, StaggerItem, Zari } from '@controller/app/(ecom)/ecom/_ui/motion'
+import { Reveal, Stagger, StaggerItem } from '@controller/app/(ecom)/ecom/_ui/motion'
 import { loadPlanFacts, plansLine } from '@controller/app/(ecom)/ecom/_sections/plan-facts'
 import HowSteps from './HowSteps'
 import RelatedApps from './RelatedApps'
@@ -69,7 +69,7 @@ export default async function AppDetailPage({ params }: { params: Promise<{ slug
   const tools = toolsForApp(app.slug)
 
   return (
-    <div className="bg-surface text-foreground">
+    <div className="text-foreground">
       <section className="relative overflow-hidden">
         <div className="relative w-full px-4 sm:px-6 lg:px-12 pt-6 pb-12 sm:pt-10 sm:pb-16">
           <nav className="mb-6 sm:mb-8 text-sm text-foreground-muted">
@@ -80,20 +80,20 @@ export default async function AppDetailPage({ params }: { params: Promise<{ slug
 
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.6fr] items-start gap-10">
             <Reveal className="min-w-0">
-              <Medallion name={app.icon} size="lg" tone={GROUP_TONE[app.group] === 'gold' ? 'gold' : 'burgundy'} />
+              <Medallion name={app.icon} size="lg" tone={GROUP_TONE[app.group] === 'amber' ? 'amber' : 'accent'} />
               <Eyebrow className="mt-6">{group}</Eyebrow>
               <Display as="h1" className="mt-2 text-4xl sm:text-5xl lg:text-6xl">{name}</Display>
-              <p className="mt-4 break-words font-display text-xl sm:text-2xl font-bold leading-snug org-burgundy-text">{t(`apps.items.${key}.headline`)}</p>
+              <p className="mt-4 break-words font-display text-xl sm:text-2xl font-bold leading-snug org-accent-text">{t(`apps.items.${key}.headline`)}</p>
               <p className="mt-3 break-words text-base sm:text-lg text-foreground-secondary">{t(`apps.items.${key}.blurb`)}</p>
               {planNote && (
-                <p className="mt-4 inline-flex max-w-full items-center gap-2 rounded-full org-sage px-4 py-1.5 text-sm font-semibold org-sage-text max-sm:rounded-2xl">
+                <p className="mt-4 inline-flex max-w-full items-center gap-2 rounded-full org-mint px-4 py-1.5 text-sm font-semibold org-mint-text max-sm:rounded-2xl">
                   <Check aria-hidden className="h-4 w-4 shrink-0" />
                   <span className="min-w-0 break-words sm:truncate" title={planNote}>{planNote}</span>
                 </p>
               )}
               <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                <Pill href="/signup" className="ecom-sheen min-h-12 w-full sm:w-auto px-7">{t('apps.startStore')}</Pill>
-                <Pill href="#walkthrough" tone="sand" className="min-h-12 w-full lg:hidden sm:w-auto">{t('apps.detail.tryIt')}</Pill>
+                <Pill href="/signup" className=" min-h-12 w-full sm:w-auto px-7">{t('apps.startStore')}</Pill>
+                <Pill href="#walkthrough" tone="mist" className="min-h-12 w-full lg:hidden sm:w-auto">{t('apps.detail.tryIt')}</Pill>
                 <Pill href="/apps" tone="ghost" className="min-h-12">{t('apps.allApps')}</Pill>
               </div>
               <p className="mt-3 text-sm text-foreground-muted">{plansLine(t, fromInr)}</p>
@@ -108,7 +108,6 @@ export default async function AppDetailPage({ params }: { params: Promise<{ slug
         </div>
       </section>
 
-      <Zari />
 
       <section className="w-full px-4 sm:px-6 lg:px-12 py-14 sm:py-20">
         <Heading eyebrow={t('apps.detail.howEyebrow')} title={t('apps.detail.howTitle', { name })} />
@@ -117,13 +116,13 @@ export default async function AppDetailPage({ params }: { params: Promise<{ slug
         </div>
       </section>
 
-      <section className="org-sand w-full px-4 sm:px-6 lg:px-12 py-14 sm:py-20">
+      <section className="org-mist w-full px-4 sm:px-6 lg:px-12 py-14 sm:py-20">
         <Heading eyebrow={t('apps.detail.getEyebrow')} title={t('apps.detail.getTitle')} />
         <Stagger as="ul" className="mx-auto mt-8 sm:mt-10 grid max-w-6xl grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {features.map(f => (
             <StaggerItem as="li" key={f}>
               <div className="ecom-lift flex h-full items-start gap-3 rounded-3xl bg-surface-elevated p-5">
-                <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full org-sage org-sage-text"><Check className="h-4 w-4" /></span>
+                <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full org-mint org-mint-text"><Check className="h-4 w-4" /></span>
                 <span className="min-w-0 break-words pt-1 text-sm sm:text-base text-foreground">{f}</span>
               </div>
             </StaggerItem>
@@ -137,16 +136,15 @@ export default async function AppDetailPage({ params }: { params: Promise<{ slug
           <Stagger as="ul" className="mx-auto mt-8 sm:mt-10 grid max-w-5xl grid-cols-2 md:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-3 sm:gap-4">
             {rows.map((p, i) => (
               <StaggerItem as="li" key={p.slug}>
-                <div className={clsx('relative h-full min-w-0 overflow-hidden break-words rounded-3xl border p-4 sm:p-5', p.included ? 'border-[var(--org-gold)] bg-surface-elevated' : 'border-border-default org-sand')}>
-                  {i === startsAt && !everyPlan && <span aria-hidden className="ecom-zari absolute inset-x-0 top-0" />}
-                  <span aria-hidden className={clsx('grid h-9 w-9 place-items-center rounded-full', p.included ? 'org-burgundy-bg' : 'bg-surface-elevated text-foreground-muted')}>
+                <div className={clsx('relative h-full min-w-0 overflow-hidden break-words rounded-3xl border p-4 sm:p-5', p.included ? 'border-[var(--org-coral)] bg-surface-elevated' : 'border-border-default org-mist')}>
+                  <span aria-hidden className={clsx('grid h-9 w-9 place-items-center rounded-full', p.included ? 'org-accent-bg' : 'bg-surface-elevated text-foreground-muted')}>
                     {p.included ? <Check className="h-4 w-4" /> : <Minus className="h-4 w-4" />}
                   </span>
                   <p className="mt-3 font-display text-xl font-black text-foreground break-words">{p.name}</p>
                   <p className={clsx('mt-1 text-sm', p.included ? 'text-foreground-secondary' : 'text-foreground-muted')}>
                     {p.included ? t('apps.detail.included') : t('apps.detail.notIncluded')}
                   </p>
-                  {i === startsAt && !everyPlan && <p className="mt-2 text-xs font-bold uppercase tracking-wider ecom-accent-text">{t('apps.detail.startsHere')}</p>}
+                  {i === startsAt && !everyPlan && <p className="mt-2 text-xs font-boldr ecom-accent-text">{t('apps.detail.startsHere')}</p>}
                 </div>
               </StaggerItem>
             ))}
@@ -163,7 +161,7 @@ export default async function AppDetailPage({ params }: { params: Promise<{ slug
           <ul className="mt-3 flex flex-wrap justify-center gap-2">
             {tools.map(x => (
               <li key={x.slug} className={isIndiaTool(x.key) ? INDIA_ONLY : undefined}>
-                <Link href={`/tools/${x.slug}`} className="inline-flex min-h-11 max-md:min-h-control items-center rounded-full org-sand org-sand-hover px-4 py-2 text-sm font-semibold ecom-focus">{t(`tools.${x.key}.name`)}</Link>
+                <Link href={`/tools/${x.slug}`} className="inline-flex min-h-11 max-md:min-h-control items-center rounded-full org-mist org-mist-hover px-4 py-2 text-sm font-semibold ecom-focus">{t(`tools.${x.key}.name`)}</Link>
               </li>
             ))}
           </ul>

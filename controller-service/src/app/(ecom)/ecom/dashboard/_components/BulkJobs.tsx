@@ -20,8 +20,8 @@ export interface BulkJob {
 export interface BulkItem { seq: number; status: string; error: string | null; reference: string | null; to?: string; result: any }
 
 const TONE: Record<string, string> = {
-  completed: STATUS_PILL.settled, partial: STATUS_PILL.split, failed: STATUS_PILL.failed, cancelled: 'org-sand',
-  running: 'org-rose org-burgundy-text', queued: 'org-sand', done: STATUS_PILL.settled, skipped: 'org-sand', pending: 'org-sand',
+  completed: STATUS_PILL.settled, partial: STATUS_PILL.split, failed: STATUS_PILL.failed, cancelled: 'org-mist',
+  running: 'org-blush org-accent-text', queued: 'org-mist', done: STATUS_PILL.settled, skipped: 'org-mist', pending: 'org-mist',
 }
 const LIVE = new Set(['queued', 'running'])
 // i18n-keys: controller.ecom.bulkJobs.columns.*
@@ -32,7 +32,7 @@ const STATUSES = new Set(['completed', 'partial', 'failed', 'cancelled', 'runnin
 export function Pill({ s }: { s: string }) {
   const t = useTranslations('controller.ecom')
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize ${TONE[s] ?? 'org-sand'}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize ${TONE[s] ?? 'org-mist'}`}>
       {s === 'running' && <span aria-hidden className="ecom-live-dot" />}
       {STATUSES.has(s) ? t(`bulkJobs.status.${s}`) : s}
     </span>
@@ -43,9 +43,9 @@ function Progress({ j }: { j: BulkJob }) {
   const pct = (n: number) => `${j.total ? (n / j.total) * 100 : 0}%`
   const grow = 'transition-[width] duration-700 ease-out motion-reduce:transition-none'
   return (
-    <div className="flex h-1.5 w-full overflow-hidden rounded-full org-sand">
-      <div className={`bg-[var(--org-sage-deep)] ${grow}`} style={{ width: pct(j.succeeded) }} />
-      <div className={`bg-[var(--org-burgundy)] ${grow}`} style={{ width: pct(j.failed) }} />
+    <div className="flex h-1.5 w-full overflow-hidden rounded-full org-mist">
+      <div className={`bg-[var(--org-mint-deep)] ${grow}`} style={{ width: pct(j.succeeded) }} />
+      <div className={`bg-[var(--org-accent)] ${grow}`} style={{ width: pct(j.failed) }} />
       <div className={`bg-[var(--color-border-secondary)] ${grow}`} style={{ width: pct(j.skipped) }} />
     </div>
   )
@@ -101,7 +101,7 @@ export default function BulkJobs({ base, form, columns, row, refreshKey = 0 }: {
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <h2 className="text-base font-semibold text-foreground">{t('bulkJobs.title')}</h2>
         {live && (
-          <span role="status" className="inline-flex items-center gap-2 rounded-full org-rose org-burgundy-text px-3 py-0.5 text-[11px] font-semibold animate-fade-in">
+          <span role="status" className="inline-flex items-center gap-2 rounded-full org-blush org-accent-text px-3 py-0.5 text-[11px] font-semibold animate-fade-in">
             <span aria-hidden className="ecom-live-dot" /> {t('bulkJobs.live')}
           </span>
         )}
@@ -131,7 +131,7 @@ export default function BulkJobs({ base, form, columns, row, refreshKey = 0 }: {
           ) : (
           <div className="-m-6 max-md:-m-4 overflow-x-auto rounded-2xl max-md:rounded-xl">
             <table className="w-full min-w-[720px] text-sm">
-              <thead className="org-sand text-foreground-secondary"><tr>{headers.map(h => <th key={h} className="px-6 py-2 text-start text-xs font-semibold">{h}</th>)}</tr></thead>
+              <thead className="org-mist text-foreground-secondary"><tr>{headers.map(h => <th key={h} className="px-6 py-2 text-start text-xs font-semibold">{h}</th>)}</tr></thead>
               <tbody className="divide-y divide-border-default">
                 {jobs.map(j => (
                   <tr key={j.id} onClick={() => setOpen(j)} className="cursor-pointer ecom-hover transition-colors">
@@ -143,7 +143,7 @@ export default function BulkJobs({ base, form, columns, row, refreshKey = 0 }: {
                       <div className="mt-1 text-[11px] tabular-nums text-foreground-muted">{progress(j)}</div>
                     </td>
                     <td className="px-6 py-2.5 tabular-nums">{fmt(j.spent_inr)}</td>
-                    <td className="px-6 py-2.5 text-end text-xs font-semibold org-brown">{t('bulkJobs.open')}</td>
+                    <td className="px-6 py-2.5 text-end text-xs font-semibold org-ink-soft">{t('bulkJobs.open')}</td>
                   </tr>
                 ))}
               </tbody>
@@ -189,7 +189,7 @@ function JobDetail({ base, job, columns, row, onBack, onAct }: {
     setPage(p)
   }
   const filter = (s: string) => { setStatus(s); setPage(1); setCursors([null]); setData(null) }
-  const btn = 'inline-flex max-w-full items-center gap-1.5 rounded-full border border-border-default px-3 py-1.5 max-md:min-h-control text-xs font-semibold transition-colors ecom-hover'
+  const btn = 'inline-flex max-w-full items-center gap-1.5 rounded-full bg-surface-elevated px-3 py-1.5 max-md:min-h-control text-xs font-semibold transition-colors ecom-hover'
 
   return (
     <div className="space-y-4">
@@ -212,7 +212,7 @@ function JobDetail({ base, job, columns, row, onBack, onAct }: {
           ))}
         </div>
         <Progress j={job} />
-        {job.error && <p className="mt-3 text-sm text-[var(--org-burgundy-deep)] [overflow-wrap:anywhere]">{t('bulkJobs.stopped', { error: job.error })}</p>}
+        {job.error && <p className="mt-3 text-sm text-[var(--org-accent-deep)] [overflow-wrap:anywhere]">{t('bulkJobs.stopped', { error: job.error })}</p>}
       </Card>
       <Segmented ariaLabel={t('bulkJobs.filterAria')} size="sm" value={status} onChange={filter}
         options={['all', 'done', 'failed', 'skipped', 'pending'].map(k => ({ value: k === 'all' ? '' : k, label: t(`bulkJobs.label.${k}`) }))} />
@@ -235,20 +235,20 @@ function JobDetail({ base, job, columns, row, onBack, onAct }: {
                     </div>
                   ))}
                 </dl>
-                {it.error && <p className="mt-1 text-[11px] text-[var(--org-burgundy-deep)] [overflow-wrap:anywhere]">{it.error}</p>}
+                {it.error && <p className="mt-1 text-[11px] text-[var(--org-accent-deep)] [overflow-wrap:anywhere]">{it.error}</p>}
               </li>
             ))}
           </ul>
           ) : (
           <div className="-m-6 max-md:-m-4 overflow-x-auto">
             <table className="w-full min-w-[720px] text-sm">
-              <thead className="org-sand text-foreground-secondary"><tr>{['#', ...columns, t('bulkJobs.columns.status')].map(h => <th key={h} className="px-6 py-2 text-start text-xs font-semibold">{h}</th>)}</tr></thead>
+              <thead className="org-mist text-foreground-secondary"><tr>{['#', ...columns, t('bulkJobs.columns.status')].map(h => <th key={h} className="px-6 py-2 text-start text-xs font-semibold">{h}</th>)}</tr></thead>
               <tbody className="divide-y divide-border-default">
                 {data.items.map(it => (
                   <tr key={it.seq}>
                     <td className="px-6 py-2.5 tabular-nums text-foreground-muted">{it.seq}</td>
                     {row(it).map((c, i) => <td key={i} className="px-6 py-2.5">{c}</td>)}
-                    <td className="px-6 py-2.5"><Pill s={it.status} />{it.error && <div className="mt-1 max-w-xs text-[11px] text-[var(--org-burgundy-deep)] [overflow-wrap:anywhere]">{it.error}</div>}</td>
+                    <td className="px-6 py-2.5"><Pill s={it.status} />{it.error && <div className="mt-1 max-w-xs text-[11px] text-[var(--org-accent-deep)] [overflow-wrap:anywhere]">{it.error}</div>}</td>
                   </tr>
                 ))}
               </tbody>

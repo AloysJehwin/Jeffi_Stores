@@ -77,7 +77,7 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
       {header}
       <div className="space-y-6 max-md:space-y-4">
         {deadline && (
-          <div className="rounded-2xl max-md:rounded-xl org-gold-soft px-5 py-3 text-sm text-foreground">
+          <div className="rounded-2xl max-md:rounded-xl org-amber-soft px-5 py-3 text-sm text-foreground">
             {t.rich('billing.subscribe.deadline', { date: fmtDate(deadline, locale), strong: chunks => <strong>{chunks}</strong> })}
           </div>
         )}
@@ -92,7 +92,7 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
               <Rise as="li" key={`${l.kind}:${l.ref}`} i={i} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
                 <span className="min-w-0 flex-1 basis-40 text-sm font-medium text-foreground break-words">{l.label}</span>
                 {legacy.some(x => sameLine(x, l)) && (
-                  <span className="org-gold-soft org-gold-text inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium">{t('billing.subscribe.moving')}</span>
+                  <span className="org-amber-soft org-amber-text inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium">{t('billing.subscribe.moving')}</span>
                 )}
                 <span className="ms-auto min-w-[5.5rem] text-end text-sm font-semibold tabular-nums text-foreground">
                   {l.amountPaise === 0 ? t('billing.subscribe.included') : t('billing.priceMo', { amount: rupees(l.amountPaise, cur, locale) })}
@@ -112,7 +112,7 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
               t.rich('billing.subscribe.walletUsage', { b: strong }),
             ].filter(Boolean).map((step, i) => (
               <Rise as="li" key={i} i={i} className="flex gap-3">
-                <span aria-hidden className="org-rose org-burgundy-text flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums">{i + 1}</span>
+                <span aria-hidden className="org-blush org-accent-text flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums">{i + 1}</span>
                 <span className="min-w-0 flex-1">{step}</span>
               </Rise>
             ))}

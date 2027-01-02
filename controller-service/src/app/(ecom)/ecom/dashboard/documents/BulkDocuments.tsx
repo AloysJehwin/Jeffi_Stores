@@ -176,8 +176,8 @@ export default function BulkDocuments({ seller, prices, balance, wallet }: { sel
           })}</p>
           <div className="flex flex-wrap gap-2">
             <input ref={input} type="file" accept=".csv,text/csv" hidden onChange={e => onFile(e.target.files?.[0])} />
-            <button type="button" onClick={() => input.current?.click()} className="ecom-sheen inline-flex min-h-11 max-md:min-h-control max-w-full items-center gap-1.5 rounded-full ecom-accent-bg px-4 text-sm font-semibold text-white ecom-focus"><FileUp className="w-4 h-4 shrink-0" /> <span className="truncate">{t('documents.bulk.uploadCsv')}</span></button>
-            <button type="button" onClick={sample} className="inline-flex min-h-11 max-md:min-h-control max-w-full items-center gap-1.5 rounded-full border border-border-default px-4 text-sm font-semibold ecom-hover ecom-focus"><FileDown className="w-4 h-4 shrink-0" /> <span className="truncate">{t('documents.bulk.sampleCsv')}</span></button>
+            <button type="button" onClick={() => input.current?.click()} className=" inline-flex min-h-11 max-md:min-h-control max-w-full items-center gap-1.5 rounded-full ecom-accent-bg px-4 text-sm font-semibold text-white ecom-focus"><FileUp className="w-4 h-4 shrink-0" /> <span className="truncate">{t('documents.bulk.uploadCsv')}</span></button>
+            <button type="button" onClick={sample} className="inline-flex min-h-11 max-md:min-h-control max-w-full items-center gap-1.5 rounded-full bg-surface-elevated px-4 text-sm font-semibold ecom-hover ecom-focus"><FileDown className="w-4 h-4 shrink-0" /> <span className="truncate">{t('documents.bulk.sampleCsv')}</span></button>
           </div>
         </div>
       ) : (
@@ -196,9 +196,9 @@ export default function BulkDocuments({ seller, prices, balance, wallet }: { sel
               <AIEnrichButton placement="inline" fieldLabel={t('documents.bulk.jobNameAi')} value={reference} onChange={v => setReference(v.slice(0, 120))} scope="mailer:write" endpoint={ECOM_ENRICH_ENDPOINT} format="plain" maxLength={120} write context={`A short internal name for a bulk document render job (${parsed?.docs.length ?? 0} documents of type ${type}).`} /></div>
           </label>
           {parsed!.docs.length > 0 && (
-            <div className="overflow-x-auto rounded-lg border border-border-default">
+            <div className="overflow-x-auto rounded-lg bg-surface">
               <table className="w-full text-xs">
-                <thead className="org-sand text-foreground-secondary"><tr>{(['reference', 'type', 'buyer', 'items', 'total'] as const).map(h => <th key={h} className="px-3 py-1.5 text-start font-semibold">{t(`documents.bulk.headers.${h}`)}</th>)}</tr></thead>
+                <thead className="org-mist text-foreground-secondary"><tr>{(['reference', 'type', 'buyer', 'items', 'total'] as const).map(h => <th key={h} className="px-3 py-1.5 text-start font-semibold">{t(`documents.bulk.headers.${h}`)}</th>)}</tr></thead>
                 <tbody className="divide-y divide-border-default">
                   {parsed!.docs.slice(0, 5).map(d => (
                     <tr key={d.reference}><td className="px-3 py-1.5"><span className="block max-w-[6rem] truncate sm:max-w-[10rem]" title={d.reference}><Ltr>{d.reference}</Ltr></span></td><td className="px-3 py-1.5 capitalize">{typeName(d.type)}</td><td className="px-3 py-1.5"><span className="block max-w-[6rem] truncate sm:max-w-[10rem]" title={d.buyer?.name}>{d.buyer?.name ?? '—'}</span></td><td className="px-3 py-1.5">{d.items.length}</td>
@@ -210,13 +210,13 @@ export default function BulkDocuments({ seller, prices, balance, wallet }: { sel
             </div>
           )}
           {errors.length > 0 && (
-            <div className="rounded-lg org-rose p-3 text-xs org-burgundy-text [overflow-wrap:anywhere]">
+            <div className="rounded-lg org-blush p-3 text-xs org-accent-text [overflow-wrap:anywhere]">
               <div className="mb-1 font-semibold">{t('documents.bulk.problems', { count: errors.length })}</div>
               <ul className="list-disc space-y-0.5 ps-4">{errors.slice(0, 8).map(e => <li key={e}>{e}</li>)}</ul>
             </div>
           )}
           <div className="flex flex-wrap items-center justify-end gap-3">
-            <span className={`text-xs ${cost > balance ? 'org-burgundy-text font-semibold' : 'text-foreground-muted'}`}>
+            <span className={`text-xs ${cost > balance ? 'org-accent-text font-semibold' : 'text-foreground-muted'}`}>
               {t(cost > balance ? 'documents.bulk.costShort' : 'documents.bulk.cost', costAndBalance(cost, balance, wallet))}
             </span>
             <button type="button" disabled={busy || !parsed!.docs.length || parsed!.errors.length > 0 || parsed!.docs.length > 1000} onClick={start}
@@ -239,7 +239,7 @@ export default function BulkDocuments({ seller, prices, balance, wallet }: { sel
         <span key="r" className="block max-w-[14rem] truncate text-xs" title={it.reference ?? undefined}>{it.reference ?? '—'}</span>,
         it.result ? <span key="n" className="font-mono text-xs"><Ltr>{it.result.number}</Ltr><span className="ms-1.5 font-sans capitalize text-foreground-muted">{typeName(it.result.type)}</span></span> : '—',
         it.result ? <span key="t" className="tabular-nums">{fmtIn(it.result.totals.total, currency)}</span> : '—',
-        it.result ? <span key="l" className="inline-flex items-center gap-3 text-xs"><a href={it.result.view_url} target="_blank" rel="noreferrer" className="max-md:relative max-md:hit-44 font-semibold org-brown hover:underline">{t('documents.view')}</a><PdfLink href={it.result.pdf_url} className="inline-flex items-center gap-1 font-semibold org-brown hover:underline" /></span> : null,
+        it.result ? <span key="l" className="inline-flex items-center gap-3 text-xs"><a href={it.result.view_url} target="_blank" rel="noreferrer" className="max-md:relative max-md:hit-44 font-semibold org-ink-soft hover:underline">{t('documents.view')}</a><PdfLink href={it.result.pdf_url} className="inline-flex items-center gap-1 font-semibold org-ink-soft hover:underline" /></span> : null,
       ]}
     />
   )

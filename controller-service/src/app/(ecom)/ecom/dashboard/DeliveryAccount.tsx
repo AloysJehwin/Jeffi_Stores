@@ -84,7 +84,7 @@ export default function DeliveryAccount({
   const status = connected ? t('delivery.tokenConnected') : t('delivery.tokenMissing')
   const badge = ownDelhivery && (
     <FadeSwap id={connected ? 'connected' : 'missing'}>
-      <span className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${connected ? 'org-sage org-sage-text' : DANGER}`}>
+      <span className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${connected ? 'org-mint org-mint-text' : DANGER}`}>
         {connected && <span aria-hidden className="ecom-live-dot shrink-0" />}
         <span className="truncate" title={status}>{status}</span>
       </span>
@@ -101,7 +101,7 @@ export default function DeliveryAccount({
       <RouteLine open={!ownDelhivery || connected} labels={[t('delivery.route.pickup'), 'Delhivery', t('delivery.route.doorstep')]} />
       <Stagger as="ul" className="my-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
         {facts.map(f => (
-          <StaggerItem as="li" key={f.label} listCard className="min-w-0 rounded-xl border border-border-default/60 bg-surface px-3 py-2.5">
+          <StaggerItem as="li" key={f.label} listCard className="min-w-0 rounded-xl /60 bg-surface px-3 py-2.5">
             <div className="text-xs text-foreground-muted">{f.label}</div>
             <div className="mt-0.5 break-words text-sm font-semibold text-foreground">{f.value}</div>
           </StaggerItem>

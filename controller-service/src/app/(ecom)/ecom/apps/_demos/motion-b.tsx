@@ -78,7 +78,7 @@ export function Film({ film, caption, children }: { film: ReturnType<typeof useF
           <div aria-hidden className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-elevated">
             <motion.div
               className="h-full rounded-full"
-              style={{ background: 'linear-gradient(90deg, var(--org-gold), var(--org-burgundy))' }}
+              style={{ background: 'linear-gradient(90deg, var(--org-coral), var(--org-accent))' }}
               initial={false}
               animate={{ width: `${film.progress * 100}%` }}
               transition={{ duration: BEAT / 1000, ease: 'linear' }}
@@ -108,7 +108,7 @@ export function Num({ on, value, format = 'inr', decimals = 0 }: { on: boolean; 
 
 export function Mini({ label, value, accent }: { label: ReactNode; value: ReactNode; accent?: boolean }) {
   return (
-    <div className="min-w-0 rounded-2xl org-sand px-3 py-2">
+    <div className="min-w-0 rounded-2xl org-mist px-3 py-2">
       <div className="truncate text-[11px] text-foreground-muted" title={tip(label)}>{label}</div>
       <div className={clsx('truncate font-display text-lg font-black tabular-nums sm:text-xl', accent ? 'ecom-accent-text' : 'text-foreground')}>{value}</div>
     </div>
@@ -132,10 +132,10 @@ export function Meter({ label, value, pct, on, delay = 0, gold }: { label: React
         <span className="min-w-0 truncate" title={tip(label)}>{label}</span>
         <span className="shrink-0 tabular-nums text-foreground-secondary">{value}</span>
       </div>
-      <div className="h-2.5 overflow-hidden rounded-full org-sand">
+      <div className="h-2.5 overflow-hidden rounded-full org-mist">
         <motion.div
           className="h-full rounded-full"
-          style={{ background: gold ? 'var(--org-gold)' : 'var(--org-burgundy)' }}
+          style={{ background: gold ? 'var(--org-coral)' : 'var(--org-accent)' }}
           initial={reduce ? false : { width: '0%' }}
           animate={{ width: on ? `${pct}%` : '0%' }}
           transition={{ duration: 0.8, delay, ease: EASE }}
@@ -145,9 +145,9 @@ export function Meter({ label, value, pct, on, delay = 0, gold }: { label: React
   )
 }
 
-const LINE = { burgundy: 'var(--org-burgundy)', gold: 'var(--org-gold)' }
+const LINE = { accent: 'var(--org-accent)', amber: 'var(--org-coral)' }
 
-/** Lines that draw themselves left to right; the first gets a soft burgundy wash. Same height at any width. */
+/** Lines that draw themselves left to right; the first gets a soft wash. Same height at any width. */
 export function LineChart({ series, on, labels }: { series: { values: number[]; tone: keyof typeof LINE }[]; on: boolean; labels?: string[] }) {
   const reduce = useReducedMotion()
   const W = 320
@@ -168,7 +168,7 @@ export function LineChart({ series, on, labels }: { series: { values: number[]; 
       >
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block h-full w-full">
           {[0.25, 0.5, 0.75].map(f => <line key={f} x1={PAD} x2={W - PAD} y1={H * f} y2={H * f} stroke="var(--color-border)" strokeWidth={1} vectorEffect="non-scaling-stroke" />)}
-          <path d={`${path(series[0].values)} L${W - PAD} ${H - PAD} L${PAD} ${H - PAD} Z`} fill="var(--org-burgundy)" opacity={0.1} />
+          <path d={`${path(series[0].values)} L${W - PAD} ${H - PAD} L${PAD} ${H - PAD} Z`} fill="var(--org-accent)" opacity={0.1} />
           {series.map(s => (
             <path key={s.tone} d={path(s.values)} fill="none" stroke={LINE[s.tone]} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
           ))}
@@ -204,7 +204,7 @@ export function Legend({ items }: { items: { label: string; tone: keyof typeof L
 export function SplitBar({ on, parts }: { on: boolean; parts: { pct: number; tone: keyof typeof LINE }[] }) {
   const reduce = useReducedMotion()
   return (
-    <div aria-hidden className="flex h-3 shrink-0 gap-0.5 overflow-hidden rounded-full org-sand">
+    <div aria-hidden className="flex h-3 shrink-0 gap-0.5 overflow-hidden rounded-full org-mist">
       {parts.map(p => (
         <motion.div key={p.tone} style={{ background: LINE[p.tone] }} initial={reduce ? false : { width: '0%' }} animate={{ width: on ? `${p.pct}%` : '0%' }} transition={{ duration: 0.8, ease: EASE }} />
       ))}
@@ -241,7 +241,7 @@ export function Press({ pressed, done, label, doneLabel, onClick }: { pressed: b
       className={clsx(
         // w-fit, not self-start: it must not stretch in a column nor leave the centre line in a row
         'inline-flex min-h-control w-fit min-w-0 max-w-full items-center justify-center gap-2 rounded-full px-5 py-2 text-sm font-semibold md:min-h-0',
-        done ? 'org-sage org-sage-text' : 'ecom-accent-bg text-white'
+        done ? 'org-mint org-mint-text' : 'ecom-accent-bg text-white'
       )}
     >
       {done && <Check aria-hidden className="h-4 w-4 shrink-0" />}
@@ -253,7 +253,7 @@ export function Press({ pressed, done, label, doneLabel, onClick }: { pressed: b
 export function TickRow({ state, children }: { state: 'todo' | 'busy' | 'done'; children: ReactNode }) {
   return (
     <div className={clsx(CARD, 'flex items-center gap-3 text-xs sm:text-sm')}>
-      <span className={clsx('grid h-7 w-7 shrink-0 place-items-center rounded-full', state === 'done' ? 'org-sage org-sage-text' : state === 'busy' ? 'org-rose' : 'org-sand')}>
+      <span className={clsx('grid h-7 w-7 shrink-0 place-items-center rounded-full', state === 'done' ? 'org-mint org-mint-text' : state === 'busy' ? 'org-blush' : 'org-mist')}>
         {state === 'done' ? <Check aria-hidden className="h-4 w-4" /> : state === 'busy' ? <span aria-hidden className="ecom-live-dot" /> : null}
       </span>
       <span className={clsx('min-w-0 break-words', state === 'todo' && 'text-foreground-muted')}>{children}</span>
@@ -271,7 +271,7 @@ export function Seal({ show, label }: { show: boolean; label: string }) {
       animate={show ? { opacity: 1, scale: 1, rotate: -12 } : away}
       transition={{ duration: 0.4, ease: EASE }}
     >
-      <span className="min-w-0 break-words px-1 text-[10px] font-black uppercase leading-tight sm:text-xs">{label}</span>
+      <span className="min-w-0 break-words px-1 text-[10px] font-black leading-tight sm:text-xs">{label}</span>
     </motion.div>
   )
 }
@@ -309,7 +309,7 @@ export function Typed({ text, on, chars }: { text: string; on: boolean; chars?: 
   )
 }
 
-const FACES = ['org-burgundy-bg', 'org-gold-soft text-foreground', 'org-rose org-burgundy-text', 'org-sage org-sage-text']
+const FACES = ['org-accent-bg', 'org-amber-soft text-foreground', 'org-blush org-accent-text', 'org-mint org-mint-text']
 
 export function Avatar({ name, tone = 0 }: { name: string; tone?: number }) {
   const initials = name.split(' ').map(w => Array.from(w)[0]).slice(0, 2).join('')

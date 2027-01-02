@@ -46,7 +46,7 @@ export default function WishesSummary({ wishes, price, busy, problem, onEdit, on
   const amount = price ? priceText(price, locale) : null
   const looks = wishes.looks.map(id => UI_STYLES.find(s => s.id === id)?.name).filter(Boolean)
   return (
-    <Card title={t('summary.heading')} zari>
+    <Card title={t('summary.heading')}>
       <dl>
         <Row label={t('summary.brings')}>{wishes.text}</Row>
         <Row label={t('wishes.looks')}>{looks.length ? looks.join(' · ') : t('summary.ourChoice')}</Row>
@@ -68,7 +68,7 @@ export default function WishesSummary({ wishes, price, busy, problem, onEdit, on
         </button>
       </div>
 
-      <div className="mt-4 grid gap-4 rounded-2xl org-sand p-5 max-md:rounded-xl max-md:p-4 md:grid-cols-[1fr_auto] md:items-center">
+      <div className="mt-4 grid gap-4 rounded-2xl org-mist p-5 max-md:rounded-xl max-md:p-4 md:grid-cols-[1fr_auto] md:items-center">
         <div className="space-y-2 text-sm text-foreground">
           <p>{t('summary.steps')}</p>
           <ul className="space-y-1 text-foreground-secondary">
@@ -85,7 +85,7 @@ export default function WishesSummary({ wishes, price, busy, problem, onEdit, on
         )}
       </div>
 
-      {!amount && problem?.code !== 'no_price' && <p className={`${noteCls} mt-4 org-sand text-foreground`}>{t('problem.no_price')}</p>}
+      {!amount && problem?.code !== 'no_price' && <p className={`${noteCls} mt-4 org-mist text-foreground`}>{t('problem.no_price')}</p>}
       <Problem answer={problem} className="mt-4" />
       {amount && (
         <StepBar>

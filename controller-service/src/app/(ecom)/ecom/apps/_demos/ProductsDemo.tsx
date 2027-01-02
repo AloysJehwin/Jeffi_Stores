@@ -9,10 +9,10 @@ import { Art, Cell, Chip, Film, Head, Press, Row, Show, Stamp, Tick, Typed, useS
 
 const VARIANTS = [
   { color: 'black', swatch: 'var(--color-foreground)', sku: 'NS-HD-01-BLK', price: 2499, tone: 'ok', stock: 'inStock' },
-  { color: 'burgundy', swatch: 'var(--org-burgundy)', sku: 'NS-HD-01-BUR', price: 2699, tone: 'warn', stock: 'lowStock' },
-  { color: 'sand', swatch: 'var(--org-sand-deep)', sku: 'NS-HD-01-SND', price: 2499, tone: 'ok', stock: 'inStock' },
+  { color: 'burgundy', swatch: '#73172a', sku: 'NS-HD-01-BUR', price: 2699, tone: 'warn', stock: 'lowStock' },
+  { color: 'sand', swatch: 'var(--org-mist-deep)', sku: 'NS-HD-01-SND', price: 2499, tone: 'ok', stock: 'inStock' },
 ] as const
-const SHOTS = ['org-rose', 'org-gold-soft', 'org-sage', 'org-sand', 'org-rose', 'org-gold-soft']
+const SHOTS = ['org-blush', 'org-amber-soft', 'org-mint', 'org-mist', 'org-blush', 'org-amber-soft']
 
 // i18n-keys: controller.ecom.apps.words.*
 export default function ProductsDemo() {
@@ -34,7 +34,7 @@ export default function ProductsDemo() {
         <>
           {step === 'details' && (
             <div className="grid grid-cols-[6rem_minmax(0,1fr)] content-start gap-3 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-x-5">
-              <Show when={beat >= 1} className="grid h-24 place-items-center rounded-3xl org-rose sm:row-span-3 sm:h-60">
+              <Show when={beat >= 1} className="grid h-24 place-items-center rounded-3xl org-blush sm:row-span-3 sm:h-60">
                 <Art kind="headphones" className="h-16 w-16 sm:h-36 sm:w-36" />
               </Show>
               <div className="min-w-0 self-center sm:self-start">
@@ -117,13 +117,13 @@ export default function ProductsDemo() {
 
           {step === 'live' && (
             <div className="grid h-full grid-cols-1 place-items-center">
-              <div className="w-full max-w-xs overflow-hidden rounded-3xl org-sand">
-                <div className="relative grid aspect-[16/10] place-items-center org-rose">
+              <div className="w-full max-w-xs overflow-hidden rounded-3xl org-mist">
+                <div className="relative grid aspect-[16/10] place-items-center org-blush">
                   <Art kind="headphones" className="h-28 w-28" />
                   <span className="absolute end-3 top-3 grid h-10 w-10 place-items-center rounded-full bg-surface-elevated">
                     <ShoppingCart className="h-4 w-4 text-foreground" />
                     <Stamp when={beat >= 3} tilt={0} className="absolute -end-1 -top-1">
-                      <span className="grid h-5 w-5 place-items-center rounded-full org-burgundy-bg text-[11px] font-bold">1</span>
+                      <span className="grid h-5 w-5 place-items-center rounded-full org-accent-bg text-[11px] font-bold">1</span>
                     </Stamp>
                   </span>
                 </div>

@@ -61,7 +61,7 @@ function StoreHeader({ cartCount }: { cartCount: number }) {
         {/* i18n-ignore: the made-up shop's name */}
         <span className="font-display font-black text-xl tracking-tight text-foreground">Nova Shop</span>
       </div>
-      <div className="hidden sm:flex flex-1 max-w-xs items-center gap-2 org-sand rounded-full px-4 py-2 text-foreground-muted">
+      <div className="hidden sm:flex flex-1 max-w-xs items-center gap-2 org-mist rounded-full px-4 py-2 text-foreground-muted">
         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
         </svg>
@@ -88,7 +88,7 @@ function CatalogueView({ products, onOpen }: { products: Product[]; onOpen: (id:
     <>
       <div className="flex items-baseline justify-between mb-3 flex-shrink-0">
         <div>
-          <h2 className="org-burgundy-text text-sm font-bold uppercase tracking-[0.18em]">{t('demo.store.featured')}</h2>
+          <h2 className="org-accent-text text-sm font-bold">{t('demo.store.featured')}</h2>
         </div>
         <span className="text-xs text-foreground-muted">{t('demo.store.itemCount', { count: products.length })}</span>
       </div>
@@ -99,9 +99,9 @@ function CatalogueView({ products, onOpen }: { products: Product[]; onOpen: (id:
             <button
               key={p.id}
               onClick={() => onOpen(p.id)}
-              className="group text-start org-sand rounded-2xl overflow-hidden flex flex-col min-w-0 hover:-translate-y-0.5 transition"
+              className="group text-start org-mist rounded-2xl overflow-hidden flex flex-col min-w-0 hover:-translate-y-0.5 transition"
             >
-              <div className="relative aspect-[4/3] org-sand overflow-hidden grid place-items-center p-4 sm:p-5">
+              <div className="relative aspect-[4/3] org-mist overflow-hidden grid place-items-center p-4 sm:p-5">
                 <ProductArt category={p.category} className="h-full w-auto max-w-full rounded-2xl" />
                 {off !== null && (
                   <span className="ecom-accent-bg absolute top-2.5 start-2.5 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
@@ -110,7 +110,7 @@ function CatalogueView({ products, onOpen }: { products: Product[]; onOpen: (id:
                 )}
               </div>
               <div className="p-3 sm:p-3.5 flex flex-col gap-1.5 flex-1 min-w-0">
-                <span className="text-[10px] font-medium uppercase tracking-wide text-foreground-muted">
+                <span className="text-[10px] font-medium text-foreground-muted">
                   {p.category}
                 </span>
                 <span className="text-sm font-semibold text-foreground leading-snug line-clamp-1">{p.name}</span>
@@ -136,7 +136,7 @@ function ProductView({ product, onAdd }: { product: Product; onAdd: () => void }
   const off = discountPct(product.price, product.mrp)
   return (
     <div className="flex-1 min-h-0 grid md:grid-cols-2 gap-4 sm:gap-6 items-center">
-      <div className="h-44 sm:h-full max-h-[360px] rounded-2xl bg-surface-secondary border border-border-default overflow-hidden flex items-center justify-center p-6">
+      <div className="h-44 sm:h-full max-h-[360px] rounded-2xl bg-surface-secondary overflow-hidden flex items-center justify-center p-6">
         <ProductArt category={product.category} className="w-full h-full max-w-[300px]" />
       </div>
       <div className="flex flex-col gap-3 min-w-0">
@@ -184,7 +184,7 @@ function CartView({
         {lines.map(line => (
           <div
             key={line.productId}
-            className="flex items-center gap-3 bg-surface rounded-xl border border-border-default p-3"
+            className="flex items-center gap-3 bg-surface rounded-xl p-3"
           >
             <div className="w-12 h-12 flex-shrink-0 rounded-xl bg-surface-secondary overflow-hidden">
               <ProductArt category={line.category} className="w-full h-full" />
@@ -243,10 +243,10 @@ function CheckoutView({
   }
   return (
     <div className="flex-1 min-h-0 flex flex-col items-center justify-center">
-      <div className="w-full max-w-sm bg-surface rounded-2xl border border-border-default p-5 flex flex-col gap-4">
+      <div className="w-full max-w-sm bg-surface rounded-2xl p-5 flex flex-col gap-4">
         <h2 className="text-lg font-black tracking-tight text-foreground">{t('demo.store.checkout')}</h2>
         <div className="flex flex-col gap-1 text-sm">
-          <span className="text-foreground-muted text-xs uppercase tracking-wide">{t('demo.store.deliverTo')}</span>
+          <span className="text-foreground-muted text-xs">{t('demo.store.deliverTo')}</span>
           {/* i18n-ignore: made-up customer */}
           <span className="font-semibold text-foreground">Alex Morgan</span>
           {/* i18n-ignore: made-up address */}

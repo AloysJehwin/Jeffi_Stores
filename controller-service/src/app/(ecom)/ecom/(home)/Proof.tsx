@@ -8,7 +8,7 @@ export default function Proof({ storeUrl, languages }: { storeUrl: string; langu
   const link = 'ecom-focus mt-2 inline-flex items-center gap-1 text-sm font-semibold ecom-accent-text hover:underline max-md:min-h-control'
   return (
     <section aria-label={t('site.home.v3.proof.label')} className="w-full px-4 sm:px-6 lg:px-12">
-      <ul className="grid gap-6 border-y border-border-default py-8 sm:grid-cols-3 sm:gap-8">
+      <ul className="grid gap-6 pb-14 sm:pb-20 sm:grid-cols-3 sm:gap-8">
         <Fact icon={<Store className="h-5 w-5" aria-hidden />} title={t('site.home.v3.proof.storeTitle')} text={t('site.home.v3.proof.storeText')}>
           <a href={storeUrl} target="_blank" rel="noopener" className={link}>
             {t('site.home.v3.proof.storeLink')}
@@ -33,7 +33,7 @@ export default function Proof({ storeUrl, languages }: { storeUrl: string; langu
 function Fact({ icon, title, text, children }: { icon: ReactNode; title: string; text: string; children?: ReactNode }) {
   return (
     <li className="flex min-w-0 gap-3">
-      <span className="org-sand org-burgundy-text inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full">{icon}</span>
+      <span className="bg-[var(--org-action)] text-white inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full">{icon}</span>
       <div className="min-w-0">
         <p className="font-display text-lg font-black text-foreground">{title}</p>
         <p className="mt-1 text-sm leading-relaxed text-foreground-secondary">{text}</p>

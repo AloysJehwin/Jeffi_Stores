@@ -86,11 +86,11 @@ export default function PayDesign({
     <div>
       <link rel="stylesheet" href={look.fontsHref} />
       <div className="grid grid-cols-1 items-center gap-6 md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
-        <div className="org-square overflow-hidden rounded-2xl border-2 border-[var(--org-burgundy)] bg-surface-elevated">
+        <div className="org-square overflow-hidden rounded-2xl border-2 border-[var(--org-accent)] bg-surface-elevated">
           <DirectionLook d={look} storeName={storeName} />
         </div>
         <div className="min-w-0">
-          <span className="org-peach org-brown inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold">
+          <span className="org-blush org-ink-soft inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold">
             <Gift className="h-3.5 w-3.5 shrink-0" aria-hidden /> <span className="truncate">{t('studio.pay.badge')}</span>
           </span>
           <h3 className="mt-3 font-display text-xl font-black text-foreground">{t('studio.pay.title')}</h3>

@@ -645,6 +645,14 @@
       "offerAbroad": "Descuento (5%)"
     },
     "home": {
+      "offers": {
+        "server": "A la medida de tu tienda",
+        "domain": "Tu tienda con tu propio nombre",
+        "documents": "Facturas, presupuestos y etiquetas",
+        "messages": "Todo desde un solo saldo",
+        "showcase": "Una web para tu negocio",
+        "store": "Pagos, envíos e impuestos incluidos"
+      },
       "v4": {
         "answer": {
           "more": "Más respuestas",
@@ -839,6 +847,8 @@
     "noAccountYet": "No se encontró ninguna cuenta para <b>{email}</b>. Crea una para continuar."
   },
   "claim": {
+    "expiredHint": "Pídenos uno nuevo.",
+    "invalidHint": "Comprueba que hayas abierto el enlace completo.",
     "title": "Reclama tu sitio",
     "failedTitle": "No hemos podido reclamar este sitio",
     "tryAgain": "Algo salió mal. Vuelve a intentarlo en unos momentos.",
@@ -3344,7 +3354,6 @@
       }
     },
     "store": {
-      "yourStore": "Tu tienda",
       "storeName": "Nombre de la tienda",
       "subdomain": "Subdominio",
       "reserved": "El subdominio de tu espacio de trabajo, ya reservado para tu tienda.",
@@ -8743,6 +8752,7 @@
     "emptyPayoutsBody": "Los abonos registrados por Jeffi aparecerán aquí."
   },
   "notFound": {
+    "inside": "Esta página se ha movido o nunca existió. El menú sigue funcionando.",
     "title": "Página no encontrada",
     "body": "Esta página se ha movido o nunca existió. Estos son buenos lugares para empezar.",
     "home": "Ir a la página de inicio"

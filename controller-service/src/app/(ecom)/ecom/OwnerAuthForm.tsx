@@ -15,6 +15,7 @@ import GoogleButton from './_auth/GoogleButton'
 import PhoneSteps, { type PhoneTarget } from './_auth/PhoneSteps'
 import TermsBox, { NewAccount } from './_auth/TermsBox'
 import { afterAuth, authHref, CODE_INPUT, EMAIL_RE, FieldError, identify, indiaCoded, indianMobile, INPUT, Label, PRIMARY, QUIET, Spinner } from './_auth/parts'
+import { Slash } from './_ui'
 
 // OTP + Google auth form for ecom owners: one field takes the email or the mobile number and works out which it is.
 // mode 'signup' also asks for a name and the terms. Only a proven email learns whether an account exists: where the
@@ -177,6 +178,7 @@ export default function OwnerAuthForm({
       {!framed && (
         <>
           <h1 className="font-display font-black text-3xl sm:text-4xl text-foreground text-center sm:text-start">
+            <Slash />
             {mode === 'signin' ? t('auth.welcomeBack') : showcase ? t('auth.showcaseTitle') : t('auth.createTitle')}
           </h1>
           <p className="text-sm text-foreground-muted mt-2 text-center sm:text-start">
@@ -233,7 +235,7 @@ export default function OwnerAuthForm({
       ) : (
         <form noValidate onSubmit={start} className="mt-6 space-y-4">
           {note && (
-            <p role="status" className="rounded-xl org-sand px-4 py-3 text-sm text-foreground">
+            <p role="status" className="rounded-xl org-mist px-4 py-3 text-sm text-foreground">
               {note}
             </p>
           )}
@@ -333,7 +335,7 @@ export default function OwnerAuthForm({
         {mode === 'signup' ? t('auth.haveAccount') : t('auth.newHere')}{' '}
         <a
           href={localize(authHref(mode === 'signup' ? '/signin' : '/signup', onboardQuery, returnTo))}
-          className="org-burgundy-text font-semibold hover:underline inline-flex max-md:min-h-control items-center sm:inline"
+          className="org-accent-text font-semibold hover:underline inline-flex max-md:min-h-control items-center sm:inline"
         >
           {mode === 'signup' ? t('auth.signIn') : t('auth.getStarted')}
         </a>

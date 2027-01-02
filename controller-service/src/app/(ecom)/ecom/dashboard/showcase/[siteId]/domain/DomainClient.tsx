@@ -7,12 +7,12 @@ import { SHOWCASE_HOST_PREFIX, type ShowcaseStatus } from '@/lib/showcase/types'
 import PageHeader from '../../../_components/PageHeader'
 import DomainPurchase from '../../../DomainPurchase'
 import CustomDomains from '../../../CustomDomains'
-import { Reveal, Zari } from '../../../../_ui/motion'
+import { Reveal } from '../../../../_ui/motion'
 import DomainSteps from './DomainSteps'
 import Truncate from '../../Truncate'
 
 const secondary =
-  'inline-flex max-w-full items-center justify-center gap-1.5 rounded-full border border-border-default px-4 py-2 max-md:py-1.5 text-sm font-semibold text-foreground transition-colors hover:bg-surface-secondary max-md:min-h-control'
+  'inline-flex max-w-full items-center justify-center gap-1.5 rounded-full bg-surface-elevated px-4 py-2 max-md:py-1.5 text-sm font-semibold text-foreground transition-colors hover:bg-surface-secondary max-md:min-h-control'
 
 function Address({ host }: { host: string }) {
   return (
@@ -61,14 +61,13 @@ export default function DomainClient({
 
       <div className="space-y-6 max-md:space-y-4">
         <Reveal>
-          <section className="rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated p-5 max-md:p-4 sm:p-8">
+          <section className="rounded-2xl max-md:rounded-xl bg-surface-elevated p-5 max-md:p-4 sm:p-8">
             <DomainSteps published={status !== 'draft'} connected={!!customDomain} live={status === 'live'} />
           </section>
         </Reveal>
 
         <Reveal delay={0.07}>
-          <section className="overflow-hidden rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated text-sm">
-            <Zari />
+          <section className="overflow-hidden rounded-2xl max-md:rounded-xl bg-surface-elevated text-sm">
             <div className="p-5 max-md:p-4 sm:p-8">
               <h2 className="mb-3 text-base font-semibold text-foreground">{t('domains.contact.address')}</h2>
               {customDomain ? (
@@ -88,7 +87,7 @@ export default function DomainClient({
                 </div>
               )}
               {status !== 'live' && (
-                <p className="mt-4 rounded-2xl max-md:rounded-xl org-peach px-4 py-3 text-foreground">
+                <p className="mt-4 rounded-2xl max-md:rounded-xl org-blush px-4 py-3 text-foreground">
                   {status === 'draft' ? t('showcase.domain.draftNote') : t('showcase.domain.pausedNote')}
                 </p>
               )}

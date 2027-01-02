@@ -3,7 +3,6 @@
 import { useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { ExternalLink, Loader2, Rocket } from 'lucide-react'
-import { Zari } from '../../../_ui/motion'
 import { alertCls, noteCls, primaryBtn } from '../../ui'
 import { SHOWCASE_HOST_PREFIX, SHOWCASE_TRIAL_DAYS } from '@/lib/showcase/types'
 import type { ClientSite } from '@controller/lib/showcase-builder/site'
@@ -65,11 +64,10 @@ export default function PublishPanel({
   const host = site ? `${SHOWCASE_HOST_PREFIX}${site.slug}.jeffistores.in` : null
   const offer = { days: SHOWCASE_TRIAL_DAYS, price: price ?? '', mono: (chunks: ReactNode) => <span className="break-all font-mono text-foreground">{chunks}</span> }
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-border-default bg-surface-elevated p-5 max-md:p-4 sm:p-6">
-      <Zari className="absolute inset-x-0 top-0" />
+    <div className="relative overflow-hidden rounded-2xl bg-surface-elevated p-5 max-md:p-4 sm:p-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-        <span className="org-sage inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl">
-          <Rocket className="h-6 w-6 org-sage-text" />
+        <span className="org-mint inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl">
+          <Rocket className="h-6 w-6 org-mint-text" />
         </span>
         <div className="min-w-0 flex-1">
           <h3 className="break-words font-display text-lg font-black text-foreground">{live ? t('showcase.publish.changesTitle') : paused ? t('showcase.site.nowPaused') : t('showcase.publish.liveTitle')}</h3>

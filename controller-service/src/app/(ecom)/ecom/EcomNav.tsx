@@ -14,9 +14,9 @@ import EcomLanguage from './EcomLanguage'
 // Hides on the sign-in pages and the dashboard, which draw their own frame.
 const HIDE_ON = ['/signin', '/signup']
 
-const menuRow = 'flex min-h-12 w-full items-center rounded-2xl px-4 text-start text-base font-semibold text-foreground ecom-hover'
+const menuRow = 'flex min-h-12 w-full items-center rounded-2xl px-4 text-start text-xl text-foreground ecom-hover'
 const startButton =
-  'ecom-accent-bg ecom-sheen px-5 py-2 rounded-full text-white font-display font-bold transition-colors max-sm:inline-flex max-sm:items-center max-sm:px-4 max-sm:py-0 max-md:inline-flex max-md:h-control max-md:items-center max-md:py-0'
+  'ecom-accent-bg px-5 py-2 rounded-full text-white font-display font-bold transition-colors max-sm:inline-flex max-sm:items-center max-sm:px-4 max-sm:py-0 max-md:inline-flex max-md:h-control max-md:items-center max-md:py-0'
 
 export default function EcomNav({ owner }: { owner: { email: string; name: string | null } | null }) {
   const t = useTranslations('controller.ecom')
@@ -62,22 +62,19 @@ export default function EcomNav({ owner }: { owner: { email: string; name: strin
     { href: '/pricing', label: t('site.nav.pricing'), active: bare.startsWith('/pricing') },
     { href: '/help', label: t('help.navLabel'), active: bare.startsWith('/help') },
   ]
-  const underlineOn = hover ?? links.find(l => l.active)?.href ?? null
+  const pillOn = hover ?? links.find(l => l.active)?.href ?? null
 
   return (
     <header
-      className={`fixed top-0 inset-x-0 z-40 backdrop-blur-md transition-[background-color,box-shadow] duration-300 ${wizard ? 'max-lg:absolute' : ''} ${scrolled ? 'shadow-[0_1px_0_0_var(--org-sand-deep)]' : ''}`}
-      style={{ backgroundColor: scrolled ? 'rgb(245 228 203 / 0.9)' : 'rgb(245 228 203 / 0.6)' }}
+      className={`fixed top-0 inset-x-0 z-40 transition-[background-color] ${scrolled ? 'backdrop-blur-md' : ''} duration-300 ${wizard ? 'max-lg:absolute' : ''} `}
+      style={{ backgroundColor: scrolled ? 'rgb(229 231 246 / 0.9)' : 'transparent' }}
     >
       <div className="w-full px-4 sm:px-6 lg:px-10 h-14 flex items-center justify-between gap-2 sm:gap-0">
         <Link href="/" className="flex min-w-0 items-center gap-2 font-bold text-foreground max-md:min-h-control">
-          <span className="ecom-accent-bg inline-flex shrink-0 items-center justify-center w-8 h-8 rounded-full text-white text-sm font-display font-black">
-            J
-          </span>
-          <span className="font-display font-black text-xl tracking-tight [word-spacing:0.2em] max-sm:text-[clamp(13px,3.7vw,18px)] max-sm:leading-[1.1] max-sm:tracking-[-0.045em]">Jeffi Commerce</span>
+          <span className="font-display font-black text-2xl max-sm:text-[clamp(17px,5.2vw,22px)] max-sm:leading-[1.1]">Jeffi Commerce</span>
         </Link>
 
-        <nav className="flex shrink-0 items-center gap-2 sm:gap-4 text-sm">
+        <nav className="flex shrink-0 items-center gap-2 sm:gap-4 text-base">
           <div className="hidden sm:flex items-center" onMouseLeave={() => setHover(null)}>
             {links.map(l => (
               <Link
@@ -87,17 +84,17 @@ export default function EcomNav({ owner }: { owner: { email: string; name: strin
                 onFocus={() => setHover(l.href)}
                 onBlur={() => setHover(null)}
                 aria-current={l.active ? 'page' : undefined}
-                className={`relative px-3 py-2 max-md:hit-44 ${l.active || hover === l.href ? 'text-foreground' : 'text-foreground-secondary'}`}
+                className={`relative inline-flex h-9 items-center rounded-full px-4 transition-colors max-md:hit-44 ${pillOn === l.href ? 'text-white' : 'text-foreground'}`}
               >
-                {l.label}
-                {underlineOn === l.href && (
+                {pillOn === l.href && (
                   <motion.span
-                    layoutId="ecom-nav-underline"
+                    layoutId="ecom-nav-pill"
                     aria-hidden
-                    className="absolute inset-x-3 -bottom-0.5 h-0.5 rounded-full bg-[var(--org-burgundy)]"
+                    className="absolute inset-0 rounded-full bg-[var(--org-action)]"
                     transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 40 }}
                   />
                 )}
+                <span className="relative">{l.label}</span>
               </Link>
             ))}
           </div>
@@ -138,7 +135,7 @@ export default function EcomNav({ owner }: { owner: { email: string; name: strin
           <motion.nav
             id="ecom-mobile-menu"
             aria-label={t('site.nav.menu')}
-            className="sm:hidden overflow-hidden border-t border-border-default bg-surface px-3 shadow-lg shadow-black/[0.06]"
+            className="sm:hidden overflow-hidden bg-surface px-3 shadow-lg shadow-black/[0.06]"
             initial={reduce ? false : { height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
             exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}

@@ -28,7 +28,7 @@ export default async function BusinessPage({ searchParams }: { searchParams: Pro
         eyebrow={t('business.eyebrow')}
         title={t('business.title')}
         description={t('business.description')}
-        actions={kyb.status === 'approved' ? <Badge tone="sage">{t('business.approved')}</Badge> : kyb.status === 'rejected' ? <Badge tone="red">{t('business.notApproved')}</Badge> : null}
+        actions={kyb.status === 'approved' ? <Badge tone="mint">{t('business.approved')}</Badge> : kyb.status === 'rejected' ? <Badge tone="red">{t('business.notApproved')}</Badge> : null}
       />
       {kyb.country !== INDIA_REGION.country ? (
         <BusinessAbroad initial={kyb} today={todayIst()} />

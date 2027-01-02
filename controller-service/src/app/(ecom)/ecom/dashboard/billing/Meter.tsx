@@ -12,10 +12,10 @@ export default function Meter({ label, detail, pct }: { label: string; detail: s
         <span className="min-w-0 break-words font-medium text-foreground">{label}</span>
         <span className="ms-auto text-end text-xs tabular-nums text-foreground-muted">{detail}</span>
       </div>
-      <div role="meter" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={100} aria-valuetext={detail} className="org-sand mt-2 h-2 overflow-hidden rounded-full">
+      <div role="meter" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={100} aria-valuetext={detail} className="org-mist mt-2 h-2 overflow-hidden rounded-full">
         <motion.div
           className="h-full rounded-full"
-          style={{ background: 'linear-gradient(90deg, var(--org-burgundy-deep), var(--org-burgundy-bright))' }}
+          style={{ background: 'linear-gradient(90deg, var(--org-accent-deep), var(--org-accent-bright))' }}
           initial={{ width: 0 }}
           animate={{ width: `${value}%` }}
           transition={reduce ? { duration: 0 } : { duration: 0.8, ease: [0.2, 0.7, 0.2, 1] }}

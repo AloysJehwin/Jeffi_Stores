@@ -5,6 +5,7 @@ import { Reveal } from '../_ui/motion'
 import { presetLabel } from '../_compute/labels'
 import type { PresetKey } from '@/lib/compute/spec'
 import { bookAmount, bookMoney, type PlanPriceBook, type PriceInterval } from '@controller/lib/region/plan-price-book'
+import { Slash } from '../_ui'
 
 const ORDER: PresetKey[] = ['shared', 'basic', 'small', 'medium', 'large', 'xlarge']
 
@@ -34,7 +35,7 @@ export default function PriceSizes({ book, interval }: { book: PlanPriceBook; in
   return (
     <section className="mt-12 sm:mt-16" aria-labelledby="price-sizes">
       <Reveal>
-        <h2 id="price-sizes" className="font-display text-2xl font-black sm:text-3xl">{t('pricing.book.sizesTitle')}</h2>
+        <h2 id="price-sizes" className="font-display text-2xl font-black sm:text-3xl"><Slash />{t('pricing.book.sizesTitle')}</h2>
         <p className="mt-2 max-w-2xl text-sm text-foreground-secondary">
           {book.tax.shown ? t('pricing.book.sizesIntroTax', { tax: book.tax.name ?? '' }) : t('pricing.book.sizesIntro')}
         </p>

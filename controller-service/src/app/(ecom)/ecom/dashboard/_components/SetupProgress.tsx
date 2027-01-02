@@ -12,12 +12,12 @@ import ProgressRing from './ProgressRing'
 
 const ICON: Record<StepStatus, { icon: typeof Circle; cls: string }> = {
   queued: { icon: Circle, cls: 'text-foreground-muted' },
-  running: { icon: Loader2, cls: 'org-burgundy-text animate-spin motion-reduce:animate-none' },
-  waiting: { icon: Clock, cls: 'org-gold-text' },
-  success: { icon: CheckCircle2, cls: 'org-sage-text' },
-  failed: { icon: XCircle, cls: 'text-[var(--org-burgundy-deep)]' },
+  running: { icon: Loader2, cls: 'org-accent-text animate-spin motion-reduce:animate-none' },
+  waiting: { icon: Clock, cls: 'org-amber-text' },
+  success: { icon: CheckCircle2, cls: 'org-mint-text' },
+  failed: { icon: XCircle, cls: 'text-[var(--org-accent-deep)]' },
   skipped: { icon: MinusCircle, cls: 'text-foreground-muted' },
-  warning: { icon: AlertTriangle, cls: 'org-gold-text' },
+  warning: { icon: AlertTriangle, cls: 'org-amber-text' },
 }
 
 const minutes = (t: ReturnType<typeof useTranslations>, ms: number | null) =>
@@ -70,7 +70,7 @@ export default function SetupProgress({ tenantId, slug }: { tenantId: string; sl
   if (!p) {
     return (
       <div className="flex items-center gap-2 text-sm text-foreground-secondary">
-        <span className="w-4 h-4 shrink-0 border-2 border-[var(--org-burgundy)] border-t-transparent rounded-full animate-spin" />
+        <span className="w-4 h-4 shrink-0 border-2 border-[var(--org-accent)] border-t-transparent rounded-full animate-spin" />
         <span className="min-w-0 break-words">{loaded ? t('console.setup.provisioning') : t('console.setup.checking')}</span>
       </div>
     )
@@ -80,7 +80,7 @@ export default function SetupProgress({ tenantId, slug }: { tenantId: string; sl
   return (
     <div className="min-w-0 space-y-4">
       <div className="flex items-center gap-4">
-        <ProgressRing done={p.progress.done} total={p.progress.total} label={t('console.setup.progressLabel')} color={p.failed ? 'var(--org-burgundy-deep)' : undefined} />
+        <ProgressRing done={p.progress.done} total={p.progress.total} label={t('console.setup.progressLabel')} color={p.failed ? 'var(--org-accent-deep)' : undefined} />
         <div className="min-w-0 flex-1 text-sm">
           <div className="flex min-w-0 items-center gap-2.5 font-medium text-foreground">
             {running && <span aria-hidden className="ecom-live-dot shrink-0" />}

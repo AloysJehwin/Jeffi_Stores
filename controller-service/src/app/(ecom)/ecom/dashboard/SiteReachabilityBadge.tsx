@@ -6,7 +6,7 @@ import { DANGER } from './domains/tones'
 
 type Probe = { ok: boolean; status: number; latencyMs: number }
 
-const GREEN = 'org-sage org-sage-text'
+const GREEN = 'org-mint org-mint-text'
 const NEUTRAL = 'bg-surface-secondary text-foreground-muted'
 
 export default function SiteReachabilityBadge({ url }: { url?: string }) {

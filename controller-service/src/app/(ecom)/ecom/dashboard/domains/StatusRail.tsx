@@ -6,7 +6,7 @@ import { Check, Clock, Loader2 } from 'lucide-react'
 const EASE = [0.2, 0.7, 0.2, 1] as const
 
 /**
- * A domain's checks as a rail: passed steps fill in one after another, the one being worked on is gold (spinning while
+ * A domain's checks as a rail: passed steps fill in one after another, the one being worked on is amber (spinning while
  * `busy`), and once every step has passed the last one pulses. Down the side on a phone, across from sm up.
  */
 export default function StatusRail({ steps, at, busy = false, className = '' }: {
@@ -28,11 +28,11 @@ export default function StatusRail({ steps, at, busy = false, className = '' }: 
         return (
           <li key={s.id} aria-current={now ? 'step' : undefined} className="relative flex min-w-0 items-start gap-2.5 pb-3 last:pb-0 sm:flex-1 sm:flex-col sm:gap-1.5 sm:pb-0">
             {i < steps.length - 1 && (
-              <span aria-hidden className="org-sand absolute bottom-0 start-[0.6875rem] top-6 w-0.5 overflow-hidden sm:bottom-auto sm:start-7 sm:end-1 sm:top-[0.6875rem] sm:h-0.5 sm:w-auto">
+              <span aria-hidden className="org-mist absolute bottom-0 start-[0.6875rem] top-6 w-0.5 overflow-hidden sm:bottom-auto sm:start-7 sm:end-1 sm:top-[0.6875rem] sm:h-0.5 sm:w-auto">
                 {done && (
                   <motion.span
                     className="block h-full w-full origin-top sm:origin-left sm:rtl:origin-right"
-                    style={{ background: 'var(--org-burgundy)' }}
+                    style={{ background: 'var(--org-accent)' }}
                     initial={reduce ? false : { scaleX: 0, scaleY: 0 }}
                     animate={{ scaleX: 1, scaleY: 1 }}
                     transition={{ duration: 0.4, delay: delay + 0.1, ease: EASE }}
@@ -45,7 +45,7 @@ export default function StatusRail({ steps, at, busy = false, className = '' }: 
               initial={reduce ? false : { scale: 0.6, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ duration: 0.35, delay, ease: EASE }}
-              className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${done ? 'org-burgundy-bg' : now ? 'org-gold-soft org-gold-text ring-1 ring-[color:var(--org-gold)]' : 'org-sand text-foreground-muted'}`}
+              className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${done ? 'org-accent-bg' : now ? 'org-amber-soft org-amber-text ring-1 ring-[color:var(--org-coral)]' : 'org-mist text-foreground-muted'}`}
             >
               {done ? <Check className="h-3.5 w-3.5" aria-hidden /> : now ? <Waiting className={`h-3.5 w-3.5 ${busy ? 'animate-spin' : ''}`} aria-hidden /> : <span className="text-[10px] font-semibold">{i + 1}</span>}
             </motion.span>

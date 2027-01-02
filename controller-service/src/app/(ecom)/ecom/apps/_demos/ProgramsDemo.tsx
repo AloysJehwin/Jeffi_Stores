@@ -93,9 +93,9 @@ export default function ProgramsDemo() {
             <Mini label={t('apps.demos.programs.redeemedPoints')} value={<Num on={b >= 1} value={4100} format="number" />} accent />
             <Mini label={t('apps.demos.programs.members')} value={<Num on={b >= 1} value={286} format="number" />} />
           </div>
-          <LineChart on={b >= 2} series={[{ values: [20, 34, 41, 38, 55, 62, 70], tone: 'burgundy' }, { values: [6, 10, 14, 18, 22, 30, 34], tone: 'gold' }]} />
+          <LineChart on={b >= 2} series={[{ values: [20, 34, 41, 38, 55, 62, 70], tone: 'accent' }, { values: [6, 10, 14, 18, 22, 30, 34], tone: 'amber' }]} />
           <Rise show={b >= 3}>
-            <Legend items={[{ label: t('apps.demos.programs.legendIssued'), tone: 'burgundy' }, { label: t('apps.demos.programs.legendRedeemed'), tone: 'gold' }]} />
+            <Legend items={[{ label: t('apps.demos.programs.legendIssued'), tone: 'accent' }, { label: t('apps.demos.programs.legendRedeemed'), tone: 'amber' }]} />
           </Rise>
         </>
       )}

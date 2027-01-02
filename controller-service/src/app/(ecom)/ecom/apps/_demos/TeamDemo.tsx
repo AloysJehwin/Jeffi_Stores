@@ -44,7 +44,7 @@ export default function TeamDemo() {
           </div>
           <div className="flex flex-wrap gap-2">
             {[t('apps.demos.team.operations'), t('apps.demos.team.support')].map((role, i) => (
-              <span key={role} title={role} className={clsx('max-w-full truncate rounded-full px-4 py-2 text-sm font-semibold transition-colors duration-500', i === 0 && b >= 2 ? 'org-burgundy-bg' : 'bg-surface-elevated')}>{role}</span>
+              <span key={role} title={role} className={clsx('max-w-full truncate rounded-full px-4 py-2 text-sm font-semibold transition-colors duration-500', i === 0 && b >= 2 ? 'org-accent-bg' : 'bg-surface-elevated')}>{role}</span>
             ))}
           </div>
           <Press pressed={b >= 3} done={b >= 4} label={t('apps.demos.team.sendInvite')} doneLabel={t('apps.demos.team.invited')} onClick={film.finish} />
@@ -69,7 +69,7 @@ export default function TeamDemo() {
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {group.list.map((scope, j) => (
               <Rise key={scope} show={b >= i + 1} y={6} delay={0.2 + j * 0.1} className="max-w-full">
-                <span className={clsx('inline-flex max-w-full items-center gap-1 rounded-full px-2.5 py-1 font-mono text-[11px]', group.can ? 'org-sage org-sage-text' : 'org-sand text-foreground-muted')}>
+                <span className={clsx('inline-flex max-w-full items-center gap-1 rounded-full px-2.5 py-1 font-mono text-[11px]', group.can ? 'org-mint org-mint-text' : 'org-mist text-foreground-muted')}>
                   {group.can ? <Check aria-hidden className="h-3 w-3 shrink-0" /> : <X aria-hidden className="h-3 w-3 shrink-0" />}
                   <span className="truncate" title={scope}>{scope}</span>
                 </span>

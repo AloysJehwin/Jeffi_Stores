@@ -14,7 +14,7 @@ import { Card, StatTile } from '../_components/Card'
 import { EmptyState } from '../_components/EmptyState'
 import { ChoiceChips, fieldCls } from '../../_ui'
 import { fieldRow, primaryBtn } from '../../onboard/ui'
-import { CountUp, Zari } from '../../_ui/motion'
+import { CountUp } from '../../_ui/motion'
 import KeyCard, { Sweep, type Key } from './KeyCard'
 import CodeSamples, { sampleBody } from './CodeSamples'
 import CopyButton from './CopyButton'
@@ -72,7 +72,7 @@ export default function ApiKeysClient({ services, approved, docsUrl }: { service
   return (
     <div className="space-y-6 max-md:space-y-4">
       {!noService && (!services.messaging || !services.documents) && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl max-md:rounded-xl org-sand px-5 py-3 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl max-md:rounded-xl org-mist px-5 py-3 text-sm">
           <span>{t('apiKeys.alsoNeed', { service: t(`shared.serviceName.${other}`) })}</span>
           <Link href="/dashboard/services" className="inline-flex min-h-11 items-center rounded-full text-sm font-semibold ecom-accent-text hover:underline ecom-focus">{t('apiKeys.goToServices')}</Link>
         </div>
@@ -80,8 +80,7 @@ export default function ApiKeysClient({ services, approved, docsUrl }: { service
 
       {created && newCurl && (
         <motion.div initial={reduce ? false : { opacity: 0, y: 20, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.5, ease: [0.2, 0.7, 0.2, 1] }} className="overflow-hidden rounded-2xl max-md:rounded-xl org-peach">
-          <Zari />
+          transition={{ duration: 0.5, ease: [0.2, 0.7, 0.2, 1] }} className="overflow-hidden rounded-2xl max-md:rounded-xl org-blush">
           <div className="p-5 max-md:p-4 sm:p-6">
             <p className="font-display font-black text-xl">{t('apiKeys.newKey.title')}</p>
             <p className="text-sm text-foreground-secondary mt-1">{t('apiKeys.newKey.copyNow')}</p>
@@ -92,10 +91,10 @@ export default function ApiKeysClient({ services, approved, docsUrl }: { service
             </div>
             <div className="org-band relative mt-4 overflow-hidden rounded-xl">
               <pre dir="ltr" className="overflow-x-auto p-4 pe-14 rtl:ps-14 text-xs">{newCurl}</pre>
-              <CopyButton iconOnly value={newCurl} label={t('documents.designs.copyCurl')} copiedLabel={t('apiKeys.copied')} className="absolute end-1 top-1 text-[var(--org-band-text)]" />
+              <CopyButton iconOnly value={newCurl} label={t('documents.designs.copyCurl')} copiedLabel={t('apiKeys.copied')} className="absolute end-1 top-1 text-foreground" />
             </div>
             <p className="mt-2 text-xs text-foreground-secondary">{t('apiKeys.newKey.replaceNumber')}</p>
-            <button type="button" onClick={() => setCreated(null)} className="mt-2 min-h-11 rounded-full text-sm org-brown font-semibold hover:underline ecom-focus">{t('apiKeys.newKey.done')}</button>
+            <button type="button" onClick={() => setCreated(null)} className="mt-2 min-h-11 rounded-full text-sm org-ink-soft font-semibold hover:underline ecom-focus">{t('apiKeys.newKey.done')}</button>
           </div>
         </motion.div>
       )}
@@ -148,7 +147,7 @@ export default function ApiKeysClient({ services, approved, docsUrl }: { service
 
       <p className="text-sm text-foreground-secondary">
         {t('apiKeys.reference')}{' '}
-        <a href={`${docsUrl}/docs`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 max-md:relative max-md:hit-44 org-brown font-semibold hover:underline">
+        <a href={`${docsUrl}/docs`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 max-md:relative max-md:hit-44 org-ink-soft font-semibold hover:underline">
           {t('apiKeys.documentation')} <ExternalLink aria-hidden className="h-3.5 w-3.5" />
         </a>
       </p>

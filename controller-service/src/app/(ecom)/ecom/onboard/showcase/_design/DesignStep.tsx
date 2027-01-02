@@ -223,7 +223,7 @@ export default function DesignStep({
       <div
         ref={previewBox}
         data-pinned={pin ? '' : undefined}
-        className={`min-w-0 scroll-mt-4 space-y-3 max-md:scroll-mt-16 max-md:space-y-2 lg:sticky lg:top-24 ${pin ? '-mx-1 bg-surface px-1 pb-3 portrait:sticky portrait:top-14 portrait:z-20 portrait:shadow-[0_12px_12px_-14px_rgb(42_16_22/0.4)]' : ''}`}
+        className={`min-w-0 scroll-mt-4 space-y-3 max-md:scroll-mt-16 max-md:space-y-2 lg:sticky lg:top-24 ${pin ? '-mx-1 bg-surface px-1 pb-3 portrait:sticky portrait:top-14 portrait:z-20 portrait:shadow-[0_12px_12px_-14px_rgb(28_28_32/0.4)]' : ''}`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="min-w-0 break-words text-sm text-foreground-secondary max-md:truncate" aria-live="polite">

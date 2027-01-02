@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 
 /** A ring that fills to done / total. `children` replace the percentage in the middle. */
-export default function ProgressRing({ done, total, label, size = 72, stroke = 7, color = 'var(--org-burgundy)', children }: {
+export default function ProgressRing({ done, total, label, size = 72, stroke = 7, color = 'var(--org-accent)', children }: {
   done: number
   total: number
   label: string
@@ -21,7 +21,7 @@ export default function ProgressRing({ done, total, label, size = 72, stroke = 7
   return (
     <span role="progressbar" aria-label={label} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="relative inline-grid shrink-0 place-items-center" style={{ width: size, height: size }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden>
-        <circle cx={c} cy={c} r={r} fill="none" stroke="var(--org-sand)" strokeWidth={stroke} />
+        <circle cx={c} cy={c} r={r} fill="none" stroke="var(--org-mist)" strokeWidth={stroke} />
         {ratio > 0 && (
           <motion.circle
             cx={c} cy={c} r={r} fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round"

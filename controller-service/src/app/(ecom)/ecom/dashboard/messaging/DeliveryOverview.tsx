@@ -50,10 +50,10 @@ function LiftStat({ label, value, accent, sub }: { label: string; value: ReactNo
 }
 
 const STEPS = [
-  { key: 'queued', icon: Clock, match: ['queued'], tone: 'org-sand' },
-  { key: 'sent', icon: Send, match: ['sent'], tone: 'org-gold-soft' },
-  { key: 'delivered', icon: CheckCheck, match: ['delivered'], tone: 'org-sage org-sage-text' },
-  { key: 'failed', icon: TriangleAlert, match: ['failed', 'skipped'], tone: 'org-rose org-burgundy-text' },
+  { key: 'queued', icon: Clock, match: ['queued'], tone: 'org-mist' },
+  { key: 'sent', icon: Send, match: ['sent'], tone: 'org-amber-soft' },
+  { key: 'delivered', icon: CheckCheck, match: ['delivered'], tone: 'org-mint org-mint-text' },
+  { key: 'failed', icon: TriangleAlert, match: ['failed', 'skipped'], tone: 'org-blush org-accent-text' },
 ] as const
 
 // i18n-keys: controller.ecom.messaging.timeline.*
@@ -74,12 +74,12 @@ export function DeliveryTimeline({ rows }: { rows: Row[] | null }) {
                 <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${tone}`}>
                   <Icon aria-hidden className="h-4 w-4" />
                 </span>
-                <span aria-hidden className="hidden h-px flex-1 bg-[var(--org-gold)] md:block" />
+                <span aria-hidden className="hidden h-px flex-1 bg-[var(--org-coral)] md:block" />
               </div>
               <div className="min-w-0 md:mt-3">
                 <p className="flex flex-wrap items-baseline gap-x-2 text-sm font-semibold text-foreground">
                   {t(`messaging.timeline.${key}`)}
-                  {rows && <CountUp value={rows.filter(m => (match as readonly string[]).includes(m.status)).length} className="font-display text-lg font-black org-burgundy-text" />}
+                  {rows && <CountUp value={rows.filter(m => (match as readonly string[]).includes(m.status)).length} className="font-display text-lg font-black org-accent-text" />}
                 </p>
                 <p className="mt-0.5 text-xs text-foreground-secondary">{t(`messaging.timeline.${key}Body`)}</p>
               </div>

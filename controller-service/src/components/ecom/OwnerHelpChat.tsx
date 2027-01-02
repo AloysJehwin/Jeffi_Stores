@@ -161,7 +161,7 @@ export default function OwnerHelpChat({ storeName }: { storeName: string }) {
           id="owner-help-panel"
           role="dialog"
           aria-label={t('helpChat.help')}
-          className="fixed inset-x-0 bottom-0 z-50 flex h-[min(34rem,85dvh)] flex-col overflow-hidden rounded-t-2xl border border-border-default bg-surface-elevated pb-[env(safe-area-inset-bottom)] text-foreground shadow-2xl sm:inset-x-auto sm:bottom-24 sm:end-6 sm:h-[min(32rem,calc(100dvh-8rem))] sm:w-[22rem] sm:rounded-2xl sm:pb-0"
+          className="fixed inset-x-0 bottom-0 z-50 flex h-[min(34rem,85dvh)] flex-col overflow-hidden rounded-t-2xl bg-surface-elevated pb-[env(safe-area-inset-bottom)] text-foreground shadow-2xl sm:inset-x-auto sm:bottom-24 sm:end-6 sm:h-[min(32rem,calc(100dvh-8rem))] sm:w-[22rem] sm:rounded-2xl sm:pb-0"
         >
           <div className="flex items-start justify-between gap-3 border-b border-border-default px-4 py-3">
             <div className="min-w-0">

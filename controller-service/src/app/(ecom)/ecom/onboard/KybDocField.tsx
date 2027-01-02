@@ -13,7 +13,7 @@ import { needsNote, type KybUpload, type Say } from './kyb'
 // compared with the answers), so the owner can fix a typo or upload a clearer copy. A mismatch doesn't block the
 // application: the owner can say they checked it and explain, and a reviewer sees that note.
 
-const TONE = { verified: 'sage', review: 'peach', mismatch: 'red', unreadable: 'red' } as const
+const TONE = { verified: 'mint', review: 'blush', mismatch: 'red', unreadable: 'red' } as const
 const errCls = `text-xs break-words ${errorCls}`
 const linkBtn = 'inline-flex min-h-11 items-center font-semibold text-foreground underline disabled:opacity-40 disabled:no-underline md:min-h-0'
 
@@ -87,7 +87,7 @@ export default function KybDocField({
       {uploaded && (
         <div className="mt-2 space-y-2 text-xs" aria-live="polite">
           {status === 'approved' ? (
-            <Badge tone="sage">{t('onboard.kybField.verifiedByJeffi')}</Badge>
+            <Badge tone="mint">{t('onboard.kybField.verifiedByJeffi')}</Badge>
           ) : status === 'rejected' || status === 'expired' ? (
             <p className={errCls}>{status === 'expired' ? t('onboard.kybField.expired') : t('onboard.kybField.rejected')}</p>
           ) : checking ? (
@@ -134,7 +134,7 @@ export default function KybDocField({
           )}
 
           {!settled && needsNote(upload) && current && !checking && (
-            <div className="space-y-2 rounded-xl border border-border-default bg-surface p-3">
+            <div className="space-y-2 rounded-xl bg-surface p-3">
               <label className="flex cursor-pointer items-start gap-2 text-sm text-foreground">
                 <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 rounded accent-accent-600" checked={!!upload?.ack} onChange={e => onPatch({ ack: e.target.checked })} />
                 <span>{t('onboard.kybField.ack')}</span>

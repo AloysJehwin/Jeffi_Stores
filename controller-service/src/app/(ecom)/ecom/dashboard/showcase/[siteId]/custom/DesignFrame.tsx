@@ -27,7 +27,7 @@ export default function DesignFrame({ src, title, kind = 'computer' }: { src: st
   useEffect(() => setPainted(false), [src])
 
   return (
-    <div ref={box} className={`relative w-full overflow-hidden rounded-xl border border-border-default bg-surface-secondary [contain:paint] ${kind === 'phone' ? 'mx-auto max-w-[16rem]' : ''}`} style={{ aspectRatio: `${width} / ${height}` }}>
+    <div ref={box} className={`relative w-full overflow-hidden rounded-xl bg-surface-secondary [contain:paint] ${kind === 'phone' ? 'mx-auto max-w-[16rem]' : ''}`} style={{ aspectRatio: `${width} / ${height}` }}>
       {!painted && <div aria-hidden className="ecom-shimmer absolute inset-0" />}
       {scale > 0 && (
         <iframe

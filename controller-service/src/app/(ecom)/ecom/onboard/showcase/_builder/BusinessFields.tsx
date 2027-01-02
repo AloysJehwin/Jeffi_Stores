@@ -112,7 +112,7 @@ export default function BusinessFields({
                       <Loader2 className="h-3 w-3 animate-spin" /> {t('showcase.business.checking')}
                     </span>
                   ) : slug.state === 'ok' && form.slug ? (
-                    <span className="inline-flex items-center gap-1 org-sage-text">
+                    <span className="inline-flex items-center gap-1 org-mint-text">
                       <Check className="h-3 w-3 shrink-0" strokeWidth={3} /> {t('showcase.business.yours', { host: `${SHOWCASE_HOST_PREFIX}${form.slug}.${ROOT}` })}
                     </span>
                   ) : slug.state === 'taken' ? (
@@ -185,7 +185,7 @@ export default function BusinessFields({
                   WhatsApp
                 </label>
                 {b.whatsappSame ? (
-                  <div className={`org-chrome flex min-w-0 items-center rounded-xl border border-border-default px-3.5 text-sm text-foreground-secondary ${fieldRow}`}><span className="truncate">{b.phone || t('showcase.business.sameAsPhoneNumber')}</span></div>
+                  <div className={`org-chrome flex min-w-0 items-center rounded-xl px-3.5 text-sm text-foreground-secondary ${fieldRow}`}><span className="truncate">{b.phone || t('showcase.business.sameAsPhoneNumber')}</span></div>
                 ) : (
                   <PhoneInput id="sc-whatsapp" value={b.whatsapp} onChange={v => set({ whatsapp: v })} inputClassName={`${inp} min-w-0 flex-1`} />
                 )}

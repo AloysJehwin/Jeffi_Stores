@@ -21,7 +21,7 @@ import { EmptyState } from '../_components/EmptyState'
 import { fmtDate } from '../_components/finance'
 import { Badge, errorCls, fieldInput, ghostBtn, primaryBtn, secondaryBtn } from '../../onboard/ui'
 
-const TONE: Record<IncidentStatus, 'sage' | 'peach' | 'muted'> = { new: 'peach', investigating: 'peach', fixing: 'peach', fixed: 'sage', closed: 'muted' }
+const TONE: Record<IncidentStatus, 'mint' | 'blush' | 'muted'> = { new: 'blush', investigating: 'blush', fixing: 'blush', fixed: 'mint', closed: 'muted' }
 const MAX = 2000
 const API = '/api/ecom/support/incidents'
 
@@ -170,7 +170,7 @@ function Problem({ incident: i, onChanged }: { incident: OwnerIncident; onChange
       {i.additions.length > 0 && (
         <ul className="mt-3 space-y-2" aria-label={t('problems.additions')}>
           {i.additions.map(a => (
-            <li key={a.id} className="space-y-1.5 rounded-xl border border-border-default px-4 py-3 text-sm">
+            <li key={a.id} className="space-y-1.5 rounded-xl bg-surface px-4 py-3 text-sm">
               <p className="text-xs text-foreground-muted">{t('problems.addedOn', { date: when(a.at) })}</p>
               {a.file && <MediaPreview url={fileUrl(i.id, a.id)} name={a.file.name} mime={a.file.mime} size={a.file.size} label={kindText(a.file.mime)} openLabel={t('problems.openFile', { name: a.file.name })} />}
               {a.body && (
@@ -197,7 +197,7 @@ function Problem({ incident: i, onChanged }: { incident: OwnerIncident; onChange
             {files.length > 0 && (
               <ul className="mt-2 flex flex-wrap gap-2" aria-label={t('problems.filesToSend')}>
                 {files.map((f, n) => (
-                  <li key={`${n}-${f.name}`} className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-border-default bg-surface-secondary py-0.5 pe-0.5 ps-3 text-xs text-foreground">
+                  <li key={`${n}-${f.name}`} className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full bg-surface-secondary py-0.5 pe-0.5 ps-3 text-xs text-foreground">
                     <span className="truncate" dir="auto">
                       {f.name}
                     </span>

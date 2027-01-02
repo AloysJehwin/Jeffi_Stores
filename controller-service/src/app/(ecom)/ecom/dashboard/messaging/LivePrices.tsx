@@ -29,8 +29,8 @@ export default function LivePrices({ title, items, notes, columns = 'grid-cols-2
       <Stagger as="ul" className={`mt-4 grid gap-3 ${columns}`}>
         {priced.map(({ key, label, price, icon: Icon }) => (
           <StaggerItem key={key} as="li" className="min-w-0">
-            <div data-card="" className="ecom-lift h-full rounded-2xl max-md:rounded-xl org-sand p-4">
-              <Icon aria-hidden className="h-5 w-5 org-burgundy-text" />
+            <div data-card="" className="ecom-lift h-full rounded-2xl max-md:rounded-xl org-mist p-4">
+              <Icon aria-hidden className="h-5 w-5 org-accent-text" />
               <CountUp value={price} format="inr" decimals={price % 1 ? 2 : 0} className="mt-3 block font-display text-2xl font-black text-foreground" />
               <span className="mt-0.5 block text-xs font-semibold text-foreground-secondary [overflow-wrap:anywhere]">{label}</span>
             </div>

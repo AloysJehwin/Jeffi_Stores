@@ -9,6 +9,7 @@ import { Money, fmtIn } from '../finance'
 import { CountUp, Stagger } from '../../../_ui/motion'
 import type { ShowcaseSummary, Usage } from './data'
 import ServiceTile from './ServiceTile'
+import { Slash } from '../../../_ui'
 
 // i18n-keys: controller.ecom.shared.serviceName.*
 // i18n-keys: controller.ecom.shared.serviceStatus.*
@@ -16,9 +17,9 @@ import ServiceTile from './ServiceTile'
 // i18n-keys: controller.ecom.overview.tenantStatus.*
 type Tone = 'live' | 'wait' | 'bad' | 'off'
 const TONE: Record<Tone, string> = {
-  live: 'org-sage org-sage-text',
-  wait: 'org-gold-soft org-gold-text',
-  bad: 'org-rose text-[var(--org-burgundy-deep)]',
+  live: 'org-mint org-mint-text',
+  wait: 'org-amber-soft org-amber-text',
+  bad: 'org-blush text-[var(--org-accent-deep)]',
   off: 'bg-surface-secondary text-foreground-muted',
 }
 const SERVICE_TONE: Record<ServiceState['status'], Tone> = { live: 'live', pending: 'wait', rejected: 'bad', off: 'off' }
@@ -148,7 +149,7 @@ export default function ServiceCards({ tenant, store, services, showcase, usage,
 
   return (
     <section>
-      <h2 className="font-display text-xl font-black text-foreground sm:text-2xl">{t('overview.sections.services')}</h2>
+      <h2 className="font-display text-xl font-black text-foreground sm:text-2xl"><Slash />{t('overview.sections.services')}</h2>
       <p className="mb-4 mt-1 text-sm text-foreground-secondary">{t('overview.sections.servicesHint')}</p>
       <Stagger>
         <WidgetArea area="portal.overview.services" kind="blocks" cols={3} className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -156,7 +157,7 @@ export default function ServiceCards({ tenant, store, services, showcase, usage,
             <ServiceTile
               key={key}
               title={name}
-              icon={<Icon className="org-burgundy-text h-5 w-5 shrink-0" aria-hidden />}
+              icon={<Icon className="org-accent-text h-5 w-5 shrink-0" aria-hidden />}
               state={state && { label: state.label, className: TONE[state.tone] }}
               value={value}
               detail={detail}

@@ -195,7 +195,7 @@ export default function ReviewSitePreview({
   }
 
   return (
-    <div className="rounded-2xl border border-border-default bg-surface-elevated p-4 sm:p-5">
+    <div className="rounded-2xl bg-surface-elevated p-4 sm:p-5">
       <div className="mb-3 text-sm font-semibold text-foreground">{t('studio.yourSite')}</div>
       {body}
     </div>

@@ -17,7 +17,7 @@ import { partnerForOwner } from '@controller/lib/partners/queries'
 
 export const dynamic = 'force-dynamic'
 
-const URGENT = 'org-rose text-[var(--org-burgundy-deep)]'
+const URGENT = 'org-blush text-[var(--org-accent-deep)]'
 
 function Banner({ icon: Icon, tone, children }: { icon: LucideIcon; tone: string; children: React.ReactNode }) {
   return (
@@ -63,7 +63,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     <div>
       <ConsoleShell owner={{ email: owner.email, name: owner.name }} tenants={tenants.map(lite)} current={lite(tenant)} flags={[...(computeSpecEnabled() ? ['compute'] : []), ...(isPartner ? ['partner'] : [])]}>
         {review.length > 0 && (
-          <Banner icon={review.some(r => r.status === 'rejected') ? AlertTriangle : Clock} tone={review.some(r => r.status === 'rejected') ? URGENT : 'org-gold-soft'}>
+          <Banner icon={review.some(r => r.status === 'rejected') ? AlertTriangle : Clock} tone={review.some(r => r.status === 'rejected') ? URGENT : 'org-amber-soft'}>
             {review.map(r => r.status === 'pending'
               ? <p key={r.service}><strong>{t('console.banners.underReview', { service: label(r.service) })}</strong> {verify(r.service) ? t('console.banners.approveAfterVerify') : t('console.banners.exploreMeanwhile', { time: t('shared.reviewTime') })}{verify(r.service)}</p>
               : <p key={r.service}><strong>{t('console.banners.notApproved', { service: label(r.service) })}</strong> {r.note ? `${r.note} — ` : ''}{verify(r.service) ? t('console.banners.completeThenRequest') : t('console.banners.replyOrWrite')}{verify(r.service)}</p>)}
@@ -78,7 +78,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           </Banner>
         )}
         {legacy.length > 0 && (
-          <Banner icon={CreditCard} tone="org-gold-soft">
+          <Banner icon={CreditCard} tone="org-amber-soft">
             <strong>{t('console.banners.chargesMoving')}</strong> —{' '}
             <Link href={`/dashboard/billing/subscribe?tenant=${encodeURIComponent(tenant.slug)}`} className="font-semibold underline underline-offset-2">
               {deadlineDay ? t('console.banners.setItUpBy', { date: deadlineDay }) : t('console.banners.setItUp')}

@@ -11,7 +11,7 @@ const down: Variants = { hidden: { scaleY: 0 }, shown: (i: number) => ({ scaleY:
 
 const still = 'motion-reduce:!transform-none motion-reduce:!opacity-100'
 
-/** Numbered steps joined by a gold thread that draws itself from one to the next. */
+/** Numbered steps joined by a line that draws itself from one to the next. */
 export default function HowSteps({ steps }: { steps: { title: string; text: string }[] }) {
   const reduce = useReducedMotion()
   return (
@@ -21,11 +21,11 @@ export default function HowSteps({ steps }: { steps: { title: string; text: stri
           <li key={s.title} className="relative flex gap-4 md:flex-col md:items-center md:text-center">
             {i < steps.length - 1 && (
               <>
-                <motion.span aria-hidden custom={i} variants={down} className={`absolute start-6 top-12 -bottom-8 w-px origin-top bg-[var(--org-gold)] md:hidden ${still}`} />
-                <motion.span aria-hidden custom={i} variants={across} className={`absolute top-6 hidden h-px origin-left rtl:origin-right bg-[var(--org-gold)] md:block md:start-[calc(50%+1.5rem)] md:w-[calc(100%-1.5rem)] ${still}`} />
+                <motion.span aria-hidden custom={i} variants={down} className={`absolute start-6 top-12 -bottom-8 w-px origin-top bg-[var(--color-border-secondary)] md:hidden ${still}`} />
+                <motion.span aria-hidden custom={i} variants={across} className={`absolute top-6 hidden h-px origin-left rtl:origin-right bg-[var(--color-border-secondary)] md:block md:start-[calc(50%+1.5rem)] md:w-[calc(100%-1.5rem)] ${still}`} />
               </>
             )}
-            <motion.span custom={i} variants={seal} className={`grid h-12 w-12 shrink-0 place-items-center rounded-full border border-[var(--org-gold)] org-burgundy-bg font-display text-lg font-black ${still}`}>
+            <motion.span custom={i} variants={seal} className={`grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[var(--org-action)] text-white font-display text-lg font-black ${still}`}>
               {i + 1}
             </motion.span>
             <motion.div custom={i} variants={seal} className={`min-w-0 break-words md:w-full md:max-w-xs ${still}`}>

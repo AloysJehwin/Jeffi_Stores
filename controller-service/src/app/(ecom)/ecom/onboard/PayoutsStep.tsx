@@ -29,7 +29,7 @@ export default function PayoutsStep() {
         </Card>
       </Rise>
       <Rise i={1}>
-        <div className={`${noteCls} org-peach`}>
+        <div className={`${noteCls} org-blush`}>
           <div className="font-semibold text-foreground">{t('onboard.intl.payouts.confirmTitle')}</div>
           <p className="mt-1 text-foreground-secondary">{t('onboard.intl.payouts.confirmBody')}</p>
         </div>

@@ -68,8 +68,8 @@ export function Film({ steps, beats, caption, children }: {
               {running ? t('apps.demos.motionA.pause') : t('apps.demos.motionA.play')}
             </span>
           </button>
-          <span aria-hidden className="h-1 w-24 shrink-0 overflow-hidden rounded-full org-sand">
-            <span className="block h-full rounded-full transition-[width] duration-500" style={{ width: `${(beat / max) * 100}%`, background: 'var(--org-gold)' }} />
+          <span aria-hidden className="h-1 w-24 shrink-0 overflow-hidden rounded-full org-mist">
+            <span className="block h-full rounded-full transition-[width] duration-500" style={{ width: `${(beat / max) * 100}%`, background: 'var(--org-coral)' }} />
           </span>
         </div>
       )}
@@ -146,7 +146,7 @@ export function Typed({ text, run, ms = 24 }: { text: string; run: boolean; ms?:
 }
 
 /** A line that draws itself to `to` (0–1). */
-export function Thread({ to, axis = 'x', color = 'var(--org-burgundy)', delay = 0, className }: { to: number; axis?: 'x' | 'y'; color?: string; delay?: number; className?: string }) {
+export function Thread({ to, axis = 'x', color = 'var(--org-accent)', delay = 0, className }: { to: number; axis?: 'x' | 'y'; color?: string; delay?: number; className?: string }) {
   const reduce = useReducedMotion()
   const scale = (v: number) => (axis === 'x' ? { scaleX: v } : { scaleY: v })
   return (
@@ -161,10 +161,10 @@ export function Thread({ to, axis = 'x', color = 'var(--org-burgundy)', delay = 
   )
 }
 
-export function Bar({ pct, color = 'var(--org-burgundy)', className }: { pct: number; color?: string; className?: string }) {
+export function Bar({ pct, color = 'var(--org-accent)', className }: { pct: number; color?: string; className?: string }) {
   const reduce = useReducedMotion()
   return (
-    <span className={clsx('block h-2 overflow-hidden rounded-full org-sand', className)}>
+    <span className={clsx('block h-2 overflow-hidden rounded-full org-mist', className)}>
       <motion.span
         className="block h-full rounded-full"
         style={{ background: color }}
@@ -176,7 +176,7 @@ export function Bar({ pct, color = 'var(--org-burgundy)', className }: { pct: nu
   )
 }
 
-/** A row that breathes burgundy while it needs attention. */
+/** A row that breathes orchid while it needs attention. */
 export function Alarm({ on, children, className }: { on: boolean; children: ReactNode; className?: string }) {
   const reduce = useReducedMotion()
   return (
@@ -185,7 +185,7 @@ export function Alarm({ on, children, className }: { on: boolean; children: Reac
       <motion.span
         aria-hidden
         className="pointer-events-none absolute inset-0 rounded-[inherit]"
-        style={{ boxShadow: 'inset 0 0 0 2px var(--org-burgundy), inset 0 0 22px color-mix(in srgb, var(--org-burgundy) 22%, transparent)' }}
+        style={{ boxShadow: 'inset 0 0 0 2px var(--org-accent), inset 0 0 22px color-mix(in srgb, var(--org-accent) 22%, transparent)' }}
         initial={false}
         animate={{ opacity: !on ? 0 : reduce ? 1 : [0.25, 1, 0.25] }}
         transition={on && !reduce ? { duration: 1.4, repeat: Infinity } : { duration: 0.2 }}
@@ -201,7 +201,7 @@ export function Laser({ on }: { on: boolean }) {
     <motion.span
       aria-hidden
       className="pointer-events-none absolute inset-x-2 z-10 h-0.5 rounded-full"
-      style={{ background: 'var(--org-burgundy-bright)', boxShadow: '0 0 12px 2px color-mix(in srgb, var(--org-burgundy-bright) 50%, transparent)' }}
+      style={{ background: 'var(--org-accent-bright)', boxShadow: '0 0 12px 2px color-mix(in srgb, var(--org-accent-bright) 50%, transparent)' }}
       initial={{ top: '8%' }}
       animate={{ top: ['8%', '90%', '8%'] }}
       transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
@@ -215,7 +215,7 @@ export function Sparkle({ when, className }: { when: boolean; className?: string
   return (
     <motion.span
       aria-hidden
-      className={clsx('pointer-events-none inline-block shrink-0 org-gold-text', className)}
+      className={clsx('pointer-events-none inline-block shrink-0 org-amber-text', className)}
       initial={reduce ? false : away}
       animate={when ? { opacity: 1, scale: reduce ? 1 : [0.2, 1.35, 1] } : away}
       transition={{ duration: reduce ? 0 : 0.55, ease: EASE }}
@@ -227,11 +227,11 @@ export function Sparkle({ when, className }: { when: boolean; className?: string
 
 // ── pieces ──
 const CHIP = {
-  ok: 'org-sage org-sage-text',
-  warn: 'org-gold-soft org-brown',
-  bad: 'org-burgundy-bg',
-  rose: 'org-rose org-burgundy-text',
-  neutral: 'org-sand text-foreground-secondary',
+  ok: 'org-mint org-mint-text',
+  warn: 'org-amber-soft org-ink-soft',
+  bad: 'org-accent-bg',
+  blush: 'org-blush org-accent-text',
+  neutral: 'org-mist text-foreground-secondary',
 } as const
 export type Tone = keyof typeof CHIP
 
@@ -267,7 +267,7 @@ export function Press({ label, done, doneLabel, tick = 0, icon: Icon, round }: {
       initial={reduce || key === 0 ? false : { scale: 0.9 }}
       animate={{ scale: 1 }}
       transition={{ duration: 0.3, ease: EASE }}
-      className={clsx('inline-flex items-center justify-center gap-1.5 rounded-full font-semibold', round ? 'h-10 w-10 shrink-0 text-lg' : 'min-w-0 max-w-full px-4 py-2 text-xs sm:text-sm', done ? 'org-sage org-sage-text' : 'ecom-accent-bg text-white')}
+      className={clsx('inline-flex items-center justify-center gap-1.5 rounded-full font-semibold', round ? 'h-10 w-10 shrink-0 text-lg' : 'min-w-0 max-w-full px-4 py-2 text-xs sm:text-sm', done ? 'org-mint org-mint-text' : 'ecom-accent-bg text-white')}
     >
       {done ? <Check className="h-3.5 w-3.5 shrink-0" /> : Icon && <Icon className="h-3.5 w-3.5 shrink-0" />}
       <span className="truncate" title={text}>{text}</span>
@@ -280,7 +280,7 @@ export function Tick({ on = true }: { on?: boolean }) {
   return (
     <motion.span
       key={String(on)}
-      className={clsx('relative grid h-6 w-6 shrink-0 place-items-center rounded-full', on ? 'org-burgundy-bg' : 'org-sand')}
+      className={clsx('relative grid h-6 w-6 shrink-0 place-items-center rounded-full', on ? 'org-accent-bg' : 'org-mist')}
       initial={reduce || !on ? false : { scale: 0.4 }}
       animate={{ scale: 1 }}
       transition={{ duration: 0.3, ease: EASE }}
@@ -326,8 +326,8 @@ export function Cell({ label, hint, wrap, children }: { label: string; hint?: st
 
 export function Figure({ label, value, format, accent, className }: { label: string; value: number; format?: 'inr' | 'number'; accent?: boolean; className?: string }) {
   return (
-    <div className={clsx('min-w-0 rounded-2xl org-sand p-2.5 sm:p-4', className)}>
-      <span className="block break-words text-[10px] font-medium uppercase leading-tight tracking-wide text-foreground-muted sm:text-[11px]">{label}</span>
+    <div className={clsx('min-w-0 rounded-2xl org-mist p-2.5 sm:p-4', className)}>
+      <span className="block break-words text-[10px] font-medium leading-tight tracking-wide text-foreground-muted sm:text-[11px]">{label}</span>
       <CountUp value={value} format={format} className={clsx('mt-1 block font-display text-base font-black sm:text-xl xl:text-2xl', accent ? 'ecom-accent-text' : 'text-foreground')} />
     </div>
   )
@@ -339,7 +339,7 @@ export function Stars({ n, className = 'h-4 w-4' }: { n: number; className?: str
     <span className="inline-flex shrink-0 gap-0.5" role="img" aria-label={`${n}/5`}>
       {[1, 2, 3, 4, 5].map(i => (
         <motion.span key={i} className="inline-flex" initial={false} animate={{ scale: i <= n && !reduce ? [0.6, 1.3, 1] : 1 }} transition={{ duration: 0.4 }}>
-          <Star className={className} style={{ color: i <= n ? 'var(--org-gold-deep)' : 'var(--org-sand-deep)', fill: i <= n ? 'var(--org-gold)' : 'transparent' }} />
+          <Star className={className} style={{ color: i <= n ? 'var(--org-amber-deep)' : 'var(--org-mist-deep)', fill: i <= n ? 'var(--org-coral)' : 'transparent' }} />
         </motion.span>
       ))}
     </span>
@@ -352,7 +352,7 @@ export function Timeline({ items, done }: { items: { label: string; meta?: strin
       {items.map((it, i) => (
         <li key={it.label} className="relative flex gap-3 pb-2.5 last:pb-0">
           {i < items.length - 1 && (
-            <span aria-hidden className="absolute bottom-0 start-[11px] top-6 w-0.5 overflow-hidden org-sand">
+            <span aria-hidden className="absolute bottom-0 start-[11px] top-6 w-0.5 overflow-hidden org-mist">
               <Thread axis="y" to={i < done - 1 ? 1 : 0} className="h-full w-full" />
             </span>
           )}
@@ -409,23 +409,23 @@ export function useSample() {
 }
 
 const INK = 'var(--color-foreground)'
-const WINE = 'var(--org-burgundy)'
-const GOLD = 'var(--org-gold)'
-const BLUSH = 'var(--org-rose-deep)'
+const WINE = 'var(--org-accent)'
+const WARM = 'var(--org-coral)'
+const BLUSH = 'var(--org-blush-deep)'
 const PAPER = 'var(--color-surface-elevated)'
 
 const ART: Record<ItemKey | 'parcel', ReactNode> = {
   headphones: <><path d="M10 28v-4a14 14 0 0 1 28 0v4" fill="none" stroke={INK} strokeWidth="3" strokeLinecap="round" /><rect x="7" y="26" width="9" height="14" rx="4" fill={WINE} /><rect x="32" y="26" width="9" height="14" rx="4" fill={WINE} /></>,
-  monitors: <><rect x="8" y="9" width="14" height="30" rx="3" fill={WINE} /><rect x="26" y="9" width="14" height="30" rx="3" fill={WINE} /><circle cx="15" cy="30" r="4.5" fill={GOLD} /><circle cx="33" cy="30" r="4.5" fill={GOLD} /><circle cx="15" cy="17" r="2.5" fill={PAPER} /><circle cx="33" cy="17" r="2.5" fill={PAPER} /></>,
-  earbuds: <><circle cx="15" cy="17" r="7" fill={WINE} /><rect x="17" y="19" width="5" height="20" rx="2.5" fill={WINE} /><circle cx="33" cy="17" r="7" fill={WINE} /><rect x="26" y="19" width="5" height="20" rx="2.5" fill={WINE} /><circle cx="15" cy="17" r="2.5" fill={GOLD} /><circle cx="33" cy="17" r="2.5" fill={GOLD} /></>,
-  lamp: <><path d="M17 9h14l7 17H10z" fill={GOLD} /><path d="M24 26v12" stroke={INK} strokeWidth="3" /><path d="M15 40h18" stroke={WINE} strokeWidth="4" strokeLinecap="round" /></>,
-  mugSet: <><path d="M11 14h22v18a7 7 0 0 1-7 7h-8a7 7 0 0 1-7-7z" fill={WINE} /><path d="M33 20h2a5.5 5.5 0 0 1 0 11h-2" fill="none" stroke={WINE} strokeWidth="3" /><path d="M11 23h22" stroke={GOLD} strokeWidth="2.5" /></>,
+  monitors: <><rect x="8" y="9" width="14" height="30" rx="3" fill={WINE} /><rect x="26" y="9" width="14" height="30" rx="3" fill={WINE} /><circle cx="15" cy="30" r="4.5" fill={WARM} /><circle cx="33" cy="30" r="4.5" fill={WARM} /><circle cx="15" cy="17" r="2.5" fill={PAPER} /><circle cx="33" cy="17" r="2.5" fill={PAPER} /></>,
+  earbuds: <><circle cx="15" cy="17" r="7" fill={WINE} /><rect x="17" y="19" width="5" height="20" rx="2.5" fill={WINE} /><circle cx="33" cy="17" r="7" fill={WINE} /><rect x="26" y="19" width="5" height="20" rx="2.5" fill={WINE} /><circle cx="15" cy="17" r="2.5" fill={WARM} /><circle cx="33" cy="17" r="2.5" fill={WARM} /></>,
+  lamp: <><path d="M17 9h14l7 17H10z" fill={WARM} /><path d="M24 26v12" stroke={INK} strokeWidth="3" /><path d="M15 40h18" stroke={WINE} strokeWidth="4" strokeLinecap="round" /></>,
+  mugSet: <><path d="M11 14h22v18a7 7 0 0 1-7 7h-8a7 7 0 0 1-7-7z" fill={WINE} /><path d="M33 20h2a5.5 5.5 0 0 1 0 11h-2" fill="none" stroke={WINE} strokeWidth="3" /><path d="M11 23h22" stroke={WARM} strokeWidth="2.5" /></>,
   throw: <><rect x="8" y="11" width="32" height="24" rx="4" fill={BLUSH} /><path d="M8 19h32M8 26h32" stroke={WINE} strokeWidth="2.5" /><path d="M12 35v5M18 35v5M24 35v5M30 35v5M36 35v5" stroke={WINE} strokeWidth="2" strokeLinecap="round" /></>,
-  tray: <><path d="M6 19h36l-4 16H10z" fill={GOLD} /><path d="M6 19h36" stroke={WINE} strokeWidth="4" strokeLinecap="round" /><path d="M18 25h12" stroke={PAPER} strokeWidth="3" strokeLinecap="round" /></>,
-  napkins: <><rect x="9" y="19" width="30" height="19" rx="3" fill={BLUSH} /><rect x="12" y="13" width="30" height="19" rx="3" fill={WINE} /><path d="M16 18h22" stroke={GOLD} strokeWidth="2" /></>,
-  rug: <><rect x="9" y="12" width="30" height="24" rx="2" fill={GOLD} /><rect x="15" y="18" width="18" height="12" fill={WINE} /><path d="M5 15h4M5 21h4M5 27h4M5 33h4M39 15h4M39 21h4M39 27h4M39 33h4" stroke={INK} strokeWidth="2" strokeLinecap="round" /></>,
+  tray: <><path d="M6 19h36l-4 16H10z" fill={WARM} /><path d="M6 19h36" stroke={WINE} strokeWidth="4" strokeLinecap="round" /><path d="M18 25h12" stroke={PAPER} strokeWidth="3" strokeLinecap="round" /></>,
+  napkins: <><rect x="9" y="19" width="30" height="19" rx="3" fill={BLUSH} /><rect x="12" y="13" width="30" height="19" rx="3" fill={WINE} /><path d="M16 18h22" stroke={WARM} strokeWidth="2" /></>,
+  rug: <><rect x="9" y="12" width="30" height="24" rx="2" fill={WARM} /><rect x="15" y="18" width="18" height="12" fill={WINE} /><path d="M5 15h4M5 21h4M5 27h4M5 33h4M39 15h4M39 21h4M39 27h4M39 33h4" stroke={INK} strokeWidth="2" strokeLinecap="round" /></>,
   plate: <><circle cx="24" cy="24" r="17" fill={BLUSH} /><circle cx="24" cy="24" r="10" fill={PAPER} /><circle cx="24" cy="24" r="17" fill="none" stroke={WINE} strokeWidth="2.5" /></>,
-  parcel: <><rect x="7" y="13" width="34" height="27" rx="4" fill={GOLD} /><path d="M7 22h34" stroke={WINE} strokeWidth="2" /><rect x="20" y="13" width="8" height="27" fill={WINE} /></>,
+  parcel: <><rect x="7" y="13" width="34" height="27" rx="4" fill={WARM} /><path d="M7 22h34" stroke={WINE} strokeWidth="2" /><rect x="20" y="13" width="8" height="27" fill={WINE} /></>,
 }
 
 export function Art({ kind, className }: { kind: ItemKey | 'parcel'; className?: string }) {
@@ -434,7 +434,7 @@ export function Art({ kind, className }: { kind: ItemKey | 'parcel'; className?:
 
 export function Tile({ kind }: { kind: ItemKey | 'parcel' }) {
   return (
-    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl org-rose">
+    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl org-blush">
       <Art kind={kind} className="h-8 w-8" />
     </span>
   )

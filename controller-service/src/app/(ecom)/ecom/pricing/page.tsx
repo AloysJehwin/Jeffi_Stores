@@ -27,8 +27,8 @@ import UnitPrices from './UnitPrices'
 import CountryPicker from './CountryPicker'
 import { Usd, UsdPrices } from './UsdPrices'
 import { ApiArt, FaqList, ScrollItem, ScrollRow, ShowcaseArt } from './PricingMotion'
-import { Reveal, Stagger, StaggerItem, Zari } from '../_ui/motion'
-import { Eyebrow } from '../_ui'
+import { Reveal, Stagger, StaggerItem } from '../_ui/motion'
+import { Eyebrow, Slash } from '../_ui'
 import { pagePrices } from '../_ui/page-prices'
 import { SHOWCASE_SIGNUP } from '../_ui/ShowcaseOffer'
 import { visitorCountry } from '../_visitor/country'
@@ -47,7 +47,7 @@ function Check({ label }: { label: string }) {
     <svg
       role="img"
       aria-label={label}
-      className="w-5 h-5 mx-auto org-sage-text"
+      className="w-5 h-5 mx-auto org-mint-text"
       fill="none"
       viewBox="0 0 24 24"
       stroke="currentColor"
@@ -186,7 +186,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
         <div className="w-full px-4 sm:px-6 lg:px-12 pt-8 pb-6 sm:pt-20 sm:pb-10">
           <Reveal>
             <Eyebrow>{t('pricing.heroEyebrow')}</Eyebrow>
-            <h1 className="mt-3 break-words font-display font-black text-4xl sm:text-5xl lg:text-7xl tracking-tight">{t('pricing.title')}</h1>
+            <h1 className="mt-3 break-words font-display font-black text-4xl sm:text-5xl lg:text-7xl tracking-tight"><Slash />{t('pricing.title')}</h1>
             <p className="mt-3 sm:mt-5 text-base sm:text-lg text-foreground-secondary max-w-2xl">
               {t('pricing.intro')}
             </p>
@@ -198,13 +198,12 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
             {countries.length > 1 && <CountryPicker value={country} options={countries} />}
           </Reveal>
         </div>
-        <Zari />
       </section>
 
       {/* The plans and their sizes, monthly or yearly, from the price book the plan choice uses too */}
       <section className="w-full px-4 sm:px-6 lg:px-12 pt-6 pb-8 sm:pt-14 sm:pb-10">
         {offer && (
-          <p className="mb-8 rounded-2xl org-gold-soft px-4 py-3 text-center text-sm font-semibold text-foreground">
+          <p className="mb-8 rounded-2xl org-amber-soft px-4 py-3 text-center text-sm font-semibold text-foreground">
             {t('pricing.book.offerTitle', {
               code: offer.code,
               off: offer.percentOff != null ? formatPercent(offer.percentOff / 100, 0) : money(book ? localAmount(book, offer.amountOff ?? 0) : (offer.amountOff ?? 0)),
@@ -220,8 +219,8 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
 
       {/* What every plan includes */}
       <section className="w-full px-4 sm:px-6 lg:px-12 pb-12 sm:pb-16">
-        <Reveal className="rounded-3xl org-gold-soft px-5 py-6 sm:px-8">
-          <h2 className="font-display font-black text-xl sm:text-2xl">{t('pricing.includes.title')}</h2>
+        <Reveal className="rounded-3xl org-amber-soft px-5 py-6 sm:px-8">
+          <h2 className="font-display font-black text-xl sm:text-2xl"><Slash />{t('pricing.includes.title')}</h2>
           <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {(['storefront', 'server', 'gst', 'cancel'] as const).map(k => (
               <li key={k} className="flex gap-2 text-sm text-foreground-secondary">
@@ -235,9 +234,9 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
 
       {/* Detailed comparison table */}
       <section className="w-full px-4 sm:px-6 lg:px-12 pb-16 sm:pb-24">
-        <Reveal><h2 className="font-display font-black text-3xl lg:text-4xl mb-6 sm:mb-10">{t('pricing.compare')}</h2></Reveal>
+        <Reveal><h2 className="font-display font-black text-3xl lg:text-4xl mb-6 sm:mb-10"><Slash />{t('pricing.compare')}</h2></Reveal>
         <div className="md:hidden">
-          <div style={cols} className="sticky top-14 z-10 grid rounded-2xl bg-surface-secondary px-2 py-2.5 shadow-sm">
+          <div style={cols} className="sticky top-14 z-10 grid rounded-2xl bg-surface-secondary px-2 py-2.5">
             {ordered.map(p => (
               <div
                 key={p.slug}
@@ -253,7 +252,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
           </div>
           {groups.map(group => (
             <div key={group} className="mt-6">
-              <div className="px-1 text-xs font-semibold uppercase tracking-widest text-foreground-muted">{groupLabel(t, group)}</div>
+              <div className="px-1 text-xs font-semiboldst text-foreground-muted">{groupLabel(t, group)}</div>
               <ul className="mt-2 rounded-2xl bg-surface-elevated divide-y divide-border-default/60">
                 {COMPARISON_ROWS.filter(r => r.group === group).map(row => (
                   <ScrollItem key={row.label} className="px-2 py-3">
@@ -272,7 +271,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
           ))}
           {extraGroups.map(({ group, rows }) => (
             <div key={group} className="mt-6">
-              <div className="px-1 text-xs font-semibold uppercase tracking-widest text-foreground-muted">{group}</div>
+              <div className="px-1 text-xs font-semiboldst text-foreground-muted">{group}</div>
               <ul className="mt-2 rounded-2xl bg-surface-elevated divide-y divide-border-default/60">
                 {rows.map(({ label, cell, all, usd }) => (
                   <ScrollItem key={label} className="px-2 py-3">
@@ -319,7 +318,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
                   <tr className="bg-surface-secondary/50">
                     <td
                       colSpan={ordered.length + 1}
-                      className="px-5 py-2 text-xs font-semibold uppercase tracking-widest text-foreground-muted"
+                      className="px-5 py-2 text-xs font-semiboldst text-foreground-muted"
                     >
                       {groupLabel(t, group)}
                     </td>
@@ -341,7 +340,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
                   <tr className="bg-surface-secondary/50">
                     <td
                       colSpan={ordered.length + 1}
-                      className="px-5 py-2 text-xs font-semibold uppercase tracking-widest text-foreground-muted"
+                      className="px-5 py-2 text-xs font-semiboldst text-foreground-muted"
                     >
                       {group}
                     </td>
@@ -371,7 +370,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
         <div className="text-center mt-8 sm:mt-10">
           <Link
             href="/signup"
-            className="ecom-accent-bg ecom-sheen block w-full sm:inline-block sm:w-auto px-8 py-4 rounded-full text-white font-display font-bold text-lg transition-colors max-md:min-h-control max-md:py-1 max-md:leading-6"
+            className="ecom-accent-bg block w-full sm:inline-block sm:w-auto px-8 py-4 rounded-full text-white font-display font-bold text-lg transition-colors max-md:min-h-control max-md:py-1 max-md:leading-6"
           >
             {t('pricing.startStore')}
           </Link>
@@ -383,7 +382,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
       {/* The products that don't need a store */}
       <section className="w-full px-4 sm:px-6 lg:px-12 pb-16 sm:pb-24">
         <Reveal>
-          <h2 className="font-display font-black text-3xl lg:text-4xl">{t('pricing.noStore.title')}</h2>
+          <h2 className="font-display font-black text-3xl lg:text-4xl"><Slash />{t('pricing.noStore.title')}</h2>
           <p className="mt-3 text-foreground-secondary max-w-2xl">{t('pricing.noStore.body')}</p>
         </Reveal>
         <Stagger className="mt-6 sm:mt-10 grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-5">
@@ -395,7 +394,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
               costs: showcaseCosts,
               cta: t('pricing.noStore.showcaseCta'),
               href: SHOWCASE_SIGNUP,
-              tone: 'org-sand',
+              tone: 'org-mist',
             },
             {
               title: t('pricing.noStore.apiTitle'),
@@ -405,7 +404,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
               usd: SIGNUP_CREDIT_INR,
               cta: t('pricing.noStore.apiCta'),
               href: '/signup',
-              tone: 'org-rose',
+              tone: 'org-blush',
             },
           ].map(({ title, art, copy, price, usd, costs, cta, href, tone }) => (
             <StaggerItem key={title} className="flex min-w-0">
@@ -433,7 +432,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
                 )}
                 <Link
                   href={href}
-                  className="ecom-accent-bg ecom-sheen mt-6 self-stretch sm:self-start text-center px-6 py-2.5 max-md:py-2 min-h-[44px] max-md:min-h-control rounded-full text-sm font-display font-bold text-white transition-colors"
+                  className="ecom-accent-bg mt-6 self-stretch sm:self-start text-center px-6 py-2.5 max-md:py-2 min-h-[44px] max-md:min-h-control rounded-full text-sm font-display font-bold text-white transition-colors"
                 >
                   {cta}
                 </Link>
@@ -445,7 +444,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
 
       {/* FAQ */}
       <section className="w-full px-4 sm:px-6 lg:px-12 pb-16 sm:pb-24 pt-4 sm:pt-8">
-        <Reveal><h2 className="font-display font-black text-3xl lg:text-4xl mb-6 sm:mb-10">{t('pricing.faq.title')}</h2></Reveal>
+        <Reveal><h2 className="font-display font-black text-3xl lg:text-4xl mb-6 sm:mb-10"><Slash />{t('pricing.faq.title')}</h2></Reveal>
         <FaqList items={faqItems} />
       </section>
     </div>

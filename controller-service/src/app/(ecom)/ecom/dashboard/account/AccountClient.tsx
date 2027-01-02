@@ -9,7 +9,7 @@ import { useToast } from '@/contexts/ToastContext'
 import PreferredLanguageField from '@/components/i18n/PreferredLanguageField'
 import { Card } from '../_components/Card'
 import { fieldInput, primaryBtn, secondaryBtn, ghostBtn } from '../../onboard/ui'
-import { Reveal, Zari } from '../../_ui/motion'
+import { Reveal } from '../../_ui/motion'
 import Toggle from '../../_ui/Toggle'
 import { foreignNumber } from '@controller/lib/region/signup-countries'
 import Ltr from '@/components/ui/Ltr'
@@ -25,7 +25,7 @@ function Status({ ok }: { ok: boolean }) {
   const reduce = useReducedMotion()
   return (
     <motion.span key={String(ok)} initial={reduce ? false : { opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.3 }}
-      className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${ok ? 'org-sage org-sage-text' : 'bg-surface-secondary text-foreground-muted'}`}>
+      className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${ok ? 'org-mint org-mint-text' : 'bg-surface-secondary text-foreground-muted'}`}>
       {ok ? t('account.verified') : t('account.notVerified')}
     </motion.span>
   )
@@ -45,10 +45,9 @@ function Hero({ email, done }: { email: string; done: number }) {
   const t = useTranslations('controller.ecom')
   const reduce = useReducedMotion()
   return (
-    <Reveal className="org-band-burgundy relative overflow-hidden rounded-2xl max-md:rounded-xl p-5 max-md:p-4 sm:p-6">
-      <span aria-hidden className="pointer-events-none absolute -end-6 -top-8 h-28 w-28 rounded-full" style={{ background: 'rgb(201 162 78 / 0.22)' }} />
+    <Reveal className="org-glow relative overflow-hidden rounded-2xl max-md:rounded-xl p-5 max-md:p-4 sm:p-6">
       <div className="relative flex items-center gap-4">
-        <span aria-hidden className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full font-display text-2xl font-black" style={{ background: 'var(--org-gold)', color: 'var(--org-band)' }}>
+        <span aria-hidden className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full font-display text-2xl font-black" style={{ background: 'var(--org-action)', color: '#fff' }}>
           {email.slice(0, 1).toUpperCase()}
         </span>
         <div className="min-w-0">
@@ -56,13 +55,12 @@ function Hero({ email, done }: { email: string; done: number }) {
           <div className="break-all font-display text-lg font-black"><Ltr>{email}</Ltr></div>
         </div>
       </div>
-      <Zari className="relative mt-4" />
       <div className="relative mt-3 flex flex-wrap items-center gap-3 text-sm">
         <span aria-hidden className="flex min-w-[8rem] flex-1 gap-1.5">
           {[0, 1].map(i => (
-            <span key={i} className="h-1.5 flex-1 overflow-hidden rounded-full" style={{ background: 'rgb(243 228 204 / 0.2)' }}>
+            <span key={i} className="h-1.5 flex-1 overflow-hidden rounded-full" style={{ background: 'var(--color-border)' }}>
               {i < done && (
-                <motion.span className="block h-full origin-left rtl:origin-right" style={{ background: 'var(--org-gold)' }} initial={reduce ? false : { scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.7, delay: 0.3 + i * 0.2, ease: [0.2, 0.7, 0.2, 1] }} />
+                <motion.span className="block h-full origin-left rtl:origin-right" style={{ background: 'var(--org-accent)' }} initial={reduce ? false : { scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.7, delay: 0.3 + i * 0.2, ease: [0.2, 0.7, 0.2, 1] }} />
               )}
             </span>
           ))}
@@ -133,7 +131,7 @@ export default function AccountClient(props: { email: string; emailVerified: boo
       <Hero email={props.email} done={Number(emailVerified) + Number(!!phone && phoneVerified)} />
 
       <Reveal delay={0.08}>
-        <Card title={t('account.mobile')} action={<Smartphone className="org-gold-text h-4 w-4" aria-hidden />}>
+        <Card title={t('account.mobile')} action={<Smartphone className="org-amber-text h-4 w-4" aria-hidden />}>
           <div className="space-y-4">
             <Contact value={phone ?? t('account.noNumber')} status={phone ? <Status ok={phoneVerified} /> : null} />
             {props.abroad && <p className="text-xs text-foreground-muted">{t('auth.indiaOnly')}</p>}
@@ -167,7 +165,7 @@ export default function AccountClient(props: { email: string; emailVerified: boo
       </Reveal>
 
       <Reveal delay={0.16}>
-        <Card title={t('account.email')} action={<Mail className="org-gold-text h-4 w-4" aria-hidden />}>
+        <Card title={t('account.email')} action={<Mail className="org-amber-text h-4 w-4" aria-hidden />}>
           <div className="space-y-4">
             <Contact value={props.email} status={<Status ok={emailVerified} />} />
             {!emailVerified && emailStep === null && (
@@ -188,7 +186,7 @@ export default function AccountClient(props: { email: string; emailVerified: boo
       </Reveal>
 
       <Reveal delay={0.24}>
-        <Card title={t('account.whatsapp.title')} action={<MessageCircle className="org-gold-text h-4 w-4" aria-hidden />}>
+        <Card title={t('account.whatsapp.title')} action={<MessageCircle className="org-amber-text h-4 w-4" aria-hidden />}>
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0 space-y-1">
               <p className="text-sm text-foreground-secondary">{t('account.whatsapp.body')}</p>
@@ -200,7 +198,7 @@ export default function AccountClient(props: { email: string; emailVerified: boo
       </Reveal>
 
       <Reveal delay={0.32}>
-        <Card title={tc('language')} action={<Languages className="org-gold-text h-4 w-4" aria-hidden />}>
+        <Card title={tc('language')} action={<Languages className="org-amber-text h-4 w-4" aria-hidden />}>
           <PreferredLanguageField />
         </Card>
       </Reveal>

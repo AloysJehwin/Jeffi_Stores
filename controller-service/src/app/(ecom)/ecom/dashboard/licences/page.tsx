@@ -16,7 +16,7 @@ export async function generateMetadata() {
 }
 
 // i18n-keys: controller.ecom.licences.standing.*
-const STANDING = { action: 'red', review: 'peach', ok: 'sage' } as const
+const STANDING = { action: 'red', review: 'blush', ok: 'mint' } as const
 
 const iso = (v: string | Date | null) => (v ? new Date(v).toISOString() : null)
 

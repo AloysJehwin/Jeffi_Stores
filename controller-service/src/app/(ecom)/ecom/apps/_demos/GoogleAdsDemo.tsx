@@ -39,7 +39,7 @@ export default function GoogleAdsDemo() {
         <>
           <div className="flex flex-wrap gap-2">
             {types.map((type, i) => (
-              <span key={type} className={clsx('max-w-full truncate rounded-full px-4 py-2 text-sm font-semibold transition-colors duration-500', i === 1 && b >= 1 ? 'org-burgundy-bg' : 'bg-surface-elevated')}>{type}</span>
+              <span key={type} className={clsx('max-w-full truncate rounded-full px-4 py-2 text-sm font-semibold transition-colors duration-500', i === 1 && b >= 1 ? 'org-accent-bg' : 'bg-surface-elevated')}>{type}</span>
             ))}
           </div>
           <Rise show={b >= 1}><p className="text-sm text-foreground-secondary">{t('apps.demos.googleAds.shoppingHint')}</p></Rise>
@@ -59,9 +59,9 @@ export default function GoogleAdsDemo() {
             <Mini label={t('apps.demos.googleAds.conversions')} value={<Num on={b >= 1} value={64} format="number" />} />
             <Mini label="ROAS" value={<><Num on={b >= 1} value={4.2} format="number" decimals={1} />x</>} accent />
           </div>
-          <LineChart on={b >= 2} series={[{ values: [40, 52, 48, 63, 70, 82, 95], tone: 'burgundy' }, { values: [12, 14, 15, 17, 18, 20, 22], tone: 'gold' }]} />
+          <LineChart on={b >= 2} series={[{ values: [40, 52, 48, 63, 70, 82, 95], tone: 'accent' }, { values: [12, 14, 15, 17, 18, 20, 22], tone: 'amber' }]} />
           <Rise show={b >= 3}>
-            <Legend items={[{ label: t('apps.demos.googleAds.conversionValue'), tone: 'burgundy' }, { label: t('apps.demos.googleAds.cost'), tone: 'gold' }]} />
+            <Legend items={[{ label: t('apps.demos.googleAds.conversionValue'), tone: 'accent' }, { label: t('apps.demos.googleAds.cost'), tone: 'amber' }]} />
           </Rise>
         </>
       )}

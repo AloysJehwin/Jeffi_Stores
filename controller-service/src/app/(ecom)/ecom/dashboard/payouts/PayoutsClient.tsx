@@ -22,9 +22,9 @@ const UPI_ID_RE = /^[\w.\-]{2,}@[a-zA-Z]{2,}$/
 
 // i18n-keys: controller.ecom.payouts.state.*
 const STATE: Record<string, { label: string; tone: string; blurb: string }> = {
-  verified: { label: 'payouts.state.verified', tone: 'org-sage org-sage-text border-border-default', blurb: 'payouts.state.verifiedBlurb' },
-  unverified: { label: 'payouts.state.unverified', tone: 'org-gold-soft org-gold-text border-border-default', blurb: 'payouts.state.unverifiedBlurb' },
-  failed: { label: 'payouts.state.failed', tone: 'org-rose org-burgundy-text border-border-default', blurb: 'payouts.state.failedBlurb' },
+  verified: { label: 'payouts.state.verified', tone: 'org-mint org-mint-text border-border-default', blurb: 'payouts.state.verifiedBlurb' },
+  unverified: { label: 'payouts.state.unverified', tone: 'org-amber-soft org-amber-text border-border-default', blurb: 'payouts.state.unverifiedBlurb' },
+  failed: { label: 'payouts.state.failed', tone: 'org-blush org-accent-text border-border-default', blurb: 'payouts.state.failedBlurb' },
 }
 
 /** `tenant`: the store the page shows, named to the bank endpoints so they change its bank; `store`: its name, shown
@@ -166,7 +166,7 @@ export default function PayoutsClient({ initial, hasStore, tenant, store = null 
                   autoComplete="off"
                   onChange={e => setUpiDraft(e.target.value.trim())}
                 />
-                {!upiDraftOk && <p className="text-xs org-burgundy-text">{t('payouts.upiHint')}</p>}
+                {!upiDraftOk && <p className="text-xs org-accent-text">{t('payouts.upiHint')}</p>}
                 <div className="flex flex-wrap gap-2">
                   <button disabled={busy || !upiDraftOk} onClick={saveUpi} className={primaryBtn}>
                     {busy ? t('payouts.saving') : t('payouts.save')}
@@ -211,7 +211,7 @@ export default function PayoutsClient({ initial, hasStore, tenant, store = null 
                 autoComplete="off"
                 onChange={e => setConfirmNumber(e.target.value.replace(/\D/g, '').slice(0, 18))}
               />,
-              mismatch && <p className="text-xs org-burgundy-text mt-1">{t('payouts.mismatch')}</p>
+              mismatch && <p className="text-xs org-accent-text mt-1">{t('payouts.mismatch')}</p>
             )}
             {field(
               'ifsc',
@@ -241,7 +241,7 @@ export default function PayoutsClient({ initial, hasStore, tenant, store = null 
                 autoComplete="off"
                 onChange={e => setUpiId(e.target.value.trim())}
               />,
-              !upiOk && <p className="text-xs org-burgundy-text mt-1">{t('payouts.upiHint')}</p>
+              !upiOk && <p className="text-xs org-accent-text mt-1">{t('payouts.upiHint')}</p>
             )}
           </div>
           <div className="mt-5 flex flex-wrap gap-2">

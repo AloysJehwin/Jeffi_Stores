@@ -6,8 +6,8 @@ import { formatNumber } from '@jeffi/i18n'
 import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 
 // The ecom host's motion kit: everything rises softly into view once, numbers count to their value, and nothing moves
-// under prefers-reduced-motion or inside CalmMotion. CSS-only effects (zari thread, float, marquee, shimmer, live dot, lift,
-// sheen) are in ecom.css.
+// under prefers-reduced-motion or inside CalmMotion. CSS-only effects (float, marquee, shimmer, live dot, lift) are
+// in ecom.css.
 
 const EASE = [0.2, 0.7, 0.2, 1] as const
 const STILL = 'motion-reduce:!opacity-100 motion-reduce:!transform-none'
@@ -130,9 +130,4 @@ export function Marquee({ children, className, seconds = 40 }: { children: React
       </div>
     </div>
   )
-}
-
-/** A gold hairline that shimmers: the host's section divider. */
-export function Zari({ className }: { className?: string }) {
-  return <div aria-hidden className={`ecom-zari ${className ?? ''}`} />
 }

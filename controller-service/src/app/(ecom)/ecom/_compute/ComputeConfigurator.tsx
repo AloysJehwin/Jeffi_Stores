@@ -53,7 +53,7 @@ const SIZE_COLUMNS: Record<number, string> = { 1: 'grid-cols-1', 2: 'grid-cols-1
 const inr = (n: number) => formatPlatformMoney(n, { fractionDigits: 0 })
 const fmtVisitors = (n: number) => n >= 1_000_000 ? `${n / 1_000_000}M` : n >= 1_000 ? `${n / 1_000}k` : `${n}`
 const numberCls = `w-full rounded-xl border bg-surface px-3 py-2 max-md:h-control text-sm text-foreground ${fieldCls}`
-const checkRowCls = 'flex cursor-pointer items-start gap-3 rounded-xl border border-border-default bg-surface p-4 text-sm text-foreground transition-colors hover:bg-surface-secondary'
+const checkRowCls = 'flex cursor-pointer items-start gap-3 rounded-xl bg-surface p-4 text-sm text-foreground transition-colors hover:bg-surface-secondary'
 const checkCls = 'mt-0.5 h-4 w-4 shrink-0 rounded accent-accent-600'
 const range = (from: number, to: number) => Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i)
 const gb = (mib: number | null) => Math.round((mib ?? 0) / 1024)
@@ -411,7 +411,7 @@ export function ComputeConfigurator({
 
       {/* ── Basic: fixed server, database on it or on RDS ── */}
       {isBasic ? (
-        <div className="rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated p-4">
+        <div className="rounded-2xl max-md:rounded-xl bg-surface-elevated p-4">
           <div className="font-semibold text-foreground">{presetLabel(t, 'basic')}</div>
           <p className="mt-1 text-sm text-foreground-secondary">
             {dbMode === 'dedicated' ? t('compute.basic.dedicated') : t('compute.basic.node')}
@@ -438,7 +438,7 @@ export function ComputeConfigurator({
           </div>
         </div>
       ) : plan.minPlacement === 'pool' ? (
-        <div className="rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated p-4">
+        <div className="rounded-2xl max-md:rounded-xl bg-surface-elevated p-4">
           <div className="font-semibold text-foreground">{presetLabel(t, 'shared')}</div>
           <p className="mt-1 text-sm text-foreground-secondary">{presetBlurb('shared')}</p>
           <p className="mt-2 text-sm text-foreground">{t('compute.pool.price', { price: inr(priceFor('shared', plan) * (india ? 1 : 1 + catalog.settings.gstRate)) })}</p>
@@ -488,7 +488,7 @@ export function ComputeConfigurator({
                   <>
                     <div className="flex items-center justify-between pe-6">
                       <div className="font-semibold text-foreground">{presetLabel(t, k)}</div>
-                      {recKey === k && <span className="ms-1 shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold org-sage org-sage-text">{t('compute.recommended')}</span>}
+                      {recKey === k && <span className="ms-1 shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold org-mint org-mint-text">{t('compute.recommended')}</span>}
                     </div>
                     <div className="mt-2 space-y-0.5 text-sm">
                       {onServer != null && (
@@ -553,7 +553,7 @@ export function ComputeConfigurator({
       )}
 
       {customising && (
-        <div className="space-y-4 rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated p-4">
+        <div className="space-y-4 rounded-2xl max-md:rounded-xl bg-surface-elevated p-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <ComputeSelect id={`${uid}-type`} label={t('compute.field.server')} value={spec.node.type ?? ''} options={typeOptions}
               onChange={type => edit(s => void (s.node.type = type))} />
@@ -565,7 +565,7 @@ export function ComputeConfigurator({
             ) : (
               <div className="min-w-0">
                 <span className="mb-1 block text-xs text-foreground-secondary">{t('compute.database')}</span>
-                <div className={`flex items-center rounded-xl border border-border-default bg-surface px-3 text-sm text-foreground-secondary ${fieldRow}`}>{t('compute.db.onServerIncluded')}</div>
+                <div className={`flex items-center rounded-xl bg-surface px-3 text-sm text-foreground-secondary ${fieldRow}`}>{t('compute.db.onServerIncluded')}</div>
               </div>
             )}
             <label className="block min-w-0">
@@ -639,7 +639,7 @@ export function ComputeConfigurator({
             </div>
           </div>
           {notice && (
-            <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-xl org-sand p-3 text-sm text-foreground">
+            <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-xl org-mist p-3 text-sm text-foreground">
               <span className="min-w-0">{notice.text}</span>
               <button type="button" className="shrink-0 font-semibold underline" onClick={() => { set(notice.undo); setNotice(null) }}>{t('compute.notice.undo')}</button>
             </div>
@@ -673,7 +673,7 @@ export function ComputeConfigurator({
       {capacityError && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">{capacityError === true ? t('compute.checkFailed') : capacityError}</p>}
 
       {choice?.quote && choice.total && (
-        <div className="rounded-2xl max-md:rounded-xl border border-border-default bg-surface p-4 text-sm">
+        <div className="rounded-2xl max-md:rounded-xl bg-surface p-4 text-sm">
           {(india ? choice.quote.lines : linesInclGst(choice.quote, choice.total)).map(l => {
             const { label, detail } = plainQuoteLine(t, l)
             return (

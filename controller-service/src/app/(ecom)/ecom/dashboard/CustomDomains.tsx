@@ -31,15 +31,15 @@ const STATUS_KEY: Record<string, string> = {
   failed: 'failed',
   expired: 'expired',
 }
-const rowBtn = `inline-flex h-9 max-md:h-control items-center rounded-xl border border-border-default px-3 text-xs text-foreground-secondary hover:bg-surface-secondary ${disabledBtn}`
+const rowBtn = `inline-flex h-9 max-md:h-control items-center rounded-full org-mist org-mist-hover px-3 text-xs text-foreground ${disabledBtn}`
 // Checks passed per status, on the rail ownership → pointing record → HTTPS → live.
 const RAIL_AT: Record<string, number> = { pending: 0, verifying: 0, 'dns-verified': 1, 'cert-pending': 2, verified: 4 }
 const STATUS_COLOR: Record<string, string> = {
-  verified: 'org-sage org-sage-text',
-  verifying: 'org-sand org-brown',
-  pending: 'org-peach org-brown',
-  'dns-verified': 'org-sand org-brown',
-  'cert-pending': 'org-gold-soft text-foreground',
+  verified: 'org-mint org-mint-text',
+  verifying: 'org-mist org-ink-soft',
+  pending: 'org-blush org-ink-soft',
+  'dns-verified': 'org-mist org-ink-soft',
+  'cert-pending': 'org-amber-soft text-foreground',
   failed: DANGER,
   expired: DANGER,
 }
@@ -54,8 +54,8 @@ function DnsRecord({ type, name, value, note }: { type: string; name: string; va
     })
   }
   return (
-    <li className="flex items-start gap-3 rounded-xl border border-border-default/60 bg-surface-elevated px-3 py-2.5 text-xs">
-      <span className="org-gold-soft shrink-0 rounded-lg px-1.5 py-0.5 font-mono font-semibold text-foreground">{type}</span>
+    <li className="flex items-start gap-3 rounded-xl /60 bg-surface-elevated px-3 py-2.5 text-xs">
+      <span className="org-amber-soft shrink-0 rounded-lg px-1.5 py-0.5 font-mono font-semibold text-foreground">{type}</span>
       <dl className="grid min-w-0 flex-1 grid-cols-1 gap-x-3 gap-y-0.5 sm:grid-cols-[auto_minmax(0,1fr)]">
         <dt className="text-foreground-muted">{t('domains.records.name')}</dt>
         <dd className="min-w-0 break-all font-mono text-foreground">{name}</dd>
@@ -201,7 +201,7 @@ export default function CustomDomains({
         <ul className="space-y-3">
           {domains.map((d, i) => (
             <Reveal as="li" key={d.id} delay={i * 0.07} y={12}>
-              <div data-list-card="" className="ecom-lift rounded-2xl max-md:rounded-xl border border-border-default bg-surface p-4 text-sm">
+              <div data-list-card="" className="ecom-lift rounded-2xl max-md:rounded-xl bg-surface p-4 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
                     {d.status === 'verified' ? (
@@ -265,7 +265,7 @@ export default function CustomDomains({
               aria-label={t('domains.connect.inputAria')}
               className="min-w-0 flex-1 rounded-xl border border-border-default bg-surface px-3 py-2 max-md:h-control text-sm text-foreground ecom-field"
             />
-            <button onClick={addDomain} disabled={busy || !newDomain} className={`${primaryBtn} ${fieldRow} ecom-sheen shrink-0`}>
+            <button onClick={addDomain} disabled={busy || !newDomain} className={`${primaryBtn} ${fieldRow} shrink-0`}>
               {t('domains.connect.add')}
             </button>
           </div>

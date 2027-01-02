@@ -76,7 +76,7 @@ export default function Ready({ siteId, tenantSlug, design, nowUrl, busy, proble
         <div className="flex items-center justify-between gap-2">
           <p className="min-w-0 break-words text-sm font-semibold text-foreground">
             <span className="max-md:sr-only">{label[s]}</span>
-            {onSite && <span className="ms-2 inline-block rounded-full org-gold-soft px-2 py-0.5 text-xs font-medium max-md:ms-0">{t('ready.onSite')}</span>}
+            {onSite && <span className="ms-2 inline-block rounded-full org-amber-soft px-2 py-0.5 text-xs font-medium max-md:ms-0">{t('ready.onSite')}</span>}
           </p>
           <a href={url(old)} target="_blank" rel="noopener noreferrer" className={`${ghostBtn} shrink-0 px-2`}>
             {t('open')} <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -89,7 +89,7 @@ export default function Ready({ siteId, tenantSlug, design, nowUrl, busy, proble
 
   return (
     <div className="space-y-5 max-md:space-y-4">
-      <Card title={taken ? t('ready.takenHeading') : t('ready.heading')} zari={!taken}>
+      <Card title={taken ? t('ready.takenHeading') : t('ready.heading')}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="min-w-[min(100%,18rem)] flex-1 break-words text-sm text-foreground-secondary">{look ? `${status} ${look}` : status}</p>
           <ActionCorner className="flex flex-wrap items-center justify-end gap-2 max-md:w-full max-md:flex-nowrap"

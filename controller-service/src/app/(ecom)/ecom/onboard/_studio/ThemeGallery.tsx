@@ -111,8 +111,8 @@ function StyleCard({
   return (
     // Entrance is CSS so it leaves no transform behind; the tilt under the pointer takes over after it.
     <li
-      className={`relative flex min-w-0 flex-col overflow-hidden rounded-[1.5rem] max-md:rounded-2xl border-2 bg-surface-elevated motion-safe:animate-fade-in-up motion-safe:duration-300 ${current ? 'border-[var(--org-burgundy)]' : 'border-border-default'} ${
-        ready ? 'motion-safe:hover:[transform:perspective(900px)_rotateX(2deg)_rotateY(-2deg)_translateY(-3px)] hover:shadow-[0_22px_44px_-26px_rgb(42_16_22/0.45)]' : 'opacity-70'
+      className={`relative flex min-w-0 flex-col overflow-hidden rounded-[1.5rem] max-md:rounded-2xl border-2 bg-surface-elevated motion-safe:animate-fade-in-up motion-safe:duration-300 ${current ? 'border-[var(--org-accent)]' : 'border-border-default'} ${
+        ready ? 'motion-safe:hover:[transform:perspective(900px)_rotateX(2deg)_rotateY(-2deg)_translateY(-3px)] hover:shadow-[0_22px_44px_-26px_rgb(28_28_32/0.45)]' : 'opacity-70'
       }`}
       style={{ animationDelay: `${order * 70}ms`, animationDuration: '450ms', animationFillMode: 'backwards', transitionProperty: 'transform, box-shadow, border-color' }}
     >
@@ -126,7 +126,7 @@ function StyleCard({
           {!ready ? (
             <span className="shrink-0 rounded-full bg-surface-secondary px-2 py-0.5 text-[11px] font-medium text-foreground-muted">{t('studio.themes.comingSoon')}</span>
           ) : current ? (
-            <span className="shrink-0 rounded-full org-sage org-sage-text px-2 py-0.5 text-[11px] font-semibold">{t('studio.themes.yourTheme')}</span>
+            <span className="shrink-0 rounded-full org-mint org-mint-text px-2 py-0.5 text-[11px] font-semibold">{t('studio.themes.yourTheme')}</span>
           ) : null}
         </div>
         <div role="radiogroup" aria-label={t('studio.themes.colours', { style: st.name })} className="mt-3 flex flex-wrap gap-1.5" onKeyDown={onKey}>
@@ -344,7 +344,7 @@ export default function ThemeGallery({
         <p className={`${noteCls} org-chrome text-foreground-secondary`}>{t('studio.themes.preparing')}</p>
       )}
       {!available && (
-        <div role="alert" className={`${noteCls} org-peach flex flex-wrap items-center justify-between gap-3`}>
+        <div role="alert" className={`${noteCls} org-blush flex flex-wrap items-center justify-between gap-3`}>
           <span className="min-w-0 text-foreground">{t('studio.themes.failed')}</span>
           <button type="button" onClick={onRetry} className={`${secondaryBtn} max-sm:w-full`}>
             <RotateCcw className="h-4 w-4" aria-hidden /> {t('studio.site.checkAgain')}
@@ -353,7 +353,7 @@ export default function ThemeGallery({
       )}
 
       {preview && previewId && (
-        <div className="rounded-2xl border border-border-default bg-surface-elevated p-3 max-md:p-4 motion-safe:animate-fade-in sm:p-4">
+        <div className="rounded-2xl bg-surface-elevated p-3 max-md:p-4 motion-safe:animate-fade-in sm:p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
               <div className="text-sm font-semibold break-words text-foreground">{themeName(preview.style, preview.palette)}</div>

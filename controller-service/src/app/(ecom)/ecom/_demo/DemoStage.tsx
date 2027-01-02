@@ -68,7 +68,7 @@ function FlowTabs() {
                 aria-current={active ? 'true' : undefined}
                 className={clsx(
                   'shrink-0 whitespace-nowrap rounded-full px-4 py-2 min-h-control md:min-h-0 text-sm font-semibold transition-colors',
-                  active ? 'ecom-accent-bg text-white' : 'org-sand org-sand-hover text-foreground'
+                  active ? 'ecom-accent-bg text-white' : 'org-mist org-mist-hover text-foreground'
                 )}
               >
                 {/* i18n-keys: controller.ecom.demo.flows.* */}
@@ -87,7 +87,7 @@ function FlowTabs() {
         type="button"
         onClick={isPlaying ? actions.pause : actions.play}
         aria-label={isPlaying ? t('demo.controls.pause') : t('demo.controls.play')}
-        className="shrink-0 flex items-center justify-center w-control h-control md:w-10 md:h-10 rounded-full org-sand org-sand-hover ecom-accent-text"
+        className="shrink-0 flex items-center justify-center w-control h-control md:w-10 md:h-10 rounded-full org-mist org-mist-hover ecom-accent-text"
       >
         {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ms-0.5" />}
       </button>

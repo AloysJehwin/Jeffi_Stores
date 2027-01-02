@@ -368,8 +368,8 @@ export default function SiteStudio({
         ]}
       />
       {offline && (
-        <div role="status" className={`${noteCls} org-peach flex flex-col gap-3 sm:flex-row sm:items-center`}>
-          <CloudOff className="h-5 w-5 shrink-0 org-brown" aria-hidden />
+        <div role="status" className={`${noteCls} org-blush flex flex-col gap-3 sm:flex-row sm:items-center`}>
+          <CloudOff className="h-5 w-5 shrink-0 org-ink-soft" aria-hidden />
           <p className="min-w-0 flex-1 text-foreground">
             {themesOffered
               ? t.rich(priced ? 'studio.site.offlineWithThemesBase' : 'studio.site.offlineWithThemes', { b: strong })
@@ -384,8 +384,8 @@ export default function SiteStudio({
         <div ref={studio} className="scroll-mt-20">
         <Card className="max-sm:px-4">
           {aiDown && !showGallery && (
-            <p role="status" className={`${noteCls} org-peach mb-5 flex items-center gap-2 text-foreground`}>
-              <CloudOff className="h-4 w-4 shrink-0 org-brown" aria-hidden /> {paidWaits ? t('studio.site.paidAiOut') : t('studio.site.aiChangesDown')}
+            <p role="status" className={`${noteCls} org-blush mb-5 flex items-center gap-2 text-foreground`}>
+              <CloudOff className="h-4 w-4 shrink-0 org-ink-soft" aria-hidden /> {paidWaits ? t('studio.site.paidAiOut') : t('studio.site.aiChangesDown')}
             </p>
           )}
           {loadErr ? (
@@ -414,8 +414,8 @@ export default function SiteStudio({
             />
           ) : phase === 'intro' || !s ? (
             <div className="flex flex-col items-start gap-4 py-2 motion-safe:animate-fade-in-up sm:flex-row sm:items-center">
-              <span className="org-peach inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl">
-                <Sparkles className="h-7 w-7 org-brown" />
+              <span className="org-blush inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl">
+                <Sparkles className="h-7 w-7 org-ink-soft" />
               </span>
               <div className="min-w-0 flex-1">
                 <h3 className="font-display text-xl font-black text-foreground">{t('studio.site.introTitle')}</h3>
@@ -450,13 +450,13 @@ export default function SiteStudio({
                           disabled={!reachable(id) || on || !!busy}
                           onClick={() => go(id)}
                           aria-current={on ? 'step' : undefined}
-                          className={`ecom-focus inline-flex items-center gap-1.5 rounded-full px-3 py-1 max-md:relative max-md:hit-44 text-xs font-semibold transition-colors ${on ? 'ecom-sel' : done ? 'org-sand text-foreground hover:bg-[var(--org-sand-deep)]' : 'text-foreground-muted'} disabled:cursor-default`}
+                          className={`ecom-focus inline-flex items-center gap-1.5 rounded-full px-3 py-1 max-md:relative max-md:hit-44 text-xs font-semibold transition-colors ${on ? 'ecom-sel' : done ? 'org-mist text-foreground hover:bg-[var(--org-mist-deep)]' : 'text-foreground-muted'} disabled:cursor-default`}
                         >
                           {done && <Check className="h-3 w-3" strokeWidth={3} />}
                           <span aria-hidden className="md:hidden">{i + 1}</span>
                           <span className={on ? undefined : 'max-md:sr-only'}>{t(`studio.phase.${id === 'build' && waits ? 'saved' : id}`)}</span>
                         </button>
-                        {i < PHASES.length - 1 && <span className={`h-px w-3 transition-colors duration-500 max-md:hidden ${done ? 'bg-[var(--org-gold)]' : 'bg-border-default'}`} aria-hidden />}
+                        {i < PHASES.length - 1 && <span className={`h-px w-3 transition-colors duration-500 max-md:hidden ${done ? 'bg-[var(--org-coral)]' : 'bg-border-default'}`} aria-hidden />}
                       </li>
                     )
                   })}

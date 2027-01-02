@@ -189,7 +189,7 @@ export default function ShowcaseClient({
   const statusLine = (
     <>
       {s.status === 'live' && <span aria-hidden className="ecom-live-dot shrink-0" />}
-      <span className={`min-w-0 break-words ${hosting.tone === 'warn' ? 'org-burgundy-text' : ''}`}>{status}</span>
+      <span className={`min-w-0 break-words ${hosting.tone === 'warn' ? 'org-accent-text' : ''}`}>{status}</span>
     </>
   )
 
@@ -246,8 +246,9 @@ export default function ShowcaseClient({
           </Reveal>
         )}
 
-        <div className="grid grid-cols-1 items-start gap-6 max-md:gap-4 lg:grid-cols-2">
-          <div className="min-w-0 space-y-6 max-md:space-y-4">
+        {/* A draft has nothing on the left yet: its one card takes the whole width. */}
+        <div className={`grid grid-cols-1 items-start gap-6 max-md:gap-4 ${draft && !(revision && !revisionFirst) ? '' : 'lg:grid-cols-2'}`}>
+          <div className="min-w-0 space-y-6 empty:hidden max-md:space-y-4">
             {s.status === 'live' && (
               <Reveal>
                 <Card title={t('showcase.next.shareCard')}>
@@ -311,7 +312,7 @@ export default function ShowcaseClient({
               <Card title={t('showcase.next.fromSite')}>
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center gap-4">
-                    <span aria-hidden className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full org-rose org-burgundy-text max-md:hidden">
+                    <span aria-hidden className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full org-blush org-accent-text max-md:hidden">
                       <Inbox className="h-5 w-5" />
                     </span>
                     <p className={rowText}>{s.unreadLeads > 0 ? t('showcase.site.newEnquiries', { count: s.unreadLeads }) : t('showcase.site.enquiriesArrive')}</p>
@@ -321,7 +322,7 @@ export default function ShowcaseClient({
                   </div>
                   {!draft && (
                     <div className="flex flex-wrap items-center gap-4 border-t border-border-default pt-4">
-                      <span aria-hidden className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full org-gold-soft org-gold-text max-md:hidden">
+                      <span aria-hidden className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full org-amber-soft org-amber-text max-md:hidden">
                         <BarChart3 className="h-5 w-5" />
                       </span>
                       <p className={rowText}>{t('showcase.site.visitorsBody')}</p>
@@ -338,7 +339,7 @@ export default function ShowcaseClient({
               <Reveal delay={0.1}>
                 <Card title={t('showcase.next.paymentCard')}>
                   <div className="space-y-2.5">
-                    <Row label={t('showcase.site.status')} value={<span className={hosting.tone === 'warn' ? 'org-burgundy-text' : ''}>{hostingLabel}</span>} />
+                    <Row label={t('showcase.site.status')} value={<span className={hosting.tone === 'warn' ? 'org-accent-text' : ''}>{hostingLabel}</span>} />
                     <Row label={t('showcase.site.price')} value={t('showcase.site.priceText', { price: priceOf(s).text })} />
                     {hosting.kind !== 'unbilled' && <Row label={t('showcase.site.autopay')} value={autopayLabel} />}
                   </div>

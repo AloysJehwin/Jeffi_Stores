@@ -86,7 +86,7 @@ export function ColoursStep({ colours, labelledBy, onChange }: { colours: string
         <div className="mt-3 flex flex-wrap gap-2">
           {own.map(c => (
             <button key={c} type="button" onClick={() => drop(c)} aria-label={w('remove')}
-              className={`inline-flex items-center gap-1.5 rounded-full border border-border-default px-2.5 py-1 text-xs max-md:min-h-control ${focusRing}`}>
+              className={`inline-flex items-center gap-1.5 rounded-full bg-surface-elevated px-2.5 py-1 text-xs max-md:min-h-control ${focusRing}`}>
               <span className="h-4 w-4 rounded-full" style={{ background: c }} aria-hidden /> <span className="font-mono">{c}</span> <X className="h-3.5 w-3.5" aria-hidden />
             </button>
           ))}

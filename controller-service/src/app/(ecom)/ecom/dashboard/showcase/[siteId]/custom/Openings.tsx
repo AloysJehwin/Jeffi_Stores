@@ -56,7 +56,7 @@ export default function Openings({ siteId, tenantSlug, openings, busy, problem, 
 
   const name = (i: number) => `cw-opening-${i}`
   return (
-    <Card title={t('openings.heading')} zari>
+    <Card title={t('openings.heading')}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="min-w-0 flex-1 break-words text-sm text-foreground-secondary max-md:basis-full">{t('openings.note')}</p>
         <div className="flex items-center gap-2 max-md:w-full">
@@ -75,7 +75,7 @@ export default function Openings({ siteId, tenantSlug, openings, busy, problem, 
         className="ecom-scroll-x relative -mx-4 mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:mt-5 md:grid md:grid-cols-2 md:gap-5 md:overflow-visible md:px-0 md:pb-0">
         {openings.map((o, i) => (
           <div key={i} aria-current={i === at ? 'true' : undefined}
-            className="flex w-[88%] min-w-0 shrink-0 snap-center flex-col gap-3 rounded-2xl border border-border-default p-4 max-md:rounded-xl max-md:p-3 md:w-auto">
+            className="flex w-[88%] min-w-0 shrink-0 snap-center flex-col gap-3 rounded-2xl bg-surface p-4 max-md:rounded-xl max-md:p-3 md:w-auto">
             <DesignFrame src={customPreviewUrl(siteId, tenantSlug, { opening: i }, true)} title={o.name} kind={kind} />
             <div className="min-w-0 flex-1 space-y-1 break-words">
               <p className="text-xs font-medium text-foreground-muted">{t('openings.label', { n: i + 1 })}</p>

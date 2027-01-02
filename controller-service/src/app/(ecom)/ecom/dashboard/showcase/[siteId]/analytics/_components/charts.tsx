@@ -83,7 +83,7 @@ function Bars({ rows, series, label, height = 160, stacked }: BarsProps) {
         {rows.map((r, i) => (
           <div key={i} className={`relative flex h-full min-w-0 flex-1 items-end justify-center ${dense ? '' : 'gap-0.5'}`} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
             {hover === i && (
-              <div className={`pointer-events-none absolute bottom-full z-10 mb-1 whitespace-nowrap ${i < rows.length / 3 ? 'start-0' : i >= (rows.length * 2) / 3 ? 'end-0' : 'left-1/2 -translate-x-1/2'} rounded-xl border border-border-default bg-surface-elevated px-2.5 py-1.5 text-[10px] text-foreground shadow-lg`}>
+              <div className={`pointer-events-none absolute bottom-full z-10 mb-1 whitespace-nowrap ${i < rows.length / 3 ? 'start-0' : i >= (rows.length * 2) / 3 ? 'end-0' : 'left-1/2 -translate-x-1/2'} rounded-xl bg-surface-elevated px-2.5 py-1.5 text-[10px] text-foreground shadow-lg`}>
                 <div className="font-semibold">{label(r)}</div>
                 {series.map(s => (
                   <div key={s.key}>

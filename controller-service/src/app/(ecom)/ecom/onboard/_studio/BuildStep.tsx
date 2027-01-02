@@ -217,7 +217,7 @@ function SectionList({
         </ul>
       </SortableContext>
       <DragOverlay dropAnimation={null}>
-        {active ? <div className="rounded-xl border border-border-default bg-surface-elevated px-3 py-2 text-sm font-semibold text-foreground shadow-lg">{sections.find(x => x.id === active)?.label ?? t('studio.preview.section')}</div> : null}
+        {active ? <div className="rounded-xl bg-surface-elevated px-3 py-2 text-sm font-semibold text-foreground shadow-lg">{sections.find(x => x.id === active)?.label ?? t('studio.preview.section')}</div> : null}
       </DragOverlay>
     </DndContext>
   )
@@ -701,7 +701,7 @@ export default function BuildStep({
   ) : !homeReady ? (
     building ? (
       <PageAssembling progress={homeSec ? homeSec.index / Math.max(1, homeSec.total) : 0}>
-        <Loader2 className="h-5 w-5 animate-spin org-burgundy-text" />
+        <Loader2 className="h-5 w-5 animate-spin org-accent-text" />
         {showcase ? t('studio.build.pageAppears') : t('studio.build.homeAppears')}
       </PageAssembling>
     ) : (
@@ -715,8 +715,8 @@ export default function BuildStep({
   const icon = (p: ListPage) => {
     if (p.themed) return <Paintbrush className="h-3.5 w-3.5 text-foreground-muted" />
     const st = stateOf(p.key)
-    if (st === 'done') return <Check className="h-3.5 w-3.5 org-sage-text" strokeWidth={3} />
-    if (st === 'building') return <Loader2 className="h-3.5 w-3.5 animate-spin org-brown" />
+    if (st === 'done') return <Check className="h-3.5 w-3.5 org-mint-text" strokeWidth={3} />
+    if (st === 'building') return <Loader2 className="h-3.5 w-3.5 animate-spin org-ink-soft" />
     if (st === 'failed') return <AlertCircle className="h-3.5 w-3.5 text-red-700" />
     return <Circle className="h-3 w-3 text-foreground-muted" />
   }
@@ -762,7 +762,7 @@ export default function BuildStep({
       )}
 
       {building && onContinue && (
-        <div className={`${noteCls} mb-4 flex flex-wrap items-center justify-between gap-3 org-sand`} role="status">
+        <div className={`${noteCls} mb-4 flex flex-wrap items-center justify-between gap-3 org-mist`} role="status">
           <span className="min-w-0 text-foreground-secondary">
             {t('studio.live.carryOn')}
           </span>
@@ -773,8 +773,8 @@ export default function BuildStep({
       )}
 
       {!aiDown && !building && !working && (resumable || failedPages.length > 0) && (
-        <div className={`${noteCls} mb-4 flex flex-wrap items-center justify-between gap-3 org-peach`} role="status">
-          <span className="min-w-0 break-words org-brown">
+        <div className={`${noteCls} mb-4 flex flex-wrap items-center justify-between gap-3 org-blush`} role="status">
+          <span className="min-w-0 break-words org-ink-soft">
             {resumable
               ? text(s.error ?? t('studio.build.resumeNote'))
               : retryable.length
@@ -796,7 +796,7 @@ export default function BuildStep({
       )}
 
       {!building && !working && s.status === 'ready' && s.hasCatalog && !view.allowance.afterPayment && !view.allowance.payFirst && (!s.hasPictures || !!s.missingPictures) && (
-        <div className={`${noteCls} mb-4 flex flex-wrap items-center justify-between gap-3 org-sand`} role="status">
+        <div className={`${noteCls} mb-4 flex flex-wrap items-center justify-between gap-3 org-mist`} role="status">
           <span className="min-w-0 text-foreground-secondary">
             {s.hasPictures && s.missingPictures
               ? s.progress?.pictures?.error
@@ -913,7 +913,7 @@ export default function BuildStep({
           {picked && !aiDown && (
             <form
               noValidate
-              className="mt-3 rounded-2xl border border-border-default bg-surface-elevated p-4"
+              className="mt-3 rounded-2xl bg-surface-elevated p-4"
               onSubmit={e => {
                 e.preventDefault()
                 void tweak()
@@ -953,7 +953,7 @@ export default function BuildStep({
             >
               <StepSlide index={picked && openedFrom ? 1 : 0} room="-mx-1 px-1">
                 {picked && openedFrom ? (
-                  <div className="rounded-2xl border border-border-default bg-surface-elevated">
+                  <div className="rounded-2xl bg-surface-elevated">
                     <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-border-default bg-surface-elevated px-2 py-1.5 lg:sticky lg:top-0 lg:z-10">
                       <button
                         type="button"
@@ -1028,7 +1028,7 @@ export default function BuildStep({
         </p>
       )}
       {s.status === 'ready' && !showcase && (
-        <div className={`${noteCls} mt-4 org-sage org-sage-text`}>
+        <div className={`${noteCls} mt-4 org-mint org-mint-text`}>
           {t('studio.build.savedWithApplication')}
         </div>
       )}

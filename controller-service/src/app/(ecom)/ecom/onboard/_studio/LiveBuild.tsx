@@ -15,7 +15,7 @@ export interface LiveBuild {
   page?: { key: string; label: string; section?: { index: number; total: number; label: string } }
 }
 
-export const PROGRESS_FILL = 'linear-gradient(calc(90deg * var(--forward, 1)), var(--org-burgundy), var(--org-gold))'
+export const PROGRESS_FILL = 'linear-gradient(calc(90deg * var(--forward, 1)), var(--org-accent), var(--org-coral))'
 const CHROME = new Set(['store:header', 'store:footer', 'store:announcement'])
 
 /** The pages being designed now (none once built); older progress names only the latest page. */
@@ -70,7 +70,7 @@ export function LiveBuildLine({ live, className = '' }: { live: LiveBuild; class
   return (
     <div className={`min-w-0 ${className}`}>
       <p className="flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground" aria-live="polite">
-        <Loader2 className="h-4 w-4 shrink-0 animate-spin org-burgundy-text" aria-hidden />
+        <Loader2 className="h-4 w-4 shrink-0 animate-spin org-accent-text" aria-hidden />
         <span className="min-w-0">{t('studio.build.buildingTitle', { built: live.built, total: live.total })}</span>
       </p>
       {designing && (

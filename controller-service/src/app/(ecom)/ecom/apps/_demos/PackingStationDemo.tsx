@@ -55,7 +55,7 @@ export default function PackingStationDemo() {
                   )
                 })}
               </div>
-              <Show when={beat >= 5} className="mt-3"><Chip tone="rose">{t('apps.demos.packingStation.holdOption')}</Chip></Show>
+              <Show when={beat >= 5} className="mt-3"><Chip tone="blush">{t('apps.demos.packingStation.holdOption')}</Chip></Show>
             </>
           )}
 
@@ -64,7 +64,7 @@ export default function PackingStationDemo() {
               <div className="grid grid-cols-4 gap-2">
                 {BOXES.map((b, i) => (
                   <Show key={b} when={beat >= 1} y={8} delay={i * 0.08}>
-                    <div className={`rounded-xl px-2 py-3 text-center text-xs font-semibold ${i === 0 && beat >= 2 ? 'org-burgundy-bg' : 'bg-surface-elevated text-foreground'}`}>{t(`apps.demos.packingStation.kind.${b}`)}</div>
+                    <div className={`rounded-xl px-2 py-3 text-center text-xs font-semibold ${i === 0 && beat >= 2 ? 'org-accent-bg' : 'bg-surface-elevated text-foreground'}`}>{t(`apps.demos.packingStation.kind.${b}`)}</div>
                   </Show>
                 ))}
               </div>
@@ -94,7 +94,7 @@ export default function PackingStationDemo() {
               <Head title={t('apps.demos.packingStation.dispatchTitle')} right={<Chip>{t('apps.demos.packingStation.waiting', { count: beat >= 3 ? 2 : 3 })}</Chip>} />
               <div className="space-y-2">
                 <Row title="#1043" sub={t('apps.demos.packingStation.awb', { awb: '1349 2211 0087' })} right={<Status tone={beat >= 2 ? (beat >= 3 ? 'ok' : 'warn') : 'neutral'} label={beat >= 3 ? t('apps.demos.packingStation.handedOver') : beat >= 2 ? t('apps.demos.packingStation.awaitingPickup') : t('apps.demos.packingStation.sealedStage')} />} />
-                <Alarm on={beat >= 1 && beat < 3} className="bg-surface-elevated"><Row title="#1042" sub={t('apps.demos.packingStation.boxes', { count: 2 })} right={<Chip tone="rose">{t('apps.demos.packingStation.notBooked')}</Chip>} /></Alarm>
+                <Alarm on={beat >= 1 && beat < 3} className="bg-surface-elevated"><Row title="#1042" sub={t('apps.demos.packingStation.boxes', { count: 2 })} right={<Chip tone="blush">{t('apps.demos.packingStation.notBooked')}</Chip>} /></Alarm>
               </div>
               <Bar pct={beat >= 3 ? 100 : 33} className="mt-3" />
               <Show when={beat >= 4} className="mt-3"><p className="text-sm text-foreground-secondary">{t('apps.demos.packingStation.scanHandOver')}</p></Show>

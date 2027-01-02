@@ -124,8 +124,8 @@ export function MakePane({ maker, onUse }: { maker: Maker; onUse: (pic: SpotPict
         <textarea id="picture-words" className={`${fieldInput} h-24 resize-y`} maxLength={400} placeholder={t('showcase.picture.wordsPlaceholder')} value={words} onChange={e => setWords(e.target.value)} />
       </div>
       {short && (
-        <div role="alert" className={`${noteCls} org-peach flex items-center gap-3`}>
-          <Wallet className="h-5 w-5 shrink-0 org-brown" aria-hidden />
+        <div role="alert" className={`${noteCls} org-blush flex items-center gap-3`}>
+          <Wallet className="h-5 w-5 shrink-0 org-ink-soft" aria-hidden />
           <p className="min-w-0 flex-1 break-words text-foreground">{t('showcase.picture.walletLow', { price: cost })}</p>
         </div>
       )}

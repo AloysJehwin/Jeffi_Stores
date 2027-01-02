@@ -6,7 +6,7 @@ import type { ShowcaseConsoleState } from '@controller/lib/showcase/state'
 import type { RevisionView } from '@controller/lib/showcase-builder/revisions'
 import { hostingView } from '@controller/lib/showcase/hosting'
 import HostText from '../_components/HostText'
-import { Reveal, Zari } from '../../_ui/motion'
+import { Reveal } from '../../_ui/motion'
 import { hostingText, type PricedSite } from './hosting-text'
 import { nextStep, stepPays, type NextKind } from './next-step'
 import { LiveFrame, Tilt } from './SitePreview'
@@ -14,7 +14,7 @@ import StatusChip from './StatusChip'
 import Truncate from './Truncate'
 
 const link = 'inline-flex max-w-full items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors max-md:min-h-control'
-const primary = `${link} border-transparent ecom-accent-bg ecom-sheen text-white`
+const primary = `${link} border-transparent ecom-accent-bg text-white`
 const secondary = `${link} border-border-default text-foreground hover:bg-surface-secondary`
 
 // i18n-keys: controller.ecom.showcase.status.*, controller.ecom.shared.serviceStatus.live
@@ -65,14 +65,14 @@ export default function SitesList({ sites, tenantSlug, revisions = {} }: { sites
         const rev = revisions[s.id]
         return (
           <Reveal as="li" key={s.id} delay={Math.min(i, 5) * 0.07} className="min-w-0">
-            <article className={`ecom-lift h-full overflow-hidden rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated ${solo ? 'xl:grid xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]' : 'flex flex-col'}`}>
-              <div className="org-gold-soft flex flex-col justify-center p-4 sm:p-6">
+            <article className={`ecom-lift h-full overflow-hidden rounded-2xl max-md:rounded-xl bg-surface-elevated ${solo ? 'xl:grid xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]' : 'flex flex-col'}`}>
+              <div className="org-amber-soft flex flex-col justify-center p-4 sm:p-6">
                 <Tilt>
-                  <div className="org-chrome relative overflow-hidden rounded-2xl max-md:rounded-xl border border-border-secondary shadow-lg shadow-black/10">
+                  <div className="org-chrome relative overflow-hidden rounded-2xl max-md:rounded-xl shadow-lg shadow-black/10">
                     <div aria-hidden className="flex h-7 items-center gap-1.5 px-3">
-                      <span className="h-2 w-2 rounded-full" style={{ background: 'var(--org-burgundy)' }} />
-                      <span className="h-2 w-2 rounded-full" style={{ background: 'var(--org-gold)' }} />
-                      <span className="h-2 w-2 rounded-full" style={{ background: 'var(--org-sage-deep)' }} />
+                      <span className="h-2 w-2 rounded-full" style={{ background: 'var(--org-accent)' }} />
+                      <span className="h-2 w-2 rounded-full" style={{ background: 'var(--org-coral)' }} />
+                      <span className="h-2 w-2 rounded-full" style={{ background: 'var(--org-mint-deep)' }} />
                     </div>
                     {/* A phone sees the top of the site, so the name, its state and its step stay in the first screen. */}
                     <div className="overflow-hidden max-md:max-h-32">
@@ -84,7 +84,7 @@ export default function SitesList({ sites, tenantSlug, revisions = {} }: { sites
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={t('showcase.next.openSite', { name: s.name })}
-                        className="absolute inset-0 rounded-2xl max-md:rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:[outline-color:var(--org-gold)]"
+                        className="absolute inset-0 rounded-2xl max-md:rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 "
                       />
                     ) : (
                       // Nothing to open yet: a bigger target for the mouse; the name below is the link keyboards use.
@@ -95,7 +95,6 @@ export default function SitesList({ sites, tenantSlug, revisions = {} }: { sites
               </div>
 
               <div className="flex min-w-0 flex-1 flex-col">
-                <Zari />
                 <div className="flex flex-1 flex-col p-5 max-md:p-4 sm:p-6">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
@@ -114,7 +113,7 @@ export default function SitesList({ sites, tenantSlug, revisions = {} }: { sites
                       </a>
                       {s.status !== 'draft' && (
                         <p className="mt-1.5 text-sm">
-                          <span className={`font-semibold ${hosting.tone === 'warn' ? 'org-burgundy-text' : 'text-foreground'}`}>{words.label}</span>
+                          <span className={`font-semibold ${hosting.tone === 'warn' ? 'org-accent-text' : 'text-foreground'}`}>{words.label}</span>
                           {words.detail && <span className="text-foreground-secondary"> · {words.detail}</span>}
                         </p>
                       )}

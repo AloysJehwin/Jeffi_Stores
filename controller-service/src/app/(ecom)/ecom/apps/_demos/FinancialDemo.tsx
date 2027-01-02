@@ -56,9 +56,9 @@ export default function FinancialDemo() {
           <LineChart
             on={b >= 1}
             labels={[5, 6, 7, 8, 9, 10].map(m => sampleDate(m, 1, { month: 'short' }))}
-            series={[{ values: [112, 128, 121, 149, 166, 184], tone: 'burgundy' }, { values: [71, 80, 78, 90, 97, 104], tone: 'gold' }]}
+            series={[{ values: [112, 128, 121, 149, 166, 184], tone: 'accent' }, { values: [71, 80, 78, 90, 97, 104], tone: 'amber' }]}
           />
-          <Legend items={[{ label: t('apps.demos.financial.sales'), tone: 'burgundy' }, { label: t('apps.demos.financial.costs'), tone: 'gold' }]} />
+          <Legend items={[{ label: t('apps.demos.financial.sales'), tone: 'accent' }, { label: t('apps.demos.financial.costs'), tone: 'amber' }]} />
           <div className={clsx(CARD, 'space-y-1')}>
             <p className="text-xs font-semibold text-foreground-muted">{october}</p>
             <Rise show={b >= 2} y={6} className="space-y-1">
@@ -83,7 +83,7 @@ export default function FinancialDemo() {
             <Rise key={file} show={b >= i + 3} x={-24} y={0} className={clsx(CARD, 'flex items-center gap-3')}>
               <FileSpreadsheet aria-hidden className="h-5 w-5 shrink-0 ecom-accent-text" />
               <span className="min-w-0 flex-1 truncate font-mono text-sm" title={file}>{file}</span>
-              <Check aria-hidden className="h-4 w-4 shrink-0 org-sage-text" />
+              <Check aria-hidden className="h-4 w-4 shrink-0 org-mint-text" />
             </Rise>
           ))}
         </>

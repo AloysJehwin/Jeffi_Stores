@@ -61,9 +61,9 @@ export default function GoogleMerchantDemo() {
             <Mini label={t('apps.demos.googleMerchant.freeClicks')} value={<Num on={b >= 1} value={1240} format="number" />} />
             <Mini label={t('apps.demos.googleMerchant.adClicks')} value={<Num on={b >= 1} value={860} format="number" />} accent />
           </div>
-          <LineChart on={b >= 2} series={[{ values: [30, 38, 35, 48, 52, 60, 66], tone: 'burgundy' }, { values: [18, 22, 30, 28, 36, 40, 47], tone: 'gold' }]} />
+          <LineChart on={b >= 2} series={[{ values: [30, 38, 35, 48, 52, 60, 66], tone: 'accent' }, { values: [18, 22, 30, 28, 36, 40, 47], tone: 'amber' }]} />
           <Rise show={b >= 3}>
-            <Legend items={[{ label: t('apps.demos.googleMerchant.freeClicks'), tone: 'burgundy' }, { label: t('apps.demos.googleMerchant.adClicks'), tone: 'gold' }]} />
+            <Legend items={[{ label: t('apps.demos.googleMerchant.freeClicks'), tone: 'accent' }, { label: t('apps.demos.googleMerchant.adClicks'), tone: 'amber' }]} />
           </Rise>
         </>
       )}

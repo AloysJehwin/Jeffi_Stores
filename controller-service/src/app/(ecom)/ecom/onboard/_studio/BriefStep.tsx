@@ -97,12 +97,12 @@ export default function BriefStep({
     <div>
       <div className="mb-5 flex items-center gap-1.5" aria-hidden>
         {QUESTIONS.map((x, n) => (
-          <span key={x.key} className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--org-sand-deep)]">
-            <span className={`block h-full origin-left rtl:origin-right bg-gradient-to-r rtl:bg-gradient-to-l from-[var(--org-burgundy)] to-[var(--org-gold)] transition-transform duration-500 ${n <= i ? 'scale-x-100' : 'scale-x-0'}`} />
+          <span key={x.key} className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--org-mist-deep)]">
+            <span className={`block h-full origin-left rtl:origin-right bg-gradient-to-r rtl:bg-gradient-to-l from-[var(--org-accent)] to-[var(--org-coral)] transition-transform duration-500 ${n <= i ? 'scale-x-100' : 'scale-x-0'}`} />
           </span>
         ))}
       </div>
-      <div className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">
+      <div className="text-xs font-semiboldst text-foreground-muted">
         {t('studio.brief.progress', { current: i + 1, total: QUESTIONS.length })}
         {q.optional && <span className="ms-2 normal-case tracking-normal font-normal">{t('studio.brief.optional')}</span>}
       </div>

@@ -60,11 +60,11 @@ function stepIndex(o: OwnerOrderView): number {
   return STEPS.length
 }
 
-const STATUS_TONE: Record<string, 'sage' | 'peach' | 'red' | 'muted'> = {
-  requested: 'peach',
-  registering: 'peach',
-  configuring: 'peach',
-  active: 'sage',
+const STATUS_TONE: Record<string, 'mint' | 'blush' | 'red' | 'muted'> = {
+  requested: 'blush',
+  registering: 'blush',
+  configuring: 'blush',
+  active: 'mint',
   failed: 'red',
   cancelled: 'muted',
   expired: 'red',
@@ -196,7 +196,7 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
             const shortRenewal = r?.status === 'due' && r.last_error === 'wallet balance too low'
             return (
               <Reveal as="li" key={o.id} delay={i * 0.07} y={12}>
-                <div data-list-card="" className="ecom-lift rounded-2xl max-md:rounded-xl border border-border-default bg-surface p-4 text-sm">
+                <div data-list-card="" className="ecom-lift rounded-2xl max-md:rounded-xl bg-surface p-4 text-sm">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="min-w-0 break-all font-mono text-base text-foreground"><Ltr>{o.domain}</Ltr></span>
                     <FadeSwap id={o.status}>
@@ -249,12 +249,12 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
                       </ul>
                       {!siteId && <p className="break-words text-xs text-foreground-muted">{t('domains.adminCert', { slug: tenantSlug })}</p>}
                       {!o.contact_verified && (
-                        <div className={`${noteCls} org-peach`}>
+                        <div className={`${noteCls} org-blush`}>
                           {t.rich('domains.confirmEmail', { email: o.contactEmail, b: chunks => <span className="break-all font-medium">{chunks}</span> })}
                         </div>
                       )}
                       {shortRenewal && (
-                        <div className={`${noteCls} org-peach flex flex-wrap items-center gap-3`}>
+                        <div className={`${noteCls} org-blush flex flex-wrap items-center gap-3`}>
                           <span className="min-w-0 grow basis-48">
                             {t('domains.renewalShort', { price: inr(r!.price_inr ?? 0), balance: inr(s.walletInr), days: String(s.renewCutoffDays), date: fmtDate(o.expires_at!, locale, zone) })}
                           </span>
@@ -316,7 +316,7 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
               initial={reduce ? false : { opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, ease: [0.2, 0.7, 0.2, 1] }}
-              className="space-y-5 max-md:space-y-4 rounded-2xl max-md:rounded-xl border border-[color:var(--org-gold)] bg-surface p-4 sm:p-5"
+              className="space-y-5 max-md:space-y-4 rounded-2xl max-md:rounded-xl border border-[color:var(--org-coral)] bg-surface p-4 sm:p-5"
             >
               <div>
                 <div className="font-mono text-lg text-foreground break-all"><Ltr>{picked.domain}</Ltr></div>
@@ -345,7 +345,7 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
                   </>
                 ) : (
                   // Wraps rather than truncates: the price is at the end of the label.
-                  <button onClick={buy} disabled={busy === 'buy'} className={`${primaryBtn} ecom-sheen max-w-full`}>
+                  <button onClick={buy} disabled={busy === 'buy'} className={`${primaryBtn} max-w-full`}>
                     <span className="min-w-0 [overflow-wrap:anywhere]">{busy === 'buy' ? t('domains.buying') : t('domains.buyDomain', { domain: picked.domain, price: inr(picked.priceInr) })}</span>
                   </button>
                 )}

@@ -52,7 +52,7 @@ export default function AddStoreClient({
         <Card title={t('addStore.approvedPay.title')}>
           <p className="text-sm text-foreground-secondary">{t('addStore.approvedPay.body')}</p>
           {tenant.razorpay_checkout_url
-            ? <a href={tenant.razorpay_checkout_url} className={`${primaryBtn} ecom-sheen mt-4`}>{t('addStore.completePayment')}</a>
+            ? <a href={tenant.razorpay_checkout_url} className={`${primaryBtn} mt-4`}>{t('addStore.completePayment')}</a>
             : <p className="mt-3 text-sm text-foreground-muted">{t('addStore.approvedPay.linkPending')}</p>}
         </Card>
       </Stepper>
@@ -63,7 +63,7 @@ export default function AddStoreClient({
       <Stepper {...track('live')}>
         <Card title={t('addStore.provisioning.title')}>
           <div className="flex items-start gap-2 text-sm text-foreground-secondary">
-            <span className="mt-0.5 w-4 h-4 shrink-0 border-2 border-[var(--org-burgundy)] border-t-transparent rounded-full animate-spin" />
+            <span className="mt-0.5 w-4 h-4 shrink-0 border-2 border-[var(--org-accent)] border-t-transparent rounded-full animate-spin" />
             <span className="min-w-0 break-words">{t(payments ? 'addStore.provisioning.paid' : 'addStore.provisioning.approved', { host: `${tenant.slug}.jeffistores.in` })}</span>
           </div>
         </Card>
@@ -89,7 +89,7 @@ export default function AddStoreClient({
         label={explainer.label}
         steps={explainer.steps.map(s => ({ ...s, body: bodies[s.id], more: more[s.id] }))}
       />
-      <Link href="/onboard?mode=add-store" className={`${primaryBtn} ecom-sheen mt-5 max-w-full`}>{t('addStore.setup.button')}</Link>
+      <Link href="/onboard?mode=add-store" className={`${primaryBtn} mt-5 max-w-full`}>{t('addStore.setup.button')}</Link>
     </Card>
   )
 }

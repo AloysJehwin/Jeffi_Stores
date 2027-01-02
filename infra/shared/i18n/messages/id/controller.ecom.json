@@ -645,6 +645,14 @@
       "offerAbroad": "Diskon (5%)"
     },
     "home": {
+      "offers": {
+        "server": "Sesuai ukuran toko Anda",
+        "domain": "Toko Anda dengan nama sendiri",
+        "documents": "Faktur, penawaran, dan label",
+        "messages": "Semua dari satu saldo",
+        "showcase": "Situs web untuk bisnis Anda",
+        "store": "Pembayaran, pengiriman, dan pajak sudah termasuk"
+      },
       "v4": {
         "answer": {
           "more": "Jawaban lainnya",
@@ -839,6 +847,8 @@
     "noAccountYet": "Tidak ada akun untuk <b>{email}</b>. Buat akun untuk melanjutkan."
   },
   "claim": {
+    "expiredHint": "Mintalah tautan baru kepada kami.",
+    "invalidHint": "Pastikan Anda membuka tautan secara lengkap.",
     "title": "Klaim situs Anda",
     "failedTitle": "Kami tidak dapat mengklaim situs ini",
     "tryAgain": "Terjadi kesalahan. Silakan coba lagi sebentar lagi.",
@@ -3344,7 +3354,6 @@
       }
     },
     "store": {
-      "yourStore": "Toko Anda",
       "storeName": "Nama toko",
       "subdomain": "Subdomain",
       "reserved": "Subdomain ruang kerja Anda — sudah dipesan untuk toko Anda.",
@@ -8743,6 +8752,7 @@
     "emptyPayoutsBody": "Pencairan dana yang dicatat oleh Jeffi akan muncul di sini."
   },
   "notFound": {
+    "inside": "Halaman ini sudah dipindahkan atau tidak pernah ada. Menu tetap berfungsi.",
     "title": "Halaman tidak ditemukan",
     "body": "Halaman ini telah dipindahkan atau tidak pernah ada. Berikut beberapa halaman yang bisa Anda kunjungi.",
     "home": "Buka halaman beranda"

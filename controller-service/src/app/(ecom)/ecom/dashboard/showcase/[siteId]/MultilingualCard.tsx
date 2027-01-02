@@ -112,7 +112,7 @@ export default function MultilingualCard({
         <p className="min-w-[min(100%,16rem)] flex-1 text-sm text-foreground">{note}</p>
         {s.lineStatus === 'awaiting_payment' && s.checkoutUrl && (
           // Secondary: the page's one main button is its payment step.
-          <a href={s.checkoutUrl} className="inline-flex max-w-full items-center justify-center rounded-full border border-border-default px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-secondary max-md:min-h-control max-md:py-1.5">
+          <a href={s.checkoutUrl} className="inline-flex max-w-full items-center justify-center rounded-full bg-surface-elevated px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-secondary max-md:min-h-control max-md:py-1.5">
             {t('approve')}
           </a>
         )}
@@ -120,7 +120,7 @@ export default function MultilingualCard({
         {locked ? (
           lead && (
             // The page's own payment step: a plain anchor, so the browser scrolls and moves focus there.
-            <a href={lead.href} className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border-default px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-secondary max-md:min-h-control max-md:py-1.5">
+            <a href={lead.href} className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-surface-elevated px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-secondary max-md:min-h-control max-md:py-1.5">
               <span className="min-w-0 break-words">{lead.label}</span> <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden />
             </a>
           )

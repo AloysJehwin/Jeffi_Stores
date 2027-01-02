@@ -11,11 +11,11 @@ import { CountUp, Stagger } from '../../_ui/motion'
 type T = ReturnType<typeof useTranslations>
 
 export const STATUS_PILL: Record<string, string> = {
-  captured: 'org-sage org-sage-text',
-  settled: 'org-sage org-sage-text',
-  split: 'org-gold-soft org-brown',
-  refunded: 'org-rose text-[var(--org-burgundy-deep)]',
-  failed: 'org-rose text-[var(--org-burgundy-deep)]',
+  captured: 'org-mint org-mint-text',
+  settled: 'org-mint org-mint-text',
+  split: 'org-amber-soft org-ink-soft',
+  refunded: 'org-blush text-[var(--org-accent-deep)]',
+  failed: 'org-blush text-[var(--org-accent-deep)]',
 }
 
 /** An amount that is always in rupees, unsigned: Jeffi's charges and the settlement and payouts of its Indian payment route. */

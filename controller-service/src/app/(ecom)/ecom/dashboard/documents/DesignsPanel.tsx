@@ -123,8 +123,8 @@ export default function DesignsPanel({ seller, prices }: { seller: Seller | null
   if (designs === null) {
     return (
       <div className="grid gap-6 max-md:gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{Array.from({ length: 6 }, (_, i) => <div key={i} className="aspect-[3/4] animate-pulse rounded-xl org-sand" />)}</div>
-        <div className="h-[640px] animate-pulse rounded-2xl max-md:rounded-xl org-sand" />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{Array.from({ length: 6 }, (_, i) => <div key={i} className="aspect-[3/4] animate-pulse rounded-xl org-mist" />)}</div>
+        <div className="h-[640px] animate-pulse rounded-2xl max-md:rounded-xl org-mist" />
       </div>
     )
   }
@@ -141,7 +141,7 @@ export default function DesignsPanel({ seller, prices }: { seller: Seller | null
                   <div className="relative aspect-[3/4] overflow-hidden bg-white">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={`${API}${d.thumbnail_url}`} alt="" loading="lazy" className="h-full w-full object-cover object-top" />
-                    <PlayButton className="absolute start-1.5 top-1.5 bg-surface-elevated shadow-sm" onClick={() => setPlay({ kind: 'document', design: d.key, name: d.name })} />
+                    <PlayButton className="absolute start-1.5 top-1.5 bg-surface-elevated" onClick={() => setPlay({ kind: 'document', design: d.key, name: d.name })} />
                   </div>
                   <div className="px-2.5 py-2">
                     <div className="text-xs font-semibold text-foreground [overflow-wrap:anywhere]">{d.name}{saved?.design === d.key && <span className="ms-1.5 text-[10px] font-medium text-foreground-muted">{t('documents.designs.current')}</span>}</div>
@@ -164,7 +164,7 @@ export default function DesignsPanel({ seller, prices }: { seller: Seller | null
                     aria-pressed={shownAccent.toLowerCase() === c}
                     className={`h-9 max-md:h-control w-9 max-md:w-control rounded-full border border-border-default ${focusRing} ${shownAccent.toLowerCase() === c ? 'ring-2 ring-offset-2 ring-foreground' : ''}`} style={{ background: c }} />
                 ))}
-                <label className="relative h-9 w-9 max-md:h-control max-md:w-control cursor-pointer overflow-hidden rounded-full border border-border-default focus-within:ring-2 focus-within:ring-[var(--org-terracotta)] focus-within:ring-offset-2" style={{ background: shownAccent }} title={t('documents.designs.customColour')}>
+                <label className="relative h-9 w-9 max-md:h-control max-md:w-control cursor-pointer overflow-hidden rounded-full border border-border-default focus-within:ring-2 focus-within:ring-[var(--org-accent)] focus-within:ring-offset-2" style={{ background: shownAccent }} title={t('documents.designs.customColour')}>
                   <input type="color" value={shownAccent} onChange={e => { setAccent(e.target.value); setHex(e.target.value) }} className="absolute inset-0 cursor-pointer opacity-0" />
                 </label>
                 <input value={hex || shownAccent} onChange={e => { setHex(e.target.value); if (HEX.test(e.target.value)) setAccent(e.target.value.toLowerCase()) }}
@@ -201,7 +201,7 @@ export default function DesignsPanel({ seller, prices }: { seller: Seller | null
                     : <span className="text-[11px] text-foreground-muted">{t('documents.designs.noLogo')}</span>}
                 </div>
                 <input ref={file} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden onChange={e => uploadLogo(e.target.files?.[0] ?? null)} />
-                <button type="button" disabled={busy === 'logo'} onClick={() => file.current?.click()} className={`ecom-focus inline-flex min-h-11 max-md:min-h-control max-w-full items-center gap-1.5 rounded-full border border-border-default px-4 text-xs font-semibold ecom-hover ${disabledBtn}`}>
+                <button type="button" disabled={busy === 'logo'} onClick={() => file.current?.click()} className={`ecom-focus inline-flex min-h-11 max-md:min-h-control max-w-full items-center gap-1.5 rounded-full bg-surface-elevated px-4 text-xs font-semibold ecom-hover ${disabledBtn}`}>
                   {busy === 'logo' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ImagePlus className="w-3.5 h-3.5" />} {saved?.has_logo ? t('documents.designs.replace') : t('documents.designs.upload')}
                 </button>
                 {saved?.has_logo && <button type="button" aria-label={t('documents.designs.removeLogo')} onClick={() => uploadLogo(null)} className="inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground-muted ecom-hover ecom-focus hover:text-foreground"><Trash2 className="w-4 h-4" /></button>}
@@ -219,7 +219,7 @@ export default function DesignsPanel({ seller, prices }: { seller: Seller | null
           </button>
         </div>
 
-        <details className="group rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated">
+        <details className="group rounded-2xl max-md:rounded-xl bg-surface-elevated">
           <summary className="flex min-h-11 cursor-pointer select-none flex-wrap items-center gap-2 px-5 py-3 text-sm font-semibold text-foreground-secondary">
             <Terminal className="w-4 h-4" /> {t('documents.designs.renderApi')}
             <span className="ms-auto text-[11px] font-normal text-foreground-muted group-open:hidden">{t('documents.designs.showCurl')}</span>
@@ -227,7 +227,7 @@ export default function DesignsPanel({ seller, prices }: { seller: Seller | null
           <div className="space-y-2 px-5 pb-5">
             <div className="relative">
               <pre dir="ltr" className="org-band overflow-x-auto rounded-xl p-3 pe-14 rtl:ps-14 text-[11.5px] leading-relaxed"><code>{curl}</code></pre>
-              <CopyButton iconOnly value={curl} label={t('documents.designs.copyCurl')} copiedLabel={t('apiKeys.copied')} className="absolute end-1 top-1 text-[var(--org-band-text)]" />
+              <CopyButton iconOnly value={curl} label={t('documents.designs.copyCurl')} copiedLabel={t('apiKeys.copied')} className="absolute end-1 top-1 text-foreground" />
             </div>
             <p className="text-xs text-foreground-muted">{t.rich('documents.designs.apiHint', { code: chunks => <code className="[overflow-wrap:anywhere]">{chunks}</code> })}</p>
           </div>
@@ -236,7 +236,7 @@ export default function DesignsPanel({ seller, prices }: { seller: Seller | null
 
       <div className="min-w-0 space-y-3 lg:sticky lg:top-6 lg:self-start">
         <Segmented ariaLabel={t('documents.designs.typeAria')} size="sm" wrap="rows" value={type} onChange={setType} options={DOCUMENT_TYPES.map(k => ({ value: k, label: t(`documents.types.${k}`) }))} />
-        <div className="max-h-[80vh] overflow-y-auto rounded-2xl max-md:rounded-xl border border-border-default org-sand p-3">
+        <div className="max-h-[80vh] overflow-y-auto rounded-2xl max-md:rounded-xl org-mist p-3">
           <PdfPreview url={previewUrl} />
         </div>
         <p className="text-xs text-foreground-muted">{t('documents.designs.sampleNote')}</p>
