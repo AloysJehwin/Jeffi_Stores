@@ -300,6 +300,8 @@ async function sessions() {
   const { sid } = await createSession({ principalType: 'owner', principalId: id(204), ttlSeconds: ttl, scopes: [] })
   const cookie = { name: 'owner_sid', value: sid, domain: 'ecom.localhost', path: '/', expires: Math.floor(Date.now() / 1000) + ttl, httpOnly: true, secure: false, sameSite: 'Lax' }
   fs.writeFileSync(path.join(path.dirname(storageStatePath('admin')), 'portal-state.json'), J({ cookies: [cookie], origins: [] }))
+  const one = await createSession({ principalType: 'owner', principalId: id(201), ttlSeconds: ttl, scopes: [] })
+  fs.writeFileSync(path.join(path.dirname(storageStatePath('admin')), 'portal-one-state.json'), J({ cookies: [{ ...cookie, value: one.sid }], origins: [] }))
   const { POLICY_VERSION } = await import('@/lib/legals/policies')
   await pool.query('UPDATE users SET policies_accepted_version = $1, policies_accepted_at = now() WHERE id = $2', [POLICY_VERSION, id(31)])
   const shopper = await createSession({ principalType: 'customer', principalId: id(31), ttlSeconds: ttl, scopes: [] })

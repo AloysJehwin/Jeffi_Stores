@@ -111,7 +111,9 @@ jobs:
           # A redirect names the host without its port, as on live: port 80 leads to the app too.
           sudo iptables -t nat -A OUTPUT -d 127.0.0.1 -p tcp --dport 80 -j REDIRECT --to-ports ${{ matrix.port }}
           sudo ip6tables -t nat -A OUTPUT -d ::1 -p tcp --dport 80 -j REDIRECT --to-ports ${{ matrix.port }} || true
-          if [ "${{ matrix.app }}" = showcase ]; then
+          if [ "${{ matrix.walks }}" = portal ]; then
+            ECOM_STEPS=plan,store,site,business,gst,warehouse,bank,branding,review node infra/tests/phone-pictures/shoot-ecom.mjs | tee shots.log
+          elif [ "${{ matrix.app }}" = showcase ]; then
             node infra/tests/phone-pictures/shoot-showcase.mjs ${{ matrix.port }} | tee shots.log
           else
             node infra/tests/phone-pictures/shoot.mjs ${{ matrix.walks }} | tee shots.log
