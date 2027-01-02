@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Menu, X, LogOut } from 'lucide-react'
+import { ChevronDown, Menu, X, LogOut } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import PreferredLanguageField from '@/components/i18n/PreferredLanguageField'
@@ -56,6 +56,7 @@ export function ConsoleOwner({ owner, language = false }: { owner: { email: stri
 export default function ConsoleFrame({
   rail,
   title,
+  opener,
   trailing = <span className="w-9" />,
   topBarExtra,
   calm = false,
@@ -64,6 +65,8 @@ export default function ConsoleFrame({
 }: {
   rail: (close: () => void, drawer?: boolean) => ReactNode
   title: ReactNode
+  /** Under the site's own bar (`underBar`): what opens the rail, said in words, since that bar has the menu button. */
+  opener?: string
   trailing?: ReactNode
   /** Rendered inside the mobile top bar, e.g. an absolutely positioned progress strip. */
   topBarExtra?: ReactNode
@@ -92,10 +95,19 @@ export default function ConsoleFrame({
 
       {/* Mobile top bar + drawer */}
       <div className="lg:hidden sticky top-0 z-30 flex items-center justify-between gap-2 h-14 px-4 bg-surface">
-        <button onClick={() => setOpen(true)} className="shrink-0 p-3 -ms-3 rounded-full ecom-hover" aria-label={t('console.openMenu')} aria-expanded={open}>
-          <Menu className="w-5 h-5" />
-        </button>
-        <span className="min-w-0 flex-1 truncate text-center font-display font-black text-foreground" title={typeof title === 'string' ? title : undefined}>{title}</span>
+        {opener ? (
+          <button onClick={() => setOpen(true)} aria-expanded={open} className="ecom-focus -ms-2 inline-flex min-h-11 max-md:min-h-control min-w-0 items-center gap-1.5 rounded-full px-2 text-base text-foreground ecom-hover">
+            <span className="min-w-0 truncate">{opener}</span>
+            <ChevronDown className="h-4 w-4 shrink-0 text-foreground-muted" aria-hidden />
+          </button>
+        ) : (
+          <>
+            <button onClick={() => setOpen(true)} className="shrink-0 p-3 -ms-3 rounded-full ecom-hover" aria-label={t('console.openMenu')} aria-expanded={open}>
+              <Menu className="w-5 h-5" />
+            </button>
+            <span className="min-w-0 flex-1 truncate text-center font-display font-black text-foreground" title={typeof title === 'string' ? title : undefined}>{title}</span>
+          </>
+        )}
         <span className="flex shrink-0 justify-end">{trailing}</span>
         {topBarExtra}
       </div>

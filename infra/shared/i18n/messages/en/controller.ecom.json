@@ -847,6 +847,8 @@
     "noAccountYet": "No account found for <b>{email}</b>. Create one to continue."
   },
   "claim": {
+    "expiredHint": "Ask us for a new one.",
+    "invalidHint": "Check that you opened the whole link.",
     "title": "Claim your site",
     "failedTitle": "We couldn't claim this site",
     "tryAgain": "Something went wrong. Please try again in a moment.",
@@ -3352,7 +3354,6 @@
       }
     },
     "store": {
-      "yourStore": "Your store",
       "storeName": "Store name",
       "subdomain": "Subdomain",
       "reserved": "Your workspace's subdomain — already reserved for your store.",
@@ -8751,6 +8752,7 @@
     "emptyPayoutsBody": "Payouts recorded by Jeffi will appear here."
   },
   "notFound": {
+    "inside": "This page has moved or never existed. The menu still works.",
     "title": "Page not found",
     "body": "This page has moved or never existed. These are good places to start.",
     "home": "Go to the home page"

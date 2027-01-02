@@ -32,9 +32,9 @@ export function Card({ title, action, children, className = '', lift = false }: 
 
 export function Row({ label, value, mono = false }: { label: string; value: ReactNode; mono?: boolean }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-sm">
-      <span className="min-w-0 break-words text-foreground-secondary">{label}</span>
-      <span className={`ms-auto min-w-0 max-w-full break-words text-foreground text-end ${mono ? 'font-mono text-xs' : 'font-medium'}`}>{value}</span>
+    <div className="flex items-baseline justify-between gap-x-4 text-sm">
+      <span className="max-w-[45%] shrink-0 break-words text-foreground-secondary">{label}</span>
+      <span className={`min-w-0 text-foreground text-end [overflow-wrap:anywhere] ${mono ? 'font-mono text-xs' : 'font-medium'}`}>{value}</span>
     </div>
   )
 }

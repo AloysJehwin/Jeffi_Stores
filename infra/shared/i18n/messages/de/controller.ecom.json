@@ -847,6 +847,8 @@
     "noAccountYet": "Für <b>{email}</b> wurde kein Konto gefunden. Erstellen Sie eines, um fortzufahren."
   },
   "claim": {
+    "expiredHint": "Fordern Sie bei uns einen neuen an.",
+    "invalidHint": "Prüfen Sie, ob Sie den vollständigen Link geöffnet haben.",
     "title": "Website übernehmen",
     "failedTitle": "Wir konnten diese Website nicht übernehmen",
     "tryAgain": "Etwas ist schiefgelaufen. Bitte versuchen Sie es gleich noch einmal.",
@@ -3352,7 +3354,6 @@
       }
     },
     "store": {
-      "yourStore": "Ihr Shop",
       "storeName": "Shopname",
       "subdomain": "Subdomain",
       "reserved": "Die Subdomain Ihres Workspace – bereits für Ihren Shop reserviert.",
@@ -8751,6 +8752,7 @@
     "emptyPayoutsBody": "Von Jeffi erfasste Auszahlungen werden hier angezeigt."
   },
   "notFound": {
+    "inside": "Diese Seite wurde verschoben oder gab es nie. Das Menü funktioniert weiterhin.",
     "title": "Seite nicht gefunden",
     "body": "Diese Seite wurde verschoben oder hat nie existiert. Hier finden Sie gute Ausgangspunkte.",
     "home": "Zur Startseite"

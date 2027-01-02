@@ -1228,7 +1228,7 @@ export default function OnboardWizard({
           {key === 'warehouse' && !abroad && (
             <Card>
               <div className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+                <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 xl:grid-cols-5">
                   <div>
                     <label htmlFor="wh-pincode" className={lbl}>{t('onboard.wizard.warehouse.originPincode')}</label>
                     <input

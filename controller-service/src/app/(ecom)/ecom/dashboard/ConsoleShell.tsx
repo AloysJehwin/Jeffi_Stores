@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useState, useRef } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -72,9 +72,15 @@ function RailNav({ groups, isActive, folded, onToggle, close, drawer }: {
   const reduce = useReducedMotion()
   const id = useId()
   let n = 0
+  // A short window cuts the list: the entry you are at comes into view.
+  const nav = useRef<HTMLElement>(null)
+  const current = groups.flatMap(g => g.items).find(isActive)?.href
+  useEffect(() => {
+    nav.current?.querySelector('[aria-current]')?.scrollIntoView?.({ block: 'nearest' })
+  }, [current])
 
   return (
-    <motion.nav layoutScroll className="-mx-1 min-h-[10rem] flex-1 space-y-4 overflow-y-auto overflow-x-hidden px-1 py-1">
+    <motion.nav ref={nav} layoutScroll className="-mx-1 min-h-[10rem] flex-1 space-y-4 overflow-y-auto overflow-x-hidden px-1 py-1">
       {groups.map((g, gi) => {
         const shut = !!g.title && folded.includes(g.title)
         const listId = `${id}-${gi}`
@@ -115,7 +121,7 @@ function RailNav({ groups, isActive, folded, onToggle, close, drawer }: {
                         href={item.href}
                         onClick={close}
                         aria-current={active ? 'page' : undefined}
-                        className={`ecom-focus flex items-center rounded-xl px-3 py-1.5 max-md:min-h-control max-lg:min-h-11 transition-colors ${
+                        className={`ecom-focus flex scroll-my-9 items-center rounded-xl px-3 py-1.5 max-md:min-h-control max-lg:min-h-11 transition-colors ${
                           active ? 'text-lg leading-snug text-foreground' : 'text-[15px] text-foreground-muted ecom-hover hover:text-foreground'
                         }`}
                       >

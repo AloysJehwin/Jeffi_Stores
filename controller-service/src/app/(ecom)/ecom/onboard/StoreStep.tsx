@@ -134,7 +134,7 @@ export default function StoreStep({
         </Rise>
       )}
       <Rise i={0}>
-        <Card title={t('onboard.store.yourStore')}>
+        <Card title={t('showcase.details')}>
           <div className="space-y-5">
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
               <div>
