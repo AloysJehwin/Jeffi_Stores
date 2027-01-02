@@ -4,6 +4,7 @@ import { hasScope } from '@/lib/auth/scopes'
 import { queryOne } from '@/lib/shared/db'
 import { resolveDelhiveryToken } from '@/lib/integrations/resolve'
 import { adminApi } from '@/lib/i18n/api-text'
+import { storeDisposition } from '@/lib/documents/file-name'
 
 const ALLOWED_DOC_TYPES = ['SIGNATURE_URL', 'RVP_QC_IMAGE', 'EPOD', 'SELLER_RETURN_IMAGE'] as const
 type DocType = (typeof ALLOWED_DOC_TYPES)[number]
@@ -47,14 +48,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const contentType = res.headers.get('content-type') || 'application/octet-stream'
     const buffer = await res.arrayBuffer()
 
-    const safeOrderNum = (order.order_number || id.slice(0, 8)).replace(/[^a-zA-Z0-9-]/g, '-')
     const ext = contentType.includes('pdf') ? 'pdf' : contentType.includes('image') ? 'jpg' : 'bin'
-    const filename = `${docType.toLowerCase()}-${safeOrderNum}.${ext}`
 
     return new NextResponse(buffer, {
       headers: {
         'Content-Type': contentType,
-        'Content-Disposition': `attachment; filename="${filename}"`,
+        'Content-Disposition': await storeDisposition('order_documents', { title: docType, number: order.order_number || id.slice(0, 8) }, { ext }),
         'Content-Length': String(buffer.byteLength),
       },
     })

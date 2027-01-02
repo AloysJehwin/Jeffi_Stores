@@ -50,6 +50,7 @@ import { resnapshotPoReceiveSession } from './receive-actions'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import Ltr from '@/components/ui/Ltr'
 import POShipments from './POShipments'
+import { fileNameFrom } from '@jeffi/api-contracts'
 
 type T = ReturnType<typeof useTranslations>
 
@@ -369,7 +370,7 @@ export default function PurchaseOrdersTab({ initialPO, onOneOpen }: { initialPO?
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = `serial-labels-${new Date().toISOString().slice(0, 10)}.pdf`
+      a.download = fileNameFrom(res, 'serial-labels.pdf')
       a.click()
       URL.revokeObjectURL(url)
     } catch (e: any) {

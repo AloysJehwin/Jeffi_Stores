@@ -1,5 +1,7 @@
 'use client'
 
+import { fileNameFrom } from '@jeffi/api-contracts'
+
 // Uploads (multipart) and file downloads for the marketplace consoles.
 
 const HEADERS = { 'x-requested-with': 'fetch' }
@@ -23,7 +25,7 @@ export async function download(url: string, init: { method?: string; body?: Body
     return { ok: false, error: j.error || init.failed || 'Request failed' }
   }
   const blob = await r.blob()
-  const name = /filename="([^"]+)"/.exec(r.headers.get('content-disposition') ?? '')?.[1] ?? 'download'
+  const name = fileNameFrom(r, 'download')
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
   a.download = name

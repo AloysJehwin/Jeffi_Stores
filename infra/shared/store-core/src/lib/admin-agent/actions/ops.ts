@@ -1,5 +1,6 @@
 import { callInternalApi, internalFetch } from './shared'
 import type { AgentAction, ActionResult } from './shared'
+import { storeFileName } from '@/lib/documents/file-name'
 
 export async function createPickupRequest(action: AgentAction, cookieHeader: string): Promise<ActionResult> {
   const { orderIds, pickupDate, orderCount } = action.payload as {
@@ -119,7 +120,7 @@ export async function exportGstr1(action: AgentAction, cookieHeader: string): Pr
         month,
         format: 'csv',
         rowCount,
-        filename: `GSTR1_${from}_to_${to}.csv`,
+        filename: await storeFileName('list', { title: 'GSTR1', number: `${from}_to_${to}` }, 'csv'),
         contentType: 'text/csv',
         contentBase64: Buffer.from(csv, 'utf8').toString('base64'),
         sizeBytes: Buffer.byteLength(csv, 'utf8'),

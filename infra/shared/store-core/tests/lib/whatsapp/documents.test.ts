@@ -91,7 +91,8 @@ describe('sendChatDocument', () => {
     m.buildOrderDocuments.mockResolvedValue({ pdf: new Uint8Array([1, 2, 3]) })
     await sendChatDocument({ session: session(), admin, agent }, { doc: 'packing_slip', id: OID })
     expect(m.buildOrderDocuments).toHaveBeenCalledWith(expect.objectContaining({ orderIds: [OID], docs: ['packing_slip'], admin }))
-    expect(m.storeChatFile).toHaveBeenCalledWith(expect.anything(), 'a1', expect.objectContaining({ name: 'Packing-slip-1001.pdf', mime: 'application/pdf' }))
+    expect(m.storeChatFile).toHaveBeenCalledWith(expect.anything(), 'a1', expect.objectContaining({ mime: 'application/pdf' }))
+    expect(m.storeChatFile.mock.calls.at(-1)![2].name).toMatch(/^Packing-slip_1001_[\d-]{10}\.pdf$/)
     expect(m.postMessage).toHaveBeenCalledWith(expect.objectContaining({ entityType: 'order', entityId: OID, attachments: [expect.objectContaining({ driveFileId: 'f1' })] }))
   })
 
@@ -111,7 +112,7 @@ describe('sendChatDocument', () => {
     m.queryOne.mockResolvedValue({ order_number: '1001', irn_status: 'generated' })
     m.loadDocument.mockResolvedValue({ bytes: Buffer.from('x'), number: 'INV-1', amount: 500 })
     await sendChatDocument({ session: session(), admin, agent }, { doc: 'einvoice', id: OID })
-    expect(m.storeChatFile).toHaveBeenCalledWith(expect.anything(), 'a1', expect.objectContaining({ name: 'E-Invoice-INV-1.pdf' }))
+    expect(m.storeChatFile.mock.calls.at(-1)![2].name).toMatch(/^E-Invoice_INV-1_[\d-]{10}\.pdf$/)
   })
 
   it('a purchase order goes only to its own supplier, rendered by document-service', async () => {

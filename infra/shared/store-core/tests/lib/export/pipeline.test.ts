@@ -144,7 +144,7 @@ describe('runExport', () => {
   it('streams CSV with a header block, neutralised cells and a totals row', async () => {
     const out = await runExport(def, admin, { options: opts() })
     expect(out.contentType).toContain('text/csv')
-    expect(out.filename).toMatch(/^test\.sales-\d{4}-\d{2}-\d{2}\.csv$/)
+    expect(out.filename).toMatch(/^Test\.sales_\d{4}-\d{2}-\d{2}\.csv$/)
     const text = (await bytes(out.body)).toString('utf8')
     expect(text.startsWith('﻿Store,Test Store (Test Traders)\r\n')).toBe(true)
     expect(text).toContain('GSTIN,22AAAAA0000A1Z5')
@@ -299,7 +299,7 @@ describe('runExport', () => {
     ]
     const out = await runExport(INSIGHTS_EXPORT, admin, { options: { ...opts(), columns: s.defaults.columns }, context: { query, rows: days } })
     const text = (await bytes(out.body)).toString('utf8')
-    expect(out.filename).toBe('returns-2026-01-05_2026-01-18.csv')
+    expect(out.filename).toMatch(/^Returns-2026-01-05_2026-01-18_[\d-]{10}\.csv$/)
     expect(text).toContain('Filters,View: Refunds')
     expect(text).toContain('Date,Requested,Approved,Total\r\n2026-01-05,2,1,3\r\n2026-01-06,3,0,3\r\nTotal,5,1,6')
     expect(text).not.toContain('2026-01-07')
@@ -497,9 +497,9 @@ describe('a store outside India', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-12-24T20:00:00Z'))
     try {
-      expect((await runExport(def, admin, { options: opts() })).filename).toBe('test.sales-2026-12-25.csv')
+      expect((await runExport(def, admin, { options: opts() })).filename).toBe('Test.sales_2026-12-25.csv')
       store.region = GERMANY
-      expect((await runExport(def, admin, { options: opts() })).filename).toBe('test.sales-2026-12-24.csv')
+      expect((await runExport(def, admin, { options: opts() })).filename).toBe('Test.sales_2026-12-24.csv')
     } finally {
       vi.useRealTimers()
     }

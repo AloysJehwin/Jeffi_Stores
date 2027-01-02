@@ -30,6 +30,7 @@ import {
 import { useExportRowsSnapshot } from './export-rows'
 import { useShownColumnKeys } from '@/components/admin/kit/own-columns'
 import SheetsExport from './SheetsExport'
+import { fileNameFrom } from '@jeffi/api-contracts'
 
 export interface ExportDialogProps {
   open: boolean
@@ -63,11 +64,6 @@ function Section({ title, hint, open, onToggle, children }: { title: string; hin
       {open && <div className="border-t border-border-default p-3">{children}</div>}
     </section>
   )
-}
-
-function filenameOf(res: Response, fallback: string) {
-  const cd = res.headers.get('Content-Disposition') ?? ''
-  return /filename="([^"]+)"/.exec(cd)?.[1] ?? fallback
 }
 
 /** The standard export dialog: defaults preselected so one click exports, every choice adjustable. */
@@ -210,7 +206,7 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = filenameOf(res, `${exportKey}.${opts.format}`)
+      a.download = fileNameFrom(res, `${exportKey}.${opts.format}`)
       document.body.appendChild(a)
       a.click()
       a.remove()

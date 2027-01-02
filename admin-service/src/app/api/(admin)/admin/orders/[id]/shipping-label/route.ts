@@ -8,6 +8,7 @@ import { buildLabelPDF, type LabelItem } from '@/lib/documents/shipping-label-pd
 import { providerForOrder } from '@/lib/shipping/providers'
 import { delhiveryLabelPackage } from '@/lib/shipping/providers/delhivery'
 import { adminApi } from '@/lib/i18n/api-text'
+import { storeDisposition } from '@/lib/documents/file-name'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -25,7 +26,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
     const order = await queryOne<any>(
-      `SELECT o.order_number, o.awb_number, o.total_amount, o.shipping_provider,
+      `SELECT o.order_number, o.customer_name, o.awb_number, o.total_amount, o.shipping_provider,
               sa.full_name, sa.address_line1, sa.address_line2, sa.landmark,
               sa.city, sa.state, sa.postal_code
        FROM orders o
@@ -52,7 +53,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const pdfSize = request.nextUrl.searchParams.get('size') === '4R' ? '4R' : 'A4'
     const print = request.nextUrl.searchParams.get('print') === '1'
     const inline = request.nextUrl.searchParams.get('inline') === '1'
-    const safeOrderNum = (order.order_number || id.slice(0, 8)).replace(/[^a-zA-Z0-9-]/g, '-')
+    const disposition = () => storeDisposition('shipping_label', { number: order.order_number || id.slice(0, 8), party: order.customer_name }, { inline })
 
     const provider = providerForOrder(order)
     // Shiprocket renders its own label (size is an account setting): send the browser to it.
@@ -60,7 +61,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       const lbl = await provider.printLabels([order.awb_number], pdfSize === '4R' ? '4x6' : 'a4')
       if (!lbl.ok) return NextResponse.json({ error: lbl.error }, { status: lbl.status ?? 502 })
       if (lbl.kind === 'url') return NextResponse.redirect(lbl.url)
-      return new NextResponse(lbl.pdf, { headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename="shipping-label-${safeOrderNum}.pdf"` } })
+      return new NextResponse(lbl.pdf, { headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': await disposition() } })
     }
 
     if (pdfSize === '4R') {
@@ -82,9 +83,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       return new NextResponse(buffer as unknown as BodyInit, {
         headers: {
           'Content-Type': 'application/pdf',
-          'Content-Disposition': inline
-            ? `inline; filename="shipping-label-${safeOrderNum}.pdf"`
-            : `attachment; filename="shipping-label-${safeOrderNum}.pdf"`,
+          'Content-Disposition': await disposition(),
           'Content-Length': String(buffer.byteLength),
         },
       })
@@ -107,9 +106,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return new NextResponse(buffer, {
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': inline
-          ? `inline; filename="shipping-label-${safeOrderNum}.pdf"`
-          : `attachment; filename="shipping-label-${safeOrderNum}.pdf"`,
+        'Content-Disposition': await disposition(),
         'Content-Length': String(buffer.byteLength),
       },
     })

@@ -119,7 +119,7 @@ describe('POST /api/admin/shelving/labels', () => {
     const res = await POST(makeRequest({ location_ids: ['loc-1'] }))
     expect(res.status).toBe(200)
     expect(res.headers.get('content-type')).toBe('application/pdf')
-    expect(res.headers.get('content-disposition')).toMatch(/shelf-labels/)
+    expect(res.headers.get('content-disposition')).toMatch(/Shelf-labels_/)
     expect(mockGeneratePDF).toHaveBeenCalledWith([{ displayCode: 'A-01-01', warehouseName: 'Main WH' }], 1)
   })
 

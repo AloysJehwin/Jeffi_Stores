@@ -8,6 +8,7 @@ import { generateBatchLabelPDF, generateSerialLabelPDF, type LabelBatch, type La
 import { scanQuery } from '@/lib/documents/label-content'
 import { adminApi } from '@/lib/i18n/api-text'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { storeDisposition } from '@/lib/documents/file-name'
 
 function buildQrUrl(host: string, productId: string, variantId?: string | null): string {
   const proto = process.env.NODE_ENV === 'production' ? 'https' : 'http'
@@ -78,7 +79,7 @@ export async function POST(request: NextRequest) {
         codes,
       }))
       const pdf = await generateSerialLabelPDF(serials, copies, sheet, size)
-      return pdfResponse(pdf, `serial-labels-${serials.length}.pdf`)
+      return pdfResponse(pdf, 'Serial-labels')
     }
 
     // ── Batch mode ──
@@ -134,7 +135,7 @@ export async function POST(request: NextRequest) {
         for (let i = 0; i < n; i++) batches.push(one)
       }
       const pdf = await generateBatchLabelPDF(batches, copies, sheet, size)
-      return pdfResponse(pdf, `batch-labels-${batches.length}.pdf`)
+      return pdfResponse(pdf, 'Batch-labels')
     }
 
     return NextResponse.json({ error: 'Provide batch_ids, batches, serial_ids, or serial_numbers' }, { status: 400 })
@@ -143,11 +144,11 @@ export async function POST(request: NextRequest) {
   }
 }
 
-function pdfResponse(pdf: Buffer, filename: string) {
+async function pdfResponse(pdf: Buffer, title: string) {
   return new NextResponse(new Uint8Array(pdf), {
     headers: {
       'Content-Type': 'application/pdf',
-      'Content-Disposition': `attachment; filename="${filename}"`,
+      'Content-Disposition': await storeDisposition('item_labels', { title }),
     },
   })
 }

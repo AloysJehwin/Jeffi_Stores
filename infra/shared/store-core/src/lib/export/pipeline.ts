@@ -1,5 +1,4 @@
 import 'server-only'
-import { zonedToday } from '@jeffi/i18n'
 import type { AdminJWTPayload } from '@/lib/auth/jwt'
 import { resolveTenant, runWithTenantContext } from '@/lib/tenancy/tenant-context'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
@@ -21,7 +20,7 @@ import {
   SCOPE_LABELS,
   defaultOptions,
   describeFilterValues,
-  exportFilename,
+  FORMAT_EXT,
   ownValues,
   sanitizeOptions,
   storedOptions,
@@ -32,6 +31,7 @@ import {
   type ExportSchema,
   type ExportScope,
 } from './types'
+import { storeFileName } from '@/lib/documents/file-name'
 
 // One pipeline for every export: validate the request against the definition, build the run
 // context, ask the definition for its sections, cap and tenant-bind the row streams, load the
@@ -316,5 +316,5 @@ export async function runExport(def: ExportDefinition, admin: AdminJWTPayload, b
   })
 
   const name = def.filename ? def.filename(ctx) : def.key
-  return { body: out, contentType: render.contentType, filename: exportFilename(name, ctx.format, def.filename ? null : zonedToday(ctx.region.timeZone)) }
+  return { body: out, contentType: render.contentType, filename: await storeFileName('list', { title: name.charAt(0).toUpperCase() + name.slice(1) }, FORMAT_EXT[ctx.format]) }
 }

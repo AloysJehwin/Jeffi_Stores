@@ -11,6 +11,7 @@ import { signed } from '@/components/admin/kit/format'
 import { askedPrice } from '@/lib/catalog/asked-price'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
+import { fileNameFrom } from '@jeffi/api-contracts'
 
 type Mode = 'category' | 'brand'
 
@@ -338,21 +339,10 @@ export default function BrochureModal({ open, mode, onClose }: Props) {
         throw new Error(d.error || t('brochure.errors.generate'))
       }
       const blob = await res.blob()
-      // Prefer the server's unique filename (Content-Disposition); fall back to
-      // a locally-unique name so two brochures never collide in Downloads.
-      const cd = res.headers.get('Content-Disposition') || ''
-      const m = cd.match(/filename="?([^"]+)"?/i)
-      const slug =
-        (title.trim() || 'brochure')
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '-')
-          .replace(/^-+|-+$/g, '')
-          .slice(0, 40) || 'brochure'
-      const fallback = `${slug}-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.pdf`
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = m ? m[1] : fallback
+      a.download = fileNameFrom(res, 'brochure.pdf')
       a.click()
       URL.revokeObjectURL(url)
     } catch (e: any) {

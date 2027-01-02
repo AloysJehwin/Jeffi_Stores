@@ -77,7 +77,7 @@ describe('GET /api/admin/suppliers/[id]/catalogue', () => {
     vi.mocked(queryMany).mockResolvedValue([row])
     const res = await get('?format=csv')
     expect(res.headers.get('Content-Type')).toContain('text/csv')
-    expect(res.headers.get('Content-Disposition')).toContain('acme-tools-catalogue.csv')
+    expect(res.headers.get('Content-Disposition')).toMatch(/Catalogue_Acme-Tools_[\d-]{10}\.csv/)
     const lines = (await res.text()).split('\r\n')
     expect(lines[0]).toBe('sku,supplier_sku,product,variant,list_price,discount_pct,unit_cost,gst_inclusive,purchase_unit,purchase_unit_factor,moq,lead_time_days,preferred,notes')
     expect(lines[1]).toBe('DR-1,AC-9,"Drill, 18V",,,,100.00,no,box,10,2,7,yes,')

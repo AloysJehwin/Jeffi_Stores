@@ -16,7 +16,7 @@ vi.mock('@/lib/admin-agent/tools', () => ({
   TOOLS: [{ name: 'search_products', description: 'd', mutating: false, inputSchema: { type: 'object', properties: {} }, handler: vi.fn() }],
   getTool: vi.fn(),
 }))
-vi.mock('@/lib/admin-agent/permissions', () => ({ toolAllowed: () => true, describeActorCapabilities: () => 'store caps' }))
+vi.mock('@/lib/admin-agent/permissions', () => ({ toolAllowed: () => true, toolArea: () => 'other', describeActorCapabilities: () => 'store caps' }))
 vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: vi.fn() }))
 
 import { runTurn, STORE_KIT } from '@/lib/admin-agent/turn'
