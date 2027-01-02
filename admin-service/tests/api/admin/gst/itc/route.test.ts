@@ -144,7 +144,7 @@ describe('GET /api/admin/gst/itc', () => {
     const res = await GET(makeGet('?from=2024-01-01&to=2024-01-31&format=csv'))
     expect(res.status).toBe(200)
     expect(res.headers.get('content-type')).toContain('text/csv')
-    expect(res.headers.get('content-disposition')).toContain('ITC_2024-01-01_to_2024-01-31.csv')
+    expect(res.headers.get('content-disposition')).toMatch(/ITC_2024-01-01_to_2024-01-31_[\d-]{10}\.csv/)
     const text = await res.text()
     expect(text).toContain('PO Number,Date,Supplier')
     expect(text).toContain('PO-001,15/1/2024,')

@@ -5,6 +5,7 @@ import { findLabelSpec } from '@/lib/documents/label-sizes'
 import { itemLabels, type ItemLabelMode } from '@/lib/packing/labels'
 import { packingFail } from '@/lib/packing/http'
 import { loadBench } from '@/lib/packing/sessions'
+import { storeDisposition } from '@/lib/documents/file-name'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,11 +26,10 @@ export async function GET(request: NextRequest, { params }: Ctx) {
     const items = only.size ? bench.items.filter(i => only.has(i.id)) : bench.items
     if (!items.length) return NextResponse.json({ error: 'No lines to label' }, { status: 400 })
     const pdf = await generateItemLabelPDF(itemLabels(items, bench.order.orderNumber, mode), sp.get('sheet') === '1', spec.size)
-    const filename = `labels-${bench.order.orderNumber.replace(/[^\w-]+/g, '')}-${spec.size}.pdf`
     return new NextResponse(new Uint8Array(pdf), {
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `${sp.get('download') === '1' ? 'attachment' : 'inline'}; filename="${filename}"`,
+        'Content-Disposition': await storeDisposition('item_labels', { number: bench.order.orderNumber }, { inline: sp.get('download') !== '1' }),
         'Content-Length': String(pdf.length),
       },
     })

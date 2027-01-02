@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Check, ClipboardList, Download, FileText, Tag, type LucideIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { fileNameFrom } from '@jeffi/api-contracts'
 
 export type DocKey = 'invoice' | 'packing_slip' | 'label'
 export type LabelSize = '4x6' | 'a4'
@@ -151,10 +152,6 @@ export function DocumentSetPicker({
   )
 }
 
-function filenameFrom(res: Response, fallback: string) {
-  return /filename="([^"]+)"/.exec(res.headers.get('content-disposition') || '')?.[1] || fallback
-}
-
 /** The X-Documents-Skipped header, or '' when nothing was left out. */
 function skippedDocs(res: Response): SkippedDocs | '' {
   let skipped: SkippedDocs = {}
@@ -184,7 +181,7 @@ export async function downloadDocuments(
   const url = URL.createObjectURL(await res.blob())
   const a = document.createElement('a')
   a.href = url
-  a.download = filenameFrom(res, 'documents.pdf')
+  a.download = fileNameFrom(res, 'documents.pdf')
   document.body.appendChild(a)
   a.click()
   a.remove()

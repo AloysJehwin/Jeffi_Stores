@@ -520,6 +520,7 @@
     {"page":"/admin/settings/site-controls","id":"site-controls-customers","kind":"section","key":"admin.core.siteControls.customers.title","tabs":["customers"],"hint":"admin.core.siteControls.customers.description"},
     {"page":"/admin/settings/site-controls","id":"site-controls-delivery","kind":"section","key":"admin.core.siteControls.delivery.title","tabs":["orders"]},
     {"page":"/admin/settings/site-controls","id":"site-controls-estimate","kind":"section","key":"admin.core.siteControls.estimate.title","tabs":["orders"],"hint":"admin.core.siteControls.estimate.description"},
+    {"page":"/admin/settings/site-controls","id":"site-controls-file-names","kind":"section","key":"admin.core.siteControls.fileNames.title","tabs":["numbers"],"hint":"admin.core.siteControls.fileNames.description"},
     {"page":"/admin/settings/site-controls","id":"site-controls-google-tag","kind":"section","key":"admin.core.siteControls.googleTag.title","tabs":["storefront"],"hint":"admin.core.siteControls.googleTag.description"},
     {"page":"/admin/settings/site-controls","id":"site-controls-identity","kind":"field","key":"admin.core.siteControls.identity.name","tabs":["store"],"in":"site-controls-identity-2"},
     {"page":"/admin/settings/site-controls","id":"site-controls-identity-2","kind":"section","key":"admin.core.siteControls.identity.title","tabs":["store"],"hint":"admin.core.siteControls.identity.description"},

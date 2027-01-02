@@ -138,7 +138,7 @@ describe('GET /api/admin/orders/[id]/shipping-label', () => {
     const res = await GET(makeReq(), { params: Promise.resolve({ id: ORDER_ID }) })
     expect(res.status).toBe(200)
     expect(res.headers.get('Content-Type')).toBe('application/pdf')
-    expect(res.headers.get('Content-Disposition')).toMatch(/attachment.*shipping-label/)
+    expect(res.headers.get('Content-Disposition')).toMatch(/attachment.*Shipping-label_/)
   })
 
   it('serves A4 PDF inline when inline=1 param is set', async () => {

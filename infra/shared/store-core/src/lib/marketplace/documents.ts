@@ -2,6 +2,8 @@ import { query, queryOne } from '@/lib/shared/db'
 import { getImportFile, putObjectBuffer } from '@/lib/shared/s3'
 import { DocumentPendingError, type DocumentKind, type MarketplaceAdapter, type MarketplaceDocument } from './adapter'
 import { CHANNEL_LABEL, type OrderChannel } from './types'
+import { storeFileName } from '@/lib/documents/file-name'
+import type { NamedDocument } from '@jeffi/api-contracts'
 
 // Label, invoice and manifest PDFs for a marketplace order. The first download fetches the file
 // from the marketplace and keeps a copy in the store's bucket under marketplace/{channel}/{ref}/
@@ -30,6 +32,8 @@ interface DocRow {
   doc_report_ref: string | null
 }
 
+const PAPER: Record<DocumentKind, NamedDocument> = { label: 'shipping_label', invoice: 'invoice', manifest: 'order_documents' }
+
 export async function marketplaceDocument(channel: OrderChannel, marketplaceOrderId: string, kind: DocumentKind, adapter: MarketplaceAdapter): Promise<MarketplaceDocument | null> {
   const row = await queryOne<DocRow>(
     `SELECT mo.external_order_id, s.id AS shipment_id, s.packet_id, s.manifest_id, s.label_key, s.invoice_key, s.manifest_key, s.doc_report_ref
@@ -41,7 +45,7 @@ export async function marketplaceDocument(channel: OrderChannel, marketplaceOrde
   if (!row) return null
   if (kind === 'manifest' && !row.manifest_id) throw new DocumentUnavailableError('No manifest has been created for this order yet.')
   const ref = kind === 'manifest' ? row.manifest_id! : row.external_order_id
-  const filename = `${CHANNEL_LABEL[channel]}-${kind}-${safe(ref)}.pdf`
+  const filename = await storeFileName(PAPER[kind], { title: `${CHANNEL_LABEL[channel]}-${kind}`, number: ref })
   const cache = adapter.mode !== 'mock'
   const key = row[COLUMN[kind]] ?? documentKey(channel, ref, kind)
   if (cache) {

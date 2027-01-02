@@ -5,6 +5,7 @@ import { getExport } from '@/lib/export/registry'
 import { readScopes } from '@/lib/filters/scopes'
 import { ExportError, countExport, exportSchema, runExport } from '@/lib/export/pipeline'
 import { deletePreset, savePreset } from '@/lib/export/presets'
+import { contentDisposition } from '@jeffi/api-contracts'
 import { sanitizeOptions, storedOptions, EXPORT_FORMATS, type ExportRequestBody } from '@/lib/export/types'
 
 export const dynamic = 'force-dynamic'
@@ -62,7 +63,7 @@ export async function POST(request: NextRequest, ctx: Params) {
     return new Response(out.body, {
       headers: {
         'Content-Type': out.contentType,
-        'Content-Disposition': `attachment; filename="${out.filename}"`,
+        'Content-Disposition': contentDisposition(out.filename),
         'Cache-Control': 'no-store',
         'X-Content-Type-Options': 'nosniff',
       },

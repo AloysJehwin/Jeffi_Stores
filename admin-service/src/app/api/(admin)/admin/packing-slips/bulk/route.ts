@@ -7,6 +7,7 @@ import { generateBulkPackingSlipPDF, loadStoreSettings, PackingSlipOrder } from 
 import { orderItemFactorSql, orderItemUnitSql } from '@/lib/orders/unit-conversion'
 import { adminApi } from '@/lib/i18n/api-text'
 import { localeColumns } from '@jeffi/i18n/documents'
+import { storeDisposition } from '@/lib/documents/file-name'
 
 export async function POST(request: NextRequest) {
   const admin = await authenticateAdmin(request)
@@ -74,11 +75,10 @@ export async function POST(request: NextRequest) {
 
   try {
     const pdfBuffer = await generateBulkPackingSlipPDF(orders, store)
-    const date = new Date().toISOString().slice(0, 10)
     return new NextResponse(new Uint8Array(pdfBuffer), {
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="packing-slips-${date}.pdf"`,
+        'Content-Disposition': await storeDisposition('packing_slip', { title: 'Packing-slips' }),
         'Content-Length': String(pdfBuffer.length),
       },
     })

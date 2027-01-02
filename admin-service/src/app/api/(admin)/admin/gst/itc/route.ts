@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { itcSummary, loadItcRows } from '@/lib/gst/returns'
+import { storeDisposition } from '@/lib/documents/file-name'
 
 export const dynamic = 'force-dynamic'
 
@@ -50,7 +51,7 @@ export async function GET(request: NextRequest) {
       return new NextResponse(lines.join('\n'), {
         headers: {
           'Content-Type': 'text/csv',
-          'Content-Disposition': `attachment; filename="ITC_${from}_to_${to}.csv"`,
+          'Content-Disposition': await storeDisposition('list', { title: 'ITC', number: `${from}_to_${to}` }, { ext: 'csv' }),
         },
       })
     }

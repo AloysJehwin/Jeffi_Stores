@@ -23,6 +23,7 @@ import { LoadingLines, Sk } from '@/components/admin/kit/skeleton'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { ChevronRight, FileDown, Loader2, Plus, SquarePen, Tag, Trash2 } from 'lucide-react'
+import { fileNameFrom } from '@jeffi/api-contracts'
 
 type Tab = 'locations' | 'labels'
 type LoadError = '' | 'loadWarehouses' | 'loadLocations' | 'loadStock'
@@ -320,7 +321,7 @@ export default function ShelvingClient() {
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = filename
+      a.download = fileNameFrom(res, filename)
       a.click()
       URL.revokeObjectURL(url)
     } catch (e: any) {
@@ -343,7 +344,7 @@ export default function ShelvingClient() {
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = filename
+      a.download = fileNameFrom(res, filename)
       a.click()
       URL.revokeObjectURL(url)
     } catch (e: any) {

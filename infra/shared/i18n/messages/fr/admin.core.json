@@ -4833,6 +4833,42 @@
     }
   },
   "siteControls": {
+    "fileNames": {
+      "parts": {
+        "store": "Nom de la boutique",
+        "time": "Heure",
+        "date": "Date",
+        "number": "Numéro",
+        "document": "Document",
+        "party": "Client ou fournisseur"
+      },
+      "kinds": {
+        "item_labels": "Étiquettes",
+        "shipping_label": "Étiquettes d'expédition",
+        "packing_slip": "Bons de livraison",
+        "receipt": "Reçus",
+        "purchase_order": "Bons de commande",
+        "quotation": "Devis",
+        "invoice": "Factures",
+        "list": "Listes et rapports",
+        "brochure": "Brochures",
+        "shelf_labels": "Étiquettes de rayonnage",
+        "order_documents": "Plusieurs documents de commande dans un fichier",
+        "all": "Tous les documents"
+      },
+      "standard": "Revenir au nom standard",
+      "back": "Utiliser le nom de tous les documents",
+      "problem": "Ce nom ne convient pas. Il faut au moins un élément, 120 caractères au plus, et seulement les éléments proposés ici.",
+      "dateStyle": "Format de la date",
+      "hint": "Saisissez vos propres mots et ajoutez des éléments ci-dessous. Un élément sans valeur est omis.",
+      "field": "Nom du fichier",
+      "edit": "Nom du fichier : {kind}",
+      "saved": "Enregistré. Les prochains téléchargements prennent ce nom.",
+      "same": "Comme tous les documents",
+      "own": "Nom propre",
+      "description": "Le nom du fichier lorsqu'un document est téléchargé, par exemple une facture, un bon de colisage ou une étiquette d'expédition : un nom pour tous, ou un nom propre par type.",
+      "title": "Noms des fichiers téléchargés"
+    },
     "title": "Paramètres du site",
     "description": "Un seul endroit pour gérer votre boutique : image de marque, coordonnées, activation des fonctionnalités, règles de livraison et contenu de la boutique en ligne. Les modifications prennent effet sous 30 secondes.",
     "eg": "ex. {value}",

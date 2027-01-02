@@ -7,6 +7,7 @@ import { api } from '@/components/admin/kit/core'
 import type { BulkAction } from '@/components/admin/kit/data-table'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { isMarketplaceSource } from '@/lib/marketplace/sources'
+import { fileNameFrom } from '@jeffi/api-contracts'
 
 // The queue's bulk actions on All orders: they act on the selected marketplace orders (the rest are skipped).
 // Steps that need tracking, a packet size or a pickup slot (Amazon pack/ready, shipping) stay on the order page.
@@ -69,7 +70,7 @@ export function useMarketplaceBulk(): BulkAction<Row>[] {
       const url = URL.createObjectURL(await res.blob())
       const a = document.createElement('a')
       a.href = url
-      a.download = `${r.source}-label-${r.order_number ?? r.id}.pdf`
+      a.download = fileNameFrom(res, 'label.pdf')
       a.click()
       setTimeout(() => URL.revokeObjectURL(url), 10_000)
     }

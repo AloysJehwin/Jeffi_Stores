@@ -12,6 +12,7 @@ import { cappedCount, filterContext, streamCsv } from '@/lib/filters/run'
 import { readScopes } from '@/lib/filters/scopes'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
 import { withDefaultWindow } from '@/lib/filters/window'
+import { storeDisposition } from '@/lib/documents/file-name'
 
 export const dynamic = 'force-dynamic'
 
@@ -54,12 +55,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
           request,
         }),
     })
-    const day = zonedToday(region.timeZone)
     return new Response(stream, {
       headers: {
         ...headers,
         'Content-Type': 'text/csv; charset=utf-8',
-        'Content-Disposition': `attachment; filename="${entity.key}-${day}.csv"`,
+        'Content-Disposition': await storeDisposition('list', { title: entity.key }, { ext: 'csv' }),
       },
     })
   } catch (err) {

@@ -112,6 +112,10 @@ Never the browser's own `<select>`, `<datalist>`, date or time field or `window.
 
 Enforced by the unit test `infra/shared/store-core/tests/lib/no-browser-controls.test.ts`.
 
+## Names of downloaded files
+
+A downloaded document is named by the store's rule (Site Controls › Numbers): `storeDisposition()`/`storeFileName()` on the server, `fileNameFrom(res, …)` where the browser saves it, never a name put together by hand. The check is `admin-service/tests/api/admin/settings/document-names.test.ts`.
+
 ## Phones
 
 Below 768 px every button, field, select, tab and pager button is 32 px, as on a computer, small marks get a 44 px tap area (`hit-44`), and pages follow one order. From 768 px up nothing changes. A control takes its height from the shared classes (`control-*`, `field-*`, `h-control`); one that sizes itself gets the phone size beside it (`h-9 max-md:h-control`). The rules, the page order and the why are in `infra/docs/MOBILE_UI.md`.

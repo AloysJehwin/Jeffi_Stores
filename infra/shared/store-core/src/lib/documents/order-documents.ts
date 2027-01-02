@@ -13,8 +13,8 @@ import { buildLabelPDF, type LabelItem } from '@/lib/documents/shipping-label-pd
 import { fetchDelhiveryA4Label, fetchDelhiveryPackages } from '@/lib/documents/delhivery-label'
 import { orderItemFactorSql, orderItemUnitSql } from '@/lib/orders/unit-conversion'
 import { localeColumns } from '@jeffi/i18n/documents'
-import { zonedToday } from '@jeffi/i18n'
-import { INDIA_REGION } from '@/lib/region/store-region'
+import { contentDisposition, type NamedDocument } from '@jeffi/api-contracts'
+import { storeFileName } from '@/lib/documents/file-name'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { MANUAL_PROVIDER_ID } from '@/lib/shipping/providers/manual'
 
@@ -232,21 +232,22 @@ function nothingMessage(docs: OrderDoc[], count: number) {
   return `No ${what} available for ${count === 1 ? 'this order' : 'these orders'} yet.`
 }
 
-const DOC_FILE: Record<OrderDoc, string> = { invoice: 'invoice', packing_slip: 'packing-slip', label: 'shipping-label' }
+const DOC_KIND: Record<OrderDoc, NamedDocument> = { invoice: 'invoice', packing_slip: 'packing_slip', label: 'shipping_label' }
+const DOC_SET: Record<OrderDoc, string> = { invoice: 'Invoices', packing_slip: 'Packing-slips', label: 'Shipping-labels' }
 
-/** `timeZone`: the store's, so a set saved after midnight there is named for that day. */
-export function documentsFilename(docs: OrderDoc[], orderNumbers: string[], timeZone: string = INDIA_REGION.timeZone): string {
-  const what = docs.length === 1 ? DOC_FILE[docs[0]] : 'documents'
-  return orderNumbers.length === 1 ? `${what}-${orderNumbers[0]}.pdf` : `order-${what}-${zonedToday(timeZone)}.pdf`
+/** By the store's rule for the kind; several kinds or several orders in one file have a name of their own. */
+export function documentsFilename(docs: OrderDoc[], orderNumbers: string[]): Promise<string> {
+  const number = orderNumbers.length === 1 ? orderNumbers[0] : null
+  if (docs.length !== 1) return storeFileName('order_documents', { number })
+  return storeFileName(DOC_KIND[docs[0]], { number, title: number ? null : DOC_SET[docs[0]] })
 }
 
 /** The PDF, with what was left out in `X-Documents-Skipped` (ASCII JSON) for the page's toast. */
 export function documentsResponse(result: OrderDocumentsResult, filename: string, inline = false): NextResponse {
-  const safe = filename.replace(/[^a-zA-Z0-9._-]/g, '-')
   return new NextResponse(result.pdf as unknown as BodyInit, {
     headers: {
       'Content-Type': 'application/pdf',
-      'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename="${safe}"`,
+      'Content-Disposition': contentDisposition(filename, inline),
       'Content-Length': String(result.pdf.byteLength),
       'X-Documents-Skipped': JSON.stringify(result.skipped).replace(/[^\x20-\x7E]/g, ''),
     },

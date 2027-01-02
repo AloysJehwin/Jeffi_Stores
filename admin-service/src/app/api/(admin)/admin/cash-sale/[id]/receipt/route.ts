@@ -8,6 +8,7 @@ import { adminApi } from '@/lib/i18n/api-text'
 import { nameTranslations, withLocalName } from '@/lib/documents/item-names'
 import { recipientLocale } from '@/lib/messaging/recipient-locale'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { storeDisposition } from '@/lib/documents/file-name'
 
 export const dynamic = 'force-dynamic'
 
@@ -83,12 +84,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     }))
 
     const pdfBuffer = await generateReceiptPDF(receiptOrder, receiptItems, business)
-    const filename = `receipt-${sale.invoice_number || sale.sale_number}.pdf`
 
     return new NextResponse(new Uint8Array(pdfBuffer), {
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="${filename}"`,
+        'Content-Disposition': await storeDisposition('receipt', { number: sale.invoice_number || sale.sale_number, party: sale.customer_name }),
         'Content-Length': pdfBuffer.length.toString(),
       },
     })

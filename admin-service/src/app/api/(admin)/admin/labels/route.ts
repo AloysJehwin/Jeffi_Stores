@@ -8,6 +8,7 @@ import { generateLabelPDF, generateLabelSheetPDF, LABEL_SIZES, LabelProduct, Lab
 import { scanQuery } from '@/lib/documents/label-content'
 import { adminApi } from '@/lib/i18n/api-text'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { storeDisposition } from '@/lib/documents/file-name'
 
 export async function POST(request: NextRequest) {
   try {
@@ -131,12 +132,11 @@ export async function POST(request: NextRequest) {
       : await generateLabelPDF(orderedWithPrice, size as LabelSize, copiesNum)
 
     const spec = LABEL_SIZES.find(s => s.size === size)!
-    const filename = `labels-${spec.size}-${new Date().toISOString().slice(0, 10)}.pdf`
 
     return new NextResponse(new Uint8Array(pdfBuffer), {
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="${filename}"`,
+        'Content-Disposition': await storeDisposition('item_labels', { number: ordered.length === 1 ? ordered[0].name : spec.size }),
         'Content-Length': String(pdfBuffer.length),
       },
     })

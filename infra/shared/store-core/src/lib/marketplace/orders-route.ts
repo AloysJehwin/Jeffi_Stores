@@ -17,6 +17,7 @@ import { RETURN_ACTIONS, applyReturnAction, loadReturn, returnActionProblem, ret
 import { sendMockTestOrder } from './registry'
 import { pushStockAfterOrderEvent } from './stock'
 import { CHANNEL_LABEL, ORDER_CHANNELS, isMarketplaceChannel, isOrderChannel, type Logistics, type OrderChannel } from './types'
+import { contentDisposition } from '@jeffi/api-contracts'
 
 // Shared handlers behind /api/admin/{amazon,flipkart,myntra,ajio}/{console,orders/action,orders/[id]/document,
 // manifest,returns/action} and the cross-channel /api/admin/orders/marketplace/* and
@@ -283,7 +284,7 @@ export async function orderDocumentGet(request: NextRequest, channel: OrderChann
     return new Response(new Uint8Array(doc.body), {
       headers: {
         'Content-Type': doc.contentType || 'application/pdf',
-        'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename="${doc.filename.replace(/"/g, '')}"`,
+        'Content-Disposition': contentDisposition(doc.filename, inline),
         'Cache-Control': 'private, no-store',
       },
     })

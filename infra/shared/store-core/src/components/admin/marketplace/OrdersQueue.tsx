@@ -21,6 +21,7 @@ import type { OrderChannel } from '@/lib/marketplace/types'
 import { CHANNEL_NAME, Countdown, LOGISTICS_LABEL, StatusPill, useNow, type QueueChannel } from './queue-shared'
 import Ltr from '@/components/ui/Ltr'
 import { consoleApiBase } from '@/lib/marketplace/channels'
+import { fileNameFrom } from '@jeffi/api-contracts'
 
 // The marketplace orders queue: New (accept by) -> To pack -> Ready to dispatch -> Shipped, plus
 // cancelled / returned. Actions go to the marketplace first; labels, invoices and manifests come
@@ -171,7 +172,7 @@ export default function OrdersQueue({
       const url = URL.createObjectURL(await res.blob())
       const a = document.createElement('a')
       a.href = url
-      a.download = `${nameOf(row)}-${kind}-${row.external_order_id}.pdf`
+      a.download = fileNameFrom(res, `${kind}.pdf`)
       a.click()
       setTimeout(() => URL.revokeObjectURL(url), 10_000)
     } finally {

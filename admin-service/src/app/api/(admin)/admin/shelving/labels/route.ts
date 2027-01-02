@@ -3,6 +3,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryMany } from '@/lib/shared/db'
 import { generateShelfLabelPDF, ShelfLabelItem } from '@/lib/documents/label-pdf'
+import { storeDisposition } from '@/lib/documents/file-name'
 
 export const dynamic = 'force-dynamic'
 
@@ -48,12 +49,11 @@ export async function POST(request: NextRequest) {
     }
 
     const pdfBuffer = await generateShelfLabelPDF(items, copiesNum)
-    const filename = `shelf-labels-${new Date().toISOString().slice(0, 10)}.pdf`
 
     return new NextResponse(new Uint8Array(pdfBuffer), {
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="${filename}"`,
+        'Content-Disposition': await storeDisposition('shelf_labels', { number: items.length === 1 ? items[0].displayCode : null }),
         'Content-Length': String(pdfBuffer.length),
       },
     })

@@ -22,6 +22,7 @@ import { loadDocument } from '@/lib/support/inbox/documents'
 import { InboxError, windowClosed } from '@/lib/support/inbox/errors'
 import { attachmentOf, storeChatFile } from '@/lib/support/inbox/files'
 import { mayContactBuyer, NO_BUYER_CONTACT } from '@/lib/marketplace/buyer-contact'
+import { storeFileName } from '@/lib/documents/file-name'
 
 // More documents from the chat: receipt, packing slip, e-invoice, e-way bill, and (a supplier's chat) purchase orders.
 // Each PDF is rendered by the existing libs, kept in the chat's private Drive folder and posted as a message.
@@ -47,7 +48,6 @@ export type ChatDocList = Record<ChatDocKind, ChatDocItem[]> & { supplier: strin
 
 type Claims = { adminId: string; role: string; scopes?: string[] | null }
 
-const safe = (s: string) => s.replace(/[\\/:*?"<>|\s]+/g, '-')
 const dateIst = (v: unknown) => (v ? new Date(v as string).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) : null)
 const num = (v: unknown) => parseFloat(String(v ?? '0')) || 0
 
@@ -150,7 +150,7 @@ export async function buildReceiptPdf(orderId: string): Promise<{ bytes: Buffer;
     buy_unit: it.buy_unit || null,
     hsn_code: it.hsn_code || null,
   }))
-  return { bytes: await generateReceiptPDF(order, lines, business), filename: `Receipt-${safe(number)}.pdf`, number, amount: order.total_amount, currency }
+  return { bytes: await generateReceiptPDF(order, lines, business), filename: await storeFileName('receipt', { number }), number, amount: order.total_amount, currency }
 }
 
 /** Sending as staff takes the chat from the assistant, like replying does. */
@@ -202,7 +202,7 @@ export async function sendChatDocument(ctx: { session: SessionRow; admin: AdminJ
     const res = await docServiceFetch(`/admin/inventory/po/${id}/pdf`, { adminId: admin.adminId, role: admin.role, scopes: admin.scopes ?? [] }).catch(() => null)
     if (!res?.ok) throw new InboxError('The purchase order PDF could not be made right now', 502)
     const taken = await takeChat(session, agent)
-    return postPdf(taken, agent, { bytes: Buffer.from(await res.arrayBuffer()), filename: `Purchase-order-${safe(po.po_number)}.pdf`, text: `Purchase order ${po.po_number} · ${inr(po.total)}`, entityType: 'purchase_order', entityId: id })
+    return postPdf(taken, agent, { bytes: Buffer.from(await res.arrayBuffer()), filename: await storeFileName('purchase_order', { number: po.po_number }), text: `Purchase order ${po.po_number} · ${inr(po.total)}`, entityType: 'purchase_order', entityId: id })
   }
 
   if (!(await inChat(session, id))) throw new InboxError('Order not found for this customer', 404)
@@ -223,11 +223,11 @@ export async function sendChatDocument(ctx: { session: SessionRow; admin: AdminJ
   if (doc === 'einvoice') {
     if (o.irn_status !== 'generated') throw new InboxError('This invoice has no e-invoice (IRN) yet', 422)
     const d = await loadDocument('invoice', id, admin)
-    return postPdf(taken, agent, { bytes: d.bytes, filename: `E-Invoice-${safe(d.number)}.pdf`, text: `E-invoice ${d.number} · ${inr(d.amount)}`, entityType: 'order', entityId: id })
+    return postPdf(taken, agent, { bytes: d.bytes, filename: await storeFileName('invoice', { title: 'E-Invoice', number: d.number }), text: `E-invoice ${d.number} · ${inr(d.amount)}`, entityType: 'order', entityId: id })
   }
 
   // packing slip
   const built = await buildOrderDocuments({ orderIds: [id], docs: ['packing_slip'], labelSize: '4x6', admin }).catch(() => null)
   if (!built) throw new InboxError('The packing slip could not be made for this order', 502)
-  return postPdf(taken, agent, { bytes: Buffer.from(built.pdf), filename: `Packing-slip-${safe(o.order_number)}.pdf`, text: `Packing slip · order #${o.order_number}`, entityType: 'order', entityId: id })
+  return postPdf(taken, agent, { bytes: Buffer.from(built.pdf), filename: await storeFileName('packing_slip', { number: o.order_number }), text: `Packing slip · order #${o.order_number}`, entityType: 'order', entityId: id })
 }

@@ -4,6 +4,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { getBrochureProductsByIds } from '@/lib/queries'
 import { generateBrochurePDF, loadBrochureStore } from '@/lib/documents/brochure-pdf'
+import { storeDisposition } from '@/lib/documents/file-name'
 
 export const dynamic = 'force-dynamic'
 
@@ -57,20 +58,10 @@ export async function POST(request: NextRequest) {
     const store = await loadBrochureStore()
     const pdfBuffer = await generateBrochurePDF(products, { store, title, promo, showPrices })
 
-    // Unique filename per brochure: <title-slug>-<date>-<random>.pdf
-    const slug =
-      (title || 'brochure')
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '')
-        .slice(0, 40) || 'brochure'
-    const stamp = new Date().toISOString().slice(0, 10)
-    const rand = Math.random().toString(36).slice(2, 8)
-    const filename = `${slug}-${stamp}-${rand}.pdf`
     return new NextResponse(new Uint8Array(pdfBuffer), {
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="${filename}"`,
+        'Content-Disposition': await storeDisposition('brochure', { title }),
         'Content-Length': String(pdfBuffer.length),
       },
     })

@@ -8,6 +8,7 @@ import { generatePackingSlipPDF, loadStoreSettings, PackingSlipOrder } from '@/l
 import { orderItemFactorSql, orderItemUnitSql } from '@/lib/orders/unit-conversion'
 import { adminApi } from '@/lib/i18n/api-text'
 import { localeColumns } from '@jeffi/i18n/documents'
+import { storeDisposition } from '@/lib/documents/file-name'
 
 async function fetchOrder(id: string): Promise<PackingSlipOrder | null> {
   const row = await queryOne<PackingSlipOrder & { ebay_address?: unknown }>(
@@ -70,9 +71,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return new NextResponse(new Uint8Array(pdfBuffer), {
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': inline
-          ? `inline; filename="packing-slip-${order.order_number}.pdf"`
-          : `attachment; filename="packing-slip-${order.order_number}.pdf"`,
+        'Content-Disposition': await storeDisposition('packing_slip', { number: order.order_number, party: order.customer_name }, { inline }),
         'Content-Length': String(pdfBuffer.length),
       },
     })

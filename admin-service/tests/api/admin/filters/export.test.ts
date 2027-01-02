@@ -67,7 +67,7 @@ describe('GET /api/admin/filters/[entity]/export', () => {
     expect(res.status).toBe(200)
     expect(res.headers.get('X-Row-Count')).toBe('2')
     expect(res.headers.get('X-Row-Capped')).toBe('true')
-    expect(res.headers.get('Content-Disposition')).toMatch(/^attachment; filename="orders-\d{4}-\d{2}-\d{2}\.csv"$/)
+    expect(res.headers.get('Content-Disposition')).toMatch(/^attachment; filename="orders_\d{4}-\d{2}-\d{2}\.csv"$/)
 
     const csv = new TextDecoder('utf-8', { ignoreBOM: true }).decode(await res.arrayBuffer())
     const lines = csv.trimEnd().split('\r\n')

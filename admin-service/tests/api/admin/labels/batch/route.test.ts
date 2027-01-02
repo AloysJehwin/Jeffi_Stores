@@ -112,7 +112,7 @@ describe('POST /api/admin/labels/batch — serial mode', () => {
     const res = await POST(makeReq({ serial_ids: ['s1', ''] }))
     expect(res.status).toBe(200)
     expect(res.headers.get('Content-Type')).toBe('application/pdf')
-    expect(res.headers.get('Content-Disposition')).toMatch(/serial-labels-1\.pdf/)
+    expect(res.headers.get('Content-Disposition')).toMatch(/Serial-labels_[\d-]{10}\.pdf/)
     // serial_ids branch → ANY($1::uuid[]); filter(Boolean) drops empty string
     expect(mockQueryMany).toHaveBeenCalledWith(expect.stringContaining('ps.id = ANY($1::uuid[])'), [['s1']])
     expect(mockSerialPdf).toHaveBeenCalledWith(
@@ -187,7 +187,7 @@ describe('POST /api/admin/labels/batch — batch mode (legacy batch_ids)', () =>
     ])
     const res = await POST(makeReq({ batch_ids: ['b1', null, ''] }))
     expect(res.status).toBe(200)
-    expect(res.headers.get('Content-Disposition')).toMatch(/batch-labels-1\.pdf/)
+    expect(res.headers.get('Content-Disposition')).toMatch(/Batch-labels_[\d-]{10}\.pdf/)
     // filter(Boolean) removes null and ''
     expect(mockQueryMany).toHaveBeenCalledWith(expect.any(String), [['b1']])
     expect(mockBatchPdf).toHaveBeenCalledWith(
@@ -275,7 +275,7 @@ describe('POST /api/admin/labels/batch — batch mode (batches[] with counts)', 
     // bid1 → 3 copies, bid2 → 1 copy = 4 total
     const call = mockBatchPdf.mock.calls[0]
     expect(call[0]).toHaveLength(4)
-    expect(res.headers.get('Content-Disposition')).toMatch(/batch-labels-4\.pdf/)
+    expect(res.headers.get('Content-Disposition')).toMatch(/Batch-labels_[\d-]{10}\.pdf/)
   })
 
   it('defaults count to 1 when a batch row has no matching count entry', async () => {

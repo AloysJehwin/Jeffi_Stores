@@ -5,6 +5,7 @@ import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, queryMany } from '@/lib/shared/db'
 import { soldUnitPriceSql } from '@/lib/orders/unit-price'
 import { buildMergedLabelsPDF, type LabelInput, type LabelItem } from '@/lib/documents/shipping-label-pdf'
+import { storeDisposition } from '@/lib/documents/file-name'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -82,14 +83,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     })
 
     const pdf = await buildMergedLabelsPDF(labels)
-    const safeName = (pickup.pickup_id || pickup.id.slice(0, 8)).replace(/[^a-zA-Z0-9-]/g, '-')
-    const filename = `pickup-labels-${safeName}.pdf`
     const inline = request.nextUrl.searchParams.get('inline') === '1'
 
     return new NextResponse(pdf as unknown as BodyInit, {
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename="${filename}"`,
+        'Content-Disposition': await storeDisposition('shipping_label', { title: 'Pickup-labels', number: pickup.pickup_id || pickup.id.slice(0, 8) }, { inline }),
         'Content-Length': String(pdf.byteLength),
       },
     })

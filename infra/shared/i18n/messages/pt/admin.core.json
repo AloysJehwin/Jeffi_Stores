@@ -4833,6 +4833,42 @@
     }
   },
   "siteControls": {
+    "fileNames": {
+      "parts": {
+        "store": "Nome da loja",
+        "time": "Hora",
+        "date": "Data",
+        "number": "Número",
+        "document": "Documento",
+        "party": "Cliente ou fornecedor"
+      },
+      "kinds": {
+        "item_labels": "Etiquetas",
+        "shipping_label": "Etiquetas de envio",
+        "packing_slip": "Guias de remessa",
+        "receipt": "Recibos",
+        "purchase_order": "Pedidos de compra",
+        "quotation": "Orçamentos",
+        "invoice": "Faturas",
+        "list": "Listas e relatórios",
+        "brochure": "Brochuras",
+        "shelf_labels": "Etiquetas de prateleira",
+        "order_documents": "Vários documentos de encomenda num ficheiro",
+        "all": "Todos os documentos"
+      },
+      "standard": "Voltar ao padrão",
+      "back": "Usar o nome de todos os documentos",
+      "problem": "Este nome não serve. Precisa de pelo menos uma parte, no máximo 120 caracteres e só as partes oferecidas aqui.",
+      "dateStyle": "Formato da data",
+      "hint": "Escreva as suas palavras e adicione partes abaixo. Uma parte sem valor é omitida.",
+      "field": "Nome do ficheiro",
+      "edit": "Nome do ficheiro: {kind}",
+      "saved": "Guardado. As novas transferências têm este nome.",
+      "same": "Como todos os documentos",
+      "own": "Nome próprio",
+      "description": "Como se chama o ficheiro quando um documento é transferido, por exemplo uma fatura, uma guia de embalagem ou uma etiqueta de envio: um nome para todos ou um próprio por tipo.",
+      "title": "Nomes dos ficheiros transferidos"
+    },
     "title": "Controles do site",
     "description": "Um só lugar para controlar sua loja: marca, informações de contato, ativação de recursos, regras de entrega e conteúdo da loja online. As alterações entram em vigor em até 30 segundos.",
     "eg": "ex.: {value}",

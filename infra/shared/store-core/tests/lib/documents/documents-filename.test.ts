@@ -18,17 +18,15 @@ afterEach(() => {
 })
 
 describe('documentsFilename', () => {
-  it('names a single order after its number', () => {
-    expect(documentsFilename(['packing_slip'], ['ON-001'])).toBe('packing-slip-ON-001.pdf')
-    expect(documentsFilename(['invoice', 'label'], ['ON-001'], 'Europe/Berlin')).toBe('documents-ON-001.pdf')
-  })
-
-  it("dates a set of orders on the store's calendar, India's when no zone is given", () => {
+  it('names a single order after its number, and a set after its kind, on the store\'s day', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     // Already 1 Jan in India, still 31 Dec in Berlin.
     vi.setSystemTime(new Date('2026-12-31T20:00:00Z'))
-    expect(documentsFilename(['packing_slip'], ['ON-001', 'ON-002'])).toBe('order-packing-slip-2027-01-01.pdf')
-    expect(documentsFilename(['packing_slip', 'label'], ['ON-001', 'ON-002'], 'Europe/Berlin')).toBe('order-documents-2026-12-31.pdf')
+    vi.mocked(getStoreRegion).mockResolvedValue(INDIA_REGION)
+    expect(await documentsFilename(['packing_slip'], ['ON-001'])).toBe('Packing-slip_ON-001_2027-01-01.pdf')
+    expect(await documentsFilename(['packing_slip'], ['ON-001', 'ON-002'])).toBe('Packing-slips_2027-01-01.pdf')
+    vi.mocked(getStoreRegion).mockResolvedValue(defaultsForCountry('DE'))
+    expect(await documentsFilename(['invoice', 'label'], ['ON-001'])).toBe('Order-documents_ON-001_2026-12-31.pdf')
   })
 })
 
