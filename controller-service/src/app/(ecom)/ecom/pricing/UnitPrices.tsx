@@ -39,15 +39,16 @@ export default async function UnitPrices({ book }: { book: PlanPriceBook }) {
     </li>
   )
   const card = 'min-w-0 rounded-2xl bg-surface-elevated p-5 sm:p-6'
-  const head = 'text-xs font-semiboldst text-foreground-muted'
+  const head = 'font-display text-lg font-medium text-foreground'
 
   return (
     <section className="w-full px-4 pb-16 sm:px-6 sm:pb-24 lg:px-12" aria-labelledby="unit-prices">
       <Reveal>
-        <h2 id="unit-prices" className="font-display text-3xl font-black lg:text-4xl"><Slash />{t('pricing.book.unitsTitle')}</h2>
+        <h2 id="unit-prices" className="font-display text-3xl font-black sm:text-5xl"><Slash />{t('pricing.book.unitsTitle')}</h2>
         <p className="mt-3 max-w-2xl text-foreground-secondary">{t('pricing.book.unitsIntro')}</p>
+        <p className="mt-1 max-w-2xl text-sm text-foreground-muted">{book.tax.shown ? t('pricing.book.unitsTax', { tax: book.tax.name ?? '' }) : t('pricing.book.unitsNoTax')}</p>
       </Reveal>
-      <div className="mt-6 grid grid-cols-1 gap-5 sm:mt-10 md:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-4 sm:mt-10 md:grid-cols-2 xl:grid-cols-4">
         {groups.map(g => (
           <div key={g.key} className={card} data-group={g.key}>
             {/* i18n-keys: controller.ecom.pricing.book.groups.* */}
@@ -55,10 +56,7 @@ export default async function UnitPrices({ book }: { book: PlanPriceBook }) {
             <ul className="mt-3 divide-y divide-border-default/60">{g.units.map(u => row(u, price(u)))}</ul>
           </div>
         ))}
-      </div>
-      <p className="mt-4 text-xs text-foreground-muted">{book.tax.shown ? t('pricing.book.unitsTax', { tax: book.tax.name ?? '' }) : t('pricing.book.unitsNoTax')}</p>
-      {designs.length > 0 && (
-        <div className="mt-8 grid grid-cols-1 gap-5 sm:mt-10 md:grid-cols-3">
+        {designs.length > 0 && (
           <div className={card} data-group="design">
             <h3 className={head}>{t('pricing.book.groups.design')}</h3>
             <p className="mt-1 text-xs text-foreground-muted">
@@ -66,8 +64,8 @@ export default async function UnitPrices({ book }: { book: PlanPriceBook }) {
             </p>
             <ul className="mt-3 divide-y divide-border-default/60">{designs.map(u => row(u, money(u.amount)))}</ul>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </section>
   )
 }

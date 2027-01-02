@@ -252,7 +252,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
           </div>
           {groups.map(group => (
             <div key={group} className="mt-6">
-              <div className="px-1 text-xs font-semiboldst text-foreground-muted">{groupLabel(t, group)}</div>
+              <div className="px-1 text-xs font-semibold text-foreground-muted">{groupLabel(t, group)}</div>
               <ul className="mt-2 rounded-2xl bg-surface-elevated divide-y divide-border-default/60">
                 {COMPARISON_ROWS.filter(r => r.group === group).map(row => (
                   <ScrollItem key={row.label} className="px-2 py-3">
@@ -271,7 +271,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
           ))}
           {extraGroups.map(({ group, rows }) => (
             <div key={group} className="mt-6">
-              <div className="px-1 text-xs font-semiboldst text-foreground-muted">{group}</div>
+              <div className="px-1 text-xs font-semibold text-foreground-muted">{group}</div>
               <ul className="mt-2 rounded-2xl bg-surface-elevated divide-y divide-border-default/60">
                 {rows.map(({ label, cell, all, usd }) => (
                   <ScrollItem key={label} className="px-2 py-3">
@@ -318,7 +318,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
                   <tr className="bg-surface-secondary/50">
                     <td
                       colSpan={ordered.length + 1}
-                      className="px-5 py-2 text-xs font-semiboldst text-foreground-muted"
+                      className="px-5 py-2 text-xs font-semibold text-foreground-muted"
                     >
                       {groupLabel(t, group)}
                     </td>
@@ -340,7 +340,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
                   <tr className="bg-surface-secondary/50">
                     <td
                       colSpan={ordered.length + 1}
-                      className="px-5 py-2 text-xs font-semiboldst text-foreground-muted"
+                      className="px-5 py-2 text-xs font-semibold text-foreground-muted"
                     >
                       {group}
                     </td>

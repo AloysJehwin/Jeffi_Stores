@@ -91,7 +91,7 @@ export default function PricingCards({ book, yearOffers = {} }: { book: PlanPric
 
   return (
     <>
-      <div className="mb-6 flex flex-col items-center sm:mb-10">
+      <div className="mb-6 flex flex-col items-start sm:mb-8">
         <Segmented<PriceInterval>
           ariaLabel={t('pricing.intervalAria')}
           value={interval}

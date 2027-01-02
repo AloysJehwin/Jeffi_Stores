@@ -20,19 +20,21 @@ const FILLS: Record<Fill, string> = {
 
 type Tile = { span: string; fill: Fill; icon: string; seal: MedallionTone }
 
-// Each group's place on the twelve-column bento, in APP_GROUPS order: 5+7, 7+5, 4+4+4, 4+4+4.
+// The tiles in the order they stand, each row with groups of about the same number of apps, so no tile has a hole.
 const TILES: Record<string, Tile> = {
-  catalogue: { span: 'lg:col-span-5', fill: 'paper', icon: 'Package', seal: 'accent' },
-  stock: { span: 'lg:col-span-7', fill: 'paper', icon: 'Warehouse', seal: 'accent' },
-  sales: { span: 'lg:col-span-7', fill: 'band', icon: 'ShoppingCart', seal: 'amber' },
-  fulfilment: { span: 'lg:col-span-5', fill: 'paper', icon: 'Truck', seal: 'accent' },
+  catalogue: { span: 'lg:col-span-7', fill: 'paper', icon: 'Package', seal: 'accent' },
+  stock: { span: 'lg:col-span-5', fill: 'paper', icon: 'Warehouse', seal: 'accent' },
+  sales: { span: 'lg:col-span-5', fill: 'band', icon: 'ShoppingCart', seal: 'amber' },
+  fulfilment: { span: 'lg:col-span-7', fill: 'paper', icon: 'Truck', seal: 'accent' },
   finance: { span: 'lg:col-span-4', fill: 'paper', icon: 'FileText', seal: 'accent' },
-  marketing: { span: 'lg:col-span-4', fill: 'paper', icon: 'Megaphone', seal: 'accent' },
   conversations: { span: 'lg:col-span-4', fill: 'paper', icon: 'MessageCircle', seal: 'accent' },
-  channels: { span: 'lg:col-span-4', fill: 'paper', icon: 'Globe', seal: 'accent' },
   b2b: { span: 'lg:col-span-4', fill: 'paper', icon: 'Building2', seal: 'accent' },
+  marketing: { span: 'lg:col-span-4', fill: 'paper', icon: 'Megaphone', seal: 'accent' },
+  channels: { span: 'lg:col-span-4', fill: 'paper', icon: 'Globe', seal: 'accent' },
   growth: { span: 'lg:col-span-4', fill: 'paper', icon: 'LayoutDashboard', seal: 'accent' },
 }
+const PLACE = Object.keys(TILES)
+const place = (group: string) => (PLACE.includes(group) ? PLACE.indexOf(group) : PLACE.length)
 
 // A group added to APP_GROUPS without a tile still renders instead of failing the home page.
 const PLAIN: Tile = { span: 'lg:col-span-4', fill: 'paper', icon: 'LayoutGrid', seal: 'accent' }
@@ -49,7 +51,7 @@ export default function AppsGrid({ tags }: { tags: Record<string, string> }) {
         {tagged && ` ${t('apps.tagNote')}`}
       </p>
       <Stagger className="mt-8 sm:mt-10 grid w-full grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 sm:gap-5">
-        {APP_GROUPS.map(group => {
+        {[...APP_GROUPS].sort((a, b) => place(a.group) - place(b.group)).map(group => {
           const tile = TILES[group.group] ?? PLAIN
           const dark = tile.fill === 'band'
           return (

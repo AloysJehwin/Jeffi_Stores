@@ -91,7 +91,7 @@ export default async function PartnersPage() {
       </section>
 
       <section id="apply" className="w-full scroll-mt-20 px-4 sm:px-6 lg:px-12 pb-14 sm:pb-20">
-        <div className="mx-auto max-w-3xl">
+        <div className="max-w-3xl">
           <h2 className="font-display font-black text-3xl sm:text-4xl"><Slash />{t('partners.form.title')}</h2>
           <p className="mt-2 mb-6 text-foreground-secondary">{t('partners.form.intro')}</p>
           <ApplyClient />

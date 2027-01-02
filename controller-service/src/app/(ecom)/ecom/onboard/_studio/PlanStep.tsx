@@ -117,7 +117,7 @@ export default function PlanStep({
   return (
     <div>
       <div className="rounded-2xl org-mist px-4 py-3">
-        <div className="text-xs font-semiboldst text-foreground-muted">{t('studio.plan.approach')}</div>
+        <div className="text-xs font-semibold text-foreground-muted">{t('studio.plan.approach')}</div>
         <div className="mt-0.5 break-words text-sm">
           <span className="font-semibold text-foreground">{plan.approach.name}.</span> <span className="text-foreground-secondary">{APPROACH_IDS.includes(plan.approach.id) ? t(`studio.approach.${plan.approach.id}`) : plan.approach.description}</span>
         </div>

@@ -36,7 +36,7 @@ export function BrowserFrame({
       ) : (
         <div className="aspect-[16/10] flex flex-col items-center justify-center org-frame text-foreground-muted gap-3">
           <span className="text-xs font-medium">{alt}</span>
-          <span className="text-[10px]st opacity-60">{t('site.screenshotComing')}</span>
+          <span className="text-[10px] opacity-60">{t('site.screenshotComing')}</span>
         </div>
       )}
     </figure>

@@ -164,7 +164,7 @@ export default function InvoiceGenerator() {
         <div className="mt-5 grid gap-5 text-sm sm:grid-cols-2">
           {([['tools.invoice.from', seller], ['tools.invoice.billTo', buyer]] as const).map(([k, p]) => (
             <div key={k} className="min-w-0 break-words">
-              <div className="text-xs font-boldst text-gray-500">{t(k)}</div>
+              <div className="text-xs font-bold text-gray-500">{t(k)}</div>
               <div className="mt-1 font-semibold">{p.name || '-'}</div>
               <div className="whitespace-pre-line">{p.address}</div>
               {p.gstin && <div>GSTIN: {p.gstin}</div>}

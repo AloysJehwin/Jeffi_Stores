@@ -45,11 +45,11 @@ export function FaqList({ items }: { items: { q: string; a: string }[] }) {
   const [open, setOpen] = useState<number | null>(null)
   const reduce = useReducedMotion()
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
+    <div className="grid gap-2.5">
       {items.map(({ q, a }, i) => {
         const isOpen = open === i
         return (
-          <div key={q} className="rounded-2xl org-mist">
+          <div key={q} className="min-w-0 rounded-2xl bg-surface-elevated">
             <h3>
               <button
                 type="button"
@@ -72,7 +72,7 @@ export function FaqList({ items }: { items: { q: string; a: string }[] }) {
                   transition={{ duration: reduce ? 0 : 0.35, ease: EASE }}
                   className="overflow-hidden"
                 >
-                  <p className="px-5 pb-5 text-sm text-foreground-secondary sm:px-8">{a}</p>
+                  <p className="max-w-4xl px-5 pb-5 text-foreground-secondary sm:px-8 sm:pb-6">{a}</p>
                 </motion.div>
               )}
             </AnimatePresence>

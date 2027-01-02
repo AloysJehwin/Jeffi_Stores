@@ -105,7 +105,7 @@ export function EmptyStudio({ points, href }: { points: string[]; href: string }
           {STEPS.map((id, i) => (
             <StaggerItem key={id} className="min-w-0">
               <div className="ecom-lift h-full break-words rounded-2xl max-md:rounded-xl bg-surface-elevated p-6 max-md:p-4">
-                <NumberBadge n={i + 1} className="!h-11 !w-11 !text-base" />
+                <NumberBadge n={i + 1} />
                 <h3 className="mt-4 font-display text-lg font-black text-foreground">{t(`showcase.home.steps.${id}.title`)}</h3>
                 <p className="mt-1.5 text-sm text-foreground-secondary">{t(`showcase.home.steps.${id}.body`)}</p>
               </div>

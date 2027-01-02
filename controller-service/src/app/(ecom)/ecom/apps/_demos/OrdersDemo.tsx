@@ -106,7 +106,7 @@ export default function OrdersDemo() {
             <>
               <Rail at={beat >= 2 ? 3 : 2} labels={labels} title={title} />
               <div className="mb-3 rounded-2xl org-mist p-3">
-                <p className="text-[11px]st text-foreground-muted">{t('apps.demos.motionA.courier')} · AWB</p>
+                <p className="text-[11px] text-foreground-muted">{t('apps.demos.motionA.courier')} · AWB</p>
                 <p className="mt-1 font-display text-2xl font-black tabular-nums text-foreground"><Typed text="1349 2211 0087" run={beat >= 1} ms={50} /></p>
               </div>
               <Timeline items={shipping} done={Math.max(0, beat - 1)} />
