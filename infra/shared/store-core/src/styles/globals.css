@@ -846,6 +846,14 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
   [data-card] [data-tick-card] > [data-tick-ring] {
     inset-inline: -0.5rem;
   }
+  /* A row's tick keeps to the frame's margin, beside the first line. */
+  [data-card] [data-tick-card]:has(> [data-list-card]) > [data-tick-ring] {
+    inset-block: 0.1875rem;
+  }
+  [data-card] [data-tick-card]:has(> [data-list-card]) > [data-tick-mark] {
+    top: 0.25rem;
+    inset-inline-start: -1.5rem;
+  }
   /* Its "…" (44 px wide, the mark 12 px inside) follows the words to the edge, else it touches the amount beside it. */
   [data-card] [data-list-card] > [data-list-more] {
     inset-inline-end: -0.75rem;

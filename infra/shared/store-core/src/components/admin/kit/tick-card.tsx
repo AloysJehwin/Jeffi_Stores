@@ -44,6 +44,7 @@ export function TickCard({ on, picking, onToggle, inRow, children }: { on: boole
       {!inRow && <input type="checkbox" aria-label={t('table.selectRow')} checked={on} onChange={onToggle} className="peer sr-only" />}
       <span
         aria-hidden
+        data-tick-mark=""
         className={`pointer-events-none absolute -start-2 -top-2 z-10 h-6 w-6 place-items-center rounded-full border-2 shadow-sm peer-focus-visible:grid peer-focus-visible:ring-2 peer-focus-visible:ring-accent-500 ${on || picking ? 'grid' : 'hidden'} ${
           on ? 'border-surface-elevated bg-accent-500 text-white' : 'border-border-default bg-surface-elevated text-transparent'
         } ${phone}`}
