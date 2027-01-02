@@ -1,247 +1,127 @@
 [
  {
-  "name": "wa-order",
-  "path": "/orders/00000000-0000-4000-9000-000000000041/view",
+  "name": "file-names",
+  "path": "/settings/site-controls?tab=numbers",
   "do": [
-   {
-    "wait": 1500
-   },
-   {
-    "tap": "More actions",
-    "maybe": true
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "menu"
-   },
-   {
-    "tap": "Text on WhatsApp",
-    "maybe": true
-   },
    {
     "wait": 1800
    },
    {
-    "shot": "text"
+    "to": "Names of downloaded files"
+   },
+   {
+    "wait": 400
+   },
+   {
+    "shot": "card"
+   },
+   {
+    "to": "Lists and reports"
+   },
+   {
+    "shot": "card-end"
+   },
+   {
+    "tap": "File name: Shipping labels"
+   },
+   {
+    "wait": 700
+   },
+   {
+    "shot": "edit"
+   },
+   {
+    "tap": "Time"
+   },
+   {
+    "wait": 300
+   },
+   {
+    "shot": "edit-time"
    }
   ]
  },
  {
-  "name": "wa-order-1280",
-  "path": "/orders/00000000-0000-4000-9000-000000000041/view",
+  "name": "file-names-all",
+  "path": "/settings/site-controls?tab=numbers",
   "do": [
-   {
-    "wait": 1500
-   },
-   {
-    "tap": "More actions",
-    "maybe": true
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "menu"
-   },
-   {
-    "tap": "Text on WhatsApp",
-    "maybe": true
-   },
    {
     "wait": 1800
    },
    {
-    "shot": "text"
+    "to": "Names of downloaded files"
+   },
+   {
+    "tap": "File name: All documents"
+   },
+   {
+    "wait": 700
+   },
+   {
+    "shot": "edit-all"
    }
   ]
  },
  {
-  "name": "wa-supplier",
-  "path": "/suppliers/00000000-0000-4000-9000-000000000052/view",
+  "name": "file-names-1280",
+  "path": "/settings/site-controls?tab=numbers",
   "do": [
-   {
-    "wait": 1500
-   },
-   {
-    "tap": "More actions",
-    "maybe": true
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "menu"
-   },
-   {
-    "tap": "Text on WhatsApp",
-    "maybe": true
-   },
    {
     "wait": 1800
    },
    {
-    "shot": "text"
+    "to": "Names of downloaded files"
+   },
+   {
+    "wait": 400
+   },
+   {
+    "shot": "card"
+   },
+   {
+    "to": "Lists and reports"
+   },
+   {
+    "shot": "card-end"
+   },
+   {
+    "tap": "File name: Shipping labels"
+   },
+   {
+    "wait": 700
+   },
+   {
+    "shot": "edit"
+   },
+   {
+    "tap": "Time"
+   },
+   {
+    "wait": 300
+   },
+   {
+    "shot": "edit-time"
    }
   ]
  },
  {
-  "name": "wa-customer",
-  "path": "/customers/00000000-0000-4000-9000-000000000033/view",
-  "do": [
-   {
-    "wait": 1500
-   },
-   {
-    "tap": "More actions",
-    "maybe": true
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "menu"
-   },
-   {
-    "tap": "Text on WhatsApp",
-    "maybe": true
-   },
-   {
-    "wait": 1800
-   },
-   {
-    "shot": "text"
-   }
-  ]
- },
- {
-  "name": "wa-po",
-  "path": "/purchase-orders?tab=orders&po=00000000-0000-4000-9000-000000000071",
-  "do": [
-   {
-    "wait": 1500
-   },
-   {
-    "tap": "More actions",
-    "maybe": true
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "menu"
-   },
-   {
-    "tap": "Text on WhatsApp",
-    "maybe": true
-   },
-   {
-    "wait": 1800
-   },
-   {
-    "shot": "text"
-   }
-  ]
- },
- {
-  "name": "wa-quotation",
-  "path": "/quotations/00000000-0000-4000-9000-000000001035",
-  "do": [
-   {
-    "wait": 1500
-   },
-   {
-    "tap": "More actions",
-    "maybe": true
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "menu"
-   },
-   {
-    "tap": "Text on WhatsApp",
-    "maybe": true
-   },
-   {
-    "wait": 1800
-   },
-   {
-    "shot": "text"
-   }
-  ]
- },
- {
-  "name": "team-chat",
-  "path": "/team-hub?tab=chat&channel=00000000-0000-4000-9000-000000002001",
+  "name": "file-names-all-1280",
+  "path": "/settings/site-controls?tab=numbers",
   "do": [
    {
     "wait": 1800
    },
    {
-    "shot": "chat"
+    "to": "Names of downloaded files"
    },
    {
-    "tap": "Conversation info"
+    "tap": "File name: All documents"
    },
    {
-    "wait": 900
+    "wait": 700
    },
    {
-    "shot": "info"
-   },
-   {
-    "to": "Delete chat content"
-   },
-   {
-    "shot": "info-end"
-   },
-   {
-    "tap": "Delete chat content"
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "delete"
-   }
-  ]
- },
- {
-  "name": "team-chat-1280",
-  "path": "/team-hub?tab=chat&channel=00000000-0000-4000-9000-000000002001",
-  "do": [
-   {
-    "wait": 1800
-   },
-   {
-    "shot": "chat"
-   },
-   {
-    "tap": "Conversation info"
-   },
-   {
-    "wait": 900
-   },
-   {
-    "shot": "info"
-   },
-   {
-    "to": "Delete chat content"
-   },
-   {
-    "shot": "info-end"
-   },
-   {
-    "tap": "Delete chat content"
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "delete"
+    "shot": "edit-all"
    }
   ]
  }

@@ -19,7 +19,6 @@ jobs:
       matrix:
         include:
           # Round of 2 January: only its pages (walks/<app>-r03.json).
-          - { app: controller, port: 3013, walks: controller }
           - { app: admin, port: 3011, walks: admin }
     services:
       postgres:
@@ -39,7 +38,7 @@ jobs:
       NEXT_PUBLIC_APP_URL: http://localhost:${{ matrix.port }}
       SKIP_DB_CHECK: true
       IN_PROCESS_CRON: 'false'
-      WALKS: controller-r03,admin-r03
+      WALKS: admin-r03
       COMPUTE_SPEC_ENABLED: 'true'
       CONTROLLER_OWNER_EMAILS: apitest-admin@jeffi.test
       WORKFLOW_SECRET_TEST_SHOP_KEY: made-up
