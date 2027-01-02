@@ -78,7 +78,7 @@ export function Film({ film, caption, children }: { film: ReturnType<typeof useF
           <div aria-hidden className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-elevated">
             <motion.div
               className="h-full rounded-full"
-              style={{ background: 'linear-gradient(90deg, var(--org-amber), var(--org-accent))' }}
+              style={{ background: 'linear-gradient(90deg, var(--org-coral), var(--org-accent))' }}
               initial={false}
               animate={{ width: `${film.progress * 100}%` }}
               transition={{ duration: BEAT / 1000, ease: 'linear' }}
@@ -135,7 +135,7 @@ export function Meter({ label, value, pct, on, delay = 0, gold }: { label: React
       <div className="h-2.5 overflow-hidden rounded-full org-mist">
         <motion.div
           className="h-full rounded-full"
-          style={{ background: gold ? 'var(--org-amber)' : 'var(--org-accent)' }}
+          style={{ background: gold ? 'var(--org-coral)' : 'var(--org-accent)' }}
           initial={reduce ? false : { width: '0%' }}
           animate={{ width: on ? `${pct}%` : '0%' }}
           transition={{ duration: 0.8, delay, ease: EASE }}
@@ -145,7 +145,7 @@ export function Meter({ label, value, pct, on, delay = 0, gold }: { label: React
   )
 }
 
-const LINE = { accent: 'var(--org-accent)', amber: 'var(--org-amber)' }
+const LINE = { accent: 'var(--org-accent)', amber: 'var(--org-coral)' }
 
 /** Lines that draw themselves left to right; the first gets a soft burgundy wash. Same height at any width. */
 export function LineChart({ series, on, labels }: { series: { values: number[]; tone: keyof typeof LINE }[]; on: boolean; labels?: string[] }) {

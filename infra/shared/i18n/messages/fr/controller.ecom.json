@@ -645,6 +645,14 @@
       "offerAbroad": "Remise (5 %)"
     },
     "home": {
+      "offers": {
+        "server": "À la taille de votre boutique",
+        "domain": "Votre boutique sous votre propre nom",
+        "documents": "Factures, devis et étiquettes",
+        "messages": "Tout depuis un seul solde",
+        "showcase": "Un site pour votre entreprise",
+        "store": "Paiements, livraison et taxes inclus"
+      },
       "v4": {
         "answer": {
           "more": "Plus de réponses",

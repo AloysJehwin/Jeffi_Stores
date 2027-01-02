@@ -136,7 +136,7 @@ export default async function AppDetailPage({ params }: { params: Promise<{ slug
           <Stagger as="ul" className="mx-auto mt-8 sm:mt-10 grid max-w-5xl grid-cols-2 md:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-3 sm:gap-4">
             {rows.map((p, i) => (
               <StaggerItem as="li" key={p.slug}>
-                <div className={clsx('relative h-full min-w-0 overflow-hidden break-words rounded-3xl border p-4 sm:p-5', p.included ? 'border-[var(--org-amber)] bg-surface-elevated' : 'border-border-default org-mist')}>
+                <div className={clsx('relative h-full min-w-0 overflow-hidden break-words rounded-3xl border p-4 sm:p-5', p.included ? 'border-[var(--org-coral)] bg-surface-elevated' : 'border-border-default org-mist')}>
                   <span aria-hidden className={clsx('grid h-9 w-9 place-items-center rounded-full', p.included ? 'org-accent-bg' : 'bg-surface-elevated text-foreground-muted')}>
                     {p.included ? <Check className="h-4 w-4" /> : <Minus className="h-4 w-4" />}
                   </span>

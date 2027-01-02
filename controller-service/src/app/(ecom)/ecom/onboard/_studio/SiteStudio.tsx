@@ -456,7 +456,7 @@ export default function SiteStudio({
                           <span aria-hidden className="md:hidden">{i + 1}</span>
                           <span className={on ? undefined : 'max-md:sr-only'}>{t(`studio.phase.${id === 'build' && waits ? 'saved' : id}`)}</span>
                         </button>
-                        {i < PHASES.length - 1 && <span className={`h-px w-3 transition-colors duration-500 max-md:hidden ${done ? 'bg-[var(--org-amber)]' : 'bg-border-default'}`} aria-hidden />}
+                        {i < PHASES.length - 1 && <span className={`h-px w-3 transition-colors duration-500 max-md:hidden ${done ? 'bg-[var(--org-coral)]' : 'bg-border-default'}`} aria-hidden />}
                       </li>
                     )
                   })}

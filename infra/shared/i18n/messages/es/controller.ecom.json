@@ -645,6 +645,14 @@
       "offerAbroad": "Descuento (5%)"
     },
     "home": {
+      "offers": {
+        "server": "A la medida de tu tienda",
+        "domain": "Tu tienda con tu propio nombre",
+        "documents": "Facturas, presupuestos y etiquetas",
+        "messages": "Todo desde un solo saldo",
+        "showcase": "Una web para tu negocio",
+        "store": "Pagos, envíos e impuestos incluidos"
+      },
       "v4": {
         "answer": {
           "more": "Más respuestas",

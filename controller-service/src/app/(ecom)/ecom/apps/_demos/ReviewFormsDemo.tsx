@@ -60,7 +60,7 @@ export default function ReviewFormsDemo() {
         <div className="mx-auto w-full max-w-xs space-y-3 rounded-2xl p-4 org-mist">
           <p className="break-words text-center text-sm font-bold">{title}</p>
           <div aria-hidden className="flex justify-center gap-1">
-            {Array.from({ length: 5 }, (_, i) => <Star key={i} className={clsx('h-6 w-6 transition-colors duration-500', b >= 1 ? 'fill-[var(--org-amber)] text-[var(--org-amber)]' : 'text-foreground-muted')} />)}
+            {Array.from({ length: 5 }, (_, i) => <Star key={i} className={clsx('h-6 w-6 transition-colors duration-500', b >= 1 ? 'fill-[var(--org-coral)] text-foreground-muted' : 'text-foreground-muted')} />)}
           </div>
           <Rise show={b >= 2} className="flex items-center gap-2 rounded-xl bg-surface-elevated px-3 py-2">
             <ImageIcon aria-hidden className="h-4 w-4 shrink-0 ecom-accent-text" />

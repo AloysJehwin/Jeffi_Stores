@@ -32,15 +32,15 @@ export default async function EcomFooter() {
   const phone = phoneParts((await getStoreIdentity().catch(() => null))?.phone)
   const t = await getTranslations('controller.ecom')
   const tChrome = await getTranslations('storefront.chrome')
-  const link = 'hover:text-white hover:underline max-md:inline-flex max-md:min-h-11 max-md:min-w-control max-md:items-center max-md:justify-center'
+  const link = 'hover:text-foreground hover:underline max-md:inline-flex max-md:min-h-11 max-md:min-w-control max-md:items-center max-md:justify-center'
   const social = socialProfiles()
-  const head = 'text-lg text-white'
+  const head = 'text-lg text-foreground'
   return (
-    <footer className="org-band-glow text-[15px]">
+    <footer className="text-[15px] text-foreground-secondary">
       <div className="w-full px-4 sm:px-6 lg:px-12 py-10 sm:py-14 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
         <div className="min-w-0">
-          <div className="font-display font-black text-2xl text-white">Jeffi Commerce</div>
-          <p className="mt-2 max-w-xs opacity-80">{t('site.footer.tagline', { operator: OPERATOR })}</p>
+          <div className="font-display font-black text-2xl text-foreground">Jeffi Commerce</div>
+          <p className="mt-2 max-w-xs">{t('site.footer.tagline', { operator: OPERATOR })}</p>
           <nav aria-label={t('site.footer.productAria')} className="mt-4 flex flex-wrap gap-x-4 gap-y-0 sm:gap-y-2">
             <Link href="/pricing" className={link}>{t('site.nav.pricing')}</Link>
             <Link href="/apps" className={link}>{t('site.footer.apps')}</Link>
@@ -62,7 +62,7 @@ export default async function EcomFooter() {
         </div>
         <div>
           <div className={head}>{t('site.footer.tools')}</div>
-          <ul className="mt-3 space-y-0 opacity-90 sm:space-y-2">
+          <ul className="mt-3 space-y-0 sm:space-y-2">
             {TOOLS.map(x => (
               <li key={x.slug} className={`min-w-0 break-words${isIndiaTool(x.key) ? ` ${INDIA_ONLY}` : ''}`}><Link href={`/tools/${x.slug}`} className={link}>{t(`tools.${x.key}.name`)}</Link></li>
             ))}
@@ -70,7 +70,7 @@ export default async function EcomFooter() {
         </div>
         <div>
           <div className={head}>{t('site.footer.contact')}</div>
-          <ul className="mt-3 space-y-0 opacity-90 sm:space-y-2">
+          <ul className="mt-3 space-y-0 sm:space-y-2">
             <li className="min-w-0 break-words"><a href={`mailto:${SUPPORT_EMAIL}`} className={link}>{SUPPORT_EMAIL}</a></li>
             {phone && <li className="min-w-0 break-words"><a href={`tel:${phone.tel}`} className={link}>{phone.label}</a></li>}
             <li className="min-w-0 break-words">{OPERATOR}, {ADDRESS}</li>
@@ -88,9 +88,9 @@ export default async function EcomFooter() {
         </div>
       </div>
       {/* Phones: the language on a line of its own at the start; from sm up always at the row's end (its list opens to match). */}
-      <div className="w-full px-4 sm:px-6 lg:px-12 py-4 border-t border-[rgb(236_238_250/0.16)] flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-6 gap-y-2">
-        <p className="text-xs opacity-70 max-sm:basis-full">{t('site.footer.rights', { year: String(new Date().getFullYear()), operator: OPERATOR })}</p>
-        <EcomLanguage onBand className="text-sm" />
+      <div className="w-full px-4 sm:px-6 lg:px-12 py-4 border-t border-border-default flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-6 gap-y-2">
+        <p className="text-sm max-sm:basis-full">{t('site.footer.rights', { year: String(new Date().getFullYear()), operator: OPERATOR })}</p>
+        <EcomLanguage up className="text-sm" />
       </div>
     </footer>
   )

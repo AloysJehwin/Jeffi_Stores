@@ -69,7 +69,7 @@ export function Film({ steps, beats, caption, children }: {
             </span>
           </button>
           <span aria-hidden className="h-1 w-24 shrink-0 overflow-hidden rounded-full org-mist">
-            <span className="block h-full rounded-full transition-[width] duration-500" style={{ width: `${(beat / max) * 100}%`, background: 'var(--org-amber)' }} />
+            <span className="block h-full rounded-full transition-[width] duration-500" style={{ width: `${(beat / max) * 100}%`, background: 'var(--org-coral)' }} />
           </span>
         </div>
       )}
@@ -339,7 +339,7 @@ export function Stars({ n, className = 'h-4 w-4' }: { n: number; className?: str
     <span className="inline-flex shrink-0 gap-0.5" role="img" aria-label={`${n}/5`}>
       {[1, 2, 3, 4, 5].map(i => (
         <motion.span key={i} className="inline-flex" initial={false} animate={{ scale: i <= n && !reduce ? [0.6, 1.3, 1] : 1 }} transition={{ duration: 0.4 }}>
-          <Star className={className} style={{ color: i <= n ? 'var(--org-amber-deep)' : 'var(--org-mist-deep)', fill: i <= n ? 'var(--org-amber)' : 'transparent' }} />
+          <Star className={className} style={{ color: i <= n ? 'var(--org-amber-deep)' : 'var(--org-mist-deep)', fill: i <= n ? 'var(--org-coral)' : 'transparent' }} />
         </motion.span>
       ))}
     </span>
@@ -410,7 +410,7 @@ export function useSample() {
 
 const INK = 'var(--color-foreground)'
 const WINE = 'var(--org-accent)'
-const GOLD = 'var(--org-amber)'
+const GOLD = 'var(--org-coral)'
 const BLUSH = 'var(--org-blush-deep)'
 const PAPER = 'var(--color-surface-elevated)'
 

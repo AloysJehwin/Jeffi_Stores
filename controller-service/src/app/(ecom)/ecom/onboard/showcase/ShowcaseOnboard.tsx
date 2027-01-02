@@ -9,7 +9,7 @@ import OnboardShell from '../OnboardShell'
 import PageHeader from '../../dashboard/_components/PageHeader'
 import { errorCls, ghostBtn, noteCls, primaryBtn } from '../ui'
 import { StepSlide } from '../fx'
-import { DrawCheck, DrawZari } from '../success/Celebration'
+import { DrawCheck } from '../success/Celebration'
 import type { RailStep } from '../steps'
 import { SHOWCASE_HOST_PREFIX } from '@/lib/showcase/types'
 import type { ClientSite } from '@controller/lib/showcase-builder/site'
@@ -34,12 +34,12 @@ function putSiteInUrl(site: ClientSite) {
 }
 
 const publishedLink = (href: string, children: ReactNode) => (
-  <a href={href} target="_blank" rel="noopener noreferrer" className="break-all font-mono font-semibold text-white underline">
+  <a href={href} target="_blank" rel="noopener noreferrer" className="break-all font-mono font-semibold underline">
     {children}
   </a>
 )
 
-const bandBtn = 'ecom-focus inline-flex min-h-11 max-md:min-h-control items-center justify-center rounded-full bg-surface-elevated px-6 py-2.5 max-md:py-1.5 text-center text-sm font-semibold text-[var(--org-band-text)]'
+const bandBtn = 'ecom-focus inline-flex min-h-11 max-md:min-h-control items-center justify-center rounded-full bg-surface-elevated px-6 py-2.5 max-md:py-1.5 text-center text-sm font-semibold text-foreground'
 
 export default function ShowcaseOnboard({
   owner,
@@ -112,12 +112,10 @@ export default function ShowcaseOnboard({
       <div ref={top} className="w-full min-w-0 scroll-mt-24">
         <StepSlide index={published ? steps.length : step}>
           {published ? (
-            <section className="org-band-glow relative mx-auto max-w-2xl overflow-hidden rounded-[2rem] px-5 max-md:px-4 py-12 text-center sm:px-10">
-              <DrawZari className="absolute inset-x-6 top-4" />
-              <DrawZari className="absolute inset-x-6 bottom-4" delay={0.3} from="right" />
+            <section className="org-glow relative mx-auto max-w-2xl overflow-hidden rounded-[2rem] px-5 max-md:px-4 py-12 text-center sm:px-10">
               <div className="flex flex-col items-center">
                 <DrawCheck />
-                <h1 className="mt-4 max-w-full break-words font-display text-3xl font-black text-[var(--org-band-text)]">{published.first ? t('showcase.site.nowLive') : t('showcase.onboard.changesLive')}</h1>
+                <h1 className="mt-4 max-w-full break-words font-display text-3xl font-black text-foreground">{published.first ? t('showcase.site.nowLive') : t('showcase.onboard.changesLive')}</h1>
                 <p className="mt-2 max-w-full break-words text-sm">
                   {published.first ? (
                     t.rich('showcase.onboard.shareIt', { url: published.url.replace(/^https?:\/\//, ''), site: chunks => publishedLink(published.url, chunks) })
@@ -126,7 +124,7 @@ export default function ShowcaseOnboard({
                   )}
                 </p>
                 <div className="mt-6 flex w-full flex-col items-stretch justify-center gap-2 sm:w-auto sm:flex-row">
-                  <a href={published.url} target="_blank" rel="noopener noreferrer" className=" ecom-focus inline-flex min-h-11 max-md:min-h-control items-center justify-center gap-2 rounded-full bg-[var(--org-amber)] px-6 py-2.5 max-md:py-2 text-center text-sm font-bold text-[var(--org-band)]">
+                  <a href={published.url} target="_blank" rel="noopener noreferrer" className="ecom-focus inline-flex min-h-11 max-md:min-h-control items-center justify-center gap-2 rounded-full ecom-accent-bg px-6 py-2.5 max-md:py-2 text-center text-sm font-bold">
                     {t('showcase.onboard.openYourSite')} <ExternalLink className="h-4 w-4" />
                   </a>
                   {published.site.tenantId ? (

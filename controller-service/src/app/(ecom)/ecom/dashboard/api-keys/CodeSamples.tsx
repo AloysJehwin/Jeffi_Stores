@@ -87,7 +87,7 @@ export default function CodeSamples({ base, services }: { base: string; services
             </pre>
           ))}
         </div>
-        <CopyButton iconOnly value={code[lang]} label={t('apiKeys.copyCode')} copiedLabel={t('apiKeys.copied')} className="absolute end-1 top-1 text-[var(--org-band-text)]" />
+        <CopyButton iconOnly value={code[lang]} label={t('apiKeys.copyCode')} copiedLabel={t('apiKeys.copied')} className="absolute end-1 top-1 text-foreground" />
       </div>
       <ul className="mt-3 list-disc space-y-1 ps-5 text-xs text-foreground-secondary">
         <li>{t('apiKeys.code.rate')}</li>

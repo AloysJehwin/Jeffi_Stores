@@ -29,7 +29,7 @@
   /* tints */
   --org-blush: #f7dbe7;
   --org-blush-deep: #f0c2d5;
-  --org-amber: #e3b341;
+  --org-coral: #e3b341;
   --org-amber-soft: #f6ebc8;
   --org-amber-deep: #6b4e0c;
   --org-mint: #cdeadd;
@@ -49,7 +49,7 @@
 
   /* chart colours (components/admin/traffic/charts.tsx reads them, with the admin's colours as fallbacks) */
   --chart-1: var(--org-accent);
-  --chart-2: var(--org-amber);
+  --chart-2: var(--org-coral);
   --chart-3: #2f8f6b;
   --chart-4: #f28a9b;
   --chart-5: var(--org-band);
@@ -124,14 +124,14 @@
 .ecom-scope .bg-accent-700,
 .ecom-scope .hover\:bg-accent-700:hover { background-color: var(--org-action) !important; }
 .ecom-scope .bg-accent-900 { background-color: var(--org-band) !important; }
-.ecom-scope .text-accent-300 { color: var(--org-amber) !important; }
+.ecom-scope .text-accent-300 { color: var(--org-coral) !important; }
 .ecom-scope .text-accent-400,
 .ecom-scope .text-accent-500 { color: var(--org-accent) !important; }
 .ecom-scope .text-accent-600,
 .ecom-scope .text-accent-700,
 .ecom-scope .group:hover .group-hover\:text-accent-600 { color: var(--org-ink-soft) !important; }
 .ecom-scope .border-accent-200,
-.ecom-scope .border-accent-300 { border-color: var(--org-amber) !important; }
+.ecom-scope .border-accent-300 { border-color: var(--org-coral) !important; }
 .ecom-scope .border-accent-400,
 .ecom-scope .border-accent-500,
 .ecom-scope .border-accent-600,

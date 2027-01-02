@@ -51,7 +51,7 @@ export default function CrmDemo() {
             </div>
           </div>
           <div className="relative space-y-1.5 ps-6 sm:space-y-2">
-            <span aria-hidden className="absolute bottom-3 start-2 top-3 w-px" style={{ background: 'var(--org-amber)' }} />
+            <span aria-hidden className="absolute bottom-3 start-2 top-3 w-px" style={{ background: 'var(--org-coral)' }} />
             {events.map((e, i) => (
               <Rise key={e.when} show={b >= i + 1} x={-16} y={0} className="relative">
                 <span aria-hidden className="absolute -start-5 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full org-accent-bg" />

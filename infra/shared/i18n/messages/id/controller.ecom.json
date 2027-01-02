@@ -645,6 +645,14 @@
       "offerAbroad": "Diskon (5%)"
     },
     "home": {
+      "offers": {
+        "server": "Sesuai ukuran toko Anda",
+        "domain": "Toko Anda dengan nama sendiri",
+        "documents": "Faktur, penawaran, dan label",
+        "messages": "Semua dari satu saldo",
+        "showcase": "Situs web untuk bisnis Anda",
+        "store": "Pembayaran, pengiriman, dan pajak sudah termasuk"
+      },
       "v4": {
         "answer": {
           "more": "Jawaban lainnya",

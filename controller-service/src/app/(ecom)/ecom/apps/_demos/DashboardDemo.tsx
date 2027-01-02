@@ -85,7 +85,7 @@ export default function DashboardDemo() {
               <motion.div
                 key={i}
                 className="flex-1 rounded-t-lg"
-                style={{ background: i === BARS.length - 1 ? 'var(--org-accent)' : i % 2 ? 'var(--org-amber)' : 'var(--org-blush-deep)' }}
+                style={{ background: i === BARS.length - 1 ? 'var(--org-accent)' : i % 2 ? 'var(--org-coral)' : 'var(--org-blush-deep)' }}
                 initial={film.still ? false : { height: '0%' }}
                 animate={{ height: b >= 1 ? `${h}%` : '0%' }}
                 transition={{ duration: 0.7, delay: i * 0.05, ease: EASE }}

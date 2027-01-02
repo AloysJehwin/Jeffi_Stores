@@ -19,13 +19,11 @@ export function Display({ as: Tag = 'h2', slash = Tag !== 'h3', children, classN
   )
 }
 
-type PillTone = 'solid' | 'mist' | 'ghost' | 'amber' | 'onBand'
+type PillTone = 'solid' | 'mist' | 'ghost'
 const PILL: Record<PillTone, string> = {
   solid: 'ecom-accent-bg text-white',
   mist: 'org-mist org-mist-hover text-foreground',
   ghost: 'text-foreground underline decoration-1 underline-offset-4 hover:decoration-2 px-0',
-  amber: 'bg-[var(--org-amber)] text-[var(--org-band)] hover:brightness-110',
-  onBand: 'bg-[rgb(236_238_250/0.14)] text-[var(--org-band-text)] hover:bg-[rgb(236_238_250/0.24)]',
 }
 export function Pill({ tone = 'solid', href, className = '', children, ...rest }: { tone?: PillTone; href?: string; className?: string; children: ReactNode } & Omit<ComponentProps<'button'>, 'children'>) {
   const cls = `inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 max-md:min-h-control max-md:py-1.5 text-center text-sm font-display font-bold transition-colors ${PILL[tone]} ${className}`

@@ -7,7 +7,7 @@ import { Landmark, ShieldCheck, CalendarClock, Banknote } from 'lucide-react'
 import { useSampleDate, rs, type DemoStep } from './kit'
 import { CARD, EASE, Chip, Film, Num, Press, Rise, Typed, Week, useFilm } from './motion-b'
 
-const GOLD = { background: 'var(--org-amber)' }
+const GOLD = { background: 'var(--org-coral)' }
 
 export default function PayoutsDemo() {
   const t = useTranslations('controller.ecom')
@@ -38,7 +38,7 @@ export default function PayoutsDemo() {
   return (
     <Film film={film} caption={t('apps.demos.payouts.caption')}>
       {film.step === 'bank' && (
-        <Rise y={24} className="w-full max-w-sm shrink-0 self-center rounded-3xl p-5 org-band-glow">
+        <Rise y={24} className="w-full max-w-sm shrink-0 self-center rounded-3xl p-5 org-glow">
           <div className="mt-3 flex items-center justify-between gap-3">
             <span className="font-display text-lg font-black">Teak Bank</span>
             <span aria-hidden className="h-7 w-10 shrink-0 rounded-lg" style={GOLD} />
@@ -72,7 +72,7 @@ export default function PayoutsDemo() {
                 {rs(1)}
               </motion.span>
             </div>
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-2xl px-3 py-2.5 text-xs font-semibold org-band-glow"><Landmark aria-hidden className="h-4 w-4" /> ••4421</span>
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-2xl px-3 py-2.5 text-xs font-semibold org-glow"><Landmark aria-hidden className="h-4 w-4" /> ••4421</span>
           </div>
           <Press pressed={b >= 1} done={b >= 3} label={t('apps.demos.payouts.verifyAccount')} doneLabel={t('apps.words.verified')} onClick={film.finish} />
           <Rise show={b >= 4}><Chip tone="ok">{t('apps.demos.payouts.nameMatched', { name: 'NOVA RETAIL LLP' })}</Chip></Rise>
@@ -116,7 +116,7 @@ export default function PayoutsDemo() {
                 />
               ))}
             </div>
-            <div className="shrink-0 rounded-2xl px-3 py-2.5 org-band-glow">
+            <div className="shrink-0 rounded-2xl px-3 py-2.5 org-glow">
               <p className="text-[11px] opacity-70">Teak ••4421</p>
               <p className="text-sm font-bold"><Num on={b >= 2} value={9310} /></p>
             </div>

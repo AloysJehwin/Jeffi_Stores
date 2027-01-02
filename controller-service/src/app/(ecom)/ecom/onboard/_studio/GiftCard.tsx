@@ -31,7 +31,7 @@ const SPARKS = Array.from({ length: 12 }, (_, i) => {
   const dist = 46 + (i % 3) * 16
   return { x: Math.cos(angle) * dist, y: Math.sin(angle) * dist, size: i % 3 === 0 ? 7 : 5, delay: 0.25 + (i % 4) * 0.04, star: i % 3 === 0 }
 })
-const SPARK_COLORS = ['var(--org-accent)', 'var(--org-amber)', 'var(--org-mint-deep)', 'var(--org-blush-deep)']
+const SPARK_COLORS = ['var(--org-accent)', 'var(--org-coral)', 'var(--org-mint-deep)', 'var(--org-blush-deep)']
 
 function recall(key: string): string | null {
   try {

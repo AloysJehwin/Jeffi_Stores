@@ -79,7 +79,7 @@ export function AppDemoShell({
             >
               <span
                 className={clsx('h-1.5 w-full rounded-full transition-colors', i === idx ? 'ecom-accent-bg' : i > idx && 'bg-surface-elevated')}
-                style={i < idx ? { background: 'var(--org-amber)' } : undefined}
+                style={i < idx ? { background: 'var(--org-coral)' } : undefined}
               />
             </button>
           ))}

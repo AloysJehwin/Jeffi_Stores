@@ -75,7 +75,7 @@ export default function ShowcaseEditor({ owner, initialSite, siteUrl }: { owner:
             </>
           ) : d.dirty ? (
             <>
-              <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: 'var(--org-amber)' }} /> {t('showcase.edit.unsaved')}
+              <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: 'var(--org-coral)' }} /> {t('showcase.edit.unsaved')}
             </>
           ) : (
             <>

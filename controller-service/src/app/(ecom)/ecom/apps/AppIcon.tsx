@@ -160,7 +160,7 @@ export function Medallion({ name, tone = 'accent', size = 'md', className = '' }
   const [box, icon] = SIZES[size]
   return (
     <span aria-hidden className={`relative inline-grid shrink-0 place-items-center rounded-full ${box} ${TONES[tone]} ${className}`}>
-      <span className={`absolute rounded-full border border-[var(--org-amber)] ${size === 'sm' ? '-inset-0.5' : '-inset-1'}`} />
+      <span className={`absolute rounded-full border border-[var(--org-coral)] ${size === 'sm' ? '-inset-0.5' : '-inset-1'}`} />
       <AppIcon name={name} className={icon} />
     </span>
   )

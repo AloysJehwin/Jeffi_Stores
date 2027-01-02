@@ -1,23 +1,21 @@
 import type { ReactNode } from 'react'
 import { CountUp } from '../../_ui/motion'
 
-const TINT = 'rgb(236 238 250 / 0.16)'
-const RULE = 'rgb(236 238 250 / 0.2)'
-export const heroFigure = 'font-display text-3xl font-black tabular-nums [overflow-wrap:anywhere] min-[400px]:text-4xl sm:text-5xl'
+const TINT = 'var(--color-border)'
+const RULE = 'var(--color-border)'
+export const heroFigure = 'font-display text-3xl font-black tabular-nums [overflow-wrap:anywhere] min-[400px]:text-4xl sm:text-6xl'
 
-/** The money pages' one focal point: burgundy silk with a gold zari edge. */
+/** The money pages' one focal point: a pale card with the page's glow. */
 export default function MoneyHero({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <section className={`org-band-glow relative isolate overflow-hidden rounded-2xl max-md:rounded-xl p-6 max-md:p-4 sm:p-8 ${className}`}>
-      <span aria-hidden className="pointer-events-none absolute -end-12 -top-16 -z-10 h-48 w-48 rounded-full border-2" style={{ borderColor: RULE }} />
-      <span aria-hidden className="pointer-events-none absolute -bottom-20 end-20 -z-10 h-36 w-36 rounded-full" style={{ background: 'rgb(255 159 174 / 0.2)' }} />
+    <section className={`org-glow relative isolate overflow-hidden rounded-2xl max-md:rounded-xl p-6 max-md:p-4 sm:p-8 ${className}`}>
       {children}
     </section>
   )
 }
 
 export function HeroLabel({ as: Tag = 'p', children }: { as?: 'p' | 'h2'; children: ReactNode }) {
-  return <Tag className="text-xs font-bold" style={{ color: 'var(--org-amber)' }}>{children}</Tag>
+  return <Tag className="text-base" style={{ color: 'var(--color-foreground-muted)' }}>{children}</Tag>
 }
 
 /** Rupees that count to their value; paise always show unless `whole` and there are none. */
@@ -33,7 +31,7 @@ export function HeroStats({ children }: { children: ReactNode }) {
 export function HeroStat({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="break-words text-[11px] font-semibold opacity-70">{label}</dt>
+      <dt className="break-words text-sm text-foreground-muted">{label}</dt>
       <dd className="mt-1 font-display text-base font-black tabular-nums [overflow-wrap:anywhere] min-[400px]:text-lg sm:text-2xl">{children}</dd>
     </div>
   )

@@ -29,13 +29,13 @@ export default function RouteLine({ open, labels }: { open: boolean; labels: [st
           transition={{ duration: 1.6, ease: [0.2, 0.7, 0.2, 1] }}
         />
         {open && !reduce && (
-          <circle r="4" fill="var(--org-amber)">
+          <circle r="4" fill="var(--org-coral)">
             <animateMotion dur="4s" repeatCount="indefinite" path={PATH} />
           </circle>
         )}
         {STOPS.map(({ x, Icon }, i) => (
           <g key={x}>
-            <circle cx={x} cy={36} r={17} fill="var(--color-surface-elevated)" stroke={open || i === 0 ? 'var(--org-amber)' : 'var(--org-mist-deep)'} strokeWidth="2" />
+            <circle cx={x} cy={36} r={17} fill="var(--color-surface-elevated)" stroke={open || i === 0 ? 'var(--org-coral)' : 'var(--org-mist-deep)'} strokeWidth="2" />
             <Icon x={x - 9} y={27} width={18} height={18} color="var(--org-accent)" />
           </g>
         ))}

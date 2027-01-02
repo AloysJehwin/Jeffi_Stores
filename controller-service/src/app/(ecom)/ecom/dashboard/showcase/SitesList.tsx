@@ -71,7 +71,7 @@ export default function SitesList({ sites, tenantSlug, revisions = {} }: { sites
                   <div className="org-chrome relative overflow-hidden rounded-2xl max-md:rounded-xl shadow-lg shadow-black/10">
                     <div aria-hidden className="flex h-7 items-center gap-1.5 px-3">
                       <span className="h-2 w-2 rounded-full" style={{ background: 'var(--org-accent)' }} />
-                      <span className="h-2 w-2 rounded-full" style={{ background: 'var(--org-amber)' }} />
+                      <span className="h-2 w-2 rounded-full" style={{ background: 'var(--org-coral)' }} />
                       <span className="h-2 w-2 rounded-full" style={{ background: 'var(--org-mint-deep)' }} />
                     </div>
                     {/* A phone sees the top of the site, so the name, its state and its step stay in the first screen. */}
@@ -84,7 +84,7 @@ export default function SitesList({ sites, tenantSlug, revisions = {} }: { sites
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={t('showcase.next.openSite', { name: s.name })}
-                        className="absolute inset-0 rounded-2xl max-md:rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:[outline-color:var(--org-amber)]"
+                        className="absolute inset-0 rounded-2xl max-md:rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 "
                       />
                     ) : (
                       // Nothing to open yet: a bigger target for the mouse; the name below is the link keyboards use.

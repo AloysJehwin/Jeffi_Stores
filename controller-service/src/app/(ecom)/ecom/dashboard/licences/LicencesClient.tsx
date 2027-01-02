@@ -152,7 +152,7 @@ function OnFileRow({ d, today, index, open, onOpen, onClose, onSave }: { d: Lice
     d.reviewedAt && (status === 'approved' || status === 'rejected')
       ? ` · ${t(status === 'rejected' ? 'licences.decidedRejected' : 'licences.decidedApproved', { date: dayOf(d.reviewedAt, locale, zone) })}`
       : ''
-  const edge = status === 'rejected' || status === 'expired' ? 'border-[color:var(--org-accent)]' : soon ? 'border-[color:var(--org-amber)]' : 'border-border-default'
+  const edge = status === 'rejected' || status === 'expired' ? 'border-[color:var(--org-accent)]' : soon ? 'border-[color:var(--org-coral)]' : 'border-border-default'
   return (
     <Reveal as="li" delay={Math.min(index, 5) * 0.07} y={12}>
       <div data-list-card="" className={`ecom-lift rounded-2xl max-md:rounded-xl border bg-surface p-4 ${edge}`}>

@@ -23,14 +23,14 @@ function SketchPage() {
       <div className="org-chrome relative overflow-hidden rounded-2xl max-md:rounded-xl shadow-xl shadow-black/10">
         <div className="flex h-8 items-center gap-1.5 px-3">
           <span className="h-2 w-2 rounded-full" style={{ background: 'var(--org-accent)' }} />
-          <span className="h-2 w-2 rounded-full" style={{ background: 'var(--org-amber)' }} />
+          <span className="h-2 w-2 rounded-full" style={{ background: 'var(--org-coral)' }} />
           <span className="h-2 w-2 rounded-full" style={{ background: 'var(--org-mint-deep)' }} />
         </div>
         <Stagger className="bg-surface-elevated">
-          <StaggerItem className="org-band-glow p-6">
-            <div className="h-3.5 w-2/3 rounded-full" style={{ background: 'var(--org-band-text)' }} />
-            <div className="mt-2.5 h-2 w-1/2 rounded-full" style={{ background: 'var(--org-amber)' }} />
-            <div className="mt-5 h-7 w-24 rounded-full" style={{ background: 'var(--org-band-text)' }} />
+          <StaggerItem className="org-glow p-6">
+            <div className="h-3.5 w-2/3 rounded-full" style={{ background: 'var(--org-action)' }} />
+            <div className="mt-2.5 h-2 w-1/2 rounded-full" style={{ background: 'var(--org-coral)' }} />
+            <div className="mt-5 h-7 w-24 rounded-full" style={{ background: 'var(--org-action)' }} />
           </StaggerItem>
           <StaggerItem className="grid grid-cols-3 gap-3 p-4">
             {['org-mist', 'org-blush', 'org-amber-soft'].map(c => (

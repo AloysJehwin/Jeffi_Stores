@@ -76,7 +76,7 @@ export default async function ToolShell({ toolKey, children }: { toolKey: ToolKe
         note={t('tools.cta.note')}
         primary={{ href: `/signup?${tags}`, label: t('tools.cta.button') }}
         secondary={{ href: '/tools', label: t('tools.cta.all') }}
-        after={<ShowcaseOffer onBand href={`${SHOWCASE_SIGNUP}&${tags}`} />}
+        after={<ShowcaseOffer href={`${SHOWCASE_SIGNUP}&${tags}`} />}
       />
     </div>
   )

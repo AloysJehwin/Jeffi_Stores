@@ -24,7 +24,7 @@ export default function MessagingHero({ storeName }: { storeName?: string }) {
   const arrived = reduce || typed === channel
 
   return (
-    <section className="org-band-glow overflow-hidden rounded-2xl max-md:rounded-xl">
+    <section className="org-glow overflow-hidden rounded-2xl max-md:rounded-xl">
       <div className="grid grid-cols-1 gap-8 p-5 max-md:p-4 sm:p-8 md:grid-cols-[minmax(0,1fr)_20rem] md:items-center">
         <div className="min-w-0">
           <h2 className="font-display text-2xl font-black leading-tight [overflow-wrap:anywhere] sm:text-3xl">{t('site.api.messagingTitle')}</h2>
@@ -71,8 +71,8 @@ export default function MessagingHero({ storeName }: { storeName?: string }) {
               const on = channel === key
               return (
                 <button key={key} type="button" aria-pressed={on} onClick={() => setChannel(key)}
-                  className={`inline-flex min-h-11 max-md:min-h-control items-center gap-1.5 rounded-full border border-current px-4 text-xs font-semibold ecom-focus ${on ? 'bg-[var(--org-band-text)]' : ''}`}>
-                  <span className={`inline-flex items-center gap-1.5 ${on ? 'text-[var(--org-band)]' : ''}`}>
+                  className={`inline-flex min-h-11 max-md:min-h-control items-center gap-1.5 rounded-full px-4 text-sm font-semibold ecom-focus ${on ? 'ecom-sel' : 'org-mist org-mist-hover'}`}>
+                  <span className={`inline-flex items-center gap-1.5`}>
                     <Icon aria-hidden className="h-4 w-4" />
                     {label}
                   </span>
@@ -80,7 +80,7 @@ export default function MessagingHero({ storeName }: { storeName?: string }) {
               )
             })}
           </div>
-          <p className="mt-2 text-center text-[11px] opacity-70">{t('messaging.hero.sample')}</p>
+          <p className="mt-2 text-center text-xs text-foreground-muted">{t('messaging.hero.sample')}</p>
         </div>
       </div>
     </section>

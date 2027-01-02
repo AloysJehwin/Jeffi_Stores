@@ -227,7 +227,7 @@ export default function DesignsPanel({ seller, prices }: { seller: Seller | null
           <div className="space-y-2 px-5 pb-5">
             <div className="relative">
               <pre dir="ltr" className="org-band overflow-x-auto rounded-xl p-3 pe-14 rtl:ps-14 text-[11.5px] leading-relaxed"><code>{curl}</code></pre>
-              <CopyButton iconOnly value={curl} label={t('documents.designs.copyCurl')} copiedLabel={t('apiKeys.copied')} className="absolute end-1 top-1 text-[var(--org-band-text)]" />
+              <CopyButton iconOnly value={curl} label={t('documents.designs.copyCurl')} copiedLabel={t('apiKeys.copied')} className="absolute end-1 top-1 text-foreground" />
             </div>
             <p className="text-xs text-foreground-muted">{t.rich('documents.designs.apiHint', { code: chunks => <code className="[overflow-wrap:anywhere]">{chunks}</code> })}</p>
           </div>

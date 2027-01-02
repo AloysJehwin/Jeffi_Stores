@@ -1157,7 +1157,7 @@ export default function OnboardWizard({
                             {inr(a.priceInr)}<span className={`font-normal ${on ? '' : 'text-foreground-muted'}`} style={on ? SOFT_WHITE : undefined}>{t('onboard.wizard.plan.perMonth')}</span>
                           </span>
                           {on && <span className="mt-2 block" style={SOFT_WHITE}><AddonCouponNote coupon={coupon?.addons.find(c => c.id === a.id)} /></span>}
-                          {on && <PopCheck className="absolute end-4 top-4 h-6 w-6 bg-[var(--org-amber)] text-[var(--org-band)]" iconClassName="h-3.5 w-3.5" />}
+                          {on && <PopCheck className="absolute end-4 top-4 h-6 w-6 org-accent-bg" iconClassName="h-3.5 w-3.5" />}
                         </button>
                       )
                     })}

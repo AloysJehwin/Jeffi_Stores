@@ -73,7 +73,7 @@ export default function ServicePicker({
                       <span className="inline-flex max-w-full items-center mt-3 px-2.5 py-0.5 rounded-xl org-mist text-xs font-medium text-foreground-secondary">{tagOf(o)}</span>
                     </div>
                   </div>
-                  {on && <PopCheck className="absolute end-3 top-3 h-6 w-6 bg-[var(--org-amber)] text-[var(--org-band)]" iconClassName="h-3.5 w-3.5" />}
+                  {on && <PopCheck className="absolute end-3 top-3 h-6 w-6 org-accent-bg" iconClassName="h-3.5 w-3.5" />}
                 </button>
               </StaggerItem>
             )

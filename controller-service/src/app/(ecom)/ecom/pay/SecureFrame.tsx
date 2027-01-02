@@ -9,7 +9,7 @@ export default function SecureFrame({ children }: { children: ReactNode }) {
     <div className="flex min-h-[70vh] flex-col items-center justify-center gap-5 px-4 py-10">
       <div className="flex flex-col items-center text-center">
         <span aria-hidden className="relative flex h-14 w-14 items-center justify-center">
-          <span className="absolute inset-0 rounded-full border-2 border-[var(--org-amber)] opacity-50 [animation-duration:3s] motion-safe:animate-ping" />
+          <span className="absolute inset-0 rounded-full border-2 border-[var(--org-coral)] opacity-50 [animation-duration:3s] motion-safe:animate-ping" />
           <span className="org-amber-soft absolute inset-0 rounded-full" />
           <ShieldCheck className="org-accent-text relative h-6 w-6" />
         </span>

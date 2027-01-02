@@ -57,7 +57,7 @@ export default function CategoriesDemo() {
                       <span className="flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground"><Folder className="h-4 w-4 shrink-0 org-accent-text" /><span className="min-w-0 truncate">{cat(root)}</span></span>
                       {i === 0 && (
                         <div className="relative ms-2 mt-2 ps-4">
-                          <Thread axis="y" to={Math.min(beat, 3) / 3} color="var(--org-amber)" className="absolute bottom-2 start-0 top-0 w-0.5" />
+                          <Thread axis="y" to={Math.min(beat, 3) / 3} color="var(--org-coral)" className="absolute bottom-2 start-0 top-0 w-0.5" />
                           <ul className="space-y-1.5">
                             {SUBS.map((sub, j) => (
                               <li key={sub}>

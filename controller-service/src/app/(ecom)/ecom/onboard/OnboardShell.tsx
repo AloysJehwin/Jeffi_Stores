@@ -23,7 +23,7 @@ import ConsoleFrame, { ConsoleBrand, ConsoleOwner } from '../dashboard/_componen
 import { EASE, PopCheck, useStartAtTop } from './fx'
 import type { RailStep, StepIconKey } from './steps'
 
-const FILL = { backgroundImage: 'linear-gradient(180deg, var(--org-accent), var(--org-amber))' }
+const FILL = { backgroundImage: 'linear-gradient(180deg, var(--org-accent), var(--org-coral))' }
 
 const ICONS: Record<StepIconKey, LucideIcon> = {
   plan: ClipboardList,
@@ -181,7 +181,7 @@ export default function OnboardShell({
         <div aria-hidden className="absolute inset-x-0 bottom-0 h-[3px] bg-[var(--org-mist-deep)]">
           <motion.div
             className="h-full origin-left rtl:origin-right"
-            style={{ backgroundImage: 'linear-gradient(calc(90deg * var(--forward, 1)), var(--org-accent), var(--org-amber))' }}
+            style={{ backgroundImage: 'linear-gradient(calc(90deg * var(--forward, 1)), var(--org-accent), var(--org-coral))' }}
             initial={{ scaleX: 0 }}
             animate={{ scaleX: Math.min(current + 1, total) / total }}
             transition={grow}

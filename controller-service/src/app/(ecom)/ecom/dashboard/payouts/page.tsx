@@ -22,7 +22,7 @@ export async function generateMetadata() {
 
 // i18n-keys: controller.ecom.payouts.status.*
 const STATUS: Record<string, { key: string; color: string; dot: string }> = {
-  created: { key: 'payouts.status.created', color: 'org-amber-soft org-amber-text', dot: 'bg-[var(--org-amber)]' },
+  created: { key: 'payouts.status.created', color: 'org-amber-soft org-amber-text', dot: 'bg-[var(--org-coral)]' },
   processed: { key: 'payouts.status.processed', color: 'org-mint org-mint-text', dot: 'bg-[var(--org-mint-deep)]' },
   failed: { key: 'payouts.status.failed', color: 'org-blush org-accent-text', dot: 'bg-[var(--org-accent)]' },
 }
@@ -100,7 +100,7 @@ export default async function PayoutsPage() {
                 const status = p.status ? STATUS[p.status] : undefined
                 return {
                   key: p.id,
-                  dot: status?.dot ?? 'bg-[var(--org-amber)]',
+                  dot: status?.dot ?? 'bg-[var(--org-coral)]',
                   body: (
                     <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
                       <div className="min-w-0">

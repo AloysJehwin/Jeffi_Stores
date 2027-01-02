@@ -172,7 +172,7 @@ export default function StudioPreview({
             <>
               <div className="org-chrome flex items-center gap-1.5 px-3 py-2" aria-hidden>
                 <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--org-accent)]" />
-                <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--org-amber)]" />
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--org-coral)]" />
                 <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--org-mint-deep)]" />
                 <span className="ms-2 h-4 min-w-0 max-w-[16rem] flex-1 rounded-full bg-surface-elevated" />
               </div>

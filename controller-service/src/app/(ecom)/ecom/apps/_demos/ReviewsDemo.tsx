@@ -85,7 +85,7 @@ export default function ReviewsDemo() {
                   {SPREAD.map((n, i) => (
                     <div key={i} className="flex items-center gap-2 text-[11px] tabular-nums text-foreground-muted">
                       <span className="w-5 shrink-0">{5 - i}★</span>
-                      <Bar pct={beat >= 2 ? (n / COUNT) * 100 : 0} color="var(--org-amber)" className="flex-1" />
+                      <Bar pct={beat >= 2 ? (n / COUNT) * 100 : 0} color="var(--org-coral)" className="flex-1" />
                       <span className="w-4 shrink-0 text-end">{n}</span>
                     </div>
                   ))}

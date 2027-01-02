@@ -45,7 +45,7 @@ export default function CashSaleDemo() {
           {step === 'scan' && (
             <>
               <Head title={t('apps.demos.cashSale.counterSale')} right={<Press icon={ScanLine} label={t('apps.demos.cashSale.scanNext')} tick={Math.min(beat, 3)} />} />
-              <div className="relative mx-auto grid h-28 max-w-sm place-items-center rounded-3xl org-band-glow sm:h-40">
+              <div className="relative mx-auto grid h-28 max-w-sm place-items-center rounded-3xl org-glow sm:h-40">
                 <Laser on={beat < 3} />
                 <Barcode className="h-14 sm:h-20" color="var(--org-band-text)" />
                 <span className="absolute -top-1 end-0 grid h-10 w-10 place-items-center rounded-full bg-surface-elevated font-display text-lg font-black text-foreground shadow">

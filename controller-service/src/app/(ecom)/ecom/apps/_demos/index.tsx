@@ -90,7 +90,7 @@ export default function AppDemo({ slug }: { slug: string }) {
   return (
     <div
       className="rounded-[1.75rem] p-[2px] motion-safe:[animation:ecom-zari_6s_linear_infinite] sm:rounded-[2.25rem]"
-      style={{ backgroundImage: 'linear-gradient(90deg, var(--org-amber), var(--org-amber-soft), var(--org-amber))', backgroundSize: '200% 100%' }}
+      style={{ backgroundImage: 'linear-gradient(90deg, var(--org-coral), var(--org-amber-soft), var(--org-coral))', backgroundSize: '200% 100%' }}
     >
       <div className="rounded-[calc(1.75rem-2px)] org-mist p-3 sm:rounded-[calc(2.25rem-2px)] sm:p-6">
         {Demo

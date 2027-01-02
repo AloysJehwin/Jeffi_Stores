@@ -33,11 +33,11 @@ export default function OffersDemo() {
         <>
           {step === 'create' && (
             <div className="mx-auto max-w-sm">
-              <div className="relative rounded-3xl org-band-glow p-6">
+              <div className="relative rounded-3xl org-glow p-6">
                 <p className="text-[11px]st">{t('apps.demos.offers.offer')}</p>
                 <p className="mt-1 min-h-8 font-display text-2xl font-black"><Typed text={t('apps.demos.offers.offerName')} run={beat >= 1} ms={45} /></p>
                 <Stamp when={beat >= 2} className="mt-3">
-                  <span className="block break-words font-display text-4xl font-black" style={{ color: 'var(--org-amber)' }}>{t('apps.words.pctOff', { pct: '20%' })}</span>
+                  <span className="block break-words font-display text-4xl font-black" style={{ color: 'var(--color-foreground-muted)' }}>{t('apps.words.pctOff', { pct: '20%' })}</span>
                 </Stamp>
               </div>
               <Show when={beat >= 3} className="mt-3 grid grid-cols-2 gap-2">

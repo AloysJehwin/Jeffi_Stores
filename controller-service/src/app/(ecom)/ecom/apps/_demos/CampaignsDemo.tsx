@@ -53,7 +53,7 @@ export default function CampaignsDemo() {
               <motion.span
                 key={i}
                 className="h-2 rounded-full"
-                style={{ background: i % 7 === 6 ? 'var(--org-amber)' : 'var(--org-accent)' }}
+                style={{ background: i % 7 === 6 ? 'var(--org-coral)' : 'var(--org-accent)' }}
                 initial={film.still ? false : { opacity: 0.15 }}
                 animate={{ opacity: b >= 4 ? 1 : 0.15 }}
                 transition={{ duration: 0.3, delay: b >= 4 ? i * 0.015 : 0 }}

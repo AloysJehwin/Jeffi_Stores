@@ -7,7 +7,7 @@ import { Users, Globe, FileText, Target } from 'lucide-react'
 import { useSampleDate, type DemoStep } from './kit'
 import { CARD, EASE, Film, Legend, LineChart, Meter, Mini, Num, Rise, useFilm } from './motion-b'
 
-const FUNNEL = ['var(--org-accent)', 'var(--org-accent-bright)', 'var(--org-amber)', 'var(--org-amber-deep)']
+const FUNNEL = ['var(--org-accent)', 'var(--org-accent-bright)', 'var(--org-coral)', 'var(--org-amber-deep)']
 
 export default function TrafficDemo() {
   const t = useTranslations('controller.ecom')

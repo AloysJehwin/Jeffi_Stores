@@ -21,7 +21,7 @@ export function categoryTint(category: string): string {
     case 'Home':
       return 'var(--org-accent-bright)'
     case 'Beauty':
-      return 'var(--org-amber)'
+      return 'var(--org-coral)'
     default:
       return ACCENT
   }

@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { ArrowRight, ExternalLink } from 'lucide-react'
+import { Slash } from '../../../_ui'
 
 export interface HeroAction {
   href: string
@@ -9,11 +10,11 @@ export interface HeroAction {
   external?: boolean
 }
 
-const BTN = 'inline-flex min-h-11 max-md:min-h-control max-w-full items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors focus-visible:[outline-color:var(--org-amber)]'
-const PRIMARY = `${BTN} bg-[var(--org-band-text)] text-[var(--org-band)]`
-const SECONDARY = `${BTN} border border-[var(--org-amber)] text-[var(--org-band-text)] hover:bg-[var(--org-accent-deep)]`
+const BTN = 'inline-flex min-h-11 max-md:min-h-control max-w-full items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors '
+const PRIMARY = `${BTN} ecom-accent-bg`
+const SECONDARY = `${BTN} org-mist org-mist-hover text-foreground`
 
-/** The Overview's greeting band: whose store this is, where it stands and what to do next (the first action leads). */
+/** The Overview's greeting: whose store this is, where it stands and what to do next (the first action leads). */
 export default function Hero({
   eyebrow,
   greeting,
@@ -32,19 +33,20 @@ export default function Hero({
   actions: HeroAction[]
 }) {
   return (
-    <header className="org-band-glow relative isolate mb-6 max-md:mb-4 overflow-hidden rounded-2xl max-md:rounded-xl px-5 max-md:px-4 py-7 sm:px-9 sm:py-10">
-      <p className="break-words text-xs font-semibold text-[var(--org-amber)]">
+    <header className="mb-9 max-md:mb-6">
+      <p className="break-words text-sm text-foreground-muted">
         {eyebrow}
       </p>
-      <p className="mt-4 text-sm text-[var(--org-mist)] [overflow-wrap:anywhere] sm:text-base">
+      <p className="mt-2 text-base text-foreground-secondary [overflow-wrap:anywhere]">
         {greeting}
       </p>
-      <h1 className="mt-1 break-words font-display text-3xl font-black tracking-tight text-[var(--org-band-text)] sm:text-4xl">
+      <h1 className="mt-2 break-words font-display text-[2rem] font-black leading-[1.03] text-foreground sm:text-6xl">
+        <Slash />
         {title}
       </h1>
-      <p className="mt-4 flex max-w-2xl items-start gap-2.5 text-sm text-[var(--org-mist)] [overflow-wrap:anywhere] sm:text-base">
+      <p className="mt-4 flex max-w-2xl items-start gap-2.5 text-sm text-foreground-secondary [overflow-wrap:anywhere] sm:text-base">
         {live && (
-          <span aria-hidden className="mt-1 grid h-4 w-4 shrink-0 place-items-center rounded-full bg-[var(--org-band-text)]">
+          <span aria-hidden className="mt-1 grid h-4 w-4 shrink-0 place-items-center rounded-full bg-surface-elevated">
             <span className="ecom-live-dot" />
           </span>
         )}

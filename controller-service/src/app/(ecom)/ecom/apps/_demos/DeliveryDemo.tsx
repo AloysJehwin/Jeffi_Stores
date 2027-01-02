@@ -33,7 +33,7 @@ function Route({ from, at }: { from: number; at: number }) {
         <circle key={i} cx={x} cy={y} r="5" strokeWidth="2.5" stroke="var(--org-accent)" fill={i <= at ? 'var(--org-accent)' : 'var(--color-surface-elevated)'} />
       ))}
       <motion.g initial={reduce ? false : to(from)} animate={to(at)} transition={{ duration: reduce ? 0 : 0.55, ease: 'linear' }}>
-        <rect x="-12" y="-27" width="24" height="20" rx="4" fill="var(--org-amber)" />
+        <rect x="-12" y="-27" width="24" height="20" rx="4" fill="var(--org-coral)" />
         <path d="M0 -27v20M-12 -19h24" stroke="var(--org-accent)" strokeWidth="2.5" />
       </motion.g>
       <g fontSize="10" fontWeight="600" fill="var(--color-foreground-muted)" textAnchor="middle">

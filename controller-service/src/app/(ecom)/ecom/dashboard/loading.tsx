@@ -8,8 +8,8 @@ export default function Loading() {
   const t = useTranslations('controller.ecom')
   return (
     <div role="status" aria-busy="true" aria-label={t('console.loading.generic')}>
-      <div className="org-band-glow mb-6 max-md:mb-4 rounded-2xl max-md:rounded-xl px-5 max-md:px-4 py-7 sm:px-9 sm:py-10">
-        <p className="text-xs font-semibold text-[var(--org-amber)]">{t('overview.eyebrow')}</p>
+      <div className="mb-9 max-md:mb-6">
+        <p className="text-xs font-semibold text-foreground-muted">{t('overview.eyebrow')}</p>
         <Sk className="mt-4 h-4 w-40 opacity-25" />
         <Sk className="mt-3 h-9 w-64 max-w-full opacity-25 sm:h-11" />
         <Sk className="mt-4 h-4 w-80 max-w-full opacity-25" />

@@ -76,7 +76,7 @@ export default function KeyCard({ k, index, totalRequests, onRevoke }: { k: Key;
             <div className={label}>{t('apiKeys.rateLimit', { rate })}</div>
             <div aria-hidden className="mt-1.5 grid grid-cols-12 gap-0.5">
               {Array.from({ length: 12 }, (_, i) => (
-                <motion.span key={i} className={`h-2 rounded ${i < lit ? 'bg-[var(--org-amber)]' : 'org-mist'}`}
+                <motion.span key={i} className={`h-2 rounded ${i < lit ? 'bg-[var(--org-coral)]' : 'org-mist'}`}
                   initial={reduce ? false : { opacity: 0, scaleY: 0.2 }} animate={{ opacity: 1, scaleY: 1 }}
                   transition={{ duration: 0.4, delay: 0.25 + i * 0.04, ease: EASE }} />
               ))}

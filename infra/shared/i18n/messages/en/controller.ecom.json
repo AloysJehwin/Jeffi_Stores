@@ -645,6 +645,14 @@
       "offerAbroad": "Discount (5%)"
     },
     "home": {
+      "offers": {
+        "server": "Sized for your store",
+        "domain": "Your shop under your own name",
+        "documents": "Invoices, quotations and labels",
+        "messages": "All from one balance",
+        "showcase": "A website for your business",
+        "store": "Payments, delivery and tax built in"
+      },
       "v4": {
         "answer": {
           "more": "More answers",

@@ -45,10 +45,9 @@ function Hero({ email, done }: { email: string; done: number }) {
   const t = useTranslations('controller.ecom')
   const reduce = useReducedMotion()
   return (
-    <Reveal className="org-band-glow relative overflow-hidden rounded-2xl max-md:rounded-xl p-5 max-md:p-4 sm:p-6">
-      <span aria-hidden className="pointer-events-none absolute -end-6 -top-8 h-28 w-28 rounded-full" style={{ background: 'rgb(255 159 174 / 0.35)' }} />
+    <Reveal className="org-glow relative overflow-hidden rounded-2xl max-md:rounded-xl p-5 max-md:p-4 sm:p-6">
       <div className="relative flex items-center gap-4">
-        <span aria-hidden className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full font-display text-2xl font-black" style={{ background: 'var(--org-amber)', color: 'var(--org-band)' }}>
+        <span aria-hidden className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full font-display text-2xl font-black" style={{ background: 'var(--org-action)', color: '#fff' }}>
           {email.slice(0, 1).toUpperCase()}
         </span>
         <div className="min-w-0">
@@ -59,9 +58,9 @@ function Hero({ email, done }: { email: string; done: number }) {
       <div className="relative mt-3 flex flex-wrap items-center gap-3 text-sm">
         <span aria-hidden className="flex min-w-[8rem] flex-1 gap-1.5">
           {[0, 1].map(i => (
-            <span key={i} className="h-1.5 flex-1 overflow-hidden rounded-full" style={{ background: 'rgb(236 238 250 / 0.2)' }}>
+            <span key={i} className="h-1.5 flex-1 overflow-hidden rounded-full" style={{ background: 'var(--color-border)' }}>
               {i < done && (
-                <motion.span className="block h-full origin-left rtl:origin-right" style={{ background: 'var(--org-amber)' }} initial={reduce ? false : { scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.7, delay: 0.3 + i * 0.2, ease: [0.2, 0.7, 0.2, 1] }} />
+                <motion.span className="block h-full origin-left rtl:origin-right" style={{ background: 'var(--org-accent)' }} initial={reduce ? false : { scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.7, delay: 0.3 + i * 0.2, ease: [0.2, 0.7, 0.2, 1] }} />
               )}
             </span>
           ))}

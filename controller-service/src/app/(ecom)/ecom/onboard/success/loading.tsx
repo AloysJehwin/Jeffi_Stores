@@ -10,13 +10,13 @@ export default function Loading() {
   return (
     <ShellLoading steps={steps} done={steps.length}>
       <div className="w-full min-w-0">
-        <section className="org-band-glow rounded-2xl max-md:rounded-xl px-5 max-md:px-4 py-12 text-center sm:px-10 sm:py-16">
+        <section className="org-glow rounded-2xl max-md:rounded-xl px-5 max-md:px-4 py-12 text-center sm:px-10 sm:py-16">
           <div className="mx-auto flex max-w-xl flex-col items-center">
-            <span className="h-16 w-16 rounded-full border-2 border-[var(--org-amber)] sm:h-20 sm:w-20" />
+            <span className="h-16 w-16 rounded-full border-2 border-[var(--org-coral)] sm:h-20 sm:w-20" />
             <div className="mt-5 text-xs font-bold text-[var(--org-amber-soft)]">{t('onboard.success.eyebrow')}</div>
-            <h1 className="mt-2 max-w-full font-display text-3xl font-black leading-tight break-words text-[var(--org-band-text)] sm:text-5xl">{t('onboard.success.title')}</h1>
+            <h1 className="mt-2 max-w-full font-display text-3xl font-black leading-tight break-words text-foreground sm:text-5xl">{t('onboard.success.title')}</h1>
             <Sk className="mt-5 h-3.5 w-2/3" />
-            <span className="mt-7 inline-flex min-h-11 max-md:min-h-control w-full items-center justify-center rounded-full bg-[var(--org-amber)] px-6 py-2.5 max-md:py-2 text-sm font-bold text-[var(--org-band)] sm:w-auto">{t('onboard.goToDashboard')}</span>
+            <span className="mt-7 inline-flex min-h-11 max-md:min-h-control w-full items-center justify-center rounded-full ecom-accent-bg px-6 py-2.5 max-md:py-2 text-sm font-bold sm:w-auto">{t('onboard.goToDashboard')}</span>
           </div>
         </section>
         <h2 className="mb-3 mt-8 text-base font-semibold text-foreground">{t('onboard.success.nextHeading')}</h2>

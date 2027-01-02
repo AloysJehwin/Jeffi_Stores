@@ -91,7 +91,7 @@ export default function ApiKeysClient({ services, approved, docsUrl }: { service
             </div>
             <div className="org-band relative mt-4 overflow-hidden rounded-xl">
               <pre dir="ltr" className="overflow-x-auto p-4 pe-14 rtl:ps-14 text-xs">{newCurl}</pre>
-              <CopyButton iconOnly value={newCurl} label={t('documents.designs.copyCurl')} copiedLabel={t('apiKeys.copied')} className="absolute end-1 top-1 text-[var(--org-band-text)]" />
+              <CopyButton iconOnly value={newCurl} label={t('documents.designs.copyCurl')} copiedLabel={t('apiKeys.copied')} className="absolute end-1 top-1 text-foreground" />
             </div>
             <p className="mt-2 text-xs text-foreground-secondary">{t('apiKeys.newKey.replaceNumber')}</p>
             <button type="button" onClick={() => setCreated(null)} className="mt-2 min-h-11 rounded-full text-sm org-ink-soft font-semibold hover:underline ecom-focus">{t('apiKeys.newKey.done')}</button>

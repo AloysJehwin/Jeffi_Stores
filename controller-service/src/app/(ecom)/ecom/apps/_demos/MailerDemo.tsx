@@ -9,7 +9,7 @@ import { CARD, EASE, Chip, Film, LineChart, Mini, Num, Press, Rise, Row, Week, u
 
 // the film tries each template on and settles on the first
 const PICK = [0, 1, 2, 0, 0]
-const HEADS = ['var(--org-accent)', 'var(--org-amber)', 'var(--org-mint-deep)']
+const HEADS = ['var(--org-accent)', 'var(--org-coral)', 'var(--org-mint-deep)']
 
 export default function MailerDemo() {
   const t = useTranslations('controller.ecom')

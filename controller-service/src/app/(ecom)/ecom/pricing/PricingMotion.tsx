@@ -101,7 +101,7 @@ export function ShowcaseArt() {
       <rect x="86" y="50" width="44" height="5" rx="2.5" fill="var(--org-blush-deep)" />
       <rect x="86" y="60" width="50" height="5" rx="2.5" fill="var(--org-blush-deep)" />
       <motion.rect
-        x="86" y="72" width="30" height="12" rx="6" fill="var(--org-amber)"
+        x="86" y="72" width="30" height="12" rx="6" fill="var(--org-coral)"
         animate={reduce ? undefined : { opacity: [1, 0.6, 1] }}
         transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
       />
@@ -128,9 +128,9 @@ export function ApiArt() {
         <rect x="118" y="18" width="26" height="4" rx="2" fill="var(--org-accent)" />
         <rect x="118" y="28" width="20" height="4" rx="2" fill="var(--org-blush-deep)" />
         <rect x="118" y="38" width="24" height="4" rx="2" fill="var(--org-blush-deep)" />
-        <circle cx="140" cy="54" r="5" fill="var(--org-amber)" />
+        <circle cx="140" cy="54" r="5" fill="var(--org-coral)" />
       </motion.g>
-      <path d="M10 88h140" stroke="var(--org-amber)" strokeWidth="1.5" strokeLinecap="round" />
+      <path d="M10 88h140" stroke="var(--org-coral)" strokeWidth="1.5" strokeLinecap="round" />
     </svg>
   )
 }

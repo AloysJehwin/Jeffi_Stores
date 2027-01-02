@@ -645,6 +645,14 @@
       "offerAbroad": "Rabatt (5%)"
     },
     "home": {
+      "offers": {
+        "server": "Passend zur Größe Ihres Shops",
+        "domain": "Ihr Shop unter eigenem Namen",
+        "documents": "Rechnungen, Angebote und Etiketten",
+        "messages": "Alles über ein Guthaben",
+        "showcase": "Eine Website für Ihr Geschäft",
+        "store": "Zahlung, Versand und Steuern inklusive"
+      },
       "v4": {
         "answer": {
           "more": "Weitere Antworten",

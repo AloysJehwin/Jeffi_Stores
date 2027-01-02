@@ -12,7 +12,7 @@ import { replaySubscription } from '@controller/lib/billing/sweep'
 import { readTenantRegion } from '@controller/lib/region/tenant-region'
 import { INDIA_REGION } from '@/lib/region/store-region'
 import PurchaseBeacon from './PurchaseBeacon'
-import { DrawCheck, DrawZari } from './Celebration'
+import { DrawCheck } from './Celebration'
 import OnboardShell from '../OnboardShell'
 import { Stagger, StaggerItem } from '../../_ui/motion'
 import { localizeSteps, statusSteps } from '../steps'
@@ -95,24 +95,21 @@ export default async function OnboardSuccessPage({ searchParams }: { searchParam
         />
       )}
       <div className="w-full min-w-0">
-        <section className="org-band-glow relative overflow-hidden rounded-2xl max-md:rounded-xl px-5 max-md:px-4 py-12 text-center sm:px-10 sm:py-16">
-          <DrawZari className="absolute inset-x-6 top-4" />
-          <DrawZari className="absolute inset-x-12 top-6" delay={0.2} from="right" />
-          <DrawZari className="absolute inset-x-6 bottom-4" delay={0.35} from="right" />
+        <section className="org-glow relative overflow-hidden rounded-2xl max-md:rounded-xl px-5 max-md:px-4 py-12 text-center sm:px-10 sm:py-16">
           <div className="mx-auto flex max-w-xl flex-col items-center">
             <DrawCheck />
             <div className="mt-5 text-xs font-bold text-[var(--org-amber-soft)]">{t('onboard.success.eyebrow')}</div>
-            <h1 className="mt-2 max-w-full font-display text-3xl font-black leading-tight break-words text-[var(--org-band-text)] sm:text-5xl">{t('onboard.success.title')}</h1>
+            <h1 className="mt-2 max-w-full font-display text-3xl font-black leading-tight break-words text-foreground sm:text-5xl">{t('onboard.success.title')}</h1>
             <p className="mt-4 max-w-full text-sm break-words sm:text-base">
               {tenantSlug
                 ? t.rich('onboard.success.settingUpHost', {
                     domain: `${tenantSlug}.jeffistores.in`,
-                    host: chunks => <span className="font-semibold break-all text-white">{chunks}</span>,
+                    host: chunks => <span className="font-semibold break-all">{chunks}</span>,
                   })
                 : t('onboard.success.settingUp')}{' '}
               {t('onboard.success.notify')}
             </p>
-            <Link href="/dashboard" className=" ecom-focus mt-7 inline-flex min-h-11 max-md:min-h-control w-full items-center justify-center rounded-full bg-[var(--org-amber)] px-6 py-2.5 max-md:py-2 text-center text-sm font-bold text-[var(--org-band)] sm:w-auto">
+            <Link href="/dashboard" className="ecom-focus mt-7 inline-flex min-h-11 max-md:min-h-control w-full items-center justify-center rounded-full ecom-accent-bg px-6 py-2.5 max-md:py-2 text-center text-sm font-bold sm:w-auto">
               {t('onboard.goToDashboard')}
             </Link>
           </div>

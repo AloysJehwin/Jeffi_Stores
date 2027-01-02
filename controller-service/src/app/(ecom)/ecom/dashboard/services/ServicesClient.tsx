@@ -103,7 +103,7 @@ function ServiceCard({ service, state, prices, compact, kyb }: { service: ApiSer
     <section className="ecom-lift relative flex w-full min-w-0 flex-col overflow-hidden rounded-2xl max-md:rounded-xl bg-surface-elevated p-5 max-md:p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="org-accent-bg inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full ring-2 ring-[color:var(--org-amber)]"><Icon className="h-5 w-5" /></span>
+          <span className="org-accent-bg inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full ring-2 ring-[color:var(--org-coral)]"><Icon className="h-5 w-5" /></span>
           <div className="min-w-0">
             <h2 className="font-display text-lg font-black text-foreground">{t(`services.cards.${service}.title`)}</h2>
             <p className="text-sm text-foreground-secondary">{docsAbroad ? t('services.cards.documents.blurbAbroad') : t(`services.cards.${service}.blurb`)}</p>

@@ -15,7 +15,7 @@ type Fill = 'paper' | 'band' | 'blush' | 'amber'
 
 const FILLS: Record<Fill, string> = {
   paper: 'bg-surface-elevated',
-  band: 'org-band-glow',
+  band: 'org-band',
   blush: 'org-blush',
   amber: 'org-amber-soft',
 }
@@ -71,10 +71,10 @@ export default function AppsGrid({ tags }: { tags: Record<string, string> }) {
                         title={`${t(`apps.items.${appKey(app.slug)}.name`)} · ${t(`apps.items.${appKey(app.slug)}.blurb`)}`}
                         className={clsx(
                           'inline-flex min-h-11 max-md:min-h-control max-w-full items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors',
-                          dark ? 'bg-white/10 text-[var(--org-band-text)] hover:bg-white/20 focus-visible:outline-[var(--org-amber)]' : tile.fill === 'paper' ? 'org-mist org-mist-hover text-foreground' : 'bg-surface-elevated text-foreground hover:bg-surface'
+                          dark ? 'bg-white/10 text-[var(--org-band-text)] hover:bg-white/20 focus-visible:outline-[var(--org-coral)]' : tile.fill === 'paper' ? 'org-mist org-mist-hover text-foreground' : 'bg-surface-elevated text-foreground hover:bg-surface'
                         )}
                       >
-                        <AppIcon name={app.icon} className={clsx('h-4 w-4 shrink-0', dark ? 'text-[var(--org-amber)]' : 'org-accent-text')} />
+                        <AppIcon name={app.icon} className={clsx('h-4 w-4 shrink-0', dark ? 'text-[var(--org-coral)]' : 'org-accent-text')} />
                         <span className="min-w-0 truncate">{t(`apps.items.${appKey(app.slug)}.name`)}</span>
                         {tags[app.slug] && <PlanTag label={tags[app.slug]} />}
                       </Link>

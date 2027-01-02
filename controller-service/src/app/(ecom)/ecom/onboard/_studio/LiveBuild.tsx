@@ -15,7 +15,7 @@ export interface LiveBuild {
   page?: { key: string; label: string; section?: { index: number; total: number; label: string } }
 }
 
-export const PROGRESS_FILL = 'linear-gradient(calc(90deg * var(--forward, 1)), var(--org-accent), var(--org-amber))'
+export const PROGRESS_FILL = 'linear-gradient(calc(90deg * var(--forward, 1)), var(--org-accent), var(--org-coral))'
 const CHROME = new Set(['store:header', 'store:footer', 'store:announcement'])
 
 /** The pages being designed now (none once built); older progress names only the latest page. */

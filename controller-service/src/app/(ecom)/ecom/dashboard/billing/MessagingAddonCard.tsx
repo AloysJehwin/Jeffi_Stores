@@ -182,7 +182,7 @@ export default function MessagingAddonCard({ initial, tenantSlug }: { initial: M
               const ok = s.entitlement[ch] === 'ok'
               return (
                 <li key={ch} className="flex flex-wrap items-center gap-x-2 text-sm">
-                  <span className={`inline-block h-2 w-2 shrink-0 rounded-full ${ok ? 'bg-[var(--org-mint-deep)]' : 'bg-[var(--org-amber)]'}`} aria-hidden />
+                  <span className={`inline-block h-2 w-2 shrink-0 rounded-full ${ok ? 'bg-[var(--org-mint-deep)]' : 'bg-[var(--org-coral)]'}`} aria-hidden />
                   <span className="font-medium text-foreground">{CHANNEL_LABEL[ch]}</span>
                   <span className="text-foreground-muted">{ok ? t('billing.sms.numberAssigned') : t('billing.sms.waitingNumber')}</span>
                 </li>
