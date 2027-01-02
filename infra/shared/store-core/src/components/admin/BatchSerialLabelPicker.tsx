@@ -14,6 +14,7 @@ import type { LabelCodes } from '@/lib/documents/label-layout'
 import AdminTypeahead from '@/components/admin/AdminTypeahead'
 import CopySku from '@/components/ui/CopySku'
 import { Sk } from '@/components/admin/kit/skeleton'
+import { fileNameFrom } from '@jeffi/api-contracts'
 
 type Mode = 'batch' | 'serial'
 
@@ -394,7 +395,7 @@ export default function BatchSerialLabelPicker({
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = `${mode}-labels-${new Date().toISOString().slice(0, 10)}.pdf`
+      a.download = fileNameFrom(res, `${mode}-labels.pdf`)
       a.click()
       URL.revokeObjectURL(url)
     } catch (e: any) {

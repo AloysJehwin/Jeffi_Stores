@@ -4,6 +4,7 @@ import { PageBody, PageHeader } from '@/components/admin/kit/layout'
 import { TabActionsHost, TabLinks } from '@/components/admin/kit/core'
 import { controllerPageArea, controllerPageScope } from '@/lib/controller-auth/page'
 import { connectorStatuses } from '@controller/lib/team-access/connectors'
+import { slackStatus } from '@controller/lib/slack/connection'
 import { listRoles } from '@controller/lib/team-access/roles'
 import { listControllerUsers } from '@/lib/controller-auth/users'
 import { readSignInPolicy } from '@controller/lib/team-access/sign-in-policy'
@@ -13,6 +14,7 @@ import AccessGrantsClient from './AccessGrantsClient'
 import AccessPanel from './AccessPanel'
 import TeamActivityClient from './TeamActivityClient'
 import ConnectorsPanel from './ConnectorsPanel'
+import SlackPanel from './SlackPanel'
 import RolesMatrix from './RolesMatrix'
 import type { TeamTab } from './tabs'
 import { teamTabs } from './team-text'
@@ -46,6 +48,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
         {tab === 'grants' && <AccessGrantsClient canWrite={!!(await controllerPageScope('team:write'))} />}
         {tab === 'roles' && <RolesMatrix initial={await listRoles(me)} />}
         {tab === 'connectors' && <ConnectorsPanel statuses={connectorStatuses()} />}
+        {tab === 'slack' && <SlackPanel initial={await slackStatus()} />}
         {tab === 'sign-in' && <SignInPolicyTab />}
       </TabActionsHost>
     </PageBody>

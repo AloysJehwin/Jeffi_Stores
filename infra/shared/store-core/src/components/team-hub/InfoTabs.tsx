@@ -71,7 +71,7 @@ const Loading = () => (
 const when = (iso: string, timeZone?: string) => `${dayLabel(iso, undefined, 'en', undefined, timeZone)}, ${timeLabel(iso, 'en', timeZone)}`
 
 function MediaTab({ apiBase, events, channelId }: InfoTabsProps) {
-  const { rows, error } = useLoaded<Item<never>>(`${apiBase}/channels/${channelId}/media?type=media`, events, channelId, ['message', 'message_deleted'], d => d.items ?? [])
+  const { rows, error } = useLoaded<Item<never>>(`${apiBase}/channels/${channelId}/media?type=media`, events, channelId, ['message', 'message_deleted', 'cleared'], d => d.items ?? [])
   const [open, setOpen] = useState<number | null>(null)
   const list = useMemo(() => (rows ?? []).filter(r => r.attachment), [rows])
   if (!rows) return error ? <Empty>Could not load media.</Empty> : <Loading />
@@ -107,7 +107,7 @@ function MediaTab({ apiBase, events, channelId }: InfoTabsProps) {
 
 function FilesTab({ apiBase, events, channelId }: InfoTabsProps) {
   const timeZone = useStoreConfig().region?.timeZone
-  const { rows, error } = useLoaded<Item<never>>(`${apiBase}/channels/${channelId}/media?type=files`, events, channelId, ['message', 'message_deleted'], d => d.items ?? [])
+  const { rows, error } = useLoaded<Item<never>>(`${apiBase}/channels/${channelId}/media?type=files`, events, channelId, ['message', 'message_deleted', 'cleared'], d => d.items ?? [])
   if (!rows) return error ? <Empty>Could not load files.</Empty> : <Loading />
   if (!rows.length) return <Empty>No files yet.</Empty>
   return (
@@ -124,7 +124,7 @@ function FilesTab({ apiBase, events, channelId }: InfoTabsProps) {
 
 function RecordsTab({ apiBase, events, channelId }: InfoTabsProps) {
   const timeZone = useStoreConfig().region?.timeZone
-  const { rows, error } = useLoaded<Item<never>>(`${apiBase}/channels/${channelId}/media?type=records`, events, channelId, ['message', 'message_deleted'], d => d.items ?? [])
+  const { rows, error } = useLoaded<Item<never>>(`${apiBase}/channels/${channelId}/media?type=records`, events, channelId, ['message', 'message_deleted', 'cleared'], d => d.items ?? [])
   if (!rows) return error ? <Empty>Could not load records.</Empty> : <Loading />
   const seen = new Set<string>()
   const uniq = rows.filter(r => r.ref && !seen.has(recordKey(r.ref)) && seen.add(recordKey(r.ref)))
@@ -143,7 +143,7 @@ function RecordsTab({ apiBase, events, channelId }: InfoTabsProps) {
 
 function PinnedTab({ apiBase, events, channelId, onJump }: InfoTabsProps) {
   const timeZone = useStoreConfig().region?.timeZone
-  const { rows, error } = useLoaded<ThreadMessage>(`${apiBase}/channels/${channelId}/pins`, events, channelId, ['pin', 'message_deleted', 'message_edited'], d => d.messages ?? [])
+  const { rows, error } = useLoaded<ThreadMessage>(`${apiBase}/channels/${channelId}/pins`, events, channelId, ['pin', 'message_deleted', 'message_edited', 'cleared'], d => d.messages ?? [])
   if (!rows) return error ? <Empty>Could not load pinned messages.</Empty> : <Loading />
   if (!rows.length) return <Empty>Nothing pinned. Pin a message from its More menu.</Empty>
   return (

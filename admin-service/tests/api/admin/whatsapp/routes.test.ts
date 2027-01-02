@@ -54,7 +54,6 @@ import * as commerce from '@admin/app/api/(admin)/admin/whatsapp/commerce/route'
 import * as agents from '@admin/app/api/(admin)/admin/whatsapp/agents/route'
 import * as products from '@admin/app/api/(admin)/admin/whatsapp/products/route'
 import * as newChat from '@admin/app/api/(admin)/admin/whatsapp/new-chat/route'
-import * as sendDocument from '@admin/app/api/(admin)/admin/whatsapp/send-document/route'
 import * as stream from '@admin/app/api/(admin)/admin/whatsapp/stream/route'
 import * as chats from '@admin/app/api/(admin)/admin/whatsapp/chats/route'
 import * as chat from '@admin/app/api/(admin)/admin/whatsapp/chats/[sessionId]/route'
@@ -121,7 +120,6 @@ const ROUTES: Array<[string, Mod, 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', s
   ['agents', agents, 'GET', '/agents', 'whatsapp:read'],
   ['products', products, 'GET', '/products?q=a', 'whatsapp:read'],
   ['new-chat', newChat, 'POST', '/new-chat', 'whatsapp:write'],
-  ['send-document', sendDocument, 'POST', '/send-document', 'whatsapp:write'],
   ['stream', stream, 'GET', '/stream', 'whatsapp:read'],
   ['chats', chats, 'GET', '/chats', 'whatsapp:read'],
   ['chat', chat, 'GET', `/chats/${SID}`, 'whatsapp:read'],
@@ -175,7 +173,7 @@ beforeEach(() => {
 
 describe('every WhatsApp route is gated', () => {
   it('covers every route file', () => {
-    expect(ROUTES.length).toBe(45)
+    expect(ROUTES.length).toBe(44)
   })
 
   describe.each(ROUTES)('%s %s %s', (_label, mod, method, path, scope) => {

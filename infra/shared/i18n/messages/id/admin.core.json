@@ -3517,7 +3517,7 @@
       "account": "Akun",
       "security": "Keamanan akun",
       "team": "Tim",
-      "numbers": "Angka",
+      "numbers": "Nomor",
       "providers": "Penyedia",
       "assistant": "Asisten admin",
       "dailyEmail": "Email harian",
@@ -4833,6 +4833,42 @@
     }
   },
   "siteControls": {
+    "fileNames": {
+      "parts": {
+        "store": "Nama toko",
+        "time": "Waktu",
+        "date": "Tanggal",
+        "number": "Nomor",
+        "document": "Dokumen",
+        "party": "Pelanggan atau pemasok"
+      },
+      "kinds": {
+        "item_labels": "Label",
+        "shipping_label": "Label pengiriman",
+        "packing_slip": "Slip pengemasan",
+        "receipt": "Bukti pembayaran",
+        "purchase_order": "Pesanan pembelian",
+        "quotation": "Penawaran harga",
+        "invoice": "Faktur",
+        "list": "Daftar dan laporan",
+        "brochure": "Brosur",
+        "shelf_labels": "Label rak",
+        "order_documents": "Beberapa dokumen pesanan dalam satu file",
+        "all": "Semua dokumen"
+      },
+      "standard": "Kembali ke standar",
+      "back": "Pakai nama untuk semua dokumen",
+      "problem": "Nama ini tidak bisa dipakai. Perlu minimal satu bagian, paling banyak 120 karakter, dan hanya bagian yang tersedia di sini.",
+      "dateStyle": "Penulisan tanggal",
+      "hint": "Ketik kata Anda sendiri dan tambahkan bagian di bawah. Bagian tanpa nilai dilewati.",
+      "field": "Nama file",
+      "edit": "Nama file: {kind}",
+      "saved": "Tersimpan. Unduhan baru memakai nama ini.",
+      "same": "Seperti semua dokumen",
+      "own": "Nama sendiri",
+      "description": "Nama file saat dokumen diunduh, misalnya faktur, slip pengepakan, atau label pengiriman: satu nama untuk semua, atau nama sendiri per jenis.",
+      "title": "Nama file yang diunduh"
+    },
     "title": "Kontrol Situs",
     "description": "Satu tempat untuk mengelola toko Anda: branding, info kontak, pengaturan fitur, aturan pengantaran, dan konten situs toko. Perubahan berlaku dalam 30 detik.",
     "eg": "mis. {value}",

@@ -21,6 +21,7 @@ import EligibleOrdersMobileList from './_components/EligibleOrdersMobileList'
 import PickupHistoryTable from './_components/PickupHistoryTable'
 import { ColumnsMenu } from '@/components/admin/kit/columns-menu'
 import Ltr from '@/components/ui/Ltr'
+import { fileNameFrom } from '@jeffi/api-contracts'
 
 type DefaultWarehouse = {
   pickupLocation: string
@@ -407,7 +408,7 @@ export default function DelhiveryPageClient({
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = `pickup-labels-${(req.pickup_id || req.id.slice(0, 8)).replace(/[^a-zA-Z0-9-]/g, '-')}.pdf`
+      a.download = fileNameFrom(res, 'pickup-labels.pdf')
       a.click()
       URL.revokeObjectURL(url)
     } catch (err: any) {

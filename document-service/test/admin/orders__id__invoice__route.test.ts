@@ -136,6 +136,8 @@ describe('GET /api/orders/[id]/invoice', () => {
       .mockResolvedValueOnce({ pdf_url: 'https://s3.example.com/invoice.pdf' })
     const res = await GET(makeRequest() as any, PARAMS)
     expect(res.status).toBe(307)
+    const { presignStoredUrl } = await import('@/lib/shared/s3')
+    expect(vi.mocked(presignStoredUrl).mock.calls.at(-1)![2]).toMatch(/^inline; filename="Invoice_.+_\d{4}-\d\d-\d\d\.pdf"$/)
   })
 
   it('generates PDF for order without cached URL', async () => {

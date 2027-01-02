@@ -110,7 +110,7 @@ describe('invoicePdf', () => {
     expect(generateReceiptPDF).toHaveBeenCalledOnce()
     expect(generateInvoicePDF).not.toHaveBeenCalled()
     expect(r.buffer).toBe(PDF)
-    expect(r.filename).toBe('CS-1.pdf')
+    expect(r.filename).toMatch(/^Receipt_CS-1_[\d-]{10}\.pdf$/)
     // num('') / num(null) → 0
     const ro = vi.mocked(generateReceiptPDF).mock.calls[0][0]
     expect(ro.igst_amount).toBe(0)
@@ -135,7 +135,7 @@ describe('invoicePdf', () => {
     const r = await invoicePdf({ order, items, settings } as any)
     expect(generateInvoicePDF).toHaveBeenCalledOnce()
     expect(queryOne).not.toHaveBeenCalled()
-    expect(r.filename).toBe('JS-1.pdf')
+    expect(r.filename).toMatch(/^Invoice_JS-1_[\d-]{10}\.pdf$/)
     // billing arg passed through
     const billingArg = vi.mocked(generateInvoicePDF).mock.calls[0][4]
     expect(billingArg?.full_name).toBe('Bill To')
@@ -174,7 +174,7 @@ describe('loadQuotation / quotationPdf', () => {
     const items = [{ description: 'd', hsn_code: '8481', gst_rate: '18', quantity: '2', unit: 'Nos', rate: '100', discount_pct: '0', amount: '200' }]
     const r = await quotationPdf({ qt, items, settings: {} } as any)
     expect(generateQuotationPDF).toHaveBeenCalledOnce()
-    expect(r.filename).toBe('quotation-QT-24-25-1.pdf')
+    expect(r.filename).toMatch(/^Quotation_QT-24-25-1_[\d-]{10}\.pdf$/)
     expect(r.buffer).toBe(PDF)
     // A pack prints the pack's price: the piece's is stored beside its size.
     await quotationPdf({ qt, items: [{ ...items[0], unit: 'Box', sold_unit_factor: '50.000000', amount: '10000' }], settings: {} } as any)
@@ -206,7 +206,7 @@ describe('loadPurchaseOrder / purchaseOrderPdf', () => {
     const items = [{ product_name: 'A', variant_name: null, quantity: '3', unit_cost: '50' }]
     const r = await purchaseOrderPdf({ po, items, settings: {} } as any)
     expect(generatePurchaseOrderPDF).toHaveBeenCalledOnce()
-    expect(r.filename).toBe('po-PO-24-25-9.pdf')
+    expect(r.filename).toMatch(/^Purchase-order_PO-24-25-9_[\d-]{10}\.pdf$/)
     expect(r.buffer).toBe(PDF)
   })
 })

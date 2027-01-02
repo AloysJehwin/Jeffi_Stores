@@ -42,7 +42,7 @@ describe('GET /api/admin/packing/sessions/[id]/labels', () => {
     const res = await GET(req('size=30x50'), ctx)
     expect(res.status).toBe(200)
     expect(res.headers.get('Content-Type')).toBe('application/pdf')
-    expect(res.headers.get('Content-Disposition')).toMatch(/^inline; filename="labels-ORD-7-30x50.pdf"/)
+    expect(res.headers.get('Content-Disposition')).toMatch(/^inline; filename="Labels_ORD-7_[\d-]{10}\.pdf"/)
     const [lines, sheet, size] = pdf.mock.calls[0]
     expect(sheet).toBe(false)
     expect(size).toBe('30x50')

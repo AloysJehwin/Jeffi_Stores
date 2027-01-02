@@ -12,6 +12,7 @@ import { orderUrlById } from '@/lib/shared/customer-links'
 import { orderParcel } from '@/lib/shipping/parcel'
 import { mailFor } from './recipient'
 import { poweredByEmailLine } from '@/lib/branding/powered-by-server'
+import { storeFileName } from '@/lib/documents/file-name'
 
 // Shipping and delivery updates carry the "Made with Jeffi Commerce" line; the rest stay clean.
 const SHIPPING_STATES = new Set(['shipped', 'out_for_delivery', 'delivered', 'granted'])
@@ -154,7 +155,7 @@ export async function sendOrderStatusUpdate(
   const attachments = invoicePdfBuffer
     ? [
         {
-          filename: `Invoice-${orderNumber}.pdf`,
+          filename: await storeFileName('invoice', { number: orderNumber }),
           content: invoicePdfBuffer,
           contentType: 'application/pdf',
         },

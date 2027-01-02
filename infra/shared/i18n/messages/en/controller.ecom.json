@@ -760,7 +760,8 @@
         "demo": {
           "eyebrow": "Try it",
           "title": "A store and its admin, ready to click through",
-          "body": "A working demo on this page: the storefront your customers see and the admin you run it from. Nothing to install, and signing in is free."
+          "body": "A working demo on this page: the storefront your customers see and the admin you run it from. Nothing to install, and signing in is free.",
+          "bodyOpen": "A working demo on this page: the storefront your customers see and the admin you run it from. Nothing to install, no sign-up."
         }
       }
     },

@@ -154,7 +154,7 @@ describe('GET /api/admin/cash-sale/[id]/receipt', () => {
     const res = await GET(makeRequest(SALE_ID), { params: Promise.resolve({ id: SALE_ID }) })
     expect(res.status).toBe(200)
     expect(res.headers.get('content-type')).toBe('application/pdf')
-    expect(res.headers.get('content-disposition')).toMatch(/receipt-INV-2026-001/)
+    expect(res.headers.get('content-disposition')).toMatch(/Receipt_INV-2026-001_/)
   })
 
   it('calls generateReceiptPDF with correct business settings', async () => {
@@ -238,7 +238,7 @@ describe('GET /api/admin/cash-sale/[id]/receipt', () => {
 
     const res = await GET(makeRequest(SALE_ID), { params: Promise.resolve({ id: SALE_ID }) })
     expect(res.status).toBe(200)
-    expect(res.headers.get('content-disposition')).toMatch(/receipt-SALE-001/)
+    expect(res.headers.get('content-disposition')).toMatch(/Receipt_SALE-001_/)
   })
 
   it('handles empty settings gracefully with empty strings', async () => {

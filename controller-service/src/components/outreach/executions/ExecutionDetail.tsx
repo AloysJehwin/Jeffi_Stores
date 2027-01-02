@@ -11,6 +11,7 @@ import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import IconButton from '@/components/ui/IconButton'
+import SlackButton from '@controller/components/slack/SlackButton'
 import { LookIcon, LookNote, useOwnCard, valueSize, valueStyle } from '@controller/components/controller/own-card'
 import { withPhone } from '@controller/app/(controller)/controller/workflows/shared'
 import { RUN_STATUS_TONE, runPath, type RunListRow } from '../workflows/types'
@@ -149,7 +150,7 @@ export default function ExecutionDetail({ executionId, onClose, onChanged, onOpe
   ]
 
   return (
-    <div className="space-y-4" data-testid="execution-detail">
+    <div className="space-y-4" data-testid="execution-detail" data-share-root="">
       <Card
         title={<Link href={`/workflows/${e.workflowId}`} className="break-words hover:underline">{e.workflowName}</Link>}
         hint={<>{e.dry && <span className="md:hidden">{te('dryRun')} · </span>}{hint()}</>}
@@ -160,6 +161,7 @@ export default function ExecutionDetail({ executionId, onClose, onChanged, onOpe
             <Badge tone={EXEC_STATUS_TONE[e.status]}>{words.status(e.status)}</Badge>
             <ActionCorner className="flex items-center gap-2 max-md:gap-1.5" primary={onlyRun && <Link href={runPath(onlyRun.id)} className={`${btnGhost} md:order-first`}>{te('detail.openRun')}</Link>}>
               {canWrite && onOpen && <IconButton icon={Repeat2} label={te('detail.runAgain')} disabled={busy} onClick={again} />}
+              <SlackButton title={`${e.workflowName}: ${words.status(e.status)}`} />
               <IconButton icon={RefreshCw} label={te('detail.refresh')} onClick={load} />
               {canWrite && open && (
                 <button type="button" className={btnGhost} disabled={busy} onClick={() => setAsk('cancel')}>

@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest'
 import { confirmationSurface, describeResult, splitProposalBlocks } from '@/lib/admin-agent/a2ui/confirmation'
 import { toDisplayBlocks } from '@/lib/admin-agent/a2ui/from-blocks'
 import { A2UI_LIMITS, isA2uiBlock, originOf, type A2uiComponent, type A2uiMessage } from '@/lib/admin-agent/a2ui/protocol'
-import { RENDER_UI_TOOL, UI_BLOCK_TYPES, renderContext, renderUi } from '@/lib/admin-agent/a2ui/render-ui'
+import { RENDER_UI_MORE_TOOL, RENDER_UI_TOOL, UI_BLOCK_TYPES, renderContext, renderUi } from '@/lib/admin-agent/a2ui/render-ui'
 import { checkedBlocks, previewBlocks } from '@/lib/admin-agent/a2ui/server'
 import { validateSurface } from '@/lib/admin-agent/a2ui/validate'
 import { MessageProcessor, STRICT_VALIDATION } from '@a2ui/web_core/processing'
@@ -416,11 +416,14 @@ describe('render_ui blocks', () => {
   const ctx = renderContext([{ tool: 'get_product', output: { ok: true, data: { photos: ['https://cdn.example/a.png'] } } }], [], 'show photos')
 
   it('offers the new block types, each with a line in the description', () => {
-    const description = RENDER_UI_TOOL.function.description!
-    for (const type of ['gallery', 'timeline', 'checklist', 'quantities', 'date_range', 'compare']) {
+    const everyday = RENDER_UI_TOOL.function.description!
+    const description = everyday + RENDER_UI_MORE_TOOL.function.description!
+    for (const type of ['gallery', 'timeline', 'checklist', 'quantities', 'date_range', 'compare', 'tabs', 'media', 'heading', 'text', 'kv_pairs', 'link_button']) {
       expect(UI_BLOCK_TYPES, type).toContain(type)
-      expect(description, type).toContain(`"type":"${type}"`)
+      expect(RENDER_UI_MORE_TOOL.function.description, type).toContain(`"type":"${type}"`)
+      expect(everyday, type).toContain(type)
     }
+    for (const type of ['table', 'product_grid', 'order_list', 'customer_list', 'callout', 'card', 'cards', 'choice_picker', 'form']) expect(everyday, type).toContain(`"type":"${type}"`)
     expect(new Set(UI_BLOCK_TYPES).size).toBe(UI_BLOCK_TYPES.length)
     expect((RENDER_UI_TOOL.function.parameters as any).properties.blocks.items.properties.type.enum).toEqual(UI_BLOCK_TYPES)
     for (const input of ['email', 'phone', 'min_length', 'pattern', 'details']) expect(description, input).toContain(input)

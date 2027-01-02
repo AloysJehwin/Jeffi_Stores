@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react'
 import { CalendarPlus, Mail, Search, Video } from 'lucide-react'
 import { Sk } from '@/components/admin/kit/skeleton'
+import ClearChat from './ClearChat'
 import EmailForm from './EmailForm'
 import ForwardPane from './ForwardPane'
 import { useTeamFeatures, type ChannelRow, type MeetingRow } from './hooks'
@@ -193,6 +194,7 @@ export default function TeamInfoPane(p: TeamInfoPaneProps) {
             </ul>
           </Block>
         )}
+        <ClearChat key={channelId} apiBase={p.apiBase} channelId={channelId} name={channel.name} canClearAll={features.moderate || (channel.kind === 'group' && channel.role === 'owner')} />
       </div>
     </div>
   )

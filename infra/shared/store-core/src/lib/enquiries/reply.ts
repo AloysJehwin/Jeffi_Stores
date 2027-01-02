@@ -4,12 +4,12 @@ import { sendAdminContactEmail } from '@/lib/email'
 import { queryOne } from '@/lib/shared/db'
 import type { AgentRef } from '@/lib/support/admin'
 import { InboxError } from '@/lib/support/inbox/errors'
-import type { PhoneChatInfo } from '@/lib/whatsapp/order-chat-types'
-import { phoneChat, REFUSED, sendToPhone, type phoneChatSchema, type SentToPhone } from '@/lib/whatsapp/phone-chat'
+import type { PhoneChatInfo } from '@/lib/support/text/types'
+import { phoneChat, REFUSED, sendToPhone, type phoneChatSchema, type SentToPhone } from '@/lib/support/text/phone-chat'
 import { replied } from './change'
 import { sourceName } from './sources'
 
-// A staff member's answer to a buyer, by WhatsApp from the store's own number or by mail. Nothing goes out by itself.
+// A staff member's answer to a buyer, by WhatsApp from the admin's number or by mail. Nothing goes out by itself.
 
 interface BuyerRow {
   source: string

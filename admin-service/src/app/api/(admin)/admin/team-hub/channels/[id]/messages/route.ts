@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { requireAdminScope } from '@/lib/auth/jwt'
-import { listMessages, postMessage } from '@/lib/team-hub/messages'
+import { isStoreOwner } from '@/lib/auth/scopes'
+import { clearChannel, listMessages, postMessage } from '@/lib/team-hub/messages'
 import { parseBody, teamError } from '@/lib/team-hub/api'
 import { RECORD_KINDS } from '@/lib/team-hub/records'
 
@@ -45,6 +46,23 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   try {
     const message = await postMessage(admin.adminId, id, { ...body.data, viewer: { id: admin.adminId, role: admin.role, scopes: admin.scopes } })
     return NextResponse.json({ message }, { status: 201 })
+  } catch (err) {
+    return teamError(err, 'team-hub messages')
+  }
+}
+
+const Clear = z.object({ what: z.enum(['mine', 'all']) })
+
+/** Deletes the chat's content; the chat and its members stay. */
+export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const admin = await requireAdminScope(request, 'team_hub:write')
+  if (admin instanceof NextResponse) return admin
+  const { id } = await params
+  const body = await parseBody(request, Clear)
+  if (!body.ok) return body.res
+  try {
+    await clearChannel(admin.adminId, id, body.data.what, undefined, isStoreOwner(admin.role))
+    return NextResponse.json({ ok: true })
   } catch (err) {
     return teamError(err, 'team-hub messages')
   }

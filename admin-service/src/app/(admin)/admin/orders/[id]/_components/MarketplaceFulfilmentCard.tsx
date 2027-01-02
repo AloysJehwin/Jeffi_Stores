@@ -19,6 +19,7 @@ import { CHANNEL_LABEL } from '@/lib/marketplace/types'
 import type { ActionRequest, ActionResponse, ActionSpec, DocumentKind, FulfilmentAction, MarketplaceOrderDetail } from '@/lib/marketplace/fulfilment-contract'
 import { stockStateMap } from '../../_components/status-maps'
 import MarketplaceActionDialog from './MarketplaceActionDialogs'
+import { fileNameFrom } from '@jeffi/api-contracts'
 
 // The marketplace fulfilment card on an order page: status, deadlines, documents, shipment, returns and the
 // actions the API says are valid now. Replaces the storefront controls for Amazon, Flipkart, Myntra and AJIO orders.
@@ -116,7 +117,7 @@ export default function MarketplaceFulfilmentCard({ orderId, canWrite: canWriteC
       const url = URL.createObjectURL(await res.blob())
       const a = document.createElement('a')
       a.href = url
-      a.download = `${name}-${kind}-${d!.externalOrderId}.pdf`
+      a.download = fileNameFrom(res, `${kind}.pdf`)
       a.click()
       setTimeout(() => URL.revokeObjectURL(url), 10_000)
     } finally {

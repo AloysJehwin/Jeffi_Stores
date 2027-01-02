@@ -29,6 +29,12 @@ export interface KitReply {
   pickers: unknown[]
 }
 
+/** Claude's instructions in two parts: the same words for every store (they share its cache), and this store's. */
+export interface ClaudePrompt {
+  shared: string
+  own: string
+}
+
 export interface AgentKit {
   id: string
   /** The AI billing feature key the turn's model calls are priced under. */
@@ -45,7 +51,10 @@ export interface AgentKit {
   /** Extra tools offered when the message matches. */
   toolGroups: { test: RegExp; tools: string[] }[]
   /** System prompt on the Claude path (stable, cached across turns). */
-  claudePrompt(): Promise<string>
+  claudePrompt(): Promise<string | ClaudePrompt>
+  /** The Claude path: tools described from the start (the others load by name), their area in that list, and
+   *  instructions added to single tools. Without it every tool is described. */
+  toolLoading?: { loaded: ReadonlySet<string>; areaOf(name: string): string; notes(loc: PromptLocale): Record<string, string> }
   /** System prompt on the keyword-gated path. */
   plainPrompt(userMessage: string): Promise<string>
   loadHistory(conversationId: string, limit: number): Promise<HistoryRow[]>

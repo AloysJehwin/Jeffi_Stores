@@ -15,6 +15,7 @@ import { loadAddonRows, withAddonLines } from '../lib/invoice-addons'
 import { gatewayMethodName, invoiceDispatch, manualMethodName } from '../lib/invoice-dispatch'
 import { businessBuyer } from '../lib/business-buyer'
 import { correctedAtSql } from '../lib/invoice-correction'
+import { storeFileName } from '../lib/file-name'
 
 export async function businessSettings(): Promise<Record<string, string>> {
   const rows = await queryMany<{ key: string; value: string }>(`SELECT key, value FROM site_settings WHERE key LIKE 'business_%' OR key LIKE 'bank_%'`)
@@ -58,7 +59,9 @@ export async function loadInvoice(token: string) {
 export async function invoicePdf({ order, items: sold, settings: s }: NonNullable<Awaited<ReturnType<typeof loadInvoice>>>): Promise<{ buffer: Buffer; filename: string }> {
   // A tax record keeps the name it was sold under; the customer's language is added under it.
   const items = await inDocumentLanguage(sold, order, 'product_name', 'both')
-  const filename = `${order.invoice_number.replace(/\//g, '-')}.pdf`
+  const filename = await storeFileName(order.source === 'cash_sale' ? 'receipt' : 'invoice', {
+    number: order.invoice_number, party: order.customer_name, mark: order.status === 'returned' ? 'RETURNED' : order.status === 'cancelled' ? 'CANCELLED' : null,
+  })
   if (order.source === 'cash_sale') {
     const business: ReceiptBusinessSettings = { legalName: s.business_legal_name || '', tradeName: s.business_trade_name || '', address: s.business_address || '', phone: s.business_phone || '', gstin: s.business_gstin || '', taxId: s.business_vat_id || '' }
     const ro: ReceiptOrder = {
@@ -96,7 +99,7 @@ export async function loadQuotation(token: string) {
 export async function quotationPdf({ qt, items, settings }: NonNullable<Awaited<ReturnType<typeof loadQuotation>>>) {
   const business: QuotationBusiness = invoiceBusiness(settings)
   const pdfItems = (await inDocumentLanguage(items, qt, 'description', 'replace')).map(quotationPaperLine)
-  return { buffer: await generateQuotationPDF(qt, pdfItems, { ...business, region: await getStoreRegion() }), filename: `quotation-${qt.quote_number.replace(/\//g, '-')}.pdf` }
+  return { buffer: await generateQuotationPDF(qt, pdfItems, { ...business, region: await getStoreRegion() }), filename: await storeFileName('quotation', { number: qt.quote_number, party: qt.buyer_name || qt.consignee_name }) }
 }
 
 // ── purchase order ──
@@ -123,5 +126,5 @@ export async function loadPurchaseOrder(token: string) {
 export async function purchaseOrderPdf({ po, items, settings: s }: NonNullable<Awaited<ReturnType<typeof loadPurchaseOrder>>>) {
   const business: POBusinessSettings = { legalName: s.business_legal_name || '', tradeName: s.business_trade_name || '', address: s.business_address || '', phone: s.business_phone || '', email: s.business_email || '', gstin: s.business_gstin || '', stateCode: s.business_state_code || '' }
   const poItems: POItem[] = items.map((i: any) => ({ ...i, quantity: Number(i.quantity), unit_cost: Number(i.unit_cost) }))
-  return { buffer: await generatePurchaseOrderPDF(po, poItems, { ...business, region: await getStoreRegion() }), filename: `po-${po.po_number.replace(/\//g, '-')}.pdf` }
+  return { buffer: await generatePurchaseOrderPDF(po, poItems, { ...business, region: await getStoreRegion() }), filename: await storeFileName('purchase_order', { number: po.po_number, party: po.supplier_name }) }
 }

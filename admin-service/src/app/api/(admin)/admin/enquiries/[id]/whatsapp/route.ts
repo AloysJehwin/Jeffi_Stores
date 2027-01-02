@@ -7,7 +7,7 @@ import { adminApi } from '@/lib/i18n/api-text'
 import { parseBody } from '@/lib/shared/validate'
 import { agentRef } from '@/lib/support/http'
 import { inboxErrorResponse, needScope } from '@/lib/support/inbox/errors'
-import { phoneChatSchema } from '@/lib/whatsapp/phone-chat'
+import { phoneChatSchema } from '@/lib/support/text/phone-chat'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,11 +22,11 @@ async function failed(err: unknown) {
   return NextResponse.json({ error: await adminApi('enquiryWhatsAppFailed') }, { status: 500 })
 }
 
-/** The buyer's chat on the store's own number: whether it can be written to, and its 24-hour window. */
+/** The buyer's Support chat on the admin's number: whether it can be written to, and its 24-hour window. */
 export async function GET(request: NextRequest, { params }: Ctx) {
   const admin = await channelAdmin(request, 'enquiries:read', 'Enquiries')
   if (admin instanceof NextResponse) return admin
-  const denied = needScope(admin, 'whatsapp:read')
+  const denied = needScope(admin, 'customers:read')
   if (denied) return denied
   const { id } = await params
   if (!isRecordId(id)) return notFound()
@@ -41,7 +41,7 @@ export async function GET(request: NextRequest, { params }: Ctx) {
 export async function POST(request: NextRequest, { params }: Ctx) {
   const admin = await withPlan(await requireAdminScope(request, 'enquiries:write'), 'enquiries:write', 'Enquiries')
   if (admin instanceof NextResponse) return admin
-  const denied = needScope(admin, 'whatsapp:write')
+  const denied = needScope(admin, 'customers:write')
   if (denied) return denied
   const { id } = await params
   if (!isRecordId(id)) return notFound()

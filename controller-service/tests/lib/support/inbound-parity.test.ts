@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const m = vi.hoisted(() => ({
-  queryOne: vi.fn(), query: vi.fn(), postMessage: vi.fn(), updateWaChat: vi.fn(), openSessionFor: vi.fn(), openContactSession: vi.fn(),
+  queryOne: vi.fn(), query: vi.fn(), postMessage: vi.fn(), updateWaChat: vi.fn(), openSessionFor: vi.fn(), openContactSession: vi.fn(), openWhatsAppChat: vi.fn(),
   createSession: vi.fn(), updateSession: vi.fn(), resolveCart: vi.fn(), byRetailer: vi.fn(),
 }))
 vi.mock('@/lib/shared/db', () => ({ query: m.query, queryOne: m.queryOne }))
@@ -17,6 +17,7 @@ vi.mock('@/lib/tenancy/tenant-context', () => ({ billingTenantId: vi.fn(async ()
 vi.mock('@/lib/drive/files', () => ({ storeFile: vi.fn() }))
 vi.mock('@/lib/drive/folders', () => ({ supportFolder: vi.fn() }))
 vi.mock('@/lib/support/sessions', () => ({ closeSession: vi.fn(), createSession: m.createSession, openContactSession: m.openContactSession, openSessionFor: m.openSessionFor, updateSession: m.updateSession }))
+vi.mock('@/lib/support/inbox/chat', () => ({ openWhatsAppChat: m.openWhatsAppChat }))
 vi.mock('@/lib/support/messages', () => ({ postMessage: m.postMessage, setReactions: vi.fn(), messageIdByProviderSid: vi.fn(async () => null) }))
 vi.mock('@/lib/support/translate', () => ({ settleCustomerLang: vi.fn(async (s: any) => ({ session: s, lang: 'en' })) }))
 vi.mock('@/lib/whatsapp/chats', () => ({ updateWaChat: m.updateWaChat }))
@@ -57,7 +58,7 @@ const inbound = { provider: 'meta' as const, providerSid: 'wamid.1', from: '+919
 
 describe('handleInboundWhatsApp (meta)', () => {
   it('resolves cart payloads before posting', async () => {
-    m.openContactSession.mockResolvedValue({ id: 's1', status: 'open', wa_provider: 'meta', contact_phone: '+919876543210', wa_audience: 'customer' })
+    m.openWhatsAppChat.mockResolvedValue({ id: 's1', status: 'open', wa_provider: 'meta', contact_phone: '+919876543210', wa_audience: 'customer' })
     const [cart] = cloudMessagePayloads(order)
     m.resolveCart.mockResolvedValue({ ...cart, items: [{ ...(cart as any).items[0], name: 'Hammer' }], total: 101 })
     await handleInboundWhatsApp({ ...inbound, payloads: [cart] })
@@ -65,7 +66,7 @@ describe('handleInboundWhatsApp (meta)', () => {
   })
 
   it('reuses and reopens the latest meta chat instead of creating one', async () => {
-    m.openContactSession.mockResolvedValue(null)
+    m.openWhatsAppChat.mockResolvedValue(null)
     m.queryOne.mockImplementation(async (sql: string) => {
       if (/FROM support_messages/.test(sql)) return null
       if (/FROM users/.test(sql)) return null
@@ -80,14 +81,14 @@ describe('handleInboundWhatsApp (meta)', () => {
   })
 
   it('creates a session when the contact has none', async () => {
-    m.openContactSession.mockResolvedValue(null)
+    m.openWhatsAppChat.mockResolvedValue(null)
     m.createSession.mockResolvedValue({ id: 'new', status: 'open', wa_provider: 'meta', contact_phone: '+919876543210', wa_audience: 'customer' })
     await handleInboundWhatsApp(inbound)
     expect(m.createSession).toHaveBeenCalled()
   })
 
   it('an archived chat returns to the list; a twilio one is left alone', async () => {
-    m.openContactSession.mockResolvedValue({ id: 's1', status: 'open', wa_provider: 'meta', contact_phone: '+919876543210', wa_audience: 'customer', archived_at: '2026-12-01' })
+    m.openWhatsAppChat.mockResolvedValue({ id: 's1', status: 'open', wa_provider: 'meta', contact_phone: '+919876543210', wa_audience: 'customer', archived_at: '2026-12-01' })
     await handleInboundWhatsApp(inbound)
     expect(m.updateWaChat).toHaveBeenCalledWith('s1', { archived: false })
     m.updateWaChat.mockClear()
@@ -95,5 +96,16 @@ describe('handleInboundWhatsApp (meta)', () => {
     m.updateSession.mockImplementation(async (_id: string, set: any) => ({ id: 's2', status: 'open', contact_phone: '+919876543210', wa_audience: 'customer', ...set }))
     await handleInboundWhatsApp({ ...inbound, provider: 'twilio', providerSid: 'SM1' })
     expect(m.updateWaChat).not.toHaveBeenCalled()
+  })
+
+  it('never takes a Support chat over, and STOP there is a message, not an opt-out', async () => {
+    m.openContactSession.mockResolvedValue({ id: 'support', status: 'open', wa_provider: null, contact_phone: '+919876543210', wa_audience: 'customer' })
+    m.openWhatsAppChat.mockResolvedValue(null)
+    m.createSession.mockResolvedValue({ id: 'new', status: 'open', wa_provider: 'meta', contact_phone: '+919876543210', wa_audience: 'customer' })
+    const r = await handleInboundWhatsApp({ ...inbound, text: 'STOP' })
+    expect(r?.session.id).toBe('new')
+    expect(m.openWhatsAppChat).toHaveBeenCalledWith('9876543210', null, true)
+    expect(m.updateSession).not.toHaveBeenCalledWith('support', expect.anything())
+    expect(m.query.mock.calls.some(c => /marketing_opt_out/.test(c[0]))).toBe(false)
   })
 })

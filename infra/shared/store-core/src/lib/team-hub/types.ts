@@ -177,6 +177,8 @@ export type TeamEvent =
   | { type: 'message'; channelId: string; message: TeamMessage }
   | { type: 'message_edited'; channelId: string; message: TeamMessage }
   | { type: 'message_deleted'; channelId: string; messageId: string }
+  /** A chat's content deleted: everyone's, or one member's own. */
+  | { type: 'cleared'; channelId: string; authorId: string | null }
   | { type: 'reaction'; channelId: string; messageId: string; reactions: Record<string, string[]> }
   | { type: 'read'; channelId: string; adminId: string; at: string }
   | { type: 'channel'; channelId: string }

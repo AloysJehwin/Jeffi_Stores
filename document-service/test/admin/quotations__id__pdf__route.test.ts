@@ -117,7 +117,7 @@ describe('GET /api/admin/quotations/[id]/pdf', () => {
     const res = await GET(makeRequest(), { params: Promise.resolve({ id: 'qt-1' }) })
     expect(res.status).toBe(200)
     expect(res.headers.get('Content-Type')).toBe('application/pdf')
-    expect(res.headers.get('Content-Disposition')).toContain('quotation-QT-2024-001.pdf')
+    expect(res.headers.get('Content-Disposition')).toMatch(/Quotation_QT-2024-001_[\d-]{10}\.pdf/)
   })
 
   it('passes business data from settings to PDF generator', async () => {

@@ -58,6 +58,8 @@ describe('MessageThread', () => {
     expect(await screen.findByLabelText('ok 1')).toBeTruthy()
     ev.emit({ type: 'message_deleted', channelId: 'c1', messageId: '1' })
     expect(await screen.findByText('This message was deleted')).toBeTruthy()
+    ev.emit({ type: 'cleared', channelId: 'c1', authorId: null })
+    await vi.waitFor(() => expect(screen.queryByText('This message was deleted')).toBeNull())
   })
 
   it('fetches with an after cursor on reconnect', async () => {

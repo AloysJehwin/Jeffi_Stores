@@ -77,7 +77,7 @@ describe('/api/admin/export/[key]', () => {
     expect(await count.json()).toEqual({ count: 2 })
     const res = await POST(req('POST', 'orders', { options, context: { query: 'status=pending' } }), params('orders'))
     expect(res.status).toBe(200)
-    expect(res.headers.get('Content-Disposition')).toMatch(/attachment; filename="orders-\d{4}-\d{2}-\d{2}\.csv"/)
+    expect(res.headers.get('Content-Disposition')).toMatch(/attachment; filename="Orders_\d{4}-\d{2}-\d{2}\.csv"/)
     const text = await res.text()
     expect(text).toContain('JS-1,2026-11-01 10:00,100.00')
     expect(text).toContain('Total,,150.00')

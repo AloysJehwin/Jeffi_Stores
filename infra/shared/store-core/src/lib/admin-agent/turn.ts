@@ -1,4 +1,3 @@
-import { numberTagFor } from '@jeffi/i18n'
 import { query, queryOne, queryMany } from '@/lib/shared/db'
 import {
   aiChat,
@@ -13,7 +12,7 @@ import { assistantFailure } from '@/lib/shared/ai-unavailable'
 import { TOOLS, getTool } from '@/lib/admin-agent/tools'
 import { autoQuotationItems } from '@/lib/admin-agent/tools/sales'
 import { normUnit } from '@/lib/catalog/selling-unit'
-import { toolAllowed, describeActorCapabilities, type AgentActor } from '@/lib/admin-agent/permissions'
+import { toolAllowed, toolArea, describeActorCapabilities, type AgentActor } from '@/lib/admin-agent/permissions'
 import { storeRoleLabel } from '@/lib/auth/scopes'
 import { findSimilar } from '@/lib/shared/rag'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
@@ -24,10 +23,14 @@ import type { AgentKit, HistoryRow } from '@/lib/admin-agent/kit'
 import type { PromptLocale } from '@/lib/catalog/brand'
 import type { DisplayBlock } from '@/lib/admin-agent/a2ui/from-blocks'
 import { isA2uiBlock, type A2uiBlock } from '@/lib/admin-agent/a2ui/protocol'
-import { renderContext, renderUi, renderUiTool } from '@/lib/admin-agent/a2ui/render-ui'
+import { isRenderUi, renderContext, renderUi, renderUiTools } from '@/lib/admin-agent/a2ui/render-ui'
 import { checkedBlocks, previewBlocks } from '@/lib/admin-agent/a2ui/server'
 import { actionUpdateForModel } from '@/lib/admin-agent/action-update'
 import { toolFor } from '@/lib/admin-agent/region'
+import { GREETING_RULES, isGreeting } from '@/lib/admin-agent/greeting'
+import { buildClaudePrompt, LOADED_TOOLS, quotationUnitRules, STOCK_RULES, toolNotes } from '@/lib/admin-agent/store-prompt'
+import { FIND_TOOLS, foundTools, loadedEarlier, loadedMessage, planTools, type ToolPlan } from '@/lib/admin-agent/tool-loading'
+import { forModel } from '@/lib/admin-agent/tool-output'
 
 // One assistant turn: the model, its tools and the proposals it makes, for the admin panel's chat and
 // for WhatsApp. The caller has stored the admin's message.
@@ -36,8 +39,13 @@ import { toolFor } from '@/lib/admin-agent/region'
 const MAX_ITERATIONS = 4
 // Claude gets every tool and a longer loop; the Ollama path keeps keyword gating and 4 steps.
 const CLAUDE_MAX_ITERATIONS = 12
+const MAX_LOADS = 3
 const CLAUDE_MAX_TOKENS = 4096
 const HISTORY_TRUNCATE = 20
+// The window's start moves this many messages at a time, so the turns in between find the same start in the cache.
+const HISTORY_STEP = 10
+const RAG_RECORDS = 6
+const RAG_RECORD_CHARS = 400
 const HISTORY_TOOL_OUTPUT_CHARS = 1500
 const TOOL_OUTPUT_CHARS = 8000
 const CLAUDE_TOOL_OUTPUT_CHARS = 12000
@@ -197,13 +205,6 @@ async function buildSystemPromptWithDynamic(userMessage?: string): Promise<strin
 }
 
 // Shared by both prompts: the two meanings of "stock" the admin may be asking about.
-const STOCK_RULES = `Stock status and inventory stock are different things. Never use one for the other.
-- Stock status (stock_status: In Stock / Low Stock / Out of Stock, on products, variants and sub-variants) is what the store sells on: the storefront, the Google Merchant feed and Amazon all read it. Admins set it by hand, unless the product has inventory_sync on, which derives it from the units on hand and low_stock_threshold.
-- Inventory stock (inventory_qty in tool results, inventory_quantity in SQL) is the units on hand. Purchase receipts, sales and adjustments change it, and inventory_transactions logs each change. For has_variants=true products the units live on the variants: the sum of active sub-variant inventory_quantity when there are sub-variants, else pv.inventory_quantity.
-- With inventory_sync off they can differ on purpose: a made-to-order or dropshipped item can be In Stock with 0 units, and an item held back can be Out of Stock with units on hand. Point out a mismatch; don't change either unless asked.
-- "Is it available / can customers buy it / is it in stock on the site" is about stock status. "How many do we have / what needs restocking / what is our stock worth" is about inventory stock. Say which one you mean, e.g. "Out of Stock on the store, 12 units on hand".
-- propose_adjust_inventory changes units on hand only. Stock status follows it only when inventory_sync is on; otherwise it stays as set.`
-
 function buildSystemPromptBody(dynamicList: string, brand: string, loc: PromptLocale): string {
   return `/no_think
 You are the ${brand} admin assistant. You help store operators run their business.
@@ -281,16 +282,6 @@ Marketing emails:
 
 Currency: ${loc.currency} (${loc.sign}). Dates: ${loc.timeZone}.`
 }
-
-const QUOTATION_UNIT_RULES = `- Quantities are in selling units. A product can sell in units such as box (10 pcs) or pack (100 pcs); match_quotation_items lists each line's units with factor = pieces per unit. Pass the unit the customer wrote as "unit" on each line; a bare number means pieces.
-- propose_create_quotation needs, per line: the exact variantId (and subVariantId when the variant has sub-variants), quantity in the chosen buyUnit, and buyUnit when the line has units. 50 pcs of a 10-pc box is quantity 5, buyUnit "box". If the pieces don't divide into whole units, or the customer didn't say which variant, ask; never round silently.
-- Leave unitPrice and discountPct out unless the admin gives a price or discount: the tool prices like the quotation editor (MRP with the catalog discount, GST-inclusive per piece). "Extra 5% off" is extraDiscountPct; a custom price per piece is unitPrice.
-- The tool fills the customer's name, phone, GSTIN and saved address from their account. Pass consignee fields only to override them; it reports anything still missing for finalising.`
-
-const quotationUnitRules = (loc: PromptLocale): string =>
-  loc.isIndia
-    ? QUOTATION_UNIT_RULES
-    : QUOTATION_UNIT_RULES.replace('MRP with the catalog discount, GST-inclusive per piece', 'the list price with the catalog discount, incl. tax, per piece').replace('phone, GSTIN and saved address', 'phone, tax ID and saved address')
 
 const QUOTATION_TRIGGER_RE = /\b(prepare|create|make|generate|draft)\b.{0,20}\b(quotation|quote|rfq)\b/i
 const BATCH_SIZE = 8
@@ -381,73 +372,6 @@ async function invokeAdminApiInternal(
 
 // ── Claude path ────────────────────────────────────────────────────────────────
 
-function buildClaudeSystemPrompt(brand: string, loc: PromptLocale): string {
-  const today = new Date().toLocaleDateString(numberTagFor(loc.currency, 'en'), {
-    timeZone: loc.timeZone,
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  })
-  return `You are the admin assistant for ${brand}, ${loc.isIndia ? 'an Indian e-commerce store' : `an e-commerce store in ${loc.country}`}. You work inside the store's admin panel for its operators: answering questions about products, inventory, orders, customers, marketing and ads, and preparing changes for them to approve.
-
-Today is ${today} (${loc.timeZone}). Currency is ${loc.currency}.
-
-## How to work
-- You know nothing about this store's data except what tools return. Look it up before answering. Never invent product names, SKUs, prices, stock, order numbers or customer details; if a tool returns nothing, say so.
-- Read before you write: check the current state with read tools before proposing any change.
-- You cannot change data directly. Mutating tools (propose_* and the other action tools) only create a proposal that the admin approves in the UI. After proposing, say what you proposed and ask them to review the action card; never say a change was made.
-- Run independent lookups in parallel. Prefer one well-scoped run_sql_readonly query over many single-record calls.
-- If a tool fails, read the error, fix the input and retry once; otherwise explain briefly what failed.
-- If a tool returns {needs_choice:true}, write "Multiple matches — pick one above." and stop.
-- If the admin says "Use address id <uuid> ..." (from the address picker), call propose_create_quotation again with the same customerEmail and items plus addressId=<uuid>, without asking for confirmation.
-
-## Action updates
-When the admin approves or rejects your action cards, the panel sends a message for them that starts with "[Action update]": each action with its outcome and a short result or error. The admin didn't type it, so don't thank them or ask what to do next; carry on with the plan on your own. After a test call, read the data back to check it did what you meant, then go on with the next step. If it failed, read the error, fix the request and propose it again. If they rejected a change, drop it and ask what to do instead only when the plan can't go on without it.
-
-## Raw admin API
-Only when no dedicated tool covers the ask:
-1. list_admin_api_routes with pathContains finds the route. Never guess a path: variant and sub-variant records have their own nested routes (.../variants/{variantId}/..., .../sub-variants/{subVariantId}/...), not a field on the product's route.
-2. describe_admin_api_route for that method and path gives the query parameters and body schema. Build the body from it, field for field.
-3. call_admin_api. An unknown route or method, or a body missing a required field, is refused with what to fix. A proposal with "warnings" has fields outside the route's schema: fix the body unless you know the route reads them.
-
-## Data notes
-- search_products: natural-language product search. For filters like featured, low stock or top sellers use run_sql_readonly (or list_featured_products).
-- run_sql_readonly: ad-hoc SELECTs; call describe_schema first if unsure of columns. Main tables: products, product_variants, orders, order_items, users, categories, brands, campaigns, email_campaigns_sent.
-- Time-based customer/order questions use run_sql_readonly with WHERE created_at >= NOW() - INTERVAL '...'. Exclude guest accounts: AND email NOT LIKE 'guest\\_%@temporary.local'.
-- Products with has_variants=true: price = the lowest among their active options, COALESCE(NULLIF(MIN(CASE WHEN sv.id IS NULL THEN pv.price ELSE sv.price END),0), p.base_price, 0) over product_variants pv LEFT JOIN product_sub_variants sv ON sv.variant_id = pv.id AND sv.is_active.
-
-## Stock
-${STOCK_RULES}
-
-## Answers
-- Lead with the answer. Be concise: short sentences, bullets and numbers; no filler and no restating the question.
-- Show records and lists with the render_ui tool, then add at most a sentence or two of text. Do not repeat in prose what render_ui shows. Copy values, ids and URLs only from tool results.
-  - Lists of products, orders or customers: product_grid (2+ products), order_list, customer_list.
-  - One record or summary of anything (an invoice, quotation, coupon, campaign, supplier, an order or customer in detail, KPIs for a period): card, with stats for the headline numbers, fields for the details, items for its lines, and actions to open it or ask the obvious next question. Several such records: cards.
-  - Wide comparisons: table. Warnings and outcomes: callout. Related views of one subject: tabs.
-  - Need several details before you can propose a change (a coupon, a campaign, a product edit)? Ask with one form block, prefilled with what you know, not a list of questions. One choice among a few matches: choice_picker.
-  - Collect input before proposing: checklist (ticks), quantities (a number per row), date_range (a period for a report). Their answers come back as the admin's next message; nothing is written until you propose.
-  - A history (status changes, scans, sends): timeline. Images a tool returned: gallery. Two to four records side by side: compare.
-- Link records inline as [[product:<uuid>|Name]], [[order:<uuid>|ORD-001]], [[customer:<uuid>|Name]] or [[campaign:<kind>|Label]], using real ids from tool output only.
-- Short markdown (bold, lists, \`code\`) is fine. Never use emojis.
-
-## Attachments
-A message with [attachment_id=... filename=... mime=...] carries a file. Read it with read_attachment (any PDF, scan, photo, Word, Excel/CSV, PowerPoint or text file). If it is a quotation request, use extract_quotation_lines_from_attachment and follow the quotation steps. Audio and video cannot be read: say so and ask the admin to type out what matters.
-
-## Quotations
-When the admin asks to prepare a quotation or gives a list of items:
-1. Call match_quotation_items once with all items in one JSON array in "lines". Do not call search_products for quotation items and do not loop per item.
-2. If every line matched, call propose_create_quotation with the matched products. If some are ambiguous or unmatched, the resolver block is shown automatically: tell the admin which lines need a choice or were not found.
-Never call match_quotation_items more than once per turn.
-${quotationUnitRules(loc)}
-
-## Marketing emails
-- "Send featured products" / product announcement: estimate_email_audience, then propose_product_announcement_email. For a single test address use audience="test_only" with testEmail. intro is one plain sentence, no markdown.
-- Broadcast / mailer blast: propose_send_mailer_broadcast (audience="test_only" + testEmail for a test).
-- Test a campaign (abandoned_cart, abandoned_checkout, post_purchase, price_drop, restock, review_reminder, thank_you_for_your_purchase, winback_90, winback_180): send_test_email(campaignKind, toEmail). "featured_products" is not a campaignKind.`
-}
-
 const ID_RE = /^[A-Za-z0-9_-]{1,128}$/
 
 function clip(v: unknown, max: number): string {
@@ -456,8 +380,9 @@ function clip(v: unknown, max: number): string {
 }
 
 /** History as proper turns: assistant tool calls + their (truncated) results, then the reply. */
-function claudeHistory(rows: Array<{ role: string; content: string; tool_calls?: unknown }>): AiChatMessage[] {
+function claudeHistory(rows: Array<{ role: string; content: string; tool_calls?: unknown }>, deferred: ToolPlan['deferred']): AiChatMessage[] {
   const out: AiChatMessage[] = []
+  const loaded = new Set<string>()
   rows.forEach((h, ri) => {
     if (h.role === 'user') {
       out.push({ role: 'user', content: actionUpdateForModel(h.content) ?? h.content })
@@ -467,6 +392,11 @@ function claudeHistory(rows: Array<{ role: string; content: string; tool_calls?:
     const calls = Array.isArray(h.tool_calls) ? (h.tool_calls as ToolCallRecord[]) : []
     if (calls.length) {
       const ids = calls.map((c, i) => (c.id && ID_RE.test(c.id) ? c.id : `hist_${ri}_${i}`))
+      const load = [...new Set(calls.map(c => c.tool))].filter(n => deferred.has(n) && !loaded.has(n))
+      if (load.length) {
+        out.push(...loadedEarlier(`load_${ri}`, load))
+        load.forEach(n => loaded.add(n))
+      }
       out.push({
         role: 'assistant',
         content: '',
@@ -482,7 +412,7 @@ function claudeHistory(rows: Array<{ role: string; content: string; tool_calls?:
         out.push({
           role: 'tool',
           tool_call_id: ids[i],
-          content: (c.isError ? 'Error: ' : '') + clip(c.output, HISTORY_TOOL_OUTPUT_CHARS),
+          content: (c.isError ? 'Error: ' : '') + forModel(c.tool, c.output, HISTORY_TOOL_OUTPUT_CHARS),
         })
       )
     }
@@ -499,11 +429,11 @@ async function ragContext(userMessage: string, tenantId: string | null): Promise
   // The RAG index holds only the platform store's records; a tenant's prompt must never carry them.
   if (tenantId) return ''
   try {
-    const results = await findSimilar(userMessage, { limit: 12, minSimilarity: 0.3 })
+    const results = await findSimilar(userMessage, { limit: RAG_RECORDS, minSimilarity: 0.3 })
     if (!results.length) return ''
     return (
-      'Store records semantically related to this message (may be stale; call a tool for exact or fresh data):\n' +
-      results.map(r => `[${r.source_table}:${r.source_id}] ${r.content}`).join('\n')
+      'Store records semantically related to this message (may be stale or cut; call a tool for exact or fresh data):\n' +
+      results.map(r => `[${r.source_table}:${r.source_id}] ${r.content.slice(0, RAG_RECORD_CHARS)}`).join('\n')
     )
   } catch {
     return ''
@@ -800,39 +730,53 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
 
   const history = await kit.loadHistory(conversationId, HISTORY_TRUNCATE)
 
+  const onPage = pageTools(pageContext)
+  const forChannel = (defs: AiToolDef[]) => (wa ? defs.filter(d => !WHATSAPP_HIDDEN_TOOLS.has(d.function.name)) : defs)
   const messages: AiChatMessage[] = []
+  const who = kit.describeCapabilities(actor, loc)
+  let toolsDef: AiToolDef[]
+  let deferred: ToolPlan['deferred'] = new Map()
+  let modelHint: 'agent' | 'fast' = 'agent'
   if (claude) {
-    // Stable system prompt (cached across turns); per-turn RAG rides on the latest user message.
-    messages.push({
-      role: 'system',
-      content: `${await kit.claudePrompt()}\n\n## Who you are working for\n${kit.describeCapabilities(actor, loc)}`,
-    })
-    messages.push(...claudeHistory(history))
-    const rag = kit.storeFlows && !update ? await ragContext(userMessage, tenantId) : ''
-    const lastUser = [...messages].reverse().find(m => m.role === 'user')
-    if (rag && lastUser) lastUser.content += `\n\n<store_context>\n${rag}\n</store_context>`
+    const all = [...forChannel(buildToolsDef(kit, actor, loc)), ...(wa ? [] : renderUiTools(loc))]
+    const plan = kit.toolLoading ? planTools(all, { ...kit.toolLoading, notes: kit.toolLoading.notes(loc) }) : { defs: all, deferred }
+    toolsDef = plan.defs
+    deferred = plan.deferred
+    // Stable system prompt (cached across turns): the words every store shares, then this store's and admin's own.
+    const prompt = await kit.claudePrompt()
+    const own = `${typeof prompt === 'string' ? prompt : prompt.own}\n\n## Who you are working for\n${who}`
+    if (typeof prompt !== 'string') messages.push({ role: 'system', content: prompt.shared })
+    messages.push({ role: 'system', content: own })
+    if (typeof prompt !== 'string' && !pageContext?.entity && history.length <= 1 && isGreeting(userMessage)) {
+      modelHint = 'fast'
+      toolsDef = []
+      messages.splice(0, messages.length, { role: 'system', content: `${own}\n\n## This message\n${GREETING_RULES}` })
+    }
+    messages.push(...claudeHistory(history, deferred))
   } else {
     messages.push({
       role: 'system',
-      content: `${await kit.plainPrompt(update ? '' : userMessage)}\n\n## WHO YOU ARE WORKING FOR\n${kit.describeCapabilities(actor, loc)}`,
+      content: `${await kit.plainPrompt(update ? '' : userMessage)}\n\n## WHO YOU ARE WORKING FOR\n${who}`,
     })
     for (const h of history) {
       if (h.role === 'user') messages.push({ role: 'user', content: actionUpdateForModel(h.content) ?? h.content })
       else if (h.role === 'assistant') messages.push({ role: 'assistant', content: h.content })
     }
+    toolsDef = forChannel(buildToolsDef(kit, actor, loc, userMessage, onPage))
   }
-  if (wa) messages[0].content += `\n\n${WHATSAPP_RULES}`
-  const note = pageContextNote(pageContext)
-  const latestUser = note ? [...messages].reverse().find(m => m.role === 'user') : undefined
-  if (latestUser) latestUser.content += note
+  const system = messages.filter(m => m.role === 'system').at(-1)
+  if (wa && system) system.content += `\n\n${WHATSAPP_RULES}`
+  // What holds for this message alone goes behind its text: related records, the page the admin is on.
+  const latestUser = messages.findLast(m => m.role === 'user')
+  if (latestUser && modelHint === 'agent') {
+    const rag = claude && kit.storeFlows && !update ? await ragContext(userMessage, tenantId) : ''
+    const extra = `${rag ? `\n\n<store_context>\n${rag}\n</store_context>` : ''}${pageContextNote(pageContext)}`
+    if (extra) {
+      latestUser.stableChars = latestUser.content.length
+      latestUser.content += extra
+    }
+  }
 
-  const onPage = pageTools(pageContext)
-  const forChannel = (defs: AiToolDef[]) => (wa ? defs.filter(d => !WHATSAPP_HIDDEN_TOOLS.has(d.function.name)) : defs)
-  let toolsDef = claude
-    ? wa
-      ? forChannel(buildToolsDef(kit, actor, loc))
-      : [...buildToolsDef(kit, actor, loc), renderUiTool(loc)]
-    : forChannel(buildToolsDef(kit, actor, loc, userMessage, onPage))
   let maxIterations = claude ? CLAUDE_MAX_ITERATIONS : MAX_ITERATIONS
   const toolCallRecords: ToolCallRecord[] = []
   const proposedActions: Proposal[] = []
@@ -877,12 +821,12 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
       streamedText = ''
       const chatReq = {
         feature: kit.aiFeature,
-        modelHint: 'agent' as const,
+        modelHint,
         jsonMode: false,
         temperature: 0.2,
         maxTokens: claude ? CLAUDE_MAX_TOKENS : 1200,
         messages,
-        tools: toolsDef,
+        tools: toolsDef.length ? toolsDef : undefined,
       }
       const r: AiChatResponse = emit
         ? await aiChatStream(chatReq, {
@@ -891,7 +835,7 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
               if (e.type === 'text') {
                 streamedText += e.text
                 send('text', { text: e.text })
-              } else if (e.type === 'tool_call') send('tool_pending', { id: e.id, name: e.name })
+              } else if (e.type === 'tool_call' && e.name !== FIND_TOOLS) send('tool_pending', { id: e.id, name: isRenderUi(e.name) ? 'render_ui' : e.name })
             },
           })
         : await aiChat(chatReq)
@@ -926,11 +870,19 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
         providerState: r.providerState,
       })
 
+      // Loading tools is no step of the answer: not shown, not stored, not counted.
+      if (calls.every(tc => tc.name === FIND_TOOLS) && maxIterations < CLAUDE_MAX_ITERATIONS + MAX_LOADS) maxIterations++
       for (const tc of calls) {
         if (done2) break
         const parsed = tc.arguments || {}
+        if (tc.name === FIND_TOOLS) {
+          const names = foundTools(parsed, deferred)
+          messages.push(loadedMessage(tc.id, names))
+          if (!claude) toolsDef = [...toolsDef, ...names.flatMap(n => (toolsDef.some(d => d.function.name === n) ? [] : [{ ...deferred.get(n)!, deferred: undefined }]))]
+          continue
+        }
         const started = Date.now()
-        send('tool_start', { id: tc.id, name: tc.name, input: parsed })
+        send('tool_start', { id: tc.id, name: isRenderUi(tc.name) ? 'render_ui' : tc.name, input: parsed })
         const record = (rec: Omit<ToolCallRecord, 'id' | 'durationMs'>) => {
           const full: ToolCallRecord = { ...rec, id: tc.id, durationMs: Date.now() - started }
           toolCallRecords.push(full)
@@ -944,11 +896,11 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
           return full
         }
 
-        if (tc.name === 'render_ui') {
+        if (isRenderUi(tc.name)) {
           const ui = renderUi(parsed, uiContext())
           addUi(ui.blocks)
           const result = { ok: ui.blocks.length > 0, rendered: ui.blocks.length, ...(ui.errors.length ? { errors: ui.errors } : {}) }
-          record({ tool: tc.name, input: { surfaces: ui.blocks.length }, output: result, isError: !result.ok })
+          record({ tool: 'render_ui', input: { surfaces: ui.blocks.length }, output: result, isError: !result.ok })
           toolMessage(tc.id, JSON.stringify(result))
           continue
         }
@@ -980,7 +932,7 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
             const o = out as any
             const apiOut = await invokeAdminApiInternal(o.method, o.path, null, cookieHeader)
             record({ tool: tc.name, input: parsed, output: apiOut, isError: !apiOut.ok })
-            toolMessage(tc.id, clip(apiOut, outChars()))
+            toolMessage(tc.id, forModel(tc.name, apiOut, outChars()))
           } else if (tool.mutating && out && typeof out === 'object' && (out as any).proposed === true) {
             const o = out as any
             const inserted = await queryOne<{ id: string }>(
@@ -991,7 +943,7 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
             )
             if (inserted) addAction(proposal(inserted.id, o, o, loc))
             record({ tool: tc.name, input: parsed, output: out })
-            toolMessage(tc.id, clip({ ...o, action_id: inserted?.id }, outChars()))
+            toolMessage(tc.id, forModel(tc.name, { ...o, action_id: inserted?.id }, outChars()))
           } else if (
             tool.mutating &&
             out &&
@@ -1010,7 +962,7 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
             )
             if (inserted) addAction(proposal(inserted.id, a, o, loc))
             record({ tool: tc.name, input: parsed, output: out })
-            toolMessage(tc.id, clip({ ...o, action_id: inserted?.id }, outChars()))
+            toolMessage(tc.id, forModel(tc.name, { ...o, action_id: inserted?.id }, outChars()))
           } else if (out && typeof out === 'object' && (out as any).needs_choice === true) {
             const o = out as any
             const picker = { choice_kind: o.choice_kind, options: o.options || [], note: o.note }
@@ -1023,7 +975,7 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
             // Show any blocks the tool embedded (a callout, or the resolver from match_quotation_items)
             const embedded = (out as any)?.uiBlocks ?? (out as any)?.ui_blocks
             if (Array.isArray(embedded)) addUi(checkedBlocks(embedded, 'server', undefined, loc).blocks)
-            toolMessage(tc.id, clip(out, outChars()))
+            toolMessage(tc.id, forModel(tc.name, out, outChars()))
 
             // Deterministic quotation advance: if match_quotation_items resolved all lines, auto-call propose_create_quotation
             const items =
@@ -1130,11 +1082,12 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
 
 async function storeHistory(conversationId: string, limit: number): Promise<HistoryRow[]> {
   return queryMany<HistoryRow>(
-    `SELECT role, content, tool_calls FROM (
+    `WITH n AS (SELECT count(*)::int AS c FROM admin_agent_messages WHERE conversation_id = $1)
+     SELECT role, content, tool_calls FROM (
        SELECT role, content, tool_calls, created_at FROM admin_agent_messages
         WHERE conversation_id = $1
         ORDER BY created_at DESC
-        LIMIT $2
+        LIMIT (SELECT $2::int + GREATEST(c - $2::int, 0) % ${HISTORY_STEP} FROM n)
      ) h ORDER BY created_at ASC`,
     [conversationId, limit]
   )
@@ -1154,8 +1107,9 @@ export const STORE_KIT: AgentKit = {
   claudePrompt: async () => {
     const { currentBrandNameAsync, storeLocaleForPrompt } = await import('@/lib/catalog/brand')
     const [brand, loc] = await Promise.all([currentBrandNameAsync(), storeLocaleForPrompt()])
-    return buildClaudeSystemPrompt(brand, loc)
+    return buildClaudePrompt(brand, loc)
   },
+  toolLoading: { loaded: LOADED_TOOLS, areaOf: toolArea, notes: toolNotes },
   plainPrompt: buildSystemPromptWithDynamic,
   loadHistory: storeHistory,
   async saveReply(actor, conversationId, r) {

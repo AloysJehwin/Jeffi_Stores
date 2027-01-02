@@ -17,6 +17,7 @@ import { Tabs } from '@/components/admin/channels/ui'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { ListBusy } from '@/components/admin/kit/list-busy'
 import { Search, X } from 'lucide-react'
+import { fileNameFrom } from '@jeffi/api-contracts'
 
 function Highlight({ text, query }: { text: string; query: string }) {
   const trimmed = query.trim()
@@ -265,7 +266,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = `labels-${selectedSize}-${new Date().toISOString().slice(0, 10)}.pdf`
+      a.download = fileNameFrom(res, 'labels.pdf')
       a.click()
       URL.revokeObjectURL(url)
     } catch (e: any) {

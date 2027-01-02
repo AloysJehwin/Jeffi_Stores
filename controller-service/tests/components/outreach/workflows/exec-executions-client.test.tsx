@@ -211,7 +211,7 @@ describe('ExecutionDetail extras', () => {
       const corner = document.querySelector('.action-corner')!
       expect(corner.getAttribute('data-fold')).toBe('menu')
       expect(corner.querySelector('[data-fold-primary] a')!.textContent).toBe('Open run')
-      expect(screen.getAllByRole('menuitem').map(i => i.getAttribute('aria-label') || i.textContent)).toEqual(['Refresh execution', 'Cancel execution', 'Delete execution', 'Close execution'])
+      expect(screen.getAllByRole('menuitem').map(i => i.getAttribute('aria-label') || i.textContent)).toEqual(['Send to Slack', 'Refresh execution', 'Cancel execution', 'Delete execution', 'Close execution'])
       expect(screen.getByText('Dry run').closest('.max-md\\:hidden')).toBeTruthy()
       fireEvent.click(screen.getByRole('menuitem', { name: 'Delete execution' }))
       const dialog = await screen.findByRole('dialog')

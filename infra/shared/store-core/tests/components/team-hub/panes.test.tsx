@@ -180,7 +180,7 @@ describe('InfoTabs', () => {
     expect(screen.getByRole('button', { name: 'Records' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Pinned' })).toBeTruthy()
     unmount()
-    const none = mount({ records: false, tasks: false, pins: false, forward: false, search: false, media: false })
+    const none = mount({ records: false, tasks: false, pins: false, forward: false, search: false, media: false, moderate: false })
     expect(none.container.firstChild).toBeNull()
     expect(container).toBeTruthy()
   })

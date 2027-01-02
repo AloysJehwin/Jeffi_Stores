@@ -84,4 +84,20 @@ describe('TeamInfoPane', () => {
     mount({ mode: 'search' })
     expect(screen.getByRole('heading', { name: 'Search' })).toBeTruthy()
   })
+
+  it('deletes my messages of a chat, and offers everything only to those who may', async () => {
+    const calls = stubFetch([['DELETE /api/t/channels/c1/messages', { ok: true }]])
+    const { unmount } = mount()
+    fireEvent.click(screen.getByRole('button', { name: /Delete chat content/ }))
+    expect(screen.queryByRole('radio', { name: /Everything/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await vi.waitFor(() => expect(calls).toContainEqual({ url: '/api/t/channels/c1/messages', method: 'DELETE', body: { what: 'mine' } }))
+    unmount()
+
+    mount({ channel: { ...dm, kind: 'group', name: 'Ops', role: 'owner' } })
+    fireEvent.click(screen.getByRole('button', { name: /Delete chat content/ }))
+    fireEvent.click(screen.getByRole('radio', { name: /Everything/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await vi.waitFor(() => expect(calls.at(-1)?.body).toEqual({ what: 'all' }))
+  })
 })

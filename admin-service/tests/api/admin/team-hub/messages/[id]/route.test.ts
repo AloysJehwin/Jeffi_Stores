@@ -50,6 +50,6 @@ describe('team-hub/messages/[id]', () => {
 
   it('deletes a message', async () => {
     expect((await DELETE(req('messages/c1', { method: 'DELETE' }), ctx)).status).toBe(200)
-    expect(deleteMessage).toHaveBeenCalledWith('a1', 'c1')
+    expect(deleteMessage).toHaveBeenCalledWith('a1', 'c1', undefined, false)
   })
 })

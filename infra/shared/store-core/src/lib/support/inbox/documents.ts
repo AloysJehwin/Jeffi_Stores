@@ -5,6 +5,7 @@ import { generateOrderInvoice } from '@/lib/documents/invoice'
 import { documentUrl } from '@/lib/shared/customer-links'
 import { InboxError } from './errors'
 import { mayContactBuyer, NO_BUYER_CONTACT } from '@/lib/marketplace/buyer-contact'
+import { storeFileName } from '@/lib/documents/file-name'
 
 export type DocKind = 'invoice' | 'quotation' | 'order'
 
@@ -34,8 +35,6 @@ export interface ChatDocument {
   /** Quotation only: for the reply context. */
   quotation?: { email: string | null }
 }
-
-const safe = (s: string) => s.replace(/[\\/:*?"<>|\s]+/g, '-')
 
 /** Phone, name and number of a record without rendering its PDF (the send-document route needs the phone first). */
 export async function documentContact(doc: DocKind, id: string): Promise<{ phone: string | null; name: string | null } | null> {
@@ -74,7 +73,7 @@ export async function loadDocument(doc: DocKind, id: string, admin: AdminClaims)
       viewUrl: q.view_token ? await documentUrl('quotation', q.view_token).catch(() => null) : null,
       customerName: q.consignee_name || q.buyer_name || null,
       phone: q.consignee_phone || q.buyer_phone || null,
-      filename: `Quotation-${safe(q.quote_number)}.pdf`,
+      filename: await storeFileName('quotation', { number: q.quote_number, party: q.buyer_name || q.consignee_name }),
       bytes,
       label: 'quotation',
       quotation: { email: q.consignee_email || q.buyer_email || null },
@@ -103,7 +102,7 @@ export async function loadDocument(doc: DocKind, id: string, admin: AdminClaims)
     viewUrl: o.view_token ? await documentUrl('invoice', o.view_token).catch(() => null) : null,
     customerName: o.name,
     phone: o.phone,
-    filename: `Invoice-${safe(o.invoice_number)}.pdf`,
+    filename: await storeFileName('invoice', { number: o.invoice_number, party: o.name }),
     bytes: pdf,
     label: 'invoice',
   }

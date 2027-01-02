@@ -7,6 +7,8 @@ vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }) }))
 vi.mock('@/components/admin/site-controls/controls', () => ({
   SectionCard: ({ title, children }: { title: string; children: React.ReactNode }) => <section aria-label={title}>{children}</section>,
 }))
+// Has its own test (document-names.test.tsx).
+vi.mock('@/components/admin/site-controls/numbering/DocumentNames', () => ({ default: () => null }))
 
 import { AdminScopesProvider } from '@/contexts/AdminScopesContext'
 import NumbersPanel from '@/components/admin/site-controls/numbering/NumbersPanel'

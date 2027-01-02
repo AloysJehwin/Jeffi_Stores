@@ -760,7 +760,8 @@
         "demo": {
           "eyebrow": "Pruébala",
           "title": "Una tienda y su administración, lista para recorrer",
-          "body": "Una demo que funciona en esta página: la tienda que ven tus clientes y el panel desde el que la llevas. Nada que instalar, e iniciar sesión es gratis."
+          "body": "Una demo que funciona en esta página: la tienda que ven tus clientes y el panel desde el que la llevas. Nada que instalar, e iniciar sesión es gratis.",
+          "bodyOpen": "Una demo que funciona en esta página: la tienda que ven tus clientes y la administración desde la que la gestionas. Nada que instalar, sin registro."
         }
       }
     },

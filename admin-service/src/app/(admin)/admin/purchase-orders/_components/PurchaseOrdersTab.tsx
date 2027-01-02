@@ -15,6 +15,7 @@ import { useConfirm } from '@/contexts/ConfirmContext'
 import DatePicker from '@/components/ui/DatePicker'
 import { ap } from '@/lib/shared/admin-path'
 import ShareMenu from '@/components/admin/share/ShareMenu'
+import TextOnWhatsAppButton from '@/components/admin/whatsapp/TextOnWhatsAppButton'
 import { NumberExplainButton } from '@/components/admin/site-controls/numbering/NumberExplain'
 import { generateSerialNumber, generateLotNumber, generateSerialRun } from '@/lib/catalog/selling-unit'
 import CopySku from '@/components/ui/CopySku'
@@ -49,6 +50,7 @@ import { resnapshotPoReceiveSession } from './receive-actions'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import Ltr from '@/components/ui/Ltr'
 import POShipments from './POShipments'
+import { fileNameFrom } from '@jeffi/api-contracts'
 
 type T = ReturnType<typeof useTranslations>
 
@@ -368,7 +370,7 @@ export default function PurchaseOrdersTab({ initialPO, onOneOpen }: { initialPO?
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = `serial-labels-${new Date().toISOString().slice(0, 10)}.pdf`
+      a.download = fileNameFrom(res, 'serial-labels.pdf')
       a.click()
       URL.revokeObjectURL(url)
     } catch (e: any) {
@@ -1266,6 +1268,7 @@ export default function PurchaseOrdersTab({ initialPO, onOneOpen }: { initialPO?
           <>
             <NumberExplainButton number={viewPO.po.po_number || ''} />
             <ShareMenu record={{ kind: 'purchase_order', id: viewPO.po.id }} title={viewPO.po.po_number} />
+            <TextOnWhatsAppButton kind="purchase_order" id={viewPO.po.id} />
             {viewPO.po.view_token && (
               <a
                 href={documentUrlForLocation('purchaseorder', window.location, viewPO.po.view_token)}

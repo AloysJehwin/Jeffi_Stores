@@ -60,8 +60,15 @@ export default async function ControllerLayout({ children }: { children: React.R
       logoutForm={logoutForm}
       initialCollapsed={jar.get('controller_sidebar_collapsed')?.value === 'true'}
     >
-      <GithubNotice notice={notice} />
-      <CardHost app="console">{children}</CardHost>
+      {notice ? (
+        // The page gets the height the note leaves, so a full-height page (team chat, support) still ends at the screen's edge.
+        <div className="flex h-full flex-col">
+          <div className="shrink-0"><GithubNotice notice={notice} /></div>
+          <div className="min-h-0 flex-1"><CardHost app="console">{children}</CardHost></div>
+        </div>
+      ) : (
+        <CardHost app="console">{children}</CardHost>
+      )}
       <StepUpGuard endpoint="/api/controller/auth/step-up" setupHint={t('shell.stepUpHint')} />
     </ControllerShell>
     </IntlProvider>

@@ -11,11 +11,18 @@ export interface AiChatMessage {
   tool_call_id?: string
   /** Provider-native assistant content echoed from AiChatResponse.providerState (Claude tool loops). */
   providerState?: { provider: 'anthropic'; content: unknown[] }
+  /** User: the first characters that later turns send again as they are; what follows (page note, looked-up records)
+   *  belongs to this turn alone. Claude's prompt cache ends there. */
+  stableChars?: number
+  /** Tool result: the `deferred` tools it loads. Claude gets their definitions, other providers the text. */
+  toolReferences?: string[]
 }
 
 export interface AiToolDef {
   type: 'function'
   function: { name: string; description: string; parameters: Record<string, unknown> }
+  /** Left out of Claude's prompt until a tool result names it in `toolReferences`; other providers never get it. */
+  deferred?: boolean
 }
 
 export interface AiChatRequest {

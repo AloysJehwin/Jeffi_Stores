@@ -125,7 +125,7 @@ describe('POST /api/admin/packing-slips/bulk', () => {
     const res = await POST(makeRequest({ order_ids: ['order-1', 'order-2'] }))
     expect(res.status).toBe(200)
     expect(res.headers.get('Content-Type')).toBe('application/pdf')
-    expect(res.headers.get('Content-Disposition')).toContain('packing-slips-')
+    expect(res.headers.get('Content-Disposition')).toMatch(/Packing-slips_[\d-]{10}\.pdf/)
     // Each slip shows the address its order was placed with, whatever the address book says by now.
     expect(mockQueryMany.mock.calls[0][0]).toContain(`${orderAddressSql('o')} AS shipping_address`)
   })

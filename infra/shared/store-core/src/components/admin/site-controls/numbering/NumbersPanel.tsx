@@ -19,6 +19,7 @@ import IconButton from '@/components/ui/IconButton'
 import Ltr from '@/components/ui/Ltr'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useToast } from '@/contexts/ToastContext'
+import DocumentNames from './DocumentNames'
 import NumberEditor, { problemText } from './NumberEditor'
 import { NumberExplainer } from './NumberExplain'
 import { example, legacyExample } from './samples'
@@ -105,6 +106,8 @@ export default function NumbersPanel() {
           })}
         </ul>
       </SectionCard>
+
+      <DocumentNames />
 
       <SectionCard title={t('siteControls.numbers.explainTitle')} description={t('siteControls.numbers.explainDescription')}>
         <NumberExplainer />

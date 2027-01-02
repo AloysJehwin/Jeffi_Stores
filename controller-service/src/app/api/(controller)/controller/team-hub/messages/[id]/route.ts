@@ -26,7 +26,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
   if (me instanceof NextResponse) return me
   const { id } = await params
   try {
-    await deleteMessage(me.userId, id)
+    await deleteMessage(me.userId, id, me.role === 'administrator')
     return NextResponse.json({ ok: true })
   } catch (err) {
     return teamError(err, 'team-hub message')

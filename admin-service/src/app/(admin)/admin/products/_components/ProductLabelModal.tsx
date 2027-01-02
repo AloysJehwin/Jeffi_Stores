@@ -13,6 +13,7 @@ import { Dialog } from '@/components/admin/kit'
 import Toggle from '@/components/ui/Toggle'
 import { LoadingLines } from '@/components/admin/kit/skeleton'
 import Ltr from '@/components/ui/Ltr'
+import { fileNameFrom } from '@jeffi/api-contracts'
 
 interface LabelEntry {
   id: string
@@ -121,7 +122,7 @@ export default function ProductLabelModal({ product, onClose }: Props) {
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = `labels-${size}-${product!.name.slice(0, 30).replace(/\s+/g, '-')}-${new Date().toISOString().slice(0, 10)}.pdf`
+      a.download = fileNameFrom(res, 'labels.pdf')
       a.click()
       URL.revokeObjectURL(url)
     } catch (e: any) {

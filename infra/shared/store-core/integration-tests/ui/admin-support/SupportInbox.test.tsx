@@ -55,10 +55,12 @@ describe('SupportInbox', () => {
     expect(fetchMock.mock.calls[0][0]).toBe('/api/admin/support/sessions?filter=open')
   })
 
-  it('links to the WhatsApp page from the list header when the store has a linked number and the admin can read it', async () => {
-    fetchMock.mockImplementation((url: string) => (url === '/api/admin/whatsapp' ? Promise.resolve({ ok: true, json: async () => ({ connection: { connected: { number: '+91' } } }) }) : Promise.resolve(list([session('a')], { open: 1 }))))
-    render(<AdminScopesProvider role="member" scopes={['whatsapp:read']}><SupportInbox me="admin1" initialFilter="open" /></AdminScopesProvider>)
-    expect((await screen.findByRole('link', { name: /Open WhatsApp/ })).getAttribute('href')).toContain('/admin/whatsapp')
+  it('has nothing of the WhatsApp page: no link to it, no look at its number', async () => {
+    fetchMock.mockResolvedValue(list([session('a')], { open: 1 }))
+    render(<AdminScopesProvider role="member" scopes={['whatsapp:read', 'customers:write']}><SupportInbox me="admin1" initialFilter="open" /></AdminScopesProvider>)
+    await screen.findByText('Cust a')
+    expect(document.querySelector('a[href*="/admin/whatsapp"]')).toBeNull()
+    expect(fetchMock.mock.calls.some(c => String(c[0]).startsWith('/api/admin/whatsapp'))).toBe(false)
   })
 
   it('keeps New chat as the main action and puts the views and the channels on one line on phones', async () => {
@@ -74,18 +76,11 @@ describe('SupportInbox', () => {
     expect(channels.className).toContain('max-md:overflow-visible')
   })
 
-  it('hides the WhatsApp link on 403', async () => {
-    fetchMock.mockImplementation((url: string) => (url === '/api/admin/whatsapp' ? Promise.resolve({ ok: false, json: async () => ({}) }) : Promise.resolve(list([session('a')], { open: 1 }))))
-    render(<AdminScopesProvider role="member" scopes={['whatsapp:read']}><SupportInbox me="admin1" initialFilter="open" /></AdminScopesProvider>)
-    await screen.findByText('Cust a')
-    expect(screen.queryByRole('link', { name: /Open WhatsApp/ })).not.toBeInTheDocument()
-  })
-
-  it('abroad, where WhatsApp is off, offers no WhatsApp link, new chat by number or WhatsApp channel', async () => {
-    const scopes = ['whatsapp:read', 'customers:write']
-    fetchMock.mockImplementation((url: string) => (url === '/api/admin/whatsapp' ? Promise.resolve({ ok: true, json: async () => ({ connection: { connected: { number: '+91' } } }) }) : Promise.resolve(list([session('a')], { open: 1 }))))
+  it('abroad, where WhatsApp is off, offers no new chat by number or WhatsApp channel', async () => {
+    const scopes = ['customers:write']
+    fetchMock.mockResolvedValue(list([session('a')], { open: 1 }))
     const india = render(<AdminScopesProvider role="member" scopes={scopes}><SupportInbox me="admin1" initialFilter="open" /></AdminScopesProvider>)
-    expect(await screen.findByRole('link', { name: /Open WhatsApp/ })).toBeInTheDocument()
+    await screen.findByText('Cust a')
     expect(screen.getByRole('button', { name: 'New WhatsApp chat' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'WhatsApp' })).toBeInTheDocument()
     india.unmount()
@@ -93,7 +88,6 @@ describe('SupportInbox', () => {
     isIndia = false
     render(<AdminScopesProvider role="member" scopes={scopes}><SupportInbox me="admin1" initialFilter="open" /></AdminScopesProvider>)
     await screen.findByText('Cust a')
-    expect(screen.queryByRole('link', { name: /Open WhatsApp/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'New WhatsApp chat' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'WhatsApp' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Email' })).toBeInTheDocument()

@@ -68,6 +68,12 @@ export function parseAttribution(
 
 export const hasClickId = (a: Pick<Attribution, ClickIdKey> | null | undefined): boolean => !!a && !!(a.gclid || a.gbraid || a.wbraid)
 
+const OUR_MAILS = ['jeffi_campaign', 'onboarding_reminder']
+
+/** Came by a link in one of our mails or posts: those promise the demo without a sign-up. */
+export const byOurLink = (a: Pick<Attribution, 'utm'> | null | undefined): boolean =>
+  !!a && (OUR_MAILS.includes(a.utm.utm_source ?? '') || a.utm.utm_medium === 'social')
+
 /** A new landing replaces the cookie, except one without a click id never replaces one that has it; a ref is kept until a new one comes. */
 export function mergeAttribution(existing: Attribution | null, next: Attribution): Attribution {
   const base = existing && hasClickId(existing) && !hasClickId(next) ? existing : next

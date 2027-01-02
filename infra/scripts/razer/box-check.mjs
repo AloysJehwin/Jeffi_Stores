@@ -149,7 +149,7 @@ export const SERVICE_UNIT = {
 }
 export const RTL_APPS = ['store-core', 'storefront', 'admin', 'business', 'controller', 'showcase']
 export const RATCHETS = 'npm run check:component-tests && npm run check:route-tests && npm run check:theme-classes && node infra/scripts/component-owners.mjs --check && node infra/scripts/component-anchors.mjs --check && npm run check:ai-routing'
-export const VITEST = 'npx vitest run --maxWorkers=4 --passWithNoTests'
+export const VITEST = 'npx vitest run --config infra/vitest.config.ts --maxWorkers=4 --passWithNoTests'
 
 export function pick(table, list, what) {
   const names = !list || list === 'all' ? Object.keys(table) : list.split(',').map(s => s.trim()).filter(Boolean)
@@ -176,7 +176,7 @@ export async function cmdCheck(a) {
         // --passWithNoTests: explicit paths that run no test fail.
         const by = { unit: [], rtl: [], db: [] }
         for (const f of v.split(',')) by[/(^|\/)integration-tests\/api-db(\/|$)/.test(f) ? 'db' : /(^|\/)integration-tests(\/|$)/.test(f) ? 'rtl' : 'unit'].push(f)
-        if (by.unit.length) steps.push({ name: 'unit', run: `npx vitest run --maxWorkers=4 ${by.unit.join(' ')}` })
+        if (by.unit.length) steps.push({ name: 'unit', run: `npx vitest run --config infra/vitest.config.ts --maxWorkers=4 ${by.unit.join(' ')}` })
         if (by.rtl.length) steps.push({ name: 'unit (integration config)', run: `npx vitest run --config infra/vitest.integration.config.ts --maxWorkers=4 ${by.rtl.join(' ')}` })
         if (by.db.length) steps.push({ name: 'unit (real-DB config)', db: true, run: `npx vitest run --config infra/vitest.db.config.ts ${by.db.join(' ')}`, env: { API_DB: '1' } })
         break

@@ -7,6 +7,7 @@ import { localeColumns, QUOTATION_RECIPIENT } from '../../lib/doc-text'
 import { inDocumentLanguage } from '../../lib/item-names'
 import { quotationPaperLine } from '../../lib/quotation-line'
 import { getStoreRegion } from '../../lib/store-region'
+import { storeDisposition } from '../../lib/file-name'
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -51,12 +52,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
     // After every read above: the store's region decides currency, dates and GST blocks.
     const buffer = await generateQuotationPDF(qt, pdfItems, { ...business, region: await getStoreRegion() })
-    const filename = `quotation-${qt.quote_number.replace(/\//g, '-')}.pdf`
 
     return new NextResponse(new Uint8Array(buffer), {
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="${filename}"`,
+        'Content-Disposition': await storeDisposition('quotation', { number: qt.quote_number, party: qt.buyer_name || qt.consignee_name }),
         'Content-Length': String(buffer.length),
       },
     })

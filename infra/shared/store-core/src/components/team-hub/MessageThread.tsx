@@ -10,7 +10,7 @@ import { historyParams } from '@/lib/shared/chat-history'
 import Composer from './Composer'
 import DropZone from './DropZone'
 import { useTeamFeatures, type ChannelRow } from './hooks'
-import MessageBubble, { mergeById, type ThreadMessage } from './MessageBubble'
+import MessageBubble, { afterClear, mergeById, type ThreadMessage } from './MessageBubble'
 import { ChannelAvatar } from './TeamAvatar'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { iconBtn, seenLabel, type MemberLite, type TeamBase } from './shared'
@@ -144,7 +144,8 @@ export default function MessageThread({ apiBase, events, channelId, channel, me,
   const catchUp = useCallback(async () => {
     if (hasNewerRef.current) return
     if (!last.current) return load()
-    const r = await api<{ messages: ThreadMessage[] }>(`${base}/messages?after=${last.current}`)
+    const r = await api<{ messages: ThreadMessage[]; gone?: boolean }>(`${base}/messages?after=${last.current}`)
+    if (r.ok && r.data.gone) return load()
     if (!r.ok || !r.data.messages.length) return
     setMessages(m => mergeById(m, r.data.messages))
     last.current = r.data.messages.at(-1)!.id
@@ -171,6 +172,8 @@ export default function MessageThread({ apiBase, events, channelId, channel, me,
             setMessages(list => list.map(x => (x.id === m.id ? { ...x, ...m } : x)))
           } else if (f.type === 'message_deleted') {
             setMessages(list => list.map(x => (x.id === f.messageId ? { ...x, body: '', attachments: [], records: [], deletedAt: new Date().toISOString() } : x)))
+          } else if (f.type === 'cleared') {
+            setMessages(list => afterClear(list, f.authorId))
           } else if (f.type === 'reaction') {
             setMessages(list => list.map(x => (x.id === f.messageId ? { ...x, reactions: f.reactions } : x)))
           } else if (f.type === 'pin') {

@@ -1,6 +1,7 @@
 'use client'
 
 import ShareMenu from '@/components/admin/share/ShareMenu'
+import TextOnWhatsAppButton from '@/components/admin/whatsapp/TextOnWhatsAppButton'
 import { useState, useEffect } from 'react'
 import { useTranslations } from 'next-intl'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
@@ -233,7 +234,12 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
             { label: t('business.col.joined'), value: fmtDay(customer.created_at, sf) },
           ]}
 
-          actions={<ShareMenu record={{ kind: 'customer', id: customer.id }} title={customer.company_name} />}
+          actions={
+            <>
+              <ShareMenu record={{ kind: 'customer', id: customer.id }} title={customer.company_name} />
+              {customer.phone && <TextOnWhatsAppButton kind="customer" id={customer.id} />}
+            </>
+          }
         />
       }
       kpis={

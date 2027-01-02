@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { resolveTenantFromHost, runWithTenant, runAsPlatform, appFromHost, slugFromHost, queryOne, type TenantContext } from '@jeffi/tenancy'
-import { gtagHeadSnippet, PO_SHIPMENT_LIMITS } from '@jeffi/api-contracts'
+import { contentDisposition, gtagHeadSnippet, PO_SHIPMENT_LIMITS } from '@jeffi/api-contracts'
 import { page, storeTagId } from './page'
 import { docText, documentLocale } from '../lib/doc-text'
 import { getStoreRegion } from '../lib/store-region'
@@ -50,7 +50,7 @@ export async function publicRoutes(app: FastifyInstance) {
       if (kind === 'json') return data
       if (kind === 'pdf') {
         const { buffer, filename } = docApp === 'invoice' ? await invoicePdf(data) : docApp === 'quotation' ? await quotationPdf(data) : await purchaseOrderPdf(data)
-        return reply.headers({ 'content-type': 'application/pdf', 'content-disposition': `attachment; filename="${filename}"`, 'content-length': String(buffer.length) }).send(buffer)
+        return reply.headers({ 'content-type': 'application/pdf', 'content-disposition': contentDisposition(filename), 'content-length': String(buffer.length) }).send(buffer)
       }
       if (docApp === 'purchaseorder') {
         const q = req.query as { edit?: string; saved?: string }

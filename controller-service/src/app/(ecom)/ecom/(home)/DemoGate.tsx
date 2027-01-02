@@ -5,11 +5,11 @@ import { useTranslations } from 'next-intl'
 import { MousePointerClick } from 'lucide-react'
 import { useAsk } from './AskProvider'
 
-/** The demo plays by itself for everyone; clicking through it takes a sign-in. */
+/** The demo plays by itself for everyone; clicking through it takes a sign-in, or a link of ours that promised it without. */
 export default function DemoGate({ children }: { children: ReactNode }) {
   const t = useTranslations('controller.ecom')
-  const { signedIn, ask } = useAsk()
-  if (signedIn) return <>{children}</>
+  const { demoOpen, ask } = useAsk()
+  if (demoOpen) return <>{children}</>
   return (
     <div className="relative">
       <div inert>{children}</div>

@@ -12,6 +12,7 @@ const TAB_KEY: Record<TeamTab, string> = {
   'dev-credentials': 'team.tabs.devCredentials',
   roles: 'team.tabs.roles',
   connectors: 'team.tabs.connectors',
+  slack: 'team.tabs.slack',
   'sign-in': 'team.tabs.signIn',
 }
 

@@ -1,5 +1,3 @@
-import { TIME_ZONE, zonedToday } from '@jeffi/i18n'
-
 // Shared export contract (client-safe): what a page's export definition declares, what the dialog
 // sends back, and the defaults both sides derive from it. The server re-validates everything.
 
@@ -290,10 +288,4 @@ export function ownValues(own: ExportFilter[], offered: ExportFilter[], values: 
     if (f.kind === 'multi' && !narrowed(f, values)) out[f.key] = (own.find(o => o.key === f.key)?.options ?? []).map(o => o.value)
   }
   return out
-}
-
-/** `base-YYYY-MM-DD.ext` (the pipeline passes the store's today); day null when the base already names its period. */
-export function exportFilename(base: string, format: ExportFormat, day: string | null = zonedToday(TIME_ZONE)): string {
-  const safe = base.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '') || 'export'
-  return day ? `${safe}-${day}.${FORMAT_EXT[format]}` : `${safe}.${FORMAT_EXT[format]}`
 }

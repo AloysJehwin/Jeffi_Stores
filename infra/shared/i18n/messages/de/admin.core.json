@@ -3517,7 +3517,7 @@
       "account": "Konto",
       "security": "Kontosicherheit",
       "team": "Team",
-      "numbers": "Zahlenformate",
+      "numbers": "Nummern",
       "providers": "Anbieter",
       "assistant": "Admin-Assistent",
       "dailyEmail": "Tägliche E-Mail",
@@ -4833,6 +4833,42 @@
     }
   },
   "siteControls": {
+    "fileNames": {
+      "parts": {
+        "store": "Shopname",
+        "time": "Uhrzeit",
+        "date": "Datum",
+        "number": "Nummer",
+        "document": "Dokument",
+        "party": "Kunde oder Lieferant"
+      },
+      "kinds": {
+        "item_labels": "Etiketten",
+        "shipping_label": "Versandetiketten",
+        "packing_slip": "Lieferscheine",
+        "receipt": "Belege",
+        "purchase_order": "Einkaufsbestellungen",
+        "quotation": "Angebote",
+        "invoice": "Rechnungen",
+        "list": "Listen und Berichte",
+        "brochure": "Broschüren",
+        "shelf_labels": "Regaletiketten",
+        "order_documents": "Mehrere Bestelldokumente in einer Datei",
+        "all": "Alle Dokumente"
+      },
+      "standard": "Zurück zum Standard",
+      "back": "Namen für alle Dokumente verwenden",
+      "problem": "Dieser Name geht nicht. Er braucht mindestens einen Teil, höchstens 120 Zeichen und nur die hier angebotenen Teile.",
+      "dateStyle": "Schreibweise des Datums",
+      "hint": "Schreiben Sie eigene Wörter und fügen Sie unten Teile hinzu. Ein Teil ohne Wert entfällt.",
+      "field": "Dateiname",
+      "edit": "Dateiname: {kind}",
+      "saved": "Gespeichert. Neue Downloads erhalten diesen Namen.",
+      "same": "Wie alle Dokumente",
+      "own": "Eigener Name",
+      "description": "So heißt die Datei, wenn ein Dokument heruntergeladen wird, zum Beispiel eine Rechnung, ein Packzettel oder ein Versandetikett: ein Name für alle oder ein eigener je Art.",
+      "title": "Namen heruntergeladener Dateien"
+    },
     "title": "Website-Einstellungen",
     "description": "Steuern Sie Ihren Shop an einem Ort: Branding, Kontaktdaten, Funktionsschalter, Lieferregeln und Inhalte des Onlineshops. Änderungen werden innerhalb von 30 Sekunden wirksam.",
     "eg": "z. B. {value}",

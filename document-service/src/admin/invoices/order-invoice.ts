@@ -19,6 +19,7 @@ import { invoiceDispatch } from '../../lib/invoice-dispatch'
 import { businessBuyer } from '../../lib/business-buyer'
 import { correctedAtSql } from '../../lib/invoice-correction'
 import { takeMissingStock } from '../../lib/invoice-stock'
+import { storeDisposition } from '../../lib/file-name'
 
 // On its way: cash and credit orders get their number at Processing and are paid later.
 const UNDER_WAY = ['processing', 'shipped', 'out_for_delivery', 'delivered']
@@ -72,8 +73,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     }
 
     const isVoided = order.status === 'cancelled' || order.status === 'returned'
+    const kind = order.source === 'cash_sale' ? 'receipt' : 'invoice'
     if (invoiceRecord?.pdf_url && !isVoided) {
-      return NextResponse.redirect(await presignStoredUrl(invoiceRecord.pdf_url))
+      return NextResponse.redirect(await presignStoredUrl(invoiceRecord.pdf_url, 3600, await storeDisposition(kind, { number: order.invoice_number, party: order.customer_name }, true)))
     }
 
     const orderItems = await queryMany('SELECT * FROM order_items WHERE order_id = $1 ORDER BY created_at, id', [orderId])
@@ -112,9 +114,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const { buyer, billing } = invoiceAddressesOf(order)
 
     const isCancelled = isVoided
-    const safeFileName = order.invoice_number.replace(/\//g, '-')
-    const voidSuffix = order.status === 'returned' ? '-RETURNED' : order.status === 'cancelled' ? '-CANCELLED' : ''
-    const downloadName = isVoided ? `${safeFileName}${voidSuffix}.pdf` : `${safeFileName}.pdf`
+    const mark = !isVoided ? null : order.status === 'returned' ? 'RETURNED' : order.status === 'cancelled' ? 'CANCELLED' : null
 
     let pdfBuffer: Buffer
     // After every read above: the store's region for the document and its number's year.
@@ -196,7 +196,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return new NextResponse(new Uint8Array(pdfBuffer), {
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="${downloadName}"`,
+        'Content-Disposition': await storeDisposition(kind, { number: order.invoice_number, party: order.customer_name, mark }),
         'Content-Length': String(pdfBuffer.length),
       },
     })

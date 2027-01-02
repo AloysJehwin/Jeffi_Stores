@@ -54,6 +54,7 @@ import { lineItemExGst } from '@/lib/catalog/pricing'
 import QuotationsTable from './_components/QuotationsTable'
 import { round2 } from '@/lib/catalog/gst'
 import Ltr from '@/components/ui/Ltr'
+import { fileNameFrom } from '@jeffi/api-contracts'
 
 export interface Quotation {
   id: string
@@ -790,7 +791,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = `quotation-${quoteNumber.replace(/\//g, '-')}.pdf`
+      a.download = fileNameFrom(res, 'quotation.pdf')
       a.click()
       URL.revokeObjectURL(url)
     } catch (e: any) {

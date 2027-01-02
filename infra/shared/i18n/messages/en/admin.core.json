@@ -4833,6 +4833,42 @@
     }
   },
   "siteControls": {
+    "fileNames": {
+      "parts": {
+        "store": "Store name",
+        "time": "Time",
+        "date": "Date",
+        "number": "Number",
+        "document": "Document",
+        "party": "Customer or supplier"
+      },
+      "kinds": {
+        "item_labels": "Labels",
+        "shipping_label": "Shipping labels",
+        "packing_slip": "Packing slips",
+        "receipt": "Receipts",
+        "purchase_order": "Purchase orders",
+        "quotation": "Quotations",
+        "invoice": "Invoices",
+        "list": "Lists and reports",
+        "brochure": "Brochures",
+        "shelf_labels": "Shelf labels",
+        "order_documents": "Several order documents in one file",
+        "all": "All documents"
+      },
+      "standard": "Back to the standard",
+      "back": "Use the name for all documents",
+      "problem": "This name can't be used. It needs at least one part, up to 120 characters, and only the parts offered here.",
+      "dateStyle": "Date written as",
+      "hint": "Type your own words and add parts below. A part without a value is left out.",
+      "field": "File name",
+      "edit": "File name: {kind}",
+      "saved": "Saved. New downloads take this name.",
+      "same": "As all documents",
+      "own": "Own name",
+      "description": "How the file is named when a document is downloaded, for example an invoice, a packing slip or a shipping label: one name for all documents, or a separate one for each kind.",
+      "title": "Names of downloaded files"
+    },
     "title": "Site Controls",
     "description": "One place to control your store: branding, contact info, feature toggles, delivery rules and storefront content. Changes take effect within 30 seconds.",
     "eg": "e.g. {value}",

@@ -4833,6 +4833,42 @@
     }
   },
   "siteControls": {
+    "fileNames": {
+      "parts": {
+        "store": "Nombre de la tienda",
+        "time": "Hora",
+        "date": "Fecha",
+        "number": "Número",
+        "document": "Documento",
+        "party": "Cliente o proveedor"
+      },
+      "kinds": {
+        "item_labels": "Etiquetas",
+        "shipping_label": "Etiquetas de envío",
+        "packing_slip": "Albaranes",
+        "receipt": "Recibos",
+        "purchase_order": "Órdenes de compra",
+        "quotation": "Presupuestos",
+        "invoice": "Facturas",
+        "list": "Listas e informes",
+        "brochure": "Folletos",
+        "shelf_labels": "Etiquetas de estantería",
+        "order_documents": "Varios documentos de pedido en un archivo",
+        "all": "Todos los documentos"
+      },
+      "standard": "Volver al estándar",
+      "back": "Usar el nombre de todos los documentos",
+      "problem": "Este nombre no sirve. Necesita al menos una parte, 120 caracteres como máximo y solo las partes que se ofrecen aquí.",
+      "dateStyle": "Formato de la fecha",
+      "hint": "Escribe tus propias palabras y añade partes abajo. Una parte sin valor se omite.",
+      "field": "Nombre del archivo",
+      "edit": "Nombre del archivo: {kind}",
+      "saved": "Guardado. Las nuevas descargas llevan este nombre.",
+      "same": "Como todos los documentos",
+      "own": "Nombre propio",
+      "description": "Cómo se llama el archivo al descargar un documento, por ejemplo una factura, un albarán o una etiqueta de envío: un nombre para todos o uno propio por tipo.",
+      "title": "Nombres de los archivos descargados"
+    },
     "title": "Controles del sitio",
     "description": "Un solo lugar para controlar tu tienda: imagen de marca, datos de contacto, activación de funciones, reglas de entrega y contenido de la tienda online. Los cambios se aplican en un plazo de 30 segundos.",
     "eg": "p. ej., {value}",

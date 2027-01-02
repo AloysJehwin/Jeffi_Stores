@@ -22,8 +22,10 @@ export function viewFor(sp: URLSearchParams, review = false): TeamView {
 
 const events = (fn: Parameters<typeof subscribeTeamFrames>[0], onStatus?: Parameters<typeof subscribeTeamFrames>[1]) => subscribeTeamFrames(fn, onStatus)
 
+const MODERATOR = { moderate: true }
+
 // Chats (default), Meetings and People in one chat-app shell; ?tab= and ?channel= keep deep links working.
-export default function TeamHubTabs({ review = false }: { review?: boolean }) {
+export default function TeamHubTabs({ review = false, moderate = false }: { review?: boolean; moderate?: boolean }) {
   const sp = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
@@ -47,7 +49,7 @@ export default function TeamHubTabs({ review = false }: { review?: boolean }) {
       channelId={view === 'chat' ? sp.get('channel') : null}
       onNavigate={go}
       views={review ? REVIEW_VIEWS : undefined}
-      features={review ? REVIEW_FEATURES : undefined}
+      features={review ? REVIEW_FEATURES : moderate ? MODERATOR : undefined}
       actions={review ? undefined : <PageInsights config={teamHubInsights()} button={{ iconOnly: true, className: 'rounded-full' }} />}
     />
   )

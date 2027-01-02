@@ -113,6 +113,20 @@ describe('transcript', () => {
     expect(screen.getByText(/"count": 3/)).toBeInTheDocument()
   })
 
+  it('stays folded while tools run and names the one at work', () => {
+    const timeline = [
+      { kind: 'tool', step: { id: 's1', name: 'list_orders', input: {}, output: {}, status: 'ok', durationMs: 100 } },
+      { kind: 'tool', step: { id: 's2', name: 'get_order', input: { id: 'x' }, status: 'running' } },
+    ]
+    panel(mkChat({ loading: true, turns: [{ id: 'a1', role: 'assistant', content: '', streaming: true, timeline }] }))
+    const header = screen.getByRole('button', { name: /2 tool calls/ })
+    expect(header).toHaveAttribute('aria-expanded', 'false')
+    expect(header).toHaveTextContent('get_order')
+    expect(screen.queryByText('list_orders')).toBeNull()
+    fireEvent.click(header)
+    expect(screen.getByText('list_orders')).toBeInTheDocument()
+  })
+
   it('shows a turn error with Retry', () => {
     const chat = mkChat({ turns: [{ id: 'a1', role: 'assistant', content: '', error: 'Gateway down', retryText: 'Show orders' }] })
     panel(chat)

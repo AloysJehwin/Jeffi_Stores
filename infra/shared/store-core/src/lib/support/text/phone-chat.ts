@@ -14,40 +14,43 @@ import { findUserByPhone } from '@/lib/support/inbox/context'
 import { InboxError, windowClosed } from '@/lib/support/inbox/errors'
 import { addNote } from '@/lib/support/inbox/notes'
 import { listInboxTemplates } from '@/lib/support/inbox/templates'
-import { waChatHref } from './scope'
-import { OPEN_TEMPLATE, type OrderChatState, type PhoneChatInfo } from './order-chat-types'
+import { ANY_TEMPLATES, type PhoneChatInfo, type TextState } from './types'
 
-// Writing to a number from the store's own linked WhatsApp number (the WhatsApp page), about an order or an enquiry.
-// Free text only inside the 24 h window; outside it an approved template opens the chat.
+// Writing to a number from the admin's own WhatsApp number (the customer audience), about a record: the chat is a
+// Support chat. Free text only inside the 24 h window; outside it an approved template opens the chat.
 
-const SETUP: Partial<Record<OrderChatState, string>> = { no_number: '/admin/whatsapp', off: '/admin/settings/site-controls' }
+const SETUP: Partial<Record<TextState, string>> = { no_number: '/admin/settings?tab=numbers', off: '/admin/settings/site-controls' }
+const chatHref = (id: string) => `/admin/support?s=${id}`
 
-async function openTemplate(): Promise<PhoneChatInfo['template']> {
-  const { templates } = await listInboxTemplates('inbox')
-  const t = templates.find(x => x.slug === OPEN_TEMPLATE)
+/** The first of these that can be sent now, else the first there is. */
+async function openTemplate(slugs: readonly string[]): Promise<PhoneChatInfo['template']> {
+  const { templates } = await listInboxTemplates('customer')
+  const found = slugs.flatMap(slug => templates.find(x => x.slug === slug) ?? [])
+  const t = found.find(x => x.approved) ?? found[0]
   return t ? { slug: t.slug, approved: t.approved, body: t.body } : null
 }
 
 /** Whether this number can be written to from here, its open chat, and the template that starts one. */
-export async function phoneChat(phone: string | null): Promise<Omit<PhoneChatInfo, 'customer'>> {
+export async function phoneChat(phone: string | null, templates: readonly string[] = ANY_TEMPLATES): Promise<Omit<PhoneChatInfo, 'customer'>> {
   const e164 = normalizeWhatsAppPhone(phone ?? '')
-  const state: OrderChatState =
+  const state: TextState =
     !e164 || phone10(e164).length < 10
       ? 'no_phone'
       : !(await getFeatureFlags()).whatsappEnabled
         ? 'off'
-        : !(await getWhatsAppProvider('inbox').catch(() => null))?.configured
+        : !(await getWhatsAppProvider('customer').catch(() => null))?.configured
           ? 'no_number'
           : 'ready'
-  if (state !== 'ready') return { state, setupHref: SETUP[state] ?? null, chat: null, template: null }
+  if (state !== 'ready') return { state, setupHref: SETUP[state] ?? null, chat: null, templates, template: null }
   const p10 = phone10(e164)
-  const open = await openWhatsAppChat(p10, await findUserByPhone(p10), true)
+  const open = await openWhatsAppChat(p10, await findUserByPhone(p10), false)
   return {
     state,
     setupHref: null,
-    chat: open ? { id: open.id, href: waChatHref(open.id), windowOpen: windowOf(open).open, expiresAt: windowOf(open).expiresAt } : null,
+    chat: open ? { id: open.id, href: chatHref(open.id), windowOpen: windowOf(open).open, expiresAt: windowOf(open).expiresAt } : null,
+    templates,
     // messaging-service down: the panel's template picker says so itself.
-    template: await openTemplate().catch(() => null),
+    template: await openTemplate(templates).catch(() => null),
   }
 }
 
@@ -71,10 +74,11 @@ export async function sendToPhone(
   agent: AgentRef,
   to: PhoneChatInfo['customer'],
   input: z.infer<typeof phoneChatSchema>,
-  what: { about: string; note: string; entity?: { type: 'order'; id: string } }
+  what: { about: string; note: string; templates?: readonly string[]; entity?: { type: 'order' | 'quotation'; id: string } }
 ): Promise<SentToPhone> {
-  const { session } = await findOrCreateWhatsAppChat({ phone: to.phone ?? '', name: to.name, via: 'inbox' })
-  const out = { sessionId: session.id, href: waChatHref(session.id) }
+  if (input.template && !(what.templates ?? ANY_TEMPLATES).includes(input.template.slug)) throw new InboxError('That template does not fit this record', 422)
+  const { session } = await findOrCreateWhatsAppChat({ phone: to.phone ?? '', name: to.name, via: 'customer' })
+  const out = { sessionId: session.id, href: chatHref(session.id) }
   const text = input.text?.trim() ?? ''
   if (input.template) {
     const message = await sendTemplateToChat(session, agent, input.template)
@@ -90,7 +94,7 @@ export async function sendToPhone(
 }
 
 /** Why nothing can be sent, as the answer of a route. */
-export const REFUSED: Partial<Record<OrderChatState, () => InboxError>> = {
+export const REFUSED: Partial<Record<TextState, () => InboxError>> = {
   off: () => new InboxError('WhatsApp is switched off for this store (Site Controls)', 409, 'channel_off'),
-  no_number: () => new InboxError('Link your WhatsApp number in Conversations > WhatsApp first', 409, 'no_number'),
+  no_number: () => new InboxError('WhatsApp is not set up for this store yet', 409, 'no_number'),
 }

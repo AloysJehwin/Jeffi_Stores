@@ -6,6 +6,7 @@ import { localizeForStaff, STAFF_PRODUCT_LINE } from '@/lib/i18n/content/staff'
 import { CATALOGUE_DAYS, CATALOGUE_SQL, DEFAULT_LINK, addLink, catalogueRow, linkPatch, liveLink, pricedPatch } from '@/lib/purchasing/supplier-catalogue'
 import { catalogueCsv } from '@/lib/purchasing/catalogue-csv'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { storeDisposition } from '@/lib/documents/file-name'
 
 export const dynamic = 'force-dynamic'
 
@@ -26,11 +27,10 @@ export async function GET(request: NextRequest, { params }: Params) {
     const raw = await queryMany<Record<string, unknown>>(CATALOGUE_SQL, [id, like, null])
     const rows = (await localizeForStaff(raw, STAFF_PRODUCT_LINE)).map(catalogueRow)
     if (sp.get('format') === 'csv') {
-      const slug = supplier.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'supplier'
       return new NextResponse(catalogueCsv(rows, (await getStoreRegion()).isIndia), {
         headers: {
           'Content-Type': 'text/csv; charset=utf-8',
-          'Content-Disposition': `attachment; filename="${slug}-catalogue.csv"`,
+          'Content-Disposition': await storeDisposition('list', { title: 'Catalogue', number: supplier.name }, { ext: 'csv' }),
         },
       })
     }

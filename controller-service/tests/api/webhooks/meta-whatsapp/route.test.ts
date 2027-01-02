@@ -8,7 +8,6 @@ vi.mock('@/lib/tenancy/tenant-context', () => ({ runWithTenantContext: vi.fn() }
 vi.mock('@/lib/messaging/tenant-senders', () => ({
   PLATFORM_TENANT_ID: '00000000-0000-0000-0000-000000000000',
   findMetaSender: vi.fn(),
-  hasOwnAudienceSender: vi.fn(),
   updateSenderMeta: vi.fn(),
 }))
 vi.mock('@/lib/support/wa-ai', () => ({ onInboxMessage: vi.fn() }))
@@ -28,7 +27,7 @@ vi.mock('@controller/lib/support/inbound', () => ({
 }))
 
 import { GET, POST } from '@controller/app/api/(public)/webhooks/meta-whatsapp/route'
-import { findMetaSender, hasOwnAudienceSender } from '@/lib/messaging/tenant-senders'
+import { findMetaSender } from '@/lib/messaging/tenant-senders'
 import { lookupTenantContextById } from '@/lib/tenant-registry/host-resolution'
 import { runWithTenantContext } from '@/lib/tenancy/tenant-context'
 import { onInboxMessage } from '@/lib/support/wa-ai'
@@ -58,7 +57,6 @@ beforeEach(() => {
   vi.stubEnv('META_ES_CONFIG_ID', 'cfg')
   vi.stubEnv('META_WEBHOOK_VERIFY_TOKEN', 'verify-me')
   vi.mocked(findMetaSender).mockResolvedValue(SENDER)
-  vi.mocked(hasOwnAudienceSender).mockResolvedValue(false)
   vi.mocked(lookupTenantContextById).mockResolvedValue({ tenantId: STORE } as any)
   vi.mocked(runWithTenantContext).mockImplementation((_c, fn) => fn())
   vi.mocked(routeAdminWhatsApp).mockResolvedValue(false)
@@ -114,7 +112,7 @@ describe('POST /api/webhooks/meta-whatsapp', () => {
     expect(onInboxMessage).toHaveBeenCalledWith(SESSION, MESSAGE, { repliedToSid: 'wamid.q', phone: '+919876543210', provider: 'meta' })
   })
 
-  it('an image goes in as media; reactions are not stored as messages; staff messages stop at the assistant', async () => {
+  it('an image goes in as media; reactions are not stored as messages; a staff mobile is a customer here, never the assistant', async () => {
     await POST(post(payload(messagesChange({
       messages: [
         { id: 'w1', from: '919876543210', timestamp: '1', type: 'image', image: { id: 'MEDIA1', mime_type: 'image/jpeg' } },
@@ -124,11 +122,11 @@ describe('POST /api/webhooks/meta-whatsapp', () => {
     expect(handleInboundWhatsApp).toHaveBeenCalledTimes(1)
     expect(vi.mocked(handleInboundWhatsApp).mock.calls[0][0].media).toEqual([{ ref: 'MEDIA1', mime: 'image/jpeg', filename: null, kind: 'image' }])
 
-    vi.mocked(handleInboundWhatsApp).mockClear()
     vi.mocked(routeAdminWhatsApp).mockResolvedValue(true)
     await POST(post(payload(messagesChange({ messages: [{ id: 'w3', from: '919800011111', timestamp: '3', type: 'text', text: { body: 'orders today' } }] }))))
-    expect(handleInboundWhatsApp).not.toHaveBeenCalled()
-    expect(onInboxMessage).toHaveBeenCalledTimes(1)
+    expect(routeAdminWhatsApp).not.toHaveBeenCalled()
+    expect(handleInboundWhatsApp).toHaveBeenCalledTimes(2)
+    expect(onInboxMessage).toHaveBeenCalledTimes(2)
   })
 
   it('a status updates the message ticks', async () => {

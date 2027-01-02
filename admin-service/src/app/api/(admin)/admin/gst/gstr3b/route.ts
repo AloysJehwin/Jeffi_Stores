@@ -3,6 +3,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { getGstr3b, parseSources, type Gstr3bReport } from '@/lib/gst/returns'
 import { adminApi } from '@/lib/i18n/api-text'
+import { storeDisposition } from '@/lib/documents/file-name'
 
 export const dynamic = 'force-dynamic'
 
@@ -32,7 +33,7 @@ export async function GET(request: NextRequest) {
       return new NextResponse(buildGSTR3BCSV(gstr3b), {
         headers: {
           'Content-Type': 'text/csv',
-          'Content-Disposition': `attachment; filename="GSTR3B_${from}_to_${to}.csv"`,
+          'Content-Disposition': await storeDisposition('list', { title: 'GSTR3B', number: `${from}_to_${to}` }, { ext: 'csv' }),
         },
       })
     }

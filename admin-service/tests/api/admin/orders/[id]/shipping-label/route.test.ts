@@ -43,7 +43,11 @@ vi.mock('bwip-js', () => ({
 
 vi.mock('@/lib/integrations/resolve', () => ({ resolveDelhiveryToken: vi.fn(async () => process.env.DELHIVERY_API_KEY || null) }))
 
+vi.mock('@/lib/shared/safe-fetch', async importOriginal => ({ ...(await importOriginal<any>()), fetchPublic: vi.fn() }))
+
 import { GET } from '@admin/app/api/(admin)/admin/orders/[id]/shipping-label/route'
+import { getProvider } from '@/lib/shipping/providers'
+import { fetchPublic } from '@/lib/shared/safe-fetch'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, queryMany } from '@/lib/shared/db'
@@ -138,7 +142,7 @@ describe('GET /api/admin/orders/[id]/shipping-label', () => {
     const res = await GET(makeReq(), { params: Promise.resolve({ id: ORDER_ID }) })
     expect(res.status).toBe(200)
     expect(res.headers.get('Content-Type')).toBe('application/pdf')
-    expect(res.headers.get('Content-Disposition')).toMatch(/attachment.*shipping-label/)
+    expect(res.headers.get('Content-Disposition')).toMatch(/attachment.*Shipping-label_/)
   })
 
   it('serves A4 PDF inline when inline=1 param is set', async () => {
@@ -222,6 +226,22 @@ describe('GET /api/admin/orders/[id]/shipping-label', () => {
   })
 
   // ── 4R label ───────────────────────────────────────────────────────────
+
+  it("hands over a label the courier gives as a link under the store's file name, or sends the browser there", async () => {
+    mockAuth.mockResolvedValue(ADMIN as any)
+    mockHasScope.mockReturnValue(true)
+    mockQueryOne.mockResolvedValue({ ...sampleOrder, shipping_provider: 'shiprocket' } as any)
+    mockQueryMany.mockResolvedValue([])
+    const link = 'https://labels.example.com/1.pdf'
+    vi.spyOn(getProvider('shiprocket'), 'printLabels').mockResolvedValue({ ok: true, kind: 'url', url: link })
+    vi.mocked(fetchPublic).mockResolvedValueOnce({ bytes: Buffer.from('%PDF-1.7 label'), type: 'application/pdf' })
+    const res = await GET(makeReq(), { params: Promise.resolve({ id: ORDER_ID }) })
+    expect(res.status).toBe(200)
+    expect(res.headers.get('Content-Disposition')).toMatch(/^attachment; filename="Shipping-label_ORD-001_[\d-]{10}\.pdf"$/)
+    vi.mocked(fetchPublic).mockRejectedValueOnce(new Error('unreachable'))
+    const away = await GET(makeReq(), { params: Promise.resolve({ id: ORDER_ID }) })
+    expect([away.status, away.headers.get('location')]).toEqual([307, link])
+  })
 
   it('returns 4R PDF generated from pdfkit', async () => {
     vi.setConfig({ testTimeout: 15000 })

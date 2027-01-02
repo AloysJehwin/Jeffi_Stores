@@ -16,11 +16,12 @@ vi.mock('@/lib/admin-agent/tools', () => ({
   TOOLS: [{ name: 'search_products', description: 'd', mutating: false, inputSchema: { type: 'object', properties: {} }, handler: vi.fn() }],
   getTool: vi.fn(),
 }))
-vi.mock('@/lib/admin-agent/permissions', () => ({ toolAllowed: () => true, describeActorCapabilities: () => 'store caps' }))
+vi.mock('@/lib/admin-agent/permissions', () => ({ toolAllowed: () => true, toolArea: () => 'other', describeActorCapabilities: () => 'store caps' }))
 vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: vi.fn() }))
 
 import { runTurn, STORE_KIT } from '@/lib/admin-agent/turn'
-import type { AgentKit } from '@/lib/admin-agent/kit'
+import type { AgentKit, ClaudePrompt } from '@/lib/admin-agent/kit'
+import { toolNotes } from '@/lib/admin-agent/store-prompt'
 import { aiChat } from '@/lib/shared/ai-client'
 import { query, queryMany } from '@/lib/shared/db'
 import { INDIA_REGION } from '@jeffi/i18n'
@@ -76,15 +77,17 @@ describe('store prompts', () => {
 
   it("keep India's words and name a German store's country, zone and currency", async () => {
     vi.mocked(getStoreRegion).mockResolvedValueOnce(INDIA_REGION)
-    const india = await STORE_KIT.claudePrompt()
-    expect(india).toContain(', an Indian e-commerce store. You work')
-    expect(india).toContain('(Asia/Kolkata). Currency is INR.')
-    expect(india).toContain('(MRP with the catalog discount, GST-inclusive per piece)')
+    const india = (await STORE_KIT.claudePrompt()) as ClaudePrompt
+    expect(india.own).toContain(', an Indian e-commerce store. Today')
+    expect(india.own).toContain('(Asia/Kolkata). Currency is INR.')
+    expect(toolNotes({ isIndia: true } as any).match_quotation_items).toContain('(MRP with the catalog discount, GST-inclusive per piece)')
     vi.mocked(getStoreRegion).mockResolvedValueOnce(GERMANY)
-    const germany = await STORE_KIT.claudePrompt()
-    expect(germany).toContain(', an e-commerce store in Germany. You work')
-    expect(germany).toContain('(Europe/Berlin). Currency is EUR.')
-    expect(germany).not.toMatch(/MRP|GST/)
+    const germany = (await STORE_KIT.claudePrompt()) as ClaudePrompt
+    expect(germany.own).toContain(', an e-commerce store in Germany. Today')
+    expect(germany.own).toContain('(Europe/Berlin). Currency is EUR.')
+    expect(germany.own + germany.shared + Object.values(toolNotes({ isIndia: false } as any)).join()).not.toMatch(/MRP|GST/)
+    // The same words for every store, so they share its cache.
+    expect(germany.shared).toBe(india.shared)
   })
 
   it('give the plain prompt the store currency and zone', async () => {
