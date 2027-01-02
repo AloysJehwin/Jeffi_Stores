@@ -83,7 +83,7 @@ export default function QuotationsDemo() {
           {step === 'accept' && (
             <div className="grid h-full grid-cols-1 place-items-center">
               <div className="w-full max-w-sm rounded-2xl org-mist p-6 text-center">
-                <p className="text-xsst text-foreground-muted">{t('apps.demos.quotations.response')}</p>
+                <p className="text-xs text-foreground-muted">{t('apps.demos.quotations.response')}</p>
                 <Stamp when={beat >= 1} className="mt-5">
                   <span className="block rounded-2xl border-4 border-double ecom-accent-border break-words px-6 py-2 font-display text-2xl font-black org-accent-text">{t('apps.words.accepted')}</span>
                 </Stamp>

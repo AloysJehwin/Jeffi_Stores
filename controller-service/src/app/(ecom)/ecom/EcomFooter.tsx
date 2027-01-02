@@ -44,6 +44,7 @@ export default async function EcomFooter() {
           <nav aria-label={t('site.footer.productAria')} className="mt-4 flex flex-wrap gap-x-4 gap-y-0 sm:gap-y-2">
             <Link href="/pricing" className={link}>{t('site.nav.pricing')}</Link>
             <Link href="/apps" className={link}>{t('site.footer.apps')}</Link>
+            <Link href="/sell" className={`${link} ${INDIA_ONLY}`}>{t('sell.eyebrow')}</Link>
             <Link href="/help" className={link}>{t('help.navLabel')}</Link>
             <Link href="/#apis" className={link}>{t('site.nav.apis')}</Link>
             <Link href="/tools" className={link}>{t('site.footer.tools')}</Link>

@@ -45,9 +45,9 @@ export function Dot({ tone = 'mint', className = '' }: { tone?: 'mint' | 'accent
   )
 }
 
-export function NumberBadge({ n, tone = 'blush', className = '' }: { n: ReactNode; tone?: 'blush' | 'mint'; className?: string }) {
+export function NumberBadge({ n, className = '' }: { n: ReactNode; className?: string }) {
   return (
-    <span className={`inline-flex items-center justify-center w-16 h-16 rounded-full font-display font-black text-xl text-foreground ${tone === 'mint' ? 'org-mint' : 'org-blush'} ${className}`}>
+    <span className={`inline-flex items-center justify-center h-11 w-11 rounded-full font-display text-base font-medium org-ink-bg ${className}`}>
       {n}
     </span>
   )

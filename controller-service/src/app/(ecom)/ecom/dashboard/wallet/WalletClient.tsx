@@ -28,7 +28,7 @@ interface Entry { entry_type: string; category: string | null; amount: number; n
 const AMOUNTS = [500, 1000, 2500, 5000]
 const MIN_TOPUP = 100
 const legend = 'mb-2 text-xs font-semibold text-foreground-muted'
-const lift = '[&_button]:transition motion-safe:[&_button:hover]:-translate-y-0.5 [&_button:hover]:shadow-md'
+const lift = '[&_button]:transition motion-safe:[&_button:hover]:-translate-y-0.5'
 const fmtDay = (s: string, locale: string, timeZone: string) => new Date(s).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric', timeZone })
 
 export default function WalletClient({ initial, keyId, tenantName, upiEnabled = false, pay = 'india', usdRate = null, own = null }: {

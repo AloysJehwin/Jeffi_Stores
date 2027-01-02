@@ -13,6 +13,7 @@ import { Reveal, Stagger, StaggerItem } from '@controller/app/(ecom)/ecom/_ui/mo
 import { loadPlanFacts, plansLine } from '@controller/app/(ecom)/ecom/_sections/plan-facts'
 import HowSteps from './HowSteps'
 import RelatedApps from './RelatedApps'
+import { Channels } from '../../sell/parts'
 import { INDIA_ONLY, isIndiaTool, toolsForApp } from '@controller/app/(ecom)/ecom/tools/registry'
 
 export const dynamic = 'force-dynamic'
@@ -164,6 +165,13 @@ export default async function AppDetailPage({ params }: { params: Promise<{ slug
               </li>
             ))}
           </ul>
+        </section>
+      )}
+
+      {app.slug === 'marketplaces' && (
+        <section className="w-full px-4 sm:px-6 lg:px-12 pb-10 sm:pb-14">
+          <Heading eyebrow={t('sell.eyebrow')} title={t('sell.channelsTitle')} />
+          <div className="mt-8"><Channels /></div>
         </section>
       )}
 

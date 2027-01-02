@@ -410,7 +410,7 @@ export const COMPARISON_ROWS: { group: string; label: string; scopeKey: string |
   { group: 'Catalogue', label: 'Brands', scopeKey: 'brands:read' },
   { group: 'Catalogue', label: 'AI catalogue enrichment', scopeKey: 'catalog_enrichment:read' },
   { group: 'Catalogue', label: 'Google/Amazon channel sync', scopeKey: 'merchant_sync:read' },
-  { group: 'Catalogue', label: 'Selling on Amazon, Flipkart, Myntra & AJIO', scopeKey: 'amazon:read' },
+  { group: 'Catalogue', label: 'Selling on Amazon, Flipkart, Myntra, AJIO, JioMart & eBay', scopeKey: 'amazon:read' },
   { group: 'Catalogue', label: 'Marketplace field maps & brand approvals', scopeKey: 'amazon:read' },
   { group: 'Catalogue', label: 'Barcodes & GTIN sync from Amazon', scopeKey: 'amazon:read' },
   { group: 'Catalogue', label: 'Media drive', scopeKey: 'drive:read' },

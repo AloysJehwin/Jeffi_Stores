@@ -670,7 +670,7 @@ export function ComputeConfigurator({
           )}
         </div>
       )}
-      {capacityError && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">{capacityError === true ? t('compute.checkFailed') : capacityError}</p>}
+      {capacityError && <p className="rounded-xl org-amber-soft p-3 text-sm org-amber-text">{capacityError === true ? t('compute.checkFailed') : capacityError}</p>}
 
       {choice?.quote && choice.total && (
         <div className="rounded-2xl max-md:rounded-xl bg-surface p-4 text-sm">
@@ -715,7 +715,7 @@ function Meter({ label, used, total, unit, hard }: { label: string; used: number
         <span>{Math.round(used * 100) / 100} / {Math.round(total * 100) / 100} {unit}</span>
       </div>
       <div className="mt-1 h-1.5 rounded-full bg-border-default">
-        <div className={`h-1.5 rounded-full ${used > total ? (hard ? 'bg-red-500' : 'bg-amber-500') : 'bg-foreground'}`} style={{ width: `${pct}%` }} />
+        <div className={`h-1.5 rounded-full ${used > total ? (hard ? 'bg-red-500' : 'bg-[var(--org-coral)]') : 'bg-foreground'}`} style={{ width: `${pct}%` }} />
       </div>
     </div>
   )

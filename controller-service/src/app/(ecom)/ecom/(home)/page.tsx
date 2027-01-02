@@ -11,6 +11,8 @@ import { faqs } from '../_sections/faq-items'
 import DemoStage from '../_demo/DemoStage'
 import HowItWorks from '../_sections/HowItWorks'
 import Faq from '../_sections/Faq'
+import { INDIA_ONLY } from '../tools/registry'
+import { Channels, Section as SellSection } from '../sell/parts'
 import AppsGrid from '../_sections/AppsGrid'
 import ApiServices from '../_sections/ApiServices'
 import { domainAnswer, fromLabel, loadPlanFacts, plansLine } from '../_sections/plan-facts'
@@ -120,6 +122,10 @@ export default async function EcomLandingPage({ searchParams }: { searchParams: 
         <HomeDesk facts={facts} from={fromInr ? fromLabel(t, fromInr) : null} abroad={intlOpen} faqs={questions} />
         <Proof storeUrl={ownShopUrl(origin)} languages={offeredLocales().length} />
         <AppsGrid tags={appPlanTags(plans, matrix)} />
+        <SellSection title={t('sell.title')} className={INDIA_ONLY}>
+          <p className="-mt-2 mb-6 max-w-2xl text-lg text-foreground-secondary sm:-mt-4 sm:mb-8">{t('sell.intro')}</p>
+          <Channels />
+        </SellSection>
         <section id="demo-stage" className="w-full scroll-mt-24 px-4 pb-14 sm:px-6 sm:pb-20 lg:px-12">
           <Reveal>
             <Eyebrow>{t('site.home.v3.demo.eyebrow')}</Eyebrow>

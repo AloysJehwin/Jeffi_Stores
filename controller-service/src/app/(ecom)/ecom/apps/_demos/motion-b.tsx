@@ -61,6 +61,27 @@ export function useFilm(steps: DemoStep[], beats: number[]) {
   }
 }
 
+/** Pause or play, and how far the walkthrough is: the same under every demo. */
+export function PlayBar({ running, label, onToggle, progress }: { running: boolean; label: string; onToggle: () => void; progress: number }) {
+  return (
+    <div className="mt-3 flex min-w-0 items-center gap-3">
+      <button type="button" onClick={onToggle} className="inline-flex min-h-11 max-md:min-h-control min-w-0 items-center gap-2 rounded-full bg-surface-elevated px-4 text-sm font-semibold text-foreground">
+        {running ? <Pause aria-hidden className="h-4 w-4 shrink-0 ecom-accent-text" /> : <Play aria-hidden className="h-4 w-4 shrink-0 ecom-accent-text" />}
+        <span className="truncate" title={label}>{label}</span>
+      </button>
+      <div aria-hidden className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-elevated">
+        <motion.div
+          className="h-full rounded-full"
+          style={{ background: 'var(--org-coral)' }}
+          initial={false}
+          animate={{ width: `${progress * 100}%` }}
+          transition={{ duration: BEAT / 1000, ease: 'linear' }}
+        />
+      </div>
+    </div>
+  )
+}
+
 export function Film({ film, caption, children }: { film: ReturnType<typeof useFilm>; caption: string; children: ReactNode }) {
   const t = useTranslations('controller.ecom')
   return (
@@ -70,21 +91,7 @@ export function Film({ film, caption, children }: { film: ReturnType<typeof useF
         <div className="flex h-[23rem] min-w-0 flex-col gap-3 overflow-hidden text-foreground sm:h-full">{children}</div>
       </AppDemoShell>
       {!film.still && (
-        <div className="mt-3 flex items-center gap-3">
-          <button type="button" onClick={film.toggle} className="inline-flex min-h-11 max-md:min-h-control shrink-0 items-center gap-2 rounded-full bg-surface-elevated px-4 text-sm font-semibold text-foreground">
-            {film.auto ? <Pause aria-hidden className="h-4 w-4 ecom-accent-text" /> : <Play aria-hidden className="h-4 w-4 ecom-accent-text" />}
-            {film.auto ? t('apps.demos.motionB.pause') : t('apps.demos.motionB.play')}
-          </button>
-          <div aria-hidden className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-elevated">
-            <motion.div
-              className="h-full rounded-full"
-              style={{ background: 'linear-gradient(90deg, var(--org-coral), var(--org-accent))' }}
-              initial={false}
-              animate={{ width: `${film.progress * 100}%` }}
-              transition={{ duration: BEAT / 1000, ease: 'linear' }}
-            />
-          </div>
-        </div>
+        <PlayBar running={film.auto} label={film.auto ? t('apps.demos.motionB.pause') : t('apps.demos.motionB.play')} onToggle={film.toggle} progress={film.progress} />
       )}
     </div>
   )

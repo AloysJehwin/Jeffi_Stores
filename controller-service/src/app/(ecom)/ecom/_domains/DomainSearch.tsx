@@ -81,7 +81,7 @@ export default function DomainSearch({ onPick, picked, pickLabel, abroad = false
           )}
           {suggestions.length > 0 && (
             <>
-              <div className="mt-3 text-xsst text-foreground-muted">{t('domains.search.otherIdeas')}</div>
+              <div className="mt-3 text-xs text-foreground-muted">{t('domains.search.otherIdeas')}</div>
               <ul className="divide-y divide-border-default/60">{suggestions.map(row)}</ul>
             </>
           )}

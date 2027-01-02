@@ -3,10 +3,11 @@
 import { Children, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { AnimatePresence, motion, useInView, useReducedMotion } from 'motion/react'
 import { useTranslations } from 'next-intl'
-import { Check, Pause, Play, Sparkles, Star } from 'lucide-react'
+import { Check, Sparkles, Star } from 'lucide-react'
 import clsx from 'clsx'
 import { CountUp } from '@controller/app/(ecom)/ecom/_ui/motion'
 import { AppDemoShell, type DemoStep } from './kit'
+import { PlayBar } from './motion-b'
 
 // Film kit for the catalogue, sales and fulfilment demos: each stepper step is a scene that plays its beats, holds, then
 // hands over to the next. It waits while off-screen; under reduced motion every scene is shown finished.
@@ -61,17 +62,7 @@ export function Film({ steps, beats, caption, children }: {
         <div className="relative h-[400px] min-w-0 overflow-hidden sm:h-full">{children(step, beat)}</div>
       </AppDemoShell>
       {!reduce && (
-        <div className="mt-1 flex items-center justify-center gap-3">
-          <button type="button" onClick={toggle} className="inline-flex min-h-11 max-md:min-h-control min-w-0 max-w-full items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-foreground-secondary">
-            {running ? <Pause className="h-3.5 w-3.5 shrink-0" aria-hidden /> : <Play className="h-3.5 w-3.5 shrink-0" aria-hidden />}
-            <span className="truncate" title={running ? t('apps.demos.motionA.pause') : t('apps.demos.motionA.play')}>
-              {running ? t('apps.demos.motionA.pause') : t('apps.demos.motionA.play')}
-            </span>
-          </button>
-          <span aria-hidden className="h-1 w-24 shrink-0 overflow-hidden rounded-full org-mist">
-            <span className="block h-full rounded-full transition-[width] duration-500" style={{ width: `${(beat / max) * 100}%`, background: 'var(--org-coral)' }} />
-          </span>
-        </div>
+        <PlayBar running={running} label={running ? t('apps.demos.motionA.pause') : t('apps.demos.motionA.play')} onToggle={toggle} progress={beat / max} />
       )}
     </div>
   )

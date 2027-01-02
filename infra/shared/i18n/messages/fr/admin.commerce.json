@@ -3233,6 +3233,37 @@
     }
   },
   "orders": {
+    "group": {
+      "shipThese": "Créer leurs expéditions",
+      "shipDone": "{count, plural, =0 {Aucune expédition n’a été créée.} one {{count} expédition créée.} other {{count} expéditions créées.}}",
+      "statusDone": "{count, plural, =0 {Aucune commande n’a été changée.} one {{count} commande est maintenant « {status} ».} other {{count} commandes sont maintenant « {status} ».}}",
+      "notDone": "Non faites",
+      "notReached": "Arrêté avant cette commande",
+      "stop": "Arrêter",
+      "progress": "{done} sur {count} faites",
+      "why": {
+        "batch": "Choisissez ses lots ou numéros de série sur la page de la commande",
+        "payment": "Son paiement doit d’abord être réglé",
+        "shipped": "A déjà une expédition",
+        "status": "Son statut ne convient pas à cette étape",
+        "market": "Gérée par sa place de marché"
+      },
+      "leftOut": "Laissées de côté",
+      "shipCount": "{count, plural, one {Créer {count} expédition} other {Créer {count} expéditions}}",
+      "changeCount": "{count, plural, one {Changer {count} commande} other {Changer {count} commandes}}",
+      "shipNote": "Chaque commande est réservée auprès du transporteur, l’une après l’autre.",
+      "cancelNote": "Cette action est définitive. Les commandes payées doivent encore être remboursées, sur la page de chaque commande.",
+      "codNote": "Le paiement à la livraison est noté comme encaissé.",
+      "mailNote": "Les clients reçoivent les mêmes messages que pour une seule commande.",
+      "noNext": "Aucune des commandes cochées n’a d’étape suivante ici.",
+      "newStatus": "Nouveau statut",
+      "option": "{status} ({count})",
+      "which": "Quelles commandes",
+      "shipTitle": "Créer les expéditions de plusieurs commandes",
+      "statusTitle": "Changer le statut de plusieurs commandes",
+      "createShipments": "Créer les expéditions",
+      "changeStatus": "Changer le statut"
+    },
     "status": {
       "pending": "En attente",
       "confirmed": "Confirmée",

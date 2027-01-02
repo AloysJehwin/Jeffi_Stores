@@ -1828,7 +1828,7 @@ export default function OnboardWizard({
                   <p className="mt-2 text-xs text-foreground-muted">{t('onboard.wizard.review.registry')}</p>
                 </Card>
               )}
-              <div className={`${noteCls} org-blush`}>
+              <div className={`${noteCls} bg-surface-elevated`}>
                 {/* Assumes payment: the administrator picks Mandatory or Optional at approval. */}
                 {abroad ? t('onboard.intl.review.afterSubmit', { time: t('shared.reviewTime') }) : t('onboard.wizard.review.afterSubmit', { time: t('shared.reviewTime') })}
                 {designPaid && <p className="mt-2 font-semibold text-foreground">{t('onboard.wizard.review.designPaidNote')}</p>}

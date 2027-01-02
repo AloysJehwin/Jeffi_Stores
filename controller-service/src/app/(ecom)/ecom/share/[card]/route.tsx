@@ -3,6 +3,7 @@ import { loadMessages } from '@jeffi/i18n/load'
 import { brandMark, shareCard } from '@controller/lib/ecom/share-card'
 import { LOGO_FILE, pathOfCard } from '@controller/lib/ecom/seo'
 import { appKey, findApp } from '@controller/app/(ecom)/ecom/apps'
+import { sellChannel } from '@controller/app/(ecom)/ecom/sell/pages'
 import { TOOLS } from '@controller/app/(ecom)/ecom/tools/registry'
 
 export const dynamic = 'force-dynamic'
@@ -23,6 +24,14 @@ export async function GET(_request: Request, { params }: { params: Promise<{ car
   if (app) {
     const key = appKey(app.slug)
     return shareCard({ title: t(`apps.items.${key}.name`), text: t(`apps.items.${key}.headline`) })
+  }
+  if (path === '/sell') return shareCard({ title: t('sell.title'), text: t('sell.metaTitle') })
+  if (path.startsWith('/sell/')) {
+    const page = path.slice('/sell/'.length)
+    const channel = sellChannel(page)
+    return channel
+      ? shareCard({ title: t('sell.sellOn', { channel: channel.name }), text: t(`sell.channels.${channel.id}.headline`) })
+      : shareCard({ title: t(`sell.topics.${page}.name`), text: t(`sell.topics.${page}.headline`) })
   }
   const tool = TOOLS.find(x => path === `/tools/${x.slug}`)
   if (tool) return titled(t(`tools.${tool.key}.metaTitle`))

@@ -21,7 +21,8 @@ describe('ecom not-found', () => {
 
   it('keeps every tool link and marks the India-only ones, which visitors elsewhere do not see', async () => {
     const page = JSON.stringify(await EcomNotFound())
-    expect(page.split(INDIA_ONLY).length - 1).toBe(3)
+    // three tools and selling on marketplaces
+    expect(page.split(INDIA_ONLY).length - 1).toBe(4)
     expect(TOOLS.filter(x => isIndiaTool(x.key)).map(x => x.key)).toEqual(['gst', 'invoice', 'qr'])
   })
 

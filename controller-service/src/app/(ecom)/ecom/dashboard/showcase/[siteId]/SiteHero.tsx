@@ -76,7 +76,7 @@ export default function SiteHero({ s, kind, ...step }: { s: PricedSite; kind: Ne
                   aria-label={t('showcase.next.openSite', { name: s.name })}
                   className="absolute inset-0 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 "
                 >
-                  <span aria-hidden className="absolute bottom-3 end-3 inline-flex items-center gap-1.5 rounded-full ecom-accent-bg px-3 py-1.5 text-xs font-semibold shadow-lg transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+                  <span aria-hidden className="absolute bottom-3 end-3 inline-flex items-center gap-1.5 rounded-full ecom-accent-bg px-3 py-1.5 text-xs font-semibold transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
                     {t('showcase.actions.openSite')} <ExternalLink className="h-3.5 w-3.5" />
                   </span>
                 </a>
