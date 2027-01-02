@@ -149,7 +149,7 @@ export const SERVICE_UNIT = {
 }
 export const RTL_APPS = ['store-core', 'storefront', 'admin', 'business', 'controller', 'showcase']
 export const RATCHETS = 'npm run check:component-tests && npm run check:route-tests && npm run check:theme-classes && node infra/scripts/component-owners.mjs --check && node infra/scripts/component-anchors.mjs --check && npm run check:ai-routing'
-export const VITEST = 'npx vitest run --maxWorkers=4 --passWithNoTests'
+export const VITEST = 'npx vitest run --config infra/vitest.config.ts --maxWorkers=4 --passWithNoTests'
 
 export function pick(table, list, what) {
   const names = !list || list === 'all' ? Object.keys(table) : list.split(',').map(s => s.trim()).filter(Boolean)
