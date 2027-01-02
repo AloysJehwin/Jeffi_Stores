@@ -18,7 +18,7 @@ function DemoSkeleton() {
 const lazy = (load: () => Promise<{ default: ComponentType }>) => dynamic(load, { ssr: false, loading: DemoSkeleton })
 
 // slug → demo. Add a file in this folder + one line here to give an app its walkthrough.
-const DEMOS: Record<string, ComponentType> = {
+const DEMOS: Record<string, ComponentType<{ channel?: string }>> = {
   products: lazy(() => import('./ProductsDemo')),
   categories: lazy(() => import('./CategoriesDemo')),
   inventory: lazy(() => import('./InventoryDemo')),
@@ -77,6 +77,8 @@ const DEMOS: Record<string, ComponentType> = {
   'meta-ads': lazy(() => import('./MetaAdsDemo')),
   'marketplace-ads': lazy(() => import('./MarketplaceAdsDemo')),
   'site-builder': lazy(() => import('./SiteBuilderDemo')),
+  // No app of its own: the page /sell/profit.
+  profit: lazy(() => import('./ProfitDemo')),
 }
 
 export function hasDemo(slug: string) {
@@ -84,13 +86,13 @@ export function hasDemo(slug: string) {
 }
 
 /** The app's walkthrough on a quiet ground. */
-export default function AppDemo({ slug }: { slug: string }) {
+export default function AppDemo({ slug, channel }: { slug: string; channel?: string }) {
   const t = useTranslations('controller.ecom')
   const Demo = DEMOS[slug]
   return (
     <div className="org-mist rounded-2xl p-3 sm:p-6">
       {Demo
-        ? <Demo />
+        ? <Demo channel={channel} />
         : <p className="text-sm text-foreground-secondary py-12 sm:py-20 text-center">{t('apps.kit.comingSoon')}</p>}
     </div>
   )
