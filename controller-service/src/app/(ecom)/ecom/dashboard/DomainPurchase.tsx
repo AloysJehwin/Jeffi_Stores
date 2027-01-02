@@ -172,7 +172,7 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
 
   return (
     <section data-card="" className={cardCls}>
-      <h2 className="mb-1 text-base font-semibold text-foreground">{t('domains.buy.title')}</h2>
+      <h2 className="mb-1 text-lg font-medium text-foreground">{t('domains.buy.title')}</h2>
       {siteId ? (
         <p className="mb-4 text-sm text-foreground-secondary">
           {t.rich('domains.buy.siteIntro', { mono })}

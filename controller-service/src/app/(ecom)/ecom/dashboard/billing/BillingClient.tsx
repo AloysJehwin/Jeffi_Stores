@@ -341,7 +341,7 @@ export default function BillingClient({
         {closesAt && (
           <div className={`${notice} org-blush org-accent-text`}>
             <p className={noticeText}>{t.rich('billing.close.notice', { date: fmtDate(closesAt, locale), strong })}</p>
-            <button onClick={keepStore} disabled={busy !== null} className={`${btn} border border-transparent org-accent-bg ${focusRing}`}>
+            <button onClick={keepStore} disabled={busy !== null} className={`${btn} border border-transparent ecom-accent-bg ${focusRing}`}>
               {t('billing.close.keep')}
             </button>
           </div>
@@ -371,7 +371,7 @@ export default function BillingClient({
                 ? t.rich('billing.notice.haltedGrace', { date: fmtDate(current.graceUntil, locale), strong })
                 : t.rich('billing.notice.halted', { strong })}
             </p>
-            <button onClick={payNow} disabled={busy !== null} className={`${btn} border border-transparent org-accent-bg ${focusRing}`}>
+            <button onClick={payNow} disabled={busy !== null} className={`${btn} border border-transparent ecom-accent-bg ${focusRing}`}>
               {busy === 'pay' ? t('billing.opening') : t('billing.payNow')}
             </button>
           </div>
@@ -450,7 +450,7 @@ export default function BillingClient({
       {(period || storage) && (
         <WidgetArea area="portal.billing.usage" kind="blocks" cols={1} className="max-md:space-y-4">
           <div key="usage" data-card="" className={box}>
-            <h2 className="mb-4 text-base font-semibold text-foreground">{t('billing.usage.title')}</h2>
+            <h2 className="mb-4 text-lg font-medium text-foreground">{t('billing.usage.title')}</h2>
             <div className="space-y-5 max-md:space-y-4">
               {period && <Meter label={t('billing.usage.cycle')} detail={t('billing.usage.daysLeft', { count: period.left })} pct={((period.days - period.left) / period.days) * 100} />}
               {storage && <Meter label={t('billing.usage.storage')} detail={t('billing.usage.storageDetail', { used: storage.usedGb.toFixed(2), cap: storage.capGb })} pct={(storage.usedGb / storage.capGb) * 100} />}
@@ -463,7 +463,7 @@ export default function BillingClient({
 
       {closing && (
         <div className="rounded-2xl max-md:rounded-xl bg-surface-elevated p-6 max-md:p-4">
-          <h2 className="org-accent-text text-base font-semibold mb-2">{closing.title}</h2>
+          <h2 className="org-accent-text text-lg font-medium mb-2">{closing.title}</h2>
           <p className="text-sm text-foreground-muted mb-4">{closing.text}</p>
           {!confirmCancel ? (
             <button
@@ -478,7 +478,7 @@ export default function BillingClient({
               <button
                 onClick={closing.run}
                 disabled={busy !== null}
-                className={`org-accent-bg border border-transparent px-4 py-2 max-md:py-1.5 max-md:min-h-control rounded-xl max-md:rounded-full hover:opacity-90 disabled:opacity-40 text-sm font-semibold transition-opacity ${focusRing}`}
+                className={`ecom-accent-bg rounded-full border border-transparent px-4 py-2 max-md:py-1.5 max-md:min-h-control text-sm font-semibold transition-colors ${focusRing}`}
               >
                 {busy === 'cancel' && !canCloseOptional ? t('billing.cancel.cancelling') : closing.yes}
               </button>

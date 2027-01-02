@@ -61,10 +61,10 @@ export default function ServicePicker({
                   type="button"
                   aria-pressed={on}
                   onClick={() => setPicked(on ? picked.filter(x => x !== o.id) : [...picked, o.id])}
-                  className={`ecom-lift ecom-focus relative flex min-w-0 flex-1 flex-col justify-start rounded-2xl max-md:rounded-xl border-2 bg-surface-elevated p-5 text-start sm:p-6 ${on ? 'border-[var(--org-accent)]' : 'border-border-default'}`}
+                  className={`ecom-lift ecom-focus relative flex min-w-0 flex-1 flex-col justify-start rounded-2xl border p-5 text-start max-md:rounded-xl sm:p-6 ${on ? 'border-[var(--sel-bg)] bg-[var(--org-frame)] shadow-[0_0_0_1px_var(--sel-bg)]' : 'border-transparent bg-surface-elevated'}`}
                 >
                   <div className="flex w-full items-start gap-4 md:block">
-                    <span className={`grid shrink-0 place-items-center w-10 h-10 rounded-full transition-colors ${on ? 'org-accent-bg' : 'org-mint org-mint-text'}`}>
+                    <span className={`grid shrink-0 place-items-center w-10 h-10 rounded-full transition-colors ${on ? 'org-accent-bg' : 'bg-[var(--org-action)] text-white'}`}>
                       <Icon className="w-5 h-5" />
                     </span>
                     <div className="min-w-0 pe-6 md:pe-0">

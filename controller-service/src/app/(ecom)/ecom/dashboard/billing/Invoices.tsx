@@ -22,7 +22,7 @@ export default function Invoices({ rows }: { rows: InvoiceRow[] }) {
   const held = rows.some(r => !r.number)
   return (
     <section data-card="" className={cardCls}>
-      <h2 className="mb-1 text-base font-semibold text-foreground">{t('billing.invoices.title')}</h2>
+      <h2 className="mb-1 text-lg font-medium text-foreground">{t('billing.invoices.title')}</h2>
       <p className="text-sm text-foreground-secondary">{rows.length === 0 ? t('billing.invoices.empty') : t('billing.invoices.note')}</p>
       {held && <p className="mt-2 text-sm text-foreground-secondary">{t('billing.invoices.heldWhy')}</p>}
       {rows.length > 0 && (

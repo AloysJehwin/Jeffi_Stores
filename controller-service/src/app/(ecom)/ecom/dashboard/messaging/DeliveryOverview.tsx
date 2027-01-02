@@ -62,7 +62,7 @@ export function DeliveryTimeline({ rows }: { rows: Row[] | null }) {
   const { look, attrs } = useOwnCard()
   return (
     <section {...attrs} data-card="" className={cardCls}>
-      <h2 className="text-base font-semibold text-foreground">
+      <h2 className="text-lg font-medium text-foreground">
         {t('messaging.timeline.title')}
         <LookNote look={look} />
       </h2>

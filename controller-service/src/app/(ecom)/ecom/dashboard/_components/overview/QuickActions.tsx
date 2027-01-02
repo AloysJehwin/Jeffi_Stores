@@ -12,7 +12,7 @@ export interface QuickAction {
 export default function QuickActions({ title, items }: { title: string; items: QuickAction[] }) {
   return (
     <nav aria-label={title}>
-      <h2 className="mb-3 text-base font-semibold text-foreground">{title}</h2>
+      <h2 className="mb-3 text-lg font-medium text-foreground">{title}</h2>
       <Stagger as="ul" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {items.map(({ href, label, hint, icon: Icon }) => (
           <StaggerItem as="li" key={href} className="min-w-0">

@@ -99,7 +99,7 @@ export default function BulkJobs({ base, form, columns, row, refreshKey = 0 }: {
       {form}
       <div>
       <div className="mb-3 flex flex-wrap items-center gap-3">
-        <h2 className="text-base font-semibold text-foreground">{t('bulkJobs.title')}</h2>
+        <h2 className="text-lg font-medium text-foreground">{t('bulkJobs.title')}</h2>
         {live && (
           <span role="status" className="inline-flex items-center gap-2 rounded-full org-blush org-accent-text px-3 py-0.5 text-[11px] font-semibold animate-fade-in">
             <span aria-hidden className="ecom-live-dot" /> {t('bulkJobs.live')}

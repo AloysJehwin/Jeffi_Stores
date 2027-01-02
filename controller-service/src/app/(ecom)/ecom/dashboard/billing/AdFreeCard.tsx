@@ -180,7 +180,7 @@ export default function AdFreeCard({ initial, tenantSlug }: { initial: AdFreeSta
 
   return (
     <div data-card="" className={cardCls}>
-      <h2 className="text-base font-semibold text-foreground mb-4">{t('billing.adFree.heading')}</h2>
+      <h2 className="text-lg font-medium text-foreground mb-4">{t('billing.adFree.heading')}</h2>
       {body}
     </div>
   )

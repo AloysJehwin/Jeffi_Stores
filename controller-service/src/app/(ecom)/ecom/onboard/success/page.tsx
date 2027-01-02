@@ -96,10 +96,10 @@ export default async function OnboardSuccessPage({ searchParams }: { searchParam
         />
       )}
       <div className="w-full min-w-0">
-        <section className="org-glow relative overflow-hidden rounded-2xl max-md:rounded-xl px-5 max-md:px-4 py-12 text-center sm:px-10 sm:py-16">
-          <div className="mx-auto flex max-w-xl flex-col items-center">
+        <section className="org-glow relative overflow-hidden rounded-2xl max-md:rounded-xl px-5 max-md:px-4 py-8 sm:px-10 sm:py-14">
+          <div className="flex max-w-2xl flex-col items-start">
             <DrawCheck />
-            <div className="mt-5 text-xs font-bold text-[var(--org-amber-soft)]">{t('onboard.success.eyebrow')}</div>
+            <div className="mt-5 text-sm text-foreground-secondary">{t('onboard.success.eyebrow')}</div>
             <h1 className="mt-2 max-w-full font-display text-3xl font-black leading-tight break-words text-foreground sm:text-5xl"><Slash />{t('onboard.success.title')}</h1>
             <p className="mt-4 max-w-full text-sm break-words sm:text-base">
               {tenantSlug
@@ -115,11 +115,11 @@ export default async function OnboardSuccessPage({ searchParams }: { searchParam
             </Link>
           </div>
         </section>
-        <h2 className="mb-3 mt-8 text-base font-semibold text-foreground">{t('onboard.success.nextHeading')}</h2>
+        <h2 className="mb-4 mt-10 font-display text-2xl font-black text-foreground">{t('onboard.success.nextHeading')}</h2>
         <Stagger as="ol" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {NEXT.map(({ id, icon: Icon }) => (
-            <StaggerItem as="li" key={id} className="min-w-0 rounded-2xl max-md:rounded-xl org-mist p-5 max-md:p-4">
-              <span className="grid h-10 w-10 place-items-center rounded-full org-accent-bg">
+            <StaggerItem as="li" key={id} className="min-w-0 rounded-2xl max-md:rounded-xl bg-surface-elevated p-5 max-md:p-4">
+              <span className="grid h-10 w-10 place-items-center rounded-full bg-[var(--org-action)] text-white">
                 <Icon className="h-5 w-5" />
               </span>
               <h3 className="mt-3 font-display text-lg font-black break-words text-foreground">{t(`onboard.success.next.${id}.title`)}</h3>

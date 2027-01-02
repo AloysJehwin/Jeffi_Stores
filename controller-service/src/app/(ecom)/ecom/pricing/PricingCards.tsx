@@ -114,7 +114,7 @@ export default function PricingCards({ book, yearOffers = {} }: { book: PlanPric
           const secondary = featured ? SOFT_WHITE : undefined
           return (
             <StaggerItem key={p.slug} className="flex min-w-0">
-              <div className={`ecom-lift relative flex min-w-0 flex-1 flex-col rounded-2xl p-6 sm:p-7 ${featured ? 'org-accent-bg' : 'org-mist'}`}>
+              <div className={`ecom-lift relative flex min-w-0 flex-1 flex-col rounded-2xl p-6 sm:p-7 ${featured ? 'org-band' : 'bg-surface-elevated'}`}>
                 {featured && (
                   <span className="org-amber-soft absolute -top-3 start-6 rounded-full px-3 py-1 text-xs font-bold text-foreground sm:start-7">
                     {t('pricing.mostPopular')}
@@ -138,7 +138,7 @@ export default function PricingCards({ book, yearOffers = {} }: { book: PlanPric
         })}
       </Stagger>
 
-      {yearly && <p className="mt-6 text-center text-sm text-foreground-muted">{t('pricing.billedAnnually')}</p>}
+      {yearly && <p className="mt-6 text-sm text-foreground-muted">{t('pricing.billedAnnually')}</p>}
 
       <PriceSizes book={book} interval={interval} />
     </>

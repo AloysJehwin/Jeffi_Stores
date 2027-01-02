@@ -31,7 +31,7 @@ export function Block({ id, order, title, item, description, children }: { id: s
     <motion.section id={id} data-card="" aria-labelledby={`${id}-title`} className="scroll-mt-24 rounded-2xl max-md:rounded-xl bg-surface-elevated p-5 max-md:p-4 sm:p-6"
       initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: order * 0.07, ease: [0.2, 0.7, 0.2, 1] }}>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <h2 id={`${id}-title`} className="text-base font-semibold text-foreground">
+        <h2 id={`${id}-title`} className="text-lg font-medium text-foreground">
           {title}
         </h2>
         {tone && <Badge tone={tone}>{t(`business.badge.${item!.state}`)}</Badge>}

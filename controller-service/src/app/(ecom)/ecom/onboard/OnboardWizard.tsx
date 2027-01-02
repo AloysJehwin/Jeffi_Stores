@@ -81,7 +81,6 @@ interface Plan {
 type Interval = 'monthly' | 'yearly'
 
 const STEPS = WIZARD_STEPS
-const SOFT_WHITE = { color: 'rgb(255 255 255 / 0.8)' }
 
 /** A draft's site choice: none on a new application. Drafts without one: skipped → self, a theme's site → theme, an
  *  AI site or brief → ai; words from the first page (typed) choose nothing. */
@@ -1111,29 +1110,29 @@ export default function OnboardWizard({
               </div>
               </Card>
               {(totalMonth != null || pickedIds.length > 0) && (
-                <Reveal className="relative mt-4 overflow-hidden rounded-2xl max-md:rounded-xl org-accent-bg p-6 max-md:px-4 sm:p-7">
-                  <div className="text-xs font-bold" style={{ color: 'var(--org-amber-soft)' }}>{t('compute.row.plan')}</div>
+                <Reveal className="relative mt-4 overflow-hidden rounded-2xl max-md:rounded-xl org-glow p-6 max-md:px-4 sm:p-7">
+                  <div className="text-sm text-foreground-secondary">{t('compute.row.plan')}</div>
                   {selectedPlan && <div className="mt-1 font-display text-2xl font-black break-words">{selectedPlan.name}</div>}
                   {shownCharge != null && (
                     <div className="mt-2">
-                      {shownList != null && shownList > shownCharge && <ListPrice list={shownList} price={shownCharge} money={inr} style={SOFT_WHITE} />}
+                      {shownList != null && shownList > shownCharge && <ListPrice list={shownList} price={shownCharge} money={inr} />}
                       <CountUp value={shownCharge} format="inr" duration={0.6} className="font-display text-4xl font-black" />
-                      <p className="mt-1 text-sm" style={SOFT_WHITE}>{[priceLabel, usd].filter(Boolean).join(' · ')}</p>
+                      <p className="mt-1 text-sm text-foreground-secondary">{[priceLabel, usd].filter(Boolean).join(' · ')}</p>
                     </div>
                   )}
                   {interval === 'yearly' && yearCharge != null && (
-                    <p className="mt-3 text-sm" style={SOFT_WHITE}>
+                    <p className="mt-3 text-sm text-foreground-secondary">
                       {abroad
-                        ? t.rich('onboard.intl.plan.billedYearly', { price: inr(yearCharge), months: yearlyMonths, b: chunks => <span className="font-semibold text-white">{chunks}</span> })
-                        : t.rich('onboard.wizard.plan.billedYearly', { price: inr(yearCharge), months: yearlyMonths, b: chunks => <span className="font-semibold text-white">{chunks}</span> })}
+                        ? t.rich('onboard.intl.plan.billedYearly', { price: inr(yearCharge), months: yearlyMonths, b: chunks => <span className="font-semibold text-foreground">{chunks}</span> })
+                        : t.rich('onboard.wizard.plan.billedYearly', { price: inr(yearCharge), months: yearlyMonths, b: chunks => <span className="font-semibold text-foreground">{chunks}</span> })}
                     </p>
                   )}
                   {pickedIds.length > 0 && (
-                    <p className="mt-2 text-sm" style={SOFT_WHITE}>
-                      {t.rich('onboard.wizard.plan.addonsFromWallet', { price: inr(addonsMonth), b: chunks => <span className="font-semibold text-white">{chunks}</span> })}
+                    <p className="mt-2 text-sm text-foreground-secondary">
+                      {t.rich('onboard.wizard.plan.addonsFromWallet', { price: inr(addonsMonth), b: chunks => <span className="font-semibold text-foreground">{chunks}</span> })}
                     </p>
                   )}
-                  {totalMonth != null && <div style={SOFT_WHITE}><PlanCouponLine coupon={coupon} className="mt-3" /></div>}
+                  {totalMonth != null && <div className="text-foreground-secondary"><PlanCouponLine coupon={coupon} className="mt-3" /></div>}
                 </Reveal>
               )}
               <CouponField from="plan" kinds={['plan', 'addon', 'wallet_credit']} onChange={() => setCouponVersion(v => v + 1)} className="mt-4" />
@@ -1148,15 +1147,15 @@ export default function OnboardWizard({
                           type="button"
                           aria-pressed={on}
                           onClick={() => setAddonIds(on ? addonIds.filter(x => x !== a.id) : [...addonIds, a.id])}
-                          className={`ecom-lift ecom-focus relative flex min-w-0 flex-col justify-start rounded-2xl max-md:rounded-xl p-5 text-start ${on ? 'org-accent-bg' : 'org-mist'}`}
+                          className={`ecom-lift ecom-focus relative flex min-w-0 flex-col justify-start rounded-2xl border p-5 text-start max-md:rounded-xl ${on ? 'border-[var(--sel-bg)] bg-[var(--org-frame)] shadow-[0_0_0_1px_var(--sel-bg)]' : 'border-transparent bg-surface'}`}
                         >
-                          <span className={`block pe-8 text-sm font-semibold break-words ${on ? 'text-white' : 'text-foreground'}`}>{ADDON_INFO[a.id].name}</span>
+                          <span className="block break-words pe-8 text-sm font-semibold text-foreground">{ADDON_INFO[a.id].name}</span>
                           {/* i18n-keys: controller.ecom.onboard.wizard.addon.* */}
-                          <span className={`mt-1 block text-xs ${on ? '' : 'text-foreground-secondary'}`} style={on ? SOFT_WHITE : undefined}>{t(`onboard.wizard.addon.${camel(a.id)}.benefit`)}</span>
-                          <span className={`mt-3 block text-sm font-semibold ${on ? 'text-white' : 'text-foreground'}`}>
-                            {inr(a.priceInr)}<span className={`font-normal ${on ? '' : 'text-foreground-muted'}`} style={on ? SOFT_WHITE : undefined}>{t('onboard.wizard.plan.perMonth')}</span>
+                          <span className="mt-1 block text-xs text-foreground-secondary">{t(`onboard.wizard.addon.${camel(a.id)}.benefit`)}</span>
+                          <span className="mt-3 block text-sm font-semibold text-foreground">
+                            {inr(a.priceInr)}<span className="font-normal text-foreground-muted">{t('onboard.wizard.plan.perMonth')}</span>
                           </span>
-                          {on && <span className="mt-2 block" style={SOFT_WHITE}><AddonCouponNote coupon={coupon?.addons.find(c => c.id === a.id)} /></span>}
+                          {on && <span className="mt-2 block text-foreground-secondary"><AddonCouponNote coupon={coupon?.addons.find(c => c.id === a.id)} /></span>}
                           {on && <PopCheck className="absolute end-4 top-4 h-6 w-6 org-accent-bg" iconClassName="h-3.5 w-3.5" />}
                         </button>
                       )
