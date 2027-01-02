@@ -32,6 +32,8 @@ describe('names of downloaded files', () => {
     show(['settings:read', 'settings:write'])
     expect(await screen.findByText(/^Packing-slip_ORD-0042_\d{4}-\d\d-\d\d\.pdf$/)).toBeTruthy()
     expect(screen.getByText('Parcel ORD-0042.pdf')).toBeTruthy()
+    // It wraps after an underscore, never inside the ending.
+    expect(screen.getByText(/^Packing-slip_/).innerHTML).toMatch(/^Packing-slip_<wbr>ORD-0042_<wbr>[\d-]{10}\.pdf$/)
     expect(screen.getAllByText('Own name')).toHaveLength(1)
     expect(screen.getAllByText('As all documents')).toHaveLength(10)
   })

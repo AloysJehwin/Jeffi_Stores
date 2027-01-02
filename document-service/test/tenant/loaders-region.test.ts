@@ -32,7 +32,7 @@ beforeEach(() => {
 // Each document is asked for twice, from a German store and then an Indian one.
 const twice = async (load: () => Promise<unknown>) => {
   for (const region of [DE, INDIA_REGION]) {
-    vi.mocked(getStoreRegion).mockResolvedValueOnce(region)
+    vi.mocked(getStoreRegion).mockResolvedValue(region)
     await load()
   }
 }
@@ -69,7 +69,7 @@ describe('public documents carry the store region and the row currency', () => {
     expect(india).toMatchObject({ payment_mode: 'Online Payment', tracking_number: '', shipping_method: '' })
 
     // Paid on the counter: no method to name, and nothing made up in its place.
-    vi.mocked(getStoreRegion).mockResolvedValueOnce(DE)
+    vi.mocked(getStoreRegion).mockResolvedValue(DE)
     await invoicePdf({ order: { ...order, payment_mode: 'cash', courier_name: null, awb_number: null }, items: [], settings: {} } as any)
     expect(vi.mocked(generateInvoicePDF).mock.calls[2][0]).toMatchObject({ payment_mode: '', tracking_number: '', shipping_method: '' })
   })
@@ -84,7 +84,7 @@ describe('public documents carry the store region and the row currency', () => {
     expect(queryOne).toHaveBeenCalledTimes(1)
 
     // The one staff typed on the invoice wins, and the page shows the same buyer.
-    vi.mocked(getStoreRegion).mockResolvedValueOnce(DE)
+    vi.mocked(getStoreRegion).mockResolvedValue(DE)
     vi.mocked(queryOne).mockResolvedValueOnce({ ...order, buyer_gstin: 'ATU12345678' } as any)
     expect((await loadInvoice('tok'))?.order).toMatchObject({ buyer_company: 'Beispiel Handels GmbH', buyer_tax_id: 'ATU12345678' })
   })

@@ -25,7 +25,7 @@ describe('documentsFilename', () => {
     vi.mocked(getStoreRegion).mockResolvedValue(INDIA_REGION)
     expect(await documentsFilename(['packing_slip'], ['ON-001'])).toBe('Packing-slip_ON-001_2027-01-01.pdf')
     expect(await documentsFilename(['packing_slip'], ['ON-001', 'ON-002'])).toBe('Packing-slips_2027-01-01.pdf')
-    vi.mocked(getStoreRegion).mockResolvedValue(defaultsForCountry('DE'))
+    vi.mocked(getStoreRegion).mockResolvedValue({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
     expect(await documentsFilename(['invoice', 'label'], ['ON-001'])).toBe('Order-documents_ON-001_2026-12-31.pdf')
   })
 })

@@ -858,16 +858,16 @@ export async function presignObjectGet(canonicalKey: string, ttlSeconds = 3600, 
   return presignGet(await resolveBucket(), `${KEY_PREFIX}${canonicalKey}`, ttlSeconds, opts)
 }
 
-/** Presigns a stored public URL (CloudFront or bucket host); any other URL comes back unchanged. */
-export async function presignStoredUrl<T extends string | null | undefined>(url: T, ttlSeconds = 3600): Promise<T> {
+/** Presigns a stored public URL (CloudFront or bucket host); any other URL comes back unchanged. `disposition` names the download. */
+export async function presignStoredUrl<T extends string | null | undefined>(url: T, ttlSeconds = 3600, opts?: { disposition?: string }): Promise<T> {
   if (!url) return url
   try {
     const u = new URL(url)
     const key = decodeURIComponent(u.pathname.replace(/^\//, ''))
     if (!key) return url
-    if (CLOUDFRONT_URL && u.host === new URL(CLOUDFRONT_URL).host) return (await presignGet(DEFAULT_BUCKET, key, ttlSeconds)) as T
+    if (CLOUDFRONT_URL && u.host === new URL(CLOUDFRONT_URL).host) return (await presignGet(DEFAULT_BUCKET, key, ttlSeconds, opts)) as T
     const m = u.host.match(/^(.+)\.s3[.-][a-z0-9-]+\.amazonaws\.com$/)
-    if (m) return (await presignGet(m[1], key, ttlSeconds)) as T
+    if (m) return (await presignGet(m[1], key, ttlSeconds, opts)) as T
   } catch {
     /* not a URL */
   }

@@ -93,6 +93,13 @@ describe('GET /api/admin/drive/documents/[folder]/[id]', () => {
     expect(await res.text()).toBe('BYTES')
   })
 
+  it("keeps the name the store's rule gave the stored PDF", async () => {
+    vi.mocked(proxyAdminDocs).mockResolvedValue(new Response(null, { status: 307, headers: { location: 'https://bucket.s3.amazonaws.com/docs/INV-1.pdf' } }) as any)
+    const headers = { 'content-type': 'application/pdf', 'content-disposition': 'inline; filename="Invoice_INV-1_2027-01-02.pdf"' }
+    globalThis.fetch = vi.fn().mockResolvedValue(new Response('BYTES', { status: 200, headers })) as any
+    expect((await GET(req('?download=1'), ctx('invoices'))).headers.get('content-disposition')).toBe('attachment; filename="Invoice_INV-1_2027-01-02.pdf"')
+  })
+
   it('returns 502 when the stored PDF cannot be read', async () => {
     vi.mocked(proxyAdminDocs).mockResolvedValue(
       new Response(null, { status: 302, headers: { location: 'https://bucket.s3.amazonaws.com/inv.pdf' } }) as any

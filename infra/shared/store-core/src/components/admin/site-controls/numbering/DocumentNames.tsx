@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Pencil } from 'lucide-react'
 import {
@@ -41,6 +41,10 @@ const SAMPLE: Record<NamedDocument, Pick<NameFacts, 'number' | 'title'>> = {
 }
 const PRESETS = ['{document}_{number}_{date}', '{date}_{document}_{number}', '{number}_{document}_{date}', '{document}_{number}_{party}_{date}']
 const PARTY = 'Sample-Customer'
+const bare = (name: string) => name.replace(/\.\w+$/, '')
+
+// A long name wraps after an underscore, never inside ".pdf".
+const wrappable = (name: string) => (name.match(/[^_]*_|[^_]+$/g) ?? []).map((part, i) => <Fragment key={i}>{i > 0 && <wbr />}{part}</Fragment>)
 
 /** Site Controls › Numbers: one rule for the file name of every download, and a rule of its own where a kind has one. */
 export default function DocumentNames() {
@@ -94,7 +98,7 @@ export default function DocumentNames() {
                   <span className="text-sm font-medium text-foreground">{label(kind)}</span>
                   {kind !== 'all' && <Badge tone={own(kind) ? 'blue' : 'muted'}>{own(kind) ? t('siteControls.fileNames.own') : t('siteControls.fileNames.same')}</Badge>}
                 </div>
-                <p className="mt-0.5 break-all font-mono text-xs text-foreground-muted"><Ltr>{example(names, kind)}</Ltr></p>
+                <p className="mt-0.5 break-words font-mono text-xs text-foreground-muted"><Ltr>{wrappable(example(names, kind))}</Ltr></p>
               </div>
               <IconButton icon={Pencil} label={t('siteControls.fileNames.edit', { kind: label(kind) })} onClick={() => setEditing(kind)} className="shrink-0" />
             </li>
@@ -168,16 +172,14 @@ function RuleEditor({ kind, title, start, date: startDate, example, canWrite, sa
       }
     >
       <div className="space-y-5">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <FormField label={t('siteControls.numbers.start')} htmlFor={`${id}-start`}>
-            <AdminSelect id={`${id}-start`} disabled={off} value={PRESETS.includes(rule) ? rule : ''} placeholder={t('siteControls.numbers.startPlaceholder')} options={PRESETS.map(p => ({ value: p, label: example(p, date) }))} onChange={setRule} />
+        <FormField label={t('siteControls.numbers.start')} htmlFor={`${id}-start`}>
+          <AdminSelect id={`${id}-start`} disabled={off} value={PRESETS.includes(rule) ? rule : ''} placeholder={t('siteControls.numbers.startPlaceholder')} options={PRESETS.map(p => ({ value: p, label: bare(example(p, date)) }))} onChange={setRule} />
+        </FormField>
+        {kind === 'all' && (
+          <FormField label={t('siteControls.fileNames.dateStyle')} htmlFor={`${id}-date`}>
+            <AdminSelect id={`${id}-date`} disabled={off} value={date} options={NAME_DATES.map(d => ({ value: d, label: bare(example('{date}', d)) }))} onChange={v => setDate(v as NameDate)} />
           </FormField>
-          {kind === 'all' && (
-            <FormField label={t('siteControls.fileNames.dateStyle')} htmlFor={`${id}-date`}>
-              <AdminSelect id={`${id}-date`} disabled={off} value={date} options={NAME_DATES.map(d => ({ value: d, label: example('{date}', d).replace(/\.\w+$/, '') }))} onChange={v => setDate(v as NameDate)} />
-            </FormField>
-          )}
-        </div>
+        )}
         <FormField label={t('siteControls.fileNames.field')} htmlFor={`${id}-rule`} hint={t('siteControls.fileNames.hint')} error={problem ? t('siteControls.fileNames.problem') : undefined}>
           <TextInput ref={input} id={`${id}-rule`} dir="ltr" value={rule} disabled={off} autoComplete="off" spellCheck={false} onChange={e => setRule(e.target.value)} />
         </FormField>
@@ -193,7 +195,7 @@ function RuleEditor({ kind, title, start, date: startDate, example, canWrite, sa
         )}
         <section aria-live="polite" className="rounded-lg border border-border-default bg-surface-secondary p-3">
           <span className="text-xs font-medium uppercase tracking-wide text-foreground-muted">{t('siteControls.numbers.example')}</span>
-          <p className="mt-1 break-all font-mono text-base font-semibold text-foreground"><Ltr>{problem ? '–' : example(rule, date)}</Ltr></p>
+          <p className="mt-1 break-words font-mono text-base font-semibold text-foreground"><Ltr>{problem ? '–' : wrappable(example(rule, date))}</Ltr></p>
         </section>
       </div>
     </Dialog>
