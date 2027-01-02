@@ -25,6 +25,13 @@ describe('documentFileName', () => {
     expect(documentFileName({ ...names, date: 'dmy' }, 'list', { ...facts, title: 'Orders' }, 'csv')).toBe('Orders_02-01-2027.csv')
   })
 
+  it('takes a value or a rule full of separators without stalling', () => {
+    const many = (sign: string) => `${sign.repeat(100_000)}x`
+    expect(documentFileName(rule('{party}'), 'invoice', { ...facts, party: `a${many('.')}` }, 'pdf')).toBe('a.pdf')
+    expect(documentFileName(rule(`{store}${many(' ')}{mark}`), 'invoice', { ...facts, store: '' }, 'pdf')).toBe('x.pdf')
+    expect(documentFileName(rule(`${many('_')}{number}`), 'invoice', { at, timeZone: 'UTC' }, 'pdf')).toBe('x.pdf')
+  })
+
   it('keeps what marks a cancelled paper, and a name every computer takes', () => {
     expect(documentFileName(rule('{date}'), 'invoice', { ...facts, mark: 'CANCELLED' }, 'pdf')).toBe('2027-01-02-CANCELLED.pdf')
     const long = documentFileName(rule('{party}: {document}?'), 'invoice', { ...facts, party: '../x"y\n'.repeat(60) }, 'pdf')

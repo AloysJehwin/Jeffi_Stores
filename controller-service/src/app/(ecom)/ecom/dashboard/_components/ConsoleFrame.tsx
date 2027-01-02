@@ -64,6 +64,7 @@ export default function ConsoleFrame({
   trailing = <span className="w-9" />,
   topBarExtra,
   calm = false,
+  underBar = false,
   children,
 }: {
   rail: (close: () => void, drawer?: boolean) => ReactNode
@@ -73,6 +74,8 @@ export default function ConsoleFrame({
   topBarExtra?: ReactNode
   /** The dashboard: rows and sections are there at first paint (see ecom.css). */
   calm?: boolean
+  /** The site's own top bar stays above (onboarding): the rail starts below it, and leaves the brand to it. */
+  underBar?: boolean
   children: ReactNode
 }) {
   const t = useTranslations('controller.ecom')
@@ -89,8 +92,8 @@ export default function ConsoleFrame({
   }, [open])
 
   return (
-    <div className={`ecom-console ${calm ? 'ecom-calm ' : ''}min-h-screen lg:grid lg:grid-cols-[264px_1fr]`}>
-      <aside className="hidden lg:block sticky top-0 h-screen overflow-y-auto border-e border-border-default bg-surface p-5">{rail(close)}</aside>
+    <div className={`ecom-console ${calm ? 'ecom-calm ' : ''}${underBar ? 'min-h-[calc(100dvh-3.5rem)]' : 'min-h-screen'} lg:grid lg:grid-cols-[264px_1fr]`}>
+      <aside className={`hidden lg:block sticky ${underBar ? 'top-14 h-[calc(100dvh-3.5rem)]' : 'top-0 h-screen'} overflow-y-auto border-e border-border-default bg-surface p-5`}>{rail(close)}</aside>
 
       {/* Mobile top bar + drawer */}
       <div className="lg:hidden sticky top-0 z-30 flex items-center justify-between gap-2 h-14 px-4 border-b border-border-default bg-surface">

@@ -191,10 +191,6 @@
   padding-bottom: 0;
 }
 
-/* Pages in the console frame (dashboard, onboarding) have their own rail, so the marketing top nav steps aside. */
-.ecom-scope:has(> main .ecom-console) > header { display: none; }
-.ecom-scope:has(> main .ecom-console) > main { padding-top: 0; }
-
 /* The dashboard is calm: rows that rise in elsewhere (onboard/ui Rise) are there at first paint. */
 .ecom-calm [class*="animate-fade-in-up"] { animation-name: none; }
 
