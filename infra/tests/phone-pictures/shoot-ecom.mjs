@@ -13,6 +13,8 @@ const PUBLIC = ['/', '/pricing', '/apps', '/help', '/partners', '/tools', '/tool
 const STORE = ['', '/account', '/add-store', '/api-keys', '/billing', '/billing/subscribe', '/business', '/compute', '/delivery', '/documents', '/domains', '/ledger', '/licences', '/messaging', '/partner', '/payouts', '/problems', '/refer', '/services', '/showcase', '/transactions', '/wallet'].map(p => `/dashboard${p}`)
 const SHOW = ['', '/services', '/showcase', `/showcase/${SITE}`, `/showcase/${SITE}/analytics`, `/showcase/${SITE}/custom`, `/showcase/${SITE}/domain`, `/showcase/${SITE}/edit`, `/showcase/${SITE}/leads`, '/showcase/edit', '/showcase/leads', '/wallet', '/billing'].map(p => `/dashboard${p}`)
 const SETUP = ['/onboard', '/onboard/showcase', '/onboard/success']
+// Every app's own page.
+const APPS = [...fs.readFileSync('controller-service/src/app/(ecom)/ecom/apps.ts', 'utf8').matchAll(/slug: '([a-z0-9-]+)'/g)].map(m => `/apps/${m[1]}`)
 
 const db = new pg.Pool({ connectionString: process.env.DATABASE_URL })
 const browser = await chromium.launch()
@@ -119,7 +121,7 @@ async function visit(context, who, width, path, name) {
 
 const label = p => p.replace(SITE, 'site').replace(NONE, 'none').replace(/^\//, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/-$/, '') || 'home'
 const jobs = []
-for (const width of [375, 1280]) for (const [who, paths] of [['guest', PUBLIC], ['one', STORE], ['four', SHOW], ['four', SETUP]]) for (const p of paths) jobs.push({ who, width, path: p, name: `${who === 'four' && !p.startsWith('/onboard') ? 'sc-' : ''}${label(p)}` })
+for (const width of [375, 1280]) for (const [who, paths] of [['guest', [...PUBLIC, ...APPS]], ['one', STORE], ['four', SHOW], ['four', SETUP]]) for (const p of paths) jobs.push({ who, width, path: p, name: `${who === 'four' && !p.startsWith('/onboard') ? 'sc-' : ''}${label(p)}` })
 const contexts = {}
 for (const who of ['guest', 'one', 'four']) for (const width of [375, 1280]) {
   const c = await browser.newContext({ ...(width === 375 ? phone : desk), locale: 'en-IN', timezoneId: 'Asia/Kolkata', storageState: state(who) })
