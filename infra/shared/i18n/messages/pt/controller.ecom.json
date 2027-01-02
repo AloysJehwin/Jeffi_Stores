@@ -839,6 +839,8 @@
     "noAccountYet": "Nenhuma conta encontrada para <b>{email}</b>. Crie uma para continuar."
   },
   "claim": {
+    "expiredHint": "Peça um novo para nós.",
+    "invalidHint": "Verifique se você abriu o link completo.",
     "title": "Reivindique seu site",
     "failedTitle": "Não foi possível reivindicar este site",
     "tryAgain": "Algo deu errado. Tente novamente em instantes.",
@@ -3344,7 +3346,6 @@
       }
     },
     "store": {
-      "yourStore": "Sua loja",
       "storeName": "Nome da loja",
       "subdomain": "Subdomínio",
       "reserved": "O subdomínio do seu espaço de trabalho — já reservado para a sua loja.",
@@ -8743,6 +8744,7 @@
     "emptyPayoutsBody": "Os repasses registrados pela Jeffi aparecerão aqui."
   },
   "notFound": {
+    "inside": "Esta página mudou de lugar ou nunca existiu. O menu continua funcionando.",
     "title": "Página não encontrada",
     "body": "Esta página foi movida ou nunca existiu. Estes são bons lugares para começar.",
     "home": "Ir para a página inicial"

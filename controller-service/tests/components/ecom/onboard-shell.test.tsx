@@ -27,12 +27,19 @@ describe('the set-up pages', () => {
 
   it("the phone's menu covers the top bar, so it carries the brand itself", () => {
     render(<OnboardShell owner={owner} heading="Lens & Light" steps={steps} current={0}>form</OnboardShell>)
-    fireEvent.click(screen.getByRole('button', { name: 'Open menu' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Step 1 of 2' }))
     expect(within(screen.getByRole('dialog')).getAllByText('Jeffi Commerce')).toHaveLength(1)
   })
 
   it('a card without a name of its own says its title once', () => {
     render(<OnboardShell owner={owner} heading="Your Showcase" subheading="Your Showcase" steps={steps} current={0}>form</OnboardShell>)
     expect(screen.getAllByText('Your Showcase')).toHaveLength(1)
+  })
+
+  it('have one menu button on a phone, and the step named in the page only', () => {
+    render(<><EcomNav owner={owner} /><OnboardShell owner={owner} heading="Your site" steps={steps} current={1}><h1>Your site</h1></OnboardShell></>)
+    const bar = screen.getByRole('button', { name: 'Step 2 of 2' }).parentElement!
+    expect(within(bar).getAllByRole('button')).toHaveLength(1)
+    expect(within(bar).queryByText('Your site')).toBeNull()
   })
 })

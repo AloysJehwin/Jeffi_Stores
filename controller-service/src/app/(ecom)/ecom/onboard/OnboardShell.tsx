@@ -44,7 +44,7 @@ const ICONS: Record<StepIconKey, LucideIcon> = {
 
 /**
  * The dashboard's console frame for onboarding: the rail lists the steps (finished ones, and any up to `reachable`, are
- * links when `onSelect` is given) and, on mobile, the top bar shows the current step and a progress strip.
+ * links when `onSelect` is given) and, on mobile, the bar under the site's own says which step this is and opens the list.
  */
 export default function OnboardShell({
   owner,
@@ -174,9 +174,10 @@ export default function OnboardShell({
       underBar
       rail={rail}
       title={current >= total ? heading : steps[at].label}
+      opener={current >= total ? undefined : t('onboard.wizard.stepOf', { step: current + 1, total })}
       trailing={
         <span className="w-9 text-end text-xs font-medium tabular-nums text-foreground-muted" aria-live="polite">
-          {saving ? '…' : `${Math.min(current + 1, total)}/${total}`}
+          {saving ? '…' : current >= total ? `${total}/${total}` : null}
         </span>
       }
       topBarExtra={

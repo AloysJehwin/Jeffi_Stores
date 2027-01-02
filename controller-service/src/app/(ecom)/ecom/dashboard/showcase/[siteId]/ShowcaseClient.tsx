@@ -246,8 +246,9 @@ export default function ShowcaseClient({
           </Reveal>
         )}
 
-        <div className="grid grid-cols-1 items-start gap-6 max-md:gap-4 lg:grid-cols-2">
-          <div className="min-w-0 space-y-6 max-md:space-y-4">
+        {/* A draft has nothing on the left yet: its one card takes the whole width. */}
+        <div className={`grid grid-cols-1 items-start gap-6 max-md:gap-4 ${draft && !(revision && !revisionFirst) ? '' : 'lg:grid-cols-2'}`}>
+          <div className="min-w-0 space-y-6 empty:hidden max-md:space-y-4">
             {s.status === 'live' && (
               <Reveal>
                 <Card title={t('showcase.next.shareCard')}>

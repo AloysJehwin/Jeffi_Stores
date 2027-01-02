@@ -26,7 +26,7 @@ export default function PageHeader({
 }) {
   return (
     <div className="mb-8 max-md:mb-6">
-      <div className={`flex flex-wrap items-end justify-between gap-4 ${folded ? 'max-md:flex-nowrap max-md:items-start' : ''}`}>
+      <div className={`flex flex-wrap items-end justify-between gap-4 lg:flex-nowrap ${folded ? 'max-md:flex-nowrap max-md:items-start' : ''}`}>
         <div className={`min-w-0 ${folded ? 'max-md:flex-1' : ''}`}>
           <Crumbs eyebrow={eyebrow} crumbs={crumbs} />
           <h1 className="font-display text-2xl sm:text-3xl font-black text-foreground leading-tight break-words">{title}</h1>
@@ -34,7 +34,7 @@ export default function PageHeader({
           {description && <p className={`text-sm text-foreground-secondary mt-2 max-w-2xl break-words ${briefOnPhone ? 'max-md:hidden' : ''}`}>{description}</p>}
         </div>
         {/* On a phone "…" stands on the title's line, below the one line of crumbs. */}
-        {actions && <div className={`flex max-w-full flex-wrap items-center gap-2 flex-shrink-0 ${folded ? 'max-md:mt-5' : ''}`}>{actions}</div>}
+        {actions && <div className={`flex max-w-full flex-wrap items-center gap-2 flex-shrink-0 lg:max-w-[50%] lg:justify-end ${folded ? 'max-md:mt-5' : ''}`}>{actions}</div>}
       </div>
       <span aria-hidden className="ecom-zari mt-4 block w-28" />
     </div>

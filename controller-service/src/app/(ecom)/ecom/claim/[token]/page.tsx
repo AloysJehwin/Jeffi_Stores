@@ -81,7 +81,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
     )
   return (
     <Card title={peek.state === 'expired' ? t('claim.expiredTitle') : t('claim.invalidTitle')}>
-      <p>{peek.state === 'expired' ? t('claim.errors.expired') : t('claim.errors.invalid')}</p>
+      <p>{peek.state === 'expired' ? t('claim.expiredHint') : t('claim.invalidHint')}</p>
     </Card>
   )
 }
