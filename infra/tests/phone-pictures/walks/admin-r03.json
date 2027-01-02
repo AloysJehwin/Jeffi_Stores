@@ -1,0 +1,137 @@
+[
+ {
+  "name": "wa-order",
+  "path": "/orders/00000000-0000-4000-9000-000000000344/view",
+  "do": [
+   {
+    "wait": 1500
+   },
+   {
+    "shot": "top"
+   },
+   {
+    "tap": "Text on WhatsApp",
+    "maybe": true
+   },
+   {
+    "wait": 1200
+   },
+   {
+    "shot": "text"
+   }
+  ]
+ },
+ {
+  "name": "wa-supplier",
+  "path": "/suppliers/00000000-0000-4000-9000-000000000052/view",
+  "do": [
+   {
+    "wait": 1500
+   },
+   {
+    "shot": "top"
+   },
+   {
+    "tap": "Text on WhatsApp",
+    "maybe": true
+   },
+   {
+    "wait": 1200
+   },
+   {
+    "shot": "text"
+   }
+  ]
+ },
+ {
+  "name": "wa-customer",
+  "path": "/customers/00000000-0000-4000-9000-000000000033/view",
+  "do": [
+   {
+    "wait": 1500
+   },
+   {
+    "shot": "top"
+   },
+   {
+    "tap": "Text on WhatsApp",
+    "maybe": true
+   },
+   {
+    "wait": 1200
+   },
+   {
+    "shot": "text"
+   }
+  ]
+ },
+ {
+  "name": "wa-po",
+  "path": "/purchase-orders?tab=orders&po=00000000-0000-4000-9000-000000000071",
+  "do": [
+   {
+    "wait": 1500
+   },
+   {
+    "shot": "top"
+   },
+   {
+    "tap": "Text on WhatsApp",
+    "maybe": true
+   },
+   {
+    "wait": 1200
+   },
+   {
+    "shot": "text"
+   }
+  ]
+ },
+ {
+  "name": "team-chat",
+  "path": "/team-hub?tab=chat&channel=00000000-0000-4000-9000-000000002001",
+  "do": [
+   {
+    "wait": 1800
+   },
+   {
+    "shot": "chat"
+   },
+   {
+    "tap": "Test dispatch team",
+    "maybe": true
+   },
+   {
+    "wait": 700
+   },
+   {
+    "to": "Delete chat content"
+   },
+   {
+    "shot": "info"
+   },
+   {
+    "tap": "Delete chat content",
+    "maybe": true
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "delete"
+   }
+  ]
+ },
+ {
+  "name": "team-chat-1280",
+  "path": "/team-hub?tab=chat&channel=00000000-0000-4000-9000-000000002001",
+  "do": [
+   {
+    "wait": 1800
+   },
+   {
+    "shot": "chat"
+   }
+  ]
+ }
+]
