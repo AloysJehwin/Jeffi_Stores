@@ -1,106 +1,5 @@
 [
  {
-  "name": "r05-orders",
-  "path": "/orders",
-  "do": [
-   {
-    "wait": 3500
-   },
-   {
-    "tap": "All orders"
-   },
-   {
-    "wait": 2500
-   },
-   {
-    "to": "css=:nth-match([data-tick-card]:visible, 1)"
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "hint"
-   },
-   {
-    "hold": "css=:nth-match([data-tick-card]:visible, 1)",
-    "ms": 750
-   },
-   {
-    "wait": 700
-   },
-   {
-    "shot": "held"
-   },
-   {
-    "tap": "css=:nth-match([data-tick-card]:visible, 2)"
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "two"
-   },
-   {
-    "tap": "Change status"
-   },
-   {
-    "wait": 800
-   },
-   {
-    "shot": "status"
-   }
-  ]
- },
- {
-  "name": "r05-customers",
-  "path": "/customers?tab=list",
-  "do": [
-   {
-    "wait": 3500
-   },
-   {
-    "to": "css=:nth-match([data-tick-card]:visible, 1)"
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "hint"
-   },
-   {
-    "hold": "css=:nth-match([data-tick-card]:visible, 1)",
-    "ms": 750
-   },
-   {
-    "wait": 700
-   },
-   {
-    "shot": "held"
-   },
-   {
-    "tap": "css=:nth-match([data-tick-card]:visible, 2)"
-   },
-   {
-    "wait": 500
-   },
-   {
-    "shot": "two"
-   }
-  ]
- },
- {
-  "name": "r05-packing",
-  "path": "/packing-slips",
-  "do": [
-   {
-    "wait": 4000
-   },
-   {
-    "shot": "page"
-   }
-  ]
- },
- {
   "name": "r05-drafts",
   "path": "/products?tab=drafts",
   "do": [
@@ -138,59 +37,51 @@
   ]
  },
  {
-  "name": "r05-key-customer",
-  "path": "/customers?tab=list",
+  "name": "r05-slips",
+  "path": "/packing-slips?tab=slips",
   "do": [
    {
-    "wait": 4000
+    "wait": 3500
    },
    {
-    "typing": "css=main :is(textarea, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range])):visible >> nth=-1"
+    "to": "css=:nth-match([data-tick-card]:visible, 1)"
    },
    {
-    "shot": "typing"
-   }
-  ]
- },
- {
-  "name": "r05-key-product",
-  "path": "/products/add",
-  "do": [
-   {
-    "wait": 4000
+    "wait": 500
    },
    {
-    "typing": "css=main :is(textarea, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range])):visible >> nth=-1"
+    "shot": "hint"
    },
    {
-    "shot": "typing"
-   }
-  ]
- },
- {
-  "name": "r05-key-coupon",
-  "path": "/coupons/add",
-  "do": [
-   {
-    "wait": 4000
+    "hold": "css=:nth-match([data-tick-card]:visible, 1)",
+    "ms": 750
    },
    {
-    "typing": "css=main :is(textarea, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range])):visible >> nth=-1"
+    "wait": 700
    },
    {
-    "shot": "typing"
+    "shot": "held"
+   },
+   {
+    "tap": "css=:nth-match([data-tick-card]:visible, 2)"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "two"
    }
   ]
  },
  {
   "name": "r05-key-support",
-  "path": "/support",
+  "path": "/support?s=00000000-0000-4000-9000-000000000171",
   "do": [
    {
-    "wait": 4000
+    "wait": 4500
    },
    {
-    "typing": "css=main :is(textarea, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range])):visible >> nth=-1"
+    "typing": "css=body :is(textarea, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range]):not([type=color])):visible >> nth=-1"
    },
    {
     "shot": "typing"
@@ -202,25 +93,16 @@
   "path": "/team-hub",
   "do": [
    {
-    "wait": 4000
+    "wait": 4500
    },
    {
-    "typing": "css=main :is(textarea, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range])):visible >> nth=-1"
+    "tap": "Test dispatch team"
    },
    {
-    "shot": "typing"
-   }
-  ]
- },
- {
-  "name": "r05-key-agent",
-  "path": "/agent",
-  "do": [
-   {
-    "wait": 4000
+    "wait": 2500
    },
    {
-    "typing": "css=main :is(textarea, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range])):visible >> nth=-1"
+    "typing": "css=body :is(textarea, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range]):not([type=color])):visible >> nth=-1"
    },
    {
     "shot": "typing"
@@ -228,29 +110,14 @@
   ]
  },
  {
-  "name": "r05-key-sale",
-  "path": "/cash-sale",
+  "name": "r05-key-order",
+  "path": "/orders/00000000-0000-4000-9000-000000000344/view",
   "do": [
    {
-    "wait": 4000
+    "wait": 4500
    },
    {
-    "typing": "css=main :is(textarea, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range])):visible >> nth=-1"
-   },
-   {
-    "shot": "typing"
-   }
-  ]
- },
- {
-  "name": "r05-key-controls",
-  "path": "/controls",
-  "do": [
-   {
-    "wait": 4000
-   },
-   {
-    "typing": "css=main :is(textarea, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range])):visible >> nth=-1"
+    "typing": "css=body :is(textarea, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range]):not([type=color])):visible >> nth=-1"
    },
    {
     "shot": "typing"
@@ -259,13 +126,13 @@
  },
  {
   "name": "r05-key-supplier",
-  "path": "/suppliers/add",
+  "path": "/suppliers/00000000-0000-4000-9000-000000000052/view",
   "do": [
    {
-    "wait": 4000
+    "wait": 4500
    },
    {
-    "typing": "css=main :is(textarea, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range])):visible >> nth=-1"
+    "typing": "css=body :is(textarea, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range]):not([type=color])):visible >> nth=-1"
    },
    {
     "shot": "typing"
@@ -273,14 +140,44 @@
   ]
  },
  {
-  "name": "r05-key-brand",
-  "path": "/brands/add",
+  "name": "r05-key-site",
+  "path": "/settings/site-controls?tab=orders",
   "do": [
    {
-    "wait": 4000
+    "wait": 4500
    },
    {
-    "typing": "css=main :is(textarea, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range])):visible >> nth=-1"
+    "typing": "css=body :is(textarea, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range]):not([type=color])):visible >> nth=-1"
+   },
+   {
+    "shot": "typing"
+   }
+  ]
+ },
+ {
+  "name": "r05-key-numbers",
+  "path": "/settings/site-controls?tab=numbers",
+  "do": [
+   {
+    "wait": 4500
+   },
+   {
+    "typing": "css=body :is(textarea, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range]):not([type=color])):visible >> nth=-1"
+   },
+   {
+    "shot": "typing"
+   }
+  ]
+ },
+ {
+  "name": "r05-key-purchase",
+  "path": "/purchase-orders?tab=orders&po=00000000-0000-4000-9000-000000000071",
+  "do": [
+   {
+    "wait": 4500
+   },
+   {
+    "typing": "css=body :is(textarea, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range]):not([type=color])):visible >> nth=-1"
    },
    {
     "shot": "typing"

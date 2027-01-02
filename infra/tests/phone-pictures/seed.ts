@@ -191,10 +191,10 @@ async function store(plans: Record<string, string>) {
     { id: id(161), user_id: id(31), kind: 'order_placed', summary: 'Placed order ORD-TEST-RUNNER-3', created_at: ago(2) },
     { id: id(162), user_id: id(31), kind: 'login', summary: 'Signed in', created_at: ago(1) },
   ])
-  await add('support_sessions', [{ id: id(171), user_id: id(31), status: 'open', ticket_number: 'TEST-0001', channel: 'chat', handler: 'human', admin_name: 'Test Admin', contact_name: 'Test Runner', contact_email: RUNNER, contact_phone: '9876500001', created_at: ago(3.1), last_message_at: ago(3) }])
+  await add('support_sessions', [{ id: id(171), user_id: id(31), status: 'open', ticket_number: 'TEST-0001', channel: 'web', handler: 'human', admin_name: 'Test Admin', contact_name: 'Test Runner', contact_email: RUNNER, contact_phone: '9876500001', created_at: ago(3.1), last_message_at: ago(3) }])
   await add('support_messages', [
-    { id: id(172), session_id: id(171), sender: 'customer', message: 'Hello, can I still change the delivery address of my order?', channel: 'chat', created_at: ago(3.1) },
-    { id: id(173), session_id: id(171), sender: 'admin', message: 'Yes, it has not left yet. Please send me the new address.', channel: 'chat', created_at: ago(3) },
+    { id: id(172), session_id: id(171), sender: 'customer', message: 'Hello, can I still change the delivery address of my order?', channel: 'web', created_at: ago(3.1) },
+    { id: id(173), session_id: id(171), sender: 'admin', message: 'Yes, it has not left yet. Please send me the new address.', channel: 'web', created_at: ago(3) },
   ])
   // The site builder's pages from the built-in homepage, as its Set up button makes them.
   await extra('site pages', async () => (await import('@/lib/site/store')).importLegacyLayouts(null))
