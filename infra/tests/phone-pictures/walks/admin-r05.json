@@ -1,0 +1,242 @@
+[
+ {
+  "name": "r05-orders",
+  "path": "/orders",
+  "do": [
+   {
+    "wait": 3500
+   },
+   {
+    "tap": "All orders"
+   },
+   {
+    "wait": 2500
+   },
+   {
+    "to": "css=:nth-match([data-tick-card]:visible, 1)"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "hint"
+   },
+   {
+    "hold": "css=:nth-match([data-tick-card]:visible, 1)",
+    "ms": 750
+   },
+   {
+    "wait": 700
+   },
+   {
+    "shot": "held"
+   },
+   {
+    "tap": "css=:nth-match([data-tick-card]:visible, 2)"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "two"
+   },
+   {
+    "tap": "Change status"
+   },
+   {
+    "wait": 800
+   },
+   {
+    "shot": "status"
+   }
+  ]
+ },
+ {
+  "name": "r05-customers",
+  "path": "/customers?tab=list",
+  "do": [
+   {
+    "wait": 3500
+   },
+   {
+    "to": "css=:nth-match([data-tick-card]:visible, 1)"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "hint"
+   },
+   {
+    "hold": "css=:nth-match([data-tick-card]:visible, 1)",
+    "ms": 750
+   },
+   {
+    "wait": 700
+   },
+   {
+    "shot": "held"
+   },
+   {
+    "tap": "css=:nth-match([data-tick-card]:visible, 2)"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "two"
+   }
+  ]
+ },
+ {
+  "name": "r05-products",
+  "path": "/products?tab=list",
+  "do": [
+   {
+    "wait": 3500
+   },
+   {
+    "to": "css=:nth-match([data-tick-card]:visible, 1)"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "hint"
+   },
+   {
+    "hold": "css=:nth-match([data-tick-card]:visible, 1)",
+    "ms": 750
+   },
+   {
+    "wait": 700
+   },
+   {
+    "shot": "held"
+   },
+   {
+    "tap": "css=:nth-match([data-tick-card]:visible, 2)"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "two"
+   }
+  ]
+ },
+ {
+  "name": "r05-packing",
+  "path": "/packing-slips",
+  "do": [
+   {
+    "wait": 3500
+   },
+   {
+    "to": "css=:nth-match([data-tick-card]:visible, 1)"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "hint"
+   },
+   {
+    "hold": "css=:nth-match([data-tick-card]:visible, 1)",
+    "ms": 750
+   },
+   {
+    "wait": 700
+   },
+   {
+    "shot": "held"
+   },
+   {
+    "tap": "css=:nth-match([data-tick-card]:visible, 2)"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "two"
+   }
+  ]
+ },
+ {
+  "name": "r05-amazon",
+  "path": "/amazon?tab=products",
+  "do": [
+   {
+    "wait": 3500
+   },
+   {
+    "wait": 1500
+   },
+   {
+    "to": "css=:nth-match([data-tick-card]:visible, 1)"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "hint"
+   },
+   {
+    "hold": "css=:nth-match([data-tick-card]:visible, 1)",
+    "ms": 750
+   },
+   {
+    "wait": 700
+   },
+   {
+    "shot": "held"
+   },
+   {
+    "tap": "css=:nth-match([data-tick-card]:visible, 2)"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "two"
+   }
+  ]
+ },
+ {
+  "name": "r05-drafts",
+  "path": "/products?tab=drafts",
+  "do": [
+   {
+    "wait": 3500
+   },
+   {
+    "to": "css=:nth-match([data-tick-card]:visible, 1)"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "hint"
+   },
+   {
+    "hold": "css=:nth-match([data-tick-card]:visible, 1)",
+    "ms": 750
+   },
+   {
+    "wait": 700
+   },
+   {
+    "shot": "held"
+   },
+   {
+    "tap": "css=:nth-match([data-tick-card]:visible, 2)"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "two"
+   }
+  ]
+ }
+]
