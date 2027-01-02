@@ -21,10 +21,10 @@ export default function MarketplacesDemo({ channel }: { channel?: string }) {
   const b = film.beat
   const live = { status: t('apps.demos.marketplaces.live'), tone: 'ok' as const }
   const mapped = { status: t('apps.demos.marketplaces.mapped'), tone: 'neutral' as const }
-  const states = [live, live, { status: t('apps.demos.marketplaces.submitted'), tone: 'warn' as const }, mapped, mapped, { status: t('apps.demos.marketplaces.notMapped'), tone: 'neutral' as const }]
-  const names = channel ? [channel, ...CHANNELS.filter(c => c !== channel)] : CHANNELS
-  // AJIO has no live link: its orders come from reports, its stock goes as a file.
+  // AJIO has no live link: its orders come from reports, its stock goes as a file, and no listing is known to be live.
   const byFile = channel === 'AJIO'
+  const states = [byFile ? mapped : live, live, { status: t('apps.demos.marketplaces.submitted'), tone: 'warn' as const }, mapped, mapped, { status: t('apps.demos.marketplaces.notMapped'), tone: 'neutral' as const }]
+  const names = channel ? [channel, ...CHANNELS.filter(c => c !== channel)] : CHANNELS
   // Tax withheld at the source is India's; eBay's sales go abroad.
   const withheld = channel === 'eBay' ? 0 : 1100
   const buckets = [t('apps.demos.marketplaces.bucketNew'), t('apps.demos.marketplaces.bucketToPack'), t('apps.demos.marketplaces.bucketReady'), t('apps.words.shipped')]
