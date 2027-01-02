@@ -17,6 +17,7 @@ import OrderDetailModal from './OrderDetailModal'
 import OrdersMobileList from './OrdersMobileList'
 import { useMarketplaceBulk } from './marketplace-bulk'
 import { useWarehouseBulk } from './warehouse-bulk'
+import { useOrderBulk } from './order-bulk'
 import { useWarehouseColumn } from './warehouse-column'
 import { orderStatusMap, paymentStatusMap, sourceLabel, sourceTone } from './status-maps'
 import { useOrderMoney } from './order-money'
@@ -70,7 +71,7 @@ function CustomerPopover({ order }: { order: any }) {
   )
 }
 
-export default function OrdersTable({ orders, total, page, pageSize, backUrl, pageUrls, loadPage }: { orders: any[]; total: number; page: number; pageSize: number; backUrl: string; pageUrls: PageUrls; loadPage: LoadPage<any> }) {
+export default function OrdersTable({ orders, total, page, pageSize, backUrl, pageUrls, loadPage, checksBatches = false }: { orders: any[]; total: number; page: number; pageSize: number; backUrl: string; pageUrls: PageUrls; loadPage: LoadPage<any>; /** The store counts its stock: batches and serial numbers are picked per order. */ checksBatches?: boolean }) {
   const ap = useAp()
   const t = useTranslations('admin.commerce')
   const f = useStoreFormatters()
@@ -87,7 +88,8 @@ export default function OrdersTable({ orders, total, page, pageSize, backUrl, pa
   const canWriteOrders = useCanWrite('orders')
   const marketplaceBulk = useMarketplaceBulk()
   const warehouseBulk = useWarehouseBulk()
-  const bulk = [...marketplaceBulk, ...warehouseBulk]
+  const own = useOrderBulk(checksBatches)
+  const bulk = [...own.actions, ...marketplaceBulk, ...warehouseBulk]
   const warehouseCol = useWarehouseColumn()
   const viewHref = (o: any) => ap(`/admin/orders/${o.id}/view?back=${encodeURIComponent(backUrl)}`)
 
@@ -203,7 +205,7 @@ export default function OrdersTable({ orders, total, page, pageSize, backUrl, pa
         onRowClick={setSelected}
         selectable={canWriteOrders}
         bulkActions={bulk}
-        mobile={rows => <OrdersMobileList orders={rows} backUrl={backUrl} />}
+        mobile={(rows, tick) => <OrdersMobileList orders={rows} backUrl={backUrl} tick={tick} />}
         empty={t('orders.list.empty')}
         rowActions={o => [
           { key: 'packing-slip', kind: 'print', label: t('orders.actions.packingSlip'), href: `/api/admin/packing-slips/${o.id}`, target: '_blank', hidden: !canPackingSlips },
@@ -213,6 +215,7 @@ export default function OrdersTable({ orders, total, page, pageSize, backUrl, pa
         ]}
       />
       <OrderDetailModal order={selected} onClose={() => setSelected(null)} />
+      {own.dialog}
     </>
   )
 }

@@ -20,6 +20,8 @@ import { useOrderMoney } from './order-money'
 interface Props {
   orders: any[]
   backUrl: string
+  /** Puts an order's tick box beside its card. */
+  tick?: (order: any, card: React.ReactNode) => React.ReactNode
 }
 
 function customerName(order: any, guest: string) {
@@ -38,7 +40,7 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
   )
 }
 
-export default function OrdersMobileList({ orders, backUrl }: Props) {
+export default function OrdersMobileList({ orders, backUrl, tick = (_, card) => card }: Props) {
   const ap = useAp()
   const t = useTranslations('admin.commerce')
   const f = useStoreFormatters()
@@ -95,7 +97,7 @@ export default function OrdersMobileList({ orders, backUrl }: Props) {
   return (
     <div className="space-y-3">
       <>
-          {orders.map((order: any) => (
+          {orders.map((order: any) => tick(order,
             <MobileListCard
               key={order.id}
               ownId={order.id}

@@ -3233,6 +3233,37 @@
     }
   },
   "orders": {
+    "group": {
+      "shipThese": "Create their shipments",
+      "shipDone": "{count, plural, =0 {No shipment was created.} one {{count} shipment created.} other {{count} shipments created.}}",
+      "statusDone": "{count, plural, =0 {No order was changed.} one {{count} order is now “{status}”.} other {{count} orders are now “{status}”.}}",
+      "notDone": "Not done",
+      "notReached": "Stopped before this order",
+      "stop": "Stop",
+      "progress": "{done} of {count} done",
+      "why": {
+        "batch": "Pick its batches or serial numbers on the page of the order",
+        "payment": "Its payment has to be settled first",
+        "shipped": "Already has a shipment",
+        "status": "Its status doesn’t fit this step",
+        "market": "Its marketplace handles it"
+      },
+      "leftOut": "Left out",
+      "shipCount": "{count, plural, one {Create {count} shipment} other {Create {count} shipments}}",
+      "changeCount": "{count, plural, one {Change {count} order} other {Change {count} orders}}",
+      "shipNote": "Each order is booked with the carrier, one after the other.",
+      "cancelNote": "This can’t be undone. Paid orders still need their refund, on the page of each order.",
+      "codNote": "Cash on delivery is marked as collected.",
+      "mailNote": "Customers get the same messages as when you change one order.",
+      "noNext": "None of the ticked orders has a next step here.",
+      "newStatus": "New status",
+      "option": "{status} ({count})",
+      "which": "Which orders",
+      "shipTitle": "Create shipments for several orders",
+      "statusTitle": "Change the status of several orders",
+      "createShipments": "Create shipments",
+      "changeStatus": "Change status"
+    },
     "status": {
       "pending": "Pending",
       "confirmed": "Confirmed",

@@ -75,6 +75,18 @@ export const PAYMENT_ALLOWED_FOR_STATUS: Record<string, string[]> = {
   cancelled: ['paid', 'pending', 'unpaid', 'partial', 'failed', 'refunded'],
 }
 
+// A step that says money came in or went back is never taken by itself.
+const MONEY_MOVED = ['paid', 'cod_collected', 'refunded']
+
+/** The payment status an order takes along to `status`: its own where it fits, else the first step that moves no money
+ *  (the courier took a COD order's cash at the door). Null: the payment has to be settled first. */
+export function paymentForStatus(payment: string, status: string): string | null {
+  const allowed = PAYMENT_ALLOWED_FOR_STATUS[status] ?? []
+  if (allowed.includes(payment)) return payment
+  if (status === 'delivered' && payment === 'cod_pending') return 'cod_collected'
+  return (PAYMENT_STATUS_TRANSITIONS[payment] ?? []).find(p => allowed.includes(p) && !MONEY_MOVED.includes(p)) ?? null
+}
+
 /** A terminal order can only change through an override. */
 export function orderLockedError(current: string): string | null {
   return TERMINAL_ORDER_STATUSES.includes(current) ? `Orders with status '${current}' cannot be modified` : null

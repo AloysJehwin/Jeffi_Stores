@@ -3233,6 +3233,37 @@
     }
   },
   "orders": {
+    "group": {
+      "shipThese": "Buat pengirimannya",
+      "shipDone": "{count, plural, =0 {Tidak ada pengiriman yang dibuat.} one {{count} pengiriman dibuat.} other {{count} pengiriman dibuat.}}",
+      "statusDone": "{count, plural, =0 {Tidak ada pesanan yang diubah.} one {{count} pesanan sekarang “{status}”.} other {{count} pesanan sekarang “{status}”.}}",
+      "notDone": "Belum dilakukan",
+      "notReached": "Dihentikan sebelum pesanan ini",
+      "stop": "Hentikan",
+      "progress": "{done} dari {count} selesai",
+      "why": {
+        "batch": "Pilih batch atau nomor serinya di halaman pesanan",
+        "payment": "Pembayarannya harus diselesaikan dulu",
+        "shipped": "Sudah punya pengiriman",
+        "status": "Statusnya tidak cocok untuk langkah ini",
+        "market": "Ditangani oleh marketplace-nya"
+      },
+      "leftOut": "Tidak disertakan",
+      "shipCount": "{count, plural, one {Buat {count} pengiriman} other {Buat {count} pengiriman}}",
+      "changeCount": "{count, plural, one {Ubah {count} pesanan} other {Ubah {count} pesanan}}",
+      "shipNote": "Setiap pesanan dipesankan ke kurir, satu per satu.",
+      "cancelNote": "Ini tidak bisa dibatalkan. Pesanan yang sudah dibayar masih perlu dikembalikan dananya di halaman tiap pesanan.",
+      "codNote": "Bayar di tempat ditandai sudah diterima.",
+      "mailNote": "Pelanggan menerima pesan yang sama seperti saat Anda mengubah satu pesanan.",
+      "noNext": "Tidak ada pesanan terpilih yang punya langkah berikutnya di sini.",
+      "newStatus": "Status baru",
+      "option": "{status} ({count})",
+      "which": "Pesanan yang mana",
+      "shipTitle": "Buat pengiriman untuk beberapa pesanan",
+      "statusTitle": "Ubah status beberapa pesanan",
+      "createShipments": "Buat pengiriman",
+      "changeStatus": "Ubah status"
+    },
     "status": {
       "pending": "Menunggu",
       "confirmed": "Dikonfirmasi",
