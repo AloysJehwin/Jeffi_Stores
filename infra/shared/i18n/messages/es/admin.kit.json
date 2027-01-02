@@ -265,6 +265,7 @@
     "moreFor": "Más acciones: {name}"
   },
   "table": {
+    "holdToSelect": "Mantén pulsada una entrada para seleccionarla.",
     "all": "Todos",
     "selectRow": "Seleccionar fila",
     "empty": "Aún no hay nada aquí.",

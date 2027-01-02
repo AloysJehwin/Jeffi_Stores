@@ -21,11 +21,9 @@ interface MobileListCardProps {
   /** The row's id: inside a table with own columns, the card adds a line per extra column, and once the person chose
    *  the columns it shows them instead of `children` (title, status and amount first). */
   ownId?: string
-  /** Before the body and above the card's link or tap layer, also once the person chose the columns (a tick box). */
-  lead?: ReactNode
 }
 
-export default function MobileListCard({ children, accent, onTap, href, name, ariaLabel, className = '', ownId, lead }: MobileListCardProps) {
+export default function MobileListCard({ children, accent, onTap, href, name, ariaLabel, className = '', ownId }: MobileListCardProps) {
   const t = useTranslations('admin.kit')
   const extra = useOwnColumnLines(ownId)
   const own = useColumnCard(ownId)
@@ -39,17 +37,11 @@ export default function MobileListCard({ children, accent, onTap, href, name, ar
       {extra}
     </>
   )
-  const front = lead && (
-    <div className="relative z-10 flex-shrink-0" onClick={e => e.stopPropagation()}>
-      {lead}
-    </div>
-  )
 
   if (href)
     return (
       <motion.div whileTap={press} transition={{ duration: 0.12 }} data-list-card="" className={`relative ${base} ${className}`}>
         <div className="flex items-start gap-2">
-          {front}
           <div className="min-w-0 flex-1">{body}</div>
           {onTap && <span className="w-7 flex-shrink-0" aria-hidden="true" />}
         </div>
@@ -70,12 +62,11 @@ export default function MobileListCard({ children, accent, onTap, href, name, ar
       </motion.div>
     )
 
-  // The person's columns ("more") or a lead bring a button of their own: a tap layer under it instead of one big button.
-  if (own || lead)
+  // The person's columns ("more") bring a button of their own: a tap layer under it instead of one big button.
+  if (own)
     return (
       <motion.div whileTap={press} transition={{ duration: 0.12 }} data-list-card="" onClick={onTap} className={`relative ${base} ${className}`}>
         <div className="flex items-start gap-2">
-          {front}
           <div id={labelId} className="min-w-0 flex-1">
             {body}
           </div>

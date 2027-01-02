@@ -265,6 +265,7 @@
     "moreFor": "Tindakan lainnya: {name}"
   },
   "table": {
+    "holdToSelect": "Tekan dan tahan entri untuk memilihnya.",
     "all": "Semua",
     "selectRow": "Pilih baris",
     "empty": "Belum ada apa pun di sini.",

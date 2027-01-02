@@ -8133,7 +8133,6 @@
       "deselect": "Deselect for bulk",
       "select": "Select for bulk download",
       "openOrder": "Open order {number}",
-      "selectOrder": "Select order {number}",
       "actions": "Actions"
     },
     "docs": {

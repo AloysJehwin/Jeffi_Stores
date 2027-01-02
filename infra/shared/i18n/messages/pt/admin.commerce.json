@@ -8133,7 +8133,6 @@
       "deselect": "Desmarcar do download em massa",
       "select": "Selecionar para download em massa",
       "openOrder": "Abrir pedido {number}",
-      "selectOrder": "Selecionar pedido {number}",
       "actions": "Ações"
     },
     "docs": {

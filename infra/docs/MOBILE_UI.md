@@ -75,6 +75,9 @@ large size on phones. The number stands once, in `infra/shared/store-core/tailwi
 8. **Sort** at the end of the list's first line, with the count at the start (`SortBar` in `kit/list-sort.tsx`, which
    `DataTable` draws; a hand-built list uses `MobileSort`, the same bar on `?sort&dir`, without the count).
 9. **List cards**, 12 apart (`MobileListCard`).
+   Rows that can be selected are picked like pictures in a gallery: hold a card, and while one is picked a tap picks
+   the others (`TickCard` in `kit/tick-card.tsx`; `DataTable` puts it around every card of a `selectable` list). No
+   checkbox column on phones; only pop-ups that exist for choosing keep their boxes.
 10. **Pager.**
 
 Buttons that end a form or a card (`ButtonRow`, dialog footers):

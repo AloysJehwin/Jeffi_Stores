@@ -12,6 +12,7 @@ import { Badge, Banner, Section, api, btnGhost, btnPrimary, inputCls, when, type
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { FileButton } from '@/components/admin/kit/form'
+import { PickHint, TickCard } from '@/components/admin/kit/tick-card'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import type { ListingStatus } from '@/lib/marketplace/catalog-load'
@@ -219,6 +220,7 @@ export default function ListingsMapper({ channel }: { channel: Channel }) {
               {t('marketplace.listings.selectAll', { count: String(rows.length) })}
               {keys.length > 0 && <span>{t('marketplace.listings.selected', { count: String(keys.length) })}</span>}
             </label>
+            <PickHint />
             <ul className="divide-y divide-border-default/60 border-y border-border-default/60">
               {rows.slice(0, limit).map(u => (
                 <UnitRow
@@ -227,6 +229,7 @@ export default function ListingsMapper({ channel }: { channel: Channel }) {
                   name={name}
                   checked={selected.has(u.key)}
                   onCheck={() => toggle(u.key)}
+                  picking={selected.size > 0}
                   sku={value(u, 'marketplaceSku')}
                   style={value(u, 'styleId')}
                   onEdit={(k, v) => edit(u, k, v)}
@@ -335,6 +338,7 @@ function UnitRow({
   name,
   checked,
   onCheck,
+  picking,
   sku,
   style,
   onEdit,
@@ -345,6 +349,8 @@ function UnitRow({
   name: string
   checked: boolean
   onCheck: () => void
+  /** Something is picked: a tap on a row picks it too. */
+  picking: boolean
   sku: string
   style: string
   onEdit: (k: 'marketplaceSku' | 'styleId', v: string) => void
@@ -355,46 +361,50 @@ function UnitRow({
   const status = statusOf(u)
   const drift = u.listing?.listedPrice != null && u.price != null && Math.abs(u.listing.listedPrice - u.price) >= 0.01
   return (
-    <li className={`grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 py-3 sm:grid-cols-[auto_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_7rem] sm:items-center ${dirty ? 'bg-accent-500/5' : ''}`}>
-      <input type="checkbox" className="mt-1 sm:mt-0" checked={checked} onChange={onCheck} aria-label={t('marketplace.listings.row.select', { name: u.name })} />
-      <div className="flex min-w-0 items-center gap-3">
-        <AdminImage src={u.image} alt="" wrapperClassName="relative h-10 w-10 shrink-0 overflow-hidden rounded-md" className="h-full w-full object-cover" />
-        <div className="min-w-0">
-          <p className="truncate max-md:whitespace-normal text-sm font-medium text-foreground">{u.name}</p>
-          <p className="truncate max-md:whitespace-normal max-md:[overflow-wrap:anywhere] text-xs text-foreground-muted">
-            {[subtitle(u), u.ourSku].filter(Boolean).join(' · ') || '-'}
-            {' · '}
-            {u.imageCount ? t('marketplace.listings.row.photos', { count: u.imageCount }) : t('marketplace.listings.row.noPhotos')}
-          </p>
+    <li className={`py-3 ${dirty ? 'bg-accent-500/5' : ''}`}>
+      <TickCard on={checked} picking={picking} onToggle={onCheck} inRow>
+        <div className="grid gap-x-3 gap-y-2 sm:grid-cols-[auto_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_7rem] sm:items-center">
+          <input type="checkbox" className="max-sm:sr-only" checked={checked} onChange={onCheck} aria-label={t('marketplace.listings.row.select', { name: u.name })} />
+          <div className="flex min-w-0 items-center gap-3">
+            <AdminImage src={u.image} alt="" wrapperClassName="relative h-10 w-10 shrink-0 overflow-hidden rounded-md" className="h-full w-full object-cover" />
+            <div className="min-w-0">
+              <p className="truncate max-md:whitespace-normal text-sm font-medium text-foreground">{u.name}</p>
+              <p className="truncate max-md:whitespace-normal max-md:[overflow-wrap:anywhere] text-xs text-foreground-muted">
+                {[subtitle(u), u.ourSku].filter(Boolean).join(' · ') || '-'}
+                {' · '}
+                {u.imageCount ? t('marketplace.listings.row.photos', { count: u.imageCount }) : t('marketplace.listings.row.noPhotos')}
+              </p>
+            </div>
+          </div>
+          <input
+            value={sku}
+            onChange={e => onEdit('marketplaceSku', e.target.value)}
+            disabled={!canWrite}
+            placeholder={t('marketplace.listings.row.sku', { channel: name })}
+            aria-label={t('marketplace.listings.row.skuFor', { channel: name, product: u.name })}
+            className={inputCls}
+          />
+          <input
+            value={style}
+            onChange={e => onEdit('styleId', e.target.value)}
+            disabled={!canWrite}
+            placeholder={t('marketplace.listings.row.styleId')}
+            aria-label={t('marketplace.listings.row.styleIdFor', { product: u.name })}
+            className={inputCls}
+          />
+          <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
+            <span title={u.listing?.issues.join('\n') || undefined}>
+              <Badge tone={STATUS_TONE[status]}>{t(`marketplace.listings.status.${status}`)}</Badge>
+            </span>
+            {drift && (
+              <span title={t('marketplace.listings.row.priceDrift', { listed: String(u.listing!.listedPrice), ours: String(u.price) })}>
+                <Badge tone="amber">{t('marketplace.listings.row.price')}</Badge>
+              </span>
+            )}
+          </div>
+          {status === 'rejected' && u.listing?.issues.length ? <p className="text-xs text-red-500 sm:col-span-4 sm:col-start-2">{u.listing.issues.slice(0, 3).join(' · ')}</p> : null}
         </div>
-      </div>
-      <input
-        value={sku}
-        onChange={e => onEdit('marketplaceSku', e.target.value)}
-        disabled={!canWrite}
-        placeholder={t('marketplace.listings.row.sku', { channel: name })}
-        aria-label={t('marketplace.listings.row.skuFor', { channel: name, product: u.name })}
-        className={`${inputCls} col-start-2 sm:col-start-auto`}
-      />
-      <input
-        value={style}
-        onChange={e => onEdit('styleId', e.target.value)}
-        disabled={!canWrite}
-        placeholder={t('marketplace.listings.row.styleId')}
-        aria-label={t('marketplace.listings.row.styleIdFor', { product: u.name })}
-        className={`${inputCls} col-start-2 sm:col-start-auto`}
-      />
-      <div className="col-start-2 flex flex-wrap items-center gap-1.5 sm:col-start-auto sm:justify-end">
-        <span title={u.listing?.issues.join('\n') || undefined}>
-          <Badge tone={STATUS_TONE[status]}>{t(`marketplace.listings.status.${status}`)}</Badge>
-        </span>
-        {drift && (
-          <span title={t('marketplace.listings.row.priceDrift', { listed: String(u.listing!.listedPrice), ours: String(u.price) })}>
-            <Badge tone="amber">{t('marketplace.listings.row.price')}</Badge>
-          </span>
-        )}
-      </div>
-      {status === 'rejected' && u.listing?.issues.length ? <p className="col-start-2 text-xs text-red-500 sm:col-span-4">{u.listing.issues.slice(0, 3).join(' · ')}</p> : null}
+      </TickCard>
     </li>
   )
 }

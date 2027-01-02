@@ -4981,7 +4981,6 @@
       "export": "A próxima exportação na aba Anúncios inclui as novidades."
     },
     "pick": {
-      "product": "Selecionar {product}",
       "matching": "Selecionar todos os {count} que correspondem aos filtros",
       "all": "Todos os {count} que correspondem aos filtros estão selecionados",
       "on": "Anunciar no {channel}",

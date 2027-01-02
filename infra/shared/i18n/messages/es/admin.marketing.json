@@ -4981,7 +4981,6 @@
       "export": "La próxima exportación en la pestaña Publicaciones incluye lo nuevo."
     },
     "pick": {
-      "product": "Seleccionar {product}",
       "matching": "Seleccionar los {count} que coinciden con los filtros",
       "all": "Los {count} que coinciden con los filtros están seleccionados",
       "on": "Publicar en {channel}",

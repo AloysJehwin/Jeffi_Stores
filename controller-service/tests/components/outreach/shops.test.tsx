@@ -166,6 +166,7 @@ describe('ShopsClient', () => {
 
 describe('ShopsClient on a phone', () => {
   const card = (name: string) => screen.getByText(name).closest('[data-list-card]') as HTMLElement
+  const box = (name: string) => card(name).closest('[data-tick-card]')?.querySelector<HTMLInputElement>('input[type=checkbox]') ?? undefined
   beforeEach(() => {
     onPhone()
     rows = [shop(), shop({ id: 'b2', ref: 'node/2', name: 'Ravi Books', trade: 'books', city: 'Salem', phone: null, email: 'ravi@books.example', way: 'mail', website: 'https://ravi.example' })]
@@ -203,10 +204,10 @@ describe('ShopsClient on a phone', () => {
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Take off the list' }))
     await waitFor(() => expect(sent('PATCH')[0]?.body).toEqual({ ids: ['b1'], status: 'dropped' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    for (const name of ['Mala Silks', 'Ravi Books']) fireEvent.click(within(card(name)).getByRole('checkbox'))
+    for (const name of ['Mala Silks', 'Ravi Books']) fireEvent.click(box(name)!)
     fireEvent.click(screen.getByRole('button', { name: 'Take off the list' }))
     await waitFor(() => expect(sent('PATCH')[1]?.body).toEqual({ ids: ['b1', 'b2'], status: 'dropped' }))
-    await waitFor(() => expect((within(card('Mala Silks')).getByRole('checkbox') as HTMLInputElement).checked).toBe(false))
+    await waitFor(() => expect(box('Mala Silks')!.checked).toBe(false))
   })
 
   it('closes the details before the preview opens, and keeps what was typed', async () => {
@@ -229,7 +230,7 @@ describe('ShopsClient on a phone', () => {
     nav.write = false
     show()
     const own = within(await waitFor(() => card('Mala Silks')))
-    expect(own.queryByRole('checkbox')).toBeNull()
+    expect(box('Mala Silks')).toBeUndefined()
     fireEvent.click(own.getByRole('button'))
     expect(within(await screen.findByRole('dialog')).queryByRole('button', { name: 'Take off the list' })).toBeNull()
   })
