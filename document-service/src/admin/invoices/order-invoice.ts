@@ -73,8 +73,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     }
 
     const isVoided = order.status === 'cancelled' || order.status === 'returned'
+    const kind = order.source === 'cash_sale' ? 'receipt' : 'invoice'
     if (invoiceRecord?.pdf_url && !isVoided) {
-      return NextResponse.redirect(await presignStoredUrl(invoiceRecord.pdf_url))
+      return NextResponse.redirect(await presignStoredUrl(invoiceRecord.pdf_url, 3600, await storeDisposition(kind, { number: order.invoice_number, party: order.customer_name }, true)))
     }
 
     const orderItems = await queryMany('SELECT * FROM order_items WHERE order_id = $1 ORDER BY created_at, id', [orderId])
@@ -195,7 +196,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return new NextResponse(new Uint8Array(pdfBuffer), {
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': await storeDisposition(order.source === 'cash_sale' ? 'receipt' : 'invoice', { number: order.invoice_number, party: order.customer_name, mark }),
+        'Content-Disposition': await storeDisposition(kind, { number: order.invoice_number, party: order.customer_name, mark }),
         'Content-Length': String(pdfBuffer.length),
       },
     })

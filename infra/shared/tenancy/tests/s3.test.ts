@@ -13,7 +13,11 @@ vi.mock('@aws-sdk/client-s3', () => ({
       putCommandInputs.push(input)
     }
   },
+  GetObjectCommand: class {
+    constructor(public input: any) {}
+  },
 }))
+vi.mock('@aws-sdk/s3-request-presigner', () => ({ getSignedUrl: async (_s3: unknown, cmd: any) => JSON.stringify(cmd.input) }))
 
 vi.mock('node:crypto', () => ({ randomUUID: () => 'fixed-uuid' }))
 
@@ -197,5 +201,16 @@ describe('s3 client credentials branch', () => {
     const m = await load({ AWS_ACCESS_KEY_ID: 'AKIA', AWS_SECRET_ACCESS_KEY: 'secret', S3_BUCKET_NAME: 'default-bkt', CLOUDFRONT_URL: undefined })
     await m.uploadTemplateAsset(Buffer.from('x'), 't', 'image/jpeg')
     expect(s3Send).toHaveBeenCalled()
+  })
+})
+
+describe('presignStoredUrl', () => {
+  it('signs a stored file, under the name it is given, and leaves other links alone', async () => {
+    const m = await load({ S3_BUCKET_NAME: 'default-bkt', AWS_REGION: 'us-east-1', CLOUDFRONT_URL: undefined, S3_KEY_PREFIX: undefined })
+    const stored = 'https://shop-bkt.s3.us-east-1.amazonaws.com/invoices/2024-25/INV-1.pdf'
+    const named = 'inline; filename="Invoice_INV-1.pdf"'
+    expect(JSON.parse(await m.presignStoredUrl(stored))).toEqual({ Bucket: 'shop-bkt', Key: 'invoices/2024-25/INV-1.pdf' })
+    expect(JSON.parse(await m.presignStoredUrl(stored, 60, named)).ResponseContentDisposition).toBe(named)
+    expect(await m.presignStoredUrl('https://example.com/a.pdf', 60, named)).toBe('https://example.com/a.pdf')
   })
 })

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
+import { contentDisposition } from '@jeffi/api-contracts'
 import { hasScope } from '@/lib/auth/scopes'
 import { proxyAdminDocs } from '@/lib/documents/proxy'
 import { DOC_FOLDERS, isDocFolder, type DocFolder } from '@/lib/drive/documents'
@@ -49,7 +50,7 @@ async function fetchStored(res: Response): Promise<Response> {
     return NextResponse.json({ error: t('api.drive.documentUnavailable') }, { status: 502 })
   }
   const name = decodeURIComponent(url.pathname.split('/').pop() || 'document.pdf').replace(/["\\\r\n]/g, '')
-  return new Response(r.body, { headers: { 'content-type': r.headers.get('content-type') || 'application/pdf', 'content-disposition': `inline; filename="${name}"` } })
+  return new Response(r.body, { headers: { 'content-type': r.headers.get('content-type') || 'application/pdf', 'content-disposition': r.headers.get('content-disposition') || contentDisposition(name, true) } })
 }
 
 function render(request: NextRequest, folder: DocFolder, id: string): Promise<Response> {
