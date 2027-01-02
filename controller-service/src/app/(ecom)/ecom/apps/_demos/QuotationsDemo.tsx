@@ -33,7 +33,7 @@ export default function QuotationsDemo() {
             <>
               <Head title="QT-0017 · Meridian Cafés" right={<Status tone="neutral" label={t('apps.demos.quotations.draft')} />} />
               <div className="overflow-x-auto overflow-y-hidden rounded-2xl bg-surface-elevated">
-                <div className={`${COLS} org-sand py-2 text-[11px] font-semibold text-foreground-secondary`}>
+                <div className={`${COLS} org-mist py-2 text-[11px] font-semibold text-foreground-secondary`}>
                   <span className="truncate">{t('apps.words.item')}</span>
                   <span className="truncate text-end">{t('apps.words.qty')}</span>
                   <span className="truncate text-end">{t('apps.demos.quotations.unit')}</span>
@@ -51,7 +51,7 @@ export default function QuotationsDemo() {
                   </Show>
                 ))}
               </div>
-              <Show when={beat >= 4} className="relative mt-3 flex items-baseline justify-between gap-3 rounded-2xl org-rose px-4 py-3">
+              <Show when={beat >= 4} className="relative mt-3 flex items-baseline justify-between gap-3 rounded-2xl org-blush px-4 py-3">
                 <span className="min-w-0 truncate text-sm font-semibold text-foreground-secondary">{t('apps.demos.quotations.grandTotal')}</span>
                 <CountUp value={beat >= 4 ? TOTAL : 0} format="inr" className="shrink-0 font-display text-2xl font-black ecom-accent-text sm:text-3xl" />
                 <Sparkle when={beat >= 5} className="absolute -top-2 end-0 h-6 w-6" />
@@ -63,14 +63,14 @@ export default function QuotationsDemo() {
             <div className="flex h-full flex-col items-center justify-center text-center">
               <div className="relative w-40">
                 <div aria-hidden className="space-y-2 rounded-2xl bg-surface-elevated p-4 shadow-lg">
-                  <span className="block h-2.5 w-1/2 rounded-full org-burgundy-bg" />
-                  <span className="block h-1.5 rounded-full org-sand" />
-                  <span className="block h-1.5 rounded-full org-sand" />
-                  <span className="block h-1.5 w-3/4 rounded-full org-sand" />
-                  <span className="ms-auto block h-2.5 w-1/3 rounded-full org-gold-soft" />
+                  <span className="block h-2.5 w-1/2 rounded-full org-accent-bg" />
+                  <span className="block h-1.5 rounded-full org-mist" />
+                  <span className="block h-1.5 rounded-full org-mist" />
+                  <span className="block h-1.5 w-3/4 rounded-full org-mist" />
+                  <span className="ms-auto block h-2.5 w-1/3 rounded-full org-amber-soft" />
                 </div>
                 <Show when={beat >= 2} x={-90} y={40} className="absolute -end-5 -top-4">
-                  <span className="grid h-11 w-11 place-items-center rounded-full org-burgundy-bg"><Send className="h-5 w-5" /></span>
+                  <span className="grid h-11 w-11 place-items-center rounded-full org-accent-bg"><Send className="h-5 w-5" /></span>
                 </Show>
               </div>
               <h3 className="mt-4 font-display text-xl font-black text-foreground">{t('apps.demos.quotations.sendTitle')}</h3>
@@ -82,10 +82,10 @@ export default function QuotationsDemo() {
 
           {step === 'accept' && (
             <div className="grid h-full grid-cols-1 place-items-center">
-              <div className="w-full max-w-sm rounded-3xl org-sand p-6 text-center">
-                <p className="text-xs uppercase tracking-widest text-foreground-muted">{t('apps.demos.quotations.response')}</p>
+              <div className="w-full max-w-sm rounded-3xl org-mist p-6 text-center">
+                <p className="text-xsst text-foreground-muted">{t('apps.demos.quotations.response')}</p>
                 <Stamp when={beat >= 1} className="mt-5">
-                  <span className="block rounded-2xl border-4 border-double ecom-accent-border break-words px-6 py-2 font-display text-2xl font-black uppercase org-burgundy-text">{t('apps.words.accepted')}</span>
+                  <span className="block rounded-2xl border-4 border-double ecom-accent-border break-words px-6 py-2 font-display text-2xl font-black org-accent-text">{t('apps.words.accepted')}</span>
                 </Stamp>
                 <Show when={beat >= 2} className="mt-5">
                   <p className="text-sm text-foreground-secondary">{t('apps.demos.quotations.acceptedDetail', { buyer: 'Meridian Cafés', quote: 'QT-0017', amount: rs(TOTAL) })}</p>
@@ -98,7 +98,7 @@ export default function QuotationsDemo() {
             <div className="flex h-full flex-col justify-center">
               <div className="mx-auto w-full max-w-sm">
                 <Row title="QT-0017 · Meridian Cafés" sub={rs(TOTAL)} right={<Chip tone="ok">{t('apps.words.accepted')}</Chip>} />
-                <Show when={beat >= 1} y={-10} className="my-2 flex justify-center"><ArrowDown aria-hidden className="h-6 w-6 org-gold-text" /></Show>
+                <Show when={beat >= 1} y={-10} className="my-2 flex justify-center"><ArrowDown aria-hidden className="h-6 w-6 org-amber-text" /></Show>
                 <Show when={beat >= 2} y={-20} className="rounded-2xl border-2 border-border-secondary">
                   <Row title={t('apps.words.orderRef', { id: '#1044' })} sub={`Meridian Cafés · ${rs(TOTAL)}`} right={<Chip tone="bad">{t('apps.words.new')}</Chip>} />
                 </Show>

@@ -83,11 +83,11 @@ function ListCard<T>({
         <p className="-mt-2 mb-4 text-xs text-foreground-muted">{hint}</p>
         <ol className="space-y-3">
           {shown.map(({ item, i }, k) => (
-            <li key={i} className="rounded-xl border border-border-default bg-surface p-3 motion-safe:animate-fade-in-up sm:p-4">
+            <li key={i} className="rounded-xl bg-surface p-3 motion-safe:animate-fade-in-up sm:p-4">
               <div className="flex items-start gap-3">
                 <div className="min-w-0 flex-1">
                   {(item as { ai?: boolean }).ai && (
-                    <p className="org-sand mb-2 inline-flex max-w-full items-center gap-1.5 rounded-2xl px-2.5 py-1 text-xs text-foreground-secondary">
+                    <p className="org-mist mb-2 inline-flex max-w-full items-center gap-1.5 rounded-2xl px-2.5 py-1 text-xs text-foreground-secondary">
                       <Sparkles className="h-3.5 w-3.5 shrink-0" /> {aiNote ?? t('showcase.content.suggested')}
                     </p>
                   )}
@@ -109,7 +109,7 @@ function ListCard<T>({
           ))}
         </ol>
         {hiding && away.length > 0 && (
-          <details className="group mt-3 rounded-xl border border-border-default bg-surface">
+          <details className="group mt-3 rounded-xl bg-surface">
             <summary className="ecom-focus flex cursor-pointer select-none list-none items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-foreground-secondary max-md:min-h-control sm:px-4 [&::-webkit-details-marker]:hidden">
               {hiding.title(away.length)}
               <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
@@ -195,7 +195,7 @@ function Stars({ value, onChange }: { value: number | undefined; onChange: (v: n
           aria-checked={value === n}
           aria-label={t('showcase.content.stars', { count: n })}
           onClick={() => onChange(value === n ? undefined : n)}
-          className="ecom-focus rounded p-0.5 text-[var(--org-gold)] transition-transform motion-safe:hover:scale-110 max-md:grid max-md:size-control max-md:place-items-center"
+          className="ecom-focus rounded p-0.5 text-[var(--org-amber)] transition-transform motion-safe:hover:scale-110 max-md:grid max-md:size-control max-md:place-items-center"
         >
           <Star className={`h-5 w-5 ${value && n <= value ? 'fill-current' : 'opacity-35'}`} />
         </button>

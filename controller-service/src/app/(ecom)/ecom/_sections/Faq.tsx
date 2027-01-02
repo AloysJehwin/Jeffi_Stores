@@ -25,7 +25,7 @@ export default function Faq({ domainAnswer, pricingNote, showcasePrice }: { doma
           const isOpen = open === i
           return (
             <Reveal key={item.q} delay={Math.min(i, 5) * 0.05}>
-              <div className={clsx('rounded-3xl overflow-hidden transition-colors duration-300', isOpen ? 'bg-surface-elevated border border-[var(--org-gold)]' : 'org-sand border border-transparent')}>
+              <div className={clsx('rounded-3xl overflow-hidden transition-colors duration-300', isOpen ? 'bg-surface-elevated' : 'org-mist border border-transparent')}>
                 <button
                   type="button"
                   aria-expanded={isOpen}
@@ -33,7 +33,7 @@ export default function Faq({ domainAnswer, pricingNote, showcasePrice }: { doma
                   className="org-square flex w-full items-center justify-between gap-4 px-5 py-4 sm:px-8 sm:py-5 text-start"
                 >
                   <span className="min-w-0 font-display font-black text-lg text-foreground">{item.q}</span>
-                  <ChevronDown aria-hidden className={clsx('h-5 w-5 shrink-0 org-burgundy-text transition-transform duration-300', isOpen && 'rotate-180')} />
+                  <ChevronDown aria-hidden className={clsx('h-5 w-5 shrink-0 org-accent-text transition-transform duration-300', isOpen && 'rotate-180')} />
                 </button>
                 <AnimatePresence initial={false}>
                   {isOpen && (

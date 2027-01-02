@@ -12,7 +12,7 @@ export default function HeroArt() {
         return (
           <span
             key={name}
-            className={`grid aspect-square place-items-center rounded-3xl border ${middle ? 'org-burgundy-bg border-transparent' : 'border-border-default bg-surface-elevated org-burgundy-text'}`}
+            className={`grid aspect-square place-items-center rounded-3xl border ${middle ? 'org-accent-bg border-transparent' : 'border-border-default bg-surface-elevated org-accent-text'}`}
           >
             <AppIcon name={name} className={middle ? 'h-9 w-9' : 'h-7 w-7'} />
           </span>

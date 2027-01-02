@@ -23,10 +23,10 @@ export default function Loading() {
       </div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {CARDS.map(c => (
-          <section key={c.id} className="flex min-w-0 flex-col rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated p-5 max-md:p-4 sm:p-6">
+          <section key={c.id} className="flex min-w-0 flex-col rounded-2xl max-md:rounded-xl bg-surface-elevated p-5 max-md:p-4 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
               <div className="flex min-w-0 items-center gap-3">
-                <span className="org-burgundy-bg inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full"><c.icon className="h-5 w-5" /></span>
+                <span className="org-accent-bg inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full"><c.icon className="h-5 w-5" /></span>
                 <div className="min-w-0">
                   <h2 className="font-display text-lg font-black text-foreground">{t(`services.cards.${c.id}.title`)}</h2>
                   <p className="text-sm text-foreground-secondary">{c.id === 'documents' && !india ? t('services.cards.documents.blurbAbroad') : t(`services.cards.${c.id}.blurb`)}</p>
@@ -35,7 +35,7 @@ export default function Loading() {
               <PillLoading className="w-24" />
             </div>
             <ul className="mt-5 space-y-2 text-sm text-foreground-secondary">
-              {(c.id === 'documents' && !india ? DOCUMENT_POINT_KEYS_ABROAD : c.points).map(key => <li key={key} className="flex gap-2"><Check className="org-gold-text mt-0.5 h-4 w-4 shrink-0" />{t(key)}</li>)}
+              {(c.id === 'documents' && !india ? DOCUMENT_POINT_KEYS_ABROAD : c.points).map(key => <li key={key} className="flex gap-2"><Check className="org-amber-text mt-0.5 h-4 w-4 shrink-0" />{t(key)}</li>)}
             </ul>
             <Sk className="mt-5 h-48 w-full rounded-2xl max-md:rounded-xl" />
             <div className="mt-5 flex flex-wrap gap-2">

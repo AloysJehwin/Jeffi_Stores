@@ -19,11 +19,11 @@ export function BrowserFrame({
 }) {
   const t = useTranslations('controller.ecom')
   return (
-    <figure className={`${corner} overflow-hidden org-chrome border border-border-secondary shadow-xl shadow-black/[0.08] ${className}`}>
+    <figure className={`${corner} overflow-hidden org-chrome shadow-xl shadow-black/[0.08] ${className}`}>
       <div className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-5 h-10 sm:h-14">
-        <span className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 shrink-0 rounded-full" style={{ background: 'var(--org-burgundy)' }} />
-        <span className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 shrink-0 rounded-full" style={{ background: 'var(--org-gold)' }} />
-        <span className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 shrink-0 rounded-full" style={{ background: 'var(--org-sage-deep)', opacity: 0.6 }} />
+        <span className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 shrink-0 rounded-full" style={{ background: 'var(--org-accent)' }} />
+        <span className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 shrink-0 rounded-full" style={{ background: 'var(--org-amber)' }} />
+        <span className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 shrink-0 rounded-full" style={{ background: 'var(--org-mint-deep)', opacity: 0.6 }} />
         <span className="ms-2 sm:ms-3 min-w-0 flex-1 max-w-[340px] truncate rounded-full bg-surface-elevated px-3 sm:px-4 py-1 sm:py-1.5 text-[11px] sm:text-xs font-mono text-foreground-secondary">
           {caption}
         </span>
@@ -36,7 +36,7 @@ export function BrowserFrame({
       ) : (
         <div className="aspect-[16/10] flex flex-col items-center justify-center org-frame text-foreground-muted gap-3">
           <span className="text-xs font-medium">{alt}</span>
-          <span className="text-[10px] uppercase tracking-widest opacity-60">{t('site.screenshotComing')}</span>
+          <span className="text-[10px]st opacity-60">{t('site.screenshotComing')}</span>
         </div>
       )}
     </figure>

@@ -7,7 +7,7 @@ import { Card } from '../_components/Card'
 import SubdomainList from '../SubdomainList'
 import CustomDomains from '../CustomDomains'
 import DomainPurchase from '../DomainPurchase'
-import { Stagger, StaggerItem, Zari } from '../../_ui/motion'
+import { Stagger, StaggerItem } from '../../_ui/motion'
 import { listPlans, firstOwnDomainPlan } from '@/lib/tenant-registry'
 
 export const dynamic = 'force-dynamic'
@@ -33,8 +33,8 @@ export default async function DomainsPage() {
       <Stagger className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {ways.map(w => (
           <StaggerItem key={w.href} className="flex min-w-0">
-            <a href={w.href} className="ecom-lift flex w-full min-w-0 items-start gap-3 rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated p-4">
-              <span className="org-burgundy-bg inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
+            <a href={w.href} className="ecom-lift flex w-full min-w-0 items-start gap-3 rounded-2xl max-md:rounded-xl bg-surface-elevated p-4">
+              <span className="org-accent-bg inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
                 <w.icon className="h-4 w-4" aria-hidden />
               </span>
               <span className="min-w-0">
@@ -45,7 +45,6 @@ export default async function DomainsPage() {
           </StaggerItem>
         ))}
       </Stagger>
-      <Zari className="my-6" />
       <div className="space-y-6 max-md:space-y-4">
         <div id="subdomains" className="scroll-mt-6">
           <Card title={t('domains.subdomainsTitle')}>

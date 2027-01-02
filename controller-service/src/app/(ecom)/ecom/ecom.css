@@ -1,178 +1,169 @@
-/* ── ecom.jeffistores.in: "Sandal & burgundy" — sand pages, cream cards, burgundy accent, sandal thread. Light only. ──
+/* ── ecom.jeffistores.in: "Slash". Pale lavender pages with one soft glow in the corner, paler cards without frames or
+   shadows, one slab serif, black round buttons, and an orchid for what is chosen. A "/" marks the title and the place
+   you are at. Light only. ──
    .ecom-scope is the root of the ecom layout, so every page on the host inherits these tokens.
-   The accent-* remaps below turn the app's green accent utilities into burgundy without touching component code.
-   The --org-terracotta / peach / apricot names are kept as aliases (burgundy / rose / gold) so older markup follows. */
+   The accent-* remaps below turn the app's green accent utilities into ink and orchid without touching component code. */
 .ecom-scope {
-  --color-surface: #f5e4cb;
-  --color-surface-elevated: #fbf2e3;
-  --color-surface-secondary: #ecd9be;
-  --color-foreground: #300e11;
-  --color-foreground-secondary: #5a3a35;
-  --color-foreground-muted: #6b4c45;
-  --color-border: #dfc6a6;
-  --color-border-secondary: #cbab88;
-  --primary-500: #73172a;
-  --primary-600: #5a0f1f;
-  --accent-500: #73172a;
-  --accent-600: #5a0f1f;
+  --color-surface: #e5e7f6;
+  --color-surface-elevated: #f2f4fd;
+  --color-surface-secondary: #d9dcf0;
+  --color-foreground: #1c1c20;
+  --color-foreground-secondary: #43445a;
+  --color-foreground-muted: #55566c;
+  --color-border: #cdd1e9;
+  --color-border-secondary: #a9adcb;
+  --primary-500: #1c1c20;
+  --primary-600: #1c1c20;
+  --accent-500: #1c1c20;
+  --accent-600: #1c1c20;
 
-  --org-burgundy: #73172a;
-  --org-burgundy-deep: #5a0f1f;
-  --org-burgundy-bright: #8f2e3d;
-  --org-rose: #f0d6c6;
-  --org-rose-deep: #e3bfae;
-  --org-gold: #d3a877;
-  --org-gold-soft: #f0dcbd;
-  --org-gold-deep: #77502a;
+  /* ink: buttons and dark bands */
+  --org-action: #1c1c20;
+  --org-ink-soft: #3b3c4c;
+  --org-band: #1c1c20;
+  --org-band-text: #eceefa;
+  /* orchid: what is chosen, added or current */
+  --org-accent: #962a8b;
+  --org-accent-deep: #741f6b;
+  --org-accent-bright: #b53fa9;
+  /* tints */
+  --org-blush: #f7dbe7;
+  --org-blush-deep: #f0c2d5;
+  --org-amber: #e3b341;
+  --org-amber-soft: #f6ebc8;
+  --org-amber-deep: #6b4e0c;
+  --org-mint: #cdeadd;
+  --org-mint-deep: #1f6b4e;
+  --org-mist: #d9dcf0;
+  --org-mist-deep: #c8cce6;
+  --org-frame: #f9faff;
+  --org-chrome: #dde0f3;
 
-  --org-sand: #ead2b1;
-  --org-sand-deep: #dcbd94;
-  --org-peach: var(--org-rose);
-  --org-apricot: var(--org-gold);
-  --org-sage: #e6e6cf;
-  --org-sage-deep: #55653b;
-  --org-terracotta: var(--org-burgundy);
-  --org-terracotta-deep: var(--org-burgundy-deep);
-  --org-brown: #461119;
-  --org-band: #3a0a12;
-  --org-band-text: #f5e4cb;
-  --org-frame: #fbf2e3;
-  --org-chrome: #ecd9be;
-
-  /* selection vocabulary: selected = ink, current = sand-deep + burgundy bar, hover = sand */
+  /* selection vocabulary: selected = ink, current = a slash and ink, hover = mist */
   --sel-bg: var(--color-foreground);
   --sel-fg: var(--color-surface-elevated);
-  --cur-bg: var(--org-sand-deep);
-  --cur-bar: var(--org-terracotta);
-  --hover-bg: var(--org-sand);
-  --focus-halo: 0 0 0 3px rgb(115 23 42 / 0.22);
+  --hover-bg: var(--org-mist);
+  --focus-halo: 0 0 0 3px rgb(150 42 139 / 0.24);
   /* the one field height: AdminSelect's trigger, so typed fields, selects and date pickers line up */
   --ecom-control-h: theme('height.control');
 
-  /* legacy aliases used by the dashboard console */
-  --console-terracotta: var(--org-terracotta);
-  --console-terracotta-deep: var(--org-terracotta-deep);
-  --console-terracotta-soft: var(--org-peach);
-  --console-sage: var(--org-sage);
-  --console-sage-deep: var(--org-sage-deep);
-
   /* chart colours (components/admin/traffic/charts.tsx reads them, with the admin's colours as fallbacks) */
-  --chart-1: var(--org-terracotta);
-  --chart-2: var(--org-gold);
-  --chart-3: var(--org-sage-deep);
-  --chart-4: #c98b93;
+  --chart-1: var(--org-accent);
+  --chart-2: var(--org-amber);
+  --chart-3: #2f8f6b;
+  --chart-4: #f28a9b;
   --chart-5: var(--org-band);
-  --chart-6: var(--org-terracotta-deep);
-  --chart-7: #b0825a;
-  --chart-8: #9aa88a;
-  --chart-9: var(--org-sand-deep);
+  --chart-6: #5b60c9;
+  --chart-7: #c4643a;
+  --chart-8: #8dbfab;
+  --chart-9: var(--org-mist-deep);
   --chart-10: var(--color-foreground-muted);
   --chart-muted: var(--color-border-secondary);
-  --chart-bar: var(--org-terracotta);
-  --chart-heat: var(--org-terracotta);
+  --chart-bar: var(--org-accent);
+  --chart-heat: var(--org-accent);
 
   background-color: var(--color-surface);
+  background-image: radial-gradient(min(60rem, 92vw) 38rem at 0% 100%, #ff9fae 0%, #ffc8d5 32%, #f4edf1 62%, rgb(229 231 246 / 0) 100%);
+  background-repeat: no-repeat;
   color: var(--color-foreground);
-  font-family: var(--font-ecom-sans, ui-sans-serif), var(--font-script, ui-sans-serif), system-ui, sans-serif;
+  font-family: var(--font-ecom, ui-serif), var(--font-script, ui-sans-serif), Rockwell, Georgia, serif;
 }
+[dir='rtl'] .ecom-scope, .ecom-scope[dir='rtl'] { background-position: 0 0; }
 
-.ecom-scope .font-display {
-  font-family: var(--font-display), Georgia, serif;
-  font-variation-settings: 'SOFT' 100, 'WONK' 0;
-}
-/* Headlines are set in a medium serif; button words in the text face. */
-.ecom-scope .font-display.font-black { font-weight: 500; }
-.ecom-scope :is(a, button).font-display.font-bold { font-family: inherit; font-weight: 600; }
-.ecom-italic:lang(en), .ecom-italic:lang(es), .ecom-italic:lang(pt), .ecom-italic:lang(fr), .ecom-italic:lang(de), .ecom-italic:lang(id) { font-family: var(--font-display-italic), var(--font-display), Georgia, serif; font-style: italic; }
+/* One family for everything; titles are larger and closer set, not heavier. */
+.ecom-scope .font-display { font-family: inherit; }
+.ecom-scope .font-display.font-black { font-weight: 500; letter-spacing: -0.025em; }
+.ecom-scope :is(a, button).font-display.font-bold { font-weight: 600; letter-spacing: normal; }
+/* The mark before a title and before the place you are at (_ui Slash). */
+.ecom-slash { margin-inline-end: 0.22em; font-weight: 400; }
 .ecom-scope .ecom-bare:focus { border-color: transparent; box-shadow: none; }
 /* The box around it shows the focus (.ecom-field:focus-within). */
 .ecom-scope .ecom-bare:focus-visible { outline: none !important; box-shadow: none; }
 
 /* Organic utilities */
-.org-sand { background-color: var(--org-sand); }
-.org-sand-hover:hover { background-color: var(--org-sand-deep); }
-.org-peach { background-color: var(--org-peach); }
-.org-sage { background-color: var(--org-sage); }
-.org-sage-text { color: var(--org-sage-deep); }
-.org-brown { color: var(--org-brown); }
+.org-mist { background-color: var(--org-mist); }
+.org-mist-hover:hover { background-color: var(--org-mist-deep); }
+.org-blush { background-color: var(--org-blush); }
+.org-mint { background-color: var(--org-mint); }
+.org-mint-text { color: var(--org-mint-deep); }
+.org-ink-soft { color: var(--org-ink-soft); }
 .org-band { background-color: var(--org-band); color: var(--org-band-text); }
 .org-frame { background-color: var(--org-frame); }
 .org-chrome { background-color: var(--org-chrome); }
 
-.ecom-accent-bg { background-color: var(--org-terracotta-deep) !important; color: #fff; }
-.ecom-accent-bg:hover:not(:disabled) { background-color: var(--org-brown) !important; }
-/* The shared disabled look (onboard/ui disabledBtn): the accent's !important would otherwise keep it burgundy. */
+.ecom-accent-bg { background-color: var(--org-action) !important; color: #fff; }
+.ecom-accent-bg:hover:not(:disabled) { background-color: var(--org-ink-soft) !important; }
+/* The shared disabled look (onboard/ui disabledBtn): the accent's !important would otherwise keep it black. */
 .ecom-accent-bg:disabled { background-color: var(--color-surface-secondary) !important; color: var(--color-foreground-muted); cursor: not-allowed; }
-.ecom-accent-text { color: var(--org-terracotta); }
-.ecom-accent-border { border-color: var(--org-terracotta); }
+.ecom-accent-text { color: var(--org-accent); }
+.ecom-accent-border { border-color: var(--org-accent); }
 
 /* Selection / focus vocabulary */
 /* fallbacks so nothing in ecom is left without a keyboard-focus or field-focus style */
-:where(.ecom-scope) :where(a, button, [role='button'], summary):focus-visible { outline: 2px solid var(--org-terracotta); outline-offset: 2px; }
-:where(.ecom-scope) :where(input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='color']), textarea, select):focus { outline: none; border-color: var(--org-terracotta); box-shadow: var(--focus-halo); }
-:where(.ecom-scope) :where(input[type='checkbox'], input[type='radio']):focus-visible { outline: 2px solid var(--org-terracotta); outline-offset: 2px; }
+:where(.ecom-scope) :where(a, button, [role='button'], summary):focus-visible { outline: 2px solid var(--org-accent); outline-offset: 2px; }
+:where(.ecom-scope) :where(input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='color']), textarea, select):focus { outline: none; border-color: var(--org-accent); box-shadow: var(--focus-halo); }
+:where(.ecom-scope) :where(input[type='checkbox'], input[type='radio']):focus-visible { outline: 2px solid var(--org-accent); outline-offset: 2px; }
 .ecom-sel { background-color: var(--sel-bg) !important; color: var(--sel-fg) !important; }
 .ecom-hover:hover { background-color: var(--hover-bg); }
-.ecom-current { background-color: var(--cur-bg); box-shadow: inset 3px 0 0 var(--cur-bar); color: var(--color-foreground); }
+.ecom-current { background-color: var(--color-surface-elevated); color: var(--color-foreground); }
 .ecom-focus:focus { outline: none; }
-.ecom-focus:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--color-surface-elevated), 0 0 0 4px var(--org-terracotta); }
-.ecom-current.ecom-focus:focus-visible { box-shadow: inset 3px 0 0 var(--cur-bar), 0 0 0 2px var(--color-surface-elevated), 0 0 0 4px var(--org-terracotta); }
+.ecom-focus:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--color-surface-elevated), 0 0 0 4px var(--org-accent); }
 .ecom-field { border-width: 1px; border-color: var(--color-border); transition: border-color .15s, box-shadow .15s; }
-.ecom-field:focus, .ecom-field:focus-within { outline: none; border-color: var(--org-terracotta) !important; box-shadow: var(--focus-halo) !important; }
+.ecom-field:focus, .ecom-field:focus-within { outline: none; border-color: var(--org-accent) !important; box-shadow: var(--focus-halo) !important; }
 .ecom-scroll-x { scrollbar-width: none; }
 .ecom-scroll-x::-webkit-scrollbar { display: none; }
 @media (min-width: 1024px) { .ecom-scroll-y { scrollbar-width: thin; scrollbar-gutter: stable; } }
 
-/* accent-* utility remaps (green → burgundy/wine) */
-.ecom-scope .bg-accent-50 { background-color: var(--org-peach) !important; }
-.ecom-scope .bg-accent-100 { background-color: var(--org-rose-deep) !important; }
+/* accent-* utility remaps (green → ink and orchid) */
+.ecom-scope .bg-accent-50 { background-color: var(--org-blush) !important; }
+.ecom-scope .bg-accent-100 { background-color: var(--org-blush-deep) !important; }
 .ecom-scope .bg-accent-500,
-.ecom-scope .hover\:bg-accent-500:hover { background-color: var(--org-terracotta-deep) !important; }
+.ecom-scope .hover\:bg-accent-500:hover { background-color: var(--org-action) !important; }
 .ecom-scope .bg-accent-600,
 .ecom-scope .hover\:bg-accent-600:hover,
 .ecom-scope .bg-accent-700,
-.ecom-scope .hover\:bg-accent-700:hover { background-color: var(--org-terracotta-deep) !important; }
+.ecom-scope .hover\:bg-accent-700:hover { background-color: var(--org-action) !important; }
 .ecom-scope .bg-accent-900 { background-color: var(--org-band) !important; }
-.ecom-scope .text-accent-300 { color: var(--org-apricot) !important; }
+.ecom-scope .text-accent-300 { color: var(--org-amber) !important; }
 .ecom-scope .text-accent-400,
-.ecom-scope .text-accent-500 { color: var(--org-terracotta) !important; }
+.ecom-scope .text-accent-500 { color: var(--org-accent) !important; }
 .ecom-scope .text-accent-600,
 .ecom-scope .text-accent-700,
-.ecom-scope .group:hover .group-hover\:text-accent-600 { color: var(--org-brown) !important; }
+.ecom-scope .group:hover .group-hover\:text-accent-600 { color: var(--org-ink-soft) !important; }
 .ecom-scope .border-accent-200,
-.ecom-scope .border-accent-300 { border-color: var(--org-apricot) !important; }
+.ecom-scope .border-accent-300 { border-color: var(--org-amber) !important; }
 .ecom-scope .border-accent-400,
 .ecom-scope .border-accent-500,
 .ecom-scope .border-accent-600,
 .ecom-scope .border-accent-700,
-.ecom-scope .border-accent-800 { border-color: var(--org-terracotta) !important; }
+.ecom-scope .border-accent-800 { border-color: var(--org-accent) !important; }
 .ecom-scope .ring-accent-500,
-.ecom-scope .focus\:ring-accent-500:focus { --tw-ring-color: var(--org-terracotta) !important; }
+.ecom-scope .focus\:ring-accent-500:focus { --tw-ring-color: var(--org-accent) !important; }
 .ecom-scope .hover\:border-accent-300:hover,
 .ecom-scope .hover\:border-accent-400:hover,
-.ecom-scope .hover\:border-accent-500:hover { border-color: var(--org-terracotta) !important; }
+.ecom-scope .hover\:border-accent-500:hover { border-color: var(--org-accent) !important; }
 .ecom-scope .focus\:border-accent-400:focus,
 .ecom-scope .focus\:border-accent-500:focus,
-.ecom-scope .focus\:border-accent-600:focus { border-color: var(--org-terracotta) !important; }
+.ecom-scope .focus\:border-accent-600:focus { border-color: var(--org-accent) !important; }
 .ecom-scope .accent-accent-500,
 .ecom-scope .accent-accent-600,
-.ecom-scope .accent-accent-700 { accent-color: var(--org-terracotta-deep) !important; }
-.ecom-scope input[type='checkbox'], .ecom-scope input[type='radio'] { accent-color: var(--org-terracotta-deep); }
-/* globals.css darkens text on accent fills for the green theme; burgundy needs white */
+.ecom-scope .accent-accent-700 { accent-color: var(--org-action) !important; }
+.ecom-scope input[type='checkbox'], .ecom-scope input[type='radio'] { accent-color: var(--org-action); }
+/* globals.css darkens text on accent fills for the green theme; ink needs white */
 .ecom-scope .bg-accent-500.text-white,
 .ecom-scope .bg-accent-600.text-white,
 .ecom-scope .bg-primary-500.text-white,
 .ecom-scope .bg-primary-600.text-white { color: #fff !important; }
-.ecom-scope .shadow-accent-600 { --tw-shadow-color: var(--org-terracotta-deep) !important; }
+.ecom-scope .shadow-accent-600 { --tw-shadow-color: var(--org-action) !important; }
 .ecom-scope .from-accent-500,
 .ecom-scope .from-accent-600,
 .ecom-scope .from-primary-500 {
-  --tw-gradient-from: var(--org-terracotta) var(--tw-gradient-from-position) !important;
-  --tw-gradient-to: rgb(115 23 42 / 0) var(--tw-gradient-to-position) !important;
+  --tw-gradient-from: var(--org-accent) var(--tw-gradient-from-position) !important;
+  --tw-gradient-to: rgb(150 42 139 / 0) var(--tw-gradient-to-position) !important;
   --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
 }
-.ecom-scope .to-accent-500 { --tw-gradient-to: var(--org-terracotta-deep) var(--tw-gradient-to-position) !important; }
-.ecom-scope .to-primary-600 { --tw-gradient-to: var(--org-brown) var(--tw-gradient-to-position) !important; }
+.ecom-scope .to-accent-500 { --tw-gradient-to: var(--org-action) var(--tw-gradient-to-position) !important; }
+.ecom-scope .to-primary-600 { --tw-gradient-to: var(--org-ink-soft) var(--tw-gradient-to-position) !important; }
 
 /* Shape language: pill buttons, rounded inputs */
 .ecom-scope button:not(.org-square):not([class*='rounded']) { border-radius: 9999px; }
@@ -203,17 +194,17 @@ html:has(.ecom-scope) body {
 /* Selects and calendars (portalled into .ecom-scope): rounded organic popovers. */
 .ecom-scope button[role='combobox'] { border-radius: 0.75rem; background-color: var(--color-surface-elevated); }
 .ecom-scope button[role='combobox'][aria-expanded='true'],
-.ecom-scope button[role='combobox']:focus-visible { outline: none; border-color: var(--org-terracotta) !important; box-shadow: var(--focus-halo) !important; }
+.ecom-scope button[role='combobox']:focus-visible { outline: none; border-color: var(--org-accent) !important; box-shadow: var(--focus-halo) !important; }
 .ecom-scope [data-adminselect-dropdown] [role='option'] { color: var(--color-foreground) !important; background-color: transparent !important; }
 .ecom-scope [data-adminselect-dropdown] [role='option'][data-highlighted] { background-color: var(--hover-bg) !important; }
 .ecom-scope [data-adminselect-dropdown] [role='option'][aria-selected='true'] { font-weight: 600; }
-.ecom-scope [data-adminselect-dropdown] [role='option'][aria-selected='true'] svg { color: var(--org-terracotta-deep) !important; }
+.ecom-scope [data-adminselect-dropdown] [role='option'][aria-selected='true'] svg { color: var(--org-action) !important; }
 .ecom-scope [data-adminselect-dropdown],
 .ecom-scope [data-datepicker-popup] {
   border-radius: 1rem;
-  border-color: var(--org-sand-deep);
-  background-color: var(--color-surface-elevated);
-  box-shadow: 0 16px 40px -16px rgba(42, 16, 22, 0.28);
+  border-color: transparent;
+  background-color: var(--org-frame);
+  box-shadow: 0 18px 44px -18px rgb(28 28 32 / 0.3);
 }
 .ecom-scope [data-adminselect-dropdown] ul { padding: 0.25rem; }
 .ecom-scope [data-adminselect-dropdown] button { border-radius: 0.625rem; }
@@ -222,32 +213,24 @@ html:has(.ecom-scope) body {
 .ecom-scope [data-datepicker-popup] button:hover:not(:disabled):not([data-selected]) { background-color: var(--hover-bg) !important; }
 .ecom-scope [data-datepicker-popup] button[data-selected],
 .ecom-scope [data-datepicker-popup] .bg-accent-500 { background-color: var(--sel-bg) !important; color: var(--sel-fg) !important; }
-.ecom-scope [data-datepicker-popup] button[data-today]:not([data-selected]) { border-color: var(--org-terracotta) !important; color: var(--org-terracotta-deep) !important; background-color: transparent !important; }
-.ecom-scope [data-datepicker-popup] button:focus-visible { outline: 2px solid var(--org-terracotta); outline-offset: 2px; }
-.ecom-scope [data-datepicker-trigger][aria-expanded='true'] { border-color: var(--org-terracotta) !important; box-shadow: var(--focus-halo) !important; }
+.ecom-scope [data-datepicker-popup] button[data-today]:not([data-selected]) { border-color: var(--org-accent) !important; color: var(--org-action) !important; background-color: transparent !important; }
+.ecom-scope [data-datepicker-popup] button:focus-visible { outline: 2px solid var(--org-accent); outline-offset: 2px; }
+.ecom-scope [data-datepicker-trigger][aria-expanded='true'] { border-color: var(--org-accent) !important; box-shadow: var(--focus-halo) !important; }
 
 /* ── Motion: one vocabulary for the whole host. Everything stops under prefers-reduced-motion. ──
-   .ecom-zari       the antique-gold thread: a hairline with a slow shimmer (section dividers, card tops)
    .ecom-float      a product sample drifting a few pixels (no shapes in the background)
    .ecom-marquee    a track that scrolls forever (put the content in twice; pauses on hover)
    .ecom-shimmer    loading placeholders
    .ecom-live-dot   a soft pulse for "live" / "running" markers
-   .ecom-lift       cards that rise a little under the pointer
-   .ecom-sheen      a light sweep across a burgundy button on hover */
-.org-burgundy-bg { background-color: var(--org-burgundy); color: #fff; }
-.org-burgundy-text { color: var(--org-burgundy); }
-.org-rose { background-color: var(--org-rose); }
-.org-gold-soft { background-color: var(--org-gold-soft); }
-.org-gold-text { color: var(--org-gold-deep); }
-.org-band-burgundy { background: radial-gradient(120% 140% at 0% 0%, #4a1424 0%, var(--org-band) 55%, #1d0a0f 100%); color: var(--org-band-text); }
+   .ecom-lift       cards that rise a little under the pointer */
+.org-accent-bg { background-color: var(--org-accent); color: #fff; }
+.org-accent-text { color: var(--org-accent); }
+.org-blush { background-color: var(--org-blush); }
+.org-amber-soft { background-color: var(--org-amber-soft); }
+.org-amber-text { color: var(--org-amber-deep); }
+/* A dark band with the page's glow in its corner. */
+.org-band-glow { background: radial-gradient(46rem 24rem at 0% 110%, rgb(255 138 156 / 0.55) 0%, rgb(150 42 139 / 0.28) 42%, rgb(28 28 32 / 0) 100%), var(--org-band); color: var(--org-band-text); }
 
-@keyframes ecom-zari { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-.ecom-zari {
-  height: 1px;
-  background: linear-gradient(90deg, transparent 0%, var(--org-gold) 20%, #f4dfa6 50%, var(--org-gold) 80%, transparent 100%);
-  background-size: 200% 100%;
-  animation: ecom-zari 6s linear infinite;
-}
 @keyframes ecom-float { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -10px, 0); } }
 .ecom-float { animation: ecom-float 7s ease-in-out infinite; }
 .ecom-float-slow { animation: ecom-float 11s ease-in-out infinite; }
@@ -256,26 +239,17 @@ html:has(.ecom-scope) body {
 .ecom-marquee:hover { animation-play-state: paused; }
 @keyframes ecom-shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
 .ecom-shimmer {
-  background: linear-gradient(90deg, var(--org-sand) 0%, var(--org-frame) 50%, var(--org-sand) 100%);
+  background: linear-gradient(90deg, var(--org-mist) 0%, var(--org-frame) 50%, var(--org-mist) 100%);
   background-size: 200% 100%;
   animation: ecom-shimmer 1.6s ease-in-out infinite;
 }
-@keyframes ecom-live { 0% { box-shadow: 0 0 0 0 rgb(115 23 42 / 0.45); } 70% { box-shadow: 0 0 0 8px rgb(115 23 42 / 0); } 100% { box-shadow: 0 0 0 0 rgb(115 23 42 / 0); } }
-.ecom-live-dot { display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 9999px; background-color: var(--org-burgundy); animation: ecom-live 2s ease-out infinite; }
-.ecom-lift { transition: transform .25s cubic-bezier(.2, .7, .2, 1), box-shadow .25s cubic-bezier(.2, .7, .2, 1); }
-.ecom-lift:hover { transform: translateY(-3px); box-shadow: 0 18px 40px -22px rgba(42, 16, 22, 0.35); }
-.ecom-sheen { position: relative; overflow: hidden; isolation: isolate; }
-.ecom-sheen::after {
-  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.22) 50%, transparent 65%);
-  transform: translateX(-120%); transition: transform .7s cubic-bezier(.2, .7, .2, 1);
-}
-.ecom-sheen:hover::after { transform: translateX(120%); }
-
+@keyframes ecom-live { 0% { box-shadow: 0 0 0 0 rgb(150 42 139 / 0.45); } 70% { box-shadow: 0 0 0 8px rgb(150 42 139 / 0); } 100% { box-shadow: 0 0 0 0 rgb(150 42 139 / 0); } }
+.ecom-live-dot { display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 9999px; background-color: var(--org-accent); animation: ecom-live 2s ease-out infinite; }
+.ecom-lift { transition: transform .25s cubic-bezier(.2, .7, .2, 1), background-color .25s; }
+.ecom-lift:hover { transform: translateY(-3px); background-color: var(--org-frame); }
 @media (prefers-reduced-motion: reduce) {
-  .ecom-zari, .ecom-float, .ecom-float-slow, .ecom-marquee, .ecom-shimmer, .ecom-live-dot { animation: none; }
+  .ecom-float, .ecom-float-slow, .ecom-marquee, .ecom-shimmer, .ecom-live-dot { animation: none; }
   .ecom-lift, .ecom-lift:hover { transition: none; transform: none; }
-  .ecom-sheen::after { display: none; }
 }
 
 /* Visitors outside India (VisitorMark sets this from the browser clock after mount): India-only tool entries leave the

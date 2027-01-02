@@ -4,18 +4,18 @@ import { useRef, type ComponentType, type KeyboardEvent, type ReactNode } from '
 import { Check } from 'lucide-react'
 import { arrowStep } from '@/lib/shared/reading-direction'
 
-// One selection vocabulary for the ecom portal (tokens in ecom.css): selected = ink, hover = sand, focus-visible = terracotta ring.
+// One selection vocabulary for the ecom portal (tokens in ecom.css): selected = ink, hover = mist, focus-visible = orchid ring.
 
 export const focusRing = 'ecom-focus'
 export const fieldCls = 'ecom-field border-border-default'
 export const currentRowCls = 'ecom-current'
 export const choiceCardCls = (on: boolean, radius = 'rounded-2xl') =>
-  `org-square relative ${radius} border text-start transition-colors ${focusRing} ${on ? 'border-[var(--sel-bg)] shadow-[0_0_0_1px_var(--sel-bg)]' : 'border-border-default hover:border-foreground-muted'}`
+  `org-square relative ${radius} border text-start transition-colors ${focusRing} ${on ? 'border-[var(--sel-bg)] bg-[var(--org-frame)] shadow-[0_0_0_1px_var(--sel-bg)]' : 'border-transparent bg-surface-elevated hover:bg-[var(--org-frame)]'}`
 
 export function SelectedMark({ className = '' }: { className?: string }) {
   return (
-    <span aria-hidden className={`pointer-events-none flex h-5 w-5 items-center justify-center rounded-full ecom-sel ${className}`}>
-      <Check className="h-3 w-3" strokeWidth={3} />
+    <span aria-hidden className={`pointer-events-none flex h-6 w-6 items-center justify-center rounded-full org-accent-bg ${className}`}>
+      <Check className="h-3.5 w-3.5" strokeWidth={3} />
     </span>
   )
 }
@@ -60,7 +60,7 @@ function useRoving<T extends string>(options: Choice<T>[], onPick: (v: T) => voi
   return { refs, onKeyDown }
 }
 
-/** Page-level tabs: sand track, ink active pill; scrolls sideways on narrow screens instead of wrapping. For options that
+/** Page-level tabs: mist track, ink active pill; scrolls sideways on narrow screens instead of wrapping. For options that
  *  don't fit a phone, `wrap`: 'fill' shares the width and wraps long labels (two or three options), 'rows' flows onto
  *  more rows (many options). */
 export function Segmented<T extends string>({ options, value, onChange, ariaLabel, size = 'md', wrap, className = '' }: {
@@ -79,7 +79,7 @@ export function Segmented<T extends string>({ options, value, onChange, ariaLabe
   const track = wrap === 'fill' ? 'max-sm:flex max-sm:w-full' : wrap === 'rows' ? 'max-sm:flex-wrap max-sm:rounded-3xl' : ''
   return (
     <div role="tablist" aria-label={ariaLabel}
-      className={`ecom-scroll-x inline-flex max-w-full snap-x gap-0.5 overflow-x-auto rounded-full org-sand p-1 max-md:p-[3px] ${track} ${className}`}>
+      className={`ecom-scroll-x inline-flex max-w-full snap-x gap-0.5 overflow-x-auto rounded-full org-mist p-1 max-md:p-[3px] ${track} ${className}`}>
       {options.map((o, i) => {
         const on = o.value === value
         const Icon = o.icon
@@ -87,7 +87,7 @@ export function Segmented<T extends string>({ options, value, onChange, ariaLabe
           <button key={o.value} ref={el => { refs.current[i] = el }} type="button" role="tab" aria-selected={on}
             tabIndex={on ? 0 : -1} disabled={o.disabled} title={o.title}
             onClick={() => onChange(o.value)} onKeyDown={e => onKeyDown(e, i)}
-            className={`inline-flex shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-full font-semibold transition-colors disabled:opacity-40 ${pad} ${fit} ${focusRing} ${on ? 'ecom-sel shadow-sm' : 'text-foreground-secondary hover:bg-[var(--org-sand-deep)] hover:text-foreground'}`}>
+            className={`inline-flex shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-full font-semibold transition-colors disabled:opacity-40 ${pad} ${fit} ${focusRing} ${on ? 'ecom-sel' : 'text-foreground-secondary hover:bg-[var(--org-mist-deep)] hover:text-foreground'}`}>
             {Icon && <Icon className="h-4 w-4" />}
             {o.label}
             {o.count != null && <span className={`text-xs font-medium tabular-nums ${on ? 'opacity-70' : 'text-foreground-muted'}`}>{o.count}</span>}
@@ -98,7 +98,7 @@ export function Segmented<T extends string>({ options, value, onChange, ariaLabe
   )
 }
 
-/** Toggle chips (single or multi): ink + ✓ when on, outline + sand hover when off. */
+/** Toggle chips (single or multi): ink + ✓ when on, pale + mist hover when off. */
 export function ChoiceChips<T extends string>(props: { options: Choice<T>[]; ariaLabel?: string; size?: 'sm' | 'md'; className?: string } & Selection<T>) {
   const { options, ariaLabel, size = 'sm', className = '' } = props
   const pad = size === 'sm' ? 'px-3 py-1.5 text-xs max-md:min-h-control' : 'px-4 py-2 max-md:py-1.5 text-sm max-md:min-h-control'

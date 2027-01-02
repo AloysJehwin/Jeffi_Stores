@@ -4,7 +4,6 @@ import { useTranslations } from 'next-intl'
 import { motion } from 'motion/react'
 import clsx from 'clsx'
 import { Users, PenLine, Send, BarChart3, Mail, MessageCircle } from 'lucide-react'
-import { Zari } from '@controller/app/(ecom)/ecom/_ui/motion'
 import { useSampleDate, rs, type DemoStep } from './kit'
 import { Avatar, CARD, EASE, Chip, Film, Mini, Num, Press, Rise, Typed, useFilm } from './motion-b'
 
@@ -54,7 +53,7 @@ export default function CampaignsDemo() {
               <motion.span
                 key={i}
                 className="h-2 rounded-full"
-                style={{ background: i % 7 === 6 ? 'var(--org-gold)' : 'var(--org-burgundy)' }}
+                style={{ background: i % 7 === 6 ? 'var(--org-amber)' : 'var(--org-accent)' }}
                 initial={film.still ? false : { opacity: 0.15 }}
                 animate={{ opacity: b >= 4 ? 1 : 0.15 }}
                 transition={{ duration: 0.3, delay: b >= 4 ? i * 0.015 : 0 }}
@@ -67,12 +66,11 @@ export default function CampaignsDemo() {
 
       {film.step === 'compose' && (
         <div className={clsx(CARD, 'space-y-1.5')}>
-          <Zari />
           <p className="text-[11px] text-foreground-muted">{t('apps.demos.campaigns.subject')}</p>
           <p className="break-words text-sm font-bold"><Typed text={t('apps.demos.campaigns.subjectLine', { tag: b >= 4 ? 'Ananya' : '{{first_name}}' })} on={b >= 1} /></p>
           <p className="text-[11px] text-foreground-muted">{t('apps.demos.campaigns.preview')}</p>
           <p className="break-words text-sm text-foreground-secondary"><Typed text={t('apps.demos.campaigns.previewText', { code: 'FESTIVE15', date: until })} on={b >= 2} /></p>
-          <Rise show={b >= 3} className="rounded-2xl p-3 text-sm org-rose">{t('apps.demos.campaigns.body', { name: 'Ananya', code: 'FESTIVE15', date: until })}</Rise>
+          <Rise show={b >= 3} className="rounded-2xl p-3 text-sm org-blush">{t('apps.demos.campaigns.body', { name: 'Ananya', code: 'FESTIVE15', date: until })}</Rise>
         </div>
       )}
 
@@ -80,13 +78,13 @@ export default function CampaignsDemo() {
         <>
           <h3 className="break-words font-display text-lg font-black">{t('apps.demos.campaigns.sendTo', { count: 412 })}</h3>
           <div aria-hidden className="relative h-44 shrink-0">
-            <span className="absolute left-1/2 top-1/2 grid h-14 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full org-burgundy-bg"><Send className="h-6 w-6" /></span>
+            <span className="absolute left-1/2 top-1/2 grid h-14 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full org-accent-bg"><Send className="h-6 w-6" /></span>
             {FAN.map((p, i) => {
               const Icon = i % 2 ? MessageCircle : Mail
               return (
                 <motion.span
                   key={`m-${p.name}`}
-                  className="absolute grid h-7 w-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full org-gold-soft"
+                  className="absolute grid h-7 w-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full org-amber-soft"
                   initial={film.still ? false : { left: '50%', top: '50%', opacity: 0 }}
                   animate={b >= 2 ? { left: `${50 + (p.x - 50) * 0.6}%`, top: `${50 + (p.y - 50) * 0.6}%`, opacity: 1 } : { left: '50%', top: '50%', opacity: 0 }}
                   transition={{ duration: 0.7, delay: i * 0.08, ease: EASE }}

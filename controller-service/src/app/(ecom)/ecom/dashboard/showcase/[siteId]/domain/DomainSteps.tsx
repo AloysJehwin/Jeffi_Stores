@@ -36,7 +36,7 @@ export default function DomainSteps({ published, connected, live }: { published:
           <motion.span
             aria-hidden
             className={`relative z-10 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 font-display text-sm font-black ${s.done ? 'ecom-accent-bg border-transparent text-white' : 'bg-surface-elevated text-foreground-secondary border-border-default'}`}
-            style={i === current ? { borderColor: 'var(--org-burgundy)' } : undefined}
+            style={i === current ? { borderColor: 'var(--org-accent)' } : undefined}
             initial={reduce ? false : { scale: 0.6, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ duration: 0.4, delay: reduce ? 0 : i * 0.35, ease: EASE }}

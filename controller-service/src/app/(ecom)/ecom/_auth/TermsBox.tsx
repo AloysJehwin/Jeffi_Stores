@@ -8,7 +8,7 @@ import { FieldError } from './parts'
 const link = (href: string) =>
   function PolicyLink(chunks: ReactNode) {
     return (
-      <a href={href} target="_blank" rel="noopener noreferrer" className="org-burgundy-text font-medium underline">
+      <a href={href} target="_blank" rel="noopener noreferrer" className="org-accent-text font-medium underline">
         {chunks}
       </a>
     )
@@ -44,7 +44,7 @@ export function NewAccount({ email, ...box }: BoxProps & { email: string }) {
   const t = useTranslations('controller.ecom')
   return (
     <div className="space-y-3">
-      <p role="status" className="break-words rounded-xl org-sand px-4 py-3 text-sm text-foreground">
+      <p role="status" className="break-words rounded-xl org-mist px-4 py-3 text-sm text-foreground">
         {t.rich('auth.noAccountYet', { email, b: chunks => <span className="font-medium">{chunks}</span> })}
       </p>
       <TermsBox {...box} />

@@ -33,7 +33,7 @@ export function ConsoleHeaderLoading({ eyebrow, title, description, actions }: {
           {eyebrow && (
             <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1 break-words text-sm text-foreground-muted">
               <span>{t('console.nav.overview')}</span>
-              <span aria-hidden className="org-gold-text">/</span>
+              <span aria-hidden className="org-amber-text">/</span>
               <span>{eyebrow}</span>
             </div>
           )}
@@ -42,7 +42,6 @@ export function ConsoleHeaderLoading({ eyebrow, title, description, actions }: {
         </div>
         {actions && <div className="flex max-w-full flex-wrap items-center gap-2 flex-shrink-0">{actions}</div>}
       </div>
-      <span aria-hidden className="ecom-zari mt-4 block w-28" />
     </div>
   )
 }
@@ -115,7 +114,7 @@ export function SandTableLoading({ columns, rows = 5, minWidth = 'min-w-[640px]'
     <CardRowsLoading rows={rows} className={edge} />
     <div className={`${edge} overflow-x-auto max-sm:hidden`} aria-busy="true">
       <table className={`w-full text-sm ${minWidth}`}>
-        <thead className="org-sand text-foreground-secondary">
+        <thead className="org-mist text-foreground-secondary">
           <tr>{columns.map((h, i) => <th key={h || i} className="px-6 py-2 text-start text-xs font-semibold">{h}</th>)}</tr>
         </thead>
         <tbody className="divide-y divide-border-default">
@@ -135,12 +134,12 @@ export function SandTableLoading({ columns, rows = 5, minWidth = 'min-w-[640px]'
   )
 }
 
-/** The finance tables (bordered card, uppercase headings). */
+/** The finance tables (bordered card, headings). */
 export function FinanceTableLoading({ columns, rows = 8, minWidth = 'min-w-[700px]' }: { columns: string[]; rows?: number; minWidth?: string }) {
   return (
     <>
-    <CardRowsLoading rows={rows} className="overflow-hidden rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated" />
-    <div className="rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated overflow-x-auto max-sm:hidden">
+    <CardRowsLoading rows={rows} className="overflow-hidden rounded-2xl max-md:rounded-xl bg-surface-elevated" />
+    <div className="rounded-2xl max-md:rounded-xl bg-surface-elevated overflow-x-auto max-sm:hidden">
       <table className={`w-full text-sm ${minWidth}`}>
         <thead>
           <tr className="bg-surface-secondary text-start">
@@ -169,7 +168,7 @@ export function TilesLoading({ labels, cols = 'grid-cols-2 xl:grid-cols-4' }: { 
   return (
     <div className={`grid gap-4 ${cols}`}>
       {labels.map(l => (
-        <div key={l} className="rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
+        <div key={l} className="rounded-2xl max-md:rounded-xl bg-surface-elevated p-4 sm:p-5">
           <div className="text-xs text-foreground-muted mb-2">{l}</div>
           <Sk className="h-7 w-28 max-w-full sm:h-8" />
         </div>
@@ -181,11 +180,11 @@ export function TilesLoading({ labels, cols = 'grid-cols-2 xl:grid-cols-4' }: { 
 /** The Segmented control with its real options; the default one is on. */
 export function SegmentedLoading({ labels, active = 0, icons }: { labels: string[]; active?: number; icons?: ComponentType<{ className?: string }>[] }) {
   return (
-    <div className="inline-flex max-w-full gap-0.5 overflow-hidden rounded-full org-sand p-1">
+    <div className="inline-flex max-w-full gap-0.5 overflow-hidden rounded-full org-mist p-1">
       {labels.map((l, i) => {
         const Icon = icons?.[i]
         return (
-          <span key={l} className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-semibold ${i === active ? 'ecom-sel shadow-sm' : 'text-foreground-secondary'}`}>
+          <span key={l} className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-semibold ${i === active ? 'ecom-sel' : 'text-foreground-secondary'}`}>
             {Icon && <Icon className="h-4 w-4" />}
             {l}
           </span>

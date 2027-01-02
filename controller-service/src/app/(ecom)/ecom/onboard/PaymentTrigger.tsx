@@ -8,7 +8,6 @@ import { useToast } from '@/contexts/ToastContext'
 import { trackSubscriptionCheckout, type PlanInfo } from '@controller/lib/client/ecom-analytics'
 import PageHeader from '../dashboard/_components/PageHeader'
 import { Card } from '../dashboard/_components/Card'
-import { Zari } from '../_ui/motion'
 import { Badge, primaryBtn } from './ui'
 import { PaymentSections, cardDisplayConfig, otherDisplayConfig, upiAutopayDisplayConfig, type PaymentChoice } from '@/components/payments'
 import { fmtWhole } from '../dashboard/_components/finance'
@@ -98,8 +97,8 @@ export default function PaymentTrigger({
         email: ownerEmail,
         name: ownerName ?? ownerEmail,
       },
-      // Razorpay takes a literal: this is --org-burgundy.
-      theme: { color: '#73172a' },
+      // Razorpay takes a literal: this is --org-accent.
+      theme: { color: '#1c1c20' },
       // UPI section = Razorpay UPI Autopay only; Other = everything but UPI.
       ...(abroad ? { config: cardDisplayConfig() } : upiAutopay && { config: method === 'upi' ? upiAutopayDisplayConfig() : otherDisplayConfig() }),
       callback_url: `${window.location.origin}/onboard/success?tenant=${slug}`,
@@ -129,9 +128,8 @@ export default function PaymentTrigger({
 
   return (
     <>
-      <PageHeader eyebrow={t('onboard.page.eyebrow')} title={t('onboard.payment.title')} actions={<Badge tone="sage">{t('onboard.page.approved')}</Badge>} />
+      <PageHeader eyebrow={t('onboard.page.eyebrow')} title={t('onboard.payment.title')} actions={<Badge tone="mint">{t('onboard.page.approved')}</Badge>} />
       <Card className="relative">
-        <Zari className="absolute inset-x-6 top-0" />
         <p className="text-sm text-foreground-secondary break-words">
           {abroad ? t.rich('onboard.intl.payment.body', bodyValues) : t.rich('onboard.payment.body', bodyValues)}
         </p>
@@ -139,7 +137,7 @@ export default function PaymentTrigger({
         <AddonBacksNote backs={addonBacks} afterFirst={!!firstPayment} className="mt-1 text-foreground-secondary" />
         {savedLook && (
           <p className="mt-3 flex items-start gap-2 text-sm text-foreground-secondary">
-            <Sparkles className="mt-0.5 h-4 w-4 shrink-0 org-brown" aria-hidden />
+            <Sparkles className="mt-0.5 h-4 w-4 shrink-0 org-ink-soft" aria-hidden />
             <span className="min-w-0 break-words">{t(savedPaid ? 'onboard.payment.designPaid' : 'onboard.payment.design', { style: savedLook })}</span>
           </p>
         )}

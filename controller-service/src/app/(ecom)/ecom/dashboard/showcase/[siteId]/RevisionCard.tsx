@@ -11,7 +11,7 @@ import { Card } from '../../_components/Card'
 import Truncate from '../Truncate'
 
 const btn = 'inline-flex max-w-full items-center justify-center gap-1.5 rounded-full border px-5 py-2 max-md:py-1.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 max-md:min-h-control'
-const primary = `${btn} border-transparent ecom-accent-bg ecom-sheen text-white`
+const primary = `${btn} border-transparent ecom-accent-bg text-white`
 const secondary = `${btn} border-border-default text-foreground hover:bg-surface-secondary`
 
 /** How often a version being made is looked at again. */
@@ -78,9 +78,9 @@ export default function RevisionCard({ siteId, tenantSlug, initial }: { siteId: 
   const spin = (a: 'publish' | 'discard') => (busy === a ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : null)
 
   return (
-    <Card title={t('heading')} zari={rev.status === 'ready'}>
+    <Card title={t('heading')}>
       <div className="flex flex-wrap items-start gap-4">
-        <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full org-gold-soft ecom-accent-text">
+        <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full org-amber-soft ecom-accent-text">
           {building ? <Loader2 className="h-5 w-5 animate-spin" /> : <Sparkles className="h-5 w-5" />}
         </span>
         <div className="min-w-[min(100%,16rem)] flex-1 space-y-1">

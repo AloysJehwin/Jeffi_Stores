@@ -93,7 +93,7 @@ export default function GetStarted({ steps }: { steps: Step[] }) {
   const next = steps.findIndex(s => !s.done)
   const done = steps.filter(s => s.done).length
   return (
-    <Card zari title={t('overview.getStarted')} action={<span className="text-xs font-medium tabular-nums text-foreground-muted">{t('overview.progress', { done, total: steps.length })}</span>}>
+    <Card title={t('overview.getStarted')} action={<span className="text-xs font-medium tabular-nums text-foreground-muted">{t('overview.progress', { done, total: steps.length })}</span>}>
       <div className="flex flex-col gap-6 max-md:gap-4 sm:flex-row sm:items-start">
         <div className="shrink-0 self-center sm:self-start">
           <ProgressRing done={done} total={steps.length} label={t('overview.getStarted')} size={88} />
@@ -102,7 +102,7 @@ export default function GetStarted({ steps }: { steps: Step[] }) {
           {steps.map((s, i) => (
             <StaggerItem as="li" key={s.title} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 sm:flex-nowrap">
               {s.done ? (
-                <CheckCircle2 className="h-5 w-5 shrink-0 org-sage-text" aria-hidden />
+                <CheckCircle2 className="h-5 w-5 shrink-0 org-mint-text" aria-hidden />
               ) : (
                 <span
                   aria-hidden
@@ -126,7 +126,7 @@ export default function GetStarted({ steps }: { steps: Step[] }) {
                   <Link
                     href={s.href}
                     title={s.cta}
-                    className={`max-w-full max-md:min-h-control ${i === next ? `${primaryBtn} ecom-sheen` : 'ecom-accent-text inline-flex items-center text-sm font-semibold hover:underline'}`}
+                    className={`max-w-full max-md:min-h-control ${i === next ? `${primaryBtn}` : 'ecom-accent-text inline-flex items-center text-sm font-semibold hover:underline'}`}
                   >
                     <span className="min-w-0 truncate">{s.cta}</span>
                   </Link>

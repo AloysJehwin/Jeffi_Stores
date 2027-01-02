@@ -53,8 +53,8 @@ function Stat({ label, done, total, delay, shown, sub }: { label: string; done: 
             <>
               <CountUp value={shown ? done : 0} />
               {total > 0 && <span className="text-base text-foreground-muted"> / {total}</span>}
-              <span aria-hidden className="mt-2 block h-1.5 overflow-hidden rounded-full org-sand">
-                <motion.span className="block h-full rounded-full bg-[var(--org-burgundy)]" initial={reduce ? false : { width: '0%' }}
+              <span aria-hidden className="mt-2 block h-1.5 overflow-hidden rounded-full org-mist">
+                <motion.span className="block h-full rounded-full bg-[var(--org-accent)]" initial={reduce ? false : { width: '0%' }}
                   animate={{ width: `${total ? Math.round((done / total) * 100) : 0}%` }} transition={{ duration: 0.8, delay: 0.2, ease: EASE }} />
               </span>
             </>

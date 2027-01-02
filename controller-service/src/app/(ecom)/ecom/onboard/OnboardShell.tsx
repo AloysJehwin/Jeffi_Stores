@@ -20,11 +20,10 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import ConsoleFrame, { ConsoleBrand, ConsoleOwner } from '../dashboard/_components/ConsoleFrame'
-import { Zari } from '../_ui/motion'
 import { EASE, PopCheck, useStartAtTop } from './fx'
 import type { RailStep, StepIconKey } from './steps'
 
-const FILL = { backgroundImage: 'linear-gradient(180deg, var(--org-burgundy), var(--org-gold))' }
+const FILL = { backgroundImage: 'linear-gradient(180deg, var(--org-accent), var(--org-amber))' }
 
 const ICONS: Record<StepIconKey, LucideIcon> = {
   plan: ClipboardList,
@@ -84,9 +83,8 @@ export default function OnboardShell({
       {drawer && <ConsoleBrand />}
 
       {/* Sits where the dashboard's store switcher does. */}
-      <div className="relative mb-6 flex items-center gap-3 overflow-hidden rounded-xl border border-border-default bg-surface-elevated px-3 py-2.5">
-        <Zari className="absolute inset-x-0 top-0" />
-        <span className="inline-flex shrink-0 items-center justify-center w-7 h-7 rounded-lg org-peach org-brown">
+      <div className="relative mb-6 flex items-center gap-3 overflow-hidden rounded-xl bg-surface-elevated px-3 py-2.5">
+        <span className="inline-flex shrink-0 items-center justify-center w-7 h-7 rounded-lg org-blush org-ink-soft">
           <Rocket className="w-3.5 h-3.5" />
         </span>
         <span className="flex-1 min-w-0">
@@ -100,7 +98,7 @@ export default function OnboardShell({
         <div className="relative">
           {/* The thread behind the dots fills as steps are finished; it runs from the first dot's middle to the last's. */}
           {total > 1 && (
-            <span aria-hidden className="pointer-events-none absolute bottom-5 start-[25px] top-5 w-0.5 rounded-full bg-[var(--org-sand-deep)]">
+            <span aria-hidden className="pointer-events-none absolute bottom-5 start-[25px] top-5 w-0.5 rounded-full bg-[var(--org-mist-deep)]">
               <motion.span className="absolute inset-0 origin-top rounded-full" style={FILL} initial={{ scaleY: 0 }} animate={{ scaleY: at / (total - 1) }} transition={grow} />
             </span>
           )}
@@ -122,13 +120,13 @@ export default function OnboardShell({
                 <>
                   <span className="relative flex h-7 w-7 shrink-0 items-center justify-center">
                     {s.busy ? (
-                      <span className="flex h-7 w-7 items-center justify-center rounded-full border border-[var(--org-gold)] bg-surface-elevated org-burgundy-text">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-elevated org-accent-text">
                         <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
                       </span>
                     ) : done ? (
-                      <PopCheck className="h-7 w-7 org-burgundy-bg" iconClassName="h-3.5 w-3.5" delay={i * 0.05} />
+                      <PopCheck className="h-7 w-7 org-accent-bg" iconClassName="h-3.5 w-3.5" delay={i * 0.05} />
                     ) : (
-                      <span className={`flex h-7 w-7 items-center justify-center rounded-full border ${active ? 'border-[var(--org-burgundy)] bg-surface-elevated org-burgundy-text' : 'border-[var(--org-sand-deep)] bg-surface'}`}>
+                      <span className={`flex h-7 w-7 items-center justify-center rounded-full border ${active ? 'border-[var(--org-accent)] bg-surface-elevated org-accent-text' : 'border-[var(--org-mist-deep)] bg-surface'}`}>
                         <Icon className="h-3.5 w-3.5" />
                       </span>
                     )}
@@ -180,10 +178,10 @@ export default function OnboardShell({
         </span>
       }
       topBarExtra={
-        <div aria-hidden className="absolute inset-x-0 bottom-0 h-[3px] bg-[var(--org-sand-deep)]">
+        <div aria-hidden className="absolute inset-x-0 bottom-0 h-[3px] bg-[var(--org-mist-deep)]">
           <motion.div
             className="h-full origin-left rtl:origin-right"
-            style={{ backgroundImage: 'linear-gradient(calc(90deg * var(--forward, 1)), var(--org-burgundy), var(--org-gold))' }}
+            style={{ backgroundImage: 'linear-gradient(calc(90deg * var(--forward, 1)), var(--org-accent), var(--org-amber))' }}
             initial={{ scaleX: 0 }}
             animate={{ scaleX: Math.min(current + 1, total) / total }}
             transition={grow}
@@ -192,7 +190,7 @@ export default function OnboardShell({
       }
     >
       {/* Chosen cards and chips are burgundy throughout onboarding; `contents` adds no box. */}
-      <div className="contents [--sel-bg:var(--org-burgundy)] [--sel-fg:#fff]">{children}</div>
+      <div className="contents [--sel-bg:var(--org-accent)] [--sel-fg:#fff]">{children}</div>
     </ConsoleFrame>
   )
 }

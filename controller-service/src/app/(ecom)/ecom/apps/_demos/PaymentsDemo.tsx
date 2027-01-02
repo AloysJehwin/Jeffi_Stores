@@ -29,11 +29,11 @@ export default function PaymentsDemo() {
     <Film film={film} caption={film.step === 'checkout' ? 'novastore.jeffistores.in' : t('apps.demos.payments.caption')}>
       {film.step === 'checkout' && (
         <div className="grid h-full grid-cols-1 place-items-center">
-          <div className="w-full max-w-sm space-y-3 rounded-3xl org-sand p-4 sm:p-6">
+          <div className="w-full max-w-sm space-y-3 rounded-3xl org-mist p-4 sm:p-6">
             <p className="font-display text-xl font-black">{t('apps.demos.payments.pay', { amount: rs(2499) })}</p>
             <div className="grid grid-cols-2 gap-2">
               {methods.map((m, i) => (
-                <span key={m} className={clsx('flex min-w-0 items-center justify-center rounded-full px-2 py-2 text-center text-xs transition-colors duration-500 sm:px-3 sm:text-sm', i === 0 && b >= 1 ? 'org-burgundy-bg' : 'bg-surface-elevated')}>
+                <span key={m} className={clsx('flex min-w-0 items-center justify-center rounded-full px-2 py-2 text-center text-xs transition-colors duration-500 sm:px-3 sm:text-sm', i === 0 && b >= 1 ? 'org-accent-bg' : 'bg-surface-elevated')}>
                   <span className="line-clamp-2 min-w-0 break-words" title={m}>{m}</span>
                 </span>
               ))}
@@ -51,7 +51,7 @@ export default function PaymentsDemo() {
                   )}
                   {state === 'paid' && (
                     <div className={clsx(CARD, 'flex items-center gap-3')}>
-                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full org-sage org-sage-text"><Check aria-hidden className="h-5 w-5" /></span>
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full org-mint org-mint-text"><Check aria-hidden className="h-5 w-5" /></span>
                       <span className="min-w-0 flex-1">
                         <span className="block break-words text-sm font-semibold">{t('apps.demos.payments.received')}</span>
                         <span className="block truncate text-xs text-foreground-muted">pay_Nx82… · #1043</span>
@@ -94,7 +94,7 @@ export default function PaymentsDemo() {
       {film.step === 'split' && (
         <>
           <Mini label={t('apps.demos.payments.gross')} value={<Num on={b >= 1} value={2499} />} />
-          <SplitBar on={b >= 2} parts={[{ pct: 92, tone: 'burgundy' }, { pct: 8, tone: 'gold' }]} />
+          <SplitBar on={b >= 2} parts={[{ pct: 92, tone: 'accent' }, { pct: 8, tone: 'amber' }]} />
           <div className="grid grid-cols-2 gap-2">
             <Rise show={b >= 2}><Mini label={t('apps.demos.payments.yourShare')} value={<Num on={b >= 2} value={2450} />} accent /></Rise>
             <Rise show={b >= 3}><Mini label={t('apps.demos.payments.gatewayFee')} value={<Num on={b >= 3} value={49} />} /></Rise>

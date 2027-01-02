@@ -36,7 +36,7 @@ export default function EcomLanguage({ className = '', inline = false, onBand = 
         <Languages className="h-4 w-4" aria-hidden />
         <span lang={current}>{LOCALE_INFO[current as Locale]?.label ?? current}</span>
       </summary>
-      <ul className={`${inline ? 'mt-1' : onBand ? 'absolute bottom-full start-0 sm:start-auto sm:end-0 z-50 mb-1 w-44 shadow-lg shadow-black/[0.08]' : 'absolute end-0 z-50 mt-1 w-44 shadow-lg shadow-black/[0.08]'} rounded-2xl border border-border-default bg-surface-elevated p-1`}>
+      <ul className={`${inline ? 'mt-1' : onBand ? 'absolute bottom-full start-0 sm:start-auto sm:end-0 z-50 mb-1 w-44 shadow-lg shadow-black/[0.08]' : 'absolute end-0 z-50 mt-1 w-44 shadow-lg shadow-black/[0.08]'} rounded-2xl bg-surface-elevated p-1`}>
         {codes.length >= SEARCH_FROM && (
           <li className="p-1">
             <LanguageFilter count={codes.length} value={query} onChange={setQuery} />

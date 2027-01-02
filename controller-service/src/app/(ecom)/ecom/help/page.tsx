@@ -86,8 +86,8 @@ export default async function EcomHelpPage({ searchParams }: { searchParams: Pro
 
 function Way({ icon, title, text, children }: { icon: ReactNode; title: string; text: string; children: ReactNode }) {
   return (
-    <li className="org-sand flex min-w-0 flex-col rounded-3xl p-6">
-      <span className="org-burgundy-text inline-flex h-10 w-10 items-center justify-center rounded-full bg-surface-elevated">{icon}</span>
+    <li className="org-mist flex min-w-0 flex-col rounded-3xl p-6">
+      <span className="org-accent-text inline-flex h-10 w-10 items-center justify-center rounded-full bg-surface-elevated">{icon}</span>
       <h2 className="mt-4 font-display text-xl font-black text-foreground">{title}</h2>
       <p className="mt-2 flex-1 text-sm leading-relaxed text-foreground-secondary">{text}</p>
       <div className="mt-4 flex flex-col items-start gap-2">{children}</div>

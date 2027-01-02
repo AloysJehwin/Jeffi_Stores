@@ -20,7 +20,7 @@ export const PAGE_CLS = {
   base: BTN,
   wrap: 'flex flex-wrap items-center justify-between gap-3 pt-4',
   info: 'text-xs text-foreground-muted tabular-nums',
-  btn: `${BTN} org-sand org-sand-hover text-foreground`,
+  btn: `${BTN} org-mist org-mist-hover text-foreground`,
   active: `${BTN} ecom-sel`,
-  disabled: `${BTN} org-sand opacity-40 pointer-events-none`,
+  disabled: `${BTN} org-mist opacity-40 pointer-events-none`,
 }

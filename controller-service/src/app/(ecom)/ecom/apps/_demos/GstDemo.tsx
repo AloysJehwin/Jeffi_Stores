@@ -3,7 +3,6 @@
 import { useTranslations } from 'next-intl'
 import clsx from 'clsx'
 import { ShoppingBag, ReceiptText, Percent, FileSpreadsheet } from 'lucide-react'
-import { Zari } from '@controller/app/(ecom)/ecom/_ui/motion'
 import { useSampleDate, rs, type DemoStep } from './kit'
 import { CARD, Chip, Film, Mini, Num, Press, Rise, Row, Seal, SplitBar, useFilm } from './motion-b'
 
@@ -44,7 +43,6 @@ export default function GstDemo() {
         <>
           <Press pressed={b >= 1} done={b >= 2} label={t('apps.demos.gst.invoiceTitle')} doneLabel="INV-2024-0177" onClick={film.finish} />
           <Rise show={b >= 2} y={24} className={clsx(CARD, 'space-y-1.5')}>
-            <Zari />
             <p className="break-words text-xs text-foreground-muted">{'Nova Retail LLP · GSTIN 33AAGFN5678R1Z4'}</p>
             <p className="break-words text-sm font-semibold">{'Wireless Headphones · HSN 85183000'}</p>
             <Rise show={b >= 3} y={6}><Row label={t('apps.demos.gst.taxable')} value={rs(2118)} /></Rise>
@@ -66,7 +64,7 @@ export default function GstDemo() {
             <Mini label="SGST 9%" value={<Num on={b >= 2} value={190.5} decimals={2} />} accent />
             <Mini label="IGST" value={rs(0)} />
           </div>
-          <SplitBar on={b >= 2} parts={[{ pct: 50, tone: 'burgundy' }, { pct: 50, tone: 'gold' }]} />
+          <SplitBar on={b >= 2} parts={[{ pct: 50, tone: 'accent' }, { pct: 50, tone: 'amber' }]} />
           <Rise show={b >= 3} className={clsx(CARD, 'space-y-1')}>
             <Row label={t('apps.demos.gst.line')} value="Wireless Headphones" />
             <Row label="HSN" value="85183000" />

@@ -125,7 +125,7 @@ export default function WorkspaceOverview({
 
       {!tenant.store_request && (
         <Reveal>
-          <Card zari title={t('overview.addStore.title')}>
+          <Card title={t('overview.addStore.title')}>
             <div className="flex flex-wrap items-center justify-between gap-4">
               <p className="max-w-xl text-sm text-foreground-secondary">
                 {t('overview.addStore.body', { time: t('shared.reviewTime') })}

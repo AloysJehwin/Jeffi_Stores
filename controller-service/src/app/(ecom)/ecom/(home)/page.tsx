@@ -17,7 +17,7 @@ import { domainAnswer, fromLabel, loadPlanFacts, plansLine } from '../_sections/
 import { Display, Eyebrow, Pill } from '../_ui'
 import { visitorPrices } from '../_ui/page-prices'
 import { ShowcaseOffer } from '../_ui/ShowcaseOffer'
-import { CountUp, Reveal, Stagger, StaggerItem, Zari } from '../_ui/motion'
+import { CountUp, Reveal, Stagger, StaggerItem } from '../_ui/motion'
 import { APP_GROUPS, appPlanTags } from '../apps'
 import AskProvider from './AskProvider'
 import DemoGate from './DemoGate'
@@ -44,9 +44,9 @@ function PricingTeaser({ fromInr, plans }: { fromInr: number | null; plans: numb
     { label: t('site.home.v2.bandGroups'), value: APP_GROUPS.length },
   ]
   return (
-    <section className="org-band-burgundy relative isolate w-full overflow-hidden px-4 sm:px-6 lg:px-12 py-14 sm:py-24">
+    <section className="org-band-glow relative isolate w-full overflow-hidden px-4 sm:px-6 lg:px-12 py-14 sm:py-24">
       <Reveal>
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--org-gold)]">{t('site.home.v2.bandEyebrow')}</p>
+        <p className="text-xs font-bold text-[var(--org-amber)]">{t('site.home.v2.bandEyebrow')}</p>
         <h2 className="mt-3 max-w-3xl font-display font-black text-3xl sm:text-4xl lg:text-5xl leading-[1.05] tracking-tight">{t('site.home.v2.bandTitle')}</h2>
       </Reveal>
       <div className="mt-10 flex flex-col gap-10 lg:flex-row lg:items-end lg:justify-between">
@@ -64,15 +64,15 @@ function PricingTeaser({ fromInr, plans }: { fromInr: number | null; plans: numb
           </div>
           <p className="mt-4 sm:mt-5 text-base sm:text-lg opacity-80 max-w-2xl">{t('site.home.teaserBody')}</p>
           <div className="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:gap-4">
-            <Pill href="/signup" tone="gold" className="w-full sm:w-auto px-8 py-4 text-base">{t('site.home.startStore')}</Pill>
+            <Pill href="/signup" tone="amber" className="w-full sm:w-auto px-8 py-4 text-base">{t('site.home.startStore')}</Pill>
             <Pill href="/pricing" tone="onBand" className="w-full sm:w-auto px-8 py-4 text-base">{t('site.home.comparePlans')}</Pill>
           </div>
           <ShowcaseOffer onBand className="mt-5" />
         </Reveal>
         <Stagger className="grid shrink-0 grid-cols-3 gap-3 sm:gap-4 lg:w-[28rem]">
           {stats.map(s => (
-            <StaggerItem key={s.label} className="min-w-0 rounded-3xl border border-[rgb(243_228_204/0.2)] p-4 sm:p-5">
-              <div className="font-display font-black text-4xl sm:text-5xl leading-none text-[var(--org-gold)]">
+            <StaggerItem key={s.label} className="min-w-0 rounded-3xl bg-[rgb(236_238_250/0.1)] p-4 sm:p-5">
+              <div className="font-display font-black text-4xl sm:text-5xl leading-none text-[var(--org-amber)]">
                 <CountUp value={s.value} />
               </div>
               <div className="mt-2 text-xs sm:text-sm opacity-80 break-words">{s.label}</div>
@@ -132,7 +132,6 @@ export default async function EcomLandingPage({ searchParams }: { searchParams: 
             </DemoGate>
           </div>
         </section>
-        <Zari className="mx-4 sm:mx-6 lg:mx-12" />
         <HowItWorks fromInr={fromInr} />
         <PricingTeaser fromInr={fromInr} plans={plans.length} />
         <ApiServices />

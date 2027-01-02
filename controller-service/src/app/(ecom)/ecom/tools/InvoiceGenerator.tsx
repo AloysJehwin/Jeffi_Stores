@@ -127,7 +127,7 @@ export default function InvoiceGenerator() {
                     </Field>
                   </div>
                   {items.length > 1 && (
-                    <button type="button" onClick={() => setItems(l => l.filter(x => x.id !== it.id))} className="ecom-focus mt-2 min-h-11 max-md:min-h-control rounded-full px-3 text-sm font-semibold org-burgundy-text hover:underline">
+                    <button type="button" onClick={() => setItems(l => l.filter(x => x.id !== it.id))} className="ecom-focus mt-2 min-h-11 max-md:min-h-control rounded-full px-3 text-sm font-semibold org-accent-text hover:underline">
                       {t('tools.invoice.remove')} {n}
                     </button>
                   )}
@@ -164,7 +164,7 @@ export default function InvoiceGenerator() {
         <div className="mt-5 grid gap-5 text-sm sm:grid-cols-2">
           {([['tools.invoice.from', seller], ['tools.invoice.billTo', buyer]] as const).map(([k, p]) => (
             <div key={k} className="min-w-0 break-words">
-              <div className="text-xs font-bold uppercase tracking-widest text-gray-500">{t(k)}</div>
+              <div className="text-xs font-boldst text-gray-500">{t(k)}</div>
               <div className="mt-1 font-semibold">{p.name || '-'}</div>
               <div className="whitespace-pre-line">{p.address}</div>
               {p.gstin && <div>GSTIN: {p.gstin}</div>}

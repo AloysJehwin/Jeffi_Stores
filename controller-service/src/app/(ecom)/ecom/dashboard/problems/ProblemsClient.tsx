@@ -21,7 +21,7 @@ import { EmptyState } from '../_components/EmptyState'
 import { fmtDate } from '../_components/finance'
 import { Badge, errorCls, fieldInput, ghostBtn, primaryBtn, secondaryBtn } from '../../onboard/ui'
 
-const TONE: Record<IncidentStatus, 'sage' | 'peach' | 'muted'> = { new: 'peach', investigating: 'peach', fixing: 'peach', fixed: 'sage', closed: 'muted' }
+const TONE: Record<IncidentStatus, 'mint' | 'blush' | 'muted'> = { new: 'blush', investigating: 'blush', fixing: 'blush', fixed: 'mint', closed: 'muted' }
 const MAX = 2000
 const API = '/api/ecom/support/incidents'
 
@@ -197,7 +197,7 @@ function Problem({ incident: i, onChanged }: { incident: OwnerIncident; onChange
             {files.length > 0 && (
               <ul className="mt-2 flex flex-wrap gap-2" aria-label={t('problems.filesToSend')}>
                 {files.map((f, n) => (
-                  <li key={`${n}-${f.name}`} className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-border-default bg-surface-secondary py-0.5 pe-0.5 ps-3 text-xs text-foreground">
+                  <li key={`${n}-${f.name}`} className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full bg-surface-secondary py-0.5 pe-0.5 ps-3 text-xs text-foreground">
                     <span className="truncate" dir="auto">
                       {f.name}
                     </span>

@@ -30,7 +30,7 @@ function CopyButton({ text }: { text: string }) {
     <button
       type="button"
       onClick={copy}
-      className="ecom-focus inline-flex h-control flex-shrink-0 items-center rounded-full border border-border-default px-3 text-xs text-foreground-secondary transition-colors hover:bg-surface-secondary"
+      className="ecom-focus inline-flex h-control flex-shrink-0 items-center rounded-full bg-surface-elevated px-3 text-xs text-foreground-secondary transition-colors hover:bg-surface-secondary"
     >
       {copied ? t('console.subdomains.copied') : t('console.subdomains.copy')}
     </button>
@@ -66,10 +66,10 @@ export default function SubdomainList({ slug, plan, rdsReady }: { slug: string; 
     <div className="space-y-3">
       <div className="flex items-center gap-3 text-xs text-foreground-secondary">
         <span className="shrink-0">{t('domains.liveCount', { live: String(live), total: String(subdomains.length) })}</span>
-        <span aria-hidden className="org-sand h-1.5 min-w-0 flex-1 overflow-hidden rounded-full">
+        <span aria-hidden className="org-mist h-1.5 min-w-0 flex-1 overflow-hidden rounded-full">
           <motion.span
             className="block h-full origin-left rtl:origin-right rounded-full"
-            style={{ background: 'linear-gradient(calc(90deg * var(--forward, 1)), var(--org-burgundy), var(--org-gold))', width: `${(live / subdomains.length) * 100}%` }}
+            style={{ background: 'linear-gradient(calc(90deg * var(--forward, 1)), var(--org-accent), var(--org-amber))', width: `${(live / subdomains.length) * 100}%` }}
             initial={reduce ? false : { scaleX: 0 }}
             animate={{ scaleX: 1 }}
             transition={{ duration: 0.8, ease: [0.2, 0.7, 0.2, 1] }}
@@ -85,7 +85,7 @@ export default function SubdomainList({ slug, plan, rdsReady }: { slug: string; 
             className={`flex flex-col gap-1.5 px-4 py-2.5 rounded-xl border text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-3 ${s.available ? 'border-border-default bg-surface' : 'org-frame border-border-default/60'}`}
           >
             <div className="flex items-start gap-3 min-w-0 sm:items-center">
-              <span aria-hidden className={`mt-1.5 flex-shrink-0 sm:mt-0 ${!s.available ? 'h-2 w-2 rounded-full border border-border-secondary' : i === 0 ? 'ecom-live-dot' : 'org-burgundy-bg h-2 w-2 rounded-full'}`} />
+              <span aria-hidden className={`mt-1.5 flex-shrink-0 sm:mt-0 ${!s.available ? 'h-2 w-2 rounded-full border border-border-secondary' : i === 0 ? 'ecom-live-dot' : 'org-accent-bg h-2 w-2 rounded-full'}`} />
               <div className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-3">
                 <span className="text-foreground-secondary text-xs font-medium break-words sm:w-28 sm:flex-shrink-0">{s.label}</span>
                 {s.available ? (

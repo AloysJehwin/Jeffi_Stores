@@ -9,7 +9,7 @@ import { CARD, EASE, Chip, Film, LineChart, Mini, Num, Press, Rise, Row, Week, u
 
 // the film tries each template on and settles on the first
 const PICK = [0, 1, 2, 0, 0]
-const HEADS = ['var(--org-burgundy)', 'var(--org-gold)', 'var(--org-sage-deep)']
+const HEADS = ['var(--org-accent)', 'var(--org-amber)', 'var(--org-mint-deep)']
 
 export default function MailerDemo() {
   const t = useTranslations('controller.ecom')
@@ -34,10 +34,10 @@ export default function MailerDemo() {
                 key={name}
                 animate={{ y: PICK[b] === i ? -6 : 0 }}
                 transition={{ duration: 0.4, ease: EASE }}
-                className={clsx('flex h-48 min-w-0 flex-col gap-2 rounded-2xl border-2 p-1.5 transition-colors sm:p-2.5', PICK[b] === i ? 'ecom-accent-border org-rose' : 'border-border-default bg-surface-elevated')}
+                className={clsx('flex h-48 min-w-0 flex-col gap-2 rounded-2xl border-2 p-1.5 transition-colors sm:p-2.5', PICK[b] === i ? 'ecom-accent-border org-blush' : 'border-border-default bg-surface-elevated')}
               >
                 <span aria-hidden className="h-12 shrink-0 rounded-xl" style={{ background: HEADS[i] }} />
-                {[100, 80, 90, 55].map(w => <span key={w} aria-hidden className="h-1.5 shrink-0 rounded-full org-sand" style={{ width: `${w}%` }} />)}
+                {[100, 80, 90, 55].map(w => <span key={w} aria-hidden className="h-1.5 shrink-0 rounded-full org-mist" style={{ width: `${w}%` }} />)}
                 <span className="mt-auto break-words font-display text-[11px] font-black sm:text-sm" title={name}>{name}</span>
               </motion.div>
             ))}
@@ -54,7 +54,7 @@ export default function MailerDemo() {
           <Rise show={b >= 2} x={-24} y={0} className={CARD}>
             <Row label={`${t('apps.demos.mailer.minus')}: ${t('apps.demos.mailer.unsubscribed')}`} value="−41" />
           </Rise>
-          <Rise show={b >= 3} className="rounded-2xl p-4 org-rose">
+          <Rise show={b >= 3} className="rounded-2xl p-4 org-blush">
             <p className="text-sm text-foreground-secondary">{t('apps.demos.mailer.sendingTo')}</p>
             <p className="font-display text-4xl font-black ecom-accent-text"><Num on={b >= 3} value={1167} format="number" /></p>
           </Rise>
@@ -66,9 +66,9 @@ export default function MailerDemo() {
           <h3 className="font-display text-xl font-black">{t('apps.demos.mailer.newsletterTitle', { month: sampleDate(10, 1, { month: 'long' }) })}</h3>
           <p className="text-xs text-foreground-secondary sm:text-sm">{t('apps.demos.mailer.scheduleCopy')}</p>
           <Week day={i => ({
-            className: i === 4 && b >= 1 ? 'org-rose ecom-accent-text' : 'bg-surface-elevated',
+            className: i === 4 && b >= 1 ? 'org-blush ecom-accent-text' : 'bg-surface-elevated',
             below: i === 4 ? (
-              <Rise show={b >= 2} y={-20} className="grid h-8 w-8 max-w-full place-items-center rounded-lg org-burgundy-bg"><Mail aria-hidden className="h-4 w-4" /></Rise>
+              <Rise show={b >= 2} y={-20} className="grid h-8 w-8 max-w-full place-items-center rounded-lg org-accent-bg"><Mail aria-hidden className="h-4 w-4" /></Rise>
             ) : undefined,
           })} />
           <Press pressed={b >= 2} done={b >= 3} label={t('apps.demos.mailer.scheduleFor', { when: friday })} doneLabel={t('apps.words.scheduled')} onClick={film.finish} />
@@ -85,7 +85,7 @@ export default function MailerDemo() {
             <Mini label={t('apps.demos.mailer.unsubscribed')} value={<Num on={b >= 2} value={0.3} format="percent" decimals={1} />} />
           </div>
           <p className="text-xs font-semibold text-foreground-muted">{t('apps.demos.mailer.openRate')}</p>
-          <LineChart on={b >= 3} labels={['09:00', '21:00', '09:00']} series={[{ values: [1, 14, 24, 29, 34, 36, 39, 41], tone: 'burgundy' }]} />
+          <LineChart on={b >= 3} labels={['09:00', '21:00', '09:00']} series={[{ values: [1, 14, 24, 29, 34, 36, 39, 41], tone: 'accent' }]} />
         </>
       )}
     </Film>

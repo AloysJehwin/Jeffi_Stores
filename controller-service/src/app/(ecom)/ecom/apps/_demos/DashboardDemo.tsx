@@ -48,7 +48,7 @@ export default function DashboardDemo() {
           <LineChart
             on={b >= 3}
             labels={[6, 7, 8, 9, 10, 11, 12].map(d => sampleDate(10, d, { weekday: 'narrow' }))}
-            series={[{ values: [9.1, 12.4, 11.2, 15.3, 13.1, 16.9, 18.2], tone: 'burgundy' }]}
+            series={[{ values: [9.1, 12.4, 11.2, 15.3, 13.1, 16.9, 18.2], tone: 'accent' }]}
           />
         </>
       )}
@@ -85,7 +85,7 @@ export default function DashboardDemo() {
               <motion.div
                 key={i}
                 className="flex-1 rounded-t-lg"
-                style={{ background: i === BARS.length - 1 ? 'var(--org-burgundy)' : i % 2 ? 'var(--org-gold)' : 'var(--org-rose-deep)' }}
+                style={{ background: i === BARS.length - 1 ? 'var(--org-accent)' : i % 2 ? 'var(--org-amber)' : 'var(--org-blush-deep)' }}
                 initial={film.still ? false : { height: '0%' }}
                 animate={{ height: b >= 1 ? `${h}%` : '0%' }}
                 transition={{ duration: 0.7, delay: i * 0.05, ease: EASE }}

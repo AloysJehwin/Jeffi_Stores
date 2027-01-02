@@ -5,39 +5,39 @@ import { ArrowRight } from 'lucide-react'
 import { APP_COUNT, APP_GROUPS, appKey } from '@controller/app/(ecom)/ecom/apps'
 import AppIcon, { Medallion, PlanTag, type MedallionTone } from '../apps/AppIcon'
 import { Eyebrow, Display } from '../_ui'
-import { Stagger, StaggerItem, CountUp, Zari } from '../_ui/motion'
+import { Stagger, StaggerItem, CountUp } from '../_ui/motion'
 
 // i18n-keys: controller.ecom.apps.groups.*
 // i18n-keys: controller.ecom.apps.groupIntro.*
 // i18n-keys: controller.ecom.apps.items.*
 
-type Fill = 'paper' | 'band' | 'rose' | 'gold'
+type Fill = 'paper' | 'band' | 'blush' | 'amber'
 
 const FILLS: Record<Fill, string> = {
-  paper: 'border border-border-default bg-surface-elevated',
-  band: 'org-band-burgundy',
-  rose: 'org-rose',
-  gold: 'org-gold-soft',
+  paper: 'bg-surface-elevated',
+  band: 'org-band-glow',
+  blush: 'org-blush',
+  amber: 'org-amber-soft',
 }
 
 type Tile = { span: string; fill: Fill; icon: string; seal: MedallionTone }
 
 // Each group's place on the twelve-column bento, in APP_GROUPS order: 5+7, 7+5, 4+4+4, 4+4+4.
 const TILES: Record<string, Tile> = {
-  catalogue: { span: 'lg:col-span-5', fill: 'paper', icon: 'Package', seal: 'burgundy' },
-  stock: { span: 'lg:col-span-7', fill: 'rose', icon: 'Warehouse', seal: 'burgundy' },
-  sales: { span: 'lg:col-span-7', fill: 'band', icon: 'ShoppingCart', seal: 'gold' },
-  fulfilment: { span: 'lg:col-span-5', fill: 'paper', icon: 'Truck', seal: 'burgundy' },
-  finance: { span: 'lg:col-span-4', fill: 'paper', icon: 'FileText', seal: 'gold' },
-  marketing: { span: 'lg:col-span-4', fill: 'gold', icon: 'Megaphone', seal: 'burgundy' },
-  conversations: { span: 'lg:col-span-4', fill: 'rose', icon: 'MessageCircle', seal: 'burgundy' },
-  channels: { span: 'lg:col-span-4', fill: 'band', icon: 'Globe', seal: 'gold' },
-  b2b: { span: 'lg:col-span-4', fill: 'paper', icon: 'Building2', seal: 'sage' },
-  growth: { span: 'lg:col-span-4', fill: 'gold', icon: 'LayoutDashboard', seal: 'burgundy' },
+  catalogue: { span: 'lg:col-span-5', fill: 'paper', icon: 'Package', seal: 'accent' },
+  stock: { span: 'lg:col-span-7', fill: 'blush', icon: 'Warehouse', seal: 'accent' },
+  sales: { span: 'lg:col-span-7', fill: 'band', icon: 'ShoppingCart', seal: 'amber' },
+  fulfilment: { span: 'lg:col-span-5', fill: 'paper', icon: 'Truck', seal: 'accent' },
+  finance: { span: 'lg:col-span-4', fill: 'paper', icon: 'FileText', seal: 'amber' },
+  marketing: { span: 'lg:col-span-4', fill: 'amber', icon: 'Megaphone', seal: 'accent' },
+  conversations: { span: 'lg:col-span-4', fill: 'blush', icon: 'MessageCircle', seal: 'accent' },
+  channels: { span: 'lg:col-span-4', fill: 'band', icon: 'Globe', seal: 'amber' },
+  b2b: { span: 'lg:col-span-4', fill: 'paper', icon: 'Building2', seal: 'mint' },
+  growth: { span: 'lg:col-span-4', fill: 'amber', icon: 'LayoutDashboard', seal: 'accent' },
 }
 
 // A group added to APP_GROUPS without a tile still renders instead of failing the home page.
-const PLAIN: Tile = { span: 'lg:col-span-4', fill: 'paper', icon: 'LayoutGrid', seal: 'burgundy' }
+const PLAIN: Tile = { span: 'lg:col-span-4', fill: 'paper', icon: 'LayoutGrid', seal: 'accent' }
 
 export default function AppsGrid({ tags }: { tags: Record<string, string> }) {
   const t = useTranslations('controller.ecom')
@@ -57,7 +57,6 @@ export default function AppsGrid({ tags }: { tags: Record<string, string> }) {
           return (
             <StaggerItem key={group.group} className={clsx('min-w-0', tile.span)}>
               <div className={clsx('ecom-lift relative flex h-full flex-col overflow-hidden rounded-3xl p-5 sm:p-7', FILLS[tile.fill])}>
-                {dark && <Zari className="absolute inset-x-8 top-0" />}
                 <Link href={`/apps#${group.group}`} className="group relative flex min-h-11 items-center gap-3">
                   <Medallion name={tile.icon} tone={tile.seal} />
                   <h3 className="min-w-0 flex-1 font-display font-black text-2xl break-words">{t(`apps.groups.${group.group}`)}</h3>
@@ -72,10 +71,10 @@ export default function AppsGrid({ tags }: { tags: Record<string, string> }) {
                         title={`${t(`apps.items.${appKey(app.slug)}.name`)} · ${t(`apps.items.${appKey(app.slug)}.blurb`)}`}
                         className={clsx(
                           'inline-flex min-h-11 max-md:min-h-control max-w-full items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors',
-                          dark ? 'bg-white/10 text-[var(--org-band-text)] hover:bg-white/20 focus-visible:outline-[var(--org-gold)]' : tile.fill === 'paper' ? 'org-sand org-sand-hover text-foreground' : 'bg-surface-elevated text-foreground hover:bg-surface'
+                          dark ? 'bg-white/10 text-[var(--org-band-text)] hover:bg-white/20 focus-visible:outline-[var(--org-amber)]' : tile.fill === 'paper' ? 'org-mist org-mist-hover text-foreground' : 'bg-surface-elevated text-foreground hover:bg-surface'
                         )}
                       >
-                        <AppIcon name={app.icon} className={clsx('h-4 w-4 shrink-0', dark ? 'text-[var(--org-gold)]' : 'org-burgundy-text')} />
+                        <AppIcon name={app.icon} className={clsx('h-4 w-4 shrink-0', dark ? 'text-[var(--org-amber)]' : 'org-accent-text')} />
                         <span className="min-w-0 truncate">{t(`apps.items.${appKey(app.slug)}.name`)}</span>
                         {tags[app.slug] && <PlanTag label={tags[app.slug]} />}
                       </Link>
@@ -87,9 +86,9 @@ export default function AppsGrid({ tags }: { tags: Record<string, string> }) {
           )
         })}
         <StaggerItem className="sm:col-span-2 lg:col-span-12">
-          <Link href="/apps" className="ecom-lift group flex min-h-24 flex-wrap items-center justify-between gap-4 rounded-3xl border border-[var(--org-gold)] bg-surface-elevated px-5 py-5 sm:px-8">
+          <Link href="/apps" className="ecom-lift group flex min-h-24 flex-wrap items-center justify-between gap-4 rounded-3xl bg-surface-elevated px-5 py-5 sm:px-8">
             <span className="flex min-w-0 items-baseline gap-3">
-              <span className="shrink-0 font-display font-black text-5xl org-burgundy-text"><CountUp value={APP_COUNT} /></span>
+              <span className="shrink-0 font-display font-black text-5xl org-accent-text"><CountUp value={APP_COUNT} /></span>
               <span className="min-w-0 break-words text-base sm:text-lg text-foreground-secondary">{t('apps.grid.countLabel')}</span>
             </span>
             <span className="inline-flex max-w-full items-center gap-2 font-display font-bold ecom-accent-text">

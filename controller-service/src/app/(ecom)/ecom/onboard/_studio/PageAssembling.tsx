@@ -8,7 +8,7 @@ const BLOCKS = 7
 function Block({ i, filled, className }: { i: number; filled: number; className: string }) {
   return (
     <span className={`block min-h-0 motion-safe:animate-fade-in-up ${className}`} style={{ animationDelay: `${i * 140}ms`, animationDuration: '500ms', animationFillMode: 'backwards' }}>
-      <span className={`block h-full w-full rounded-xl transition-colors duration-500 ${i < filled ? 'org-sand' : 'ecom-shimmer'}`} />
+      <span className={`block h-full w-full rounded-xl transition-colors duration-500 ${i < filled ? 'org-mist' : 'ecom-shimmer'}`} />
     </span>
   )
 }
@@ -28,7 +28,7 @@ export default function PageAssembling({ progress = 0, children }: { progress?: 
         <Block i={5} filled={filled} className="flex-1" />
         <Block i={6} filled={filled} className="h-8 shrink-0" />
       </div>
-      <div className="relative inline-flex max-w-full flex-col items-center gap-2 rounded-2xl border border-[var(--org-gold)] bg-surface-elevated px-5 py-4 text-center text-sm font-medium text-foreground shadow-lg">
+      <div className="relative inline-flex max-w-full flex-col items-center gap-2 rounded-2xl bg-surface-elevated px-5 py-4 text-center text-sm font-medium text-foreground shadow-lg">
         {children}
       </div>
     </div>

@@ -33,7 +33,7 @@ export default function Proof({ storeUrl, languages }: { storeUrl: string; langu
 function Fact({ icon, title, text, children }: { icon: ReactNode; title: string; text: string; children?: ReactNode }) {
   return (
     <li className="flex min-w-0 gap-3">
-      <span className="org-sand org-burgundy-text inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full">{icon}</span>
+      <span className="org-mist org-accent-text inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full">{icon}</span>
       <div className="min-w-0">
         <p className="font-display text-lg font-black text-foreground">{title}</p>
         <p className="mt-1 text-sm leading-relaxed text-foreground-secondary">{text}</p>

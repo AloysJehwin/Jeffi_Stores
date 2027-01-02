@@ -163,7 +163,7 @@ export default async function OnboardPage({
     if (tenant.status === 'awaiting_payment') {
       return (
         <StatusLayout owner={who} tenant={tenant} currentStep={FINAL_STEP} payment={paymentRequired(tenant)} abroad={abroad}>
-          <PageHeader eyebrow={t('onboard.page.eyebrow')} title={t('onboard.page.approved')} actions={<Badge tone="sage">{t('onboard.page.approved')}</Badge>} />
+          <PageHeader eyebrow={t('onboard.page.eyebrow')} title={t('onboard.page.approved')} actions={<Badge tone="mint">{t('onboard.page.approved')}</Badge>} />
           <Card>
             <p className="text-sm text-foreground-secondary">
               {paymentRequired(tenant) ? t('onboard.page.linkGenerating') : t('onboard.page.setupStarting')}
@@ -180,10 +180,10 @@ export default async function OnboardPage({
     if (tenant.status === 'provisioning') {
       return (
         <StatusLayout owner={who} tenant={tenant} currentStep={FINAL_STEP} payment={paymentRequired(tenant)} abroad={abroad}>
-          <PageHeader eyebrow={t('onboard.page.eyebrow')} title={t('onboard.page.settingUpTitle')} actions={<Badge tone="peach">{t('onboard.page.settingUpBadge')}</Badge>} />
+          <PageHeader eyebrow={t('onboard.page.eyebrow')} title={t('onboard.page.settingUpTitle')} actions={<Badge tone="blush">{t('onboard.page.settingUpBadge')}</Badge>} />
           <Card>
             <div className="flex items-start gap-3 text-sm text-foreground-secondary">
-              <span className="mt-0.5 w-4 h-4 shrink-0 border-2 border-[var(--console-terracotta)] border-t-transparent rounded-full motion-safe:animate-spin" />
+              <span className="mt-0.5 w-4 h-4 shrink-0 border-2 border-[var(--org-accent)] border-t-transparent rounded-full motion-safe:animate-spin" />
               <p className="min-w-0 break-words">
                 {t.rich(paymentRequired(tenant) ? 'onboard.page.settingUpPaid' : 'onboard.page.settingUpApproved', {
                   host: `${tenant.slug}.jeffistores.in`,
@@ -249,7 +249,7 @@ export default async function OnboardPage({
           eyebrow={t('onboard.page.eyebrow')}
           title={t('onboard.page.underReview')}
           description={t('onboard.page.reviewDescription', { time: t('shared.reviewTime') })}
-          actions={<Badge tone="peach">{t('onboard.page.underReview')}</Badge>}
+          actions={<Badge tone="blush">{t('onboard.page.underReview')}</Badge>}
         />
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <Card title={t('onboard.page.applicationCard')}>

@@ -37,7 +37,7 @@ export default function TemplatesDemo() {
         <>
           {channels.map((c, i) => (
             <Rise key={c.name} show={b >= i + 1} x={-24} y={0} className={clsx(CARD, 'flex items-center gap-3')}>
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full org-rose"><c.icon aria-hidden className="h-4 w-4 ecom-accent-text" /></span>
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full org-blush"><c.icon aria-hidden className="h-4 w-4 ecom-accent-text" /></span>
               <p className="min-w-0 flex-1 truncate text-sm font-semibold">{c.name}</p>
               <span className="shrink-0 text-xs text-foreground-muted">{t('apps.demos.templates.counts', { yours: c.yours, standard: c.standard })}</span>
             </Rise>
@@ -54,7 +54,7 @@ export default function TemplatesDemo() {
               <Chip side tone={row.own ? 'ok' : 'neutral'}>{row.own ? t('apps.demos.templates.yours') : t('apps.demos.templates.standard')}</Chip>
             </Rise>
           ))}
-          <Rise show={b >= 2} className="rounded-2xl p-3 text-sm org-sand">{t('apps.demos.templates.managed')}</Rise>
+          <Rise show={b >= 2} className="rounded-2xl p-3 text-sm org-mist">{t('apps.demos.templates.managed')}</Rise>
           <Press pressed={b >= 2} done={b >= 3} label={t('apps.demos.templates.makeCopy')} doneLabel={t('apps.demos.templates.copyMade')} onClick={film.finish} />
         </>
       )}
@@ -70,9 +70,9 @@ export default function TemplatesDemo() {
             <p className="break-words text-sm"><Typed text={t('apps.demos.templates.bodyText', { name: '{{customer_name}}', id: '{{order_id}}' })} on={b >= 1} /></p>
           </div>
           <Rise show={b >= 2} y={6} className="flex flex-wrap gap-1.5">
-            {VARS.map(v => <span key={v} className="rounded-full px-2.5 py-1 font-mono text-[11px] org-gold-soft">{`{{${v}}}`}</span>)}
+            {VARS.map(v => <span key={v} className="rounded-full px-2.5 py-1 font-mono text-[11px] org-amber-soft">{`{{${v}}}`}</span>)}
           </Rise>
-          <Rise show={b >= 3} className="max-w-xs self-end rounded-2xl rounded-ee-sm p-3 text-sm org-sage org-sage-text">{t('apps.demos.templates.bodyText', { name: 'Ananya', id: '#1043' })}</Rise>
+          <Rise show={b >= 3} className="max-w-xs self-end rounded-2xl rounded-ee-sm p-3 text-sm org-mint org-mint-text">{t('apps.demos.templates.bodyText', { name: 'Ananya', id: '#1043' })}</Rise>
           <Rise show={b >= 4} y={6}><Chip tone="ok">{t('apps.demos.templates.draftSaved')}</Chip></Rise>
         </>
       )}

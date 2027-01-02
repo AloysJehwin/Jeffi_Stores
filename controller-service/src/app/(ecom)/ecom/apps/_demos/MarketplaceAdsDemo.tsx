@@ -56,9 +56,9 @@ export default function MarketplaceAdsDemo() {
             <Mini label={t('apps.demos.marketplaceAds.adSales')} value={<Num on={b >= 1} value={72000} />} />
             <Mini label="ACoS" value={<Num on={b >= 2} value={17.5} format="percent" decimals={1} />} accent />
           </div>
-          <LineChart on={b >= 2} series={[{ values: [30, 36, 34, 45, 52, 58, 66], tone: 'burgundy' }, { values: [8, 9, 9, 10, 11, 12, 12], tone: 'gold' }]} />
+          <LineChart on={b >= 2} series={[{ values: [30, 36, 34, 45, 52, 58, 66], tone: 'accent' }, { values: [8, 9, 9, 10, 11, 12, 12], tone: 'amber' }]} />
           <Rise show={b >= 3}>
-            <Legend items={[{ label: t('apps.demos.marketplaceAds.adSales'), tone: 'burgundy' }, { label: t('apps.demos.marketplaceAds.spend'), tone: 'gold' }]} />
+            <Legend items={[{ label: t('apps.demos.marketplaceAds.adSales'), tone: 'accent' }, { label: t('apps.demos.marketplaceAds.spend'), tone: 'amber' }]} />
           </Rise>
         </>
       )}

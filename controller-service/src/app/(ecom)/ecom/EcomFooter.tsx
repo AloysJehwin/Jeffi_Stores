@@ -1,6 +1,5 @@
 import Link from './EcomLink'
 import { getTranslations } from 'next-intl/server'
-import { Zari } from './_ui/motion'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
 import { socialProfiles } from '@controller/lib/ecom/seo'
 import { INDIA_ONLY, TOOLS, isIndiaTool } from './tools/registry'
@@ -35,13 +34,12 @@ export default async function EcomFooter() {
   const tChrome = await getTranslations('storefront.chrome')
   const link = 'hover:text-white hover:underline max-md:inline-flex max-md:min-h-11 max-md:min-w-control max-md:items-center max-md:justify-center'
   const social = socialProfiles()
-  const head = 'text-xs font-semibold uppercase tracking-widest text-[var(--org-gold)]'
+  const head = 'text-lg text-white'
   return (
-    <footer className="org-band-burgundy text-sm">
-      <Zari />
+    <footer className="org-band-glow text-[15px]">
       <div className="w-full px-4 sm:px-6 lg:px-12 py-10 sm:py-14 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
         <div className="min-w-0">
-          <div className="font-display font-black text-lg text-white">Jeffi Commerce</div>
+          <div className="font-display font-black text-2xl text-white">Jeffi Commerce</div>
           <p className="mt-2 max-w-xs opacity-80">{t('site.footer.tagline', { operator: OPERATOR })}</p>
           <nav aria-label={t('site.footer.productAria')} className="mt-4 flex flex-wrap gap-x-4 gap-y-0 sm:gap-y-2">
             <Link href="/pricing" className={link}>{t('site.nav.pricing')}</Link>
@@ -90,7 +88,7 @@ export default async function EcomFooter() {
         </div>
       </div>
       {/* Phones: the language on a line of its own at the start; from sm up always at the row's end (its list opens to match). */}
-      <div className="w-full px-4 sm:px-6 lg:px-12 py-4 border-t border-[rgb(243_228_204/0.15)] flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-6 gap-y-2">
+      <div className="w-full px-4 sm:px-6 lg:px-12 py-4 border-t border-[rgb(236_238_250/0.16)] flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-6 gap-y-2">
         <p className="text-xs opacity-70 max-sm:basis-full">{t('site.footer.rights', { year: String(new Date().getFullYear()), operator: OPERATOR })}</p>
         <EcomLanguage onBand className="text-sm" />
       </div>

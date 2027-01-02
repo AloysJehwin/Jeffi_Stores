@@ -50,7 +50,7 @@ export default function KeepOnline({
   const billingHref = `/dashboard/billing?tenant=${encodeURIComponent(tenantSlug)}`
 
   return (
-    <section aria-labelledby="keep-online-title" className="rounded-2xl border border-border-default bg-surface-elevated p-5 sm:p-6">
+    <section aria-labelledby="keep-online-title" className="rounded-2xl bg-surface-elevated p-5 sm:p-6">
       <h2 id="keep-online-title" className="font-display text-xl font-black text-foreground">
         {title}
       </h2>

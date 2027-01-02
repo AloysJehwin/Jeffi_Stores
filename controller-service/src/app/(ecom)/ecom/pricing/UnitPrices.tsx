@@ -38,7 +38,7 @@ export default async function UnitPrices({ book }: { book: PlanPriceBook }) {
     </li>
   )
   const card = 'min-w-0 rounded-3xl bg-surface-elevated p-5 sm:p-6'
-  const head = 'text-xs font-semibold uppercase tracking-widest text-foreground-muted'
+  const head = 'text-xs font-semiboldst text-foreground-muted'
 
   return (
     <section className="w-full px-4 pb-16 sm:px-6 sm:pb-24 lg:px-12" aria-labelledby="unit-prices">

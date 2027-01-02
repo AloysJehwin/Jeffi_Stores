@@ -181,7 +181,7 @@ export default function ComputeClient({
           {change && (
             <p className="mt-4 text-sm [overflow-wrap:anywhere]">
               <span className="opacity-75">{t('compute.row.change')}: </span>
-              <span className={change.status === 'failed' ? 'org-rose org-burgundy-text rounded px-1.5' : undefined}>
+              <span className={change.status === 'failed' ? 'org-blush org-accent-text rounded px-1.5' : undefined}>
                 {statusLabel(change.status)}: {summary(t, change.desired)}
                 {change.error ? ` (${change.error})` : ''}
               </span>
@@ -206,18 +206,18 @@ export default function ComputeClient({
               coupon={{ interval, tenantId, onCoupon: setCoupon }}
             />
             {next && storefront && (
-              <div data-card="" className="grid gap-6 max-md:gap-4 rounded-2xl max-md:rounded-xl border border-border-default bg-surface p-5 max-md:p-4 sm:grid-cols-2">
+              <div data-card="" className="grid gap-6 max-md:gap-4 rounded-2xl max-md:rounded-xl bg-surface p-5 max-md:p-4 sm:grid-cols-2">
                 {total != null && (
                   <div aria-live="polite" className="min-w-0">
                     <p className={label}>{t('compute.live.title')}</p>
-                    <p className="org-burgundy-text mt-2 font-display text-3xl font-black tabular-nums [overflow-wrap:anywhere] min-[400px]:text-4xl">{ownTotal != null ? <bdi>{inOwn(ownTotal)}</bdi> : <CountUp value={total} format="inr" duration={0.6} />}</p>
+                    <p className="org-accent-text mt-2 font-display text-3xl font-black tabular-nums [overflow-wrap:anywhere] min-[400px]:text-4xl">{ownTotal != null ? <bdi>{inOwn(ownTotal)}</bdi> : <CountUp value={total} format="inr" duration={0.6} />}</p>
                     <p className="text-xs text-foreground-muted">
                       {india ? t('compute.live.perMonth') : t('compute.live.perMonthAbroad')}
                       {interval === 'yearly' && ` · ${t('compute.live.yearly', { price: ownTotal != null ? inOwn((Math.round(ownTotal * unit) * yearlyMonths) / unit) : inr(total * yearlyMonths) })}`}
                       {ownTotal == null && !india && !!usdRate && ` · ${t('pricing.usd.approx', { amount: usdText(total, usdRate, locale) })}`}
                     </p>
                     {diff != null && (
-                      <p className={`mt-2 text-sm font-medium ${diff > 0 ? 'org-burgundy-text' : 'org-sage-text'}`}>
+                      <p className={`mt-2 text-sm font-medium ${diff > 0 ? 'org-accent-text' : 'org-mint-text'}`}>
                         {diff === 0 ? t('compute.live.same') : t(diff > 0 ? 'compute.live.more' : 'compute.live.less', { amount: ownDearer != null ? inOwn(Math.abs(ownDearer)) : inr(Math.abs(diff)) })}
                       </p>
                     )}
@@ -297,7 +297,7 @@ export default function ComputeClient({
               </div>
             )}
 
-            {error && <p className="org-burgundy-text break-words text-sm">{error}</p>}
+            {error && <p className="org-accent-text break-words text-sm">{error}</p>}
             <button
               type="button"
               disabled={!changed || !choice?.valid || saving}

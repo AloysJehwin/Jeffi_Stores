@@ -43,7 +43,7 @@ export default function Invoices({ rows }: { rows: InvoiceRow[] }) {
         </ul>
         <div className="-mx-6 -mb-6 max-md:-mx-4 max-md:-mb-4 mt-4 overflow-x-auto max-sm:hidden">
           <table className="w-full min-w-[520px] text-sm">
-            <thead className="org-sand text-foreground-secondary">
+            <thead className="org-mist text-foreground-secondary">
               <tr>
                 <th scope="col" className={`${th} text-start`}>{t('billing.invoices.col.number')}</th>
                 <th scope="col" className={`${th} text-start`}>{t('billing.invoices.col.date')}</th>

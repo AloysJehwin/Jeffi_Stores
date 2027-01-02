@@ -67,7 +67,7 @@ export default function MobileAdminDemo() {
       {film.step === 'scan' && (
         <Phone>
           <p className="px-1 text-sm font-bold">{t('apps.demos.mobileAdmin.scanTitle')}</p>
-          <div className="relative overflow-hidden rounded-2xl org-sand px-3 py-4">
+          <div className="relative overflow-hidden rounded-2xl org-mist px-3 py-4">
             <Laser on={b >= 1 && b < 2} />
             <Barcode className="h-12" unit={1.5} />
           </div>

@@ -87,15 +87,15 @@ export default async function AuthSplit({
             linkEnded={mode === 'signin' && !!k && !link}
           />
         )}
-        <div className="lg:hidden mt-10 w-full max-w-sm mx-auto rounded-3xl org-sand p-5">
+        <div className="lg:hidden mt-10 w-full max-w-sm mx-auto rounded-3xl org-mist p-5">
           <p className="font-display font-black text-lg leading-snug text-foreground">
             {t('auth.split.title')}
           </p>
           <ul className="mt-4 space-y-2.5">
             {points.map((p, i) => (
               <li key={i} className="flex items-start gap-3 text-sm text-foreground-secondary">
-                <span className="mt-0.5 inline-flex shrink-0 items-center justify-center w-5 h-5 rounded-full org-sage">
-                  <CheckMark className="w-3 h-3 org-sage-text" />
+                <span className="mt-0.5 inline-flex shrink-0 items-center justify-center w-5 h-5 rounded-full org-mint">
+                  <CheckMark className="w-3 h-3 org-mint-text" />
                 </span>
                 <span className="min-w-0">{p}</span>
               </li>

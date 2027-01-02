@@ -79,7 +79,7 @@ export function AppDemoShell({
             >
               <span
                 className={clsx('h-1.5 w-full rounded-full transition-colors', i === idx ? 'ecom-accent-bg' : i > idx && 'bg-surface-elevated')}
-                style={i < idx ? { background: 'var(--org-gold)' } : undefined}
+                style={i < idx ? { background: 'var(--org-amber)' } : undefined}
               />
             </button>
           ))}
@@ -99,10 +99,10 @@ export function AppDemoShell({
               aria-current={active ? 'step' : undefined}
               className={clsx(
                 'relative shrink-0 inline-flex items-center rounded-full px-4 py-2 max-md:min-h-control text-sm font-semibold transition-colors',
-                active ? 'text-white' : done ? 'ecom-accent-text hover:bg-[var(--org-sand-deep)]' : 'text-foreground-secondary hover:bg-[var(--org-sand-deep)] hover:text-foreground'
+                active ? 'text-white' : done ? 'ecom-accent-text hover:bg-[var(--org-mist-deep)]' : 'text-foreground-secondary hover:bg-[var(--org-mist-deep)] hover:text-foreground'
               )}
             >
-              {active && <motion.span aria-hidden layoutId={`demo-step-${uid}`} className="absolute inset-0 rounded-full org-burgundy-bg" transition={{ duration: reduce ? 0 : 0.35, ease: [0.2, 0.7, 0.2, 1] }} />}
+              {active && <motion.span aria-hidden layoutId={`demo-step-${uid}`} className="absolute inset-0 rounded-full org-accent-bg" transition={{ duration: reduce ? 0 : 0.35, ease: [0.2, 0.7, 0.2, 1] }} />}
               <span className="relative z-10 inline-flex items-center gap-2 whitespace-nowrap">
                 {done ? <Check className="w-3.5 h-3.5" /> : <Icon className="w-3.5 h-3.5" />}
                 {s.label}
@@ -162,10 +162,10 @@ export function useSampleDate() {
 }
 
 export const TONE: Record<string, string> = {
-  ok: 'org-sage org-sage-text',
-  warn: 'org-peach org-brown',
-  bad: 'bg-[var(--org-rose-deep)] text-[var(--org-burgundy-deep)]',
-  neutral: 'org-sand text-foreground-secondary',
+  ok: 'org-mint org-mint-text',
+  warn: 'org-blush org-ink-soft',
+  bad: 'bg-[var(--org-blush-deep)] text-[var(--org-accent-deep)]',
+  neutral: 'org-mist text-foreground-secondary',
 }
 
 export function Tag({ tone = 'neutral', children }: { tone?: keyof typeof TONE; children: ReactNode }) {
@@ -205,7 +205,7 @@ export function Panel({ title, action, children, className = '' }: { title?: str
   )
 }
 
-export function Btn({ children, onClick, disabled, tone = 'solid' }: { children: ReactNode; onClick?: () => void; disabled?: boolean; tone?: 'solid' | 'sand' }) {
+export function Btn({ children, onClick, disabled, tone = 'solid' }: { children: ReactNode; onClick?: () => void; disabled?: boolean; tone?: 'solid' | 'mist' }) {
   return (
     <button
       type="button"
@@ -213,7 +213,7 @@ export function Btn({ children, onClick, disabled, tone = 'solid' }: { children:
       disabled={disabled}
       className={clsx(
         'inline-flex max-w-full items-center justify-center gap-1.5 rounded-full min-h-control md:min-h-0 px-4 py-2 text-center text-sm font-semibold disabled:opacity-40 transition-colors [&>svg]:shrink-0',
-        tone === 'solid' ? 'ecom-accent-bg text-white' : 'org-sand org-sand-hover text-foreground'
+        tone === 'solid' ? 'ecom-accent-bg text-white' : 'org-mist org-mist-hover text-foreground'
       )}
     >
       {children}
@@ -253,7 +253,7 @@ export function Table({ cols, rows }: { cols: string[]; rows: ReactNode[][] }) {
       )}
       <div className={clsx('h-full overflow-x-auto overflow-y-hidden rounded-2xl bg-surface-elevated', stack && 'hidden sm:block')}>
         <table className="w-full text-sm">
-          <thead className="org-sand text-foreground-secondary">
+          <thead className="org-mist text-foreground-secondary">
             <tr>
               {cols.map(h => (
                 <th key={h} className="px-3 py-2 text-start text-xs font-semibold whitespace-nowrap">{h}</th>
@@ -277,8 +277,8 @@ export function Table({ cols, rows }: { cols: string[]; rows: ReactNode[][] }) {
 
 export function Stat({ label, value, tone }: { label: string; value: ReactNode; tone?: 'accent' }) {
   return (
-    <div className="min-w-0 rounded-2xl org-sand p-3 sm:p-4">
-      <div className="break-words text-[11px] uppercase tracking-wider text-foreground-muted sm:tracking-widest">{label}</div>
+    <div className="min-w-0 rounded-2xl org-mist p-3 sm:p-4">
+      <div className="break-words text-[11px]r text-foreground-muted sm:tracking-widest">{label}</div>
       <div className={clsx('mt-1 break-words font-display font-black text-xl tabular-nums sm:text-2xl', tone === 'accent' ? 'ecom-accent-text' : 'text-foreground')}>{value}</div>
     </div>
   )
@@ -303,7 +303,7 @@ export function Done({ icon: Icon, title, copy, action, done, onAction, actionLa
           initial={{ opacity: 0, scale: 0.8 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.4, ease: [0.2, 0.7, 0.2, 1] }}
-          className={clsx('mx-auto grid place-items-center w-16 h-16 rounded-full', done ? 'org-sage org-sage-text' : 'org-peach ecom-accent-text')}
+          className={clsx('mx-auto grid place-items-center w-16 h-16 rounded-full', done ? 'org-mint org-mint-text' : 'org-blush ecom-accent-text')}
         >
           {done ? <Check className="w-8 h-8" /> : <Icon className="w-8 h-8" />}
         </motion.span>
@@ -317,7 +317,7 @@ export function Done({ icon: Icon, title, copy, action, done, onAction, actionLa
 
 export function Progress({ value }: { value: number }) {
   return (
-    <div className="h-2 rounded-full org-sand overflow-hidden">
+    <div className="h-2 rounded-full org-mist overflow-hidden">
       <motion.div className="h-full ecom-accent-bg" initial={{ width: 0 }} animate={{ width: `${value}%` }} transition={{ duration: 0.6 }} />
     </div>
   )

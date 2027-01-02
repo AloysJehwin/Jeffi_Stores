@@ -213,7 +213,7 @@ export function HeroFilm({ film }: { film: DemoFilm }) {
   const f = useFilm(film, true)
   const title = t(`demo.films.${film.id}.title`)
   return (
-    <figure className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-border-secondary org-chrome shadow-2xl shadow-black/[0.12]">
+    <figure className="relative overflow-hidden rounded-2xl sm:rounded-3xl org-chrome shadow-2xl shadow-black/[0.12]">
       <div className="relative aspect-video bg-black">
         <FilmVideo film={film} f={f} className="absolute inset-0 h-full w-full object-cover" />
         {f.failed ? (
@@ -248,7 +248,7 @@ function FilmTile({ film }: { film: DemoFilm }) {
   const f = useFilm(film)
   const title = t(`demo.films.${film.id}.title`)
   return (
-    <figure className="group flex flex-col overflow-hidden rounded-2xl border border-border-secondary org-chrome">
+    <figure className="group flex flex-col overflow-hidden rounded-2xl org-chrome">
       <div className="relative aspect-video bg-black">
         <FilmVideo film={film} f={f} className="absolute inset-0 h-full w-full cursor-pointer object-cover" />
         {f.failed ? (

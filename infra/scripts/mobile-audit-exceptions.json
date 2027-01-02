@@ -94,19 +94,19 @@
     {
       "rule": "radius",
       "path": "^/(accessibility|apps(/[^/]+)?|partners|pricing|signin|signup|tools(/[^/]+)?)?$",
-      "at": "org-sand|org-chrome|org-burgundy-bg|ecom-zari|rounded-3xl sm:rounded-\\[2rem\\]|rounded-3xl border border-border-default|rounded-2xl bg-surface-elevated divide-y|rounded-full border border-\\[var\\(--org-gold\\)\\]",
+      "at": "org-mist|org-chrome|org-accent-bg|ecom-zari|rounded-3xl sm:rounded-\\[2rem\\]|rounded-3xl border border-border-default|rounded-2xl bg-surface-elevated divide-y|rounded-full border border-\\[var\\(--org-amber\\)\\]",
       "reason": "the public ecom pages (ecom.jeffistores.in) keep their own look on phones: cards, plans and tool panels with 16 to 32 px corners, a pill badge and the round plan switch"
     },
     {
       "rule": "pad",
       "path": "^/(accessibility|apps(/[^/]+)?|partners|pricing|signin|signup|tools(/[^/]+)?)?$",
-      "at": "org-sand|org-chrome|org-burgundy-bg|ecom-zari|rounded-3xl sm:rounded-\\[2rem\\]|rounded-3xl border border-border-default|rounded-2xl bg-surface-elevated divide-y|rounded-full border border-\\[var\\(--org-gold\\)\\]",
+      "at": "org-mist|org-chrome|org-accent-bg|ecom-zari|rounded-3xl sm:rounded-\\[2rem\\]|rounded-3xl border border-border-default|rounded-2xl bg-surface-elevated divide-y|rounded-full border border-\\[var\\(--org-amber\\)\\]",
       "reason": "the public ecom pages (ecom.jeffistores.in) keep their own look on phones: 20 to 28 px inside cards, plans and tool panels; the badge, the plan switch and the 2 px zari frame are no cards"
     },
     {
       "rule": "gap",
       "path": "^/(accessibility|apps(/[^/]+)?|partners|pricing|signin|signup|tools(/[^/]+)?)?$",
-      "at": "org-sand|org-chrome|org-burgundy-bg|ecom-zari|rounded-3xl sm:rounded-\\[2rem\\]|rounded-3xl border border-border-default|rounded-2xl bg-surface-elevated divide-y|rounded-full border border-\\[var\\(--org-gold\\)\\]",
+      "at": "org-mist|org-chrome|org-accent-bg|ecom-zari|rounded-3xl sm:rounded-\\[2rem\\]|rounded-3xl border border-border-default|rounded-2xl bg-surface-elevated divide-y|rounded-full border border-\\[var\\(--org-amber\\)\\]",
       "reason": "the public ecom pages (ecom.jeffistores.in) keep their own look on phones: 24 or 32 px between large cards (a tool's form and its result, the plans, the feature cards)"
     },
     {
@@ -124,7 +124,7 @@
     {
       "rule": "edge",
       "path": "^/(pricing)?$",
-      "at": "org-sand|rounded-full border border-\\[var\\(--org-gold\\)\\]",
+      "at": "org-mist|rounded-full border border-\\[var\\(--org-amber\\)\\]",
       "reason": "centred on purpose: the 'Razorpay and Delhivery built in' badge under the home title and the monthly/yearly switch above the plans are narrower than the page and sit in its middle"
     },
     {

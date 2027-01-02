@@ -68,20 +68,20 @@ export default function ShowcaseEditor({ owner, initialSite, siteUrl }: { owner:
         />
         <span className="inline-flex min-h-6 min-w-0 max-w-full items-center gap-1.5 text-xs text-foreground-muted" aria-live="polite">
           {d.saveError && d.saveError.field !== 'slug' ? (
-            <span className="org-burgundy-text min-w-0 break-words">{d.saveError.error}</span>
+            <span className="org-accent-text min-w-0 break-words">{d.saveError.error}</span>
           ) : d.saving ? (
             <>
               <Loader2 aria-hidden className="h-3.5 w-3.5 shrink-0 animate-spin" /> {t('showcase.saving')}
             </>
           ) : d.dirty ? (
             <>
-              <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: 'var(--org-gold)' }} /> {t('showcase.edit.unsaved')}
+              <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: 'var(--org-amber)' }} /> {t('showcase.edit.unsaved')}
             </>
           ) : (
             <>
               <motion.span
                 aria-hidden
-                className="org-sage org-sage-text inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full"
+                className="org-mint org-mint-text inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full"
                 initial={reduce ? false : { scale: 0.4 }}
                 animate={{ scale: 1 }}
                 transition={{ type: 'spring', stiffness: 420, damping: 18 }}
@@ -125,7 +125,7 @@ export default function ShowcaseEditor({ owner, initialSite, siteUrl }: { owner:
               >
                 {tab === 'details' ? (
                   <>
-                    {problem && <p className={`${noteCls} org-peach text-foreground`}>{t(problem)}</p>}
+                    {problem && <p className={`${noteCls} org-blush text-foreground`}>{t(problem)}</p>}
                     <BusinessFields form={d.form} setForm={d.setForm} slug={d.slug} slugLocked={live} slugTouched onSlugTouched={() => {}} siteId={site.id} />
                   </>
                 ) : (

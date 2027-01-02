@@ -27,7 +27,7 @@ export function Field({ label, hint, error, className = '', children }: {
 }
 
 export const Panel = ({ children, className = '' }: { children: ReactNode; className?: string }) => (
-  <div data-card="" className={`min-w-0 rounded-3xl border border-border-default bg-surface-elevated p-5 sm:p-8 ${className}`}>{children}</div>
+  <div data-card="" className={`min-w-0 rounded-3xl bg-surface-elevated p-5 sm:p-8 ${className}`}>{children}</div>
 )
 
 export const Group = ({ legend, children }: { legend: string; children: ReactNode }) => (
@@ -47,5 +47,5 @@ export function Row({ label, value, strong = false }: { label: ReactNode; value:
 }
 
 export const buttonCls = 'ecom-focus inline-flex min-h-11 max-md:min-h-control items-center justify-center gap-2 rounded-full px-5 py-2.5 max-md:py-2 text-sm font-display font-bold transition-colors disabled:opacity-40'
-export const primaryBtn = `${buttonCls} ecom-accent-bg ecom-sheen text-white`
-export const quietBtn = `${buttonCls} org-sand org-sand-hover text-foreground`
+export const primaryBtn = `${buttonCls} ecom-accent-bg text-white`
+export const quietBtn = `${buttonCls} org-mist org-mist-hover text-foreground`

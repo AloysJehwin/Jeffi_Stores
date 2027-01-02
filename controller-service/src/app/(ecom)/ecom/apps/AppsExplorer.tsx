@@ -54,7 +54,7 @@ export default function AppsExplorer({ tags }: { tags: Record<string, string> })
     <>
       <motion.div layoutRoot className="sticky top-14 z-30 bg-surface">
         <div className="px-4 sm:px-6 lg:px-12 py-2 sm:py-3">
-          <div ref={track} role="group" aria-label={t('apps.index.filterAria')} className="ecom-scroll-x relative flex w-fit max-w-full gap-1 overflow-x-auto rounded-full org-sand p-1">
+          <div ref={track} role="group" aria-label={t('apps.index.filterAria')} className="ecom-scroll-x relative flex w-fit max-w-full gap-1 overflow-x-auto rounded-full org-mist p-1">
             {chips.map(c => {
               const on = c.id === group
               return (
@@ -66,7 +66,7 @@ export default function AppsExplorer({ tags }: { tags: Record<string, string> })
                   onClick={() => pick(c.id)}
                   className={clsx('relative inline-flex min-h-control md:min-h-10 max-w-full shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-sm font-semibold transition-colors', on ? 'text-white' : 'text-foreground-secondary hover:text-foreground')}
                 >
-                  {on && <motion.span aria-hidden layoutId="apps-filter" className="absolute inset-0 rounded-full org-burgundy-bg" transition={{ duration: reduce ? 0 : 0.4, ease: EASE }} />}
+                  {on && <motion.span aria-hidden layoutId="apps-filter" className="absolute inset-0 rounded-full org-accent-bg" transition={{ duration: reduce ? 0 : 0.4, ease: EASE }} />}
                   <span className="relative z-10 min-w-0 truncate" title={c.label}>{c.label}</span>
                   <span className={clsx('relative z-10 shrink-0 text-xs font-medium tabular-nums', on ? 'opacity-75' : 'text-foreground-muted')}>{c.count}</span>
                 </button>
@@ -74,7 +74,6 @@ export default function AppsExplorer({ tags }: { tags: Record<string, string> })
             })}
           </div>
         </div>
-        <div aria-hidden className="ecom-zari" />
       </motion.div>
 
       <div ref={list} className="scroll-mt-32 px-4 sm:px-6 lg:px-12 py-8 sm:py-12">
@@ -91,8 +90,7 @@ export default function AppsExplorer({ tags }: { tags: Record<string, string> })
               <Stagger as="ul" className="mt-5 sm:mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
                 {g.apps.map((a, i) => (
                   <StaggerItem as="li" key={a.slug} className={span(i, g.apps.length)}>
-                    <Link href={`/apps/${a.slug}`} className="ecom-lift group relative flex h-full flex-col overflow-hidden rounded-3xl border border-border-default bg-surface-elevated p-5 sm:p-6">
-                      <span aria-hidden className="ecom-zari absolute inset-x-0 top-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
+                    <Link href={`/apps/${a.slug}`} className="ecom-lift group relative flex h-full flex-col overflow-hidden rounded-3xl bg-surface-elevated p-5 sm:p-6">
                       <span className="flex items-start justify-between gap-3">
                         <Medallion name={a.icon} tone={GROUP_TONE[g.group]} />
                         {tags[a.slug] && <PlanTag label={tags[a.slug]} />}

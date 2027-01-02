@@ -144,7 +144,7 @@ export default function ShipmentMap({ stage, timeline, awb, reduced }: ShipmentM
             )}
           </svg>
 
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between px-3 py-2 text-[10px] font-medium uppercase tracking-wide text-foreground-muted">
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between px-3 py-2 text-[10px] font-medium text-foreground-muted">
             <span>{t('demo.shipment.warehouse')}</span>
             {/* i18n-keys: controller.ecom.demo.shipment.stage.* */}
             <span>{t(`demo.shipment.stage.${STAGES[currentIdx]}`)}</span>

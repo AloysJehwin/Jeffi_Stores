@@ -34,7 +34,7 @@ export default async function ReferPage() {
     <>
       <PageHeader eyebrow={t('refer.eyebrow')} title={t('refer.title')} description={t('refer.description')} />
       <div className="space-y-6 max-md:space-y-4">
-        <Card zari>
+        <Card>
           <ReferClient link={link} waHref={waHref} />
         </Card>
         <Card title={t('refer.howTitle')}>
@@ -58,7 +58,7 @@ export default async function ReferPage() {
                     <p className="mt-0.5 text-xs text-foreground-muted">{fmtDate(r.signedUpAt, locale, timeZone)}</p>
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1">
-                    <Badge tone={r.status === 'rewarded' ? 'sage' : 'muted'}>{t(`refer.status.${r.status}`)}</Badge>
+                    <Badge tone={r.status === 'rewarded' ? 'mint' : 'muted'}>{t(`refer.status.${r.status}`)}</Badge>
                     <span className="text-sm font-semibold tabular-nums">{r.rewardInr != null ? fmtWhole(r.rewardInr) : '-'}</span>
                   </div>
                 </li>
@@ -79,7 +79,7 @@ export default async function ReferPage() {
                     <tr key={i} className="border-b border-border-default/60 last:border-0">
                       <td className="px-4 py-3 font-medium break-all">{r.label}</td>
                       <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap">{fmtDate(r.signedUpAt, locale, timeZone)}</td>
-                      <td className="px-4 py-3"><Badge tone={r.status === 'rewarded' ? 'sage' : 'muted'}>{t(`refer.status.${r.status}`)}</Badge></td>
+                      <td className="px-4 py-3"><Badge tone={r.status === 'rewarded' ? 'mint' : 'muted'}>{t(`refer.status.${r.status}`)}</Badge></td>
                       <td className="px-4 py-3 text-end font-semibold tabular-nums">{r.rewardInr != null ? fmtWhole(r.rewardInr) : '-'}</td>
                     </tr>
                   ))}

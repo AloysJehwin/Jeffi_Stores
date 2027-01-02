@@ -48,7 +48,7 @@ export default function BrandApprovalsDemo() {
           <div className="grid grid-cols-3 gap-2">
             {shots.map((s, i) => (
               <Rise key={s} show={b >= i + 1} className="min-w-0 space-y-1 text-center">
-                <span className="grid aspect-square place-items-center rounded-2xl org-rose"><Art kind={i === 2 ? 'parcel' : 'headphones'} className="h-3/5 w-3/5" /></span>
+                <span className="grid aspect-square place-items-center rounded-2xl org-blush"><Art kind={i === 2 ? 'parcel' : 'headphones'} className="h-3/5 w-3/5" /></span>
                 <span className="block truncate text-xs font-medium text-foreground-secondary">{s}</span>
               </Rise>
             ))}

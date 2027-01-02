@@ -29,7 +29,7 @@ const TOKEN = /\{\{?\s*([a-zA-Z0-9_]+)\s*\}?\}/g
 const AUTO = new Set(['store_name', 'store_email', 'store_phone', 'store_web', 'current_year', 'date', 'customer_email'])
 const RESERVED = new Set(['to', 'reference', 'media_url', 'button_url'])
 const TO_ALIASES = ['to', 'email', 'phone', 'mobile']
-const BAD = 'org-rose org-burgundy-text'
+const BAD = 'org-blush org-accent-text'
 
 /** `balance`: the wallet's rupees, what the cost is checked against; `wallet`: as the Wallet page shows it, the cost read in its
  *  currency too. */
@@ -130,7 +130,7 @@ export default function BulkMessages({ prices, balance, wallet }: { prices: Reco
           {tpl ? (
             <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border-default px-3 py-2">
               <span className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">{tpl.name}</span><span className="min-w-0 font-mono text-xs text-foreground-muted [overflow-wrap:anywhere]">{tpl.slug}</span>
-              <button type="button" onClick={() => { setTpl(null); setFile(null) }} className="ms-auto min-h-11 max-md:min-h-control rounded-full px-3 text-xs font-semibold org-brown ecom-focus">{t('messaging.bulk.change')}</button>
+              <button type="button" onClick={() => { setTpl(null); setFile(null) }} className="ms-auto min-h-11 max-md:min-h-control rounded-full px-3 text-xs font-semibold org-ink-soft ecom-focus">{t('messaging.bulk.change')}</button>
             </div>
           ) : (
             <div className={`overflow-hidden rounded-lg ${fieldCls}`}>
@@ -167,8 +167,8 @@ export default function BulkMessages({ prices, balance, wallet }: { prices: Reco
             </p>
             <div className="flex flex-wrap gap-2">
               <input ref={input} type="file" accept=".csv,text/csv" hidden onChange={e => onFile(e.target.files?.[0])} />
-              <button type="button" onClick={() => input.current?.click()} className="ecom-sheen inline-flex min-h-11 max-md:min-h-control max-w-full items-center gap-1.5 rounded-full ecom-accent-bg px-4 text-sm font-semibold text-white ecom-focus"><FileUp className="w-4 h-4 shrink-0" /> <span className="truncate">{t('messaging.bulk.uploadCsv')}</span></button>
-              <button type="button" onClick={sample} className="inline-flex min-h-11 max-md:min-h-control max-w-full items-center gap-1.5 rounded-full border border-border-default px-4 text-sm font-semibold ecom-hover ecom-focus"><FileDown className="w-4 h-4 shrink-0" /> <span className="truncate">{t('messaging.bulk.sampleCsv')}</span></button>
+              <button type="button" onClick={() => input.current?.click()} className=" inline-flex min-h-11 max-md:min-h-control max-w-full items-center gap-1.5 rounded-full ecom-accent-bg px-4 text-sm font-semibold text-white ecom-focus"><FileUp className="w-4 h-4 shrink-0" /> <span className="truncate">{t('messaging.bulk.uploadCsv')}</span></button>
+              <button type="button" onClick={sample} className="inline-flex min-h-11 max-md:min-h-control max-w-full items-center gap-1.5 rounded-full bg-surface-elevated px-4 text-sm font-semibold ecom-hover ecom-focus"><FileDown className="w-4 h-4 shrink-0" /> <span className="truncate">{t('messaging.bulk.sampleCsv')}</span></button>
             </div>
           </div>
         ) : (
@@ -179,7 +179,7 @@ export default function BulkMessages({ prices, balance, wallet }: { prices: Reco
               <button type="button" aria-label={t('messaging.bulk.removeFile')} onClick={() => setFile(null)} className="ms-auto inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-foreground-muted ecom-hover ecom-focus"><X className="w-4 h-4" /></button>
             </div>
             <div className="flex flex-wrap gap-1.5 text-xs">
-              {parsed!.varCols.map(c => <span key={c} className={`max-w-full rounded-full px-2 py-0.5 [overflow-wrap:anywhere] ${tpl.tokens.includes(c) ? 'org-sage org-sage-text' : 'org-sand'}`}>{c}</span>)}
+              {parsed!.varCols.map(c => <span key={c} className={`max-w-full rounded-full px-2 py-0.5 [overflow-wrap:anywhere] ${tpl.tokens.includes(c) ? 'org-mint org-mint-text' : 'org-mist'}`}>{c}</span>)}
               {parsed!.missing.map(c => <span key={c} className={`max-w-full rounded-full px-2 py-0.5 [overflow-wrap:anywhere] ${BAD}`}>{t('messaging.bulk.missingColumn', { column: c })}</span>)}
             </div>
             <label className="block text-xs text-foreground-muted">{t('messaging.bulk.jobName')}
@@ -194,7 +194,7 @@ export default function BulkMessages({ prices, balance, wallet }: { prices: Reco
             )}
             {parsed!.missing.length > 0 && <p className="text-xs text-foreground-muted">{t('messaging.bulk.addColumns')}</p>}
             <div className="flex flex-wrap items-center justify-end gap-3">
-              <span className={`text-xs ${cost > balance ? 'org-burgundy-text font-semibold' : 'text-foreground-muted'}`}>
+              <span className={`text-xs ${cost > balance ? 'org-accent-text font-semibold' : 'text-foreground-muted'}`}>
                 {t(channel !== 'email' ? 'messaging.bulk.costExact' : 'messaging.bulk.cost', costAndBalance(cost, balance, wallet))}{cost > balance ? ` — ${t('messaging.bulk.topUpOrStop')}` : ''}
               </span>
               <button type="button" disabled={busy || !parsed!.recipients.length || parsed!.errors.length > 0 || parsed!.recipients.length > 10000} onClick={start}

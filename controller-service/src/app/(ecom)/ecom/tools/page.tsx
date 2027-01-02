@@ -2,7 +2,7 @@ import { getTranslations } from 'next-intl/server'
 import { ecomMetadata } from '@controller/lib/ecom/seo'
 import Link from '../EcomLink'
 import { Eyebrow } from '../_ui'
-import { Reveal, Stagger, StaggerItem, Zari } from '../_ui/motion'
+import { Reveal, Stagger, StaggerItem } from '../_ui/motion'
 import { TOOLS, isIndiaTool } from './registry'
 import { IndiaBadge } from '../_visitor/Visitor'
 
@@ -11,7 +11,7 @@ export async function generateMetadata() {
   return ecomMetadata({ path: '/tools', title: t('tools.metaTitle'), description: t('tools.metaDescription') })
 }
 
-const TONES = ['org-sand', 'org-peach', 'org-sage', 'org-rose', 'org-sand']
+const TONES = ['org-mist', 'org-blush', 'org-mint', 'org-blush', 'org-mist']
 
 export default async function ToolsHubPage() {
   const t = await getTranslations('controller.ecom')
@@ -26,7 +26,6 @@ export default async function ToolsHubPage() {
             <p className="mt-3 text-xs text-foreground-muted">{t('tools.privacyNote')}</p>
           </Reveal>
         </div>
-        <Zari />
       </section>
       <section className="w-full px-4 sm:px-6 lg:px-12 py-10 sm:py-14">
         <Stagger as="ul" className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
@@ -36,7 +35,7 @@ export default async function ToolsHubPage() {
                 <h2 className="font-display font-black text-2xl break-words">{t(`tools.${tool.key}.name`)}</h2>
                 {isIndiaTool(tool.key) && <IndiaBadge className="mt-2 self-start" />}
                 <p className="mt-2 flex-1 text-sm text-foreground-secondary">{t(`tools.${tool.key}.blurb`)}</p>
-                <span className="mt-5 org-burgundy-text text-sm font-display font-bold">{t('tools.open')}</span>
+                <span className="mt-5 org-accent-text text-sm font-display font-bold">{t('tools.open')}</span>
               </Link>
             </StaggerItem>
           ))}

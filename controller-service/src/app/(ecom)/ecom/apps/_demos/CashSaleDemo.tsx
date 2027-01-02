@@ -45,7 +45,7 @@ export default function CashSaleDemo() {
           {step === 'scan' && (
             <>
               <Head title={t('apps.demos.cashSale.counterSale')} right={<Press icon={ScanLine} label={t('apps.demos.cashSale.scanNext')} tick={Math.min(beat, 3)} />} />
-              <div className="relative mx-auto grid h-28 max-w-sm place-items-center rounded-3xl org-band-burgundy sm:h-40">
+              <div className="relative mx-auto grid h-28 max-w-sm place-items-center rounded-3xl org-band-glow sm:h-40">
                 <Laser on={beat < 3} />
                 <Barcode className="h-14 sm:h-20" color="var(--org-band-text)" />
                 <span className="absolute -top-1 end-0 grid h-10 w-10 place-items-center rounded-full bg-surface-elevated font-display text-lg font-black text-foreground shadow">
@@ -72,7 +72,7 @@ export default function CashSaleDemo() {
                   </Show>
                 ))}
               </div>
-              <div className="mt-3 flex items-baseline justify-between gap-3 rounded-2xl org-sand px-4 py-3">
+              <div className="mt-3 flex items-baseline justify-between gap-3 rounded-2xl org-mist px-4 py-3">
                 <span className="min-w-0 truncate text-sm font-semibold text-foreground-secondary">{t('apps.words.total')}</span>
                 <CountUp value={ITEMS.slice(0, beat).reduce((sum, i) => sum + i.price, 0)} format="inr" duration={0.5} className="shrink-0 font-display text-3xl font-black ecom-accent-text" />
               </div>
@@ -88,7 +88,7 @@ export default function CashSaleDemo() {
                   const Icon = m.icon
                   const chosen = i === 0 && beat >= 1
                   return (
-                    <span key={m.label} className={clsx('grid min-w-0 grid-cols-1 content-start justify-items-center gap-1 rounded-2xl px-1.5 py-3 text-xs font-semibold transition-colors duration-300', chosen ? 'org-burgundy-bg' : 'org-sand text-foreground')}>
+                    <span key={m.label} className={clsx('grid min-w-0 grid-cols-1 content-start justify-items-center gap-1 rounded-2xl px-1.5 py-3 text-xs font-semibold transition-colors duration-300', chosen ? 'org-accent-bg' : 'org-mist text-foreground')}>
                       <Icon className="h-6 w-6 shrink-0" />
                       <span className="max-w-full break-words" title={m.label}>{m.label}</span>
                     </span>

@@ -4,7 +4,7 @@ import { partnerTerms } from '@controller/lib/partners/config'
 import JsonLd from '../JsonLd'
 import { FaqList } from '../pricing/PricingMotion'
 import { Eyebrow, NumberBadge, Pill, SandCard } from '../_ui'
-import { Reveal, Zari } from '../_ui/motion'
+import { Reveal } from '../_ui/motion'
 import ApplyClient from './ApplyClient'
 
 export const dynamic = 'force-dynamic'
@@ -42,7 +42,6 @@ export default async function PartnersPage() {
             <Pill href="#apply" className="mt-6 min-h-11 max-md:min-h-control">{t('partners.cta')}</Pill>
           </Reveal>
         </div>
-        <Zari />
       </section>
 
       <section className="w-full px-4 sm:px-6 lg:px-12 py-10 sm:py-14">
@@ -63,7 +62,7 @@ export default async function PartnersPage() {
         <h2 className="font-display font-black text-2xl sm:text-3xl mb-6">{t('partners.getTitle')}</h2>
         <ul className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {GET.map(k => (
-            <li key={k} className="min-w-0 rounded-3xl border border-border-default bg-surface-elevated p-5 sm:p-6">
+            <li key={k} className="min-w-0 rounded-3xl bg-surface-elevated p-5 sm:p-6">
               <h3 className="font-display font-black text-lg break-words">{t(`partners.get.${k}.title`)}</h3>
               <p className="mt-2 text-sm text-foreground-secondary">{t(`partners.get.${k}.body`, terms)}</p>
             </li>

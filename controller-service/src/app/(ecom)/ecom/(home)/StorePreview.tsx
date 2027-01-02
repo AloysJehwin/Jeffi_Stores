@@ -40,8 +40,8 @@ export default function StorePreview({ name }: { name: string }) {
               <span className="hidden text-xs text-foreground-secondary sm:inline">{t('site.home.v3.preview.about')}</span>
               <ShoppingBag className="h-4 w-4 shrink-0 text-foreground" aria-hidden />
             </div>
-            <div className="org-sand m-3 rounded-2xl px-5 py-6 sm:m-4 sm:px-6 sm:py-8">
-              <p className="org-burgundy-text text-[11px] font-bold uppercase tracking-[0.18em]">{t('site.home.v3.preview.eyebrow')}</p>
+            <div className="org-mist m-3 rounded-2xl px-5 py-6 sm:m-4 sm:px-6 sm:py-8">
+              <p className="org-accent-text text-[11px] font-bold">{t('site.home.v3.preview.eyebrow')}</p>
               <p className="mt-2 max-w-xs font-display text-xl font-black leading-tight text-foreground sm:text-2xl">{t('site.home.v3.preview.headline')}</p>
               <span className="ecom-accent-bg mt-4 inline-flex rounded-full px-4 py-1.5 text-xs font-bold">{t('site.home.v3.preview.shopNow')}</span>
             </div>
@@ -56,7 +56,7 @@ export default function StorePreview({ name }: { name: string }) {
             </ul>
           </div>
         </BrowserFrame>
-        <div className="ecom-float-slow absolute bottom-0 start-3 w-64 max-w-[85%] rounded-2xl border border-border-default bg-surface-elevated p-3.5 shadow-lg shadow-black/[0.08] sm:-start-4">
+        <div className="ecom-float-slow absolute bottom-0 start-3 w-64 max-w-[85%] rounded-2xl bg-surface-elevated p-3.5 shadow-lg shadow-black/[0.08] sm:-start-4">
           <p className="flex items-center gap-2 text-xs font-bold text-foreground">
             <span aria-hidden className="ecom-live-dot" />
             {t('site.home.v3.preview.newOrder', { number: String(ORDER_NUMBER) })}
@@ -64,7 +64,7 @@ export default function StorePreview({ name }: { name: string }) {
           <p className="mt-1 truncate text-sm text-foreground-secondary">
             {t('site.home.v3.preview.orderLine', { item: t(`site.home.v3.preview.items.${first.key}`), amount: money(first.price) })}
           </p>
-          <p className="org-sage org-sage-text mt-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold">
+          <p className="org-mint org-mint-text mt-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold">
             <Check className="h-3 w-3" aria-hidden />
             {t('site.home.v3.preview.paid')}
           </p>

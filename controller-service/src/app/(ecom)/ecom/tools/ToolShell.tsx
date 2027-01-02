@@ -8,7 +8,7 @@ import CtaBand from '../apps/CtaBand'
 import { FaqList } from '../pricing/PricingMotion'
 import { Eyebrow } from '../_ui'
 import { SHOWCASE_SIGNUP, ShowcaseOffer } from '../_ui/ShowcaseOffer'
-import { Reveal, Zari } from '../_ui/motion'
+import { Reveal } from '../_ui/motion'
 import { INDIA_ONLY, TOOLS, isIndiaTool, type ToolKey } from './registry'
 import { IndiaBadge } from '../_visitor/Visitor'
 
@@ -43,7 +43,6 @@ export default async function ToolShell({ toolKey, children }: { toolKey: ToolKe
             <p className="mt-3 text-xs text-foreground-muted">{t('tools.privacyNote')}</p>
           </Reveal>
         </div>
-        <Zari />
       </section>
 
       <section className="w-full px-4 sm:px-6 lg:px-12 py-8 sm:py-12">{children}</section>
@@ -65,7 +64,7 @@ export default async function ToolShell({ toolKey, children }: { toolKey: ToolKe
         <ul className="mt-3 flex flex-wrap gap-2">
           {others.map(o => (
             <li key={o.slug} className={isIndiaTool(o.key) ? INDIA_ONLY : undefined}>
-              <Link href={`/tools/${o.slug}`} className="inline-flex min-h-11 max-md:min-h-control items-center rounded-full org-sand org-sand-hover px-4 py-2 text-sm font-semibold ecom-focus">{t(`tools.${o.key}.name`)}</Link>
+              <Link href={`/tools/${o.slug}`} className="inline-flex min-h-11 max-md:min-h-control items-center rounded-full org-mist org-mist-hover px-4 py-2 text-sm font-semibold ecom-focus">{t(`tools.${o.key}.name`)}</Link>
             </li>
           ))}
         </ul>

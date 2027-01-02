@@ -37,12 +37,12 @@ export default function TeamHubDemo() {
             </div>
           </div>
           <div className="flex min-w-0 flex-col gap-2">
-            <p className="flex items-center gap-2 text-sm font-semibold"><span aria-hidden className="h-2 w-2 rounded-full bg-[var(--org-sage-deep)]" />{group}</p>
+            <p className="flex items-center gap-2 text-sm font-semibold"><span aria-hidden className="h-2 w-2 rounded-full bg-[var(--org-mint-deep)]" />{group}</p>
             <Rise show={b >= 1} x={-24} y={0} className="max-w-[85%] self-start space-y-2 rounded-2xl rounded-es-sm p-3 text-sm bg-surface-elevated">
               <p>{t('apps.demos.teamHub.photosIn')}</p>
               <div className="grid grid-cols-2 gap-1.5">
                 {(['parcel', 'headphones'] as const).map(k => (
-                  <span key={k} className="grid aspect-[4/3] place-items-center rounded-xl org-rose"><Art kind={k} className="h-10 w-10" /></span>
+                  <span key={k} className="grid aspect-[4/3] place-items-center rounded-xl org-blush"><Art kind={k} className="h-10 w-10" /></span>
                 ))}
               </div>
             </Rise>
@@ -54,7 +54,7 @@ export default function TeamHubDemo() {
               <span className="shrink-0 text-xs text-foreground-muted">0:14</span>
               <span className="sr-only">{t('apps.demos.teamHub.voiceNote')}</span>
             </Rise>
-            <div className="max-w-[85%] self-end rounded-2xl rounded-ee-sm p-3 text-sm org-rose"><Typed text={t('apps.demos.teamHub.replyOut')} on={b >= 3} /></div>
+            <div className="max-w-[85%] self-end rounded-2xl rounded-ee-sm p-3 text-sm org-blush"><Typed text={t('apps.demos.teamHub.replyOut')} on={b >= 3} /></div>
           </div>
         </div>
       )}
@@ -67,7 +67,7 @@ export default function TeamHubDemo() {
           </div>
           {/* The dropdown and the posted card share one slot, so closing the dropdown leaves no gap. */}
           <div className="grid [&>*]:col-start-1 [&>*]:row-start-1">
-            <Rise show={b === 2} y={-6} className={clsx(CARD, 'flex items-center gap-3 self-start ring-1 ring-[var(--org-burgundy)]')}>
+            <Rise show={b === 2} y={-6} className={clsx(CARD, 'flex items-center gap-3 self-start ring-1 ring-[var(--org-accent)]')}>
               <Package aria-hidden className="h-4 w-4 shrink-0 ecom-accent-text" />
               <span className="min-w-0 flex-1 truncate text-sm font-semibold">{order}</span>
               <span className="shrink-0 text-xs text-foreground-muted">Anita R.</span>
@@ -91,7 +91,7 @@ export default function TeamHubDemo() {
           <div className={clsx(CARD, 'flex items-start gap-2')}>
             <Avatar name="Priya S." tone={1} />
             <p className="min-w-0 flex-1 text-sm">{t('apps.demos.teamHub.taskMsg', { id: ORDER })}</p>
-            <Rise show={b >= 1} y={-6}><span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold org-gold-soft"><Pin aria-hidden className="h-3 w-3" />{t('apps.demos.teamHub.pinned')}</span></Rise>
+            <Rise show={b >= 1} y={-6}><span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold org-amber-soft"><Pin aria-hidden className="h-3 w-3" />{t('apps.demos.teamHub.pinned')}</span></Rise>
           </div>
           <Rise show={b >= 2} y={8} className={clsx(CARD, 'space-y-1.5')}>
             <p className="text-sm font-bold">{t('apps.demos.teamHub.taskTitle', { id: ORDER })}</p>

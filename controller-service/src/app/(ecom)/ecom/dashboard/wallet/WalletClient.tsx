@@ -74,7 +74,7 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
       if (!(window as any).Razorpay) await new Promise<void>((res, rej) => { const s = document.createElement('script'); s.src = 'https://checkout.razorpay.com/v1/checkout.js'; s.onload = () => res(); s.onerror = () => rej(new Error(t('wallet.checkoutFailed'))); document.body.appendChild(s) })
       await new Promise<void>((res, rej) => {
         const rz = new (window as any).Razorpay({
-          key: o.keyId || keyId, amount: o.amount, currency: o.currency, order_id: o.orderId, name: 'Jeffi Commerce', description: t('wallet.checkoutDescription', { tenant: tenantName }), theme: { color: '#73172a' },
+          key: o.keyId || keyId, amount: o.amount, currency: o.currency, order_id: o.orderId, name: 'Jeffi Commerce', description: t('wallet.checkoutDescription', { tenant: tenantName }), theme: { color: '#1c1c20' },
           ...(pay === 'card' ? { config: cardDisplayConfig() } : upiEnabled && { config: razorpayDisplayConfig({ hideUpi: true }) }),
           handler: async (p: any) => {
             const v = await fetch('/api/ecom/wallet/topup/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(p) })
@@ -194,7 +194,7 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
             </ul>
             <div className="-mx-6 -mb-6 max-md:-mx-4 max-md:-mb-4 hidden overflow-x-auto sm:block">
               <table className="w-full text-sm min-w-[560px]">
-                <thead className="org-sand text-foreground-secondary">
+                <thead className="org-mist text-foreground-secondary">
                   {/* i18n-keys: controller.ecom.wallet.col.* */}
                   <tr>{['date', 'type', 'note', 'amount'].map(h => <th key={h} className={`px-6 py-2 text-xs font-semibold ${h === 'amount' ? 'text-end' : 'text-start'}`}>{t(`wallet.col.${h}`)}</th>)}</tr>
                 </thead>

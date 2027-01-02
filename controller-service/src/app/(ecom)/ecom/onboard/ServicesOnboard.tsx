@@ -125,7 +125,7 @@ export default function ServicesOnboard({ services, ownerName, onBack, onStore }
 
   return (
     <div className="w-full">
-      <button onClick={onBack} className="org-square min-h-11 md:min-h-0 text-sm org-brown hover:underline mb-4">{t('onboard.services.back')}</button>
+      <button onClick={onBack} className="org-square min-h-11 md:min-h-0 text-sm org-ink-soft hover:underline mb-4">{t('onboard.services.back')}</button>
       <PageHeader
         eyebrow={services.map(s => (s === 'messaging' ? t('onboard.picker.options.messaging.title') : t('onboard.picker.options.documents.title'))).join(' + ')}
         title={t('onboard.services.title')}
@@ -134,7 +134,7 @@ export default function ServicesOnboard({ services, ownerName, onBack, onStore }
 
       {/* The form asks for a PAN, an Indian state and a PIN: a visitor from elsewhere hears so before filling it in. */}
       {abroad && (
-        <div role="note" className={`${noteCls} org-peach mb-6 text-foreground`}>
+        <div role="note" className={`${noteCls} org-blush mb-6 text-foreground`}>
           <p>{t('onboard.services.abroadNote')}</p>
           {onStore && (
             <button type="button" onClick={onStore} className={`${secondaryBtn} mt-3`}>

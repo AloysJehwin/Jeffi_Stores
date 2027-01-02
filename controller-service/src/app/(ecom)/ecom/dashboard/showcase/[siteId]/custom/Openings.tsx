@@ -56,7 +56,7 @@ export default function Openings({ siteId, tenantSlug, openings, busy, problem, 
 
   const name = (i: number) => `cw-opening-${i}`
   return (
-    <Card title={t('openings.heading')} zari>
+    <Card title={t('openings.heading')}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="min-w-0 flex-1 break-words text-sm text-foreground-secondary max-md:basis-full">{t('openings.note')}</p>
         <div className="flex items-center gap-2 max-md:w-full">

@@ -27,7 +27,7 @@ export default async function ApiServices() {
 
       <Stagger className="mt-8 sm:mt-12 grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
         <StaggerItem className="flex min-w-0"><SandCard className="ecom-lift flex min-w-0 flex-1 flex-col max-sm:p-5">
-          <div className="text-xs font-bold uppercase tracking-[0.18em] org-brown">{t('site.api.messagingEyebrow')}</div>
+          <div className="text-xs font-bold org-ink-soft">{t('site.api.messagingEyebrow')}</div>
           <h3 className="mt-2 font-display text-xl sm:text-2xl font-black text-foreground">{t('site.api.messagingTitle')}</h3>
           <Points items={MESSAGING_POINT_KEYS} />
           <WhatsAppPreview className="mt-6" />
@@ -38,7 +38,7 @@ export default async function ApiServices() {
           />
         </SandCard></StaggerItem>
         <StaggerItem className="flex min-w-0"><SandCard className="ecom-lift flex min-w-0 flex-1 flex-col max-sm:p-5">
-          <div className="text-xs font-bold uppercase tracking-[0.18em] org-brown">{t('site.api.documentsEyebrow')}</div>
+          <div className="text-xs font-bold org-ink-soft">{t('site.api.documentsEyebrow')}</div>
           <h3 className="mt-2 font-display text-xl sm:text-2xl font-black text-foreground">{t('site.api.documentsTitle')}</h3>
           <Points items={DOCUMENT_POINT_KEYS} />
           <InvoicePreview className="mt-6" />
@@ -59,7 +59,7 @@ function Points({ items }: { items: readonly string[] }) {
   const t = useTranslations('controller.ecom')
   return (
     <ul className="mt-4 space-y-2 text-sm text-foreground-secondary">
-      {items.map(key => <li key={key} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 org-brown" />{t(key)}</li>)}
+      {items.map(key => <li key={key} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 org-ink-soft" />{t(key)}</li>)}
     </ul>
   )
 }

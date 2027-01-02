@@ -68,8 +68,8 @@ export function Film({ steps, beats, caption, children }: {
               {running ? t('apps.demos.motionA.pause') : t('apps.demos.motionA.play')}
             </span>
           </button>
-          <span aria-hidden className="h-1 w-24 shrink-0 overflow-hidden rounded-full org-sand">
-            <span className="block h-full rounded-full transition-[width] duration-500" style={{ width: `${(beat / max) * 100}%`, background: 'var(--org-gold)' }} />
+          <span aria-hidden className="h-1 w-24 shrink-0 overflow-hidden rounded-full org-mist">
+            <span className="block h-full rounded-full transition-[width] duration-500" style={{ width: `${(beat / max) * 100}%`, background: 'var(--org-amber)' }} />
           </span>
         </div>
       )}
@@ -146,7 +146,7 @@ export function Typed({ text, run, ms = 24 }: { text: string; run: boolean; ms?:
 }
 
 /** A line that draws itself to `to` (0–1). */
-export function Thread({ to, axis = 'x', color = 'var(--org-burgundy)', delay = 0, className }: { to: number; axis?: 'x' | 'y'; color?: string; delay?: number; className?: string }) {
+export function Thread({ to, axis = 'x', color = 'var(--org-accent)', delay = 0, className }: { to: number; axis?: 'x' | 'y'; color?: string; delay?: number; className?: string }) {
   const reduce = useReducedMotion()
   const scale = (v: number) => (axis === 'x' ? { scaleX: v } : { scaleY: v })
   return (
@@ -161,10 +161,10 @@ export function Thread({ to, axis = 'x', color = 'var(--org-burgundy)', delay = 
   )
 }
 
-export function Bar({ pct, color = 'var(--org-burgundy)', className }: { pct: number; color?: string; className?: string }) {
+export function Bar({ pct, color = 'var(--org-accent)', className }: { pct: number; color?: string; className?: string }) {
   const reduce = useReducedMotion()
   return (
-    <span className={clsx('block h-2 overflow-hidden rounded-full org-sand', className)}>
+    <span className={clsx('block h-2 overflow-hidden rounded-full org-mist', className)}>
       <motion.span
         className="block h-full rounded-full"
         style={{ background: color }}
@@ -185,7 +185,7 @@ export function Alarm({ on, children, className }: { on: boolean; children: Reac
       <motion.span
         aria-hidden
         className="pointer-events-none absolute inset-0 rounded-[inherit]"
-        style={{ boxShadow: 'inset 0 0 0 2px var(--org-burgundy), inset 0 0 22px color-mix(in srgb, var(--org-burgundy) 22%, transparent)' }}
+        style={{ boxShadow: 'inset 0 0 0 2px var(--org-accent), inset 0 0 22px color-mix(in srgb, var(--org-accent) 22%, transparent)' }}
         initial={false}
         animate={{ opacity: !on ? 0 : reduce ? 1 : [0.25, 1, 0.25] }}
         transition={on && !reduce ? { duration: 1.4, repeat: Infinity } : { duration: 0.2 }}
@@ -201,7 +201,7 @@ export function Laser({ on }: { on: boolean }) {
     <motion.span
       aria-hidden
       className="pointer-events-none absolute inset-x-2 z-10 h-0.5 rounded-full"
-      style={{ background: 'var(--org-burgundy-bright)', boxShadow: '0 0 12px 2px color-mix(in srgb, var(--org-burgundy-bright) 50%, transparent)' }}
+      style={{ background: 'var(--org-accent-bright)', boxShadow: '0 0 12px 2px color-mix(in srgb, var(--org-accent-bright) 50%, transparent)' }}
       initial={{ top: '8%' }}
       animate={{ top: ['8%', '90%', '8%'] }}
       transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
@@ -215,7 +215,7 @@ export function Sparkle({ when, className }: { when: boolean; className?: string
   return (
     <motion.span
       aria-hidden
-      className={clsx('pointer-events-none inline-block shrink-0 org-gold-text', className)}
+      className={clsx('pointer-events-none inline-block shrink-0 org-amber-text', className)}
       initial={reduce ? false : away}
       animate={when ? { opacity: 1, scale: reduce ? 1 : [0.2, 1.35, 1] } : away}
       transition={{ duration: reduce ? 0 : 0.55, ease: EASE }}
@@ -227,11 +227,11 @@ export function Sparkle({ when, className }: { when: boolean; className?: string
 
 // ── pieces ──
 const CHIP = {
-  ok: 'org-sage org-sage-text',
-  warn: 'org-gold-soft org-brown',
-  bad: 'org-burgundy-bg',
-  rose: 'org-rose org-burgundy-text',
-  neutral: 'org-sand text-foreground-secondary',
+  ok: 'org-mint org-mint-text',
+  warn: 'org-amber-soft org-ink-soft',
+  bad: 'org-accent-bg',
+  blush: 'org-blush org-accent-text',
+  neutral: 'org-mist text-foreground-secondary',
 } as const
 export type Tone = keyof typeof CHIP
 
@@ -267,7 +267,7 @@ export function Press({ label, done, doneLabel, tick = 0, icon: Icon, round }: {
       initial={reduce || key === 0 ? false : { scale: 0.9 }}
       animate={{ scale: 1 }}
       transition={{ duration: 0.3, ease: EASE }}
-      className={clsx('inline-flex items-center justify-center gap-1.5 rounded-full font-semibold', round ? 'h-10 w-10 shrink-0 text-lg' : 'min-w-0 max-w-full px-4 py-2 text-xs sm:text-sm', done ? 'org-sage org-sage-text' : 'ecom-accent-bg text-white')}
+      className={clsx('inline-flex items-center justify-center gap-1.5 rounded-full font-semibold', round ? 'h-10 w-10 shrink-0 text-lg' : 'min-w-0 max-w-full px-4 py-2 text-xs sm:text-sm', done ? 'org-mint org-mint-text' : 'ecom-accent-bg text-white')}
     >
       {done ? <Check className="h-3.5 w-3.5 shrink-0" /> : Icon && <Icon className="h-3.5 w-3.5 shrink-0" />}
       <span className="truncate" title={text}>{text}</span>
@@ -280,7 +280,7 @@ export function Tick({ on = true }: { on?: boolean }) {
   return (
     <motion.span
       key={String(on)}
-      className={clsx('relative grid h-6 w-6 shrink-0 place-items-center rounded-full', on ? 'org-burgundy-bg' : 'org-sand')}
+      className={clsx('relative grid h-6 w-6 shrink-0 place-items-center rounded-full', on ? 'org-accent-bg' : 'org-mist')}
       initial={reduce || !on ? false : { scale: 0.4 }}
       animate={{ scale: 1 }}
       transition={{ duration: 0.3, ease: EASE }}
@@ -326,8 +326,8 @@ export function Cell({ label, hint, wrap, children }: { label: string; hint?: st
 
 export function Figure({ label, value, format, accent, className }: { label: string; value: number; format?: 'inr' | 'number'; accent?: boolean; className?: string }) {
   return (
-    <div className={clsx('min-w-0 rounded-2xl org-sand p-2.5 sm:p-4', className)}>
-      <span className="block break-words text-[10px] font-medium uppercase leading-tight tracking-wide text-foreground-muted sm:text-[11px]">{label}</span>
+    <div className={clsx('min-w-0 rounded-2xl org-mist p-2.5 sm:p-4', className)}>
+      <span className="block break-words text-[10px] font-medium leading-tight tracking-wide text-foreground-muted sm:text-[11px]">{label}</span>
       <CountUp value={value} format={format} className={clsx('mt-1 block font-display text-base font-black sm:text-xl xl:text-2xl', accent ? 'ecom-accent-text' : 'text-foreground')} />
     </div>
   )
@@ -339,7 +339,7 @@ export function Stars({ n, className = 'h-4 w-4' }: { n: number; className?: str
     <span className="inline-flex shrink-0 gap-0.5" role="img" aria-label={`${n}/5`}>
       {[1, 2, 3, 4, 5].map(i => (
         <motion.span key={i} className="inline-flex" initial={false} animate={{ scale: i <= n && !reduce ? [0.6, 1.3, 1] : 1 }} transition={{ duration: 0.4 }}>
-          <Star className={className} style={{ color: i <= n ? 'var(--org-gold-deep)' : 'var(--org-sand-deep)', fill: i <= n ? 'var(--org-gold)' : 'transparent' }} />
+          <Star className={className} style={{ color: i <= n ? 'var(--org-amber-deep)' : 'var(--org-mist-deep)', fill: i <= n ? 'var(--org-amber)' : 'transparent' }} />
         </motion.span>
       ))}
     </span>
@@ -352,7 +352,7 @@ export function Timeline({ items, done }: { items: { label: string; meta?: strin
       {items.map((it, i) => (
         <li key={it.label} className="relative flex gap-3 pb-2.5 last:pb-0">
           {i < items.length - 1 && (
-            <span aria-hidden className="absolute bottom-0 start-[11px] top-6 w-0.5 overflow-hidden org-sand">
+            <span aria-hidden className="absolute bottom-0 start-[11px] top-6 w-0.5 overflow-hidden org-mist">
               <Thread axis="y" to={i < done - 1 ? 1 : 0} className="h-full w-full" />
             </span>
           )}
@@ -409,9 +409,9 @@ export function useSample() {
 }
 
 const INK = 'var(--color-foreground)'
-const WINE = 'var(--org-burgundy)'
-const GOLD = 'var(--org-gold)'
-const BLUSH = 'var(--org-rose-deep)'
+const WINE = 'var(--org-accent)'
+const GOLD = 'var(--org-amber)'
+const BLUSH = 'var(--org-blush-deep)'
 const PAPER = 'var(--color-surface-elevated)'
 
 const ART: Record<ItemKey | 'parcel', ReactNode> = {
@@ -434,7 +434,7 @@ export function Art({ kind, className }: { kind: ItemKey | 'parcel'; className?:
 
 export function Tile({ kind }: { kind: ItemKey | 'parcel' }) {
   return (
-    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl org-rose">
+    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl org-blush">
       <Art kind={kind} className="h-8 w-8" />
     </span>
   )

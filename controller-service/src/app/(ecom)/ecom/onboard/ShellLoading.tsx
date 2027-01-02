@@ -11,8 +11,8 @@ export default function ShellLoading({ heading, steps, done = 0, groupTitle, chi
     <div className="ecom-console min-h-[calc(100dvh-3.5rem)] lg:grid lg:grid-cols-[264px_1fr]" aria-busy="true" aria-label={t('onboard.shell.loading')}>
       <aside className="hidden lg:block sticky top-14 h-[calc(100dvh-3.5rem)] border-e border-border-default bg-surface p-5">
         <div className="flex flex-col h-full">
-          <div className="mb-6 flex items-center gap-3 rounded-xl border border-border-default bg-surface-elevated px-3 py-2.5">
-            <span className="inline-flex shrink-0 items-center justify-center w-7 h-7 rounded-lg org-peach org-brown">
+          <div className="mb-6 flex items-center gap-3 rounded-xl bg-surface-elevated px-3 py-2.5">
+            <span className="inline-flex shrink-0 items-center justify-center w-7 h-7 rounded-lg org-blush org-ink-soft">
               <Rocket className="w-3.5 h-3.5" />
             </span>
             <span className="flex-1 min-w-0 space-y-1">
@@ -26,8 +26,8 @@ export default function ShellLoading({ heading, steps, done = 0, groupTitle, chi
               ? steps.map((s, i) => (
                   <li key={i} className={`flex min-h-10 items-center gap-3 px-3 py-1.5 rounded-xl text-sm ${i < done ? 'text-foreground-secondary' : 'text-foreground-muted'}`}>
                     {i < done
-                      ? <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full org-burgundy-bg"><Check className="h-3.5 w-3.5" strokeWidth={3} /></span>
-                      : <span className="h-7 w-7 shrink-0 rounded-full border border-[var(--org-sand-deep)] bg-surface" />}
+                      ? <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full org-accent-bg"><Check className="h-3.5 w-3.5" strokeWidth={3} /></span>
+                      : <span className="h-7 w-7 shrink-0 rounded-full bg-surface" />}
                     {s.label ? <span className="min-w-0 flex-1 truncate">{s.label}</span> : <Sk className="h-3.5 w-24" />}
                   </li>
                 ))

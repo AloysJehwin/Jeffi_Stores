@@ -12,7 +12,7 @@ export default function ListPrice({ list, price, money, className = '', style }:
     <div className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-sm ${className}`} style={style} data-list-price>
       <span className="sr-only">{t('pricing.wasPrice', { price: money(list) })}</span>
       <span aria-hidden className="line-through tabular-nums">{money(list)}</span>
-      <span className="rounded-full px-2 py-0.5 text-[11px] font-bold org-gold-soft org-gold-text">{t('apps.words.pctOff', { pct: formatPercent(shareOff(price, list), 0) })}</span>
+      <span className="rounded-full px-2 py-0.5 text-[11px] font-bold org-amber-soft org-amber-text">{t('apps.words.pctOff', { pct: formatPercent(shareOff(price, list), 0) })}</span>
     </div>
   )
 }

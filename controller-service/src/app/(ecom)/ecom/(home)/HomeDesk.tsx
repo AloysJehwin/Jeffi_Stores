@@ -60,7 +60,7 @@ export default function HomeDesk({ facts, from, abroad, faqs }: { facts: string;
           const Icon = CARD_ICON[card]
           return (
             <button key={card} type="button" onClick={() => ask({ card })} className="ecom-hover ecom-focus flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 max-md:min-h-control text-start text-sm text-foreground">
-              <Icon className="org-burgundy-text h-4 w-4 shrink-0" aria-hidden />
+              <Icon className="org-accent-text h-4 w-4 shrink-0" aria-hidden />
               <span className="min-w-0 break-words">{t(`site.home.v4.cards.${card}`)}</span>
             </button>
           )
@@ -83,10 +83,10 @@ export default function HomeDesk({ facts, from, abroad, faqs }: { facts: string;
       <div className="mx-auto w-full min-w-0 max-w-5xl px-4 pb-14 pt-8 sm:px-6 sm:pt-14 lg:px-10">
         <div className="text-center">
           {abroad && (
-            <p className="mb-4 inline-flex max-w-full rounded-full border border-border-secondary px-3 py-1 text-xs font-semibold text-foreground-secondary">{t('site.home.v2.heroChipAbroad')}</p>
+            <p className="mb-4 inline-flex max-w-full rounded-full bg-surface-elevated px-3 py-1 text-xs font-semibold text-foreground-secondary">{t('site.home.v2.heroChipAbroad')}</p>
           )}
           <Display as="h1" className="text-4xl sm:text-6xl">
-            {t('site.home.heroLine1')} <span className="ecom-accent-text ecom-italic block">{t('site.home.heroLine2')}</span>
+            {t('site.home.heroLine1')} <span className="block">{t('site.home.heroLine2')}</span>
           </Display>
           <p className="mx-auto mt-4 max-w-2xl text-balance text-base leading-relaxed text-foreground-secondary sm:text-lg">{t('site.home.heroBody')}</p>
         </div>
@@ -99,7 +99,7 @@ export default function HomeDesk({ facts, from, abroad, faqs }: { facts: string;
             e.preventDefault()
             send(text)
           }}
-          className="ecom-field mx-auto mt-7 max-w-3xl rounded-3xl bg-surface-elevated p-3 shadow-[0_24px_60px_-28px_rgb(115_23_42/0.45)] sm:mt-9 sm:p-4"
+          className="ecom-field mx-auto mt-7 max-w-3xl rounded-3xl bg-surface-elevated p-3 sm:mt-9 sm:p-4"
         >
           <input type="hidden" name="service" value="store" />
           <label htmlFor="desk-ask" className="sr-only">
@@ -132,7 +132,7 @@ export default function HomeDesk({ facts, from, abroad, faqs }: { facts: string;
               <button
                 type="button"
                 onClick={() => suggest(c.card, t(c.key))}
-                className="ecom-hover ecom-focus inline-flex min-h-control items-center rounded-full border border-border-secondary px-3.5 py-1 text-sm text-foreground-secondary"
+                className="ecom-hover ecom-focus inline-flex min-h-control items-center rounded-full bg-surface-elevated px-3.5 py-1 text-sm text-foreground-secondary"
               >
                 {t(c.key)}
               </button>
@@ -143,7 +143,7 @@ export default function HomeDesk({ facts, from, abroad, faqs }: { facts: string;
         {signedIn && question && <Answer question={question} found={answersFor(question, faqs)} onStart={() => ask({ card: 'store' })} />}
 
         <div className="mt-10 grid gap-4 sm:mt-12 lg:grid-cols-2">
-          <div className="min-w-0 rounded-3xl border border-border-default bg-surface-elevated p-4 sm:p-5">
+          <div className="min-w-0 rounded-3xl bg-surface-elevated p-4 sm:p-5">
             <h2 className="font-display text-xl font-black text-foreground">{t('site.home.v4.preview.title')}</h2>
             <form
               className="mt-3"
@@ -200,7 +200,7 @@ export default function HomeDesk({ facts, from, abroad, faqs }: { facts: string;
 /** A card that is one button: its title, a piece of the product, and what happens on a press. */
 function Tile({ title, action, onPick, children }: { title: string; action: string; onPick: () => void; children: ReactNode }) {
   return (
-    <button type="button" onClick={onPick} className="ecom-focus group flex flex-1 flex-col rounded-3xl border border-border-default bg-surface-elevated p-4 text-start hover:border-border-secondary sm:p-5">
+    <button type="button" onClick={onPick} className="ecom-focus group flex flex-1 flex-col rounded-3xl bg-surface-elevated p-4 text-start hover:border-border-secondary sm:p-5">
       <span className="font-display text-xl font-black text-foreground">{title}</span>
       <span className="mt-3 block w-full">{children}</span>
       <span className="ecom-accent-text mt-auto inline-flex items-center gap-1.5 pt-4 text-sm font-semibold">
@@ -216,22 +216,22 @@ function OrderFlow() {
   const t = useTranslations('controller.ecom')
   return (
     <span className="flex flex-col gap-2 text-sm">
-      <span className="flex items-center justify-between gap-3 rounded-2xl border border-border-default bg-surface px-4 py-3">
+      <span className="flex items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-3">
         <span className="min-w-0 break-words text-foreground">{t('site.home.v4.flow.paid', { number: ORDER_NUMBER })}</span>
-        <Check className="h-4 w-4 shrink-0 text-[var(--org-sage-deep)]" aria-hidden />
+        <Check className="h-4 w-4 shrink-0 text-[var(--org-mint-deep)]" aria-hidden />
       </span>
       <span className="org-band block rounded-2xl px-4 py-3">
         <span className="flex items-center justify-between gap-3">
           <span className="min-w-0 break-words">{t('site.home.v4.flow.label')}</span>
-          <Printer className="h-4 w-4 shrink-0 text-[var(--org-gold)]" aria-hidden />
+          <Printer className="h-4 w-4 shrink-0 text-[var(--org-amber)]" aria-hidden />
         </span>
-        <span aria-hidden className="mt-2.5 block h-1 rounded-full bg-[rgb(245_228_203/0.2)]">
-          <span className="block h-1 w-2/3 rounded-full bg-[var(--org-gold)]" />
+        <span aria-hidden className="mt-2.5 block h-1 rounded-full bg-[rgb(236_238_250/0.2)]">
+          <span className="block h-1 w-2/3 rounded-full bg-[var(--org-amber)]" />
         </span>
       </span>
-      <span className="flex items-center justify-between gap-3 rounded-2xl border border-border-default bg-surface px-4 py-3">
+      <span className="flex items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-3">
         <span className="min-w-0 break-words text-foreground">{t('site.home.v4.flow.stock')}</span>
-        <Check className="h-4 w-4 shrink-0 text-[var(--org-sage-deep)]" aria-hidden />
+        <Check className="h-4 w-4 shrink-0 text-[var(--org-mint-deep)]" aria-hidden />
       </span>
     </span>
   )
@@ -243,7 +243,7 @@ function Answer({ question, found, onStart }: { question: string; found: QA[]; o
   // A suggestion is a question's own words: its heading says it already.
   const own = found[0]?.q === question
   return (
-    <div role="status" className="mx-auto mt-6 max-w-3xl rounded-3xl border border-border-default bg-surface-elevated p-4 text-start sm:p-5">
+    <div role="status" className="mx-auto mt-6 max-w-3xl rounded-3xl bg-surface-elevated p-4 text-start sm:p-5">
       {!own && <p dir="auto" className="break-words text-sm font-semibold text-foreground-secondary">{question}</p>}
       {found.length ? (
         found.map((f, i) => (

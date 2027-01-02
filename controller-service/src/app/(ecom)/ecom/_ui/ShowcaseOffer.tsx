@@ -11,7 +11,7 @@ export function ShowcaseOffer({ href = SHOWCASE_SIGNUP, onBand = false, classNam
   return (
     <p className={`text-sm break-words ${onBand ? 'opacity-90' : 'text-foreground-secondary'} ${className}`}>
       {t('site.showcaseOffer.lead')}{' '}
-      <Link href={href} className={`font-display font-bold underline underline-offset-4 ecom-focus ${onBand ? 'text-[var(--org-gold)]' : 'ecom-accent-text'}`}>
+      <Link href={href} className={`font-display font-bold underline underline-offset-4 ecom-focus ${onBand ? 'text-[var(--org-amber)]' : 'ecom-accent-text'}`}>
         {t('site.showcaseOffer.cta', { days: SHOWCASE_TRIAL_DAYS })}
       </Link>
     </p>

@@ -233,7 +233,7 @@ export default function OwnerAuthForm({
       ) : (
         <form noValidate onSubmit={start} className="mt-6 space-y-4">
           {note && (
-            <p role="status" className="rounded-xl org-sand px-4 py-3 text-sm text-foreground">
+            <p role="status" className="rounded-xl org-mist px-4 py-3 text-sm text-foreground">
               {note}
             </p>
           )}
@@ -333,7 +333,7 @@ export default function OwnerAuthForm({
         {mode === 'signup' ? t('auth.haveAccount') : t('auth.newHere')}{' '}
         <a
           href={localize(authHref(mode === 'signup' ? '/signin' : '/signup', onboardQuery, returnTo))}
-          className="org-burgundy-text font-semibold hover:underline inline-flex max-md:min-h-control items-center sm:inline"
+          className="org-accent-text font-semibold hover:underline inline-flex max-md:min-h-control items-center sm:inline"
         >
           {mode === 'signup' ? t('auth.signIn') : t('auth.getStarted')}
         </a>

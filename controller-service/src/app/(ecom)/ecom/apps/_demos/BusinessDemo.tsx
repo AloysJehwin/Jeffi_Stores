@@ -63,7 +63,7 @@ export default function BusinessDemo() {
               <p className="text-[11px] text-foreground-muted">{t('apps.demos.business.retail')}</p>
               <p className={clsx('text-lg tabular-nums text-foreground-secondary', b >= 3 && 'line-through')}>{rs(p.retail)}</p>
             </div>
-            <Rise show={b >= 3} y={8} className="min-w-0 rounded-xl px-3 py-1 org-rose">
+            <Rise show={b >= 3} y={8} className="min-w-0 rounded-xl px-3 py-1 org-blush">
               <p className="text-[11px] text-foreground-muted">{t('apps.demos.business.wholesale')}</p>
               <p className="font-display text-lg font-black ecom-accent-text"><Num on={b >= 3} value={p.wholesale} /></p>
             </Rise>

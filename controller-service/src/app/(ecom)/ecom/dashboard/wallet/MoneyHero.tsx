@@ -1,24 +1,23 @@
 import type { ReactNode } from 'react'
-import { CountUp, Zari } from '../../_ui/motion'
+import { CountUp } from '../../_ui/motion'
 
-const TINT = 'rgb(243 228 204 / 0.16)'
-const RULE = 'rgb(201 162 78 / 0.3)'
+const TINT = 'rgb(236 238 250 / 0.16)'
+const RULE = 'rgb(236 238 250 / 0.2)'
 export const heroFigure = 'font-display text-3xl font-black tabular-nums [overflow-wrap:anywhere] min-[400px]:text-4xl sm:text-5xl'
 
 /** The money pages' one focal point: burgundy silk with a gold zari edge. */
 export default function MoneyHero({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <section className={`org-band-burgundy relative isolate overflow-hidden rounded-2xl max-md:rounded-xl p-6 max-md:p-4 sm:p-8 ${className}`}>
-      <Zari className="absolute inset-x-0 top-0 !h-0.5" />
+    <section className={`org-band-glow relative isolate overflow-hidden rounded-2xl max-md:rounded-xl p-6 max-md:p-4 sm:p-8 ${className}`}>
       <span aria-hidden className="pointer-events-none absolute -end-12 -top-16 -z-10 h-48 w-48 rounded-full border-2" style={{ borderColor: RULE }} />
-      <span aria-hidden className="pointer-events-none absolute -bottom-20 end-20 -z-10 h-36 w-36 rounded-full" style={{ background: 'rgb(201 162 78 / 0.09)' }} />
+      <span aria-hidden className="pointer-events-none absolute -bottom-20 end-20 -z-10 h-36 w-36 rounded-full" style={{ background: 'rgb(255 159 174 / 0.2)' }} />
       {children}
     </section>
   )
 }
 
 export function HeroLabel({ as: Tag = 'p', children }: { as?: 'p' | 'h2'; children: ReactNode }) {
-  return <Tag className="text-xs font-bold" style={{ color: 'var(--org-gold)' }}>{children}</Tag>
+  return <Tag className="text-xs font-bold" style={{ color: 'var(--org-amber)' }}>{children}</Tag>
 }
 
 /** Rupees that count to their value; paise always show unless `whole` and there are none. */

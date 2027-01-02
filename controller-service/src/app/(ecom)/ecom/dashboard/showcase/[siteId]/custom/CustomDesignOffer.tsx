@@ -40,8 +40,8 @@ export default function CustomDesignOffer({ siteId, tenantSlug, className = '' }
   const href = `/dashboard/showcase/${siteId}/custom${query}`
 
   return (
-    <section className={`flex flex-wrap items-center gap-4 rounded-2xl border border-border-default bg-surface-elevated p-5 max-md:p-4 ${className}`}>
-      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full org-gold-soft ecom-accent-text">
+    <section className={`flex flex-wrap items-center gap-4 rounded-2xl bg-surface-elevated p-5 max-md:p-4 ${className}`}>
+      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full org-amber-soft ecom-accent-text">
         <Sparkles className="h-5 w-5" aria-hidden />
       </span>
       <div className="min-w-[min(100%,16rem)] flex-1 space-y-1 break-words">

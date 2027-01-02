@@ -68,7 +68,7 @@ export default function SiteBuildBanner({
   const row = `${noteCls} mb-6 flex flex-wrap items-center justify-between gap-3`
   if (live)
     return (
-      <div className={`${row} org-sand`}>
+      <div className={`${row} org-mist`}>
         <LiveBuildLine live={live} className="flex-1 basis-56" />
         <button type="button" onClick={onOpen} className={`${primaryBtn} max-sm:w-full`}>
           <Eye className="h-4 w-4" aria-hidden /> {t('studio.live.watch')}
@@ -78,8 +78,8 @@ export default function SiteBuildBanner({
   if (!ended) return null
   if (view.session?.status === 'ready')
     return (
-      <div className={`${row} org-sage`} role="status">
-        <span className="inline-flex min-w-0 items-center gap-2 font-semibold org-sage-text">
+      <div className={`${row} org-mint`} role="status">
+        <span className="inline-flex min-w-0 items-center gap-2 font-semibold org-mint-text">
           <Check className="h-4 w-4 shrink-0" strokeWidth={3} aria-hidden /> {t('studio.build.ready')}
         </span>
         <button type="button" onClick={onOpen} className={`${secondaryBtn} max-sm:w-full`}>
@@ -89,8 +89,8 @@ export default function SiteBuildBanner({
     )
   if (view.session?.status !== 'failed') return null
   return (
-    <div className={`${row} org-peach`} role="status">
-      <span className="inline-flex min-w-0 items-start gap-2 org-brown">
+    <div className={`${row} org-blush`} role="status">
+      <span className="inline-flex min-w-0 items-start gap-2 org-ink-soft">
         <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
         <span className="min-w-0">
           {t.rich('studio.review.failed', {

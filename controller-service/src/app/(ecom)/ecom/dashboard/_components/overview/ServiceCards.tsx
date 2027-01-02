@@ -16,9 +16,9 @@ import ServiceTile from './ServiceTile'
 // i18n-keys: controller.ecom.overview.tenantStatus.*
 type Tone = 'live' | 'wait' | 'bad' | 'off'
 const TONE: Record<Tone, string> = {
-  live: 'org-sage org-sage-text',
-  wait: 'org-gold-soft org-gold-text',
-  bad: 'org-rose text-[var(--org-burgundy-deep)]',
+  live: 'org-mint org-mint-text',
+  wait: 'org-amber-soft org-amber-text',
+  bad: 'org-blush text-[var(--org-accent-deep)]',
   off: 'bg-surface-secondary text-foreground-muted',
 }
 const SERVICE_TONE: Record<ServiceState['status'], Tone> = { live: 'live', pending: 'wait', rejected: 'bad', off: 'off' }
@@ -156,7 +156,7 @@ export default function ServiceCards({ tenant, store, services, showcase, usage,
             <ServiceTile
               key={key}
               title={name}
-              icon={<Icon className="org-burgundy-text h-5 w-5 shrink-0" aria-hidden />}
+              icon={<Icon className="org-accent-text h-5 w-5 shrink-0" aria-hidden />}
               state={state && { label: state.label, className: TONE[state.tone] }}
               value={value}
               detail={detail}

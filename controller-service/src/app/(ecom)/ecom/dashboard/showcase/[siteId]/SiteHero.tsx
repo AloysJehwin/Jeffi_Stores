@@ -7,7 +7,7 @@ import { ExternalLink } from 'lucide-react'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { LookIcon, LookNote, useOwnCard, valueSize, valueStyle } from '@controller/components/controller/own-card'
 import { BrowserFrame } from '../../../BrowserFrame'
-import { CountUp, Reveal, Zari } from '../../../_ui/motion'
+import { CountUp, Reveal } from '../../../_ui/motion'
 import { LiveFrame, Tilt } from '../SitePreview'
 import type { PricedSite } from '../hosting-text'
 import type { NextKind } from '../next-step'
@@ -15,7 +15,7 @@ import NextStep, { type NextStepProps } from './NextStep'
 
 const DAY = 86_400_000
 // Gold and white washes: opacity modifiers on the palette tokens emit no CSS.
-const edge = 'rgb(201 162 78 / 0.35)'
+const edge = 'rgb(236 238 250 / 0.22)'
 const wash = 'rgb(255 255 255 / 0.07)'
 
 /** A figure on the band. Drawn bottom up: what comes first in the markup sits lowest. */
@@ -33,7 +33,7 @@ function Stat({ label, value, format, sub }: { label: string; value: number; for
         {label}
         <LookNote look={look} />
       </p>
-      <p className={`font-display ${valueSize(look, 'text-2xl', 'text-xl', 'text-3xl')} font-black leading-none tabular-nums [overflow-wrap:anywhere]`} style={{ color: 'var(--org-gold)', ...valueStyle(look) }}>
+      <p className={`font-display ${valueSize(look, 'text-2xl', 'text-xl', 'text-3xl')} font-black leading-none tabular-nums [overflow-wrap:anywhere]`} style={{ color: 'var(--org-amber)', ...valueStyle(look) }}>
         <CountUp value={value} format={format} />
       </p>
     </>
@@ -60,8 +60,7 @@ export default function SiteHero({ s, kind, ...step }: { s: PricedSite; kind: Ne
 
   return (
     <Reveal>
-      <section className="org-band-burgundy relative overflow-hidden rounded-2xl max-md:rounded-xl">
-        <Zari />
+      <section className="org-band-glow relative overflow-hidden rounded-2xl max-md:rounded-xl">
         <div className="relative grid grid-cols-1 gap-6 max-md:gap-4 p-4 sm:p-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-center">
           <Tilt>
             <div className="group relative">
@@ -78,7 +77,7 @@ export default function SiteHero({ s, kind, ...step }: { s: PricedSite; kind: Ne
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={t('showcase.next.openSite', { name: s.name })}
-                  className="absolute inset-0 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:[outline-color:var(--org-gold)]"
+                  className="absolute inset-0 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:[outline-color:var(--org-amber)]"
                 >
                   <span aria-hidden className="absolute bottom-3 end-3 inline-flex items-center gap-1.5 rounded-full bg-[var(--org-band-text)] px-3 py-1.5 text-xs font-semibold text-[var(--org-band)] shadow-lg transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
                     {t('showcase.actions.openSite')} <ExternalLink className="h-3.5 w-3.5" />

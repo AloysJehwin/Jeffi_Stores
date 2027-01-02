@@ -51,9 +51,9 @@ export interface LicenceDoc {
   sentAt: string
 }
 
-type Tone = 'sage' | 'peach' | 'red' | 'muted'
+type Tone = 'mint' | 'blush' | 'red' | 'muted'
 // i18n-keys: controller.ecom.licences.status.*
-const STATUS_TONE: Record<DocStatus, Tone> = { pending: 'peach', approved: 'sage', rejected: 'red', expired: 'red' }
+const STATUS_TONE: Record<DocStatus, Tone> = { pending: 'blush', approved: 'mint', rejected: 'red', expired: 'red' }
 const SOON = EXPIRY_REMINDER_DAYS[0]
 const errCls = `text-xs break-words ${ERROR_TEXT}`
 const dateOf = (ymd: string, locale: string) => new Date(`${ymd}T00:00:00Z`).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
@@ -82,7 +82,7 @@ function DocForm({ docType, today, number, onSave, onCancel }: { docType: string
   const problem = docProblem(doc, u, today)
   const id = `lic-${docType}`
   return (
-    <div data-card="" className="mt-3 space-y-3 rounded-xl border border-border-default bg-surface p-4">
+    <div data-card="" className="mt-3 space-y-3 rounded-xl bg-surface p-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <FileField
           id={`${id}-file`}
@@ -152,20 +152,20 @@ function OnFileRow({ d, today, index, open, onOpen, onClose, onSave }: { d: Lice
     d.reviewedAt && (status === 'approved' || status === 'rejected')
       ? ` · ${t(status === 'rejected' ? 'licences.decidedRejected' : 'licences.decidedApproved', { date: dayOf(d.reviewedAt, locale, zone) })}`
       : ''
-  const edge = status === 'rejected' || status === 'expired' ? 'border-[color:var(--org-burgundy)]' : soon ? 'border-[color:var(--org-gold)]' : 'border-border-default'
+  const edge = status === 'rejected' || status === 'expired' ? 'border-[color:var(--org-accent)]' : soon ? 'border-[color:var(--org-amber)]' : 'border-border-default'
   return (
     <Reveal as="li" delay={Math.min(index, 5) * 0.07} y={12}>
       <div data-list-card="" className={`ecom-lift rounded-2xl max-md:rounded-xl border bg-surface p-4 ${edge}`}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 grow basis-60 items-start gap-3">
-            <span className="org-gold-soft org-gold-text hidden h-10 w-10 shrink-0 items-center justify-center rounded-full sm:inline-flex">
+            <span className="org-amber-soft org-amber-text hidden h-10 w-10 shrink-0 items-center justify-center rounded-full sm:inline-flex">
               <BadgeCheck className="h-5 w-5" aria-hidden />
             </span>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-semibold text-foreground break-words">{nameOf(d.docType)}</span>
                 <Badge tone={STATUS_TONE[status]}>{t(`licences.status.${status}`)}</Badge>
-                {soon && <Badge tone="peach">{left === 0 ? t('licences.expiresToday') : t('licences.expiresIn', { count: left ?? 0 })}</Badge>}
+                {soon && <Badge tone="blush">{left === 0 ? t('licences.expiresToday') : t('licences.expiresIn', { count: left ?? 0 })}</Badge>}
               </div>
               <p className="mt-1 text-xs text-foreground-muted break-words">
                 {d.category}
@@ -229,9 +229,9 @@ function Summary({ documents, today }: { documents: LicenceDoc[]; today: string 
   const t = useTranslations('controller.ecom')
   const ranks = documents.map(d => standing(d, today).rank)
   const tiles = [
-    { id: 'cleared', key: 'cleared', n: ranks.filter(r => r === 4).length, fill: 'org-sage' },
-    { id: 'waiting', key: 'waiting', n: ranks.filter(r => r === 3).length, fill: 'org-gold-soft' },
-    { id: 'needsYou', key: 'needs_you', n: ranks.filter(r => r < 3).length, fill: 'org-rose' },
+    { id: 'cleared', key: 'cleared', n: ranks.filter(r => r === 4).length, fill: 'org-mint' },
+    { id: 'waiting', key: 'waiting', n: ranks.filter(r => r === 3).length, fill: 'org-amber-soft' },
+    { id: 'needsYou', key: 'needs_you', n: ranks.filter(r => r < 3).length, fill: 'org-blush' },
   ]
   return (
     <div>
@@ -321,7 +321,7 @@ function AddLicence({ selling, onFile, today, onSave }: { selling: string[]; onF
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-baseline gap-x-2">
                       <span className="text-sm font-semibold text-foreground">{doc.name}</span>
-                      {item.required && <span className="text-xs font-medium org-brown">{t('licences.required')}</span>}
+                      {item.required && <span className="text-xs font-medium org-ink-soft">{t('licences.required')}</span>}
                     </div>
                     <p className="mt-0.5 break-words text-xs text-foreground-muted">
                       {doc.authority} · {doc.who}

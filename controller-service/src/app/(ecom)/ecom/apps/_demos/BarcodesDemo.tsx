@@ -69,7 +69,7 @@ export default function BarcodesDemo() {
 
       {film.step === 'bench' && (
         <>
-          <div className="relative overflow-hidden rounded-2xl org-sand px-4 py-5">
+          <div className="relative overflow-hidden rounded-2xl org-mist px-4 py-5">
             <Laser on={b >= 1 && b < 3} />
             <Barcode className="h-14" />
             <p className="mt-2 text-center font-mono text-xs text-foreground-muted">8906012345701</p>

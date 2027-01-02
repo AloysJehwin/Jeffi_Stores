@@ -104,7 +104,7 @@ export default function PictureDialog({ onClose, onPick, subject, shape = 'lands
               <Photos subject={subject} shape={shape} busy={busy} run={run} place={place} fail={setError} />
             </div>
             <div hidden={tab !== 'ai'}>
-              {siteId ? <MakePane maker={maker} onUse={use} /> : <p className={`${noteCls} org-sand text-foreground-secondary`}>{t('showcase.picture.needDraft')}</p>}
+              {siteId ? <MakePane maker={maker} onUse={use} /> : <p className={`${noteCls} org-mist text-foreground-secondary`}>{t('showcase.picture.needDraft')}</p>}
             </div>
           </>
         )}
@@ -190,7 +190,7 @@ function Photos({ subject, shape, busy, run, place, fail }: PaneProps & { subjec
         {searching ? t('showcase.picture.searching') : found ? t('showcase.picture.count', { count: found.photos.length }) : ''}
       </div>
       {down ? (
-        <p role="alert" className={`${noteCls} org-peach text-foreground`}>
+        <p role="alert" className={`${noteCls} org-blush text-foreground`}>
           {t('showcase.picture.searchDown')}
         </p>
       ) : searching && !found ? (
@@ -202,7 +202,7 @@ function Photos({ subject, shape, busy, run, place, fail }: PaneProps & { subjec
           ))}
         </div>
       ) : found && !found.photos.length ? (
-        <p className={`${noteCls} org-sand text-foreground-secondary`}>{t('showcase.picture.none')}</p>
+        <p className={`${noteCls} org-mist text-foreground-secondary`}>{t('showcase.picture.none')}</p>
       ) : (
         found && (
           <ul className={`grid grid-cols-2 gap-x-3 gap-y-4 transition-opacity sm:grid-cols-3 lg:grid-cols-4 ${searching ? 'opacity-50' : ''}`}>

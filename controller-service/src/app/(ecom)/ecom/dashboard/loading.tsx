@@ -1,18 +1,17 @@
 import { useTranslations } from 'next-intl'
 import { LinesLoading, Sk } from './_components/Skeleton'
 
-const CARD = 'rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated'
+const CARD = 'rounded-2xl max-md:rounded-xl bg-surface-elevated'
 
 // A store's Overview and an API workspace's share this shape: the greeting band, four tiles, then cards.
 export default function Loading() {
   const t = useTranslations('controller.ecom')
   return (
     <div role="status" aria-busy="true" aria-label={t('console.loading.generic')}>
-      <div className="org-band-burgundy mb-6 max-md:mb-4 rounded-2xl max-md:rounded-xl px-5 max-md:px-4 py-7 sm:px-9 sm:py-10">
-        <p className="text-xs font-semibold text-[var(--org-gold)]">{t('overview.eyebrow')}</p>
+      <div className="org-band-glow mb-6 max-md:mb-4 rounded-2xl max-md:rounded-xl px-5 max-md:px-4 py-7 sm:px-9 sm:py-10">
+        <p className="text-xs font-semibold text-[var(--org-amber)]">{t('overview.eyebrow')}</p>
         <Sk className="mt-4 h-4 w-40 opacity-25" />
         <Sk className="mt-3 h-9 w-64 max-w-full opacity-25 sm:h-11" />
-        <div aria-hidden className="ecom-zari mt-4 w-32" />
         <Sk className="mt-4 h-4 w-80 max-w-full opacity-25" />
         <div className="mt-6 flex gap-3">
           <Sk className="h-11 max-md:h-control w-36 !rounded-full opacity-25" />

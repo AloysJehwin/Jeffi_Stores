@@ -88,13 +88,13 @@ export default function StoreOverview({
     <>
       {/* The store's own next step leads: what stopped it, or how far its setup has got. */}
       {outcome ? (
-        <Card zari>
+        <Card>
           <StoreClosed outcome={outcome} slug={tenant.slug} zone={region.timeZone} />
         </Card>
       ) : (
         !isLive && (
           <>
-            <Card zari title={building ? t('overview.settingUp') : t('overview.storeStatus')}>
+            <Card title={building ? t('overview.settingUp') : t('overview.storeStatus')}>
               <SetupProgress tenantId={tenant.id} slug={tenant.slug} />
             </Card>
             {building && <ReviewSitePreview setup />}
@@ -103,7 +103,7 @@ export default function StoreOverview({
       )}
 
       {india && (
-        <div className={`w-fit max-w-full break-words rounded-2xl max-md:rounded-xl px-3.5 max-md:px-4 py-1.5 text-xs font-medium ${ownRazorpay ? 'org-sage org-sage-text' : 'org-rose ecom-accent-text'}`}>
+        <div className={`w-fit max-w-full break-words rounded-2xl max-md:rounded-xl px-3.5 max-md:px-4 py-1.5 text-xs font-medium ${ownRazorpay ? 'org-mint org-mint-text' : 'org-blush ecom-accent-text'}`}>
           {ownRazorpay ? t('overview.ownRazorpay') : t('overview.platformRazorpay')}
         </div>
       )}

@@ -13,14 +13,13 @@ const HEIGHT = 800
 function Art({ initial, note, loading }: { initial: string; note: string | null; loading: boolean }) {
   return (
     <div className="absolute inset-0 flex flex-col">
-      <div className="org-band-burgundy flex min-h-0 flex-1 flex-col items-center justify-center gap-2 px-4 text-center">
-        <span aria-hidden className="font-display text-3xl font-black leading-none" style={{ color: 'var(--org-gold)' }}>{initial}</span>
-        <span aria-hidden className="ecom-zari w-24" />
+      <div className="org-band-glow flex min-h-0 flex-1 flex-col items-center justify-center gap-2 px-4 text-center">
+        <span aria-hidden className="font-display text-3xl font-black leading-none" style={{ color: 'var(--org-amber)' }}>{initial}</span>
         {note && <span className="max-w-[18rem] text-xs">{note}</span>}
       </div>
       <div aria-hidden className="grid grid-cols-3 gap-2 p-3">
         {[0, 1, 2].map(i => (
-          <span key={i} className={`h-6 rounded-lg sm:h-8 ${loading ? 'ecom-shimmer' : 'org-sand'}`} />
+          <span key={i} className={`h-6 rounded-lg sm:h-8 ${loading ? 'ecom-shimmer' : 'org-mist'}`} />
         ))}
       </div>
     </div>

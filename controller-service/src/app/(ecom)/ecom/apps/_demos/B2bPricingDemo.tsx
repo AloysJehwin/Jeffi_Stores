@@ -67,7 +67,7 @@ export default function B2bPricingDemo() {
                   return (
                     <Show key={b.name} when={beat >= 1} delay={i * 0.08}>
                       <Row
-                        lead={<span className="grid h-10 w-10 shrink-0 place-items-center rounded-full org-rose font-display text-sm font-black org-burgundy-text">{b.name[0]}</span>}
+                        lead={<span className="grid h-10 w-10 shrink-0 place-items-center rounded-full org-blush font-display text-sm font-black org-accent-text">{b.name[0]}</span>}
                         title={b.name}
                         sub={`${t('apps.demos.b2bPricing.since')} ${b.since}`}
                         right={<Status tone={set ? b.tone : 'neutral'} label={set ? b.tier : retail} />}
@@ -81,8 +81,8 @@ export default function B2bPricingDemo() {
 
           {step === 'buyer' && (
             <div className="grid h-full grid-cols-1 place-items-center">
-              <div className="w-full max-w-xs rounded-3xl org-sand p-4">
-                <div className="relative grid h-36 place-items-center rounded-2xl org-rose">
+              <div className="w-full max-w-xs rounded-3xl org-mist p-4">
+                <div className="relative grid h-36 place-items-center rounded-2xl org-blush">
                   <Art kind="lamp" className="h-28 w-28" />
                   <Stamp when={beat >= 2} className="absolute end-2 top-2"><Chip tone="bad">{distributor}</Chip></Stamp>
                 </div>
